@@ -104,7 +104,7 @@ pub(crate) fn step_pointer_commit_operation(scene: &mut BoardSceneState, focus: 
                         operation.faulted = true;
                         return true;
                     };
-                    let edge_kind = style_state.default_edge_kind_for_created_link(source_row, target_row);
+                    let edge_kind = style_state.resolve_default_edge_kind_for_wire_kind(&style_state.resolve_default_wire_kind_for_handle_scoped(scene.nodes.get(&source_row.node_id).map_or("", |n| n.node_kind.as_str()), source_row));
                     scene.edges.insert(
                         edge_id.clone(),
                         EdgeData { id: edge_id, source: source_id, target: target_id, selected: false, visible: true, locked: false, style: None, edge_kind, source_tip: None, target_tip: None, properties: semio_framework_graph_manifest::PropertyBag::new() },

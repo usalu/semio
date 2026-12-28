@@ -1,1 +1,93 @@
-{"cases":[{"id":"denied","copyBytes":0,"moved":false},{"id":"funded","copyBytes":65536,"moved":true},{"id":"cancelled","returned":true,"sameBacking":true}]}
+{
+  "cases": [
+    {
+      "id": "denied",
+      "copyBytes": 0,
+      "moved": false
+    },
+    {
+      "id": "funded",
+      "copyBytes": 65536,
+      "moved": true
+    },
+    {
+      "id": "cancelled",
+      "returned": true,
+      "sameBacking": true
+    }
+  ],
+  "receiverTurns": [
+    {
+      "id": "decode",
+      "ready": false,
+      "handoffPending": false,
+      "output": false,
+      "closing": false,
+      "route": "decode"
+    },
+    {
+      "id": "start",
+      "ready": true,
+      "handoffPending": false,
+      "output": false,
+      "closing": false,
+      "route": "handoff"
+    },
+    {
+      "id": "continue",
+      "ready": false,
+      "handoffPending": true,
+      "output": false,
+      "closing": false,
+      "route": "handoff"
+    },
+    {
+      "id": "delivered",
+      "ready": false,
+      "handoffPending": false,
+      "output": true,
+      "closing": false,
+      "route": "refuse"
+    },
+    {
+      "id": "cancel",
+      "ready": false,
+      "handoffPending": true,
+      "output": false,
+      "closing": true,
+      "route": "refuse"
+    }
+  ],
+  "sourceTurns": [
+    {
+      "id": "unfunded",
+      "event": "deny",
+      "phase": "captured",
+      "hasAlias": false
+    },
+    {
+      "id": "open",
+      "event": "admit",
+      "phase": "admitting",
+      "hasAlias": false
+    },
+    {
+      "id": "cancelEarly",
+      "event": "cancel",
+      "phase": "return",
+      "hasAlias": false
+    },
+    {
+      "id": "deniedReturn",
+      "event": "denyReturn",
+      "phase": "return",
+      "hasAlias": false
+    },
+    {
+      "id": "returned",
+      "event": "fundReturn",
+      "phase": "returned",
+      "hasAlias": false
+    }
+  ]
+}

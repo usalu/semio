@@ -15,8 +15,8 @@ pub const PASSIVE_VERBS: [&str; 4] = ["canvasPointerMove", "interactionHover", "
 
 /// 📦️ One action held until its operation settles.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Held<A> {
-    pub operation: u64,
+pub struct Held<A, K = u64> {
+    pub operation: K,
     pub attempt: u32,
     pub bytes: usize,
     pub superseded: bool,
@@ -25,10 +25,10 @@ pub struct Held<A> {
 
 /// ⚖️ What a settled operation means for the action held for it.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Verdict<A> {
-    Confirmed(Held<A>),
-    Rerun(Held<A>),
-    Refused(Held<A>),
+pub enum Verdict<A, K = u64> {
+    Confirmed(Held<A, K>),
+    Rerun(Held<A, K>),
+    Refused(Held<A, K>),
 }
 
 /// ⚖️ Whether a refusal of attempt `attempt` with `code` is answered by running the action again.
@@ -38,19 +38,19 @@ pub fn reruns(code: &str, attempt: u32, superseded: bool) -> bool {
 
 /// 📒️ The held actions of one program instance, oldest first, bounded in number and bytes.
 #[derive(Debug)]
-pub struct RerunLedger<A> {
-    held: VecDeque<Held<A>>,
+pub struct RerunLedger<A, K = u64> {
+    held: VecDeque<Held<A, K>>,
 }
 
-impl<A> Default for RerunLedger<A> {
+impl<A, K> Default for RerunLedger<A, K> {
     fn default() -> Self {
         Self { held: VecDeque::new() }
     }
 }
 
-impl<A> RerunLedger<A> {
+impl<A, K: PartialEq> RerunLedger<A, K> {
     /// 📥️ Holds an unsettled action and returns what no longer fits, oldest first: those stay unconfirmed and are told.
-    pub fn hold(&mut self, operation: u64, attempt: u32, bytes: usize, action: A) -> Vec<Held<A>> {
+    pub fn hold(&mut self, operation: K, attempt: u32, bytes: usize, action: A) -> Vec<Held<A, K>> {
         self.held.push_back(Held { operation, attempt, bytes, superseded: false, action });
         let mut dropped = Vec::new();
         while self.held.len() > HELD_CAPACITY || self.held.iter().map(|held| held.bytes).sum::<usize>() > HELD_BYTES {
@@ -58,6 +58,9 @@ impl<A> RerunLedger<A> {
         }
         dropped
     }
+
+    /// 🔎️ Whether this exact operation identity is held.
+    pub fn contains(&self, operation: &K) -> bool { self.held.iter().any(|held| &held.operation == operation) }
 
     /// 🚦️ Notes a later action sent to the same instance.
     pub fn dispatched(&mut self, verb: &str) {
@@ -67,7 +70,7 @@ impl<A> RerunLedger<A> {
     }
 
     /// 🏁️ Settles the operation once: a second answer for it finds nothing, so nothing runs twice.
-    pub fn settle(&mut self, operation: u64, fault: Option<&str>) -> Option<Verdict<A>> {
+    pub fn settle(&mut self, operation: K, fault: Option<&str>) -> Option<Verdict<A, K>> {
         let at = self.held.iter().position(|held| held.operation == operation)?;
         let mut held = self.held.remove(at)?;
         Some(match fault {
@@ -81,7 +84,7 @@ impl<A> RerunLedger<A> {
     }
 
     /// 🚪️ Gives everything up when the instance's document is replaced; nothing held is ever run against another document.
-    pub fn close(&mut self) -> Vec<Held<A>> {
+    pub fn close(&mut self) -> Vec<Held<A, K>> {
         self.held.drain(..).collect()
     }
 }

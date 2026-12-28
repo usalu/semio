@@ -1,17 +1,58 @@
 //! 🪢️ Source-bound ownership for an unregistered Block 5D geometry receive.
 
 use std::sync::Arc;
+use semio_framework_job::{OriginalSourceBinding, OriginalTurnFailure, StepContext, receive_original_retained_work, recover_nested_receiving, run_nested_native_receiving};
 use semio_framework_pack_json::{ArtifactCanonicalJsonTree, JsonInputPolicy, OriginalJsonReceiving};
 use semio_framework_value::{ArtifactOwnedValueRetirementFactory, OriginalRetirementControl, OriginalRetirementPoll, RetainedAllocationEffect, RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep, RetainedOwnedProjection, RetainedWorkOutcome, RetainedWorkPoll, RetirementDemand, ValueError, ValueRefusalKind};
 use semio_framework_value::native_decoding::{NativeDecodeControl, NativeReceivingFailure};
 use semio_framework_value::retained_clone::{OriginalEffectReply, OriginalEffectReplyComplete, OriginalSourceOwner, RetainedOwnedProjectionAdmission, retained_clone_grant_admits};
 use super::native::GeometryWire;
+#[path = "🔗️source/🦀️.rs"]
+mod source;
+pub use source::GeometrySourceReturnStep;
+#[path = "♻️close/🦀️.rs"]
+mod close;
 
 fn invalid(message: &'static str) -> ValueError { ValueError::literal(ValueRefusalKind::InvariantViolated, message) }
+
+fn receiver_handoff(ready: bool, pending: bool, occupied: bool, closing: bool) -> Result<bool, ValueError> {
+    if occupied || closing { return Err(invalid("geometry receiver output slot is closed or occupied")); }
+    Ok(ready || pending)
+}
+
+fn run_geometry_receiver_effect(
+    cx: &mut StepContext<'_>, demand: RetirementDemand, work: u64,
+    run: impl FnOnce(&mut NativeDecodeControl<'_>, &mut RetainedAllocationEffect<'_>) -> RetainedWorkOutcome,
+) -> Result<(), OriginalTurnFailure> {
+    let invocation = semio_framework_value::ORIGINAL_INVOCATION_WORK;
+    if cx.fuel_remaining().saturating_sub(2 * invocation) < work { return Ok(()); }
+    let issued = receiving_grant(demand, 1);
+    run_nested_native_receiving(cx, issued, work + invocation, |native, _| {
+        let before = native.actual_work();
+        let turn = native.with_allocated_effect_reported(demand, work, run);
+        RetainedWorkPoll::Complete(match turn {
+            Ok(Some((outcome, spent))) => RetainedWorkOutcome { result: outcome.result.map_err(NativeReceivingFailure::from), work: spent },
+            Ok(None) => RetainedWorkOutcome { result: Ok(RetainedCloneStep::Progress(Default::default())), work: 0 },
+            Err(error) => RetainedWorkOutcome { work: u128::from(native.actual_work().saturating_sub(before)), result: Err(error.into()) },
+        })
+    })
+}
+
+fn receiving_grant(demand: RetirementDemand, maximum_items: usize) -> RetainedCloneGrant {
+    RetainedCloneGrant {
+        maximum_items,
+        maximum_copy_bytes: demand.copy_bytes,
+        maximum_capacity_bytes: demand.capacity_bytes,
+        maximum_release_bytes: demand.release_bytes,
+        maximum_depth: demand.depth,
+    }
+}
 
 /// 🧳️ Holds the original bytes, their alias and typed receiver until their paid handback.
 pub struct GeometryWireOwner {
     source: OriginalSourceOwner<Vec<u8>, Vec<u8>>,
+    source_action: Option<source::ProjectionAction>,
+    source_reply: Option<source::ProjectionReply>,
     alias: RetainedOwnedProjectionAdmission<Vec<u8>>,
     wire: Option<RetainedOwnedProjection<Vec<u8>>>,
     receiver: Option<OriginalJsonReceiving<GeometryWire>>,
@@ -19,7 +60,7 @@ pub struct GeometryWireOwner {
 }
 
 impl Default for GeometryWireOwner {
-    fn default() -> Self { Self { source: OriginalSourceOwner::vacant(), alias: RetainedOwnedProjectionAdmission::vacant(), wire: None, receiver: None, closing: false } }
+    fn default() -> Self { Self { source: OriginalSourceOwner::vacant(), source_action: None, source_reply: None, alias: RetainedOwnedProjectionAdmission::vacant(), wire: None, receiver: None, closing: false } }
 }
 
 impl GeometryWireOwner {
@@ -31,6 +72,21 @@ impl GeometryWireOwner {
         if self.closing || self.wire.is_some() || self.receiver.is_some() { return Err(invalid("geometry capture is not vacant")); }
         if input.as_ref().is_none_or(|value| value.len() > super::codec::MAX_BYTES) { return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "geometry input missing or over budget")); }
         self.source.capture_into(input, effect, reply)
+    }
+
+    /// 🪪️ Captures staged bytes only under the caller that admitted their exact media owner.
+    pub fn capture_media_bytes(&mut self, cx: &mut StepContext<'_>, source: OriginalSourceBinding, input: &mut Option<Vec<u8>>) -> Result<bool, OriginalTurnFailure> {
+        if !source.matches(cx) { return Err(invalid("geometry capture changed its original media source").into()); }
+        let grant = cx.retained_grant();
+        if cx.should_yield() || !retained_clone_grant_admits(grant, Self::capture_demand()) { return Ok(false); }
+        let Some((result, work)) = cx.with_original_source_effect(grant, |_, effect| {
+            let mut answer = None;
+            let reply = OriginalEffectReply::borrow(&mut answer)?;
+            drop(self.capture_into(input, effect, reply)?);
+            answer.ok_or_else(|| invalid("geometry capture reply absent"))?
+        })? else { return Ok(false); };
+        receive_original_retained_work(cx, RetainedWorkOutcome { result, work })?;
+        Ok(input.is_none())
     }
 
     /// 🧭️ Lends the actual source for staged admission before any alias exists.
@@ -65,6 +121,17 @@ impl GeometryWireOwner {
     /// 🔁️ Recovers an incomplete alias handoff.
     pub fn recover_take_alias_into<'r>(&mut self, reply: OriginalEffectReply<'r, RetainedCloneStep, ValueError>) -> Result<OriginalEffectReplyComplete<'r, RetainedCloneStep, ValueError>, ValueError> { self.alias.recover_take(reply) }
 
+    /// 🛬️ Opens the typed JSON receiver under the mounted native ledger and original Work.
+    pub fn open_media_receiver(&mut self, cx: &mut StepContext<'_>, source: OriginalSourceBinding, factory: &Arc<dyn ArtifactOwnedValueRetirementFactory<GeometryWire>>) -> Result<bool, OriginalTurnFailure> {
+        if !source.matches(cx) || self.closing { return Err(invalid("geometry decoder admission changed its original media source").into()); }
+        if self.receiver.is_some() { return Ok(true); }
+        if self.wire.is_none() { return Err(invalid("geometry decoder admission requires its original alias").into()); }
+        let demand = Self::receiver_demand();
+        if cx.should_yield() || !retained_clone_grant_admits(cx.retained_grant(), demand) { return Ok(false); }
+        run_geometry_receiver_effect(cx, demand, 1, |native, effect| self.admit_receiver(factory, native, effect))?;
+        Ok(self.receiver.is_some())
+    }
+
     /// 📏️ Quotes the native JSON receiver shell.
     pub fn receiver_demand() -> RetirementDemand {
         let mut demand = OriginalJsonReceiving::<GeometryWire>::constructor_demand();
@@ -95,27 +162,50 @@ impl GeometryWireOwner {
         RetainedWorkOutcome { result, work: effect.performed_work().saturating_sub(started) }
     }
 
-    /// 📏️ Quotes the next native receiving frontier.
-    pub fn receiver_step_demand(&self, body: usize) -> Result<RetirementDemand, ValueError> { self.receiver.as_ref().ok_or_else(|| invalid("geometry receiver absent"))?.demands(body) }
-
     /// 🛬️ Drives one decoder turn using the actual original native Source witness.
-    pub fn receive(&mut self, control: &mut NativeDecodeControl<'_>, body: usize, work: u64, grant: RetainedCloneGrant) -> RetainedWorkPoll<RetainedCloneStep, NativeReceivingFailure> {
+    fn receive(&mut self, control: &mut NativeDecodeControl<'_>, body: usize, work: u64, grant: RetainedCloneGrant) -> RetainedWorkPoll<RetainedCloneStep, NativeReceivingFailure> {
         let Some(receiver) = self.receiver.as_mut() else { return RetainedWorkPoll::Complete(RetainedWorkOutcome { result: Err(invalid("geometry receiver absent").into()), work: 0 }); };
         let witness = match control.source_witness() { Ok(witness) => witness, Err(error) => return RetainedWorkPoll::Complete(RetainedWorkOutcome { result: Err(error.into()), work: 0 }) };
         receiver.advance(control, witness, body, work, grant)
     }
 
-    /// 🧮️ Quotes the minimum number of items for the same receiving turn.
-    pub fn receiver_minimum_items(&self, body: usize, work: u64) -> Result<usize, ValueError> { self.receiver.as_ref().ok_or_else(|| invalid("geometry receiver absent"))?.minimum_advance_items(body, work) }
+    /// 🛬️ Advances decoding or its paid owned handoff without switching back into parsing.
+    pub fn advance_receiver(&mut self, cx: &mut StepContext<'_>, body: usize, output: &mut Option<GeometryWire>) -> Result<(), OriginalTurnFailure> {
+        let receiver = self.receiver.as_ref().ok_or_else(|| invalid("geometry receiver absent"))?;
+        let handoff = receiver_handoff(receiver.ready(), receiver.owned_handoff_pending(), output.is_some(), self.closing)?;
+        let invocation = semio_framework_value::ORIGINAL_INVOCATION_WORK;
+        let ceiling = cx.fuel_remaining().saturating_sub(if handoff { 2 * invocation } else { invocation });
+        if cx.should_yield() || ceiling == 0 { return Ok(()); }
+        let (demand, work, items) = if handoff {
+            (receiver.take_owned_demands(body)?, receiver.take_owned_work_demand(body, ceiling)?, 1)
+        } else {
+            (receiver.demands(body)?, ceiling, receiver.minimum_advance_items(body, ceiling)?)
+        };
+        let available = cx.retained_grant();
+        if work > ceiling || available.maximum_items < items || !retained_clone_grant_admits(available, demand) { return Ok(()); }
+        if handoff {
+            return run_geometry_receiver_effect(cx, demand, work, |native, effect| self.take_into(output, native, body, effect));
+        }
+        let issued = receiving_grant(demand, available.maximum_items);
+        run_nested_native_receiving(cx, issued, work, |native, offered| self.receive(native, body, work, offered))
+    }
 
-    /// ✅️ Tests whether the original typed owner can be transferred.
-    pub fn ready(&self) -> bool { self.receiver.as_ref().is_some_and(OriginalJsonReceiving::ready) }
+    /// 🛟️ Loans the original native recovery frame to the source-owning host.
+    pub fn pending_receiver_recovery(&mut self) -> Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>> {
+        self.receiver.as_mut()?.pending_receiving_recovery()
+    }
 
-    /// 📏️ Quotes transfer of the typed wire to a caller-owned slot.
-    pub fn take_demand(&self, body: usize) -> Result<RetirementDemand, ValueError> { self.receiver.as_ref().ok_or_else(|| invalid("geometry receiver absent"))?.take_owned_demands(body) }
+    /// 🚑️ Settles a refused native callback before closing its receiving owner.
+    pub fn recover_receiver(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+        let receiver = self.receiver.as_mut().ok_or_else(|| invalid("geometry receiver absent"))?;
+        let Some(demand) = receiver.pending_receiving_demand() else { return Ok(true); };
+        if !retained_clone_grant_admits(cx.retained_grant(), demand) { return Ok(false); }
+        recover_nested_receiving(cx, |native| RetainedWorkPoll::Complete(receiver.finish_receiving_recovery(native)))?;
+        Ok(receiver.pending_receiving_demand().is_none())
+    }
 
     /// 🎁️ Transfers the typed wire under the receiver's original effect.
-    pub fn take_into(&mut self, output: &mut Option<GeometryWire>, control: &mut NativeDecodeControl<'_>, body: usize, effect: &mut RetainedAllocationEffect<'_>) -> RetainedWorkOutcome {
+    fn take_into(&mut self, output: &mut Option<GeometryWire>, control: &mut NativeDecodeControl<'_>, body: usize, effect: &mut RetainedAllocationEffect<'_>) -> RetainedWorkOutcome {
         let witness = match control.source_witness() { Ok(witness) => witness, Err(error) => return RetainedWorkOutcome { result: Err(error), work: 0 } };
         if effect.work_source_turn() != Some(witness.identity()) { return RetainedWorkOutcome { result: Err(invalid("geometry handoff changed its original source")), work: 0 }; }
         match self.receiver.as_mut() { Some(receiver) => receiver.take_owned_into(output, control, body, effect), None => RetainedWorkOutcome { result: Err(invalid("geometry receiver absent")), work: 0 } }
@@ -149,7 +239,7 @@ impl GeometryWireOwner {
 
     /// 🔐️ Ensures aliases are closed before preparing the original byte owner for return.
     pub fn source_for_return(&mut self) -> Result<&mut OriginalSourceOwner<Vec<u8>, Vec<u8>>, ValueError> {
-        if !self.closing || self.receiver.is_some() || self.wire.is_some() || !self.alias.terminal_is_empty() { return Err(invalid("geometry aliases remain live")); }
+        if !self.closing || self.receiver.is_some() || self.wire.is_some() || !self.alias.terminal_is_empty() || self.source_action.is_some() || self.source_reply.is_some() { return Err(invalid("geometry aliases or Source replies remain live")); }
         Ok(&mut self.source)
     }
 
@@ -178,7 +268,7 @@ impl GeometryWireOwner {
     }
 
     /// ✅️ Reports the owner only after its original bytes have been handed back.
-    pub fn terminal_is_empty(&self) -> bool { self.source.terminal_is_empty() && self.alias.terminal_is_empty() && self.wire.is_none() && self.receiver.is_none() }
+    pub fn terminal_is_empty(&self) -> bool { self.source.terminal_is_empty() && self.source_action.is_none() && self.source_reply.is_none() && self.alias.terminal_is_empty() && self.wire.is_none() && self.receiver.is_none() }
 }
 
 #[cfg(test)]

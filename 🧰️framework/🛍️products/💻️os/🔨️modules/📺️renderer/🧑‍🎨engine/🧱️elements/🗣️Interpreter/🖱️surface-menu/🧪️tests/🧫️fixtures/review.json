@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "kind": "graphTimeline",
+      "id": null,
+      "hits": []
+    },
+    {
+      "kind": "diffView",
+      "id": null,
+      "hits": []
+    },
+    {
+      "kind": "eventFeed",
+      "id": "entry-1",
+      "hits": [
+        {
+          "domain": "entry",
+          "id": "entry-1"
+        }
+      ]
+    }
+  ]
+}

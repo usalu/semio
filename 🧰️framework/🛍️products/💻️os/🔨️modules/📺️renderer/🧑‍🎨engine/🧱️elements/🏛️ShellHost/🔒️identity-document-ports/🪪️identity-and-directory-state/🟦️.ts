@@ -30,7 +30,7 @@ import { browserShellSessionPortsV1, openShellSessionV1 } from "../../🪪️she
 import { type DirectoryCommandResultSlotV1, type SpaceArtifactCreationOwnerV1 } from "../../🧾️space-artifact-creation/🟦️.ts";
 import { type ShellSpaceAdministrationStateV1 } from "../../🏠️space-administration/🟦️.ts";
 import { logUnlessRetiredV1 } from "../../🧱️built-node-stores/🟦️.ts";
-import type { ProgramRetirementOwnerV1, ProgramRetirementRequestV1 } from "../../🚪️program-retirement/🟦️.ts";
+import type { AttachmentPersistenceProofV1, ProgramRetirementOwnerV1, ProgramRetirementRequestV1 } from "../../🚪️program-retirement/🟦️.ts";
 import type { ShellCoreAfterShellCoreState } from "../../🧩️shell-core-state/🟦️.ts";
 import type { BackgroundSpaceIndexSession, OpenDocumentSessionTarget, PreparedArtifactOpeningTarget } from "../🧰️identity-port-types/🟦️.ts";
 
@@ -241,7 +241,7 @@ export function useIdentityAgentBridgeAndDirectoryState({ core }: { readonly cor
   
   const backgroundSpaceIndexSessionsRef = useRef(new BackgroundDocumentSessionsV1<BackgroundSpaceIndexSession>());
   const openDocumentRef = useRef<(ref: DocumentOpeningReference, bindings?: readonly PersistenceBinding[], target?: OpenDocumentSessionTarget) => Promise<DocumentOpeningReceiptV1 | null>>(async () => null);
-  const persistProgramDocumentRef = useRef<(owner: ProgramRetirementOwnerV1, signal: AbortSignal) => Promise<void>>(async () => { throw new Error("program-retirement.persistence-unavailable"); });
+  const persistProgramDocumentRef = useRef<(owner: ProgramRetirementOwnerV1, signal: AbortSignal, proof?: AttachmentPersistenceProofV1) => Promise<void>>(async () => { throw new Error("program-retirement.persistence-unavailable"); });
   const keptDocumentFolderRef = useRef<(binding: LocalFolderBinding, replacedDocumentId: string) => void>(() => {});
   const admitProgramRetirementRef = useRef<ProgramRetirementRequestV1>(async () => null);
   const openKeptDocumentRef = useRef<(documentId: string) => Promise<boolean>>(async () => false);

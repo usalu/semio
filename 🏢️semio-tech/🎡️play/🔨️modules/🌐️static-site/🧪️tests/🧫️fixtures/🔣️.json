@@ -1,4 +1,11 @@
 {
+  "releaseLayout": {
+    "bundle": "🧶️bundles/app.js",
+    "core": "🔌️plugin-modules/energy/core.bin",
+    "corePattern": [0, 5, 253, 255],
+    "coreRepeats": 52001,
+    "script": "export const paths = ['/🔌️plugin-modules/energy/core.bin', '/🧶️bundles/app.js'];\n"
+  },
   "distribution": {
     "index.html": "<!doctype html><html lang=\"en\"><head><title>semio · os</title></head><body><script type=\"module\" crossorigin src=\"/🧶️bundles/app.js\"></script></body></html>",
     "🧶️bundles/app.js": "export const a = 1;\n",

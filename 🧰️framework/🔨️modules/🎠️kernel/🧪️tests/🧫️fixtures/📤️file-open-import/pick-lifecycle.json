@@ -1,0 +1,79 @@
+{
+  "cases": [
+    {
+      "event": "begin",
+      "sequence": "1",
+      "accepted": true
+    },
+    {
+      "event": "file",
+      "sequence": "1",
+      "accepted": true
+    },
+    {
+      "event": "begin",
+      "sequence": "2",
+      "accepted": true
+    },
+    {
+      "event": "file",
+      "sequence": "1",
+      "accepted": false
+    },
+    {
+      "event": "abort",
+      "sequence": "1",
+      "accepted": false
+    },
+    {
+      "event": "begin",
+      "sequence": "1",
+      "accepted": false
+    },
+    {
+      "event": "file",
+      "sequence": "2",
+      "accepted": true
+    },
+    {
+      "event": "finish",
+      "sequence": "2",
+      "accepted": true
+    },
+    {
+      "event": "file",
+      "sequence": "2",
+      "accepted": false
+    },
+    {
+      "event": "begin",
+      "sequence": "2",
+      "accepted": false
+    },
+    {
+      "event": "begin",
+      "sequence": "3",
+      "accepted": true
+    },
+    {
+      "event": "abort",
+      "sequence": "3",
+      "accepted": true
+    },
+    {
+      "event": "file",
+      "sequence": "3",
+      "accepted": false
+    },
+    {
+      "event": "begin",
+      "sequence": "01",
+      "accepted": false
+    },
+    {
+      "event": "begin",
+      "sequence": "10000000000000000000",
+      "accepted": false
+    }
+  ]
+}

@@ -1,7 +1,8 @@
 /** 🧊️ World3d instance layers, instance node: the per-instance node that paints a mesh or primitive with its pose, paint ids and highlight, and the cached orientation quaternion of an instance. */
-import { useCallback, useMemo, Suspense, type ComponentProps } from "../../../⚛️react-port/🟦️.ts";
+import { useCallback, useMemo, type ComponentProps } from "../../../⚛️react-port/🟦️.ts";
 import { reactHostPort, sceneHostPort, BufferGeometry, DoubleSide, EdgesGeometry, Group, Line, Quaternion } from "@semio-tech/ui-react";
-import { ToolRunProvisionalOutline, useToolRunProvisional } from "../../⏯️tool-run-trace/🟦️.tsx";
+import { ToolRunProvisionalOutline } from "../../⏯️tool-run-trace/🟦️.tsx";
+import { useToolRunProvisional } from "../../../⏯️tool-run-trace/🟦️.tsx";
 import { world3dGlbHitFaceId, type World3dSubElementPaint } from "../../📏️modelling/🟦️.tsx";
 import { runtimeDiagnosticsEnabled } from "../../../🏛️ShellHost/🔌️extension-runtime/🟦️.ts";
 import { worldShadingOpacityV1, type WorldEnvironmentMaterialRecord, type WorldHoverComponent, type WorldInstanceRecord, type WorldMeshData, type WorldMeshRecord, type WorldSelectionTargets } from "../../🔭️scene-schema/🟦️.ts";
@@ -13,7 +14,8 @@ import { type MeshStylePalette, resolveMeshSelectionPreviewStyle, semanticColors
 import { useCelebratingWorldInstanceIds } from "../../🎨️mesh-render/🎊️instance-celebration/🟦️.ts";
 import { buildEdgeOverlayGeometry, buildFaceOverlayGeometry, buildVertexOverlayGeometry, faceExtentFromMesh, isCurveOnlyWorldMesh, type VertexPickData, type WorldMeshAppearance } from "../../🎨️mesh-render/🔺️mesh-geometry-and-appearance/🟦️.ts";
 import { WORLD_VERTEX_DOT_PX } from "../../🎨️mesh-render/🪟️glb-bounds-and-styling/🟦️.ts";
-import { GlbInstanceMesh, GlbSubElementLayer } from "../../🧩️glb-surface/🟦️.tsx";
+import { WorldMeshAsset } from "../../⏳️mesh-loading/🟦️.tsx";
+import { GlbInstanceMesh, GlbSubElementLayer, resetWorldGlbCache, retainWorldGlbSource, worldGlbSourceCanCancel } from "../../🧩️glb-surface/🟦️.tsx";
 import { WORLD_SURFACE_DEPTH_OFFSET } from "../../🎨️mesh-render/🪟️surface-look/🟦️.ts";
 import { world3dComponentOccluded, world3dLinePick, worldInstanceMeshRaycast, worldInstanceSurfaceAnswers } from "../../🔗️instance-selection/🟦️.ts";
 import { type WorldPaintOrigin } from "../../🧮️gumball-math/🟦️.ts";
@@ -477,7 +479,7 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
             onComponentHover(null);
           }}
         >
-          <Suspense fallback={null}>
+          <WorldMeshAsset url={meshRecord.url} resetCache={resetWorldGlbCache} retainSource={retainWorldGlbSource} canCancelSource={worldGlbSourceCanCancel}>
             <GlbInstanceMesh
               key={worldMeshMaterialRevision(styleKind)}
               url={meshRecord.url}
@@ -513,7 +515,7 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
                   : undefined
               }
             />
-          </Suspense>
+          </WorldMeshAsset>
         </group>
       ) : (
         <mesh

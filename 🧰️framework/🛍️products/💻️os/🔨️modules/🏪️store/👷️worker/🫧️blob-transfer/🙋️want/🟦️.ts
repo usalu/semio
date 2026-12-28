@@ -1,6 +1,8 @@
 /** 🙋️ How a page asks for a blob it lacks: the dev server's route first (folder documents), then the store worker's hub
  * documents over a channel. Only verified bytes are answered. */
 import { blake3Hex } from "../../../../../../../🔨️modules/🔏️hash/🟦️.ts";
+import { BYTE_CHUNK_BYTES } from "../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
+import { readBoundedBlobBody } from "../../../📦️blob/http-body.ts";
 import { staticSiteV1 } from "../../../../📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️static-site/🟦️.ts";
 
 export const BLOB_WANT_CHANNEL = "semio-blob-want";
@@ -20,8 +22,11 @@ async function fromRoute(hash: string, signal?: AbortSignal): Promise<Uint8Array
   try {
     signal?.throwIfAborted();
     const response = await fetch(`${BLOB_ROUTE}/${hash}`, { signal: controller.signal });
-    if (!response.ok) return undefined;
-    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (!response.ok) {
+      void response.body?.cancel().catch(() => undefined);
+      return undefined;
+    }
+    const bytes = await readBoundedBlobBody(response, BYTE_CHUNK_BYTES, controller.signal);
     signal?.throwIfAborted();
     return blake3Hex(bytes) === hash ? bytes : undefined;
   } catch {
@@ -60,5 +65,6 @@ function fromHub(hash: string, stored: () => Promise<Uint8Array | undefined>, si
 export async function fetchWantedBlobBytes(hash: string, stored: () => Promise<Uint8Array | undefined>, signal?: AbortSignal): Promise<Uint8Array | undefined> {
   const route = await fromRoute(hash, signal);
   signal?.throwIfAborted();
-  return route ?? (staticSiteV1() ? undefined : await fromHub(hash, stored, signal));
+  const bytes = route ?? (staticSiteV1() ? undefined : await fromHub(hash, stored, signal));
+  return bytes && bytes.byteLength <= BYTE_CHUNK_BYTES ? bytes : undefined;
 }

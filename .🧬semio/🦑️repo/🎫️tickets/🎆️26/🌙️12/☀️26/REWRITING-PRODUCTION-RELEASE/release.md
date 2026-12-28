@@ -2,41 +2,47 @@
 
 ## Current release disposition
 
-No verified new release has been staged in `/Users/ueli/Documents/rewrite.semio-tech.com`. Its existing receipt and all 208 managed files were verified, with custom domain `rewrite.semio-tech.com`.
+The release target `@semio-tech/framework-os-dev:build-trinity-rewriting-react:release` is queued in native run `20261228T143913925Z-99949-azbkc0`. It needs an initial 2,304 MB host grant and has yet to select its source snapshot. The preceding attempt reached 107,503 graph source observations before it encountered a renderer module that arrived after capture. The current live source preflight passed 3,576 selected files and 2,002 repo module files. [Queue audit](capacity-queue-1711.md) · [Graph failure and source recovery](release-renderer-stale-1436.md) · [Interaction target tests](interaction-target-peer-audit.md)
 
-The active canonical run is `20261227T083640433Z-25067-qclidz`. It was submitted after the Surface and Hub import repairs, the renderer and package fixture recoveries and the graph memo optimization. No browser-accepted artifact has yet been staged. [Release build report](release-build.md)
+The local Pages checkout `/Users/ueli/Documents/rewrite.semio-tech.com` still holds the existing verified receipt `98f1b4234abf38fe04f41c784f45588645a638b52e49065d992d61ae0d05d715`. It covers 208 files and 66,172,677 bytes, with custom host `rewrite.semio-tech.com`. Candidate compilation, real browser acceptance, and Pages promotion remain pending. [Pages packaging](packaging.md)
 
-| Release acceptance | Latest evidence |
+| Acceptance area | Evidence |
 | --- | --- |
-| Renderer, preview and archive source | React linkage resolved 2,011 modules after fixing contributions notices and named-layout tool retention. The renderer suites passed 245 cases, the component preview passed two, and the packed loader passed 19. Focused Rust tests passed for archive root identity and native reload deferral. The full preview test and built editor are pending. |
-| Working graph and editor persistence | Incumbent Pages build passed Chrome, Firefox and Playwright WebKit apply/save/reload checks. Chrome also passed JSON round trip and undo/redo. Chrome and Playwright WebKit passed German mobile keyboard navigation and focus restoration. The new build needs the same tests. |
-| Exact preview and archive copy | The incumbent Pages build reproduced an enabled Apply at step zero and failed to save a separately imported archive after editing its original. The updated source handles both cases. The new build must demonstrate that it rejects step-zero Apply and preserves the original and copied documents separately across reload. |
-| Browser recovery and startup | The incumbent build passed download cancel/retry in Chrome and Playwright WebKit, plus bilingual unsupported-browser checks in Chrome. The new build needs the release smoke and cold readiness measurement. Safari and iOS end-to-end coverage remains unverified. |
-| Pages handoff | The pinned promotion rehearsal used the old receipt in disposable checkouts and passed integrity, CNAME retention, and tamper rejection. The new candidate must pass browser acceptance and a dry run against the real destination before promotion. |
+| Source integrity | Relative imports, command modules and Cargo workspace membership passed the selected live preflight. The exact retained source needs the same check after capture. |
+| Editing and persistence | The existing Pages artifact passed apply, save and reload in Chrome, Firefox and Playwright WebKit. Expanded release coverage checks document history, archive copy and supersession, undo and redo, writer takeover, and storage quota recovery. |
+| Preview and navigation | The release suite checks the displayed rewrite prefix, step-zero Apply, matched steps, keyboard navigation, focused catalogue rows, and broken-link recovery. Updated candidate behavior remains to be measured. |
+| Performance | The worker-inclusive Chrome baseline measured 51,721,687 response body bytes, including 3,269,139 extra bytes from duplicated assets. Focused source tests passed for concurrent asset sharing and retry. A compiled candidate is needed for comparison. [Request attribution](incumbent-request-attribution.md) |
+| Pages handoff | Requires the canonical run's valid live-source verdict, the Vite output digest, candidate browser acceptance, and pinned promotion. [Release verdict gate](release-verdict-gate.md) |
 
-See [renderer verification](renderer-linkage.md), [browser smoke tests](🧪️browser-smoke.md), [archive verification](archive-identity.md), and [Pages packaging](packaging.md).
+## Earlier release work
 
-## Release changes
+### Renderer and archive linkage at 17:36 UTC
+
+Recovered three peer-authored renderer modules and the Backbone archive-application schema after live imports reported them missing. The terrain compass again uses the provider’s physical chord mapping. The React History panel now announces configured Undo and Redo shortcuts on its real buttons. [Opening progress](opening-progress-recovery.md) · [Retirement trace](retirement-trace-recovery.md) · [WebP orientation](webp-orientation-recovery.md) · [Archive schema](archive-application-schema-recovery.md) · [Terrain compass](terrain-compass-lineage.md) · [History shortcuts](history-shortcut-advertisement-audit.md)
+
+The expanded live preflight passed 3,576 selected files and 2,002 repo module files under `20261228T173528277Z-51236-nhymwc`. The renderer scan checked 8,198 relative runtime bindings without a missing source or export under `20261228T173528277Z-51235-1blrzr`. The production `FrameworkOsShell` module loaded under `20261228T173602797Z-53284-onzrgb`. Contribution validation passed 29 contributions, 17 sites and 40 assets under `20261228T173213377Z-39451-z8tg9w`. The combined History advertisement, picture import, and photograph-heavy archive reopen suites passed 25 tests under `20261228T174138212Z-73190-nb5bwx`. These checks apply to live source. The build remains at host admission.
+
+### Release changes
 
 - Preview geometry and controls now track the current graph, rule, layout, bindings and selection. Apply uses the displayed step prefix, and step zero is ineligible. A failed graph read invalidates the previous result. Port changes and recreated IDs are reflected in the scene. The preview skips replay indexing when there are no steps. See [preview notes](preview.md).
 - Startup reports a required stylesheet or entry-script failure and offers a reload. Startup still works without the resource timing API. The current site publisher includes a bilingual explanation when JavaScript is disabled.
 - Rewriting keeps its editor mounted on a browser history-cache transition. A real exit still disposes the editor once. The rewriting and GIS entries share the same exit listener.
 - The Playwright release smoke covers the demo, keyboard rule editing, Apply, reload, scrub behavior, recovery from a failed required stylesheet, and the bilingual JavaScript-disabled page.
 
-## Verification
+### Verification
 
 - All 19 startup tests, four rewriting profile and page-exit tests, 30 static-site publication tests, and three drawing-plane tests passed locally. Chrome also displayed both JavaScript-disabled messages from source-rendered site HTML and offered Reload when the source startup script received an HTTP 500 for a stylesheet.
 - The existing Pages checkout passed the core Chrome smoke. It opened with two matches and a one-step preview. Apply persisted the resulting graph and keyboard rule editing persisted across reload. The scrub regression detected the old build’s enabled Apply button at step zero.
 - At a 390 by 844 CSS-pixel viewport, the existing build selected German, showed no horizontal overflow, moved keyboard focus to the compact menu and reported no page exceptions.
 - The fresh Rust release and focused regression tests are pending host admission. The core Chrome smoke has only been run on the existing Pages checkout.
 
-## Release path
+### Release path
 
 The exact native repository target is `@semio-tech/framework-os-dev:build-trinity-rewriting-react:release`. It captured a source snapshot and reached graph planning. The generic repo MCP call timed out and the remote Cargo build could not obtain a live replica cut. The direct distribution command requires the build target’s carried process invocation. See [build notes](release-build.md).
 
 The existing Pages checkout has local changes. Its publisher manifest verifies all 208 managed files, totaling 66,172,677 bytes. Publish and smoke-test the new candidate in the ticket before publishing the verified build to the Pages checkout. The root-hosted rewriting contribution uses direct publication and does not declare versioned release assets. The publisher preserves foreign files and checks local managed-file changes. See [packaging audit](packaging.md).
 
-## Payload baseline
+### Payload baseline
 
 Chrome 159 on loopback took about 3.1 to 4.1 seconds to show Apply in a fresh context and transferred about 25.6 MB. The existing packed Trinity core is 25,224,945 bytes on disk and decompresses to 124,798,114 bytes. Its code section accounts for 110,703,997 bytes, and its data section for 13,044,715 bytes. Its only custom section was a 92-byte producers record. The current loader streams verified chunks through decompression into WebAssembly compilation, and the release pipeline declares a size-optimized Binaryen pass. A fresh artifact is needed to measure the new release.
 

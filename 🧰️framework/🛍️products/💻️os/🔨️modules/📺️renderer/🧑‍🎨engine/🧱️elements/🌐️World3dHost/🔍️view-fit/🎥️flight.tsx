@@ -2,7 +2,7 @@
 import { useEffect, useRef, type RefObject } from "../../⚛️react-port/🟦️.ts";
 import { Box3, Group, Vector3 } from "@semio-tech/ui-react";
 import { useFrame, useThree } from "../🎨️mesh-render/🟦️.tsx";
-import { usePrefersReducedMotion } from "../⏯️tool-run-trace/🟦️.tsx";
+import { usePrefersReducedMotion } from "../../⏯️tool-run-trace/🟦️.tsx";
 import { canvasFitKeyScopeV1 } from "../../📐️Canvas2dHost/🧭️navigation/🟦️.ts";
 import { fitCameraFromBounds, world3dBoundsRadius, WORLD3D_FRAME_BOUNDS_MARGIN, type WorldInstanceRecord, type WorldMeshRecord, type WorldParsedCameraState } from "../🔭️scene-schema/🟦️.ts";
 import { worldFitBoundsV1, worldViewFitShareV1, type WorldBoundsV1 } from "./🟦️.ts";

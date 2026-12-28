@@ -1,0 +1,4 @@
+[
+  { "window": "west::plan", "active": "line", "args": [{ "utilityId": "line", "windowId": "west::plan" }, { "utilityId": "rect", "windowId": "west::plan" }] },
+  { "window": "east::plan", "active": "rect", "args": [{ "utilityId": "line", "windowId": "east::plan" }, { "utilityId": "rect", "windowId": "east::plan" }] }
+]

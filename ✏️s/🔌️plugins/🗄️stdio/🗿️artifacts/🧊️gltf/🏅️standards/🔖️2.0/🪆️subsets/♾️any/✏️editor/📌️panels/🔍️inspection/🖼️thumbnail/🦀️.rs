@@ -40,14 +40,18 @@ fn scaled(bytes: &[u8]) -> Option<Arc<str>> {
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     bytes.hash(&mut hasher);
     let key = hasher.finish();
-    let mut kept = SCALED.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    if let Some((_, source)) = kept.iter().find(|(at, _)| *at == key) {
-        return Some(source.clone());
+    {
+        let kept = SCALED.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some((_, source)) = kept.iter().find(|(at, _)| *at == key) {
+            return Some(source.clone());
+        }
     }
     let image = semio_framework_pixels_png::decode_png(bytes).ok()?;
     let (width, height, pixels) = reduce(image.width, image.height, &image.pixels);
     let png = semio_framework_pixels_png::encode_png_rgba8(width, height, &pixels).ok()?;
     let source: Arc<str> = data_uri("image/png", &png).into();
+    let mut kept = SCALED.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some((_, existing)) = kept.iter().find(|(at, _)| *at == key) { return Some(existing.clone()); }
     if kept.len() == KEPT {
         kept.remove(0);
     }
@@ -63,9 +67,28 @@ pub fn of_bytes(bytes: &[u8], mime: &str) -> Option<String> {
     bytes.starts_with(&[0x89, b'P', b'N', b'G']).then(|| scaled(bytes)).flatten().map(|source| source.to_string())
 }
 
+/// 🗜️ A valid suffix for either signature would exceed the pass-through limit.
+fn oversized_known_image(data: &str) -> bool {
+    let encoded = data.as_bytes();
+    if encoded.len() < 16 || encoded.len() % 4 != 0 {
+        return false;
+    }
+    let padding = usize::from(encoded.ends_with(b"=")) + usize::from(encoded.ends_with(b"=="));
+    if encoded.len() / 4 * 3 - padding <= PASSED_BYTES {
+        return false;
+    }
+    let mut prefix = [0; 12];
+    for (index, (encoded, output)) in encoded[..16].as_chunks::<4>().0.iter().zip(prefix.chunks_exact_mut(3)).enumerate() {
+        let Ok((bytes, _)) = semio_framework_io_base64::decode_standard_quad(*encoded, index * 4, false) else { return false };
+        output.copy_from_slice(&bytes);
+    }
+    prefix.starts_with(&[0xff, 0xd8, 0xff]) || (prefix.starts_with(b"RIFF") && prefix.get(8..12) == Some(b"WEBP"))
+}
+
 /// 🖼️ The thumbnail source of a picture given as a data URI.
 pub fn of_data_uri(uri: &str) -> Option<String> {
     let (header, data) = uri.strip_prefix("data:")?.split_once(";base64,")?;
+    if oversized_known_image(data) { return None; }
     of_bytes(&semio_framework_io_base64::base64_standard_decode(data).ok()?, header)
 }
 

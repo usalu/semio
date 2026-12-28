@@ -41,7 +41,7 @@ export class IfcTriangulatedFaceWork{
   }
   if(solid){const extent=Math.max(high[0]-low[0],high[1]-low[1],high[2]-low[2]);if(!(extent>0)||!Number.isFinite(extent))reject('Finite nondegenerate closed coordinates required');for(let at=0;at<vertices.length;at++){yield;const point=vertices[at]!;vertices[at]=[(point[0]-low[0])/extent,(point[1]-low[1])/extent,(point[2]-low[2])/extent];}yield* validateSolidMeshSteps({vertices,triangles});}
  }
- *validationSteps():IfcIoSteps<void>{yield* this.topologySteps(this.indices.length/3,(at,corner)=>this.indices[at*3+corner]!,index=>this.positions[index]!);}
+ *validationSteps(requireSolid=true):IfcIoSteps<void>{yield* this.topologySteps(this.indices.length/3,(at,corner)=>this.indices[at*3+corner]!,index=>this.positions[index]!,requireSolid);}
  /** 🖼️ Preview validates each triangle without asserting the authored closed-solid claim. */
  *previewValidationSteps():IfcIoSteps<void>{yield* this.topologySteps(this.indices.length/3,(at,corner)=>this.indices[at*3+corner]!,index=>this.positions[index]!,false);}
  /** 🧭️ Only closed sets without authored normals can use the raw output writer. */
@@ -56,7 +56,7 @@ export class IfcTriangulatedFaceWork{
    normals:()=>stage(1,function*(){yield;if(work.normals){const transform=IfcNormalTransform.capture(work.world);for(const row of work.normals){yield;transform.direction(xyz(row));}}}),
    pn:()=>stage(2,()=>work.pnSteps()),
    triangles:()=>stage(3,function*(){yield;for(let i=0;i<work.triangles.length;i++){yield;const row=ifcAggregate(work.triangles[i]);if(row.length!==3)reject('Every triangle requires exactly three indices');const ordinals:SolidTriangle=[0,0,0];for(let corner=0;corner<3;corner++){yield;ordinals[corner]=work.ordinal(row[corner]);}out.triangle(i,...ordinals);}}),
-   validation:()=>stage(4,()=>work.topologySteps(work.triangles.length,(at,corner)=>work.ordinal(ifcAggregate(work.triangles[at])[corner]),index=>work.point(index))),
+   validation:(requireSolid=true)=>stage(4,()=>work.topologySteps(work.triangles.length,(at,corner)=>work.ordinal(ifcAggregate(work.triangles[at])[corner]),index=>work.point(index),requireSolid)),
    finish:()=>{if(closed||phase!==5)reject('Triangulation writer is incomplete');return out.finish();},
    close:()=>{if(!closed){closed=true;out.close();}}
   };

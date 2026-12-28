@@ -35,7 +35,7 @@ import { ViewMissingError, axonometricCamera, project, projectionOf } from "./�
 import type { AxonometricFigure } from "./🧊️axonometric/🟦️.ts";
 import { type Checkpoint, drive, driveAsync } from "./⏳️steps/🟦️.ts";
 import { SECTION_MARKER_MAX_DENOMINATOR, drawSectionMarkers, nearMarker, sectionLetters, sectionMarker, sectionOf, viewpointCaption } from "./✂️section/🟦️.ts";
-import { DRAWING_MARKER_MAX_DENOMINATOR, type DrawingPlan, drawExtras, mirroredState, planOf, upright } from "./🏛️drawing/🟦️.ts";
+import { DRAWING_MARKER_MAX_DENOMINATOR, type DrawingPlan, drawExtras, mirroredState, planOf, resolveDrawing, upright } from "./🏛️drawing/🟦️.ts";
 import { thermalView } from "./🌡️thermal-view/🟦️.ts";
 import { flowView } from "./🌊️flow-view/🟦️.ts";
 import { type ModelFlow, flowModelLayers } from "./🌊️flow-view/📐️model/🟦️.ts";
@@ -230,10 +230,10 @@ function drawingRequest(asset: Asset, denominator: number, drawingId: Slug, opti
   return { state, plan, depiction };
 }
 
-/** 🏛️ Depicts one drawing of the architectural set (plan, section or elevation, `drawingId`) at a scale through the pipeline of the standard views: rest pose, paper x mirrored for `facing: "reverse"`, the shapes with `cut: true` in the heavy section pen of the representation with their hatch, the cut-line markers of the other drawings of the set (the cut lines of the sections in a plan, the cut levels of the floor plans in a section), the room texts, and a caption with the bilingual drawing title and the scale. The terrain line and the dimension chains are part of the drawing, so no ground line and no overall dimension are added. Deterministic in `(asset, scale, drawing, options)`; throws as {@link drawingState} does. */
+/** 🏛️ Depicts one drawing of the architectural set (plan, section or elevation, `drawingId`) at a scale through the pipeline of the standard views: rest pose, paper x mirrored for `facing: "reverse"`, the shapes with `cut: true` in the heavy section pen of the representation with their hatch, the cut-line markers of the other drawings of the set (the cut lines of the sections in a plan, the cut levels of the floor plans in a section), the room texts, and a caption with the bilingual drawing title and the scale. The terrain line and the dimension chains are part of the drawing, so no ground line and no overall dimension are added. Print suitability is measured in the rest pose ({@link resolveDrawing}). Deterministic in `(asset, scale, drawing, options)`; throws as {@link drawingState} does. */
 export function depictDrawing(asset: Asset, denominator: number, drawingId: Slug, options: DrawingOptions, control?: JobControl): DrawingScene {
   const { state, plan, depiction } = drawingRequest(asset, denominator, drawingId, options);
-  return drive(depictSteps(state, depiction, {}, undefined, undefined, false, plan), control);
+  return drive(depictSteps(state, depiction, {}, requireDrawable(resolveDrawing(plan, denominator, depiction.profile), asset.id), undefined, false, plan), control);
 }
 
 /** 🦄 {@link depict} as a promise that yields to the event loop between the steps of an axonometric depiction, so a long one neither blocks the thread nor a cancellation through `control.signal`; the planar viewpoints finish in one step. */
@@ -327,7 +327,7 @@ function* depictSteps(state: EvaluatedState, options: DepictionOptions, analysis
       : options.view === "moments" ? momentsView(ctx, shapes, structure!)
       : null;
 
-    if (state.styled === undefined) drawShapes(canvas, ctx, shapes, shared, analytic ? analytic.styleOf : baseStyle(options.view, theme, options.scale.denominator <= 100), options.view.endsWith("-line"));
+    if (state.styled === undefined) drawShapes(canvas, ctx, shapes, shared, analytic ? analytic.styleOf : baseStyle(options.view, theme, options.scale.denominator <= 100, options.paint), options.view.endsWith("-line"));
     else drawStyled(canvas, ctx, shapes, shared, state.styled, viewpoint);
     analytic?.overlay(canvas);
   }
@@ -367,7 +367,7 @@ function* depictSteps(state: EvaluatedState, options: DepictionOptions, analysis
     const x = box.minX;
     if (options.annotations.labels) {
       const viewTitle = VIEW_TITLES[options.view][ctx.language];
-      const named = drawing !== undefined ? `${drawing.drawing.title[ctx.language]} · 1:${options.scale.denominator}` : viewpointCaption(options.viewpoint, resolution.kind === "authored" ? sectionOf(resolution.representation, options.viewpoint) : undefined, ctx.language);
+      const named = drawing !== undefined ? drawing.drawing.title[ctx.language] : viewpointCaption(options.viewpoint, resolution.kind === "authored" ? sectionOf(resolution.representation, options.viewpoint) : undefined, ctx.language);
       const caption = `${viewTitle} · ${named}${camera === undefined ? "" : ` (${AXONOMETRIC_NAMES[camera.kind][ctx.language]})`}`;
       y += titleBlock(canvas, ctx, x, y, caption) + 2;
     }

@@ -1,0 +1,23 @@
+import {expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
+import Ajv from "ajv";
+import {readFileSync} from "node:fs";
+import {createHash} from "node:crypto";
+import fixture from "./command-page-ownership.json";
+import schema from "./command-page-ownership.schema.json";
+const base="🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/🗃️page-set-and-reader-behavior/";
+test("command page set has one canonical unchanged owned implementation",()=>{
+ expect(new Ajv({strict:true}).validate(schema,fixture)).toBe(true);
+ const parent=readFileSync(base+"🦀️.rs","utf8"),child=readFileSync(base+"📥️owned-page/🦀️.rs","utf8");
+ const start=child.indexOf("impl CommandPageSet {"),end=child.indexOf("\n}\n\nimpl CommandPageSet {",start)+2;
+ expect(start).toBeGreaterThanOrEqual(0);expect(end).toBeGreaterThan(start);
+ const block=child.slice(start,end);
+ expect(createHash("sha256").update(block).digest("hex")).toBe(fixture.blockSha256);
+ using db=new Database(":memory:");
+ const count=db.query("select (length(?1)-length(replace(?1,?2,'')))/length(?2) n");
+ expect((count.get(parent,"impl CommandPageSet {") as {n:number}).n).toBe(0);
+ expect((count.get(child,"impl CommandPageSet {") as {n:number}).n).toBe(2);
+ for(const name of fixture.methods)expect((count.get(block,"fn "+name+"(") as {n:number}).n,name).toBe(1);
+ expect(child).toContain("pub fn capture_page_source_step");
+ expect(child).toContain("pub fn seal_page_source_step");
+});

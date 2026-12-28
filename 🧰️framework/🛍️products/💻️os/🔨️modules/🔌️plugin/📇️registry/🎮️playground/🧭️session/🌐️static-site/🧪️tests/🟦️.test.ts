@@ -21,8 +21,10 @@ test("local site admits precisely the authored closure and verified topic owners
       if (row.mutation === "changed") value.verified[0].dependsOn = [];
       if (row.mutation === "no-provider") value.verified[2].contributes = [];
       if (row.mutation === "two-providers") value.verified[1].contributes = ["mesh"];
+      if (row.mutation === "authored-providers") value.source[1].contributes = value.verified[1].contributes = ["mesh"];
+      if (row.mutation === "omitted-provider") value.source.push({pluginId:"delta",dependsOn:[],consumes:[],contributes:["mesh"]});
       if (row.mutation === "unscoped-host") { delete value.playground.app; value.source[0].host=true; value.verified[0].host=true; }
-      if (row.mutation === "extra") { value.declared.push("delta"); value.source.push({pluginId:"delta",dependsOn:[],consumes:[]}); value.verified.push({pluginId:"delta",dependsOn:[],consumes:[],contributes:[]}); }
+      if (row.mutation === "extra") { value.declared.push("delta"); value.source.push({pluginId:"delta",dependsOn:[],consumes:[],contributes:[]}); value.verified.push({pluginId:"delta",dependsOn:[],consumes:[],contributes:[]}); }
       if (row.mutation === "hub") value.hubUrl = "https://example.test";
       if (row.valid) expect(resolveLocalSiteClosureV1(value as LocalSiteClosureV1), row.id).toEqual(expected.map(row=>row.id));
       else expect(() => resolveLocalSiteClosureV1(value as LocalSiteClosureV1), row.id).toThrow();

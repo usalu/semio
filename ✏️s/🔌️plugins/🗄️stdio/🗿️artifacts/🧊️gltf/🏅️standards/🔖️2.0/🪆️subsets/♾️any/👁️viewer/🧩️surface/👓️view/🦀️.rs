@@ -6,7 +6,7 @@ use super::{camera, entity_id, entity_index, math};
 use semio_framework_value::DslValue;
 use semio_plugin::Fault;
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::scene_assembly;
-use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::{GltfAccessor, GltfComponentType, GltfDocument, GltfJson, GltfSnapshot};
+use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::{GltfDocument, GltfJson, GltfSnapshot};
 use std::collections::BTreeSet;
 
 const HIDDEN_HISTORY: usize = 32;
@@ -74,28 +74,38 @@ pub fn number(args: &DslValue, key: &str) -> Option<f64> {
     member(args, key).and_then(|value| value.as_f64().or_else(|| value.as_str().and_then(|text| text.trim().replace(',', ".").parse().ok()))).filter(|value| value.is_finite())
 }
 
-fn entry_of(entries: &[String], count: usize) -> Vec<u32> {
-    let parse = |entry: &String| entry.split_once(':').and_then(|(at, list)| Some((at.parse::<usize>().ok()?, list.split(',').filter_map(|index| index.parse().ok()).collect::<Vec<u32>>())));
-    entries.iter().filter_map(parse).rfind(|(at, _)| *at == count).map_or_else(Vec::new, |(_, list)| list.into_iter().filter(|index| (*index as usize) < count).collect())
+fn prefix(document_id: &str, count: usize) -> String {
+    format!("{}:{document_id}:{count}:", document_id.len())
 }
 
-/// 🙈️ The hidden nodes of a document with `count` nodes. Node sets are kept per node count, so undoing a structural edit finds the set of that state again; a count without an entry has none.
-pub fn hidden_of(config: &GltfViewConfig, count: usize) -> Vec<u32> {
-    entry_of(&config.hidden, count)
+fn entry_of(entries: &[String], document_id: &str, count: usize) -> Vec<u32> {
+    let prefix = prefix(document_id, count);
+    entries.iter().rev().find_map(|entry| entry.strip_prefix(&prefix)).map_or_else(Vec::new, |list| list.split(',').filter_map(|index| index.parse::<u32>().ok()).filter(|index| (*index as usize) < count).collect())
 }
 
-/// 🗂️ The folded outliner nodes of a document with `count` nodes.
-pub fn folded_of(config: &GltfViewConfig, count: usize) -> Vec<u32> {
-    entry_of(&config.collapsed, count)
+/// 🙈️ Hidden nodes for the open document and its node count.
+pub fn hidden_of(config: &GltfViewConfig, document_id: &str, count: usize) -> Vec<u32> {
+    entry_of(&config.hidden, document_id, count)
 }
 
-/// 📌️ `entries` once `nodes` is the set of a document with `count` nodes.
-pub fn remember(entries: &[String], count: usize, nodes: &[u32]) -> Vec<String> {
-    let prefix = format!("{count}:");
+/// 🗂️ Folded nodes for the open document and its node count.
+pub fn folded_of(config: &GltfViewConfig, document_id: &str, count: usize) -> Vec<u32> {
+    entry_of(&config.collapsed, document_id, count)
+}
+
+/// 📌️ Remember the node set for a document and node count, retaining previous counts for undo.
+pub fn remember(entries: &[String], document_id: &str, count: usize, nodes: &[u32]) -> Vec<String> {
+    let prefix = prefix(document_id, count);
     let mut kept: Vec<String> = entries.iter().filter(|entry| !entry.starts_with(&prefix)).cloned().collect();
     kept.push(format!("{prefix}{}", nodes.iter().map(u32::to_string).collect::<Vec<_>>().join(",")));
     let excess = kept.len().saturating_sub(HIDDEN_HISTORY);
     kept.split_off(excess)
+}
+
+/// 🧹️ Removes every stored node set of one document.
+pub fn forget_document(entries: &[String], document_id: &str) -> Vec<String> {
+    let prefix = format!("{}:{document_id}:", document_id.len());
+    entries.iter().filter(|entry| !entry.starts_with(&prefix)).cloned().collect()
 }
 
 /// 🌿️ A node and everything below it, parents before children, each once.
@@ -129,25 +139,21 @@ fn toggled(current: &[u32], chosen: Vec<u32>) -> Vec<u32> {
     set.into_iter().collect()
 }
 
-fn selection_bounds(snapshot: &GltfSnapshot, selected: &[String]) -> Option<([f64; 3], [f64; 3])> {
+fn selection_bounds(snapshot: &GltfSnapshot, selected: &[String], hidden: &BTreeSet<usize>) -> Option<([f64; 3], [f64; 3])> {
     let document = &snapshot.document;
     let parents = math::parents(document);
     let mut bounds: Option<([f64; 3], [f64; 3])> = None;
     let mut seen = BTreeSet::new();
     for index in selected.iter().filter_map(|id| entity_index(id, "node")) {
         for node in subtree(document, index, &mut seen) {
+            if hidden.contains(&node) { continue; }
             let world = scene_assembly::to_scene(math::world_matrix(document, &parents, node));
-            let mut corners = Vec::new();
+            let mut corners: Vec<[f64; 3]> = Vec::new();
             for primitive in document.nodes[node].mesh.and_then(|mesh| document.meshes.get(mesh)).into_iter().flat_map(|mesh| &mesh.primitives) {
-                let Some(accessor) = primitive.attributes.iter().find(|(name, _)| name == "POSITION").and_then(|(_, at)| document.accessors.get(*at)) else { continue };
-                let (Some(lower), Some(upper)) = (accessor.min.as_deref(), accessor.max.as_deref()) else { continue };
-                if lower.len() == 3 && upper.len() == 3 {
-                    let unit = |value: f64| normalization(accessor).map_or(value, |scale| (value / scale).max(-1.0));
-                    corners.extend((0..8).map(|corner| std::array::from_fn(|axis| unit(if corner >> axis & 1 == 0 { lower[axis] } else { upper[axis] }))));
+                let Some(index) = primitive.attributes.iter().find(|(name, _)| name == "POSITION").map(|(_, at)| *at) else { continue };
+                if let Some((lower, upper)) = scene_assembly::local_bounds(snapshot, index) {
+                    corners.extend((0..8).map(|corner| std::array::from_fn(|axis| if corner >> axis & 1 == 0 { lower[axis] } else { upper[axis] })));
                 }
-            }
-            if corners.is_empty() {
-                corners.push([0.0; 3]);
             }
             for corner in corners {
                 let point: [f64; 3] = std::array::from_fn(|row| world[row] * corner[0] + world[4 + row] * corner[1] + world[8 + row] * corner[2] + world[12 + row]);
@@ -162,8 +168,9 @@ fn selection_bounds(snapshot: &GltfSnapshot, selected: &[String]) -> Option<([f6
     bounds
 }
 
-fn frame(snapshot: &GltfSnapshot, config: &GltfViewConfig, selected: &[String], preset: Option<&str>) -> GltfViewConfigMutation {
-    let bounds = selection_bounds(snapshot, selected).or_else(|| selection_bounds(snapshot, &(0..snapshot.document.nodes.len()).map(|index| entity_id("node", index)).collect::<Vec<_>>())).unwrap_or(([-1.0; 3], [1.0; 3]));
+fn frame(snapshot: &GltfSnapshot, config: &GltfViewConfig, selected: &[String], preset: Option<&str>, document_id: &str) -> GltfViewConfigMutation {
+    let hidden = super::viewport::concealed(&snapshot.document, &hidden_of(config, document_id, snapshot.document.nodes.len()));
+    let bounds = selection_bounds(snapshot, selected, &hidden).or_else(|| selection_bounds(snapshot, &(0..snapshot.document.nodes.len()).map(|index| entity_id("node", index)).collect::<Vec<_>>(), &hidden)).unwrap_or(([-1.0; 3], [1.0; 3]));
     let direction = match (preset, config.camera.as_slice()) {
         (Some(preset), _) => camera::preset_direction(preset),
         (None, [x, y, z, a, b, c, ..]) => [x - a, y - b, z - c],
@@ -306,19 +313,8 @@ pub fn flattened(args: &DslValue) -> DslValue {
     DslValue::Object(merged)
 }
 
-/// 🔢️ A stored integer as the float it stands for: normalized accessors keep their bounds in integer units.
-fn normalization(accessor: &GltfAccessor) -> Option<f64> {
-    accessor.normalized.then(|| match accessor.component_type {
-        GltfComponentType::Byte => 127.0,
-        GltfComponentType::UnsignedByte => 255.0,
-        GltfComponentType::Short => 32767.0,
-        GltfComponentType::UnsignedShort => 65535.0,
-        _ => 1.0,
-    })
-}
-
 /// 🧠️ The configuration changes of a view command, `None` when `tool` is not one.
-pub fn plan(tool: &str, args: &DslValue, snapshot: &GltfSnapshot, config: &GltfViewConfig, selected: &[String]) -> Option<Result<Vec<GltfViewConfigMutation>, Fault>> {
+pub fn plan(tool: &str, args: &DslValue, snapshot: &GltfSnapshot, config: &GltfViewConfig, selected: &[String], document_id: &str) -> Option<Result<Vec<GltfViewConfigMutation>, Fault>> {
     let flat = flattened(args);
     let args = &flat;
     if string(args, "gesture").is_some() && member(args, "abort").is_some() {
@@ -328,16 +324,16 @@ pub fn plan(tool: &str, args: &DslValue, snapshot: &GltfSnapshot, config: &GltfV
     let count = document.nodes.len();
     let folding = || document.nodes.iter().enumerate().filter(|(_, node)| !node.children.is_empty()).filter_map(|(index, _)| u32::try_from(index).ok()).collect::<Vec<_>>();
     let planned = match tool {
-        "gltfToggleHidden" => Ok(GltfViewConfigMutation::Hidden(remember(&config.hidden, count, &toggled(&hidden_of(config, count), chosen(args, selected))))),
-        "gltfShowAll" => Ok(GltfViewConfigMutation::Hidden(Vec::new())),
-        "gltfToggleFold" => Ok(GltfViewConfigMutation::Collapsed(remember(&config.collapsed, count, &toggled(&folded_of(config, count), chosen(args, selected))))),
-        "gltfCollapseAll" => Ok(GltfViewConfigMutation::Collapsed(remember(&config.collapsed, count, &folding()))),
-        "gltfExpandAll" => Ok(GltfViewConfigMutation::Collapsed(Vec::new())),
+        "gltfToggleHidden" => Ok(GltfViewConfigMutation::Hidden(remember(&config.hidden, document_id, count, &toggled(&hidden_of(config, document_id, count), chosen(args, selected))))),
+        "gltfShowAll" => Ok(GltfViewConfigMutation::Hidden(remember(&config.hidden, document_id, count, &[]))),
+        "gltfToggleFold" => Ok(GltfViewConfigMutation::Collapsed(remember(&config.collapsed, document_id, count, &toggled(&folded_of(config, document_id, count), chosen(args, selected))))),
+        "gltfCollapseAll" => Ok(GltfViewConfigMutation::Collapsed(remember(&config.collapsed, document_id, count, &folding()))),
+        "gltfExpandAll" => Ok(GltfViewConfigMutation::Collapsed(remember(&config.collapsed, document_id, count, &[]))),
         "gltfSetViewOption" => view_option(document, config, args),
         "gltfExportPicture" => picture_request(config, args),
         "gltfSearch" => Ok(GltfViewConfigMutation::Query(string(args, "value").unwrap_or_default().chars().take(128).collect())),
-        "gltfFrameSelection" => Ok(frame(snapshot, config, selected, None)),
-        "gltfViewPreset" => Ok(frame(snapshot, config, selected, Some(string(args, "view").or_else(|| string(args, "value")).unwrap_or_default()))),
+        "gltfFrameSelection" => Ok(frame(snapshot, config, selected, None, document_id)),
+        "gltfViewPreset" => Ok(frame(snapshot, config, selected, Some(string(args, "view").or_else(|| string(args, "value")).unwrap_or_default()), document_id)),
         "setCamera" => camera_args(args).map(GltfViewConfigMutation::Camera).ok_or_else(|| refuse("a camera pose is required")),
         _ => return None,
     };

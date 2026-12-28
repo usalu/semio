@@ -1,0 +1,38 @@
+{
+  "apps": [
+    {
+      "id": "ink",
+      "label": "Handwriting"
+    },
+    {
+      "id": "canvas",
+      "label": "Drawing"
+    }
+  ],
+  "layouts": [
+    {
+      "width": 184,
+      "height": 108,
+      "language": "de"
+    },
+    {
+      "width": 320,
+      "height": 160,
+      "language": "en"
+    },
+    {
+      "width": 720,
+      "height": 260,
+      "language": "de"
+    },
+    {
+      "width": 162,
+      "height": 66,
+      "language": "de"
+    }
+  ],
+  "keys": [
+    "a",
+    "Escape"
+  ]
+}

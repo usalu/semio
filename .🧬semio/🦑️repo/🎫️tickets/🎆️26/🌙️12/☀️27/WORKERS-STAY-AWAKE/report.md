@@ -108,11 +108,11 @@ Check afterwards: `repo fleet status --section=hosts --language=en`. The column 
 
 The list says that the service holds the Mac awake. Whether a terminal `caffeinate` runs on a worker cannot be read from here.
 
-## Open: are the 29 role-closures entries old?
+## Settled: the 29 role-closures entries do not come from this work
 
-Not proven yet. Two runs on the live tree ended with exit 75 before the test started, because the live tree could not be promoted: first the missing `received-pool.ts`, then the missing export `readReceivedCutScopedPluginRosterV1`. A control run through `repo stage test` was ended at 06:07 during the overlay copy, because it was not in the shared queue of the hub.
-
-Next: when the kept overlays of `stage-pool-stage` are live, run the test on `~/.local/share/semio/workers-stay-awake-control-stage` (one unchanged file, never land it) through `hub-slot.py awake`. The entries must be the same 29. Then remove the control stage.
+- Control run through `repo stage test` on the live tree of 28 December, 04:06 (one unchanged file staged): red with 30 entries, the same 29 and one more.
+- That live tree already contained the awake module, so the run alone does not prove the age of the 29. The imports do settle the cause: of the 248 files that the awake module loads directly or indirectly (type imports counted too) none is among the files with an entry.
+- The new entry is `🏥️compile-health/💪️fitness/🟦️.ts :: compiler.definitions.Policy.const.relief.criticalHostFreeBytes` (line 13). That file was changed on 27 December at 10:51, after the run with the 29 and not by this work.
 
 ## Correction of 28 December: `sync: false` does not mean that sync is switched off
 
@@ -148,6 +148,37 @@ g1-server, under its real build agent (`kill-test.py`, service 78188):
 - The holder ended with the service (`-w`). The next build agent started the next holder at about 02:20:46. For about 3.5 minutes only the terminal `caffeinate` held this Mac.
 - On a worker without a terminal `caffeinate` the display could go off in such a gap; with the lock delay "immediate" that locks the screen. Not measured.
 
-Repair: stage `~/.local/share/semio/awake-without-gap-stage` (5 files, only the awake module). The holder is `/usr/bin/caffeinate -dims -t 3600`; the agent starts the next one after 30 minutes and ends the older one a round later. A restart of the service leaves no gap, and the holder ends by itself within an hour when no agent returns. A restart of the Mac still has a gap until the build agent runs.
+Repair: stage `~/.local/share/semio/awake-without-gap-stage` (8 files: the awake module, and the hosts view with its test without the state `no-service`). The holder is `/usr/bin/caffeinate -dims -t 1800`; the agent starts the next one after 10 minutes and ends the older one a round later. A restart of the service leaves no gap. When the service is stopped for good or removed, no agent starts the next holder and `caffeinate` ends itself, 20 to 30 minutes later. No keeper process is needed for that, which could itself be forgotten. A restart of the Mac still has a gap until the build agent runs.
 
 Until this stage is live on a worker, its terminal `caffeinate` must stay open.
+
+Two more faults found in the table of 03:20 and repaired in the same stage:
+
+- g1-m22 said `no-service` for 26 minutes and more, although its build agent and its daemon run: the duty did not find the process of the service, the reason cannot be read from here. The duty no longer asks for the service: while the agent runs, the Mac is held.
+- `sinceMs` began anew with every start of the build agent, about once an hour, although the same holder ran on. The next agent now carries it on.
+
+`taken-back.py` asks one question: the state `no-service` with its text goes from the hosts view. Intended, because the duty has no such state any more.
+
+While the stage rolls out, the hub reads the records of workers with the older code as "reports nothing", because the record no longer has the field `service`.
+
+Checks of `awake-without-gap-stage` on 28 December, all on the final text of 03:22: `☕️awake/🧪️tests/🟦️.ts` 31 pass (with the real `caffeinate`: outlives a killed agent, ends by itself without one); fast type check exit 0, no new and no old errors. The official `repo stage typecheck` did not run. Hosts `☕️awake.test.ts` was first red (8 pass, 3 fail): its sample records still had the field `service`. Corrected as the eighth file of the stage; then at 04:47 11 pass, and hosts `🟦️.test.ts` 58 pass.
+
+## `awake-without-gap-stage` live since 28 December, 05:21:05
+
+g1-server, under its real build agent (`kill-test.py`):
+
+- 05:24:12 the agent restarted for the new code; its holder 13935 (`-t 1800`) ran from 05:24:19 beside the old holder 9614 (`-w 92059`), which stays until the next restart of the service. No gap.
+- 05:25:55 holder 13935 ended with SIGKILL; 05:25:57 holder 21831 `held` with all four assertions, `starts` 1 -> 2. During this test the old holder also held the Mac.
+- For the first minutes the old agent, still finishing its jobs, wrote the same record in the old form in turns with the new one. The table can jump between both forms until it has ended.
+- The first run of the test ended itself before the kill, because it read the record of the old agent. No process was ended by it.
+- Regular renewal seen on g1-server: 05:36:09 holder 77497 beside 21831, which ended at 05:36:26; 05:46:13 holder 26697 beside 77497, which ended at 05:46:29. `sinceMs` went on over a restart of the agent.
+
+## Repair "busy or paused instead of off": what it touches (read on 28 December, nothing changed yet)
+
+The verdict is written three times, each with `off` counted as agreement:
+
+- `🤝️shared-worktree/🩺️attest/🟦️.ts` `judgeFleetV1` (commands and fleet status in TypeScript), oracle `🩺️attest/🧪️tests/🐍️.py`
+- `📚️library/🏗️build/🚢️fleet-status/📥️readers/🩺️workers/🌳️trees/⚖️judge/🦀️.rs` (fleet status in Rust)
+- `🤝️shared-worktree/🩺️attest/⚖️fleet/🦀️.rs` `judge_fleet`, called by the replica daemon (`🏃️daemon/🛡️fleet/🦀️.rs:127`)
+
+Plan: the first two take the activity records and say `busy` (with the time of the last turn) or `paused`; "agrees" needs every live worker compared or named. The third stays as it is, because the daemon is not to be touched; the new cases get a fixture file of their own, which it does not read.

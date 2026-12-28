@@ -1,0 +1,9 @@
+# Missing native protected bootstrap contract
+
+The full Process Bun run 20261227T022924995Z-73712-3olc8t fails importing 🌎️hub/🔐️auth/📤️credential-delivery/🔣️native-protected-bootstrap.json. The same directory’s test and the OS generation-channel Rust test also require 🔣️native-protected-bootstrap-test.json. Both files are absent in the live checkout and captured source cut; neither appears in tracked file names or accessible Git history. Searches of ticket documentation and owned workspace source snapshot filenames found no authoritative copies.
+
+The live credential-delivery implementation and tests have peer changes. The implementation uses the absent schema for validation and byte limits before transferring a native credential and generation envelope over the protected child pipe. Replacing it with an inferred or weaker schema would change an authentication contract without a source of truth. No contract, credential or auth code was changed. The owner of the native protected bootstrap schema and test fixture must supply or restore the original assets; then rerun the focused credential delivery test and Process Bun suite.
+
+Recovery: official fleet mesh g1-m11 supplied both original assets. The local credential-delivery implementation, test, and native Rust credential decoder match that peer byte-for-byte by SHA-256; g1-m02 has a different revision and was not blended. The four-case fixture contains synthetic repeated-character capability strings. Both destination files were created exclusively and verified against peer digests. No real credentials were read or copied.
+
+Full Process Bun run 20261227T023532757Z-87985-fjy4ff passed 37 tests and 2,306 assertions. Focused credential delivery run 20261227T023551308Z-88598-q82jqd passed 7 tests and 32 assertions, including independent Ajv vectors and refusal before child birth.

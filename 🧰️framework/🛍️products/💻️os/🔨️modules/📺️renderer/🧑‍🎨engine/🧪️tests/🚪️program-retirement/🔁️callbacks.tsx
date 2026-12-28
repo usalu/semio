@@ -267,3 +267,58 @@ it("ordinary app switch starts admitted retirement before publishing its success
   await act(async () => { await hook.result.current.switchToPluginApp("stdio", "after"); });
   expect(view.retire).toHaveBeenCalledTimes(1); expect(view.events.indexOf("retire")).toBeLessThan(view.events.indexOf("SET_SESSION")); expect(view.sessionRef.current?.app.id).toBe("after"); expect(view.release).toHaveBeenCalledTimes(1);
 });
+
+it("a stale retirement lease cannot publish a prepared Raster document", async () => {
+  const view = setup(), hook = switchHook(view);
+  const onPublished = vi.fn();
+  view.retire.mockImplementation(async () => { view.events.push("retire-refused"); return false; });
+  await act(async () => {
+    await hook.result.current.adoptPreparedPrimarySession("before", {
+      handle: view.handle, instanceId: 12, current: () => true,
+      retirement: { signal: new AbortController().signal, persist: async () => {} }, onPublished,
+    } as never);
+  });
+  expect(view.retire).toHaveBeenCalledExactlyOnceWith(expect.any(Function));
+  expect(onPublished).not.toHaveBeenCalled();
+  expect(view.sessionRef.current).toBe(view.host);
+  expect(view.events).not.toContain("SET_SESSION");
+  expect(view.handle.destroyApp).not.toHaveBeenCalled();
+  expect(view.release).toHaveBeenCalledOnce();
+});
+
+it("a refused retirement releases the new ordinary app instance before returning", async () => {
+  const view = setup(), hook = switchHook(view);
+  view.retire.mockResolvedValue(false);
+  let answer: unknown;
+  await act(async () => { answer = await hook.result.current.switchToPluginApp("stdio", "after"); });
+  expect(answer).toBeNull();
+  expect(view.sessionRef.current).toBe(view.host);
+  expect(view.handle.destroyApp).toHaveBeenCalledExactlyOnceWith(8);
+  expect(view.release).toHaveBeenCalledOnce();
+});
+
+it("a prepared Raster switch publishes within its lease while retirement cleanup continues", async () => {
+  const view = setup(), hook = switchHook(view);
+  const cleanup = Promise.withResolvers<boolean>();
+  const onPublished = vi.fn();
+  view.retire.mockImplementation(async (commit?: () => void) => {
+    view.events.push("retire-commit");
+    commit?.();
+    return cleanup.promise;
+  });
+  try {
+    let switching!: Promise<void>;
+    await act(async () => {
+      switching = hook.result.current.adoptPreparedPrimarySession("before", {
+        handle: view.handle, instanceId: 12, current: () => true,
+        retirement: { signal: new AbortController().signal, persist: async () => {} }, onPublished,
+      } as never);
+    });
+    const checkpoint = new Promise<"pending">(resolve => setTimeout(() => resolve("pending"), 0));
+    expect(await Promise.race([switching, checkpoint])).toBeUndefined();
+    expect(view.retire).toHaveBeenCalledExactlyOnceWith(expect.any(Function));
+    expect(view.sessionRef.current?.instanceId).toBe(12);
+    expect(onPublished).toHaveBeenCalledOnce();
+    expect(view.events.indexOf("retire-commit")).toBeLessThan(view.events.indexOf("SET_SESSION"));
+  } finally { cleanup.resolve(true); }
+});

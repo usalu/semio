@@ -1,0 +1,50 @@
+[
+  {
+    "phase": "verifying",
+    "completed": 0,
+    "total": 0,
+    "percent": null
+  },
+  {
+    "phase": "verifying",
+    "completed": 0,
+    "total": 100,
+    "percent": 0
+  },
+  {
+    "phase": "cache",
+    "completed": 65,
+    "total": 100,
+    "percent": 65
+  },
+  {
+    "phase": "writing",
+    "completed": 1001,
+    "total": 1024,
+    "percent": 95
+  },
+  {
+    "phase": "writing",
+    "completed": 512,
+    "total": 1024,
+    "percent": 50
+  },
+  {
+    "phase": "writing",
+    "completed": 4096,
+    "total": 4096,
+    "percent": 100
+  },
+  {
+    "phase": "writing",
+    "completed": 513,
+    "total": 512,
+    "percent": 100
+  },
+  {
+    "phase": "writing",
+    "completed": 16384,
+    "total": 196608,
+    "percent": 5
+  }
+]

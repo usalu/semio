@@ -16,6 +16,7 @@ import { frameworkOsViteArtifactPathsV1 } from "../../../🏗️builder/🌐️v
 import { frameworkOsDistributionEngineOwnersV1, frameworkOsEngineDeliveriesV1 } from "../../../🏗️builder/🌐️vite/📥️artifacts/🕸️engines/🟦️.ts";
 import { distributionArtifactInputsV1, distributionGraphEngineSelectionV1, distributionEngineModulesV1, siteEngineEnvironmentV1 } from "../🟦️.ts";
 import fixture from "./🧫️fixtures/🔣️.json" with { type: "json" };
+import lowpoly from "./🧫️fixtures/lowpoly.json" with { type: "json" };
 
 test("site engine selection reaches distribution inputs while explicit and undeclared settings remain intact", () => {
   for (const row of fixture.selections) {
@@ -42,14 +43,36 @@ test("a distribution build requests exactly the engines it ships", () => {
   }
 });
 
-test("Graph is required exactly when selected or undeclared", () => {
+test("the Draw site ships its renderer engines without unrelated app engines", () => {
+  const contribution = loadDevContribution(process.cwd(), {
+    devContribution: "✏️s/🧑‍💻dev/🎭️variants/🖍️draw/🧬️schema/🔣️.json",
+  })!;
+  const site = JSON.parse(readFileSync(contribution.site!, "utf8"));
+  const root = "/products";
+  const { environment } = distributionGraphEngineSelectionV1(site);
+  const requested = new Set(distributionArtifactInputsV1(root, "release", environment).map(input => input.path));
+  const engines = frameworkOsEngineDeliveriesV1(root, { version: 1, mode: "release", facet: "distribution" });
+  const database = new Database(":memory:");
+  try {
+    const requiresEngine = database.query("select ?1 in ('surface', 'editor', 'graph') as required");
+    for (const engine of engines) {
+      const expected = requiresEngine.get(engine.id) as { required: number };
+      expect(requested.has(engine.request.path), engine.id).toBe(Boolean(expected.required));
+    }
+    expect(requested.has(frameworkOsViteArtifactPathsV1(root, "release").flow)).toBe(false);
+  } finally {
+    database.close();
+  }
+});
+
+test("Graph remains a distribution prerequisite by default", () => {
  const db = new Database(":memory:");
  try {
   const engines = frameworkOsEngineDeliveriesV1("/products", {version:1,mode:"release",facet:"distribution"});
   const graph = engines.find(row => row.id === "graph")!;
   for (const row of fixture.builds) {
    const env: Readonly<Record<string, string | undefined>> = row.environment;
-   const oracle = db.query("select ?1 is null or instr(',' || ?1 || ',', ',graph,') > 0 as graph").get(env.SEMIO_SITE_ENGINES ?? null) as {graph:number};
+   const oracle = db.query("select 1 as graph").get() as {graph:number};
    const actual = distributionArtifactInputsV1("/products", "release", env, []).some(item => item.path === graph.request.path);
    expect(actual, row.id).toBe(Boolean(oracle.graph));
   }
@@ -57,25 +80,58 @@ test("Graph is required exactly when selected or undeclared", () => {
 });
 
 test("the authored Lowpoly site drives both producer scope and target environment", () => {
- const site=JSON.parse(readFileSync("✏️s/🧑‍💻dev/🎭️variants/💠️lowpoly/🌐️site/🔣️.json","utf8"));
+ const workspace=process.cwd();
+ const contribution=loadDevContribution(workspace,{devContribution:"✏️s/🧑‍💻dev/🎭️variants/💠️lowpoly/🧬️schema/🔣️.json"})!;
+ const site=JSON.parse(readFileSync(contribution.site!,"utf8"));
  const selection=distributionGraphEngineSelectionV1(site);
- expect(selection.selected).toEqual(["surface"]);
- expect(selection.environment).toEqual({SEMIO_SITE_ENGINES:"surface"});
- const deliveries=frameworkOsEngineDeliveriesV1("/products",{version:1,mode:"release",facet:"renderer"});
- const owners=frameworkOsDistributionEngineOwnersV1([],selection.selected);
- const inputs=distributionArtifactInputsV1("/products","release",selection.environment,[]);
- expect(deliveries.filter(row=>owners.includes(row.sourceOwner)).map(row=>row.id)).toEqual(["surface"]);
- expect(deliveries.filter(row=>inputs.some(input=>input.path===row.request.path)).map(row=>row.id)).toEqual(["surface"]);
+ expect(site.editors.map(({variant}:{variant:string})=>variant)).toEqual([lowpoly.variant]);
+ expect(selection.selected).toEqual(lowpoly.engines);
+ expect(selection.environment).toEqual({SEMIO_SITE_ENGINES:lowpoly.engines.join(",")});
+ const db=new Database(":memory:");
+ try {
+  for(const mode of lowpoly.profiles as ("prototype"|"release")[]){
+   const deliveries=frameworkOsEngineDeliveriesV1("/products",{version:1,mode,facet:"renderer"});
+   const owners=frameworkOsDistributionEngineOwnersV1([],selection.selected,contribution.omitUndeclaredGraph);
+   const inputs=distributionArtifactInputsV1("/products",mode,selection.environment,[],contribution.omitUndeclaredGraph);
+   for(const engine of deliveries){
+    const oracle=db.query("select exists(select 1 from json_each(?1) where value=?2) selected").get(JSON.stringify(lowpoly.engines),engine.id) as {selected:number};
+    expect(owners.includes(engine.sourceOwner),engine.id).toBe(Boolean(oracle.selected));
+    expect(inputs.some(input=>input.path===engine.request.path),engine.id).toBe(Boolean(oracle.selected));
+   }
+  }
+ } finally {db.close();}
+ expect(contribution.releaseViteConfig).toBeDefined();
+ for(const [path,owner] of [[contribution.viteConfig,"🌐️vite/🟦️.ts"],[contribution.releaseViteConfig!,"🌐️vite/📦️release.ts"]] as const){
+  const tree=ts.createSourceFile(path,readFileSync(path,"utf8"),ts.ScriptTarget.Latest,true);
+  const imports=tree.statements.filter(ts.isImportDeclaration).map(node=>(node.moduleSpecifier as ts.StringLiteral).text);
+  expect(imports.some(specifier=>specifier.endsWith("/"+owner))).toBe(true);
+  expect(imports).toContain("./🧩️common.ts");
+ }
+ const policyPath="✏️s/🧑‍💻dev/🎭️variants/💠️lowpoly/🏗️builder/🌐️vite/🧩️common.ts";
+ const tree=ts.createSourceFile(policyPath,readFileSync(policyPath,"utf8"),ts.ScriptTarget.Latest,true);
+ const policy:string[]=[];
+ const visit=(node:ts.Node):void=>{
+  if(ts.isPropertyAssignment(node)&&node.name.getText(tree)==="omitUndeclaredGraph")policy.push(node.initializer.getText(tree));
+  ts.forEachChild(node,visit);
+ };
+ visit(tree);
+ expect(policy).toEqual(["contribution.omitUndeclaredGraph"]);
  const general=distributionGraphEngineSelectionV1(undefined);
  expect(general.selected).toBeUndefined();expect(general.environment).toEqual({});
 });
 
 test("distribution producer graph follows the same declared engine roster", () => {
  const graph=frameworkOsEngineDeliveriesV1("/products",{version:1,mode:"release",facet:"renderer"}).find(row=>row.id==="graph")!;
- for(const row of fixture.builds){
-  const selected=declaredEnginesV1(row.environment), expected=selected===undefined||selected.includes("graph");
-  expect(frameworkOsDistributionEngineOwnersV1([],selected).includes(graph.sourceOwner),row.id).toBe(expected);
- }
+ const db=new Database(":memory:");
+ try {
+  for(const row of fixture.builds){
+   const selected=declaredEnginesV1(row.environment);
+   const production=distributionGraphEngineSelectionV1(selected===undefined?undefined:{engines:selected});
+   const oracle=db.query("select ?1 is null or exists(select 1 from json_each(?1) where value = 'flow') included").get(selected===undefined?null:JSON.stringify(selected)) as {included:number};
+   expect(production.includeFlow,row.id).toBe(Boolean(oracle.included));
+   expect(frameworkOsDistributionEngineOwnersV1([],selected).includes(graph.sourceOwner),row.id).toBe(true);
+  }
+ } finally {db.close();}
 });
 
 test("Vite delivery selection shares descriptor policy", () => {
@@ -87,7 +143,7 @@ test("Vite delivery selection shares descriptor policy", () => {
   ts.forEachChild(node, visit);
  };
  visit(tree);
- expect(matches).toEqual(["declaredEnginesV1(process.env) ?? options.engines"]);
+ expect(matches).toEqual(["declaredEnginesV1(process.env) ?? options.engines,options.omitUndeclaredGraph"]);
 });
 
 test("the actual Forms config leaves preview engine selection to the environment", () => {
@@ -134,7 +190,7 @@ test("GIS contributions select their exact staged distribution inputs", () => {
         const engines = frameworkOsEngineDeliveriesV1(root, { version: 1, mode, facet: "distribution" });
         for (const engine of engines) {
           const oracle = db.query("select exists(select 1 from json_each(?1) where value=?2) selected").get(JSON.stringify(gis.engines), engine.id) as {selected:number};
-          expect(requested.includes(engine.request.path), engine.id).toBe(Boolean(oracle.selected));
+          expect(requested.includes(engine.request.path), engine.id).toBe(engine.id === "graph" || Boolean(oracle.selected));
         }
         expect(requested).toContain(paths.fonts);
         expect(paths.canvas.length).toBeGreaterThan(0);

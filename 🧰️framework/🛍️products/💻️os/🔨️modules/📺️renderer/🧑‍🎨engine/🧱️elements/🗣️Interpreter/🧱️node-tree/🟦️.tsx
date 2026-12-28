@@ -50,6 +50,7 @@ import {
 } from "../../📃️UiDocumentStore/🟦️.tsx";
 import { type Component, type UiNodeId, type UiNodeRecord, type UiValue } from "@semio-tech/framework";
 import { leftoverItemSelectedV1, leftoverSelectionOverlayV1, subscribeLeftoverSelectionV1, useInteractionSelectionV1 } from "../🗺️element-host-registry/🟦️.ts";
+import { startsControlActivation } from "@semio-tech/ui/modules/dom-event-binding";
 import { isEditorControlTarget, isEditableEventTarget } from "../../⌨️editor-input/🟦️.ts";
 import { activeTableCellV1, tableCellPickV1 } from "../📊️table-window/table-cell-pick.ts";
 import { GuestDocumentWindowContext } from "../🧭️local-document-owner/🟦️.ts";
@@ -69,6 +70,7 @@ import {
   UnknownComponentView
 } from "../🔤️display-views/🟦️.tsx";
 import { OrdinaryControlView } from "../🎛️control-port/🟦️.tsx";
+import { historyActionVerbV1 } from "../../🛠️ShellHelpers/🌳️tree-windows/history-shortcuts";
 import { documentControlContext, hoverPreviewEvents, type UiControlContext } from "../🎛️control-port/🟦️.ts";
 import { UiContainerFrame, type UiContainerFrameProps } from "../🎛️control-port/container.tsx";
 import { fieldControlAssociation } from "../🎛️control-port/label-target.ts";
@@ -228,7 +230,7 @@ export function treeItemToTreeData(store: UiDocumentStore, state: UiDocumentStat
   const items = childItems.length > 0 ? childItems.map((child) => treeItemToTreeData(store, state, child, context, overlay, leftoverIds, walk, windowPath ?? parentWindowPath, rowAdmission, blockContent)) : undefined;
   const selected = granularity && walk?.domainSelection ? walk.domainSelection.has(record.key) : props.selected === true || Boolean(presence.selected) || leftoverItemSelectedV1(record.key, leftoverIds);
   const build = (): TreeDataItem => {
-    const activatableControl = activateBinding ? undefined : controlRecords.find((child) => !child.disabled && (child.bindings ?? []).some((b) => b.trigger === "activate") && treeRowStandsForControl(child, props.label));
+    const activatableControl = activateBinding ? undefined : controlRecords.find((child) => !child.disabled && !historyActionVerbV1(child, context.historyControllerId) && (child.bindings ?? []).some((b) => b.trigger === "activate") && treeRowStandsForControl(child, props.label));
     const hover = hoverPreviewHandlers(context, record);
     const childContext = { ...context, domScope: domId, windowPath: windowPath ?? parentWindowPath ?? context.windowPath };
     const content = contentRecords.length ? <>{renderTreeItemControls(store, contentRecords, childContext)}</> : undefined;
@@ -274,7 +276,7 @@ export function treeItemToTreeData(store: UiDocumentStore, state: UiDocumentStat
   const reuse = walk?.reuse;
   if (!reuse) return build();
   const controlGrandchildren = controlRecords.flatMap((child) => child.component.type === "container" ? (child.children ?? []).map((id) => state.nodes.get(id)) : []);
-  return reuseTreeRowV1(reuse, domId, [record, props, presenceEntry, selected, parentWindowPath, blockContent, controlRecords.length, ...controlRecords, contentRecords.length, ...contentRecords, ...controlGrandchildren, items?.length ?? 0, ...(items ?? [])], build);
+  return reuseTreeRowV1(reuse, domId, [record, props, presenceEntry, selected, parentWindowPath, blockContent, context.historyControllerId, controlRecords.length, ...controlRecords, contentRecords.length, ...contentRecords, ...controlGrandchildren, items?.length ?? 0, ...(items ?? [])], build);
 }
 
 /** ✏️ A row with a `commit` binding renames inline: the binding's `value` argument is the stored name, the typed one replaces it. */
@@ -724,7 +726,7 @@ function TableView({ store, record, context }: { readonly store: UiDocumentStore
       event.preventDefault();
       return;
     }
-    if (event.key === "Enter" || event.key === " ") {
+    if (startsControlActivation(event.nativeEvent)) {
       event.preventDefault();
       activateRow(row);
       return;

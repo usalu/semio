@@ -72,7 +72,7 @@ pub fn tutorial_apply_ui_snapshot(state: &mut WindowActionsCtx<'_>, snapshot: &s
         session.view_state.panel_json = snapshot.panel_json.clone();
     }
     state.windows.active_window_id = snapshot.focused_window_id.clone();
-    state.windows.active_utility_by_window = snapshot.active_utility_by_window_id.clone();
+    state.windows.restore_utility_assignments(&snapshot.active_utility_by_window_id);
     if let Some(layout) = &snapshot.layout {
         state.dock.dock.apply_layout_diff(layout);
     }

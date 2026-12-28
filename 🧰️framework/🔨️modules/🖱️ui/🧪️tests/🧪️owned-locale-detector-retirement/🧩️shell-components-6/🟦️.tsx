@@ -3,7 +3,7 @@ import * as ui from "@semio-tech/ui-react/source";
 import type { TestSource, Tests1Vitest, Tests1Dependencies } from "../🧰️harness/🟦️.ts";
 
 export async function registerShellComponents6Tests(vitest: Tests1Vitest, dependencies: Tests1Dependencies, testSource: TestSource): Promise<void> {
-  const { COMPOSE_WINDOW_TEMPLATE_MIME, Engagement, Mode, Search, applyModeDrop, beginWindowTemplateDrag, beginWindowTemplatePointerDrag, cancelWindowTemplatePointerDrag, computeModeDropZone, endWindowTemplateDrag, filterSearchPossibles, isSearchSuggestionActionTarget, modeDockOutLayout, modeStackTabsByCorner, readActiveWindowTemplateDragSession, resolveTranslationLabel, searchActiveInlineCompletion, searchControlledLineV1, searchInlineCompletion, shouldActivateSearchPossibleOnConfirm, uiDataLabel, uiI18n, windowTemplatePaletteTreeDragController, windowTemplatePointerDragRef } = dependencies;
+  const { COMPOSE_WINDOW_TEMPLATE_MIME, Engagement, Mode, Search, applyModeDrop, beginWindowTemplateDrag, computeModeDropZone, endWindowTemplateDrag, filterSearchPossibles, isSearchSuggestionActionTarget, modeDockOutLayout, modeStackTabsByCorner, readActiveWindowTemplateDragSession, resolveTranslationLabel, searchActiveInlineCompletion, searchControlledLineV1, searchInlineCompletion, shouldActivateSearchPossibleOnConfirm, uiDataLabel, uiI18n, windowTemplatePaletteTreeDragController } = dependencies;
   type WindowLayoutNode = any;
   const { describe, expect, it } = vitest;
   const { render, screen, fireEvent, waitFor } = await import("@testing-library/react");
@@ -108,17 +108,18 @@ describe("Shell components", () => {
     });
 
     it("beginWindowTemplateDrag records a session for mode dock preview", () => {
-      beginWindowTemplateDrag({ payload: { windowKindId: "main", templateId: "top" }, label: "Top" });
-      expect(readActiveWindowTemplateDragSession()?.label).toBe("Top");
-      endWindowTemplateDrag();
-      expect(readActiveWindowTemplateDragSession()).toBeNull();
+      const owner = {};
+      beginWindowTemplateDrag({ payload: { windowKindId: "main", templateId: "top" }, label: "Top" }, owner);
+      expect(readActiveWindowTemplateDragSession(owner)?.label).toBe("Top");
+      endWindowTemplateDrag(owner);
+      expect(readActiveWindowTemplateDragSession(owner)).toBeNull();
     });
 
     it("windowTemplatePaletteTreeDragController starts pointer and native template drags", () => {
-      const controller = windowTemplatePaletteTreeDragController();
+      const owner = {};
+      const controller = windowTemplatePaletteTreeDragController(owner);
       const encoded = JSON.stringify({ windowKindId: "puzzle-3d-main", templateId: "perspective" });
-      controller.pointerPaletteDrag?.begin(encoded, [COMPOSE_WINDOW_TEMPLATE_MIME]);
-      expect(windowTemplatePointerDragRef.active).toBe(true);
+      controller.pointerPaletteDrag?.begin(encoded, [COMPOSE_WINDOW_TEMPLATE_MIME], 9);
       controller.onDragStart?.({
         items: [],
         sourceItem: {
@@ -128,18 +129,20 @@ describe("Shell components", () => {
         },
         section: { id: "framework.display.windows.puzzle-3d-main", items: [] },
       });
-      expect(readActiveWindowTemplateDragSession()?.label).toBe("Perspective");
-      cancelWindowTemplatePointerDrag();
-      expect(windowTemplatePointerDragRef.active).toBe(false);
-      expect(readActiveWindowTemplateDragSession()).toBeNull();
+      expect(readActiveWindowTemplateDragSession(owner)?.label).toBe("Perspective");
+      expect(readActiveWindowTemplateDragSession(owner)?.pointerId).toBe(9);
+      controller.pointerPaletteDrag?.cancel();
+      expect(readActiveWindowTemplateDragSession(owner)).toBeNull();
     });
 
-    it("cancelWindowTemplatePointerDrag clears an active template drag session", () => {
-      beginWindowTemplatePointerDrag(JSON.stringify({ windowKindId: "gis-map-main" }));
-      beginWindowTemplateDrag({ payload: { windowKindId: "gis-map-main" }, label: "Map" });
-      cancelWindowTemplatePointerDrag();
-      expect(windowTemplatePointerDragRef.active).toBe(false);
-      expect(readActiveWindowTemplateDragSession()).toBeNull();
+    it("retiring a replaced drag preserves the current source", () => {
+      const owner = {};
+      const release = beginWindowTemplateDrag({ payload: { windowKindId: "gis-map-main" }, label: "Map" }, owner);
+      beginWindowTemplateDrag({ payload: { windowKindId: "plan" }, label: "Plan" }, owner);
+      release();
+      expect(readActiveWindowTemplateDragSession(owner)?.label).toBe("Plan");
+      endWindowTemplateDrag(owner);
+      expect(readActiveWindowTemplateDragSession(owner)).toBeNull();
     });
 
     it("reconcileWindows drops closed windows instead of re-adding them", () => {

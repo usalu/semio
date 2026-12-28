@@ -1,4 +1,5 @@
 /** 📍️ Board2dHost drop and camera: the entity flag, the catalogue drop preview json and drop host registry, the screen and world conversion and the pinch camera. */
+import { createPreviewHosts } from "../../🛠️ShellHelpers/👻️preview-peers/🟦️.ts";
 import { STYLING_METRICS } from "@semio-tech/ui-styling";
 import { applyPinchToCamera } from "@semio-tech/framework";
 import { type BoardCamera, type BoardDropPayload, parseBoardCamera } from "../🔬️board-parsing/🟦️.ts";
@@ -41,25 +42,7 @@ export function boardCatalogueDropPointOverRect(clientX: number, clientY: number
   return clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom;
 }
 
-const boardCatalogueDropHostHitTests = new Map<string, { readonly controllerId: string; readonly hitTest: (clientX: number, clientY: number) => boolean }>();
-
-/** 🎯️ Registers a board pane's hit-test so one pane does not clear the shared ghost while the pointer is over a sibling pane of the same controller. */
-export function registerBoardCatalogueDropHost(controllerId: string, hostId: string, hitTest: (clientX: number, clientY: number) => boolean): () => void {
-  const key = `${controllerId}\0${hostId}`;
-  boardCatalogueDropHostHitTests.set(key, { controllerId, hitTest });
-  return () => {
-    boardCatalogueDropHostHitTests.delete(key);
-  };
-}
-
-/** 🎯️ True when any registered board pane of `controllerId` contains the client point. */
-export function boardCatalogueDropHostContainsPoint(controllerId: string, clientX: number, clientY: number): boolean {
-  for (const entry of boardCatalogueDropHostHitTests.values()) {
-    if (entry.controllerId !== controllerId) continue;
-    if (entry.hitTest(clientX, clientY)) return true;
-  }
-  return false;
-}
+export const { register: registerBoardCatalogueDropHost, containsPoint: boardCatalogueDropHostContainsPoint } = createPreviewHosts();
 
 /** 📐️ Inverse of the canonical `screenX = (worldX - camera.x) * zoom + width / 2` transform shared across board renderers. */
 export function boardScreenToWorld(cameraJson: string, containerSize: { readonly w: number; readonly h: number }, screen: { readonly x: number; readonly y: number }): { readonly x: number; readonly y: number } | null {

@@ -1,5 +1,5 @@
 /** 🔶️ The active utility phase of useWorldPointerAndDrop. */
-import { editorOwnsEscape } from "../../../⌨️editor-input/🟦️.ts";
+import { capturePointerIfDownV1, editorOwnsEscape } from "../../../⌨️editor-input/🟦️.ts";
 import { Ray, Vector3 } from "three";
 import { raycastSurfaces } from "../../📐️working-plane/🧱️surface/🟦️.ts";
 import { world3dSectionPlane } from "../../📏️modelling/🟦️.tsx";
@@ -60,18 +60,9 @@ export function swallowWorldMarqueeRelease(): void {
   for (const type of events) window.addEventListener(type, swallow, true);
 }
 
-/** 🪝️ Captures the pointer while it is still down; a press delivered after its command settled may already be up. */
-function capturePointerIfDownV1(element: Element | null | undefined, pointerId: number): void {
-  try {
-    element?.setPointerCapture?.(pointerId);
-  } catch (error) {
-    if (!(error instanceof DOMException && error.name === "NotFoundError")) throw error;
-  }
-}
-
 /** 🔷 Builds activeUtility, beginRelocateDrag, cameraRef, cameraState of useWorldPointerAndDrop. */
 export function useActiveUtilityState({ core }: { readonly core: WorldCore6 }) {
-  const { activeUtility, beginHandleDrag, beginRelocateDrag, cameraRef, cameraState, catalogueDragDepthRef, catalogueDragEncodedRef, connectDropConsumedRef, contextMenu, dismissContextMenu, dispatch, dispatchSettled, endHandleDrag, endRelocateDrag, engagementPreview, faceDragSession, gestureRecognizer, gridFactor, gridSnapEnabled, handleConnectDragCancel, handleInstancePointerDown, handleSuggestionClose, handleVoxelPlace, hostRef, hoveredInstanceInteractionTargetRef, instances, instancesRef, interaction, interactionDomainId, interactionGranularity, marqueeDown, marqueeDragActiveRef, marqueeFinalizeOnceRef, projectMarqueeSelection, marqueeStartRef, meshesRef, method, modellingOptions, node, paintMode, pendingCelebrateCatalogueDropIdsRef, persistentSelectionMode, publishWorldPresenceView, relocateMode, scene, selection, selectionMode, setFaceDragSession, setMarqueeCommitHold, setMarqueeModifiers, setMarqueePath, setVortexPointerArm, setVoxelHoverOrigin, stepPaintGesture, toLocalPoint, updateHandleDrag, updateRelocateDrag, volumeBrushMode, voxelGroundOriginAt, wasMarqueeDragRef, windowInstanceId, yieldToPinch } = core;
+  const { activeUtility, beginHandleDrag, beginRelocateDrag, cameraRef, cameraState, catalogueDragDepthRef, catalogueDragEncodedRef, connectDropConsumedRef, contextMenu, dismissContextMenu, dispatch, dispatchSettled, endHandleDrag, endRelocateDrag, engagementPreview, faceDragSession, gestureRecognizer, gridFactor, gridSnapEnabled, handleConnectDragCancel, handleInstancePointerDown, handleSuggestionClose, handleVoxelPlace, hostRef, hoveredInstanceInteractionTargetRef, instances, instancesRef, interaction, interactionDomainId, interactionGranularity, marqueeDown, marqueeDragActiveRef, marqueeFinalizeOnceRef, projectMarqueeSelection, marqueeStartRef, meshesRef, method, modellingOptions, node, paintMode, persistentSelectionMode, publishWorldPresenceView, relocateMode, scene, selection, selectionMode, setFaceDragSession, setMarqueeCommitHold, setMarqueeModifiers, setMarqueePath, setVortexPointerArm, setVoxelHoverOrigin, stepPaintGesture, toLocalPoint, updateHandleDrag, updateRelocateDrag, volumeBrushMode, voxelGroundOriginAt, wasMarqueeDragRef, windowInstanceId, yieldToPinch } = core;
   const marqueeInput = useRef<{ path: SelectionMarqueePoint[]; modifiers: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean } } | null>(null);
   const marqueeFrame = useMemo(() => createFrameCoalescer(() => {
     const input = marqueeInput.current;
@@ -85,27 +76,27 @@ export function useActiveUtilityState({ core }: { readonly core: WorldCore6 }) {
   }, [marqueeFrame]);
   useEffect(() => clearMarqueeInput, [clearMarqueeInput]);
 
-  const engagementPress = useRef<{ readonly x: number; readonly y: number } | null>(null);
+  const engagementPress = useRef<{ readonly pointerId: number; readonly x: number; readonly y: number } | null>(null);
   const engagementDragged = useRef(false);
   const engagementOrbit = useRef(false);
   const engagementHeld = useRef<EngagementPointer | null>(null);
+  const engagementSent = useRef(false);
   const sendInOrder = useMemo(createSendLaneV1, []);
-  const gestureRoot = core.shellScope?.rootRef ?? hostRef;
+  const gestureRoot = core.gestureOwner;
   useEffect(() => registerGestureLaneV1(gestureRoot, sendInOrder), [gestureRoot, sendInOrder]);
   const pressHeldEngagement = useCallback((): void => {
     const held = engagementHeld.current;
     engagementHeld.current = null;
-    if (held) void sendInOrder(() => dispatchSettled("worldPointerDown", { pane: paneSuffixFromSurfaceId(node.surfaceId), ...held }));
+    if (held) {
+      engagementSent.current = true;
+      void sendInOrder(() => dispatchSettled("worldPointerDown", { pane: paneSuffixFromSurfaceId(node.surfaceId), ...held }));
+    }
   }, [dispatchSettled, node.surfaceId, sendInOrder]);
-  const dropEngagementPress = useCallback((): void => {
-    engagementHeld.current = null;
-    engagementPress.current = null;
-  }, []);
   const gestureRunningRef = useRef(false);
   const cycleTargetRef = useRef(false);
   gestureRunningRef.current = selection.engagementGesture === true;
   cycleTargetRef.current = selection.engagementCycle === true;
-  useEffect(() => windowInstanceId ? registerGestureProbeV1(windowInstanceId, () => ({ running: gestureRunningRef.current || engagementPress.current !== null, cycle: cycleTargetRef.current })) : undefined, [windowInstanceId]);
+  useEffect(() => windowInstanceId ? registerGestureProbeV1(windowInstanceId, () => ({ running: gestureRunningRef.current || engagementPress.current !== null, cycle: cycleTargetRef.current }), gestureRoot) : undefined, [gestureRoot, windowInstanceId]);
   const engagementPointer = useCallback((event: React.PointerEvent<HTMLDivElement>): EngagementPointer | null => {
     if (!hostRef.current || !cameraRef.current) return null;
     const rect = hostRef.current.getBoundingClientRect();
@@ -115,25 +106,48 @@ export function useActiveUtilityState({ core }: { readonly core: WorldCore6 }) {
     const surface = !axis && selection.engagementSurface && ray ? raycastSurfaces(new Ray(new Vector3(...ray.rayOrigin), new Vector3(...ray.rayDirection)), instancesRef.current, meshesRef.current, modellingOptions?.section ? world3dSectionPlane(modellingOptions.section) : null) : null;
     const position = axis ? world3dEngagementPoint(event.clientX, event.clientY, rect, cameraRef.current, engagementPreview) : surface ?? plane?.position;
     if (!position) return null;
-    return { position, ...ray, unitsPerPixel: plane?.unitsPerPixel ?? 0, revision: world3dEngagementRevision(engagementPreview), shiftKey: event.shiftKey === true || (event.pointerType === "touch" && touchAddsToSelectionV1(windowInstanceId)), ctrlKey: event.ctrlKey === true, altKey: event.altKey === true, metaKey: event.metaKey === true, camera: world3dPointerCamera(cameraRef.current, cameraState.target) };
-  }, [cameraRef, cameraState.target, engagementPreview, hostRef, instancesRef, meshesRef, modellingOptions?.section, selection.engagementPlane, selection.engagementSurface, windowInstanceId]);
+    return { position, ...ray, unitsPerPixel: plane?.unitsPerPixel ?? 0, revision: world3dEngagementRevision(engagementPreview), shiftKey: event.shiftKey === true || (event.pointerType === "touch" && touchAddsToSelectionV1(windowInstanceId, gestureRoot)), ctrlKey: event.ctrlKey === true, altKey: event.altKey === true, metaKey: event.metaKey === true, camera: world3dPointerCamera(cameraRef.current, cameraState.target) };
+  }, [cameraRef, cameraState.target, engagementPreview, hostRef, instancesRef, meshesRef, modellingOptions?.section, selection.engagementPlane, selection.engagementSurface, windowInstanceId, gestureRoot]);
   const sendEngagementPointerMove = useMemo(() => createCoalescingActionDispatcher<EngagementPointer>(
     pointer => sendInOrder(() => dispatchSettled("worldPointerMove", { pane: paneSuffixFromSurfaceId(node.surfaceId), ...pointer })),
     (left, right) => left.revision === right.revision && left.position.length === right.position.length && left.position.every((value, axis) => value === right.position[axis]) && left.unitsPerPixel === right.unitsPerPixel && left.shiftKey === right.shiftKey && left.ctrlKey === right.ctrlKey && left.altKey === right.altKey && left.metaKey === right.metaKey && JSON.stringify(left.camera) === JSON.stringify(right.camera),
   ), [dispatchSettled, node.surfaceId, sendInOrder]);
   useEffect(() => sendEngagementPointerMove.clearPending, [activeUtility, selection.engagementSessionActive, sendEngagementPointerMove]);
+  const touchPlacementPreview = selection.engagementTouchPreview === true && !selection.engagementDrag;
+  const dropEngagementPress = useCallback((): void => {
+    const preview = touchPlacementPreview && engagementHeld.current !== null;
+    engagementHeld.current = null;
+    engagementPress.current = null;
+    sendEngagementPointerMove.clearPending();
+    if (preview) void sendInOrder(() => dispatchSettled("engagementAbort", { pane: paneSuffixFromSurfaceId(node.surfaceId) }));
+    const sent = engagementSent.current;
+    engagementSent.current = false;
+    if (sent && selection.engagementCancel === true) void sendInOrder(() => dispatchSettled("worldPointerCancel", { pane: paneSuffixFromSurfaceId(node.surfaceId) }));
+  }, [dispatchSettled, node.surfaceId, selection.engagementCancel, touchPlacementPreview, sendEngagementPointerMove, sendInOrder]);
   const releaseEngagement = useCallback((event: React.PointerEvent<HTMLDivElement>): boolean => {
     const orbited = engagementOrbit.current;
     const pressed = engagementPress.current;
+    if (pressed && pressed.pointerId !== event.pointerId) return true;
     engagementOrbit.current = false;
-    engagementPress.current = null;
     if (!pressed) return orbited;
-    if (event.type === "pointercancel" && engagementHeld.current) {
+    if (event.type === "pointercancel") {
+      dropEngagementPress();
+      return true;
+    }
+    engagementPress.current = null;
+    if (event.pointerType === "touch" && touchPlacementPreview && engagementHeld.current) {
       engagementHeld.current = null;
+      sendEngagementPointerMove.clearPending();
+      const rect = hostRef.current?.getBoundingClientRect();
+      const inside = rect && event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom;
+      const pointer = inside ? engagementPointer(event) : null;
+      if (pointer && pointer.position.length === 3 && pointer.position.every(Number.isFinite)) void sendInOrder(() => dispatchSettled("worldPointerDown", { pane: paneSuffixFromSurfaceId(node.surfaceId), ...pointer }));
+      else void sendInOrder(() => dispatchSettled("engagementAbort", { pane: paneSuffixFromSurfaceId(node.surfaceId) }));
       return true;
     }
     pressHeldEngagement();
-    const pointer = event.type === "pointercancel" || !selection.engagementDrag ? null : engagementPointer(event);
+    engagementSent.current = false;
+    const pointer = !selection.engagementDrag ? null : engagementPointer(event);
     if (pointer) {
       sendEngagementPointerMove.clearPending();
       void sendInOrder(() => dispatchSettled("worldPointerUp", { pane: paneSuffixFromSurfaceId(node.surfaceId), ...pointer }));
@@ -142,7 +156,7 @@ export function useActiveUtilityState({ core }: { readonly core: WorldCore6 }) {
     engagementDragged.current = world3dLeftReleaseIsDrag(pressed.x, pressed.y, event.clientX, event.clientY);
     if (engagementDragged.current) wasMarqueeDragRef.current = true;
     return engagementDragged.current;
-  }, [dispatchSettled, engagementPointer, node.surfaceId, selection, sendEngagementPointerMove, sendInOrder, wasMarqueeDragRef]);
+  }, [dispatchSettled, dropEngagementPress, engagementPointer, hostRef, node.surfaceId, pressHeldEngagement, selection, touchPlacementPreview, sendEngagementPointerMove, sendInOrder, wasMarqueeDragRef]);
   const handlePointerDown = useCallback(
     (event: React.PointerEvent<HTMLDivElement>, claim?: () => boolean) => {
       if (event.button !== 0) return;
@@ -176,12 +190,13 @@ export function useActiveUtilityState({ core }: { readonly core: WorldCore6 }) {
       if (selection.engagementSessionActive && hostRef.current && cameraRef.current && world3dPressEngages(event, selection, instancesRef.current, meshesRef.current, hostRef.current.getBoundingClientRect(), cameraRef.current)) {
         const pointer = engagementPointer(event);
         if (pointer) {
-          engagementPress.current = { x: event.clientX, y: event.clientY };
+          engagementPress.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
           wasMarqueeDragRef.current = false;
-          if (selection.engagementDrag) capturePointerIfDownV1(event.currentTarget, event.pointerId);
+          if (selection.engagementDrag || (event.pointerType === "touch" && touchPlacementPreview)) capturePointerIfDownV1(event.currentTarget, event.pointerId);
           sendEngagementPointerMove.clearPending();
           engagementHeld.current = pointer;
-          if (event.pointerType !== "touch") pressHeldEngagement();
+          if (event.pointerType === "touch" && touchPlacementPreview) sendEngagementPointerMove(pointer);
+          else if (event.pointerType !== "touch") pressHeldEngagement();
         }
         return;
       }
@@ -197,7 +212,7 @@ export function useActiveUtilityState({ core }: { readonly core: WorldCore6 }) {
       marqueeFinalizeOnceRef.current = false;
       setMarqueePath([start]);
     },
-    [interaction.activeUtility, wasMarqueeDragRef, beginHandleDrag, beginRelocateDrag, clearMarqueeInput, dispatch, gestureRecognizer, handleVoxelPlace, node.surfaceId, paintMode, relocateMode, selection, engagementPointer, sendEngagementPointerMove, stepPaintGesture, toLocalPoint, volumeBrushMode, voxelGroundOriginAt, yieldToPinch],
+    [interaction.activeUtility, wasMarqueeDragRef, beginHandleDrag, beginRelocateDrag, clearMarqueeInput, dispatch, dropEngagementPress, gestureRecognizer, handleVoxelPlace, node.surfaceId, paintMode, pressHeldEngagement, relocateMode, selection, engagementPointer, touchPlacementPreview, sendEngagementPointerMove, stepPaintGesture, toLocalPoint, volumeBrushMode, voxelGroundOriginAt, yieldToPinch],
   );
 
   const handlePointerMove = useCallback(
@@ -222,7 +237,7 @@ export function useActiveUtilityState({ core }: { readonly core: WorldCore6 }) {
         const press = engagementPress.current;
         if (engagementHeld.current && press) {
           if (!world3dLeftReleaseIsDrag(press.x, press.y, event.clientX, event.clientY)) return;
-          pressHeldEngagement();
+          if (!(event.pointerType === "touch" && touchPlacementPreview)) pressHeldEngagement();
         }
         const pointer = engagementPointer(event);
         if (pointer) sendEngagementPointerMove(pointer);
@@ -241,7 +256,7 @@ export function useActiveUtilityState({ core }: { readonly core: WorldCore6 }) {
       input.path.push(local);
       marqueeFrame.request();
     },
-    [gestureRecognizer, cameraState.position, cameraState.target, marqueeFrame, publishWorldPresenceView, selection, engagementPointer, sendEngagementPointerMove, toLocalPoint, updateHandleDrag, updateRelocateDrag, volumeBrushMode, voxelGroundOriginAt],
+    [gestureRecognizer, cameraState.position, cameraState.target, marqueeFrame, publishWorldPresenceView, selection, engagementPointer, touchPlacementPreview, pressHeldEngagement, sendEngagementPointerMove, toLocalPoint, updateHandleDrag, updateRelocateDrag, volumeBrushMode, voxelGroundOriginAt],
   );
 
   const abortMarquee = useCallback(() => {
@@ -334,5 +349,5 @@ export function useActiveUtilityState({ core }: { readonly core: WorldCore6 }) {
     dropEngagementPress();
     abortMarquee();
   }, [abortMarquee, dropEngagementPress]);
-  return { holdTouchPress, releaseEngagement, engagementDragged, gestureRecognizer, setMarqueePath, marqueeStartRef, endHandleDrag, endRelocateDrag, faceDragSession, setFaceDragSession, hostRef, cameraRef, dispatch, node, finalizeMarqueeSelection, cancelMarqueeSelection, marqueeDragActiveRef, paintMode, selection, activeUtility, toLocalPoint, instancesRef, meshesRef, handleInstancePointerDown, setVortexPointerArm, connectDropConsumedRef, handleConnectDragCancel, interactionDomainId, interactionGranularity, persistentSelectionMode, selectionMode, marqueeDown, wasMarqueeDragRef, contextMenu, dismissContextMenu, interaction, handleSuggestionClose, hoveredInstanceInteractionTargetRef, catalogueDragEncodedRef, catalogueDragDepthRef, gridSnapEnabled, gridFactor, pendingCelebrateCatalogueDropIdsRef, instances, modellingOptions, scene, windowInstanceId, handlePointerDown, handlePointerMove };
+  return { holdTouchPress, releaseEngagement, engagementDragged, gestureRecognizer, setMarqueePath, marqueeStartRef, endHandleDrag, endRelocateDrag, faceDragSession, setFaceDragSession, hostRef, cameraRef, dispatch, node, finalizeMarqueeSelection, cancelMarqueeSelection, marqueeDragActiveRef, paintMode, selection, activeUtility, toLocalPoint, instancesRef, meshesRef, handleInstancePointerDown, setVortexPointerArm, connectDropConsumedRef, handleConnectDragCancel, interactionDomainId, interactionGranularity, persistentSelectionMode, selectionMode, marqueeDown, wasMarqueeDragRef, contextMenu, dismissContextMenu, interaction, handleSuggestionClose, hoveredInstanceInteractionTargetRef, catalogueDragEncodedRef, catalogueDragDepthRef, gridSnapEnabled, gridFactor, instances, modellingOptions, scene, windowInstanceId, handlePointerDown, handlePointerMove };
 }

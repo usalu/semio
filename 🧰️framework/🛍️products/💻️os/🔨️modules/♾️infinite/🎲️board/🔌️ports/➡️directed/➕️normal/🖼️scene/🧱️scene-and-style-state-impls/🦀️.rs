@@ -107,8 +107,8 @@ impl BoardStyleState {
         self.node_kinds.get(node_kind).map_or(1.0, |k| k.scale)
     }
 
-    pub(super) fn handle_kind_scale(&self, handle_kind: &str) -> f64 {
-        self.handle_kinds.get(handle_kind).map_or(1.0, |k| k.scale)
+    pub(super) fn handle_kind_scale(&self, node_kind: &str, handle_kind: &str) -> f64 {
+        self.handle_kind_def(node_kind, handle_kind).map_or(1.0, |k| k.scale)
     }
 
     pub(super) fn effective_node_scale(&self, n: &NodeData) -> f64 {

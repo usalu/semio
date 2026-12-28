@@ -1,0 +1,10 @@
+[
+  { "change": "focus", "input": "click", "delivered": true },
+  { "change": "focus", "input": "Enter", "delivered": true },
+  { "change": "window", "input": "click", "delivered": false },
+  { "change": "session-instance", "input": "Enter", "delivered": false },
+  { "change": "document", "input": "click", "delivered": false },
+  { "change": "space", "input": "Enter", "delivered": false },
+  { "change": "app", "input": "click", "delivered": false },
+  { "change": "replace", "input": "Enter", "delivered": false }
+]

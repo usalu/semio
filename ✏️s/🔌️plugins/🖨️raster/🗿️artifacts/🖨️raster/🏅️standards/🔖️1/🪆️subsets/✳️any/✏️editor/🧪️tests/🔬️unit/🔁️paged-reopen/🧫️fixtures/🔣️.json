@@ -1,19 +1,127 @@
 {
   "images": [
-    { "mebibytes": 1, "width": 512, "height": 512 },
-    { "mebibytes": 5, "width": 1280, "height": 1024 },
-    { "mebibytes": 50, "width": 3200, "height": 4096 }
+    {
+      "mebibytes": 1,
+      "width": 512,
+      "height": 512
+    },
+    {
+      "mebibytes": 5,
+      "width": 1280,
+      "height": 1024
+    },
+    {
+      "mebibytes": 50,
+      "width": 3200,
+      "height": 4096
+    }
   ],
   "paintedMebibytes": 1,
   "turnReleaseBytes": 1526592,
   "imports": [
-    { "width": 160, "height": 160 },
-    { "width": 274, "height": 274 },
-    { "width": 606, "height": 606 },
-    { "width": 2290, "height": 2290 },
-    { "width": 256, "height": 256 },
-    { "width": 512, "height": 512 },
-    { "width": 1000, "height": 1000 },
-    { "width": 3900, "height": 3000 }
+    {
+      "width": 160,
+      "height": 160
+    },
+    {
+      "width": 274,
+      "height": 274
+    },
+    {
+      "width": 606,
+      "height": 606
+    },
+    {
+      "width": 2290,
+      "height": 2290
+    },
+    {
+      "width": 256,
+      "height": 256
+    },
+    {
+      "width": 512,
+      "height": 512
+    },
+    {
+      "width": 1000,
+      "height": 1000
+    },
+    {
+      "width": 3900,
+      "height": 3000
+    }
+  ],
+  "observationCases": [
+    {
+      "before": {
+        "phase": "DecodeParent",
+        "hydration": null,
+        "owners": 3
+      },
+      "after": {
+        "phase": "DecodeParent",
+        "hydration": null,
+        "owners": 3
+      },
+      "nanos": 19,
+      "bucket": "DecodeParent|-|3"
+    },
+    {
+      "before": {
+        "phase": "DecodeParent",
+        "hydration": null,
+        "owners": 3
+      },
+      "after": {
+        "phase": "DecodeHead",
+        "hydration": null,
+        "owners": 5
+      },
+      "nanos": 23,
+      "bucket": "boundary"
+    },
+    {
+      "before": {
+        "phase": "HydrateParent",
+        "hydration": "DecodeForward",
+        "owners": 37
+      },
+      "after": {
+        "phase": "HydrateParent",
+        "hydration": "DecodeInverse",
+        "owners": 37
+      },
+      "nanos": 29,
+      "bucket": "boundary"
+    },
+    {
+      "before": {
+        "phase": "HydrateParent",
+        "hydration": "DecodeForward",
+        "owners": 37
+      },
+      "after": {
+        "phase": "HydrateParent",
+        "hydration": "DecodeForward",
+        "owners": 37
+      },
+      "nanos": 31,
+      "bucket": "HydrateParent|DecodeForward|37"
+    },
+    {
+      "before": {
+        "phase": "HydrateParent",
+        "hydration": null,
+        "owners": 5
+      },
+      "after": {
+        "phase": "HydrateParent",
+        "hydration": null,
+        "owners": 37
+      },
+      "nanos": 37,
+      "bucket": "boundary"
+    }
   ]
 }

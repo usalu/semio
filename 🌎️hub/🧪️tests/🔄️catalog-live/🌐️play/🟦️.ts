@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
+import { stat } from "node:fs/promises";
+import { resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { validateTrustedPluginModuleIndexV1 } from "@semio-tech/plugin-registry/deployment/schema";
 import { SCOPED_TRUSTED_MODULE_PROXY_MOUNT_V1 } from "../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🌎️hub-source/🛰️scoped-proxy/🟦️.ts";
 import scopeSchema from "../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️server/🎫️issued-scope/🧬️schema/🔣️.json" with { type: "json" };
+import { loadPlaywrightV1, playwrightV1 } from "../../../../🧰️framework/🔨️modules/🏃️process/🧰️tools/🎭️playwright/🟦️.ts";
 import { chromiumProvisioned } from "../../../../🧰️framework/🔨️modules/🖱️ui/🧪️tests/🌐️chromium-launch/🟦️.ts";
 import { mountedCatalogGroupsV1 } from "./groups.ts";
 import { managedPlayCommandV1, withManagedPlayV1 } from "./serve.ts";
@@ -43,6 +47,32 @@ export async function readMountedWgpuCatalogV1(url: URL, hubOrigin: string, expe
   assert.deepEqual(mountedCatalogGroupsV1(index), mountedCatalogGroupsV1(expected), "Play must include the complete scoped group roster");
   assert.deepEqual(await read(issuedPath), scope, "Play scope changed while reading module index");
   return index;
+}
+
+/** 🎭️ Prepares the full managed Chromium before the browser checks acquire the retained Hub. */
+export async function prepareMountedChromiumV1(workspace: string, signal: AbortSignal, executablePath?: string): Promise<string> {
+  signal.throwIfAborted();
+  if (executablePath) {
+    const binary = resolve(workspace, executablePath);
+    assert((await stat(binary)).isFile(), "The supplied Chromium path must be a file");
+    signal.throwIfAborted();
+    return binary;
+  }
+  const { chromium }: typeof import("playwright") = await loadPlaywrightV1(workspace);
+  const binary = chromium.executablePath();
+  if (!existsSync(binary)) {
+    console.log("Provisioning full Chromium for mounted plugin group checks");
+    await playwrightV1(["install", "chromium", "--no-shell", "--no-remove"], {
+      cwd: workspace,
+      root: workspace,
+      signal,
+      overrides: { PLAYWRIGHT_BROWSERS_PATH: process.env.PLAYWRIGHT_BROWSERS_PATH },
+      onLine: line => console.log(line),
+    });
+  }
+  signal.throwIfAborted();
+  assert((await stat(binary)).isFile(), "Playwright must provision the expected full Chromium binary");
+  return binary;
 }
 
 /** 🔁️ Drives the mounted React and WGPU lifecycle against the same isolated Hub and publication. */

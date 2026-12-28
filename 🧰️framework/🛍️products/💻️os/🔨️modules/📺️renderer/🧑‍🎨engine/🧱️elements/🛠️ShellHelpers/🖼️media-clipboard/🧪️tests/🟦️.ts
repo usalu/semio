@@ -1,15 +1,16 @@
 /** 🧪️ The media clipboard port against real PNG bytes: publication, paste capture, routing, the import path and its limit, with `sharp` as the independent decoder. */
 import sharp from "sharp";
 import limits from "./media-refusal-limits.json";
+import fallback from "./clipboard-fallback.json";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AppDefinition } from "@semio-tech/framework";
 import {
   fragmentPngBytesV1, MEDIA_CLIPBOARD_BYTES_ARG, MEDIA_CLIPBOARD_TYPES_ARG, mediaClipboardNoticeTextV1, mediaClipboardPortsV1,
   pastedMediaImportEffectV1, preselectedFilesV1, readClipboardMediaV1, routeMediaFilesV1, systemPasteArgsV1, takePastedMediaV1,
 } from "../🟦️.ts";
-import { captureSystemMediaPaste, writeSystemClipboardText } from "../../🪟️window-panes/📋️clipboard-activation/🟦️.ts";
+import { captureSystemMediaPaste, pasteActionWithRetainedFragment, writeSystemClipboardText } from "../../🪟️window-panes/📋️clipboard-activation/🟦️.ts";
 import { FileOpenSizeRefusalV1, readSelectedFilesBoundedV1 } from "../../🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
-import { documentTransferNoticeTextV1, documentExportFailureNoticeV1, DOCUMENT_TRANSFER_RETRY_LABEL_V1 } from "../../🧾️transfer-checkin-tutorial/🟦️.ts";
+import { documentTransferNoticeTextV1, documentExportFailureNoticeV1, openSecretPromptTextV1, DOCUMENT_TRANSFER_RETRY_LABEL_V1 } from "../../🧾️transfer-checkin-tutorial/🟦️.ts";
 import declaration from "../../../../../../../../../🔨️modules/🛂️manifest/🧪️tests/🧫️fixtures/📋️media-clipboard-port.json";
 
 const PIXELS = Buffer.from([255, 0, 0, 255, 0, 255, 0, 128, 0, 0, 255, 0, 9, 8, 7, 255]);
@@ -78,6 +79,44 @@ describe("🖼️ media clipboard port", () => {
     expect(takePastedMediaV1(token)).toBeUndefined();
   });
 
+  for (const timing of ["settled", "pending"] as const) {
+    it(`keeps the retained cut when system publication is denied (${timing})`, async () => {
+      let rejectWrite!: (error: Error) => void;
+      const denied = new Promise<void>((_, reject) => { rejectWrite = reject; });
+      vi.stubGlobal("ClipboardItem", FakeClipboardItem);
+      vi.stubGlobal("navigator", { clipboard: { write: () => denied, writeText: async () => { throw new DOMException("no", "NotAllowedError"); } } });
+      const retained = await fragment();
+      expect(retained.dslText).toBe(fallback.fragmentText);
+      const write = writeSystemClipboardText(retained);
+      if (timing === "settled") { rejectWrite(new DOMException("no", "NotAllowedError")); expect(await write).toBe(false); }
+      const target = new EventTarget();
+      const read = captureSystemMediaPaste(target);
+      const file = new File([await png()], "stale.png", { type: "image/png" });
+      target.dispatchEvent(Object.assign(new Event("paste"), { clipboardData: { items: [{ kind: "file", type: "image/png", getAsFile: () => file }], getData: (type: string) => type === "text/plain" ? fallback.staleText : "" } }));
+      if (timing === "pending") { rejectWrite(new DOMException("no", "NotAllowedError")); expect(await write).toBe(false); }
+      const pasted = await read();
+      expect(pasted.text).toBeUndefined();
+      expect(pasted.files).toHaveLength(fallback.expected.files);
+      expect(pasted.captured).toBe(fallback.expected.captured);
+      const args = systemPasteArgsV1(ports, pasted);
+      expect(args).toEqual({});
+      const action = { action: "paste", commandAddress: { owner: { app: { pluginId: "raster", appId: "editor" } }, commandId: "paste" }, args };
+      expect(pasteActionWithRetainedFragment(action, retained).args).toEqual({ fragment: retained });
+      expect(await decoded(Uint8Array.from(retained.packBytes))).toEqual(Array.from(PIXELS));
+    });
+  }
+
+  it("restores native paste capture after a later successful publication", async () => {
+    vi.stubGlobal("ClipboardItem", FakeClipboardItem);
+    vi.stubGlobal("navigator", { clipboard: { write: async () => {} } });
+    expect(await writeSystemClipboardText(await fragment())).toBe(true);
+    const target = new EventTarget();
+    const read = captureSystemMediaPaste(target);
+    const file = new File([await png()], "external.png", { type: "image/png" });
+    target.dispatchEvent(Object.assign(new Event("paste"), { clipboardData: { items: [{ kind: "file", type: "image/png", getAsFile: () => file }], getData: (type: string) => type === "text/plain" ? fallback.staleText : "" } }));
+    expect(await read()).toEqual({ text: fallback.staleText, files: [file], captured: true });
+  });
+
   it("places a file under the type of its content and leaves what no port lists", async () => {
     const shot = new File([await png()], "shot.bin", { type: "" });
     const other = new File(["{}"], "a.semio", { type: "" });
@@ -128,6 +167,17 @@ describe("🖼️ media clipboard port", () => {
     expect(await readClipboardMediaV1()).toEqual({ kind: "refused", reason: "paste-denied" });
     vi.stubGlobal("navigator", { clipboard: {} });
     expect(await readClipboardMediaV1()).toEqual({ kind: "refused", reason: "paste-unsupported" });
+  });
+});
+
+describe("transfer notice interpolation", () => {
+  it("keeps filenames literal and formats limits in every displayed language", () => {
+    const name = "sample-$&-{limit}.png";
+    const notice = documentTransferNoticeTextV1("import-size-limit", name, "zz", 16 * 1024 * 1024);
+    expect(notice).toContain(name);
+    expect(notice).toContain("16.0 MiB");
+    expect(notice).toContain("16,0 MiB");
+    expect(openSecretPromptTextV1("body", name, "en")).toContain(name);
   });
 });
 

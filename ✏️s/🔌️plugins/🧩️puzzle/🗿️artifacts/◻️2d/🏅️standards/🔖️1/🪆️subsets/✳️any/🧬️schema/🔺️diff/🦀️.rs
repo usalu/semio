@@ -1,7 +1,7 @@
 //! 🧬️ Puzzle2d diff schema — sparse typed delta over the artifact: per-field entity patches and id-keyed collection deltas.
 
 use crate::standards::v1::subsets::any::schema::Puzzle2dArtifact;
-use {crate::standards::v1::subsets::any::schema::records::Puzzle2dCamera, crate::standards::v1::subsets::any::schema::records::Puzzle2dCompatSpecificity, crate::standards::v1::subsets::any::schema::records::Puzzle2dEdge, crate::standards::v1::subsets::any::schema::records::Puzzle2dHandle, crate::standards::v1::subsets::any::schema::records::Puzzle2dKindCatalogs, crate::standards::v1::subsets::any::schema::records::Puzzle2dKindCompatibility, crate::standards::v1::subsets::any::schema::records::Puzzle2dMeta, crate::standards::v1::subsets::any::schema::records::Puzzle2dNode, crate::standards::v1::subsets::any::schema::records::Puzzle2dNodeAnchor, crate::standards::v1::subsets::any::schema::records::Puzzle2dTargetRegion};
+use {crate::standards::v1::subsets::any::schema::records::Puzzle2dCamera, crate::standards::v1::subsets::any::schema::records::Puzzle2dCompatSpecificity, crate::standards::v1::subsets::any::schema::records::Puzzle2dCompatibilityIdentity, crate::standards::v1::subsets::any::schema::records::Puzzle2dEdge, crate::standards::v1::subsets::any::schema::records::Puzzle2dHandle, crate::standards::v1::subsets::any::schema::records::Puzzle2dKindCatalogs, crate::standards::v1::subsets::any::schema::records::Puzzle2dKindCompatibility, crate::standards::v1::subsets::any::schema::records::Puzzle2dMeta, crate::standards::v1::subsets::any::schema::records::Puzzle2dNode, crate::standards::v1::subsets::any::schema::records::Puzzle2dNodeAnchor, crate::standards::v1::subsets::any::schema::records::Puzzle2dTargetRegion};
 use crate::Puzzle2dSnapshot;
 use ::semio_framework_schema::ArtifactSchema;
 use protocol::{ColdDiffAlgebra, DiffAlgebra};
@@ -36,12 +36,37 @@ pub struct Puzzle2dDiff {
 //#endregion 🔖️Diff
 
 //#region 🔖️Patches
-/// 🔑️ The identity of one kind-compatibility row: the pair of kinds it links.
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+/// 🔑️ Identifies an authored catalog rule or an ambient kind pair.
+#[derive(Clone, Debug, Default, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
 #[value(rename_all = "camelCase")]
 pub struct Puzzle2dKindCompatibilityKey {
     pub source: PagedUtf8<{ usize::MAX }>,
     pub target: PagedUtf8<{ usize::MAX }>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub catalog_id: Option<PagedUtf8<{ usize::MAX }>>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub rule_id: Option<PagedUtf8<{ usize::MAX }>>,
+}
+
+impl Puzzle2dKindCompatibilityKey {
+    /// 🧭️ The same borrowed identity used by a compatibility row.
+    pub fn identity(&self) -> Puzzle2dCompatibilityIdentity<'_> {
+        Puzzle2dCompatibilityIdentity::from_parts(&self.source, &self.target, self.catalog_id.as_ref(), self.rule_id.as_ref())
+    }
+}
+
+impl PartialEq for Puzzle2dKindCompatibilityKey {
+    fn eq(&self, other: &Self) -> bool { self.identity() == other.identity() }
+}
+impl Eq for Puzzle2dKindCompatibilityKey {}
+impl PartialOrd for Puzzle2dKindCompatibilityKey {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> { Some(self.cmp(other)) }
+}
+impl Ord for Puzzle2dKindCompatibilityKey {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering { self.identity().cmp(&other.identity()) }
+}
+impl std::hash::Hash for Puzzle2dKindCompatibilityKey {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) { std::hash::Hash::hash(&self.identity(), state) }
 }
 
 /// 🩹 Sparse per-field patch over one `Puzzle2dHandle` — only the named fields change.
@@ -210,7 +235,7 @@ impl protocol::list_delta::KeyOf<Puzzle2dTargetRegion> for Puzzle2dTargetRegionK
 /// 🔑️ Keys the foreign `Puzzle2dKindCompatibility` rows of their list delta.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Puzzle2dKindCompatibilityKeys;
-impl protocol::list_delta::KeyOf<Puzzle2dKindCompatibility> for Puzzle2dKindCompatibilityKeys { type Key = Puzzle2dKindCompatibilityKey; fn key_of(row: &Puzzle2dKindCompatibility) -> Puzzle2dKindCompatibilityKey { Puzzle2dKindCompatibilityKey { source: row.source.clone(), target: row.target.clone() } } }
+impl protocol::list_delta::KeyOf<Puzzle2dKindCompatibility> for Puzzle2dKindCompatibilityKeys { type Key = Puzzle2dKindCompatibilityKey; fn key_of(row: &Puzzle2dKindCompatibility) -> Puzzle2dKindCompatibilityKey { Puzzle2dKindCompatibilityKey { source: row.source.clone(), target: row.target.clone(), catalog_id: row.catalog_id.clone(), rule_id: row.catalog_id.as_ref().and(row.id.clone()) } } }
 
 //#region 🔖️Algebra
 /// 🕳️ Tri-state decode of every `Option<Option<T>>` patch slot: a missing key is the unchanged slot (`None`) and a PRESENT

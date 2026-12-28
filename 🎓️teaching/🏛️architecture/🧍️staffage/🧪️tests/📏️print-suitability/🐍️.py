@@ -142,6 +142,31 @@ def thin(ctx):
     return Outcome({"checks": sorted({item[0] for item in found}), "featureMm": round(feature[2], 3), "hatchMm": hatch[2], "minStrokeMm": min(item[2] for item in found if item[0] == "stroke")})
 
 
+def drawing_at_rest(ctx):
+    vectors = json.loads((ROOT / "🧫️fixtures/🏛️drawing-print/🔣️.json").read_text(encoding="utf-8"))
+    scale = 1000 / vectors["denominator"]
+    half = vectors["penMm"] / 2
+
+    def slivers(drawing, dx):
+        placed = [(r, box((r["x"] + (dx if r["bone"] == "leaf" else 0)) * scale, r["y"] * scale, (r["x"] + r["w"] + (dx if r["bone"] == "leaf" else 0)) * scale, (r["y"] + r["h"]) * scale)) for r in drawing["rects"]]
+        found = []
+        for shape, polygon in placed:
+            cover = shapely.union_all([other.buffer(half, join_style=2) for above, other in placed if above["z"] > shape["z"]])
+            visible = polygon.difference(cover)
+            left, bottom, right, top = visible.bounds
+            if min(right - left, top - bottom) + vectors["penMm"] < PROFILE["minFeatureMm"]:
+                found.append([shape["id"]])
+        return found
+
+    rest = [slivers(drawing, 0.0) for drawing in vectors["drawings"]]
+    posed = [slivers(drawing, vectors["openDxM"]) for drawing in vectors["drawings"]]
+    return Outcome({
+        "findings": [{"code": "drawing-feature", "drawing": drawing["id"], "shapes": shapes} for drawing, found in zip(vectors["drawings"], rest) for shapes in found],
+        "drawn": [not found for found in rest],
+        "allPoses": [[[shape] for shape in sorted({s for found in (a + b) for s in found})] for a, b in zip(rest, posed)],
+    })
+
+
 def stripped(ctx):
     required = SCHEMA["$defs"]["AuthoredRepresentation"]["properties"]["geometry"]["required"]
     return Outcome({"refuses": "front" in required and "plan" in required})
@@ -157,5 +182,6 @@ def adapter() -> Adapter:
         .oracle("white-gap-between-shapes", white_gap)
         .oracle("negative-space-sliver", sliver)
         .oracle("thin-parts-pens-and-hatches", thin)
+        .oracle("drawing-measured-at-rest", drawing_at_rest)
         .oracle("stripped-geometry-is-refused", stripped)
     )

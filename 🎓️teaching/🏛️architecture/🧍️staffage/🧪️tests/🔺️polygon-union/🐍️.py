@@ -9,6 +9,7 @@ import json
 import math
 from pathlib import Path
 
+from shapely import make_valid
 from shapely.geometry import MultiPoint, Polygon
 from shapely.ops import unary_union
 
@@ -99,6 +100,64 @@ def bead_masses(ctx):
     return Outcome(rows)
 
 
+def unclosed_states(ctx):
+    return Outcome([{"area": significant(union_of(case["polygons"]).area, 5)} for case in VECTORS["unclosed"]])
+
+
+def dangling_outline(ctx):
+    rows = []
+    for item in VECTORS["strokes"]:
+        union = unary_union([make_valid(Polygon(ring)) for ring in item["polygons"] if Polygon(ring).area > 0])
+        rows.append({"area": significant(union.area, 7), "bounds": [float(f"{value:.8f}") for value in union.bounds]})
+    return Outcome(rows)
+
+
+def independent_area(ctx):
+    return Outcome([significant(union_of(item["polygons"]).area, 5) for item in CASES + VECTORS["unclosed"] + VECTORS["strokes"]])
+
+
+def degenerate(seed):
+    state = [seed * 7919]
+
+    def random():
+        state[0] = (state[0] * 1664525 + 1013904223) % 4294967296
+        return state[0] / 4294967296
+
+    def below(count):
+        return int(random() * count)
+
+    def off():
+        return (0, 0, 0, 1e-9, -1e-8, 7e-8, -2e-7, 2.9e-7, -5e-7)[below(9)]
+
+    angle = random() * math.pi
+    c, s = math.cos(angle), math.sin(angle)
+
+    def turned(x, y):
+        return (c * x - s * y + off(), s * x + c * y + off())
+
+    count = 4 + below(24)
+    if seed % 3 == 0:
+        rectangles = []
+        for _ in range(count):
+            x, y = below(8) / 10, below(3) / 10
+            w, h = (1 + below(4)) / 10, (1 + below(2)) / 10
+            rectangles.append([turned(x, y), turned(x + w, y), turned(x + w, y + h), turned(x, y + h)])
+        return rectangles
+    if seed % 3 == 1:
+        return [[turned(0.3, 0), turned(math.cos(i / 9) / 7, math.sin(i / 9) / 7), turned(math.cos((i + 1 + below(3)) / 9) / 7, math.sin((i + 1) / 9) / 7)] for i in range(count)]
+    lattice = []
+    while len(lattice) < count:
+        a, b, d = ((below(5), below(5)) for _ in range(3))
+        if (b[0] - a[0]) * (d[1] - a[1]) == (b[1] - a[1]) * (d[0] - a[0]):
+            continue
+        lattice.append([turned(a[0] / 4, a[1] / 4), turned(b[0] / 4, b[1] / 4), turned(d[0] / 4, d[1] / 4)])
+    return lattice
+
+
+def seeded_degeneracies(ctx):
+    return Outcome([{"area": significant(union_of(degenerate(seed)).area, 3)} for seed in range(600)])
+
+
 def adapter() -> Adapter:
     return (
         Adapter("python")
@@ -109,6 +168,11 @@ def adapter() -> Adapter:
         .oracle("non-parallel-overlaps", group([], [7, 8, 9, 10]))
         .oracle("micrometre-resolution", group([], [11, 12, 13, 14, 15, 16]))
         .oracle("near-vertical-prisms", group([4, 5], [17]))
+        .oracle("fine-detail", group([9, 10, 11], []))
+        .oracle("unclosed-states", unclosed_states)
+        .oracle("seeded-degeneracies", seeded_degeneracies)
+        .oracle("dangling-outline", dangling_outline)
+        .oracle("independent-area", independent_area)
         .oracle("duplicate-points", duplicate_points)
         .oracle("no-area", no_area)
         .oracle("bead-masses", bead_masses)

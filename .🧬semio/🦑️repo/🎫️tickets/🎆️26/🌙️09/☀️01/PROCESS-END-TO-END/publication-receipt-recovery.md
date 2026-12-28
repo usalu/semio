@@ -1,0 +1,5 @@
+# Browser actor publication receipt recovery
+
+The live worker-wire SHA-256 83bb10ba97fe2377e4b5d1f5a48b1fbb4a768f92fd7e5ad5ec7ecc6473fc1677 matched authenticated peers g1-m21, g1-m15 and g1-m07. All three supplied identical action-handoff SHA-256 f8a868c2a6e05260323cae92a2a8f0046329a160e96f39cea76a27a9c9249f59. The local earlier version matched g1-m11 at 9eaa1e9b1e60b088cb19c8e80c4336a6a849d4c2a7753477146f892ce0b9fd4d. Before replacement both live hashes were rechecked. The exact peer version adds publicationReceipt request admission and the exact owner-bound publication receipt type and parser; it uses the existing strict field, owner and status validation.
+
+Before restoration direct named import failed (run 20261228T171306859Z-4078-g0sv6x). After restoration focused Bun run 20261228T171410225Z-7960-offr0e passed one test and 15 assertions, including direct worker-wire round-trip and Ajv checks of the language-neutral receipt cases. An earlier test attempt failed because the test supplied a non-UUID client id; it was corrected to the actual worker-wire contract. No Store runtime source, promotion or build was changed.

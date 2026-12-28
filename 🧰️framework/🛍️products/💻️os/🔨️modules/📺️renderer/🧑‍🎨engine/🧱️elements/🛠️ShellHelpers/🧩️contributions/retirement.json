@@ -1,0 +1,17 @@
+{
+  "retiredStatuses": [
+    "retired",
+    "retired",
+    "retired"
+  ],
+  "newStatus": "installed",
+  "faultReason": "actual guest failure",
+  "removalStatuses": [
+    "installed",
+    "installed"
+  ],
+  "removalPacks": [
+    "old",
+    "[]"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "labels": { "en": "Members", "de": "Mitglieder" },
+  "long": 36,
+  "short": 1,
+  "layouts": [
+    { "width": 840, "height": 640, "locale": "en", "touch": false },
+    { "width": 218, "height": 276, "locale": "de", "touch": true },
+    { "width": 391, "height": 472, "locale": "de", "touch": false }
+  ],
+  "customHeight": 92,
+  "seams": 1,
+  "gap": 0
+}

@@ -1,0 +1,44 @@
+[
+  {
+    "name": "single",
+    "target": "body",
+    "roster": [
+      "body"
+    ],
+    "accepted": true
+  },
+  {
+    "name": "foreign",
+    "target": "body",
+    "roster": [
+      "other"
+    ],
+    "accepted": false
+  },
+  {
+    "name": "duplicate",
+    "target": "body",
+    "roster": [
+      "body",
+      "body"
+    ],
+    "accepted": false
+  },
+  {
+    "name": "empty",
+    "target": "",
+    "roster": [
+      ""
+    ],
+    "accepted": false
+  },
+  {
+    "name": "multiple-owned",
+    "target": "body",
+    "roster": [
+      "other",
+      "body"
+    ],
+    "accepted": true
+  }
+]

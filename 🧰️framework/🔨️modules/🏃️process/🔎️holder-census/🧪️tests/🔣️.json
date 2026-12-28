@@ -1,0 +1,543 @@
+{
+ "$comment": "One census run each and the answer every language gives. A path resolves to itself unless listed in `unresolved`; `ignore` names holder commands that never count.",
+ "cases": [
+  {
+   "name": "status one and silence is free",
+   "question": {
+    "of": "mount",
+    "paths": [
+     "/x/m"
+    ]
+   },
+   "run": {
+    "status": 1,
+    "stdout": "",
+    "stderr": ""
+   },
+   "answer": {
+    "kind": "free"
+   }
+  },
+  {
+   "name": "status zero without holders is free",
+   "question": {
+    "of": "mount",
+    "paths": [
+     "/x/m"
+    ]
+   },
+   "run": {
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+   },
+   "answer": {
+    "kind": "free"
+   }
+  },
+  {
+   "name": "holders are listed once each, ascending",
+   "question": {
+    "of": "mount",
+    "paths": [
+     "/x/m"
+    ]
+   },
+   "run": {
+    "status": 0,
+    "stdout": "p42\ncworker\nf3\np7\ncbun\np42\ncworker\n",
+    "stderr": ""
+   },
+   "answer": {
+    "kind": "held",
+    "holders": [
+     {
+      "pid": 7,
+      "command": "bun"
+     },
+     {
+      "pid": 42,
+      "command": "worker"
+     }
+    ]
+   }
+  },
+  {
+   "name": "holders stay holders beside a warning",
+   "question": {
+    "of": "mount",
+    "paths": [
+     "/x/m"
+    ]
+   },
+   "run": {
+    "status": 1,
+    "stdout": "p7\ncbun\n",
+    "stderr": "lsof: WARNING: can't stat() apfs file system /x/m\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\n"
+   },
+   "answer": {
+    "kind": "held",
+    "holders": [
+     {
+      "pid": 7,
+      "command": "bun"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a share that went away elsewhere says nothing",
+   "question": {
+    "of": "mount",
+    "paths": [
+     "/x/m"
+    ]
+   },
+   "run": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "lsof: WARNING: can't stat() nfs file system /Volumes/semio-store\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\n"
+   },
+   "answer": {
+    "kind": "free"
+   }
+  },
+  {
+   "name": "an unreadable own mount is unknown",
+   "question": {
+    "of": "mount",
+    "paths": [
+     "/x/m"
+    ]
+   },
+   "run": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "lsof: WARNING: can't stat() apfs file system /x/m\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\n"
+   },
+   "answer": {
+    "kind": "unknown",
+    "reason": "unreadable",
+    "detail": "lsof: WARNING: can't stat() apfs file system /x/m\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table"
+   }
+  },
+  {
+   "name": "any other complaint is unknown",
+   "question": {
+    "of": "paths",
+    "paths": [
+     "/x/fixed.dmg"
+    ]
+   },
+   "run": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "lsof: status error on /x/fixed.dmg: Operation not permitted\n"
+   },
+   "answer": {
+    "kind": "unknown",
+    "reason": "unreadable",
+    "detail": "lsof: status error on /x/fixed.dmg: Operation not permitted"
+   }
+  },
+  {
+   "name": "another status is unknown",
+   "question": {
+    "of": "paths",
+    "paths": [
+     "/x/fixed.dmg"
+    ]
+   },
+   "run": {
+    "status": 2,
+    "stdout": "",
+    "stderr": "boom\n"
+   },
+   "answer": {
+    "kind": "unknown",
+    "reason": "failed",
+    "detail": "boom"
+   }
+  },
+  {
+   "name": "a killed run is unknown",
+   "question": {
+    "of": "paths",
+    "paths": [
+     "/x/fixed.dmg"
+    ]
+   },
+   "run": {
+    "status": null,
+    "stdout": "",
+    "stderr": ""
+   },
+   "answer": {
+    "kind": "unknown",
+    "reason": "failed",
+    "detail": ""
+   }
+  },
+  {
+   "name": "a silent run that was ended is unknown",
+   "question": {
+    "of": "paths",
+    "paths": [
+     "/x/fixed.dmg"
+    ]
+   },
+   "run": {
+    "status": null,
+    "stdout": "",
+    "stderr": "",
+    "timedOut": true
+   },
+   "answer": {
+    "kind": "unknown",
+    "reason": "timeout",
+    "detail": ""
+   }
+  },
+  {
+   "name": "a missing program is unknown",
+   "question": {
+    "of": "paths",
+    "paths": [
+     "/x/fixed.dmg"
+    ]
+   },
+   "run": {
+    "status": null,
+    "stdout": "",
+    "stderr": "",
+    "missing": true
+   },
+   "answer": {
+    "kind": "unknown",
+    "reason": "no-program",
+    "detail": ""
+   }
+  },
+  {
+   "name": "an asked path that cannot be resolved is unknown",
+   "question": {
+    "of": "tree",
+    "paths": [
+     "/x/gone"
+    ]
+   },
+   "run": {
+    "status": 1,
+    "stdout": "",
+    "stderr": ""
+   },
+   "answer": {
+    "kind": "unknown",
+    "reason": "unreadable",
+    "detail": "/x/gone"
+   },
+   "unresolved": [
+    "/x/gone"
+   ]
+  },
+  {
+   "name": "an ignored holder leaves it free",
+   "question": {
+    "of": "mount",
+    "paths": [
+     "/x/m"
+    ]
+   },
+   "run": {
+    "status": 0,
+    "stdout": "p9\ncdiskimages-helper\n",
+    "stderr": ""
+   },
+   "answer": {
+    "kind": "free"
+   },
+   "ignore": [
+    "diskimages-helper"
+   ]
+  }
+ ],
+ "asked": [
+  {
+   "name": "every path exists",
+   "question": {
+    "of": "paths",
+    "paths": [
+     "/a/b",
+     "/a/c"
+    ]
+   },
+   "exists": [
+    "/",
+    "/a",
+    "/a/b",
+    "/a/c"
+   ],
+   "asked": {
+    "of": "paths",
+    "paths": [
+     "/a/b",
+     "/a/c"
+    ]
+   }
+  },
+  {
+   "name": "an absent path has no holder and is left out",
+   "question": {
+    "of": "paths",
+    "paths": [
+     "/a/gone",
+     "/a/c"
+    ]
+   },
+   "exists": [
+    "/",
+    "/a",
+    "/a/c"
+   ],
+   "asked": {
+    "of": "paths",
+    "paths": [
+     "/a/c"
+    ]
+   }
+  },
+  {
+   "name": "with none left the nearest directory above is asked",
+   "question": {
+    "of": "paths",
+    "paths": [
+     "/a/x/gone"
+    ]
+   },
+   "exists": [
+    "/",
+    "/a"
+   ],
+   "asked": {
+    "of": "paths",
+    "paths": [
+     "/a"
+    ]
+   }
+  },
+  {
+   "name": "a mount is asked as it is",
+   "question": {
+    "of": "mount",
+    "paths": [
+     "/a/gone"
+    ]
+   },
+   "exists": [
+    "/"
+   ],
+   "asked": {
+    "of": "mount",
+    "paths": [
+     "/a/gone"
+    ]
+   }
+  }
+ ],
+ "listings": [
+  {
+   "name": "a listing that ran covers a path without warnings",
+   "run": {
+    "status": 1,
+    "stdout": "p7\n",
+    "stderr": ""
+   },
+   "paths": [
+    "/x/a"
+   ],
+   "listed": true,
+   "covers": true,
+   "listing": "open"
+  },
+  {
+   "name": "a warning about the mount above a path leaves it uncovered",
+   "run": {
+    "status": 0,
+    "stdout": "p7\n",
+    "stderr": "lsof: WARNING: can't stat() smbfs file system /x\n"
+   },
+   "paths": [
+    "/x/a"
+   ],
+   "listed": true,
+   "covers": false,
+   "listing": "open"
+  },
+  {
+   "name": "a warning about another mount says nothing",
+   "run": {
+    "status": 0,
+    "stdout": "p7\n",
+    "stderr": "lsof: WARNING: can't stat() smbfs file system /y\n"
+   },
+   "paths": [
+    "/x/a"
+   ],
+   "listed": true,
+   "covers": true,
+   "listing": "open"
+  },
+  {
+   "name": "a failed listing is unknown",
+   "run": {
+    "status": 2,
+    "stdout": "",
+    "stderr": "boom"
+   },
+   "paths": [
+    "/x/a"
+   ],
+   "listed": false,
+   "covers": false,
+   "listing": "files-of"
+  },
+  {
+   "name": "a warning about an escaped mount above a path leaves it uncovered",
+   "run": {
+    "status": 0,
+    "stdout": "",
+    "stderr": "lsof: WARNING: can't stat() smbfs file system /x/\\xc3\\xa4\n"
+   },
+   "paths": [
+    "/x/ä/a"
+   ],
+   "listed": true,
+   "covers": false,
+   "listing": "files-of"
+  },
+  {
+   "name": "an empty listing of the whole machine with status one is unknown",
+   "listing": "open",
+   "run": {
+    "status": 1,
+    "stdout": "",
+    "stderr": ""
+   },
+   "paths": [
+    "/x/a"
+   ],
+   "listed": false,
+   "covers": false
+  },
+  {
+   "name": "an empty listing of one port with status one found nothing",
+   "listing": "listeners",
+   "run": {
+    "status": 1,
+    "stdout": "",
+    "stderr": ""
+   },
+   "paths": [
+    "/x/a"
+   ],
+   "listed": true,
+   "covers": true
+  }
+ ],
+ "proc": [
+  {
+   "name": "readable processes are listed",
+   "uid": 501,
+   "processes": {
+    "10": {
+     "owner": 501,
+     "cwd": "/x",
+     "descriptors": [
+      "/x/f"
+     ],
+     "maps": ""
+    }
+   },
+   "paths": [
+    [
+     10,
+     "cwd",
+     "/x"
+    ],
+    [
+     10,
+     "fd",
+     "/x/f"
+    ]
+   ]
+  },
+  {
+   "name": "an unreadable process of this user is unknown",
+   "uid": 501,
+   "processes": {
+    "10": {
+     "owner": 501,
+     "error": "EACCES"
+    }
+   },
+   "paths": null
+  },
+  {
+   "name": "an unreadable process of another user is left out",
+   "uid": 501,
+   "processes": {
+    "10": {
+     "owner": 0,
+     "error": "EACCES"
+    },
+    "11": {
+     "owner": 501,
+     "cwd": "/x",
+     "descriptors": [],
+     "maps": "7f00 r-xp 0 08:01 1 /x/lib.so"
+    }
+   },
+   "paths": [
+    [
+     11,
+     "cwd",
+     "/x"
+    ],
+    [
+     11,
+     "map",
+     "/x/lib.so"
+    ]
+   ]
+  },
+  {
+   "name": "a process that ended holds nothing",
+   "uid": 501,
+   "processes": {
+    "10": {
+     "owner": 501,
+     "error": "ENOENT"
+    }
+   },
+   "paths": []
+  }
+ ],
+ "names": [
+  {
+   "escaped": "/a/plain",
+   "name": "/a/plain"
+  },
+  {
+   "escaped": "/a/\\xf0\\x9f\\x93\\x81\\xef\\xb8\\x8fx",
+   "name": "/a/📁️x"
+  },
+  {
+   "escaped": "/a/\\xc3\\xa4 b",
+   "name": "/a/ä b"
+  },
+  {
+   "escaped": "/a/\\xq1",
+   "name": "/a/\\xq1"
+  }
+ ]
+}

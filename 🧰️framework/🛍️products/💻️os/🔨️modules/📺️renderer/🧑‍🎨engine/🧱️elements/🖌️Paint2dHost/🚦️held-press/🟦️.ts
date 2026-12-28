@@ -10,24 +10,26 @@ export const HELD_PRESS_RESYNC_MS = 750;
 
 export type HeldPressV1 = {
   /** ✋️ Takes `deliver` when it has to wait; `false` lets the input through now. Only a press starts a wait. */
-  readonly offer: (deliver: () => void, press: boolean) => boolean;
+  readonly offer: (deliver: () => void, press: boolean, owner?: object) => boolean;
+  readonly cancel: (owner: object) => void;
   readonly size: () => number;
   /** 🗑️ Forgets everything held and stops looking. */
   readonly dispose: () => void;
 };
 
-type Held = { readonly deliver: () => void; readonly press: boolean };
+type Held = { readonly deliver: () => void; readonly press: boolean; readonly owner?: object };
 
 export function createHeldPressV1(options: { readonly blocked: () => boolean; readonly overdue: () => void; readonly overflowed: (inputs: number) => void; readonly limitMs?: number; readonly capacity?: number }): HeldPressV1 {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let waited = 0;
+  const limit = options.limitMs ?? HELD_PRESS_RESYNC_MS;
+  let deadline = 0;
   let overflown = 0;
   let delivering = false;
   const queue = createHeldInputV1<Held>(() => options.blocked(), (entry) => entry.press, () => { overflown += 1; }, options.capacity ?? HELD_INPUT_LIMIT * 16);
   const stop = (): void => {
     clearTimeout(timer);
     timer = undefined;
-    waited = 0;
+    deadline = 0;
   };
   const deliver = (): void => {
     delivering = true;
@@ -40,10 +42,10 @@ export function createHeldPressV1(options: { readonly blocked: () => boolean; re
   const look = (): void => {
     timer = undefined;
     deliver();
-    waited += HELD_PRESS_POLL_MS;
     if (queue.size() > 0) {
-      if (waited >= (options.limitMs ?? HELD_PRESS_RESYNC_MS)) {
-        waited = 0;
+      const now = performance.now();
+      if (now >= deadline) {
+        deadline = now + limit;
         options.overdue();
       }
       timer = setTimeout(look, HELD_PRESS_POLL_MS);
@@ -55,17 +57,28 @@ export function createHeldPressV1(options: { readonly blocked: () => boolean; re
     if (lost > 0) options.overflowed(lost);
   };
   return {
-    offer: (input, press) => {
+    offer: (input, press, owner) => {
       if (delivering) return false;
       if (queue.size() > 0 && !options.blocked()) deliver();
-      if (!press && queue.size() === 0) return false;
-      if (!queue.offer({ deliver: input, press }, false)) return false;
+      if (queue.size() === 0) {
+        if (!press) return false;
+        deadline = performance.now() + limit;
+      }
+      if (!queue.offer({ deliver: input, press, owner }, false)) return false;
       timer ??= setTimeout(look, HELD_PRESS_POLL_MS);
       return true;
     },
     size: queue.size,
+    cancel: (owner) => {
+      queue.remove(entry => entry.owner === owner);
+      if (queue.size() === 0) {
+        overflown = 0;
+        stop();
+      }
+    },
     dispose: () => {
       queue.drop();
+      overflown = 0;
       stop();
     },
   };

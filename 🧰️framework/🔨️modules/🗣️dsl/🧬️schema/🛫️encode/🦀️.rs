@@ -3,11 +3,22 @@ use super::{DslField,DslVariants,FieldValue,RecordValue,NativeEncodeControl,Valu
 #[path="🧮️expression/🦀️.rs"]
 mod expression;
 pub use expression::{BorrowedExpressionSource,BorrowedExpressionView,RetainedExpressionCursor,RetainedExpressionStep};
+#[path = "⏱️projection-work/🦀️.rs"]
+mod projection_work;
+pub use projection_work::{
+    add_projection_work_bound, leaf_projection_work_bound, maximum_projection_work_bound,
+    ordinal_projection_work_bound, sequence_key_work_bound, sequence_projection_work_bound,
+};
+pub use semio_framework_value_paged_text::paged_text::TextReadView;
 
 /// 🔎️ One immutable authored field at an ordinal path, without constructing a source mirror.
 pub enum FieldProjectionView<'a>{Absent,Bool(bool),Int(i64),UInt(u64),Float(f64),Enum(u32),Text(&'a str),TextSource(semio_framework_value_paged_text::paged_text::TextReadView<'a>),Bytes(&'a [u8]),BytesSource(&'a dyn semio_framework_value::paged::ByteReadSource),Record(&'static [u16]),List(usize),Tuple(usize),Map(usize),Block,Statements(usize),Wire(Option<bool>),Expr(&'a dyn BorrowedExpressionSource),IntrinsicNull,IntrinsicBool(bool),IntrinsicNumber(semio_framework_value::Number),IntrinsicText(&'a str),IntrinsicTextSource(semio_framework_value_paged_text::paged_text::TextReadView<'a>),IntrinsicBytes(&'a [u8]),IntrinsicBytesSource(&'a dyn semio_framework_value::paged::ByteReadSource),IntrinsicArray(usize),IntrinsicObject(usize)}
 
 impl<'a> FieldProjectionView<'a> {
+    /// 🧵️ Lends a native chunk owner directly to a bounded intrinsic Pack cursor.
+    pub fn intrinsic_native_text(text: &'a (dyn semio_framework_value::paged::Utf8Text + Sync)) -> Self {
+        Self::IntrinsicTextSource(semio_framework_value_paged_text::paged_text::TextReadView::from_native(text))
+    }
     /// 📄️ Lends paged UTF-8 directly to a bounded intrinsic Pack cursor without flattening its owner.
     pub fn intrinsic_paged_text<const N: usize>(text: &'a semio_framework_value::paged::PagedUtf8<N>) -> Self {
         Self::IntrinsicTextSource(semio_framework_value_paged_text::paged_text::TextReadView::from_chunks(text.retained_chunks(), text.len()))
@@ -23,8 +34,29 @@ pub trait FieldProjectionSource{
     /// 🪪️ Identifies the retained original payload even when its inline ownership header moves.
     fn projection_identity(&self)->usize{self as *const Self as *const () as usize}
     fn projection_view(&self,path:&[usize])->Result<FieldProjectionView<'_>,ValueError>;
+    /// 🚧️ Requires every traversal and replay projection to use the funded ports.
+    fn projection_requires_funding(&self)->bool{false}
+    /// ⏱️ Quotes a bounded extra Work ceiling without traversing or allocating the original field.
+    fn projection_work_demand(&self,_path:&[usize])->Result<u64,ValueError>{Ok(0)}
+    /// 📬️ Borrows one field under the caller's original effect; denial returns None before visiting it.
+    /// Custom implementations must preserve the issued source lease and retain any pending custody until settlement.
+    fn projection_view_funded<'a>(&'a self,path:&[usize],effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<Option<FieldProjectionView<'a>>,ValueError>{
+        let work=self.projection_work_demand(path)?;
+        if !semio_framework_value::retained_clone::retained_clone_grant_admits(effect.grant(),semio_framework_value::RetirementDemand{depth:1,..Default::default()})||effect.remaining_work_units()?<work{return Ok(None)}
+        if work!=0{return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"nonzero field projection Work requires its authored funded port"))}
+        self.projection_view(path).map(Some)
+    }
     /// 🔤️ Borrows one output key from the same ordinal source without scanning previous entries.
     fn projection_key(&self,_path:&[usize],_index:usize)->Result<&str,ValueError>{Err(ValueError::new(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"field owner has no retained ranked key projection"))}
+    /// ⏱️ Quotes a bounded extra Work ceiling without visiting the original ranked key.
+    fn projection_key_work_demand(&self,_path:&[usize],_index:usize)->Result<u64,ValueError>{Ok(0)}
+    /// 📬️ Borrows one ranked key under the caller's original effect without retaining a replacement owner.
+    fn projection_key_view_funded<'a>(&'a self,path:&[usize],index:usize,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<Option<semio_framework_value_paged_text::paged_text::TextReadView<'a>>,ValueError>{
+        let work=self.projection_key_work_demand(path,index)?;
+        if !semio_framework_value::retained_clone::retained_clone_grant_admits(effect.grant(),semio_framework_value::RetirementDemand{depth:1,..Default::default()})||effect.remaining_work_units()?<work{return Ok(None)}
+        if work!=0{return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"nonzero key projection Work requires its authored funded port"))}
+        self.projection_key_view(path,index).map(Some)
+    }
     /// 🌿️ Borrows native key bytes without requiring contiguous string custody.
     fn projection_key_view(&self,path:&[usize],index:usize)->Result<semio_framework_value_paged_text::paged_text::TextReadView<'_>,ValueError>{self.projection_key(path,index).map(semio_framework_value_paged_text::paged_text::TextReadView::from_str)}
 }
@@ -32,6 +64,9 @@ impl<T:DslField> FieldProjectionSource for T{
     fn projection_identity(&self)->usize{DslField::projection_identity(self)}
     fn projection_view(&self,path:&[usize])->Result<FieldProjectionView<'_>,ValueError>{DslField::projection_view(self,path)}
     fn projection_key(&self,path:&[usize],index:usize)->Result<&str,ValueError>{DslField::projection_key(self,path,index)}
+    fn projection_key_view(&self, path: &[usize], index: usize) -> Result<TextReadView<'_>, ValueError> {
+        DslField::projection_key_view(self, path, index)
+    }
 }
 
 /// 🧭️ Refuses a path outside the same retained source owner.

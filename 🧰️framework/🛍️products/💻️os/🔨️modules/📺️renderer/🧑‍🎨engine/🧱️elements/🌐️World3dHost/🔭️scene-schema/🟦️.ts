@@ -222,6 +222,7 @@ export type WorldSelectionRecord = {
   readonly engagementSurface?: boolean;
   /** 🤏️ Whether the engaged tool takes the release of a press (`worldPointerUp`), so it can press, drag and let go. */
   readonly engagementDrag?: boolean;
+  readonly engagementTouchPreview?: boolean;
   /** 🛑 Whether the engaged tool accepts cancellation of a delivered press. */
   readonly engagementCancel?: boolean;
   /** 👆️ Whether only a press on an already selected element engages (the select tool); every other press selects and navigates as usual. */

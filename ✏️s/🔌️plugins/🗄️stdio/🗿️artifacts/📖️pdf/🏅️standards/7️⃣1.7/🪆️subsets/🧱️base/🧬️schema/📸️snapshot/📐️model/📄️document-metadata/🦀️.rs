@@ -65,7 +65,7 @@ impl PdfDate {
         control.checkpoint()?;
         Ok(1)
     }
-    pub(super) fn one() -> u32 {
+    pub(super) const fn one() -> u32 {
         1
     }
 }
@@ -255,10 +255,10 @@ pub struct PdfEncryption {
 }
 
 impl PdfEncryption {
-    fn all_permissions() -> i32 {
+    const fn all_permissions() -> i32 {
         -1
     }
-    fn yes() -> bool {
+    const fn yes() -> bool {
         true
     }
 }

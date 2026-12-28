@@ -97,7 +97,7 @@ it("keeps a mounted Display template drop with its exact spawned workbook owner"
   const refreshUi = vi.fn(), dispatch = vi.fn(), reportRefreshFault = vi.fn(), applyNamedLayout = vi.fn();
   const retireWindow = vi.fn(), writeUtilityRegister = vi.fn();
   const core = {
-    session: live, sessionRef: { current: live }, hostMode: true,
+    session: live, sessionRef: { current: live }, hostMode: true, scope: { rootRef: { current: null } },
     focusedProgram: focusedProgramV1({ pluginId: live.pluginId, appId: live.app.id, instanceId: live.instanceId }, first),
     focusedApp, activeSpawnedEntry: first, spawnedWorkspacesRef: { current: store },
     extraWindowCounterRef: { current: 0 }, extraWindowInstancesRef: { current: [] },
@@ -111,6 +111,7 @@ it("keeps a mounted Display template drop with its exact spawned workbook owner"
     return null;
   }
   render(<Mounted />);
+  expect(hook.displayHost.dragOwner).toBe(core.scope.rootRef);
   const ownerKey = hook.displayHost.windowTemplateOwnerKey!;
   const target = workspaceFixture.templateDrop.target as WindowLayoutDropZone;
   hook.handleTemplateDrop({ windowKindId: "table", ownerKey: "other" }, target);

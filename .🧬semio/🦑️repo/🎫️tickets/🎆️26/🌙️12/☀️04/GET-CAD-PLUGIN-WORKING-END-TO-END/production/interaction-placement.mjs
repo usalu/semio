@@ -2,13 +2,14 @@
 import assert from "node:assert/strict";
 import {resolve} from "node:path";
 import {close, session} from "./checks-lib.mjs";
+import {clickShapeViewport} from "./drawn-points.mjs";
 const [checkout, mode] = process.argv.slice(2);
 const host = resolve("🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🗄️host/🟦️.ts");
 const { serveStaticSite } = await import(host);
-const { server, origin } = await serveStaticSite(checkout);
+const { server, origin } = /^https?:\/\//u.test(checkout) ? { server: undefined, origin: checkout } : await serveStaticSite(checkout);
 let browser;
 try {
-  browser = await session(new URL("/", origin).href);
+  browser = await session(new URL(origin).href);
   await browser.context.addInitScript(() => Object.defineProperty(navigator, "languages", { value: ["en-US"] }));
   await browser.open();
   const pane = browser.page.locator("#cad-play-shape");
@@ -40,21 +41,31 @@ try {
     await input.waitFor({state: "visible"});
     assert.equal(await search.count(), 0, "Search is absent while the interaction owns its value line");
     assert.ok(!await line.isVisible(), "The interaction released the viewport from the Actions pane");
-    const viewport = pane.locator("[data-engagement-viewport]").first();
-    const box = await viewport.boundingBox();
-    assert.ok(box);
-    await browser.click(Math.round(box.x + box.width * 0.35), Math.round(box.y + box.height * 0.64));
+    await clickShapeViewport(browser.page, [120, 310], [[0.35, 0.64], [0.28, 0.55]]);
     await browser.page.waitForFunction(() => document.querySelector("#cad-play-shape [data-slot=window-tool-step-text]")?.textContent?.includes("end point"));
     await input.fill("3");
     await input.press("Enter");
-    assert.ok(await browser.until(rows => rows.length === objects + 1), "Numeric input commits Line from the tool surface");
+    await pane.getByText("Length locked at 3.00 m", {exact: true}).first().waitFor({state: "visible"});
+    await clickShapeViewport(browser.page, [190, 335], [[0.62, 0.70], [0.66, 0.51]]);
+    await browser.page.waitForFunction(count => {
+      const raw = document.querySelector("#cad-play-shape .semio-world-3d-host")?.dataset.instancesJson;
+      return raw && JSON.parse(raw).length === count;
+    }, objects + 1, { timeout: 20000 });
     await input.waitFor({state: "hidden"});
     assert.equal(await search.count(), 1, "Normal Search returns after the interaction completes");
     console.log(JSON.stringify({interaction: "Line", objects: [objects, objects + 1], inputSurface: "window-interaction-line"}));
   }
+} catch (error) {
+  if (browser && !browser.page.isClosed()) {
+    const visible = await browser.page.locator("body").innerText({timeout: 2000}).catch(() => "Page unavailable");
+    console.error(JSON.stringify({visible: visible.slice(0, 1000), logs: browser.logs.slice(-20)}));
+  }
+  throw error;
 } finally {
   await browser?.close();
   await close();
-  server.closeAllConnections();
-  await new Promise(resolve => server.close(resolve));
+  if (server) {
+    server.closeAllConnections();
+    await new Promise(resolve => server.close(resolve));
+  }
 }

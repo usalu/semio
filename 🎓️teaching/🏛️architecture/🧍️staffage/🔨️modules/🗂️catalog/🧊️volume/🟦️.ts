@@ -187,7 +187,7 @@ const KIND_FIELDS: Readonly<Record<VolumeSolidKind, { readonly required: readonl
   capsule: { required: ["p0", "p1", "r0", "r1"], optional: ["lateralScale"] },
   revolve: { required: ["profile", "axis", "origin"], optional: ["sweepRad", "lateralScale"] },
   extrude: { required: ["profile", "plane", "from", "to"], optional: ["holes", "taperTo"] },
-  polyhedron: { required: ["vertices", "triangles"], optional: [] },
+  polyhedron: { required: ["vertices", "triangles"], optional: ["creaseDeg"] },
   loft: { required: ["sections", "capStart", "capEnd"], optional: [] },
 };
 

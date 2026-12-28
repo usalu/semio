@@ -1,0 +1,674 @@
+[
+  {
+    "name": "same",
+    "left": {
+      "parent_pack": [
+        1,
+        2
+      ],
+      "parent_spr": [
+        3
+      ],
+      "members": [
+        {
+          "ordinal": 1,
+          "reference": {
+            "artifact_id": "a",
+            "artifact_kind": "k",
+            "standard": "s",
+            "subset": "u"
+          },
+          "owner": {
+            "parent": {
+              "artifact_id": "a",
+              "artifact_kind": "k",
+              "standard": "s",
+              "subset": "u"
+            },
+            "slot": "x",
+            "child_id": "c"
+          },
+          "envelope_pack": [
+            4,
+            5
+          ]
+        }
+      ]
+    },
+    "right": {
+      "parent_pack": [
+        1,
+        2
+      ],
+      "parent_spr": [
+        3
+      ],
+      "members": [
+        {
+          "ordinal": 1,
+          "reference": {
+            "artifact_id": "a",
+            "artifact_kind": "k",
+            "standard": "s",
+            "subset": "u"
+          },
+          "owner": {
+            "parent": {
+              "artifact_id": "a",
+              "artifact_kind": "k",
+              "standard": "s",
+              "subset": "u"
+            },
+            "slot": "x",
+            "child_id": "c"
+          },
+          "envelope_pack": [
+            4,
+            5
+          ]
+        }
+      ]
+    },
+    "equal": true
+  },
+  {
+    "name": "parent bytes",
+    "left": {
+      "parent_pack": [
+        1,
+        2
+      ],
+      "parent_spr": [
+        3
+      ],
+      "members": [
+        {
+          "ordinal": 1,
+          "reference": {
+            "artifact_id": "a",
+            "artifact_kind": "k",
+            "standard": "s",
+            "subset": "u"
+          },
+          "owner": {
+            "parent": {
+              "artifact_id": "a",
+              "artifact_kind": "k",
+              "standard": "s",
+              "subset": "u"
+            },
+            "slot": "x",
+            "child_id": "c"
+          },
+          "envelope_pack": [
+            4,
+            5
+          ]
+        }
+      ]
+    },
+    "right": {
+      "parent_pack": [
+        1,
+        9
+      ],
+      "parent_spr": [
+        3
+      ],
+      "members": [
+        {
+          "ordinal": 1,
+          "reference": {
+            "artifact_id": "a",
+            "artifact_kind": "k",
+            "standard": "s",
+            "subset": "u"
+          },
+          "owner": {
+            "parent": {
+              "artifact_id": "a",
+              "artifact_kind": "k",
+              "standard": "s",
+              "subset": "u"
+            },
+            "slot": "x",
+            "child_id": "c"
+          },
+          "envelope_pack": [
+            4,
+            5
+          ]
+        }
+      ]
+    },
+    "equal": false
+  },
+  {
+    "name": "history bytes",
+    "left": {
+      "parent_pack": [
+        1,
+        2
+      ],
+      "parent_spr": [
+        3
+      ],
+      "members": [
+        {
+          "ordinal": 1,
+          "reference": {
+            "artifact_id": "a",
+            "artifact_kind": "k",
+            "standard": "s",
+            "subset": "u"
+          },
+          "owner": {
+            "parent": {
+              "artifact_id": "a",
+              "artifact_kind": "k",
+              "standard": "s",
+              "subset": "u"
+            },
+            "slot": "x",
+            "child_id": "c"
+          },
+          "envelope_pack": [
+            4,
+            5
+          ]
+        }
+      ]
+    },
+    "right": {
+      "parent_pack": [
+        1,
+        2
+      ],
+      "parent_spr": [
+        3,
+        4
+      ],
+      "members": [
+        {
+          "ordinal": 1,
+          "reference": {
+            "artifact_id": "a",
+            "artifact_kind": "k",
+            "standard": "s",
+            "subset": "u"
+          },
+          "owner": {
+            "parent": {
+              "artifact_id": "a",
+              "artifact_kind": "k",
+              "standard": "s",
+              "subset": "u"
+            },
+            "slot": "x",
+            "child_id": "c"
+          },
+          "envelope_pack": [
+            4,
+            5
+          ]
+        }
+      ]
+    },
+    "equal": false
+  },
+  {
+    "name": "ordinal",
+    "left": {
+      "parent_pack": [
+        1,
+        2
+      ],
+      "parent_spr": [
+        3
+      ],
+      "members": [
+        {
+          "ordinal": 1,
+          "reference": {
+            "artifact_id": "a",
+            "artifact_kind": "k",
+            "standard": "s",
+            "subset": "u"
+          },
+          "owner": {
+            "parent": {
+              "artifact_id": "a",
+              "artifact_kind": "k",
+              "standard": "s",
+              "subset": "u"
+            },
+            "slot": "x",
+            "child_id": "c"
+          },
+          "envelope_pack": [
+            4,
+            5
+          ]
+        }
+      ]
+    },
+    "right": {
+      "parent_pack": [
+        1,
+        2
+      ],
+      "parent_spr": [
+        3
+      ],
+      "members": [
+        {
+          "ordinal": 2,
+          "reference": {
+            "artifact_id": "a",
+            "artifact_kind": "k",
+            "standard": "s",
+            "subset": "u"
+          },
+          "owner": {
+            "parent": {
+              "artifact_id": "a",
+              "artifact_kind": "k",
+              "standard": "s",
+              "subset": "u"
+            },
+            "slot": "x",
+            "child_id": "c"
+          },
+          "envelope_pack": [
+            4,
+            5
+          ]
+        }
+      ]
+    },
+    "equal": false
+  },
+  {
+    "name": "reference",
+    "left": {
+      "parent_pack": [
+        1,
+        2
+      ],
+      "parent_spr": [
+        3
+      ],
+      "members": [
+        {
+          "ordinal": 1,
+          "reference": {
+            "artifact_id": "a",
+            "artifact_kind": "k",
+            "standard": "s",
+            "subset": "u"
+          },
+          "owner": {
+            "parent": {
+              "artifact_id": "a",
+              "artifact_kind": "k",
+              "standard": "s",
+              "subset": "u"
+            },
+            "slot": "x",
+            "child_id": "c"
+          },
+          "envelope_pack": [
+            4,
+            5
+          ]
+        }
+      ]
+    },
+    "right": {
+      "parent_pack": [
+        1,
+        2
+      ],
+      "parent_spr": [
+        3
+      ],
+      "members": [
+        {
+          "ordinal": 1,
+          "reference": {
+            "artifact_id": "a",
+            "artifact_kind": "k",
+            "standard": "z",
+            "subset": "u"
+          },
+          "owner": {
+            "parent": {
+              "artifact_id": "a",
+              "artifact_kind": "k",
+              "standard": "s",
+              "subset": "u"
+            },
+            "slot": "x",
+            "child_id": "c"
+          },
+          "envelope_pack": [
+            4,
+            5
+          ]
+        }
+      ]
+    },
+    "equal": false
+  },
+  {
+    "name": "owner",
+    "left": {
+      "parent_pack": [
+        1,
+        2
+      ],
+      "parent_spr": [
+        3
+      ],
+      "members": [
+        {
+          "ordinal": 1,
+          "reference": {
+            "artifact_id": "a",
+            "artifact_kind": "k",
+            "standard": "s",
+            "subset": "u"
+          },
+          "owner": {
+            "parent": {
+              "artifact_id": "a",
+              "artifact_kind": "k",
+              "standard": "s",
+              "subset": "u"
+            },
+            "slot": "x",
+            "child_id": "c"
+          },
+          "envelope_pack": [
+            4,
+            5
+          ]
+        }
+      ]
+    },
+    "right": {
+      "parent_pack": [
+        1,
+        2
+      ],
+      "parent_spr": [
+        3
+      ],
+      "members": [
+        {
+          "ordinal": 1,
+          "reference": {
+            "artifact_id": "a",
+            "artifact_kind": "k",
+            "standard": "s",
+            "subset": "u"
+          },
+          "owner": {
+            "parent": {
+              "artifact_id": "a",
+              "artifact_kind": "k",
+              "standard": "s",
+              "subset": "u"
+            },
+            "slot": "z",
+            "child_id": "c"
+          },
+          "envelope_pack": [
+            4,
+            5
+          ]
+        }
+      ]
+    },
+    "equal": false
+  },
+  {
+    "name": "member bytes",
+    "left": {
+      "parent_pack": [
+        1,
+        2
+      ],
+      "parent_spr": [
+        3
+      ],
+      "members": [
+        {
+          "ordinal": 1,
+          "reference": {
+            "artifact_id": "a",
+            "artifact_kind": "k",
+            "standard": "s",
+            "subset": "u"
+          },
+          "owner": {
+            "parent": {
+              "artifact_id": "a",
+              "artifact_kind": "k",
+              "standard": "s",
+              "subset": "u"
+            },
+            "slot": "x",
+            "child_id": "c"
+          },
+          "envelope_pack": [
+            4,
+            5
+          ]
+        }
+      ]
+    },
+    "right": {
+      "parent_pack": [
+        1,
+        2
+      ],
+      "parent_spr": [
+        3
+      ],
+      "members": [
+        {
+          "ordinal": 1,
+          "reference": {
+            "artifact_id": "a",
+            "artifact_kind": "k",
+            "standard": "s",
+            "subset": "u"
+          },
+          "owner": {
+            "parent": {
+              "artifact_id": "a",
+              "artifact_kind": "k",
+              "standard": "s",
+              "subset": "u"
+            },
+            "slot": "x",
+            "child_id": "c"
+          },
+          "envelope_pack": [
+            4,
+            6
+          ]
+        }
+      ]
+    },
+    "equal": false
+  },
+  {
+    "name": "member order",
+    "left": {
+      "parent_pack": [
+        1,
+        2
+      ],
+      "parent_spr": [
+        3
+      ],
+      "members": [
+        {
+          "ordinal": 1,
+          "reference": {
+            "artifact_id": "a",
+            "artifact_kind": "k",
+            "standard": "s",
+            "subset": "u"
+          },
+          "owner": {
+            "parent": {
+              "artifact_id": "a",
+              "artifact_kind": "k",
+              "standard": "s",
+              "subset": "u"
+            },
+            "slot": "x",
+            "child_id": "c"
+          },
+          "envelope_pack": [
+            4,
+            5
+          ]
+        }
+      ]
+    },
+    "right": {
+      "parent_pack": [
+        1,
+        2
+      ],
+      "parent_spr": [
+        3
+      ],
+      "members": [
+        {
+          "ordinal": 1,
+          "reference": {
+            "artifact_id": "a",
+            "artifact_kind": "k",
+            "standard": "s",
+            "subset": "u"
+          },
+          "owner": {
+            "parent": {
+              "artifact_id": "a",
+              "artifact_kind": "k",
+              "standard": "s",
+              "subset": "u"
+            },
+            "slot": "x",
+            "child_id": "c"
+          },
+          "envelope_pack": [
+            4,
+            5
+          ]
+        },
+        {
+          "ordinal": 1,
+          "reference": {
+            "artifact_id": "a",
+            "artifact_kind": "k",
+            "standard": "s",
+            "subset": "u"
+          },
+          "owner": {
+            "parent": {
+              "artifact_id": "a",
+              "artifact_kind": "k",
+              "standard": "s",
+              "subset": "u"
+            },
+            "slot": "x",
+            "child_id": "c"
+          },
+          "envelope_pack": [
+            4,
+            5
+          ]
+        }
+      ]
+    },
+    "equal": false
+  },
+  {
+    "name": "surrogate equivalent",
+    "left": {
+      "parent_pack": [
+        1,
+        2
+      ],
+      "parent_spr": [
+        3
+      ],
+      "members": [
+        {
+          "ordinal": 1,
+          "reference": {
+            "artifact_id": "a",
+            "artifact_kind": "k",
+            "standard": "s",
+            "subset": "u"
+          },
+          "owner": {
+            "parent": {
+              "artifact_id": "a",
+              "artifact_kind": "k",
+              "standard": "s",
+              "subset": "u"
+            },
+            "slot": "\ud800",
+            "child_id": "c"
+          },
+          "envelope_pack": [
+            4,
+            5
+          ]
+        }
+      ]
+    },
+    "right": {
+      "parent_pack": [
+        1,
+        2
+      ],
+      "parent_spr": [
+        3
+      ],
+      "members": [
+        {
+          "ordinal": 1,
+          "reference": {
+            "artifact_id": "a",
+            "artifact_kind": "k",
+            "standard": "s",
+            "subset": "u"
+          },
+          "owner": {
+            "parent": {
+              "artifact_id": "a",
+              "artifact_kind": "k",
+              "standard": "s",
+              "subset": "u"
+            },
+            "slot": "\udfff",
+            "child_id": "c"
+          },
+          "envelope_pack": [
+            4,
+            5
+          ]
+        }
+      ]
+    },
+    "equal": true
+  }
+]

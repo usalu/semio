@@ -30,7 +30,8 @@ export type BrowserBlobStoreOptions = Readonly<{
 }>;
 export type BrowserBlobStore = Readonly<{
   pin(holder: string, blobs: readonly BlobInputV1[], options?: BlobOptionsV1): Promise<void>;
-  hold(holder: string, hashes: readonly string[], options?: BlobOptionsV1): Promise<string[]>;
+  /** 🫴️ When a source holder is specified, only blobs pinned by that holder can be held. */
+  hold(holder: string, hashes: readonly string[], options?: BlobOptionsV1 & Readonly<{ sourceHolder?: string }>): Promise<string[]>;
   acknowledge(holder: string, options?: BlobOptionsV1): Promise<Readonly<{ released: number; retained: number }>>;
   cache(blobs: readonly BlobInputV1[], options?: BlobOptionsV1): Promise<void>;
   get(hash: string): Promise<BlobV1 | undefined>;
@@ -210,6 +211,10 @@ export function browserBlobStore({ factory, storage, budget = BLOB_CACHE_BUDGET_
           for (const hash of new Set(hashes)) {
             options.signal?.throwIfAborted();
             const held = await request<PinnedBlobRecordV1 | undefined>(pinned.get(hash));
+            if (options.sourceHolder !== undefined && !held?.holders.includes(options.sourceHolder)) {
+              missing.push(hash);
+              continue;
+            }
             const cached = held ? undefined : await request<CachedBlobRecordV1 | undefined>(cache.get(hash));
             if (held) found.push(unmarked(held));
             else if (cached) found.push({ hash, mediaType: cached.mediaType, encoding: cached.encoding, size: cached.size, bytes: cached.bytes, holders: [] });

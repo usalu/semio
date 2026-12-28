@@ -90,3 +90,19 @@ fn an_image_keeps_its_identity_until_it_is_another_picture() {
     assert_eq!(next, image);
 }
 
+
+/// 🖼️ Retained images remain ordinary CPU draws while transforms preserve the marker.
+#[test]
+#[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
+fn retained_image_survives_scene_append_and_keeps_other_images_ordinary() {
+    let image = RasterImage::rgba8(2, 2, SharedArc::new(vec![37; 16]));
+    let mut source = Scene::new();
+    source.draw_retained_image(image.clone_data(), Affine::IDENTITY);
+    source.draw_image(&image, Affine::IDENTITY);
+    let mut copy = Scene::new();
+    copy.append(&source, Some(Affine::IDENTITY));
+    assert!(matches!(&copy.0[0], SceneCommand::DrawImage { retained: true, .. }));
+    assert!(matches!(&copy.0[1], SceneCommand::DrawImage { retained: false, .. }));
+    assert_eq!(copy.retained_image().unwrap(), &image);
+    assert_eq!(copy.command_len(), source.command_len());
+}

@@ -1,5 +1,5 @@
 import{test,expect}from"bun:test";
-import{mkdirSync,mkdtempSync,rmSync,writeFileSync,existsSync}from"node:fs";
+import{mkdirSync,mkdtempSync,rmSync,writeFileSync,existsSync,readdirSync}from"node:fs";
 import{join,resolve}from"node:path";
 import{receiveScriptProcessInvocation,withRequestedIssuedResourceControlV1}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import{scriptCompilerAdmissionControlV1}from"@semio-tech/process/compiler-capacity";
@@ -29,6 +29,7 @@ test.skipIf(process.platform!=="darwin")("compact headroom recovery runs under t
    let effects=0;const held=storage,recover=()=>recovery.recoverCompactCompilerHeadroomV1(workspace,"prototype",original,control,held),write=()=>api.withCompilerWorkspaceLifetimeV1(held,control,()=>api.withCompilerWorkspaceWriteV1(held,leaseDirectory,control,async()=>{effects++;}),recover);
    for(let round=0;round<fixture.rounds;round++){await write();expect(existsSync(unit(round))).toBe(false);if(round+1<fixture.rounds){mkdirSync(unit(round+1),{recursive:true});writeFileSync(join(unit(round+1),"output"),Buffer.alloc(fixture.unitBytes,8));}}
    expect(effects).toBe(fixture.rounds);
+   expect(readdirSync(layout.captureDirectory).filter(name=>name.startsWith("cr-"))).toEqual([]);
   }finally{
    if(image)rmSync(repositoryCompilerLayoutV1(image.root,"prototype").buildDirectory,{recursive:true,force:true});
    if(storage&&policy&&image)await(await recoverNativeStorageReservationV1({policy,control,port:nativeStorageRetirementPortV1(image.port,async()=>{}),id:storage.allocation.id})).retire();

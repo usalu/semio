@@ -1,0 +1,280 @@
+{
+ "$comment": "🪪️ Retired lane stores next to the home directory. `records`: checkout records and lane receipts and whether their checkout is gone, replaced or present.",
+ "cases": [
+  {
+   "name": "every record names a vanished checkout",
+   "folders": [
+    "1a2b",
+    "o/3c4d"
+   ],
+   "records": [
+    {
+     "at": "1a2b.checkout",
+     "checkout": "gone"
+    },
+    {
+     "at": "o/3c4d.checkout",
+     "checkout": "gone"
+    }
+   ],
+   "extra": [],
+   "proof": "gone"
+  },
+  {
+   "name": "a replaced checkout is gone",
+   "folders": [
+    "1a2b"
+   ],
+   "records": [
+    {
+     "at": "1a2b.checkout",
+     "checkout": "replaced"
+    }
+   ],
+   "extra": [],
+   "proof": "gone"
+  },
+  {
+   "name": "lane receipts of a vanished checkout",
+   "folders": [
+    "1a2b"
+   ],
+   "records": [
+    {
+     "at": "1a2b/s/lane.receipt.json",
+     "checkout": "gone"
+    }
+   ],
+   "extra": [
+    ".DS_Store"
+   ],
+   "proof": "gone"
+  },
+  {
+   "name": "one record names a checkout that is there",
+   "folders": [
+    "1a2b",
+    "3c4d"
+   ],
+   "records": [
+    {
+     "at": "1a2b.checkout",
+     "checkout": "gone"
+    },
+    {
+     "at": "3c4d.checkout",
+     "checkout": "present"
+    }
+   ],
+   "extra": [],
+   "proof": "present"
+  },
+  {
+   "name": "a receipt of a present checkout beside a gone record",
+   "folders": [
+    "1a2b"
+   ],
+   "records": [
+    {
+     "at": "1a2b.checkout",
+     "checkout": "gone"
+    },
+    {
+     "at": "1a2b/s/lane.receipt.json",
+     "checkout": "present"
+    }
+   ],
+   "extra": [],
+   "proof": "present"
+  },
+  {
+   "name": "no record at all",
+   "folders": [
+    "1a2b"
+   ],
+   "records": [],
+   "extra": [],
+   "proof": "unproven"
+  },
+  {
+   "name": "one folder without a record",
+   "folders": [
+    "1a2b",
+    "3c4d"
+   ],
+   "records": [
+    {
+     "at": "1a2b.checkout",
+     "checkout": "gone"
+    }
+   ],
+   "extra": [],
+   "proof": "unproven"
+  },
+  {
+   "name": "a file of an unknown shape",
+   "folders": [
+    "1a2b"
+   ],
+   "records": [
+    {
+     "at": "1a2b.checkout",
+     "checkout": "gone"
+    }
+   ],
+   "extra": [
+    "notes.txt"
+   ],
+   "proof": "unproven"
+  },
+  {
+   "name": "an unreadable record",
+   "folders": [
+    "1a2b"
+   ],
+   "records": [
+    {
+     "at": "1a2b.checkout",
+     "checkout": "broken"
+    }
+   ],
+   "extra": [],
+   "proof": "unproven"
+  },
+  {
+   "name": "an empty store",
+   "folders": [],
+   "records": [],
+   "extra": [],
+   "proof": "unproven"
+  },
+  {
+   "name": "a record of a checkout below a mount place proves nothing",
+   "folders": [
+    "1a2b"
+   ],
+   "records": [
+    {
+     "at": "1a2b.checkout",
+     "checkout": "unmounted"
+    }
+   ],
+   "extra": [],
+   "proof": "unproven"
+  },
+  {
+   "name": "a receipt of a checkout below a mount place proves nothing",
+   "folders": [
+    "1a2b"
+   ],
+   "records": [
+    {
+     "at": "1a2b/s/lane.receipt.json",
+     "checkout": "unmounted"
+    }
+   ],
+   "extra": [],
+   "proof": "unproven"
+  },
+  {
+   "name": "a record whose volume is not the one that stands there proves nothing",
+   "folders": [
+    "1a2b"
+   ],
+   "records": [
+    {
+     "at": "1a2b.checkout",
+     "checkout": "other-volume"
+    }
+   ],
+   "extra": [],
+   "proof": "unproven"
+  },
+  {
+   "name": "a receipt whose parent is no folder proves nothing",
+   "folders": [
+    "1a2b"
+   ],
+   "records": [
+    {
+     "at": "1a2b/s/lane.receipt.json",
+     "checkout": "behind-a-file"
+    }
+   ],
+   "extra": [],
+   "proof": "unproven"
+  }
+ ],
+ "places": [
+  {
+   "root": "/Volumes/disk/project",
+   "home": "/home/a",
+   "unconnected": true
+  },
+  {
+   "root": "/Volumes",
+   "home": "/home/a",
+   "unconnected": true
+  },
+  {
+   "root": "/mnt/share/p",
+   "home": "/home/a",
+   "unconnected": true
+  },
+  {
+   "root": "/media/a/p",
+   "home": "/home/a",
+   "unconnected": true
+  },
+  {
+   "root": "/run/media/a/p",
+   "home": "/home/a",
+   "unconnected": true
+  },
+  {
+   "root": "/net/host/p",
+   "home": "/home/a",
+   "unconnected": true
+  },
+  {
+   "root": "/Network/p",
+   "home": "/home/a",
+   "unconnected": true
+  },
+  {
+   "root": "//server/share/p",
+   "home": "/home/a",
+   "unconnected": true
+  },
+  {
+   "root": "\\\\server\\share\\p",
+   "home": "C:\\Users\\a",
+   "unconnected": true
+  },
+  {
+   "root": "D:\\project",
+   "home": "C:\\Users\\a",
+   "unconnected": true
+  },
+  {
+   "root": "c:\\project",
+   "home": "C:\\Users\\a",
+   "unconnected": false
+  },
+  {
+   "root": "/home/a/project",
+   "home": "/home/a",
+   "unconnected": false
+  },
+  {
+   "root": "/mntx/p",
+   "home": "/home/a",
+   "unconnected": false
+  },
+  {
+   "root": "/Users/a/Volumes/p",
+   "home": "/Users/a",
+   "unconnected": false
+  }
+ ]
+}

@@ -1,4 +1,4 @@
-import { Surface } from "@semio-tech/ui-react";
+import { SharedBorderPrompt, Surface } from "@semio-tech/ui-react";
 import { openSurfaceContextMenu, useShellContextMenuFallback, type SurfaceContextMenuResult } from "../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
 // #region 🧲️Header
 // 🎨️ framework/products/os/modules/renderer/engine/elements/InkCanvasHost/component.tsx
@@ -11,7 +11,6 @@ import { openSurfaceContextMenu, useShellContextMenuFallback, type SurfaceContex
 // #region 🔌️Adapters
 import { type ComponentSceneHostProps } from "@semio-tech/framework";
 import { ContextMenuController, marqueeCoverageFromGesture, screenRectFromPoints, SelectionMarquee } from "@semio-tech/ui-react";
-import { resolveSemanticColorHex } from "@semio-tech/ui-styling";
 import { useEffect } from "../⚛️react-port/🟦️.ts";
 import { CanvasPresenceOverlayV1 } from "../👕️canvas-presence/🟦️.tsx";
 import { type InkTableItem, type InkTextItem } from "./🧾️ink-model/🟦️.ts";
@@ -48,11 +47,14 @@ function InkBoardHost(props: ComponentSceneHostProps) {
     return () => root.removeEventListener("wheel", handleWheel);
   }, [handleWheel, isNavigator, rootRef]);
 
-  if (!scene || !doc) return <div className="text-muted-foreground p-2 text-xs">{emptySceneLabel}</div>;
+  if (!scene || !doc) return (
+    <Surface role="status" tabIndex={0} aria-label={emptySceneLabel} className="flex h-full min-h-0 min-w-0 flex-col overflow-auto overscroll-contain">
+      <SharedBorderPrompt message={emptySceneLabel} />
+    </Surface>
+  );
 
   const camera = doc.camera;
   const visibleBlocks = flattenInkItems(doc.blocks);
-  const gridColor = resolveSemanticColorHex("border");
   const gridSpacing = doc.gridSpacing ?? 32;
   const gridSubdivisions = doc.gridSubdivisions ?? 4;
   const gridOpacity = doc.gridOpacity ?? 0.35;
@@ -65,6 +67,9 @@ function InkBoardHost(props: ComponentSceneHostProps) {
       ref={rootRef}
       tabIndex={0}
       data-surface-id={node.surfaceId}
+      data-controller-id={node.controllerId}
+      data-window-instance-id={core.windowInstanceId ?? undefined}
+      data-view-mode={node.inkCanvas?.viewMode}
       className={INK_CANVAS_HOST_CLASS}
       onPointerDownCapture={handlePointerDownCapture}
       onPointerDown={handlePointerDown}
@@ -85,7 +90,7 @@ function InkBoardHost(props: ComponentSceneHostProps) {
       onCopy={handleCopy}
       onPaste={handlePaste}
     >
-      {doc.gridVisible !== false && !isNavigator ? <InkViewportGrid camera={camera} spacing={gridSpacing} subdivisions={gridSubdivisions} opacity={gridOpacity} color={gridColor} /> : null}
+      {doc.gridVisible !== false && !isNavigator ? <InkViewportGrid camera={camera} spacing={gridSpacing} subdivisions={gridSubdivisions} opacity={gridOpacity} /> : null}
       <div className="absolute origin-top-left" style={{ transform: `translate(${camera.x}px, ${camera.y}px) scale(${scale})`, width: isNavigator ? 4000 : undefined, height: isNavigator ? 3000 : undefined }}>
         {visibleBlocks.map((block) => (
           <InkItemView key={block.id} block={block} assets={doc.assets} selected={selectedIds.includes(block.id)} hovered={hoveredId === block.id} hidden={textEdit?.blockId === block.id} onPointerDown={handleBlockPointerDown} />
@@ -135,7 +140,6 @@ function InkBoardHost(props: ComponentSceneHostProps) {
           windowId={presenceWindowId}
           space="canvas"
           myActor={localPresenceActor ?? ""}
-          locale={typeof document !== "undefined" ? document.documentElement.lang : undefined}
           localCanvas={inkPresenceCanvasV1(camera, [rootRef.current?.clientWidth ?? 0, rootRef.current?.clientHeight ?? 0])}
           localSizePx={[rootRef.current?.clientWidth ?? 0, rootRef.current?.clientHeight ?? 0]}
           domain={scene?.interactionDomain?.id}

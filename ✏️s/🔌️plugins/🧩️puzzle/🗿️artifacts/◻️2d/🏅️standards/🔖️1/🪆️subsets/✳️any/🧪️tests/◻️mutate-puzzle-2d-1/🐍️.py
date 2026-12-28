@@ -109,6 +109,13 @@ COMPATIBILITY_FIELDS = ("source", "target", "bidirectional", "important", "speci
 """🤝 The members of one kind-compatibility record, in the order `connect-kind-compatibility` names
 them."""
 
+def compatibility_matches(rule, payload):
+    """🤝 Match an owned rule by catalog and id, or an ambient rule by endpoints."""
+    if payload.get("catalogId") is not None and payload.get("ruleId") is not None:
+        return rule.get("catalogId") == payload["catalogId"] and rule.get("id") == payload["ruleId"]
+    return rule.get("catalogId") is None and rule["source"] == payload["source"] and rule["target"] == payload["target"]
+
+
 REFUSALS = {}
 """🚧️ Empty, and the emptiness is the finding. This file used to refuse `replace-node-handle`,
 because its only vector supplied a genuinely different handle and yet declared `mutation.no-op` — a
@@ -600,12 +607,12 @@ def apply_mutation(document, kind, payload):
     elif kind == "change-manifest-id":
         written(document["meta"], "manifestId", payload["newManifestId"])
     elif kind == "connect-kind-compatibility":
-        document["meta"]["kindCompatibility"].append({member: payload[member] for member in COMPATIBILITY_FIELDS})
+        document["meta"]["kindCompatibility"].append({member: payload[member] for member in (*COMPATIBILITY_FIELDS, "catalogId", "id") if payload.get(member) is not None})
     elif kind == "disconnect-kind-compatibility":
-        held = [rule for rule in document["meta"]["kindCompatibility"] if rule["source"] == payload["source"] and rule["target"] == payload["target"]]
+        held = [rule for rule in document["meta"]["kindCompatibility"] if compatibility_matches(rule, payload)]
         if not held:
             raise AssertionError("mutate-%s: the relation declares no %r to %r rule" % (kind, payload["source"], payload["target"]))
-        document["meta"]["kindCompatibility"] = [rule for rule in document["meta"]["kindCompatibility"] if rule not in held]
+        document["meta"]["kindCompatibility"].remove(held[0])
     elif kind == "replace-kind-catalogs":
         written(document["meta"], "kindCatalogs", copy.deepcopy(payload["newCatalogs"]))
     elif kind == "create-target-region":
@@ -694,9 +701,9 @@ def inverse_mutation(document, kind, payload):
     if kind == "change-manifest-id":
         return [(kind, {"newManifestId": document["meta"]["manifestId"]})]
     if kind == "connect-kind-compatibility":
-        return [("disconnect-kind-compatibility", {"source": payload["source"], "target": payload["target"]})]
+        return [("disconnect-kind-compatibility", {"source": payload["source"], "target": payload["target"], **({"catalogId": payload["catalogId"], "ruleId": payload["id"]} if payload.get("catalogId") is not None and payload.get("id") is not None else {})})]
     if kind == "disconnect-kind-compatibility":
-        held = next(rule for rule in document["meta"]["kindCompatibility"] if rule["source"] == payload["source"] and rule["target"] == payload["target"])
+        held = next(rule for rule in document["meta"]["kindCompatibility"] if compatibility_matches(rule, payload))
         return [("connect-kind-compatibility", copy.deepcopy(held))]
     if kind == "replace-kind-catalogs":
         return [(kind, {"newCatalogs": copy.deepcopy(document["meta"].get("kindCatalogs"))})]

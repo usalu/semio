@@ -1,0 +1,113 @@
+{
+  "seed": [
+    19,
+    53,
+    127,
+    211,
+    251
+  ],
+  "cases": [
+    {
+      "name": "overlapping forward compaction",
+      "source": 9000,
+      "range": [
+        5,
+        8997
+      ],
+      "declared": 8100,
+      "bytes": 8100,
+      "prefix": [
+        19,
+        53,
+        127,
+        211,
+        251,
+        19,
+        53,
+        127
+      ],
+      "suffix": [
+        127,
+        211,
+        251,
+        19,
+        53,
+        127,
+        211,
+        251
+      ]
+    },
+    {
+      "name": "BIN window shorter than declared",
+      "source": 24,
+      "range": [
+        9,
+        20
+      ],
+      "declared": 16,
+      "bytes": 11,
+      "prefix": [
+        251,
+        19,
+        53,
+        127,
+        211,
+        251,
+        19,
+        53
+      ],
+      "suffix": [
+        127,
+        211,
+        251,
+        19,
+        53,
+        127,
+        211,
+        251
+      ]
+    },
+    {
+      "name": "trim padding without shifting",
+      "source": 24,
+      "range": [
+        0,
+        24
+      ],
+      "declared": 21,
+      "bytes": 21,
+      "prefix": [
+        19,
+        53,
+        127,
+        211,
+        251,
+        19,
+        53,
+        127
+      ],
+      "suffix": [
+        211,
+        251,
+        19,
+        53,
+        127,
+        211,
+        251,
+        19
+      ]
+    },
+    {
+      "name": "empty BIN",
+      "source": 12,
+      "range": [
+        12,
+        12
+      ],
+      "declared": 2,
+      "bytes": 0,
+      "prefix": [],
+      "suffix": []
+    }
+  ]
+}

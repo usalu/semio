@@ -1,0 +1,6 @@
+[
+  {"name": "terminal record left after settlement", "record": "absent", "quarantine": false, "expected": "open"},
+  {"name": "prepared record", "record": "prepared", "quarantine": false, "expected": "refused"},
+  {"name": "terminal record with a quarantined capsule", "record": "absent", "quarantine": true, "expected": "refused"},
+  {"name": "unreadable record", "record": "torn", "quarantine": false, "expected": "refused"}
+]

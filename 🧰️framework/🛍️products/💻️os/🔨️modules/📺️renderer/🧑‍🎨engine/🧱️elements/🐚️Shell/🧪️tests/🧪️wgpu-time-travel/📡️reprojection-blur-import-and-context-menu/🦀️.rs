@@ -202,6 +202,78 @@ fn a_picked_import_is_a_cancellable_task_that_frees_a_started_import() {
     assert!(SessionCtx::of(&mut shell).cancel_import_transfer(id).is_none(), "a cancelled import is gone");
 }
 
+#[test]
+fn a_failed_later_file_frees_a_started_document_import() {
+    let (mut shell, _) = importing_shell();
+    let transfer = shell.opening.import_transfers.front_mut().unwrap();
+    let mut last = transfer.chunks.pop_back().unwrap();
+    last.controller_id = "missing.controller".into();
+    transfer.chunks.clear();
+    transfer.chunks.push_back(last);
+    transfer.delivered = 1;
+    transfer.guest_delivered = 1;
+    let next = transfer.clone();
+    shell.opening.import_transfers.push_back(next);
+    semio_framework_async::block_on(PointerCtx::of(&mut shell).step_import_transfers());
+    assert_eq!(shell.opening.import_transfers.len(), 1, "the next transfer waits for cleanup");
+    let aborts: Vec<_> = shell.settle.deferred_actions.iter().filter(|action| action.action == IMPORT_ABORT_ACTION_ID).collect();
+    assert_eq!(aborts.len(), 1);
+    assert_eq!(aborts[0].controller_id, "test.controller");
+}
+
+#[test]
+fn a_failed_later_file_reservation_frees_a_started_document_import() {
+    let (mut shell, _) = importing_shell();
+    let transfer = shell.opening.import_transfers.front_mut().unwrap();
+    transfer.guest_delivered = 1;
+    let semio_framework::DslValue::Object(fields) = transfer.chunks.front_mut().unwrap().args.as_mut().unwrap() else { panic!("chunk arguments") };
+    fields.iter_mut().find(|(key, _)| key == semio_framework::kernel::IMPORT_ARGUMENT_RUN).unwrap().1 = semio_framework::DslValue::String(String::new());
+    semio_framework_async::block_on(PointerCtx::of(&mut shell).step_import_transfers());
+    assert!(shell.opening.import_transfers.is_empty());
+    assert_eq!(shell.settle.deferred_actions.iter().filter(|action| action.action == IMPORT_ABORT_ACTION_ID).count(), 1);
+}
+
+#[test]
+fn a_guarded_file_is_counted_only_after_its_terminal() {
+    let (mut shell, _) = importing_shell();
+    let transfer = shell.opening.import_transfers.front_mut().unwrap();
+    transfer.pick_sequence = Some("7".into());
+    transfer.staging = Some(("run".into(), "importFile".into()));
+    let owner = transfer.owner.clone();
+    SessionCtx::of(&mut shell).settle_pick_file(&owner, "6", true);
+    assert_eq!(shell.opening.import_transfers.front().unwrap().guest_delivered, 0);
+    SessionCtx::of(&mut shell).settle_pick_file(&owner, "7", true);
+    let transfer = shell.opening.import_transfers.front().unwrap();
+    assert_eq!(transfer.guest_delivered, 1);
+    assert!(transfer.staging.is_none());
+    SessionCtx::of(&mut shell).settle_pick_file(&owner, "7", false);
+    let transfer = shell.opening.import_transfers.front().unwrap();
+    assert!(transfer.cancel_requested);
+    assert!(transfer.chunks.is_empty());
+}
+
+/// 🛑️ A guarded cancellation keeps the transfer until the outstanding file settles.
+#[test]
+fn guarded_cancel_waits_for_the_exact_file_terminal() {
+    let (mut shell, _) = importing_shell();
+    let owner = shell.opening.import_transfers.front().unwrap().owner.clone();
+    let sequence = shell.opening.pick_schedule.allocate(&owner, true).unwrap();
+    assert!(shell.opening.pick_schedule.admit(&owner, &sequence));
+    assert!(shell.opening.pick_schedule.track(&owner, 4, 2, &sequence, semio_renderer_wgpu_shell_doc_open::PickOperationStage::File));
+    let transfer = shell.opening.import_transfers.front_mut().unwrap();
+    transfer.pick_sequence = Some(sequence.clone());
+    let id = transfer.id;
+    assert!(SessionCtx::of(&mut shell).cancel_import_transfer(id).is_some());
+    let transfer = shell.opening.import_transfers.front().unwrap();
+    assert!(transfer.cancel_requested);
+    assert!(transfer.chunks.is_empty());
+    assert!(shell.opening.pick_schedule.busy(&owner));
+    assert!(shell.opening.pick_schedule.complete(&owner, 4, 2, false).is_some());
+    SessionCtx::of(&mut shell).settle_pick_file(&owner, &sequence, false);
+    assert!(shell.opening.import_transfers.front().unwrap().cancel_requested);
+    assert!(!shell.opening.pick_schedule.busy(&owner));
+}
+
 /// ⚖️ LAW (`RequestMediaFrames` host cancel): the frames one decoded video yields — each `frameAction`, then `doneAction` —
 /// are ONE running "Video frames" task in the Task Manager (en/de) that keeps the settle pump owed and dispatches in order; a
 /// Cancel after a frame reached the guest drops the rest (the `doneAction` never fires) and arms the app's `importAbort {}`

@@ -1,6 +1,6 @@
 /** 🔭️ Looks at and checks one goofy rendition at one or more scales: validators, envelopes, silhouettes and one picture per scale.
  *
- * Run: `repo capacity run --memory=1500 --cpu=1 -- repo tools exec --light bun -- look.ts --asset <category/slug> --scale 100[,200,500] [--pose <id> | --clip <id> --t <s>] [--check true] [--style goofy]`
+ * Run: `repo tools exec --light bun -- look.ts --asset <category/slug> --scale 100[,200,500] [--pose <id> | --clip <id> --t <s>] [--check true] [--style goofy]`
  * Prints per scale: schema-independent `validateRendition` issues of that scale (with the pens the scale rules propose when the registry has none yet, said so), counts, the 2D envelope per view, the 3D envelope at rest and in the pose per axis and the 3D-against-2D silhouette deviation per view.
  * Without `--check` it writes `../🗑️generated/<style>/<slug>-<scale>[-<pose|clip@t>].png`: the real depiction of the three views in light-solid (magnified, and at twice paper size in the last row), the three silhouettes of the posed body (magenta) over the drawing, and the styled axonometric from four cameras; a body-only scale (the asset draws nothing there) shows the three orthographic views of the body painted far to near instead.
  * @see ../🎚️goofy-scale-rules.md

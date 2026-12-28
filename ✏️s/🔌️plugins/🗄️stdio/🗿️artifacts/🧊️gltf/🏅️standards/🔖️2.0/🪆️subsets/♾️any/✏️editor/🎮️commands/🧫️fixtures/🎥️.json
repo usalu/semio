@@ -1,0 +1,20 @@
+{
+  "document": {
+    "asset": { "version": "2.0" },
+    "cameras": [
+      { "type": "perspective", "perspective": { "aspectRatio": 1.5, "yfov": 1, "znear": 0.1 } },
+      { "type": "orthographic", "orthographic": { "xmag": 2, "ymag": 1, "znear": 0.1, "zfar": 10 } }
+    ]
+  },
+  "cases": [
+    { "camera": 0, "field": "aspectRatio", "value": "1,75", "expected": 1.75 },
+    { "camera": 0, "field": "aspectRatio", "value": "", "expected": null },
+    { "camera": 0, "field": "aspectRatio", "value": "-1", "refused": true },
+    { "camera": 0, "field": "aspectRatio", "value": "0", "refused": true },
+    { "camera": 0, "field": "znear", "value": "0", "refused": true },
+    { "camera": 1, "field": "aspectRatio", "value": "1.5", "refused": true },
+    { "camera": 1, "field": "znear", "value": "0", "expected": 0 },
+    { "camera": 1, "field": "znear", "value": "-1", "refused": true },
+    { "camera": 1, "field": "znear", "value": "10", "refused": true }
+  ]
+}

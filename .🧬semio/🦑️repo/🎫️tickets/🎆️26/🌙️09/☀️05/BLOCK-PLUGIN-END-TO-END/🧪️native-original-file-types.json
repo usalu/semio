@@ -1,0 +1,69 @@
+[
+  {
+    "accept": ".sbrep",
+    "name": "beam.sbrep",
+    "extensions": [
+      "sbrep"
+    ],
+    "mime": "application/octet-stream"
+  },
+  {
+    "accept": ".sbrep",
+    "name": "beam.SBREP",
+    "extensions": [
+      "sbrep"
+    ],
+    "mime": "application/octet-stream"
+  },
+  {
+    "accept": ".sbrep",
+    "name": "beam.png",
+    "extensions": [
+      "sbrep"
+    ],
+    "mime": null
+  },
+  {
+    "accept": "image/png,.png",
+    "name": "drawing.png",
+    "extensions": [
+      "png"
+    ],
+    "mime": "image/png"
+  },
+  {
+    "accept": "image/jpeg",
+    "name": "drawing.JPG",
+    "extensions": [
+      "jpg",
+      "jpeg"
+    ],
+    "mime": "image/jpeg"
+  },
+  {
+    "accept": "image/*",
+    "name": "drawing.webp",
+    "extensions": [
+      "png",
+      "jpg",
+      "jpeg",
+      "gif",
+      "webp",
+      "svg"
+    ],
+    "mime": "image/webp"
+  },
+  {
+    "accept": "image/*",
+    "name": "drawing.sbrep",
+    "extensions": [
+      "png",
+      "jpg",
+      "jpeg",
+      "gif",
+      "webp",
+      "svg"
+    ],
+    "mime": null
+  }
+]

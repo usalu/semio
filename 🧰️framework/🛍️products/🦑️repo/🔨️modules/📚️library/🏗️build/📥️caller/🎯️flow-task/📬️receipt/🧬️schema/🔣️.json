@@ -1,0 +1,81 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "holder",
+    "issuer",
+    "siteHolder",
+    "target",
+    "graph",
+    "sourceDigest",
+    "lock",
+    "receipt"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "holder": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$"
+    },
+    "issuer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pid",
+        "startMs"
+      ],
+      "properties": {
+        "pid": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "startMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "siteHolder": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$"
+    },
+    "target": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "graph": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "sourceDigest": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "lock": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "string",
+        "pattern": "^[0-9]{1,20}$"
+      }
+    },
+    "receipt": {
+      "type": "object"
+    }
+  },
+  "definitions": {
+    "policy": {
+      "const": {
+        "maximumBytes": 1048576,
+        "holderBytes": 16,
+        "prefix": "flow-prerequisite-",
+        "suffix": ".json"
+      }
+    }
+  }
+}

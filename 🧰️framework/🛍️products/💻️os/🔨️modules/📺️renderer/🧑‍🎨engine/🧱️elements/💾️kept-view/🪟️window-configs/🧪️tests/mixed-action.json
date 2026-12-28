@@ -1,0 +1,70 @@
+{
+  "document": "cad-test",
+  "steps": [
+    {
+      "action": "isolateSelection",
+      "kind": "view",
+      "writes": [],
+      "outcome": "applied",
+      "shape": "isolated",
+      "building": "separate",
+      "captures": 1,
+      "writesToShelf": 1
+    },
+    {
+      "action": "showAll",
+      "kind": "mutation",
+      "writes": [
+        "artifact:{self}",
+        "config:{window}"
+      ],
+      "outcome": "refused",
+      "shape": "isolated",
+      "building": "separate",
+      "captures": 1,
+      "writesToShelf": 1
+    },
+    {
+      "action": "showAll",
+      "kind": "mutation",
+      "writes": [
+        "artifact:{self}",
+        "config:{window}"
+      ],
+      "outcome": "applied",
+      "shape": "clear",
+      "building": "separate",
+      "captures": 2,
+      "writesToShelf": 2
+    },
+    {
+      "action": "showAll",
+      "kind": "mutation",
+      "writes": [
+        "artifact:{self}",
+        "config:{window}"
+      ],
+      "outcome": "applied",
+      "shape": "clear",
+      "building": "separate",
+      "captures": 3,
+      "writesToShelf": 2
+    },
+    {
+      "action": "hideSelection",
+      "kind": "mutation",
+      "writes": [
+        "artifact:{self}"
+      ],
+      "outcome": "applied",
+      "shape": "clear",
+      "building": "separate",
+      "captures": 3,
+      "writesToShelf": 2
+    }
+  ],
+  "restored": {
+    "shape": "clear",
+    "building": "separate"
+  }
+}

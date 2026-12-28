@@ -1,3 +1,4 @@
+import {omittedEnginesV1} from "../../../../⚙️engine/🧭️omission/🟦️.ts";
 import {join} from "node:path";
 import {repositoryWasmPackageRequestV1} from "../../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🦀️cargo/⚡️caching/📦️artifacts/🕸️wasm/📋️contract/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
@@ -19,7 +20,14 @@ export function frameworkOsSelectedEngineDeliveriesV1(productsRoot:string,value:
 export function frameworkOsEngineSourceOwnersV1(facet:"renderer"|"play"|"distribution"):readonly string[]{if(!schema.properties.facet.enum.includes(facet))throw Error("Closed engine producer facet required");return Object.freeze(catalog.packages.filter(row=>facet!=="renderer"||row.id!=="puzzle").map(row=>row.sourceOwner));}
 
 /** 🎯️ Selects the distribution producers from the same browser factory declaration as Vite. */
-export function frameworkOsDistributionEngineOwnersV1(factories:unknown,selected?:readonly string[]):readonly string[]{const owners=frameworkOsEngineSourceOwnersV1(factories===undefined?"distribution":frameworkOsEngineFacetV1(factories));return selected===undefined?owners:Object.freeze(owners.filter(owner=>{const row=catalog.packages.find(candidate=>candidate.sourceOwner===owner);return row!==undefined&&selected.includes(row.id);}));}
+export function frameworkOsDistributionEngineOwnersV1(factories: unknown, selected?: readonly string[], omitUndeclaredGraph = false): readonly string[] {
+  const owners = frameworkOsEngineSourceOwnersV1(factories === undefined ? "distribution" : frameworkOsEngineFacetV1(factories));
+  const omitted: readonly string[] = omittedEnginesV1(selected, omitUndeclaredGraph);
+  return Object.freeze(owners.filter(owner => {
+    const row = catalog.packages.find(candidate => candidate.sourceOwner === owner);
+    return row !== undefined && !omitted.includes(row.id);
+  }));
+}
 
 /** 🏷️ Resolves an exact declared Source producer name without probing a generated package tree. */
 export function frameworkOsEnginePackageNameV1(sourceOwner:string):string{const row=catalog.sourcePackages.find(row=>row.sourceOwner===sourceOwner);if(!row)throw Error("Declared Source engine package required");return row.packageName;}

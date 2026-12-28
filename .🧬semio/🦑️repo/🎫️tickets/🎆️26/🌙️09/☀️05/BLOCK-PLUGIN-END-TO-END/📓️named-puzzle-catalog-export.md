@@ -1,0 +1,15 @@
+# Named Puzzle catalog export
+
+## December 28 at 14:35 UTC
+
+Block 3D and 5D declare one hidden optional transport selector on the existing Export Puzzle Catalog command. The browser only supplies it when the exact addressed app or window declares the hidden argument and the publishing actor can serve a current-snapshot byte query. The signed actor path and the local browser plugin path both use the same negotiation. Inline sources still take the ordinary Puzzle export, and desktop routes without the selector continue to use their existing export. The retained FileWork emits a ZIP plan stamped with the complete authoring revision, a 255 KiB payload ceiling that leaves room for the signed Pack envelope, and a 255-byte UTF-8 filename ceiling. Twelve extracted live FileWork and producer checks passed in `20261228T143356214Z-70068-n9hnd3`; full guest compilation and a mounted command run remain open.
+
+The signed command Pack preserves the exact hidden argument, and the signed host effect Pack fits at a 255 KiB plan with a 255-byte filename. The combined browser suite passed all 17 tests in `20261228T143532484Z-89284-5hjdot`, including navigation and ownership guards, archive path refusal, malformed GLB refusal and byte-identical delivery.
+
+The real Block 3D plan now passes through the actual browser retained ZIP assembler and the actual Puzzle 3D decoder in `20261228T143215554Z-49893-ob5fpp`. The real Block 5D plan, browser retained ZIP writer and unchanged Puzzle 5D geometry decoder passed independently in `20261228T143520263Z-86771-4k7e3m`. The 5D test compares authored metadata and exact GLB payloads with Python ZIP and CRC. These harnesses run the production serializers and decoders with stand-in editor models and in-memory blob ownership. They do not replace mounted app verification.
+
+The actual staged native ZIP was accepted by the actual Puzzle 3D decoder with the exact valid GLB. The native ZIP writer's descriptor framing required no format change. The native staged file and compact receipt verification passed in isolated harnesses. The native ProgramBridge request helper still returns from one exchange and would discard unrelated effects. Its retained query needs a correlated multi-turn mailbox before the named native command can safely request the new transport. [Native stored download](📓️native-stored-download.md)
+
+The stored-input registration audit confirms the 3D and 5D editor commands still need integration with the normalizing picker, overlapping drop priority and retained-tree custody. The 750,000-byte Puzzle catalog member ceiling remains separate from Block's larger document/archive path. [Mesh import mount](📓️block-mesh-import-mount.md)
+
+The current runnable Pages build was rehashed after this work. All 306 files and 100,082,328 bytes match receipt `bf9d8f8a937ff433015f7c27f033c3f49408ee0cff904810f94748e764601f56` in `20261228T143532484Z-89284-5hjdot`. Block and Puzzle release builds and their receipt-pinned watchers still had live handles in that run. The verified Pages files await the next exact mounted release before replacement.

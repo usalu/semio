@@ -18,6 +18,7 @@ pub struct GltfViewConfig {
     pub grid_off: bool,
     pub query: String,
     pub camera: Vec<f64>,
+    pub frame_epoch: f64,
     pub variant: String,
     /// 📸️ The host's picture request as JSON; its `id` grows with every export, and a surface never exports the request it opens with.
     pub picture: String,
@@ -40,6 +41,7 @@ semio_os_kernel::config_record! {
         grid_off: bool => GridOff "set-grid-off",
         query: String => Query "set-query",
         camera: Vec<f64> => Camera "set-camera",
+        frame_epoch: f64 => FrameEpoch "set-frame-epoch",
         variant: String => Variant "set-variant",
         picture: String => Picture "set-picture",
     }
@@ -95,7 +97,7 @@ impl semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for GltfVie
     }
 }
 
-semio_os_kernel::field_set_mutations_text!(GltfViewConfigMutation { Hidden "set-hidden", Collapsed "set-collapsed", Shading "set-shading", Lighting "set-lighting", ToneMapping "set-tone-mapping", Exposure "set-exposure", GridOff "set-grid-off", Query "set-query", Camera "set-camera", Variant "set-variant", Picture "set-picture" });
+semio_os_kernel::field_set_mutations_text!(GltfViewConfigMutation { Hidden "set-hidden", Collapsed "set-collapsed", Shading "set-shading", Lighting "set-lighting", ToneMapping "set-tone-mapping", Exposure "set-exposure", GridOff "set-grid-off", Query "set-query", Camera "set-camera", FrameEpoch "set-frame-epoch", Variant "set-variant", Picture "set-picture" });
 
 semio_os_kernel::field_set_mutations_binary!(GltfViewConfigMutation);
 

@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "points": [[0, 0, 0], [2, 0, 0], [0, 3, 1]],
+  "formats": [
+    { "extension": "gltf", "min": [0, 0, 0], "max": [2, 3, 1] },
+    { "extension": "obj", "min": [0, 0, 0], "max": [2, 3, 1] },
+    { "extension": "stl", "min": [0, 0, -0.003], "max": [0.002, 0.001, 0] },
+    { "extension": "ply", "min": [0, 0, -3], "max": [2, 1, 0] }
+  ]
+}

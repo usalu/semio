@@ -1,0 +1,56 @@
+[
+  {
+    "name": "a confirmed import landed",
+    "completion": {},
+    "abandoned": false,
+    "landing": "landed"
+  },
+  {
+    "name": "an import overtaken by a newer document runs again",
+    "completion": {
+      "fault": {
+        "fault": {
+          "code": "interactive-job.stale"
+        }
+      }
+    },
+    "abandoned": false,
+    "landing": "overtaken"
+  },
+  {
+    "name": "a picture the store cannot publish is refused with its reason",
+    "completion": {
+      "fault": {
+        "fault": {
+          "code": "interactive-job.publication-stalled"
+        }
+      }
+    },
+    "abandoned": false,
+    "landing": "refused"
+  },
+  {
+    "name": "an import nothing confirmed in time is said to be unconfirmed",
+    "completion": null,
+    "abandoned": false,
+    "landing": "unconfirmed"
+  },
+  {
+    "name": "a cancelled import says nothing more",
+    "completion": {
+      "fault": {
+        "fault": {
+          "code": "interactive-job.cancelled"
+        }
+      }
+    },
+    "abandoned": true,
+    "landing": "landed"
+  },
+  {
+    "name": "a superseded owner says nothing",
+    "completion": null,
+    "abandoned": true,
+    "landing": "landed"
+  }
+]

@@ -3,9 +3,13 @@ import functools, http.server, os, sys
 from pathlib import Path
 class Pages(http.server.SimpleHTTPRequestHandler):
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, ".js": "text/javascript", ".wasm": "application/wasm", ".webp": "image/webp", ".woff2": "font/woff2"}
+    def __init__(self, *args, unavailable=None, **kwargs):
+        self.unavailable = unavailable
+        super().__init__(*args, **kwargs)
+
     def send_head(self):
-        if len(sys.argv) > 3 and os.path.exists(sys.argv[3]):
-            if Path(sys.argv[3]).read_text(encoding="utf-8") == "disconnect":
+        if self.unavailable is not None and self.unavailable.exists():
+            if self.unavailable.read_text(encoding="utf-8") == "disconnect":
                 self.close_connection = True
                 return None
             self.send_response(503)
@@ -27,4 +31,13 @@ class Pages(http.server.SimpleHTTPRequestHandler):
     def log_message(self, form, *args):
         if len(args) > 1 and str(args[1]) != "200":
             super().log_message(form, *args)
-http.server.ThreadingHTTPServer(("127.0.0.1", int(sys.argv[2]) if len(sys.argv) > 2 else 6099), functools.partial(Pages, directory=sys.argv[1])).serve_forever()
+def create_server(directory, port, unavailable=None):
+    handler = functools.partial(Pages, directory=directory, unavailable=unavailable)
+    return http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
+
+
+if __name__ == "__main__":
+    port = int(sys.argv[2]) if len(sys.argv) > 2 else 6099
+    unavailable = Path(sys.argv[3]) if len(sys.argv) > 3 else None
+    with create_server(sys.argv[1], port, unavailable) as server:
+        server.serve_forever()

@@ -1,4 +1,4 @@
-import { ContextMenuChrome } from "@semio-tech/ui/elements/ContextMenu/chrome";
+import { ContextMenuChrome, MenuSurfaceContext } from "@semio-tech/ui/elements/ContextMenu/chrome";
 import { cn } from "@semio-tech/ui/modules/class-name-composition";
 import { interactiveHoverClass } from "@semio-tech/ui/modules/interaction-presentation";
 import { reactHostPort } from "@semio-tech/ui/elements/Ports/react";
@@ -31,9 +31,12 @@ export const ChromeAwareWindowScrollSurface = reactHostPort.forwardRef<HTMLDivEl
     [ref],
   );
   useWindowContentDeadLineInset(scrollerRef);
+  const id = reactHostPort.useId();
+  const surface = reactHostPort.useMemo(() => ({ id, ref: scrollerRef }), [id]);
+  const boundary = "data-window-focus-boundary" in props;
   return (
-    <div ref={setScrollerRef} data-slot="window-dead-line-scroll" className={cn("min-h-0 min-w-0 overflow-auto", windowContentDeadLineScrollClass, className)} {...props}>
-      {children}
+    <div ref={setScrollerRef} data-window-focus-owner={boundary ? id : undefined} data-slot="window-dead-line-scroll" className={cn("min-h-0 min-w-0 overflow-auto", windowContentDeadLineScrollClass, className)} {...props}>
+      {boundary ? <MenuSurfaceContext.Provider value={surface}>{children}</MenuSurfaceContext.Provider> : children}
     </div>
   );
 });

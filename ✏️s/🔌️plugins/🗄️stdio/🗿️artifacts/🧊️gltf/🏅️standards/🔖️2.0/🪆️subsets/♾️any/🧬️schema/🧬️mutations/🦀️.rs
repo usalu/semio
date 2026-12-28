@@ -139,6 +139,7 @@ pub use crate::standards::v2_0::subsets::any::schema::mutations::change_image::C
 pub use crate::standards::v2_0::subsets::any::schema::mutations::change_camera::ChangeCameraMutation;
 pub use crate::standards::v2_0::subsets::any::schema::mutations::change_animation_name::ChangeAnimationNameMutation;
 pub use crate::standards::v2_0::subsets::any::schema::mutations::change_animation_channel::ChangeAnimationChannelMutation;
+pub use crate::standards::v2_0::subsets::any::schema::mutations::change_animation_track::ChangeAnimationTrackMutation;
 pub use crate::standards::v2_0::subsets::any::schema::mutations::change_animation_sampler::ChangeAnimationSamplerMutation;
 pub use crate::standards::v2_0::subsets::any::schema::mutations::change_skin::ChangeSkinMutation;
 pub use crate::standards::v2_0::subsets::any::schema::mutations::change_accessor_name::ChangeAccessorNameMutation;
@@ -293,6 +294,7 @@ pub enum GltfMutation {
     ChangeBufferViewName(ChangeBufferViewNameMutation),
     AppendBufferBytes(AppendBufferBytesMutation),
     RemoveBufferBytes(RemoveBufferBytesMutation),
+    ChangeAnimationTrack(ChangeAnimationTrackMutation),
 }
 dsl::original_pack_value_operation_receiving!(GltfMutation);
 dsl::artifact_persisted_binary_operation!(GltfMutation);

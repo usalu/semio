@@ -223,6 +223,42 @@
       }
     },
     {
+      "id": "typed empty export, English",
+      "fault": {
+        "code": "raster.export.no-visible-pixels",
+        "message": "raster.export.no-visible-pixels"
+      },
+      "locale": "en",
+      "expected": {
+        "code": "raster.export.no-visible-pixels",
+        "text": "There is nothing to export. Show at least one layer with pixels."
+      }
+    },
+    {
+      "id": "typed empty export, German",
+      "fault": {
+        "code": "raster.export.no-visible-pixels",
+        "message": "raster.export.no-visible-pixels"
+      },
+      "locale": "de",
+      "expected": {
+        "code": "raster.export.no-visible-pixels",
+        "text": "Es gibt nichts zu exportieren. Mindestens eine Ebene mit Pixeln einblenden."
+      }
+    },
+    {
+      "id": "retirement remains an invariant",
+      "fault": {
+        "code": "interactive-job.worker-continuation",
+        "message": "Retirement(OriginalRetirementFailure { primary: Some(ValueError { kind: InvariantViolated, message: \"raster.export-no-visible-pixels\" }) })"
+      },
+      "locale": "en",
+      "expected": {
+        "code": "raster.internal.invariant",
+        "text": "Something went wrong inside the raster editor, so the action was not carried out. Try again; if it keeps happening, reload the document and report it."
+      }
+    },
+    {
       "id": "nothing to export from a worker",
       "fault": {
         "code": "interactive-job.worker-continuation",

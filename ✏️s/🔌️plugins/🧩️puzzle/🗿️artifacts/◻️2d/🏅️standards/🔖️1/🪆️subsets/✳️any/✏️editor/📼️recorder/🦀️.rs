@@ -7,6 +7,7 @@
 use semio_s_artifact_puzzle_2d_mut_any_10::editor::puzzle2d::snapshot::board_snapshot_edges;
 use semio_s_artifact_puzzle_2d_mut_any_10::editor::puzzle2d::snapshot::board_snapshot_nodes;
 use semio_s_artifact_puzzle_2d_mut_any_10::editor::puzzle2d::snapshot::new_edge_id;
+use semio_s_artifact_puzzle_2d_mut_any_10::editor::puzzle2d::snapshot::kind_catalog_entries;
 use semio_s_artifact_puzzle_2d_mut_any_10::editor::puzzle2d::snapshot::new_node_id;
 use semio_s_artifact_puzzle_2d_mut_any_10::editor::puzzle2d::snapshot::patched_field_value;
 use semio_s_artifact_puzzle_2d_mut_any_10::editor::puzzle2d::snapshot::puzzle2d_next_node_label;
@@ -156,16 +157,30 @@ impl Puzzle2dRecorder {
         let node_kind = kind.unwrap_or("node");
         let label = puzzle2d_next_node_label(board_snapshot_nodes(self.value()), self.value(), node_kind);
         let id = unique_node_id(self.value(), new_node_id("node"));
-        let number = |key: &str, fallback: f64| args.and_then(|value| value.get(key)).and_then(Value::as_f64).unwrap_or(fallback);
-        let shape = args.and_then(|value| value.get("shape")).and_then(Value::as_str).unwrap_or("circle");
-        let mut node = json!({ "id": id, "nodeKind": node_kind, "shape": shape, "x": number("x", 0.0), "y": number("y", 0.0), "text": label, "anchor": "fixed", "handles": [] });
+        let kind = kind_catalog_entries(self.value(), "nodes").and_then(|rows| {
+            rows.iter().find(|row| row.get("id").and_then(Value::as_str) == Some(node_kind))
+        });
+        let presentation = kind.and_then(|row| row.get("presentation"));
+        let field = |key| args.and_then(|value| value.get(key)).or_else(|| presentation.and_then(|value| value.get(key)));
+        let number = |key, fallback| field(key).and_then(Value::as_f64).unwrap_or(fallback);
+        let shape = field("shape").and_then(Value::as_str).unwrap_or("circle");
+        let handles: Vec<Value> = kind.and_then(|row| row.get("handles")).and_then(Value::as_array).into_iter().flatten().enumerate().map(|(index, template)| {
+            let mut handle = json!({ "id": format!("{id}:v{index}"), "angle": template.get("angle").and_then(Value::as_f64).unwrap_or(0.0) });
+            for key in ["handleKind", "radius"] {
+                if let Some(value) = template.get(key) {
+                    set_member(&mut handle, key, value.clone());
+                }
+            }
+            handle
+        }).collect();
+        let mut node = json!({ "id": id, "nodeKind": node_kind, "shape": shape, "x": number("x", 0.0), "y": number("y", 0.0), "text": label, "anchor": "fixed", "handles": handles });
         if shape == "rectangle" {
             set_member(&mut node, "width", json!(number("width", 48.0)));
             set_member(&mut node, "height", json!(number("height", 48.0)));
         } else {
             set_member(&mut node, "radius", json!(number("radius", 24.0)));
         }
-        if let Some(icon_kind) = args.and_then(|value| value.get("iconKind")) {
+        if let Some(icon_kind) = field("iconKind") {
             set_member(&mut node, "iconKind", icon_kind.clone());
         }
         self.create(&node)

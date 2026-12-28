@@ -1,0 +1,78 @@
+{
+  "cases": [
+    {
+      "name": "required-no-core",
+      "document": {
+        "asset": {
+          "version": "2.0"
+        },
+        "images": [
+          {
+            "uri": "basis.ktx2"
+          },
+          {
+            "uri": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAYAAAB/qH1jAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEklEQVR4nGMQSTnxHxkzoAsAACUVEfmMb7H7AAAAAElFTkSuQmCC"
+          }
+        ],
+        "textures": [
+          {
+            "extensions": {
+              "KHR_texture_basisu": {
+                "source": 0
+              }
+            }
+          }
+        ],
+        "extensionsUsed": [
+          "KHR_texture_basisu"
+        ],
+        "extensionsRequired": [
+          "KHR_texture_basisu"
+        ]
+      },
+      "finding": "unsupported-required-extension",
+      "severity": "error",
+      "selectedCore": null,
+      "noticesEn": [
+        "Error: The required extension KHR_texture_basisu is not supported; the content is kept unchanged but may show incompletely."
+      ],
+      "noticesDe": [
+        "Fehler: Die erforderliche Erweiterung KHR_texture_basisu wird nicht unterstützt; der Inhalt bleibt unverändert, wird aber womöglich unvollständig angezeigt."
+      ]
+    },
+    {
+      "name": "optional-core-fallback",
+      "document": {
+        "asset": {
+          "version": "2.0"
+        },
+        "images": [
+          {
+            "uri": "basis.ktx2"
+          },
+          {
+            "uri": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAYAAAB/qH1jAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEklEQVR4nGMQSTnxHxkzoAsAACUVEfmMb7H7AAAAAElFTkSuQmCC"
+          }
+        ],
+        "textures": [
+          {
+            "extensions": {
+              "KHR_texture_basisu": {
+                "source": 0
+              }
+            },
+            "source": 1
+          }
+        ],
+        "extensionsUsed": [
+          "KHR_texture_basisu"
+        ]
+      },
+      "finding": "unsupported-extension",
+      "severity": "info",
+      "selectedCore": 1,
+      "noticesEn": [],
+      "noticesDe": []
+    }
+  ]
+}

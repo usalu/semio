@@ -1,0 +1,1 @@
+{"cases":[{"input":{"type":"perspective","perspective":{"yfov":1.0},"orthographic":{"invalid":"ignored"},"name":"one"},"expected":{"kind":"perspective","value":1.0,"name":"one"}},{"input":{"type":"orthographic","orthographic":{"xmag":2.0},"perspective":{"invalid":"ignored"},"name":"two"},"expected":{"kind":"orthographic","value":2.0,"name":"two"}}]}

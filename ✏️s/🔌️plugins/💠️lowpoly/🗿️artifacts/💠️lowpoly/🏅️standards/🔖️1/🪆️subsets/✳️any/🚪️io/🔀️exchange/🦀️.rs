@@ -202,6 +202,9 @@ fn document_objects(document: LowpolySnapshot, existing: &[LowpolyObject], seed:
     if existing.len() + document.objects.len() > MAXIMUM_OBJECTS {
         return Err(SceneError::new(LowpolyFaultKind::MediaFull, format!("{} objects", existing.len())));
     }
+    if let Some(object) = document.objects.iter().find(|object| object.mesh.is_some() && object.mesh_state.is_none()) {
+        return Err(SceneError::unreadable(format!("object {} is missing its managed mesh body", object.id)));
+    }
     let faces: usize = document.objects.iter().filter_map(|object| object.mesh_state.as_ref()).map(|state| state.faces.len()).sum();
     if faces > MAXIMUM_IMPORT_FACES {
         return Err(SceneError::new(LowpolyFaultKind::MediaTooLarge, format!("{faces} faces")));

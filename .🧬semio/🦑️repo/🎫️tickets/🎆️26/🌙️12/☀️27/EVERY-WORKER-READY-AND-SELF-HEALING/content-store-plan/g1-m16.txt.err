@@ -1,0 +1,5 @@
+Run 20261228T062425925Z-95028-opbppz: output and log are kept on this machine in /Users/ueli/Documents/semio/.cache/f/runs/20261228T062425925Z-95028-opbppz / Lauf 20261228T062425925Z-95028-opbppz: Ausgabe und Protokoll liegen auf dieser Maschine in /Users/ueli/Documents/semio/.cache/f/runs/20261228T062425925Z-95028-opbppz
+[0 s] cache gc: preparing here: starting
+[0 s] cache gc: preparing here: reading the replica cut
+[0 s] cache gc: preparing here: choosing the worker
+Run 20261228T062425925Z-95028-opbppz ended with exit code 2: output and log in /Users/ueli/Documents/semio/.cache/f/runs/20261228T062425925Z-95028-opbppz / Lauf 20261228T062425925Z-95028-opbppz endete mit Exit-Code 2: Ausgabe und Protokoll in /Users/ueli/Documents/semio/.cache/f/runs/20261228T062425925Z-95028-opbppz

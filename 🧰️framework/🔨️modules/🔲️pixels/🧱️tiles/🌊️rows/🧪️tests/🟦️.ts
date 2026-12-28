@@ -5,6 +5,29 @@ import sharp from "sharp";
 
 import { EncodeJob, ReadJob, RowEncodeJob, TileError } from "../../🟦️.ts";
 import fixture from "./🧫️fixtures/🔣️.json";
+import large from "../../🧪️tests/🧫️fixtures/🌅large.json";
+
+test("files rows above the editor pixel cap", async () => {
+  expect(large.width * large.height).toBeGreaterThan(4_194_304);
+  const image = sharp({ create: { width: large.width, height: large.height, channels: 4, background: { r: large.red, g: large.green, b: large.blue, alpha: large.alpha / 255 } } });
+  const patches = await Promise.all(large.patches.map(async patch => ({ input: await sharp({ create: { width: patch.width, height: patch.height, channels: 4, background: { r: patch.red, g: patch.green, b: patch.blue, alpha: 1 } } }).png().toBuffer(), left: patch.left, top: patch.top })));
+  const pixels = await image.composite(patches).raw().toBuffer();
+  const blobs = new Map<string, Uint8Array>();
+  const job = new RowEncodeJob(large.width, large.height, 1, 32);
+  let row = 0;
+  while (!job.result) {
+    while (job.wantsRow) {
+      job.accept(pixels.subarray(row * large.width * 4, (row + 1) * large.width * 4));
+      row++;
+    }
+    job.step(blobs, 64);
+  }
+  expect(row).toBe(large.height);
+  const result = new Uint8Array(pixels.length);
+  const reader = new ReadJob(job.result, { x: 0, y: 0, width: large.width, height: large.height });
+  while (!reader.progress.done) reader.step(result, blobs, 64);
+  expect(Buffer.from(result).equals(pixels)).toBe(true);
+}, 120_000);
 
 const stored = (width: number, height: number) => {
   const pixels = new Uint8Array(width * height * 4);

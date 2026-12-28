@@ -75,7 +75,7 @@ export function recoveryStoppedTextV1(storage: RecoveryStorageV1, nowMs: number,
 export type OpeningPhaseV1 = "reading" | "rebuilding" | "drawing";
 
 /** ⏳️ A document on its way in, with the program's own counters and when they last moved. */
-export type OpeningProgressV1 = Readonly<{ kind: "loading"; documentId: string; phase: OpeningPhaseV1; completed: number; total: number; startedAtMs: number; movedAtMs: number; original: Uint8Array | null; steps: number | null }>;
+export type OpeningProgressV1 = Readonly<{ kind: "loading"; documentId: string; phase: OpeningPhaseV1; completed: number; total: number; startedAtMs: number; movedAtMs: number; original: Uint8Array | null; steps: number | null; cancel?: (() => void) | undefined; cancelling?: boolean }>;
 
 /** 📖️ What the screen may show of a saved document: nothing until its load has ended whole, and the choices when it did not. */
 export type DocumentOpeningV1 = OpeningProgressV1 | Readonly<{ kind: "failed"; documentId: string; original: Uint8Array }> | null;
@@ -108,7 +108,7 @@ export function createDocumentOpeningV1(now: () => number = Date.now) {
     state = next;
     for (const listener of [...listeners]) listener();
   };
-  const step = (documentId: string, change: Partial<Pick<OpeningProgressV1, "phase" | "completed" | "total" | "original" | "steps">>): void => {
+  const step = (documentId: string, change: Partial<Pick<OpeningProgressV1, "phase" | "completed" | "total" | "original" | "steps" | "cancel">>): void => {
     if (state?.kind === "failed") return;
     const at = now();
     const before: OpeningProgressV1 = state?.documentId === documentId ? state : { kind: "loading", documentId, phase: "reading", completed: 0, total: 0, startedAtMs: at, movedAtMs: at, original: null, steps: null };
@@ -125,10 +125,19 @@ export function createDocumentOpeningV1(now: () => number = Date.now) {
     /** ✋️ Whether nothing may be written to this document: it is loading or it did not load whole. */
     held: (documentId: string): boolean => state !== null && state.documentId === documentId,
     /** 📖️ The document is being opened; `saved` names what is known of the saved bytes. */
-    loading: (documentId: string, saved: Partial<Pick<OpeningProgressV1, "original" | "steps">> = {}): void => step(documentId, saved),
+    loading: (documentId: string, saved: Partial<Pick<OpeningProgressV1, "original" | "steps" | "cancel">> = {}): void => step(documentId, saved),
     /** 🔢️ The program's own counters; once all records are read it rebuilds the model from them. */
     counted: (documentId: string, completed: number, total: number): void => step(documentId, { completed, total, phase: total > 0 && completed >= total ? "rebuilding" : "reading" }),
     drawing: (documentId: string): void => step(documentId, { phase: "drawing" }),
+    cancel: (): void => {
+      if (state?.kind !== "loading" || state.cancelling || state.cancel === undefined) return;
+      const cancel = state.cancel;
+      publish({ ...state, cancelling: true });
+      cancel();
+    },
+    disarm: (documentId: string, cancel: () => void): void => {
+      if (state?.kind === "loading" && state.documentId === documentId && state.cancel === cancel) publish({ ...state, cancel: undefined });
+    },
     keepWaiting: (): void => {
       if (state?.kind === "loading") publish({ ...state, movedAtMs: now() });
     },
@@ -154,6 +163,8 @@ export const DOCUMENT_OPENING_TEXT_V1 = {
   steps: { en: "{steps} steps", de: "{steps} Schritte" },
   slow: { en: "This takes unusually long.", de: "Das dauert ungewöhnlich lange." },
   keep: { en: "Keep waiting", de: "Weiter warten" },
+  cancel: { en: "Cancel", de: "Abbrechen" },
+  cancelling: { en: "Cancelling opening…", de: "Öffnen wird abgebrochen…" },
   title: { en: "This document could not be opened completely", de: "Dieses Dokument konnte nicht vollständig geöffnet werden" },
   body: { en: "Your saved document stays unchanged in this browser. Download it, try again, or start a new document.", de: "Ihr gespeichertes Dokument bleibt unverändert in diesem Browser. Laden Sie es herunter, versuchen Sie es erneut oder beginnen Sie ein neues Dokument." },
   again: { en: "Try again", de: "Erneut versuchen" },

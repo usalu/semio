@@ -264,6 +264,18 @@ impl<A: ArtifactApp> MediaTransfers<A> {
         if !self.segmented_closures.can_insert(operation_id){return Ok(false)}let output=self.segmented_downloads.remove(operation_id).expect("checked exact original download");self.segmented_closures.insert_admitted(operation_id,semio_plugin_document_media::media_export::MediaDownloadRetirement::pending(output));cx.consume_retained(semio_framework_value::retained_clone::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);Ok(true)
     }
 
+    /// 🛑️ Transfers one exact action download to the existing bounded retirement lane.
+    pub fn retire_segmented_download(&mut self, operation_id: u64) -> Result<(), semio_framework::Fault> {
+        let error = |message| semio_framework::Fault::new(semio_framework::FaultOrigin::Framework, semio_framework::FaultCode::new("interactive-job.unknown-segmented-download"), message);
+        if self.segmented_closures.get(operation_id).is_some() { return Ok(()); }
+        let output = self.segmented_downloads.get(operation_id).ok_or_else(|| error("unknown segmented download operation"))?;
+        if output.media_export_handle.is_some() { return Err(error("media export requires its full handle")); }
+        if !self.segmented_closures.can_insert(operation_id) { return Err(error("segmented download retirement is saturated")); }
+        let output = self.segmented_downloads.remove(operation_id).ok_or_else(|| error("segmented download changed before retirement"))?;
+        self.segmented_closures.insert_admitted(operation_id,semio_plugin_document_media::media_export::MediaDownloadRetirement::pending(output));
+        Ok(())
+    }
+
     pub async fn take_segmented_download_chunk(&mut self, operation_id: u64) -> Result<Option<Vec<u8>>, semio_framework::Fault> {
         let output = self.segmented_downloads.get(operation_id).ok_or_else(|| semio_framework::Fault::new(semio_framework::FaultOrigin::Framework, semio_framework::FaultCode::new("interactive-job.unknown-segmented-download"), format!("unknown segmented download operation {operation_id}")))?;
         let chunk = output.chunks.take_chunk()?;

@@ -7,6 +7,14 @@
     "fov": 45
   },
   "opening": {"mountReports": 1, "requestedReports": 1, "origin": "tick"},
+  "delayedOpening": {
+    "seed": [12, -12, 8],
+    "fitted": [13, -9, 6],
+    "target": [3, 1, 1],
+    "wheelFraction": 0.1,
+    "moved": [12, -8, 5.5],
+    "external": [2, 4, 8]
+  },
   "cases": [
     {
       "app": {

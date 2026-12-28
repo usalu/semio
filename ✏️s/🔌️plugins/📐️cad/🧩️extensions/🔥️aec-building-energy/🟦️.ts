@@ -63,17 +63,18 @@ async function computeHeatedVolumeProperty(ctx: PropertyComputeContext): Promise
 
 // #region 📦️Register
 /** 📦️ Registers energy stat, property, and STEP import profile on the core engine. */
-export function register(): void {
+export function register(): () => void {
 
-  registerStatComputer(ENERGY_DEMAND_STAT_ID, computeEnergyDemandStat);
-  registerPropertyComputer(ENERGY_HEATEDVOLUME_PROPERTY_ID, computeHeatedVolumeProperty);
-  registerImportProfile(AEC_BUILDING_ENERGY_MODEL_DEFINITION_ID, {
+  const removeStat = registerStatComputer(ENERGY_DEMAND_STAT_ID, computeEnergyDemandStat);
+  const removeProperty = registerPropertyComputer(ENERGY_HEATEDVOLUME_PROPERTY_ID, computeHeatedVolumeProperty);
+  const removeImportProfile = registerImportProfile(AEC_BUILDING_ENERGY_MODEL_DEFINITION_ID, {
     layerTypology: ENERGY_LAYER_TYPOLOGY,
     fallbackTypology: "energy.energy.hull" as TypologyRef,
     preferPresentationLayers: true,
     presentationGeometry: "wireframe",
     namespacedDomain: "energy",
   });
+  return () => { removeImportProfile(); removeProperty(); removeStat(); };
 }
 // #endregion 📦️Register
 

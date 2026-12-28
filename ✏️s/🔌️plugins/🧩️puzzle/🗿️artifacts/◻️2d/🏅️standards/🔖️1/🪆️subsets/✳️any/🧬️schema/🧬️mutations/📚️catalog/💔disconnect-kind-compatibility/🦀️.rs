@@ -3,7 +3,8 @@
 use crate::standards::v1::subsets::any::schema::mutations::connect_kind_compatibility::ConnectKindCompatibility;
 use semio_framework_value::paged::PagedUtf8;
 
-use crate::standards::v1::subsets::any::schema::diff::Puzzle2dDiff;
+use crate::standards::v1::subsets::any::schema::diff::{Puzzle2dDiff, Puzzle2dKindCompatibilityKey};
+use crate::standards::v1::subsets::any::schema::records::{Puzzle2dCompatibilityIdentity, Puzzle2dKindCompatibility};
 use crate::Puzzle2dSnapshot;
 
 //#region 🔖️Mutation
@@ -18,11 +19,49 @@ use crate::Puzzle2dSnapshot;
 pub struct DisconnectKindCompatibility {
     pub source: PagedUtf8<{ usize::MAX }>,
     pub target: PagedUtf8<{ usize::MAX }>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Option::is_none"))]
+    pub catalog_id: Option<PagedUtf8<{ usize::MAX }>>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Option::is_none"))]
+    pub rule_id: Option<PagedUtf8<{ usize::MAX }>>,
 }
 
-/// 🏗️ Builder — wraps the payload in its dispatch variant.
-pub fn disconnect_kind_compatibility<Op: From<DisconnectKindCompatibility>>(source: PagedUtf8<{ usize::MAX }>, target: PagedUtf8<{ usize::MAX }>) -> Op {
-    Op::from(DisconnectKindCompatibility { source, target })
+impl DisconnectKindCompatibility {
+    /// 🛂️ Checks that an authored target has both a catalog and a rule ID.
+    pub fn ownership_error(&self) -> Option<&'static str> {
+        let valid = match (&self.catalog_id, &self.rule_id) {
+            (None, None) => true,
+            (Some(catalog), Some(id)) => !catalog.is_empty() && !id.is_empty(),
+            _ => false,
+        };
+        (!valid).then_some("an authored compatibility rule needs both a catalog ID and a rule ID")
+    }
+
+    /// 🔑️ Resolves the targeted catalog rule or ambient pair.
+    pub fn identity(&self) -> Puzzle2dCompatibilityIdentity<'_> {
+        Puzzle2dCompatibilityIdentity::from_parts(&self.source, &self.target, self.catalog_id.as_ref(), self.rule_id.as_ref())
+    }
+
+    /// 🧾️ Borrows the catalog ID only for a complete authored target.
+    pub fn key(&self) -> Puzzle2dKindCompatibilityKey {
+        Puzzle2dKindCompatibilityKey {
+            source: self.source.clone(),
+            target: self.target.clone(),
+            catalog_id: self.catalog_id.clone(),
+            rule_id: self.rule_id.clone(),
+        }
+    }
+}
+
+/// 🏗️ Disconnects the authored row or ambient pair addressed by the supplied record.
+pub fn disconnect_kind_compatibility<Op: From<DisconnectKindCompatibility>>(row: &Puzzle2dKindCompatibility) -> Op {
+    Op::from(DisconnectKindCompatibility {
+        source: row.source.clone(),
+        target: row.target.clone(),
+        catalog_id: row.catalog_id.clone(),
+        rule_id: row.catalog_id.as_ref().and(row.id.clone()),
+    })
 }
 
 impl<Op> protocol::MutationKind<Puzzle2dSnapshot, Op> for DisconnectKindCompatibility

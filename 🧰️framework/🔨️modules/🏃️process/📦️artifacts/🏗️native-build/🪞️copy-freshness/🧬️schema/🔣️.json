@@ -1,0 +1,13 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "definitions": {
+  "Layout": {"const": {"progressMilliseconds": 1000, "marker": "semio-source-root", "buildDirectory": "build", "fingerprintDirectory": "fingerprint", "outputDirectory": "out", "runOutput": ["run", "stdout"], "maximumSearchDepth": 3}},
+  "Input": {"type": "object", "additionalProperties": false, "required": ["kind", "root"], "properties": {"kind": {"enum": ["file", "embedded", "mtime"]}, "root": {"enum": ["current", "other", "none"]}, "counterpart": {"enum": ["same", "differs", "missing"]}}},
+  "Unit": {"type": "object", "additionalProperties": false, "required": ["id", "local", "unreadable", "deps", "inputs"], "properties": {"id": {"type": "string"}, "local": {"type": "boolean"}, "unreadable": {"type": "boolean"}, "deps": {"type": "array", "items": {"type": "string"}}, "inputs": {"type": "array", "items": {"$ref": "#/definitions/Input"}}}},
+  "Reason": {"enum": ["unreadable", "input-differs", "embeds-root", "mtime-judged", "depends-on-stale"]},
+  "Texts": {"const": {
+   "en": {"scanning": "Checking which compiled units read the source copy {root}: {done}/{total}", "refreshed": "{count} compiled unit(s) of an earlier source copy are compiled again from {root}.", "stale": "Refusing to publish: {count} unit(s) of this build read another source copy than {root}, for example {unit} ({reason}). Nothing was published."},
+   "de": {"scanning": "Prüfe, welche übersetzten Einheiten die Quellkopie {root} gelesen haben: {done}/{total}", "refreshed": "{count} übersetzte Einheit(en) einer früheren Quellkopie werden aus {root} neu übersetzt.", "stale": "Veröffentlichung abgelehnt: {count} Einheit(en) dieses Builds haben eine andere Quellkopie als {root} gelesen, zum Beispiel {unit} ({reason}). Nichts wurde veröffentlicht."}
+  }}
+ }
+}

@@ -334,6 +334,8 @@
       "en": ", waited {seconds} s for capacity before it ran",
       "de": ", wartete {seconds} s auf Kapazität, bevor es lief"
     },
+    "row.not-run-banned": {"en": "NOT RUN, banned: {file} ({suite})", "de": "NICHT AUSGEFÜHRT, verboten: {file} ({suite})"},
+    "table.verdict-not-run-banned": {"en": "banned", "de": "verboten"},
     "row.not-run-capacity": {
       "en": "NOT RUN (capacity, retry later)  {file} ({suite}: no capacity grant after {seconds} s; no test ran, this is not a failure)",
       "de": "NICHT AUSGEFÜHRT (Kapazität, später erneut versuchen)  {file} ({suite}: nach {seconds} s keine Kapazitätszusage; kein Test lief, das ist kein Fehler)"

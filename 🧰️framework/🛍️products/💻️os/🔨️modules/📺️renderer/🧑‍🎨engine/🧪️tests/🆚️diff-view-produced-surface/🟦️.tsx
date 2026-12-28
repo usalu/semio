@@ -25,7 +25,7 @@ type PresentationFixture = {
   readonly typography: { readonly family: string; readonly size: number; readonly lineHeight: number; readonly gap: number };
   readonly colors: { readonly equal: readonly number[]; readonly added: readonly number[]; readonly removed: readonly number[] };
   readonly unified: { readonly contentWidth: number; readonly rowHeight: number; readonly textX: number };
-  readonly split: { readonly paneWidth: number; readonly rightX: number; readonly leftTextX: number; readonly rightTextX: number };
+  readonly split: { readonly dividerWidth: number; readonly paneWidth: number; readonly rightX: number; readonly leftTextX: number; readonly rightTextX: number };
   readonly preWrap: { readonly hostWidth: number; readonly text: string; readonly expectedLines: readonly string[] };
 };
 
@@ -77,7 +77,8 @@ describe("authored DiffView surface parity", () => {
           const rows = [...host.querySelectorAll<HTMLElement>(".semio-diff-view-unified > div,.semio-diff-view-split-pane")];
           const rect = (element: Element) => { const bounds = element.getBoundingClientRect(); return [bounds.x, bounds.y, bounds.width, bounds.height]; };
           const rgba = (color: string) => { const canvas = document.createElement("canvas"); const ctx = canvas.getContext("2d")!; ctx.fillStyle = color; ctx.fillRect(0, 0, 1, 1); return [...ctx.getImageData(0, 0, 1, 1).data]; };
-          return { host: rect(host), padding: getComputedStyle(host).padding, rows: rows.map(row => ({ rect: rect(row), spans: [...row.children].map(rect), color: rgba(getComputedStyle(row).color), font: getComputedStyle(row).fontFamily, size: getComputedStyle(row).fontSize, lineHeight: getComputedStyle(row).lineHeight, gap: getComputedStyle(row).gap, text: row.textContent })) };
+          const divider = host.querySelector("[data-diff-divider]");
+          return { divider: divider && rect(divider), host: rect(host), padding: getComputedStyle(host).padding, rows: rows.map(row => ({ rect: rect(row), spans: [...row.children].map(rect), color: rgba(getComputedStyle(row).color), font: getComputedStyle(row).fontFamily, size: getComputedStyle(row).fontSize, lineHeight: getComputedStyle(row).lineHeight, gap: getComputedStyle(row).gap, text: row.textContent })) };
         });
         expect(observed.host).toEqual([0, 0, presentation.host.width, presentation.host.height]);
         expect(observed.padding).toBe(`${presentation.host.inset}px`);
@@ -88,11 +89,22 @@ describe("authored DiffView surface parity", () => {
           expect(observed.rows.every((row) => row.rect[2] === presentation.unified.contentWidth && row.rect[3] === presentation.unified.rowHeight)).toBe(true);
           expect(observed.rows[0]?.spans[3]?.[0]).toBe(presentation.unified.textX);
         } else {
+          expect(observed.divider).toEqual([presentation.split.paneWidth, 0, presentation.split.dividerWidth, presentation.host.height]);
           expect(observed.rows.every((row) => row.rect[2] === presentation.split.paneWidth && row.rect[3]! >= presentation.typography.lineHeight)).toBe(true);
-          expect(observed.rows[0]?.rect[0]).toBe(presentation.host.inset - 0.0125);
+          expect(observed.rows[0]?.rect[0]).toBe(presentation.host.inset);
+          expect(presentation.split.rightX - presentation.split.paneWidth).toBe(presentation.split.dividerWidth);
           expect(observed.rows[1]?.rect[0]).toBe(presentation.split.rightX);
           expect(observed.rows[0]?.spans[1]?.[0]).toBe(presentation.split.leftTextX);
           expect(observed.rows[1]?.spans[1]?.[0]).toBe(presentation.split.rightTextX);
+          const coverage = await page.evaluate(() => {
+            const host = document.querySelector<HTMLElement>(".semio-diff-view-host")!;
+            host.style.height = "30px";
+            host.scrollTop = host.scrollHeight;
+            const line = host.querySelector("[data-diff-divider]")!.getBoundingClientRect();
+            const bounds = host.getBoundingClientRect();
+            return host.scrollTop > 0 && line.top <= bounds.top && line.bottom >= bounds.bottom;
+          });
+          expect(coverage).toBe(true);
           for (let index = 0; index < observed.rows.length; index += 2) expect(observed.rows[index]?.rect[3]).toBe(observed.rows[index + 1]?.rect[3]);
         }
         view.unmount();

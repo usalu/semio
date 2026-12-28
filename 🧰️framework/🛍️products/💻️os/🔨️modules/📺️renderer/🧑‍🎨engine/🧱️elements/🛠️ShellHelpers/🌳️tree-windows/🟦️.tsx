@@ -5,6 +5,7 @@
 
 // #region 🔌️Adapters
 import {
+  FRAMEWORK_HISTORY_BODY_KEY,
   type ActionDescriptor,
   type AppDefinition,
   type AppWindowKindDefinition,
@@ -13,7 +14,6 @@ import {
   deriveUtilityNodes,
   pendingPanelUiNode,
   type PluginAppLabelsOverlay,
-  SET_ACTIVE_UTILITY_ACTION_ID,
   type UiIntent,
   type UtilityDefinition,
   type UtilityNode,
@@ -29,6 +29,7 @@ import { builtNodeToSnapshot, rowActivationBinding, UiDocumentStore } from "../.
 import type { UiInterpreterContext } from "../../🗣️Interpreter/🧷️interpreter-context/🟦️.ts";
 import type { LocalDocumentOwnerV1 } from "../../🗣️Interpreter/🧭️local-document-owner/🟦️.ts";
 import { InterpretedUiNode } from "../../🗣️Interpreter/🟦️.tsx";
+import { HistoryBodyScopeContext } from "./history-shortcuts";
 import { uiIntentToActionDescriptor } from "../../🗣️Interpreter/🎬️intent-descriptor/🟦️.ts";
 import { TreeWindowContext, type TreeWindowContextValue, type TreeWindowReportV1 } from "../../🗣️Interpreter/🪟️tree-windows/🟦️.ts";
 import {
@@ -80,18 +81,6 @@ function utilityDefinitionToSpec(utility: UtilityDefinition, declaredGroupLabel:
   };
 }
 
-/** 🧰️ Stamps the owning `windowId` onto every `setActiveUtility` descriptor in a derived utility tree so the shell's `onAction` interceptor targets the right window regardless of which window is globally active.
- * 🔢️ `generation` — the window's utility register generation this tree RENDERED — is stamped as `expectedGeneration` beside it, so the interceptor's compare-and-set refuses a press made against a register that has since moved (`🎯️input-ledger` L3) instead of a wall-clock echo-off window. */
-function tagSetActiveUtilityWindow(nodes: readonly UtilityNode[], windowId: string, generation?: number): UtilityNode[] {
-  return nodes.map((node) => {
-    if (node.kind === "collection") return { ...node, children: tagSetActiveUtilityWindow(node.children, windowId, generation) };
-    if (node.kind === "toggle" && "onChange" in node && node.onChange.action === SET_ACTIVE_UTILITY_ACTION_ID) {
-      return { ...node, onChange: { ...node.onChange, args: { ...(node.onChange.args as object | undefined), windowId, ...(generation === undefined ? {} : { expectedGeneration: generation }) } } };
-    }
-    return node;
-  });
-}
-
 /**
  * 🧰️ Builds the window utility bar `UtilityNode[]` for one window purely from the static utility registry plus
  * the host-owned active utility id — the replacement for the deleted program `list-tools` sourcing. Each
@@ -114,13 +103,11 @@ export function resolveUtilityNodes(
   for (const utility of app.utilities) {
     if (utility.group && utility.groupLabel !== undefined && !groupLabels.has(utility.group)) groupLabels.set(utility.group, utility.groupLabel);
   }
-  return tagSetActiveUtilityWindow(
-    deriveUtilityNodes(
-      app.controllerId,
-      utilities.map((utility) => utilityDefinitionToSpec(utility, utility.group ? groupLabels.get(utility.group) ?? app.utilityGroups?.[utility.group] : undefined, appLabelsOverlay, terminology, locale)),
-      (activeUtilityId === undefined ? windowKind.initialUtilityId : activeUtilityId) ?? undefined,
-    ),
+  return deriveUtilityNodes(
+    app.controllerId,
     windowId,
+    utilities.map((utility) => utilityDefinitionToSpec(utility, utility.group ? groupLabels.get(utility.group) ?? app.utilityGroups?.[utility.group] : undefined, appLabelsOverlay, terminology, locale)),
+    (activeUtilityId === undefined ? windowKind.initialUtilityId : activeUtilityId) ?? undefined,
     generation,
   );
 }
@@ -584,7 +571,7 @@ function interpretedTreePanelConfigV1(store: UiDocumentStore, boundaryKey: strin
       <ShellFaultBoundary boundaryId={`panel-${boundaryKey}`} fallbackLabel={shellLabel("ui.common.renderError")}>
         <div className="min-h-0 min-w-0 w-full flex-1">
           <TreeWindowContext.Provider value={treeWindowContext}>
-            <PanelSelectionBoundary store={store} tabId={boundaryKey} owner={owner} onAction={onAction} onIntent={onIntent} />
+            <HistoryBodyScopeContext.Provider value={bodyKey === FRAMEWORK_HISTORY_BODY_KEY}><PanelSelectionBoundary store={store} tabId={boundaryKey} owner={owner} onAction={onAction} onIntent={onIntent} /></HistoryBodyScopeContext.Provider>
           </TreeWindowContext.Provider>
         </div>
       </ShellFaultBoundary>

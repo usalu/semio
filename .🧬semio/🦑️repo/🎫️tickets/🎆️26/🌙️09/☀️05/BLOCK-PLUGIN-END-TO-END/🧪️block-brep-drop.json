@@ -1,0 +1,9 @@
+{
+  "action": "openImportBrep",
+  "file": "Panel.SBREP",
+  "mediaType": "application/octet-stream",
+  "maximumBytes": 5133,
+  "owner": { "pluginId": "semio.block", "instanceId": 7, "inputSeq": 10 },
+  "otherAction": { "pluginId": "semio.block", "instanceId": 7, "inputSeq": 11 },
+  "otherPlugin": { "pluginId": "semio.puzzle", "instanceId": 7, "inputSeq": 10 }
+}

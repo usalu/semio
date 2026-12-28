@@ -715,27 +715,27 @@ function restPosing(asset: Asset): Posing {
   return posing;
 }
 
-/** 🔭️ A {@link Solid} placed by the full 3D frames of its bone and projected to the view (`elevation` is the side view): an extruded part is the profile swept from `z0` to `z1` along the lateral axis of the frame (`sweep` `w`: the profile in the (u, v) plane, `z` measured from the rest origin of the bone in world z) or longitudinally (`sweep` `u`: transverse (v, w) profile) or along the bone normal (`sweep` `v`: the profile in the (u, w) plane, `z` measured from the bone origin along v), the span tapering along the first profile coordinate to `zTip` at the bone length (clamped to that interval), as ONE outline, the union of the profile at both ends and the sweep of every edge; a revolved part is revolved about the longitudinal axis of its axis bone (its own rest direction, whatever its rest tilt, carried to the current frame), one outline, the union of the hulls of the projected circles of the two ends of every profile edge, each circle an ellipse when `lateralScale` is not 1 (the radius along the u of the axis bone projected perpendicular to the axis, its w when the axis is u, times `lateralScale`: the kernel semantics of the volume `revolve`); without `mirror` the half profile itself is drawn: each profile point keeps its signed distance along the forward direction of the axis bone and its height along the axis, moved into the lateral direction of the view (front) or left in the sagittal plane (elevation), times the reach of the ellipse in that direction. */
-function solid3(solid: Solid, profile: readonly (readonly Point[])[], kin: Chain3, bone: Slug, viewpoint: PlanarViewpoint, length: number): Point[][] {
-  const rings = profile.map((ring) => simplifyRing(ring, 0.0003));
+/** 🪚️ The two ends of an extruded solid in world metres: the profile point `p` at the low (`end` 0) or high (`end` 1) end of its span. */
+function extrusion(solid: Extract<Solid, { readonly kind: "extruded" }>, kin: Chain3, bone: Slug, length: number): (p: Point, end: 0 | 1) => Vec3 {
   const rest = kin.rest[bone]!.frame;
-  const place = placing(kin, bone, solid.kind === "extruded" ? solid.weights : undefined);
-  if (solid.kind === "extruded") {
-    const lateral = solid.sweep === "w";
-    const base = lateral ? rest.o[2] : 0;
-    const span = (a: number): readonly [number, number] => {
-      if (solid.zTip === undefined) return [solid.z0 - base, solid.z1 - base];
-      const t = length > 0 ? Math.min(Math.max(a / length, 0), 1) : 0;
-      return [solid.z0 + (solid.zTip[0] - solid.z0) * t - base, solid.z1 + (solid.zTip[1] - solid.z1) * t - base];
-    };
-    const at = (p: Point, c: number): Point => projected(viewpoint, solid.sweep === "u" ? place(c, p.x, p.y) : lateral ? place(p.x, p.y, c) : place(p.x, c, p.y));
-    return rings.flatMap((ring) => {
-      const low = ring.map((p) => at(p, span(p.x)[0]));
-      const high = ring.map((p) => at(p, span(p.x)[1]));
-      const sweeps = low.map((p, i) => [p, low[(i + 1) % low.length]!, high[(i + 1) % high.length]!, high[i]!]);
-      return unionPolygons([low, high, ...sweeps]);
-    });
-  }
+  const place = placing(kin, bone, solid.weights);
+  const lateral = solid.sweep === "w";
+  const base = lateral ? rest.o[2] : 0;
+  const span = (a: number): readonly [number, number] => {
+    if (solid.zTip === undefined) return [solid.z0 - base, solid.z1 - base];
+    const t = length > 0 ? Math.min(Math.max(a / length, 0), 1) : 0;
+    return [solid.z0 + (solid.zTip[0] - solid.z0) * t - base, solid.z1 + (solid.zTip[1] - solid.z1) * t - base];
+  };
+  return (p, end) => {
+    const c = span(p.x)[end];
+    return solid.sweep === "u" ? place(c, p.x, p.y) : lateral ? place(p.x, p.y, c) : place(p.x, c, p.y);
+  };
+}
+
+/** 🎡️ The points of a revolved solid in world metres: `circle` is the full turn of a profile point, `half` (only for a solid without `mirror` outside the plan) the profile point itself as a viewpoint draws the half profile. */
+function revolution(solid: Extract<Solid, { readonly kind: "revolved" }>, kin: Chain3, bone: Slug, viewpoint: PlanarViewpoint): { readonly circle: (p: Point) => Vec3[]; readonly half: ((p: Point) => Vec3) | undefined } {
+  const rest = kin.rest[bone]!.frame;
+  const place = placing(kin, bone, undefined);
   const axisRest = kin.rest[solid.axisBone]!.frame;
   const axisNow = kin.now[solid.axisBone]!.frame;
   const axisAt: Vec3 = [axisRest.o[0] + solid.axisX, axisRest.o[1], axisRest.o[2] + (solid.axisZ ?? 0)];
@@ -752,40 +752,91 @@ function solid3(solid: Solid, profile: readonly (readonly Point[])[], kin: Chain
     const s = (lateralScale - 1) * (x * wide[0] + y * wide[1] + z * wide[2]);
     return [s * wide[0], s * wide[1], s * wide[2]];
   };
-  const circle = (p: Point): Point[] => {
+  const circle = (p: Point): Vec3[] => {
     const q = place(p.x, p.y, profileZ);
     const d: Vec3 = [q[0] - origin[0], q[1] - origin[1], q[2] - origin[2]];
     const h = dot(d, axis);
     const radial: Vec3 = [d[0] - h * axis[0], d[1] - h * axis[1], d[2] - h * axis[2]];
     const r = portable.hypot(...radial);
-    return UNION_TURN.map(({ cos, sin }) => {
+    return UNION_TURN.map(({ cos, sin }): Vec3 => {
       const round: Vec3 = [r * (cos * e1[0] + sin * e2[0]), r * (cos * e1[1] + sin * e2[1]), r * (cos * e1[2] + sin * e2[2])];
       const oval = stretch(round[0], round[1], round[2]);
-      return projected(viewpoint, [origin[0] + shift[0] + h * axis[0] + round[0] + oval[0], origin[1] + shift[1] + h * axis[1] + round[1] + oval[1], origin[2] + shift[2] + h * axis[2] + round[2] + oval[2]]);
+      return [origin[0] + shift[0] + h * axis[0] + round[0] + oval[0], origin[1] + shift[1] + h * axis[1] + round[1] + oval[1], origin[2] + shift[2] + h * axis[2] + round[2] + oval[2]] as Vec3;
     });
   };
-  if (solid.mirror !== true && viewpoint !== "plan") {
-    const forward = carry(axisRest, axisNow, [axisAt[0] + 1, axisAt[1], axisAt[2]]);
-    const f0: Vec3 = [forward[0] - origin[0], forward[1] - origin[1], forward[2] - origin[2]];
-    const lateral: Vec3 = (() => {
-      const k = dot([0, 0, 1], axis);
-      return norm([0 - k * axis[0], 0 - k * axis[1], 1 - k * axis[2]]);
-    })();
-    const along: Vec3 = [f0[0] - dot(f0, axis) * axis[0], f0[1] - dot(f0, axis) * axis[1], f0[2] - dot(f0, axis) * axis[2]];
-    const meridian = portable.hypot(...along) > 1e-6 ? norm(along) : norm(solid.axis === "v" ? axisNow.u : axisNow.v);
-    return rings.map((ring) =>
-      ring.map((p) => {
-        const q = place(p.x, p.y, profileZ);
-        const d: Vec3 = [q[0] - origin[0], q[1] - origin[1], q[2] - origin[2]];
-        const h = dot(d, axis);
-        const direction = viewpoint === "elevation" ? meridian : lateral;
-        const oval = stretch(direction[0], direction[1], direction[2]);
-        const rho = dot(d, meridian) * (lateralScale === 1 ? 1 : portable.hypot(direction[0] + oval[0], direction[1] + oval[1], direction[2] + oval[2]));
-        return projected(viewpoint, [origin[0] + shift[0] + h * axis[0] + rho * direction[0], origin[1] + shift[1] + h * axis[1] + rho * direction[1], origin[2] + shift[2] + h * axis[2] + rho * direction[2]]);
-      }),
-    );
+  if (solid.mirror === true || viewpoint === "plan") return { circle, half: undefined };
+  const forward = carry(axisRest, axisNow, [axisAt[0] + 1, axisAt[1], axisAt[2]]);
+  const f0: Vec3 = [forward[0] - origin[0], forward[1] - origin[1], forward[2] - origin[2]];
+  const lateral: Vec3 = (() => {
+    const k = dot([0, 0, 1], axis);
+    return norm([0 - k * axis[0], 0 - k * axis[1], 1 - k * axis[2]]);
+  })();
+  const along: Vec3 = [f0[0] - dot(f0, axis) * axis[0], f0[1] - dot(f0, axis) * axis[1], f0[2] - dot(f0, axis) * axis[2]];
+  const meridian = portable.hypot(...along) > 1e-6 ? norm(along) : norm(solid.axis === "v" ? axisNow.u : axisNow.v);
+  const half = (p: Point): Vec3 => {
+    const q = place(p.x, p.y, profileZ);
+    const d: Vec3 = [q[0] - origin[0], q[1] - origin[1], q[2] - origin[2]];
+    const h = dot(d, axis);
+    const direction = viewpoint === "elevation" ? meridian : lateral;
+    const oval = stretch(direction[0], direction[1], direction[2]);
+    const rho = dot(d, meridian) * (lateralScale === 1 ? 1 : portable.hypot(direction[0] + oval[0], direction[1] + oval[1], direction[2] + oval[2]));
+    return [origin[0] + shift[0] + h * axis[0] + rho * direction[0], origin[1] + shift[1] + h * axis[1] + rho * direction[1], origin[2] + shift[2] + h * axis[2] + rho * direction[2]];
+  };
+  return { circle, half };
+}
+
+/** 🔭️ A {@link Solid} placed by the full 3D frames of its bone and projected to the view (`elevation` is the side view): an extruded part is the profile swept from `z0` to `z1` along the lateral axis of the frame (`sweep` `w`: the profile in the (u, v) plane, `z` measured from the rest origin of the bone in world z) or longitudinally (`sweep` `u`: transverse (v, w) profile) or along the bone normal (`sweep` `v`: the profile in the (u, w) plane, `z` measured from the bone origin along v), the span tapering along the first profile coordinate to `zTip` at the bone length (clamped to that interval), as ONE outline, the union of the profile at both ends and the sweep of every edge; a revolved part is revolved about the longitudinal axis of its axis bone (its own rest direction, whatever its rest tilt, carried to the current frame), one outline, the union of the hulls of the projected circles of the two ends of every profile edge, each circle an ellipse when `lateralScale` is not 1 (the radius along the u of the axis bone projected perpendicular to the axis, its w when the axis is u, times `lateralScale`: the kernel semantics of the volume `revolve`); without `mirror` the half profile itself is drawn: each profile point keeps its signed distance along the forward direction of the axis bone and its height along the axis, moved into the lateral direction of the view (front) or left in the sagittal plane (elevation), times the reach of the ellipse in that direction. */
+function solid3(solid: Solid, profile: readonly (readonly Point[])[], kin: Chain3, bone: Slug, viewpoint: PlanarViewpoint, length: number): Point[][] {
+  const rings = profile.map((ring) => simplifyRing(ring, 0.0003));
+  if (solid.kind === "extruded") {
+    const at = extrusion(solid, kin, bone, length);
+    return rings.flatMap((ring) => {
+      const low = ring.map((p) => projected(viewpoint, at(p, 0)));
+      const high = ring.map((p) => projected(viewpoint, at(p, 1)));
+      const sweeps = low.map((p, i) => [p, low[(i + 1) % low.length]!, high[(i + 1) % high.length]!, high[i]!]);
+      return unionPolygons([low, high, ...sweeps]);
+    });
   }
-  return rings.flatMap((ring) => unionPolygons(ring.map((p, i) => hull([...circle(p), ...circle(ring[(i + 1) % ring.length]!)]))));
+  const { circle, half } = revolution(solid, kin, bone, viewpoint);
+  if (half !== undefined) return rings.map((ring) => ring.map((p) => projected(viewpoint, half(p))));
+  return rings.flatMap((ring) => {
+    const turns = ring.map((p) => circle(p).map((q) => projected(viewpoint, q)));
+    return unionPolygons(turns.map((turn, i) => hull([...turn, ...turns[(i + 1) % turns.length]!])));
+  });
+}
+
+/** 🔄️ The change of the view direction in degrees, in the rest frame of a bone, beyond which the bone counts as turned. */
+export const TURN_DEG = 30;
+
+const HOME_FRAMES = new WeakMap<Asset, Readonly<Record<Slug, SolvedFrame>>>();
+
+/** 🧲️ Whether a bone is turned for a view: the view direction in its current frame differs by more than {@link TURN_DEG} from that in its rest frame and from that of the default pose. */
+export function turnedBone(asset: Asset, bone: Slug, now: { readonly u: Vec3; readonly v: Vec3; readonly w: Vec3 }, viewpoint: PlanarViewpoint): boolean {
+  let home = HOME_FRAMES.get(asset);
+  if (home === undefined) {
+    const sample = sampleOf(asset, { kind: "pose", pose: asset.presentation.defaultPose });
+    HOME_FRAMES.set(asset, (home = solveChain(asset.rig, sample.offsets, sample.root)));
+  }
+  const looking = lookingOf(viewpoint);
+  const [x, y, z] = [Math.abs(looking.x), Math.abs(looking.y), Math.abs(looking.z)];
+  const index = x > 0 ? 0 : y > 0 ? 1 : 2;
+  const rest = restOf(asset)[bone]?.frame;
+  const usual = home[bone]?.frame;
+  if (rest === undefined || usual === undefined || x + y + z === 0) return false;
+  const limit = Math.cos((TURN_DEG * Math.PI) / 180);
+  const alike = (u: number, v: number, w: number): boolean => now.u[index] * u + now.v[index] * v + now.w[index] * w >= limit;
+  return !alike(rest.u[index], rest.v[index], rest.w[index]) && !alike(usual.u[index], usual.v[index], usual.w[index]);
+}
+
+/** 🧵️ A stroke of a turned bone that the sweep of its solid carries straight towards the viewer covers no area but stays a line: per profile ring the segment between the two projected ends of the solid that lie farthest apart. */
+function strokeSegments(solid: Extract<Solid, { readonly kind: "extruded" }>, profile: readonly (readonly Point[])[], kin: Chain3, bone: Slug, viewpoint: PlanarViewpoint, length: number): Point[][] {
+  const at = extrusion(solid, kin, bone, length);
+  const farthest = (from: Point, points: readonly Point[]): Point => points.reduce((best, p) => (Math.hypot(p.x - from.x, p.y - from.y) > Math.hypot(best.x - from.x, best.y - from.y) ? p : best), from);
+  return profile.map((ring) => {
+    const points = ring.flatMap((p) => [projected(viewpoint, at(p, 0)), projected(viewpoint, at(p, 1))]);
+    const first = farthest(points[0]!, points);
+    return [first, farthest(first, points)];
+  });
 }
 
 /** 🦿️ The projected displacement of the origin and of the tip of a bone from the rest pose, `[ahead, up, left]`. */
@@ -946,6 +997,90 @@ function shapeDepthIn(asset: Asset, frameOf: (id: Slug) => Frame3, shape: Exclud
   return Math.max(...points.map((p) => nearness(viewpoint, vec3(world(p)))));
 }
 
+/** 🔲️ One planar face of a drawn shape in world metres: its rings, filled by the even-odd rule. */
+export type ShapeFace = readonly (readonly (readonly [number, number, number])[])[];
+
+const strip = (a: readonly Vec3[], b: readonly Vec3[]): ShapeFace[] => a.map((p, i) => [[p, a[(i + 1) % a.length]!, b[(i + 1) % b.length]!, b[i]!]]);
+
+/** 🧭️ The current and the rest frames of the bones of a state, as the 3D placement of shapes reads them. */
+function chainOf(state: EvaluatedState): Chain3 {
+  const triple = (v: { readonly x: number; readonly y: number; readonly z: number }): Vec3 => [v.x, v.y, v.z];
+  const now = Object.fromEntries(Object.entries(state.bones).map(([id, { frame: f }]) => [id, { frame: { o: triple(f.o), u: triple(f.u), v: triple(f.v), w: triple(f.w) } }])) as unknown as Chain3["now"];
+  return { now, rest: restOf(state.asset) };
+}
+
+/** ✒️ The lines of a stroke (an unfilled shape with an `extruded` solid) at the two ends of its sweep in world metres, one pair per ring of its profile: a stroke is a line, so the depth order reads it at the end that is nearer to the viewer, not somewhere inside its sweep. `null` for every other shape.
+ *
+ * @see ../🎨️depiction/🧊️depth/🟦️.ts — `depthOrder`
+ */
+export function strokeEnds(state: EvaluatedState, shape: Shape): readonly (readonly [readonly Vec3[], readonly Vec3[]])[] | null {
+  if (shape.kind === "body" || shape.filled || shape.solid?.kind !== "extruded" || state.bones[shape.bone] === undefined) return null;
+  const at = extrusion(shape.solid, chainOf(state), shape.bone, boneOf(state.asset, shape.bone).lengthM);
+  const { rings, closed } = flattenGeometry(shape);
+  return rings.map((ring) => {
+    const line = closed && ring.length > 0 ? [...ring, ring[0]!] : ring;
+    return [line.map((p) => at(p, 0)), line.map((p) => at(p, 1))];
+  });
+}
+
+/** 🧊️ The faces of the 3D surface of a shape as the drawing of a viewpoint places it, at the current frames of the bones: the triangles of the solids of a `body`, the caps and sides of a `member`, a `loft` or a `solid`, and the carried outline of a flat shape at the depth it was placed with. They are what the depth order compares pixel by pixel.
+ *
+ * @see ../🎨️depiction/🧊️depth/🟦️.ts — `depthOrder`
+ */
+export function shapeFaces(state: EvaluatedState, shape: Shape, viewpoint: PlanarViewpoint): readonly ShapeFace[] {
+  const { asset } = state;
+  if (state.bones[shape.bone] === undefined) return [];
+  if (shape.kind === "body") {
+    const posed = posedFrames(asset, state.bones);
+    return bodyPieces(asset, shape, volumeOf(asset, state.representation)).flatMap((piece) => {
+      const frame = posed(piece.solid);
+      return piece.copies.flatMap((copy) => {
+        const m: number[] = [];
+        copyMap(frame, copy, [[1, 0, 0], [0, 1, 0], [0, 0, 1]], m);
+        const { corners } = piece.topology;
+        const at = (i: number): Vec3 => {
+          const [x, y, z] = [piece.positions[3 * i]!, piece.positions[3 * i + 1]!, piece.positions[3 * i + 2]!];
+          return [m[0]! * x + m[1]! * y + m[2]! * z + m[3]!, m[4]! * x + m[5]! * y + m[6]! * z + m[7]!, m[8]! * x + m[9]! * y + m[10]! * z + m[11]!];
+        };
+        return Array.from({ length: corners.length / 3 }, (_, t): ShapeFace => [[at(corners[3 * t]!), at(corners[3 * t + 1]!), at(corners[3 * t + 2]!)]]);
+      });
+    });
+  }
+  const kin = chainOf(state);
+  if (shape.kind === "member") {
+    const [start, end] = memberSections(shape, (id) => kin.now[id]!.frame);
+    return [[start], [end], ...strip(start, end)];
+  }
+  if (shape.kind === "loft") {
+    const place = placing(kin, shape.bone, shape.weights);
+    const rings = loftRingsOf(shape).map((ring) => ring.map((p) => place(p[0], p[1], p[2])));
+    return [[rings[0]!], [rings[rings.length - 1]!], ...rings.slice(1).flatMap((ring, i) => strip(rings[i]!, ring))];
+  }
+  const rings = flattenGeometry(shape).rings;
+  const length = boneOf(asset, shape.bone).lengthM;
+  const { solid } = shape;
+  if (solid?.kind === "extruded") {
+    const at = extrusion(solid, kin, shape.bone, length);
+    const low = rings.map((ring) => ring.map((p) => at(p, 0)));
+    const high = rings.map((ring) => ring.map((p) => at(p, 1)));
+    return [low, high, ...low.flatMap((ring, i) => strip(ring, high[i]!))];
+  }
+  if (solid?.kind === "revolved") {
+    const { circle, half } = revolution(solid, kin, shape.bone, viewpoint);
+    if (half !== undefined) return [rings.map((ring) => ring.map(half))];
+    return rings.flatMap((ring) => {
+      const turns = ring.map(circle);
+      return turns.flatMap((turn, i) => strip(turn, turns[(i + 1) % turns.length]!));
+    });
+  }
+  const rest = kin.rest[shape.bone]!.frame;
+  const profile = DEPTHS.get(shape) ?? undefined;
+  const frame = kin.now[shape.bone]!.frame;
+  const carried = (p: Point): Vec3 =>
+    viewpoint === "elevation" ? placing(kin, shape.bone, undefined)(p.x, p.y, 0) : viewpoint === "plan" ? carry(rest, frame, [p.x, profile?.(p.x) ?? rest.o[1], p.y]) : carry(rest, frame, [profile?.(p.y) ?? rest.o[0], p.y, p.x]);
+  return [rings.map((ring) => ring.map(carried))];
+}
+
 /** 🚫️ Thrown when a `member` is drawn in paper units (a nominal symbol): a bar has no paper-millimetre outline, so the symbol must draw it with planar shapes and the member is never silently dropped. */
 export class MemberInPaperUnitsError extends Error {
   readonly asset: string;
@@ -1034,7 +1169,12 @@ function placeShape(asset: Asset, shape: Shape, world: Readonly<Record<Slug, Aff
     const sweep = shape.solid.kind === "extruded" ? (shape.solid as { sweep?: string }).sweep : "w";
     if (sweep !== "u" && sweep !== "v" && sweep !== "w") throw new SolidSweepError(asset.id, shape.id, viewpoint);
   }
-  if (kin !== undefined && shape.solid !== undefined) return { shape, rings: solid3(shape.solid, flat.rings, kin, shape.bone, viewpoint, boneOf(asset, shape.bone).lengthM), closed: true };
+  if (kin !== undefined && shape.solid !== undefined) {
+    const length = boneOf(asset, shape.bone).lengthM;
+    const rings = solid3(shape.solid, flat.rings, kin, shape.bone, viewpoint, length);
+    if (rings.length > 0 || shape.filled || shape.solid.kind !== "extruded" || flat.rings.length === 0 || !turnedBone(asset, shape.bone, kin.now[shape.bone]!.frame, viewpoint)) return { shape, rings, closed: true };
+    return { shape, rings: strokeSegments(shape.solid, flat.rings, kin, shape.bone, viewpoint, length), closed: false };
+  }
   if (viewpoint === "elevation" || kin === undefined) return { shape, rings: flat.rings.map((ring) => ring.map((p) => apply(matrix, p.x, p.y))), closed: flat.closed };
   return placeProjected(asset, shape, flat, kin, viewpoint, twins, body?.volume);
 }

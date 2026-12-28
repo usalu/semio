@@ -11,6 +11,7 @@ import * as React from "react";
 // reactHostPort.forwardRef at module top level, which requires a non-circular import (see
 // 🧱️elements/🔌️Ports/🟦️.tsx's header comment for why the barrel import caused a real bug).
 import { reactHostPort } from "../🔌️Ports/⚛️react/🟦️.ts";
+import { useOverflowTabStop, useScrollFocus } from "./focus.ts";
 import { cn } from "../../🔨️modules/🏷️class-name-composition/🟦️.ts";
 import { useWindowContentDeadLineInset, windowContentDeadLineScrollClass } from "../🚧️WindowContentDeadLine/🟦️.tsx";
 import { sharedBorderlessBoxProps } from "../🗂️WindowChrome/shared-border.ts";
@@ -29,13 +30,15 @@ const Scrollable = reactHostPort.forwardRef<HTMLDivElement, React.ComponentProps
     [ref],
   );
   useWindowContentDeadLineInset(scrollerRef);
+  useScrollFocus(scrollerRef);
+  useOverflowTabStop(scrollerRef, orientation, props.tabIndex);
   return (
     <div
       ref={setScrollerRef}
       data-slot="scroll-area"
       {...(props.tabIndex !== undefined && props.tabIndex >= 0 ? sharedBorderlessBoxProps : undefined)}
       className={cn(
-        "relative min-h-0 min-w-0 size-full outline-none",
+        "relative min-h-0 min-w-0 size-full outline-none focus-visible:outline-2 focus-visible:-outline-offset-2",
         orientation === "horizontal" ? "overflow-x-auto overflow-y-hidden" : orientation === "vertical" ? "overflow-y-auto overflow-x-hidden" : "overflow-auto",
         windowContentDeadLineScrollClass,
         className,

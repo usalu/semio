@@ -1,0 +1,510 @@
+{
+  "declaration": {
+    "producer": "canvas-fixture:build:release",
+    "graph": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "outputs": [
+      {
+        "path": "/products/canvas/tree-0",
+        "owner": "canvas:0"
+      },
+      {
+        "path": "/products/canvas/tree-1",
+        "owner": "canvas:1"
+      },
+      {
+        "path": "/products/canvas/tree-2",
+        "owner": "canvas:2"
+      },
+      {
+        "path": "/products/canvas/tree-3",
+        "owner": "canvas:3"
+      },
+      {
+        "path": "/products/canvas/tree-4",
+        "owner": "canvas:4"
+      },
+      {
+        "path": "/products/canvas/tree-5",
+        "owner": "canvas:5"
+      },
+      {
+        "path": "/products/canvas/tree-6",
+        "owner": "canvas:6"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "value": {
+        "version": 1,
+        "producer": "canvas-fixture:build:release",
+        "graph": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "artifacts": [
+          {
+            "path": "/products/canvas/tree-0",
+            "owner": "canvas:0",
+            "files": [
+              {
+                "path": ".semio-artifact.json",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "bytes": 10
+              },
+              {
+                "path": "asset.bin",
+                "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+                "bytes": 1
+              }
+            ]
+          },
+          {
+            "path": "/products/canvas/tree-1",
+            "owner": "canvas:1",
+            "files": [
+              {
+                "path": ".semio-artifact.json",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "bytes": 10
+              },
+              {
+                "path": "asset.bin",
+                "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+                "bytes": 2
+              }
+            ]
+          },
+          {
+            "path": "/products/canvas/tree-2",
+            "owner": "canvas:2",
+            "files": [
+              {
+                "path": ".semio-artifact.json",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "bytes": 10
+              },
+              {
+                "path": "asset.bin",
+                "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+                "bytes": 3
+              }
+            ]
+          },
+          {
+            "path": "/products/canvas/tree-3",
+            "owner": "canvas:3",
+            "files": [
+              {
+                "path": ".semio-artifact.json",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "bytes": 10
+              },
+              {
+                "path": "asset.bin",
+                "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+                "bytes": 4
+              }
+            ]
+          },
+          {
+            "path": "/products/canvas/tree-4",
+            "owner": "canvas:4",
+            "files": [
+              {
+                "path": ".semio-artifact.json",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "bytes": 10
+              },
+              {
+                "path": "asset.bin",
+                "sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+                "bytes": 5
+              }
+            ]
+          },
+          {
+            "path": "/products/canvas/tree-5",
+            "owner": "canvas:5",
+            "files": [
+              {
+                "path": ".semio-artifact.json",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "bytes": 10
+              },
+              {
+                "path": "asset.bin",
+                "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+                "bytes": 6
+              }
+            ]
+          },
+          {
+            "path": "/products/canvas/tree-6",
+            "owner": "canvas:6",
+            "files": [
+              {
+                "path": ".semio-artifact.json",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "bytes": 10
+              },
+              {
+                "path": "asset.bin",
+                "sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+                "bytes": 7
+              }
+            ]
+          }
+        ]
+      },
+      "expected": true
+    },
+    {
+      "value": {
+        "version": 1,
+        "producer": "canvas-fixture:build:release",
+        "graph": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "artifacts": [
+          {
+            "path": "/products/canvas/tree-0",
+            "owner": "canvas:0",
+            "files": [
+              {
+                "path": ".semio-artifact.json",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "bytes": 10
+              },
+              {
+                "path": "asset.bin",
+                "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+                "bytes": 1
+              }
+            ]
+          },
+          {
+            "path": "/products/canvas/tree-1",
+            "owner": "canvas:1",
+            "files": [
+              {
+                "path": ".semio-artifact.json",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "bytes": 10
+              },
+              {
+                "path": "asset.bin",
+                "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+                "bytes": 2
+              }
+            ]
+          },
+          {
+            "path": "/products/canvas/tree-2",
+            "owner": "canvas:2",
+            "files": [
+              {
+                "path": ".semio-artifact.json",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "bytes": 10
+              },
+              {
+                "path": "asset.bin",
+                "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+                "bytes": 3
+              }
+            ]
+          },
+          {
+            "path": "/products/canvas/tree-3",
+            "owner": "canvas:3",
+            "files": [
+              {
+                "path": ".semio-artifact.json",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "bytes": 10
+              },
+              {
+                "path": "asset.bin",
+                "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+                "bytes": 4
+              }
+            ]
+          },
+          {
+            "path": "/products/canvas/tree-4",
+            "owner": "canvas:4",
+            "files": [
+              {
+                "path": ".semio-artifact.json",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "bytes": 10
+              },
+              {
+                "path": "asset.bin",
+                "sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+                "bytes": 5
+              }
+            ]
+          },
+          {
+            "path": "/products/canvas/tree-5",
+            "owner": "canvas:5",
+            "files": [
+              {
+                "path": ".semio-artifact.json",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "bytes": 10
+              },
+              {
+                "path": "asset.bin",
+                "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+                "bytes": 6
+              }
+            ]
+          }
+        ]
+      },
+      "expected": false
+    },
+    {
+      "value": {
+        "version": 1,
+        "producer": "canvas-fixture:build:release",
+        "graph": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "artifacts": [
+          {
+            "path": "/products/canvas/tree-0",
+            "owner": "canvas:0",
+            "files": [
+              {
+                "path": ".semio-artifact.json",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "bytes": 10
+              },
+              {
+                "path": "asset.bin",
+                "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+                "bytes": 1
+              }
+            ]
+          },
+          {
+            "path": "/products/canvas/tree-1",
+            "owner": "canvas:1",
+            "files": [
+              {
+                "path": ".semio-artifact.json",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "bytes": 10
+              },
+              {
+                "path": "asset.bin",
+                "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+                "bytes": 2
+              }
+            ]
+          },
+          {
+            "path": "/products/canvas/tree-2",
+            "owner": "canvas:2",
+            "files": [
+              {
+                "path": ".semio-artifact.json",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "bytes": 10
+              },
+              {
+                "path": "asset.bin",
+                "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+                "bytes": 3
+              }
+            ]
+          },
+          {
+            "path": "/products/canvas/tree-3",
+            "owner": "canvas:3",
+            "files": [
+              {
+                "path": ".semio-artifact.json",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "bytes": 10
+              },
+              {
+                "path": "asset.bin",
+                "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+                "bytes": 4
+              }
+            ]
+          },
+          {
+            "path": "/products/canvas/tree-4",
+            "owner": "canvas:4",
+            "files": [
+              {
+                "path": ".semio-artifact.json",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "bytes": 10
+              },
+              {
+                "path": "asset.bin",
+                "sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+                "bytes": 5
+              }
+            ]
+          },
+          {
+            "path": "/products/canvas/tree-5",
+            "owner": "canvas:5",
+            "files": [
+              {
+                "path": ".semio-artifact.json",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "bytes": 10
+              },
+              {
+                "path": "asset.bin",
+                "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+                "bytes": 6
+              }
+            ]
+          },
+          {
+            "path": "/products/canvas/tree-0",
+            "owner": "canvas:0",
+            "files": [
+              {
+                "path": ".semio-artifact.json",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "bytes": 10
+              },
+              {
+                "path": "asset.bin",
+                "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+                "bytes": 1
+              }
+            ]
+          }
+        ]
+      },
+      "expected": false
+    },
+    {
+      "value": {
+        "version": 1,
+        "producer": "canvas-fixture:build:release",
+        "graph": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "artifacts": [
+          {
+            "path": "/products/canvas/tree-0",
+            "owner": "canvas:0",
+            "files": [
+              {
+                "path": ".semio-artifact.json",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "bytes": 10
+              },
+              {
+                "path": "asset.bin",
+                "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+                "bytes": 1
+              }
+            ]
+          },
+          {
+            "path": "/products/canvas/tree-1",
+            "owner": "canvas:1",
+            "files": [
+              {
+                "path": ".semio-artifact.json",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "bytes": 10
+              },
+              {
+                "path": "asset.bin",
+                "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+                "bytes": 2
+              }
+            ]
+          },
+          {
+            "path": "/products/canvas/tree-2",
+            "owner": "canvas:2",
+            "files": [
+              {
+                "path": ".semio-artifact.json",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "bytes": 10
+              },
+              {
+                "path": "asset.bin",
+                "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+                "bytes": 3
+              }
+            ]
+          },
+          {
+            "path": "/products/canvas/tree-3",
+            "owner": "foreign",
+            "files": [
+              {
+                "path": ".semio-artifact.json",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "bytes": 10
+              },
+              {
+                "path": "asset.bin",
+                "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+                "bytes": 4
+              }
+            ]
+          },
+          {
+            "path": "/products/canvas/tree-4",
+            "owner": "canvas:4",
+            "files": [
+              {
+                "path": ".semio-artifact.json",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "bytes": 10
+              },
+              {
+                "path": "asset.bin",
+                "sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+                "bytes": 5
+              }
+            ]
+          },
+          {
+            "path": "/products/canvas/tree-5",
+            "owner": "canvas:5",
+            "files": [
+              {
+                "path": ".semio-artifact.json",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "bytes": 10
+              },
+              {
+                "path": "asset.bin",
+                "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+                "bytes": 6
+              }
+            ]
+          },
+          {
+            "path": "/products/canvas/tree-6",
+            "owner": "canvas:6",
+            "files": [
+              {
+                "path": ".semio-artifact.json",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "bytes": 10
+              },
+              {
+                "path": "asset.bin",
+                "sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+                "bytes": 7
+              }
+            ]
+          }
+        ]
+      },
+      "expected": false
+    }
+  ]
+}

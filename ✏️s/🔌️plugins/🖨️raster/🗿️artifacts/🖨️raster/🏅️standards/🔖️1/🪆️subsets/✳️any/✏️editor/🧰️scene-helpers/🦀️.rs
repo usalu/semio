@@ -82,6 +82,7 @@ fn paint_tools(runtime: &RasterConfig) -> semio_plugin::Paint2dPaintTools {
         tonal_range: runtime.paint_tools.tonal_range.clone(),
         shape_kind: runtime.paint_tools.shape_kind.clone(),
         shape_sides: runtime.paint_tools.shape_sides,
+        magic_contiguous: runtime.paint_tools.magic_contiguous,
         eyedropper_sample_all: runtime.paint_tools.eyedropper_sample_all,
         eyedropper_sample_size: runtime.paint_tools.eyedropper_sample_size,
     }

@@ -3,7 +3,8 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | Interpreter}; importers import this module directly.
  */
 
-import { useContext, useMemo, useState } from "../../⚛️react-port/🟦️.ts";
+import { surfaceActionArgs } from "../🌉️scene-host-contract/surface-action.ts";
+import { useMemo, useState } from "../../⚛️react-port/🟦️.ts";
 import {
   ContextMenuController,
   VirtualFileSystem,
@@ -12,8 +13,8 @@ import {
   type VirtualFileSystemNode
 } from "@semio-tech/ui-react";
 import { type ComponentSceneHostProps } from "@semio-tech/framework";
-import { useMapContextMenuSpecs, openSurfaceContextMenu, useShellContextMenuFallback, type SurfaceContextMenuResult } from "../🖱️surface-menu/🟦️.ts";
-import { parseSceneJsonField, wireLabel, WindowInstanceIdContext } from "../🌉️scene-host-contract/🟦️.ts";
+import { useMapContextMenuSpecs, useWindowSurfaceMenuV1, useShellContextMenuFallback, type SurfaceContextMenuResult } from "../🖱️surface-menu/🟦️.ts";
+import { parseSceneJsonField, wireLabel } from "../🌉️scene-host-contract/🟦️.ts";
 
 //#region 🔖️UiInterpreter
 //#region VirtualFileSystemHost
@@ -41,14 +42,14 @@ export function virtualFileSystemNavigation(row: Pick<VirtualFileSystemNode, "na
 
 export function VirtualFileSystemHost({ node, onAction, requestContextMenu }: ComponentSceneHostProps) {
   const scene = node.virtualFileSystem;
-  const windowInstanceId = useContext(WindowInstanceIdContext);
   const emptySceneLabel = useLabel("ui.host.emptyScene");
   const [contextMenu, setContextMenu] = useState<(SurfaceContextMenuResult & { readonly x: number; readonly y: number }) | null>(null);
   const contextMenuTitleLabel = useLabel(contextMenu?.titleKey ?? "ui.surfaceContextMenu.file");
   const dispatch = (action: string, args?: Record<string, unknown>): void => {
-    onAction({ controllerId: node.controllerId, action, args: { surfaceId: node.surfaceId, ...args } });
+    onAction({ controllerId: node.controllerId, action, args: surfaceActionArgs(node.surfaceId, args) });
   };
   const mapContextMenu = useMapContextMenuSpecs(dispatch);
+  const startMenu = useWindowSurfaceMenuV1(node.controllerId, node.surfaceId, !!scene && !!requestContextMenu, setContextMenu);
   const shellContextMenuFallback = useShellContextMenuFallback();
   const rawRows = useMemo(() => scene ? parseSceneJsonField<VirtualFileSystemNode[]>(scene.rowsJson) : [], [scene?.rowsJson]);
   const [expandedRowIds, setExpandedRowIds] = useState<ReadonlySet<string>>(() => new Set(rawRows.filter((row) => row.hasChildren).map((row) => row.id)));
@@ -81,20 +82,20 @@ export function VirtualFileSystemHost({ node, onAction, requestContextMenu }: Co
           event.preventDefault();
           event.stopPropagation();
           const rowId = String(row.id ?? index);
-          void (async () => {
-            const menu = await openSurfaceContextMenu(
+          void startMenu(event.currentTarget, async (openMenu) => {
+            const menu = await openMenu(
               requestContextMenu,
               {
                 menu: { id: "virtualFileSystem", args: null },
                 surface: { surfaceId: node.surfaceId, kind: "virtualFileSystem", hits: [{ domain: "row", id: rowId }], selection: selectedRowIds && selectedRowIds.length > 0 ? [{ domain: "row", ids: selectedRowIds }] : [] },
-                windowInstanceId: windowInstanceId ?? undefined,
                 point: { x: event.clientX, y: event.clientY },
               },
               mapContextMenu,
               shellContextMenuFallback,
             );
+            if (!menu) return;
             setContextMenu({ x: event.clientX, y: event.clientY, ...menu });
-          })();
+          });
         }}
       />
       <ContextMenuController title={contextMenuTitleLabel} open={contextMenu != null} position={contextMenu ?? { x: 0, y: 0 }} items={contextMenu?.items ?? []} onOpenChange={(open) => { if (!open) setContextMenu(null); }} />

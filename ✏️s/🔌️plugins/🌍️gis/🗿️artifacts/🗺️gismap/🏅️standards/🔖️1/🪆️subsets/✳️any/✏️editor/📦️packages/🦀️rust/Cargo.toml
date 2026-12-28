@@ -19,6 +19,7 @@ path = "🦀️.rs"
 testkit = []
 
 [dependencies]
+semio-s-artifact-gis-gismap-gis2d-transfer = { path = "../../🎮️commands/🔁️transfer/📦️packages/🦀️rust" }
 semio-s-artifact-gis-gismap-gis2d-features = { path = "../../🎮️commands/🗺️features/📦️packages/🦀️rust" }
 semio-framework-value-native-decoding = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
 semio-framework-value-native-owned = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }

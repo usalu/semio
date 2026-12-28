@@ -1,0 +1,63 @@
+{
+  "routes": [
+    {
+      "path": "/_semio/hub/trusted-catalog/plugin-modules",
+      "deny": true
+    },
+    {
+      "path": "/_semio/hub/trusted-catalog/plugin-modules/bundle",
+      "deny": true
+    },
+    {
+      "path": "/_semio/hub/trusted-catalog/plugin-modules?channel=release",
+      "deny": true
+    },
+    {
+      "path": "/_semio/wgpu/issued-plugin-scope",
+      "deny": false
+    },
+    {
+      "path": "/_semio/wgpu-trusted-module-hub/trusted-catalog/plugin-modules",
+      "deny": false
+    },
+    {
+      "path": "/_semio/hub/sync/documents",
+      "deny": false
+    },
+    {
+      "path": "/assets/style.css",
+      "deny": false
+    }
+  ],
+  "scopes": [
+    {
+      "scope": {
+        "revision": "revision-1",
+        "pluginIds": [
+          "trinity"
+        ],
+        "hubOrigin": "http://127.0.0.1:8080"
+      },
+      "valid": true
+    },
+    {
+      "scope": {
+        "revision": "revision-1",
+        "pluginIds": [
+          "trinity",
+          "trinity"
+        ],
+        "hubOrigin": "http://127.0.0.1:8080"
+      },
+      "valid": false
+    },
+    {
+      "scope": {
+        "revision": "",
+        "pluginIds": [],
+        "hubOrigin": "https://hub.semio.tech"
+      },
+      "valid": false
+    }
+  ]
+}

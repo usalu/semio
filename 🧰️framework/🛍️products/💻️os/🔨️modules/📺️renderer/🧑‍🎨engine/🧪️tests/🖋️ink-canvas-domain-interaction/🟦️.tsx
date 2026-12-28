@@ -1,17 +1,16 @@
 /** 🖋️ Mounted React oracle for InkCanvas's canonical interaction-domain wire contract. */
-import { readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import fixture from "../🧫️fixtures/🖋️ink-canvas-domain-interaction/🔣️.json";
 import Ajv from "ajv";
 import { act, createElement, type ContextType } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render } from "@semio-tech/ui-react/test";
 import { InkCanvasHost } from "../../🧱️elements/🖋️InkCanvasHost/🟦️.tsx";
-import { WindowActiveUtilityContext } from "../../🧱️elements/🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
-
-const suiteRoot = dirname(fileURLToPath(import.meta.url));
-const engineRoot = resolve(suiteRoot, "../..");
-const fixture = JSON.parse(readFileSync(resolve(engineRoot, "🧪️tests/🧫️fixtures/🖋️ink-canvas-domain-interaction/🔣️.json"), "utf8")) as any;
+import { createMemoryStoragePort } from "@semio-tech/framework";
+import { createShellScope, ShellScopeProvider } from "@semio-tech/ui-react";
+import { createVersionedRegisterV1 } from "../../🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts";
+import { inputBarrierForRootV1 } from "../../🧱️elements/🚦️input-order/🟦️.ts";
+import { windowInputReadersV1 } from "../../🧱️elements/🏛️ShellHost/📋️panel-hosting/🖱️input-registers/🟦️.ts";
+import { beginActiveInput, WindowActiveUtilityContext } from "../../🧱️elements/🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
 
 function mountHost(activeUtility = "selectDirect", interactive = true, viewMode = "composite", selectionJson = fixture.scene.selectionJson, register: ContextType<typeof WindowActiveUtilityContext> = null, document = fixture.document) {
   const actions: any[] = [];
@@ -63,7 +62,7 @@ describe("InkCanvas canonical interaction domain", () => {
     expect(action).toBe(fixture.wheel.action);
     expect(controllerId).toBe(fixture.scene.controllerId);
     expect(args.surfaceId).toBe(fixture.scene.surfaceId);
-    for (const coordinate of ["x", "y", "zoom"]) expect(args.camera[coordinate]).toBeCloseTo(fixture.wheel.camera[coordinate]);
+    for (const coordinate of ["x", "y", "zoom"] as const) expect(args.camera[coordinate]).toBeCloseTo(fixture.wheel.camera[coordinate]);
     const navigator = mountHost("selectDirect", false, "navigator");
     const navigatorWheel = new WheelEvent("wheel", fixture.wheel.event);
     act(() => { navigator.root.dispatchEvent(navigatorWheel); });
@@ -127,8 +126,58 @@ describe("InkCanvas canonical interaction domain", () => {
     }
   });
 
+  it.each(fixture.liveUtility)("$id reads the window at pointer time", ({ rendered, chosen, foreign, button, action }) => {
+    const cell = createVersionedRegisterV1<string | null>(rendered);
+    const readers = windowInputReadersV1(cell, createVersionedRegisterV1<string | null>("pencil"));
+    const register = { surfaceId: foreign ? "other" : fixture.scene.surfaceId, utilityId: rendered, read: readers.readWindowUtility, readTool: readers.readTool };
+    const { actions, root } = mountHost(rendered, true, "composite", "[]", register, { ...fixture.document, blocks: [] });
+    cell.write(chosen, null);
+    fireEvent.pointerDown(root, { button: button ?? 0, pointerId: 19, clientX: 80, clientY: 100 });
+    expect(actions.at(-1)?.action ?? null).toBe(action);
+  });
+
+  it.each(fixture.settlements)("keeps a sibling responsive while the held utility resolves as $kind on $release", async ({ kind, release, phases: expected }) => {
+    const scope = createShellScope({ storage: createMemoryStoragePort(), initialLocale: "en" });
+    const barrier = inputBarrierForRootV1(scope.rootRef);
+    const cell = createVersionedRegisterV1<string | null>(null);
+    const sibling = createVersionedRegisterV1<string | null>(null);
+    const actions: string[][] = [[], []];
+    const phases: string[] = [];
+    const committed: unknown[] = [];
+    const pane = (value: typeof cell, index: number) => {
+      const readers = windowInputReadersV1(value, createVersionedRegisterV1<string | null>(null));
+      const node = { type: "componentScene" as const, surfaceId: fixture.scene.surfaceId, controllerId: fixture.scene.controllerId, componentKind: "ink-canvas" as const, inkCanvas: { ...fixture.scene, documentJson: JSON.stringify({ ...fixture.document, blocks: [] }), selectionJson: "[]", activeUtility: "selectDirect", viewMode: "composite" as const, interactive: true } };
+      return <WindowActiveUtilityContext.Provider value={{ surfaceId: node.surfaceId, utilityId: null, read: readers.readWindowUtility, readTool: readers.readTool }}>
+        <InkCanvasHost node={node} onAction={action => {
+          actions[index]!.push(action.action);
+          if (action.action !== "inkApplyEvents") return;
+          const { phase, eventsJson } = action.args as { phase: string; eventsJson: string };
+          phases.push(phase);
+          if (phase === "commit") committed.push(JSON.parse(eventsJson).at(-1)?.block.points);
+        }} />
+      </WindowActiveUtilityContext.Provider>;
+    };
+    const view = render(<ShellScopeProvider scope={scope}>{pane(cell, 0)}{pane(sibling, 1)}</ShellScopeProvider>);
+    const end = beginActiveInput(cell);
+    let resolve!: (outcome: { kind: string }) => void;
+    const command = new Promise<{ kind: string }>(done => { resolve = done; });
+    barrier.track("setActiveUtility", "user", command);
+    const roots = view.container.querySelectorAll("[data-surface-id]");
+    const { down, moves, points } = fixture.heldStroke;
+    for (const root of roots) fireEvent.pointerDown(root, { button: 0, pointerId: 19, clientX: down[0], clientY: down[1] });
+    for (const [clientX, clientY] of moves) fireEvent.pointerMove(roots[0]!, { buttons: 1, pointerId: 19, clientX, clientY });
+    const finish = release === "pointercancel" ? fireEvent.pointerCancel : fireEvent.pointerUp;
+    finish(roots[0]!, { button: 0, pointerId: 19, clientX: moves.at(-1)![0], clientY: moves.at(-1)![1] });
+    expect(actions).toEqual([[], ["interactionSelect"]]);
+    await act(async () => { if (kind === "applied") cell.write("pencil", null); end(); resolve({ kind }); await command; });
+    await act(async () => { await new Promise(done => setTimeout(done, 10)); });
+    expect(phases).toEqual(expected);
+    expect(committed).toEqual(expected.includes("commit") ? [points] : []);
+    expect(actions[1]).toEqual(["interactionSelect"]);
+  });
+
   it.each(fixture.utilityAuthority)("$id routes the first pointer through the owned utility register", ({ scene, register, action }) => {
-    const { actions, root } = mountHost(scene, true, "composite", "[]", register, { ...fixture.document, blocks: [] });
+    const { actions, root } = mountHost(scene, true, "composite", "[]", { surfaceId: register.surfaceId, utilityId: register.utilityId }, { ...fixture.document, blocks: [] });
     fireEvent.pointerDown(root, { button: 0, pointerId: 19, clientX: 80, clientY: 100 });
     expect(actions.at(-1)?.action).toBe(action);
   });
@@ -163,7 +212,7 @@ describe("InkCanvas canonical interaction domain", () => {
     const handle = [...root.querySelectorAll('[style*="nwse-resize"]')].at(law.handle === "se" ? -1 : 0)!;
     fireEvent.pointerDown(handle, { button: 0, pointerId: 23, clientX: law.down.x, clientY: law.down.y });
     for (const move of law.moves) fireEvent.pointerMove(root, { buttons: 1, pointerId: 23, clientX: move.x, clientY: move.y });
-    const terminal = law.moves.at(-1);
+    const terminal = law.moves.at(-1)!;
     fireEvent.pointerUp(root, { button: 0, pointerId: 23, clientX: terminal.x, clientY: terminal.y });
     const commit = actions.find(({ action, args }) => action === "inkApplyEvents" && args.phase === "commit");
     expect(commit).toBeDefined();

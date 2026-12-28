@@ -1,0 +1,8 @@
+[
+  {"task":{"project":"@semio-tech/framework-os-dev","target":"build-local-site-shooting-react-release"},"expected":true},
+  {"task":{"project":"@semio-tech/framework-os-dev","target":"build-local-site-shooting-react-release","configuration":"release"},"expected":true},
+  {"task":{"project":"@semio-tech/framework-os-dev","target":"build-local-site-shooting-react-release","configuration":"prototype"},"expected":false},
+  {"task":{"project":"@semio-tech/framework-os-dev","target":"build-local-site-flow-react-release"},"expected":false},
+  {"task":{"project":"unrelated","target":"build-local-site-shooting-react-release"},"expected":false},
+  {"task":{"project":"@semio-tech/framework-os-dev","target":"build-local-site-shooting-react-release","extra":true},"expected":false}
+]

@@ -497,6 +497,7 @@ async fn op_text_binary_roundtrip_law() {
         XlsxMutation::MoveSheet(move_sheet::MoveSheet { name: "Sheet, 2: [odd]".into(), index: 7 }),
         XlsxMutation::SetCell(set_cell::SetCell { address: cell(), value: XlsxCellValue::Number(-2.5), node: None }),
         XlsxMutation::SetNumericCells(set_numeric_cells::SetNumericCells { worksheet: cell_address::xlsx_worksheet_address(&base, "Sheet1").unwrap(), cells: vec![set_numeric_cells::NumericCellLexeme { row: 1, column: 0, lexeme: "-2.5".into() }] }),
+        XlsxMutation::SetWorksheetPane(set_worksheet_pane::SetWorksheetPane::minted(&base, "Sheet1", true).unwrap()),
         XlsxMutation::SetCell(set_cell::SetCell { address: cell(), value: XlsxCellValue::SharedString(3), node: None }),
         XlsxMutation::SetCell(set_cell::SetCell { address: cell(), value: XlsxCellValue::Boolean(false), node: None }),
         XlsxMutation::SetCell(set_cell::SetCell { address: cell(), value: XlsxCellValue::InlineString("has, weird: [chars]".into()), node: None }),
@@ -584,6 +585,7 @@ async fn kinds_match_enum_and_catalog() {
             XlsxMutation::MoveSheet(move_sheet::MoveSheet { .. }) => "move-sheet",
             XlsxMutation::SetCell(set_cell::SetCell { .. }) => "set-cell",
             XlsxMutation::SetNumericCells(_) => "set-numeric-cells",
+            XlsxMutation::SetWorksheetPane(_) => "set-worksheet-pane",
             XlsxMutation::InsertCell(insert_cell::InsertCell { .. }) => "insert-cell",
             XlsxMutation::RemoveCell(remove_cell::RemoveCell { .. }) => "remove-cell",
             XlsxMutation::InsertSharedString(insert_shared_string::InsertSharedString { .. }) => "insert-shared-string",
@@ -603,6 +605,7 @@ async fn kinds_match_enum_and_catalog() {
         XlsxMutation::MoveSheet(move_sheet::MoveSheet { name: String::new(), index: 0 }),
         XlsxMutation::SetCell(set_cell::SetCell { address: address(&fixture(), "Sheet1", 1, 0), value: XlsxCellValue::Empty, node: None }),
         XlsxMutation::SetNumericCells(set_numeric_cells::SetNumericCells { worksheet: cell_address::xlsx_worksheet_address(&fixture(), "Sheet1").unwrap(), cells: Vec::new() }),
+        XlsxMutation::SetWorksheetPane(set_worksheet_pane::SetWorksheetPane::minted(&fixture(), "Sheet1", true).unwrap()),
         XlsxMutation::InsertCell(insert_cell::InsertCell { address: cell_address::xlsx_cell_vacancy_address(&fixture(), "Sheet1", 2, 1).unwrap(), value: XlsxCellValue::Empty, node: None }),
         XlsxMutation::RemoveCell(remove_cell::RemoveCell { address: address(&fixture(), "Sheet1", 1, 0), keep_row: false }),
         XlsxMutation::InsertSharedString(insert_shared_string::InsertSharedString { value: String::new(), index: None, node: None }),
@@ -1489,5 +1492,106 @@ fn inserted_worksheet_slot_is_checked_against_current_workbook_authority() {
             }
             protocol::MutationAdmission::Refused(_) => assert_eq!(case["accepted"], false, "{}", case["name"]),
         }
+    }
+}
+
+/// 🧊 Round-trips pane commands and their exact undo/redo operations through both mutation codecs.
+#[test]
+fn worksheet_pane_mutations_round_trip_and_restore_authored_views() {
+    use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::xml_document_from_text;
+    use set_worksheet_pane::SetWorksheetPane;
+
+    let wire = |change: XlsxMutation| {
+        let text = change.print_op();
+        assert_eq!(XlsxMutation::parse_op(&text).unwrap(), change);
+        let persisted = XlsxMutation::decode_op(&change.encode_op().unwrap()).unwrap();
+        assert_eq!(persisted, change);
+        persisted
+    };
+    let wire_fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧊️set-worksheet-pane/wire-fixture.json")).unwrap();
+    for value in wire_fixture["valid"].as_array().unwrap() {
+        let mutation = semio_framework_pack_json::from_json_str::<XlsxMutation>(&value.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        assert!(matches!(wire(mutation), XlsxMutation::SetWorksheetPane(_)));
+    }
+    for row in include_str!("../../../🔺️diff/🪡️worksheet-cells/pane-fixture.tsv").lines() {
+        let fields: Vec<_> = row.split('\t').collect();
+        let [id, action, original, expected] = fields.as_slice() else { panic!("invalid pane fixture"); };
+        let mut before = fixture();
+        let part_path = cell_address::xlsx_worksheet_part_path(&before, "Sheet1").unwrap();
+        before.xml_parts.iter_mut().find(|part| part.path == part_path).unwrap().document = xml_document_from_text(original).unwrap();
+        let authored = SetWorksheetPane::minted(&before, "Sheet1", *action == "freeze").unwrap();
+        let edit = wire(XlsxMutation::SetWorksheetPane(authored.clone()));
+        let mut after = before.clone();
+        assert!(apply_xlsx_mutation(&mut after, &edit).messages().is_empty(), "{id}");
+        assert_eq!(after.xml_part(&part_path).unwrap().document, xml_document_from_text(expected).unwrap(), "{id}");
+        let inverse = edit.inverse(&before).unwrap();
+        if *original == *expected {
+            assert!(inverse.is_empty(), "{id}");
+        } else {
+            let [inverse] = inverse.as_slice() else { panic!("{id} needs an exact inverse"); };
+            let inverse = wire(inverse.clone());
+            let redo = inverse.inverse(&after).unwrap();
+            let [redo] = redo.as_slice() else { panic!("{id} needs an exact redo"); };
+            let mut restored = after.clone();
+            assert!(apply_xlsx_mutation(&mut restored, &inverse).messages().is_empty(), "{id}");
+            assert_eq!(restored, before, "{id}");
+            assert!(apply_xlsx_mutation(&mut restored, &wire(redo.clone())).messages().is_empty(), "{id}");
+            assert_eq!(restored, after, "{id}");
+            assert!(!apply_xlsx_mutation(&mut restored, &XlsxMutation::SetWorksheetPane(authored)).messages().is_empty(), "{id}");
+        }
+    }
+}
+
+/// 🔒 Rejects structural edits and pre-minted append payloads once workbook structure is locked.
+#[test]
+fn workbook_structure_protection_preserves_authored_worksheets() {
+    use semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::inventory::is_workbook_structure_locked;
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::{SML_NS, SML_NS_STRICT, workbook_structure_locked};
+
+    let vectors: serde_json::Value = serde_json::from_str(include_str!("../../../🗣️vocabulary/workbook-structure-protection.json")).unwrap();
+    let protection = |namespace: &str, attrs: &serde_json::Value| XmlNode::Element {
+        name: "workbookProtection".into(),
+        attrs: std::iter::once(XmlAttr { name: "xmlns".into(), value: namespace.into() })
+            .chain(attrs.as_object().unwrap().iter().map(|(name, value)| XmlAttr { name: name.clone(), value: value.as_str().unwrap().into() }))
+            .collect(),
+        children: Vec::new(),
+    };
+    for case in vectors.as_array().unwrap() {
+        let authored = case["ns"].as_str().map(|ns| protection(ns, &case["attrs"]));
+        let root_ns = if case["ns"].as_str() == Some(SML_NS_STRICT) { SML_NS_STRICT } else { SML_NS };
+        let workbook = XmlNode::Element {
+            name: "workbook".into(),
+            attrs: vec![XmlAttr { name: "xmlns".into(), value: root_ns.into() }],
+            children: authored.into_iter().collect(),
+        };
+        assert_eq!(workbook_structure_locked(&workbook).unwrap(), case["locked"].as_bool().unwrap(), "{}", case["id"]);
+    }
+
+    let mut snapshot = construction::build_minimal_xlsx(XlsxWorkbook {
+        sheets: vec![
+            XlsxSheet { name: "First".into(), cells: Vec::new() },
+            XlsxSheet { name: "Keep".into(), cells: vec![XlsxCell { row: 1, col: 0, value: XlsxCellValue::Number(42.0) }] },
+        ],
+        ..Default::default()
+    });
+    let new = XlsxSheet { name: "New".into(), cells: Vec::new() };
+    let authored = insert_sheet::InsertSheet::minted(&snapshot, new.clone(), None).unwrap();
+    let path = snapshot.workbook_part_path().unwrap();
+    let root = snapshot.xml_parts.iter_mut().find(|part| part.path == path).unwrap().document.root.as_mut().unwrap();
+    let XmlNode::Element { children, .. } = root else { panic!("workbook root"); };
+    let index = children.iter().position(|node| matches!(node, XmlNode::Element { name, .. } if name == "sheets")).unwrap();
+    children.insert(index, protection(SML_NS, &serde_json::json!({"lockStructure":"true"})));
+    assert!(is_workbook_structure_locked(&snapshot).unwrap());
+    assert!(insert_sheet::InsertSheet::minted(&snapshot, new, None).is_err());
+    let edits = [
+        XlsxMutation::InsertSheet(authored),
+        XlsxMutation::RemoveSheet(remove_sheet::RemoveSheet { name: "Keep".into() }),
+        XlsxMutation::MoveSheet(move_sheet::MoveSheet { name: "Keep".into(), index: 0 }),
+        XlsxMutation::RenameSheet(rename_sheet::RenameSheet { name: "Keep".into(), new_name: "New".into() }),
+    ];
+    let before = snapshot.clone();
+    for edit in edits {
+        assert!(!apply_xlsx_mutation(&mut snapshot, &edit).messages().is_empty(), "{edit:?}");
+        assert_eq!(snapshot, before, "{edit:?}");
     }
 }

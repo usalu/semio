@@ -131,3 +131,4 @@ it.each(fixture.dismiss)("keeps graph connection keys local composing=$composing
   expect(trigger.getAttribute("aria-expanded")).toBe(String(open));
   expect(document.activeElement).toBe(open ? field : trigger);
 });
+

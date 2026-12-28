@@ -18,8 +18,11 @@ const CALM_STATES: ReadonlySet<BrowserDocumentStateV1> = new Set(["fresh", "star
 type OpenBrowserDocument = Readonly<{ documentId: string; clientInstanceId: string; status: ArtifactSyncStatus | null }> | null;
 
 /** 🚦️ The state of the document on screen: the acknowledged save, whether this tab writes it, whether the program really holds it and whether the browser stores anything at all. */
-export function useBrowserDocumentStateV1(folder: BrowserFolderV1 | null, path: string | null, open: OpenBrowserDocument, programDocumentId: () => Promise<string | null>, startedOn: string | null, loadStep: () => number | null): BrowserDocumentStateV1 {
-  const [writer, setWriter] = React.useState<boolean | null>(null);
+export function useBrowserDocumentStateV1(folder: BrowserFolderV1 | null, path: string | null, open: OpenBrowserDocument, programDocumentId: () => Promise<string | null>, startedOn: string | null, loadStep: () => number | null, program: string): BrowserDocumentStateV1 {
+  const [authority, setAuthority] = React.useState<{ owner: string; writer: boolean } | null>(null);
+  const followed = React.useRef(new Set<string>());
+  const owner = JSON.stringify([program, path, open?.documentId, open?.clientInstanceId]);
+  const writer = authority?.owner === owner ? authority.writer : null;
   const [unopened, setUnopened] = React.useState(false);
   const [available, setAvailable] = React.useState(true);
   const [heldId, setHeldId] = React.useState<string | null>(null);
@@ -31,17 +34,23 @@ export function useBrowserDocumentStateV1(folder: BrowserFolderV1 | null, path: 
 
   React.useEffect(() => {
     if (folder === null || path === null) return;
-    void folder.list(path).then(() => setAvailable(true), () => setAvailable(false));
+    let current = true;
+    const finish = (available: boolean) => { if (current) setAvailable(available); };
+    void folder.list(path).then(() => finish(true), () => finish(false));
+    return () => { current = false; };
   }, [folder, path]);
 
   React.useEffect(() => {
-    setWriter(null);
+    setAuthority(null);
     if (folder === null || path === null || openId === null) return;
     const key = browserDocumentKeyV1(path, openId);
     return folder.observe((message) => {
-      if (message.kind === "writer" && message.key === key && message.client === open?.clientInstanceId) setWriter(message.writer);
+      if (message.kind !== "writer" || message.key !== key || message.client !== open?.clientInstanceId) return;
+      if (message.writer) followed.current.delete(program);
+      else followed.current.add(program);
+      setAuthority({ owner, writer: message.writer });
     });
-  }, [folder, path, openId, open?.clientInstanceId]);
+  }, [folder, path, openId, open?.clientInstanceId, owner, program]);
 
   React.useEffect(() => {
     setUnopened(false);
@@ -58,7 +67,7 @@ export function useBrowserDocumentStateV1(folder: BrowserFolderV1 | null, path: 
         if (held === openId) {
           since = null;
           reached = true;
-          setHeldId(openId);
+          setHeldId(owner);
           setUnopened(false);
         } else since ??= Date.now();
       }, () => {});
@@ -68,12 +77,10 @@ export function useBrowserDocumentStateV1(folder: BrowserFolderV1 | null, path: 
       live = false;
       clearTimeout(timer);
     };
-  }, [openId]);
+  }, [openId, owner]);
 
-  const followed = React.useRef(false);
-  if (open !== null && writer !== null) followed.current = !writer;
-  const opening = openId !== null && heldId !== openId && startedOn !== null && startedOn !== openId;
-  return browserShownStateV1(browserDocumentStateV1({ available: folder !== null && available, attached: open !== null, status: open?.status ?? null, writer, unopened, opening }), null, open === null && followed.current);
+  const opening = openId !== null && heldId !== owner && startedOn !== null && startedOn !== openId;
+  return browserShownStateV1(browserDocumentStateV1({ available: folder !== null && available, attached: open !== null, status: open?.status ?? null, writer, unopened, opening }), null, open === null && followed.current.has(program));
 }
 
 export type BrowserDocumentsProps = Readonly<{

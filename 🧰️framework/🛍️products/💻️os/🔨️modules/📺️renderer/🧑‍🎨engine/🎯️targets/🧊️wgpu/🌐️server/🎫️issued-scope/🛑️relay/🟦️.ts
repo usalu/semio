@@ -1,9 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { SCOPED_TRUSTED_MODULE_PROXY_V1 } from "@semio-tech/framework/plugin-module/hub-source/schema";
+import { SCOPED_TRUSTED_MODULE_PROXY_MOUNT_V1 } from "../../../../../../../🔌️plugin/📇️registry/🌎️hub-source/🛰️scoped-proxy/🟦️.ts";
 
 const origin = "http://127.0.0.1";
-const { unscopedHubMount, hubRoute } = SCOPED_TRUSTED_MODULE_PROXY_V1;
-const unscopedModuleRoute = unscopedHubMount + hubRoute;
 
 /** 🚫️ Refuses direct module discovery through the generic Hub relay when a scope owns the browser. */
 export function deniesUnscopedWgpuModuleRouteV1(path: string): boolean {
@@ -12,7 +10,7 @@ export function deniesUnscopedWgpuModuleRouteV1(path: string): boolean {
     const incoming = new URL(path, origin);
     const decoded = new URL(decodeURIComponent(incoming.pathname), origin);
     if (incoming.origin !== origin || decoded.origin !== origin) return true;
-    return decoded.pathname === unscopedModuleRoute || decoded.pathname.startsWith(unscopedModuleRoute + "/");
+    return decoded.pathname === SCOPED_TRUSTED_MODULE_PROXY_MOUNT_V1 || decoded.pathname.startsWith(SCOPED_TRUSTED_MODULE_PROXY_MOUNT_V1 + "/");
   } catch {
     return true;
   }

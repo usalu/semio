@@ -6,6 +6,7 @@
 // #endregion 🧲️Header
 
 // #region 🔌️Adapters
+import { surfaceActionArgs } from "../🗣️Interpreter/🌉️scene-host-contract/surface-action.ts";
 import { decodeDagSelectionJson } from "@semio-tech/framework/infinite/board/io/text/dag-input";
 import type { DagSelectionDomains } from "@semio-tech/framework/infinite/board/schema/dag-input";
 import { editorCanvasOwnsKey } from "../⌨️editor-input/🟦️.ts";
@@ -20,6 +21,7 @@ import {
 } from "../⚛️react-port/🟦️.ts";
 import {
   Button,
+  SharedBorderPrompt,
   CanvasPickMenu,
   ContextMenuController,
   DiagramLiveRegion,
@@ -39,7 +41,7 @@ import {
   type PluginContextMenuSurfaceTarget,
   type PresencePeer
 } from "@semio-tech/framework";
-import { mapContextMenuSpecs, openSurfaceContextMenu } from "@semio-tech/framework-os/modules/renderer/engine/elements/Interpreter/surface-menu";
+import { mapContextMenuSpecs, useWindowSurfaceMenuV1 } from "../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
 import { parseJsonArray, selectionGroupsFromDomains, useAppCatalogue, WindowInstanceIdContext } from "@semio-tech/framework-os/modules/renderer/engine/elements/Interpreter/scene-host-contract";
 import { isFlowGraphScene } from "@semio-tech/framework-os/modules/renderer/engine/elements/WasmSessionLoader";
 import { useUIFindSafe } from "@semio-tech/framework-os/modules/renderer/engine/elements/ShellSearch";
@@ -82,7 +84,7 @@ import { useFlowCanvasSurface } from "./📏️flow-canvas-surface/🟦️.ts";
 import { useFlowInteractionPublication } from "./🧾️flow-interaction-lane/🟦️.ts";
 import { useFlowSessionAttach } from "./🔌️flow-session-attach/🟦️.ts";
 import { GraphShortcutHelp } from "./❔️shortcut-help/🟦️.tsx";
-import { GraphEmptyHint } from "./🫥️empty-hint/🟦️.tsx";
+import { GraphEmptyHint, GraphSearchButton, touchSearchAvailable } from "./🫥️empty-hint/🟦️.tsx";
 import { graphKeyIntent } from "./⌨️keymap/🟦️.ts";
 import { useCanvasAdditions } from "./🗒️annotations/🪝️canvas/🟦️.tsx";
 import { useFlowPickAndSpotlight, type FlowCoreAfterFlowPickAndSpotlight } from "./🎯️flow-pick-spotlight/🟦️.ts";
@@ -258,7 +260,8 @@ export function NodeGraphHost(props: ComponentSceneHostProps) {
 
 function LocalizedNodeGraphHost({ node, onAction: onDocumentAction, requestContextMenu, language }: ComponentSceneHostProps & { readonly language: string }) {
   const appCatalogue = useAppCatalogue();
-  const levels = useClusterLevels(node.nodeGraph, appCatalogue?.operators, onDocumentAction, node.controllerId, node.surfaceId);
+  const graphHost = useRef<HTMLDivElement>(null);
+  const levels = useClusterLevels(node.nodeGraph, appCatalogue?.operators, onDocumentAction, node.controllerId, node.surfaceId, graphHost);
   const { scene, onAction } = levels;
   const inCluster = levels.crumbs.length > 0;
   const clusterPathLabels: ClusterPathLabels = { path: useLabel("ui.nodeGraph.clusterPath"), root: useLabel("ui.nodeGraph.clusterRoot"), readOnly: useLabel("ui.nodeGraph.clusterReadOnly"), addInput: useLabel("ui.nodeGraph.clusterAddInput"), addOutput: useLabel("ui.nodeGraph.clusterAddOutput"), item: useLabel("ui.nodeGraph.clusterItem"), previousItem: useLabel("ui.nodeGraph.clusterPreviousItem"), nextItem: useLabel("ui.nodeGraph.clusterNextItem"), round: useLabel("ui.nodeGraph.clusterRound"), previousRound: useLabel("ui.nodeGraph.clusterPreviousRound"), nextRound: useLabel("ui.nodeGraph.clusterNextRound"), loading: useLabel("ui.nodeGraph.clusterValuesLoading"), cancel: useLabel("ui.nodeGraph.clusterValuesCancel"), ports: useLabel("ui.nodeGraph.clusterPorts"), inputs: useLabel("ui.nodeGraph.clusterInputs"), outputs: useLabel("ui.nodeGraph.clusterOutputs"), portName: useLabel("ui.nodeGraph.clusterPortName"), list: useLabel("ui.nodeGraph.clusterPortList"), moveUp: useLabel("ui.nodeGraph.clusterPortUp"), moveDown: useLabel("ui.nodeGraph.clusterPortDown"), remove: useLabel("ui.nodeGraph.clusterPortRemove") };
@@ -296,7 +299,7 @@ function LocalizedNodeGraphHost({ node, onAction: onDocumentAction, requestConte
 
   const dispatch = useCallback(
     (action: string, args?: Record<string, unknown>) => {
-      onAction({ controllerId: node.controllerId, action, args: { surfaceId: node.surfaceId, ...args } });
+      onAction({ controllerId: node.controllerId, action, args: surfaceActionArgs(node.surfaceId, args) });
     },
     [node.controllerId, node.surfaceId, onAction],
   );
@@ -342,6 +345,7 @@ function LocalizedNodeGraphHost({ node, onAction: onDocumentAction, requestConte
 
   return (
     <div
+      ref={graphHost}
       className={NODE_GRAPH_HOST_CLASS}
       data-surface-id={node.surfaceId}
       data-status-json={scene.statusJson ?? undefined}
@@ -400,6 +404,7 @@ function LocalizedNodeGraphHost({ node, onAction: onDocumentAction, requestConte
           {useFlowEngine && (
             <SharedBorderRow framed={false} wrap>
               <GraphShortcutHelp open={shortcutsOpen} onOpenChange={setShortcutsOpen} language={language} />
+              {touchSearchAvailable(editable, useFlowEngine, inCluster, parsedNodes.length) && <GraphSearchButton language={language} onSearch={() => keyboardPortRef.current?.intent?.({ kind: "search" }, null)} />}
               {editable && <FlowKeyboardConnection key={JSON.stringify(levels.crumbs.map(({ id }) => id))} nodes={parsedNodes} edges={parsedEdges} conversions={catalogueConversions(appCatalogue)} labels={connectionLabels} dispatch={args => dispatch(nodeGraphActions.edit, args)} />}
             </SharedBorderRow>
           )}
@@ -443,6 +448,7 @@ function LocalizedFlowGraphCanvasHost(props: FlowGraphCanvasHostProps & { readon
     emitInteractionState, pickInteraction, clearGhostPreview, closeSpotlight, previewSpotlightItem, commitSpotlightItem,
     onDragOverCanvas, onDrop, onCanvasDoubleClick, applyWheel, sceneRef, scene, sessionUnavailable, retrySession
   } = core;
+  const startMenu = useWindowSurfaceMenuV1(controllerId, surfaceId, editable && !!requestContextMenu, setContextMenu);
   const { exactEntry, noteEntry, closeNoteEntry } = useFlowKeys(core);
   const appCatalogue = useAppCatalogue();
   const { language } = props;
@@ -477,7 +483,7 @@ function LocalizedFlowGraphCanvasHost(props: FlowGraphCanvasHostProps & { readon
         event.preventDefault();
         event.stopPropagation();
         const request=++contextMenuRequestRef.current;
-        void (async () => {
+        void startMenu(event.currentTarget, async (openMenu, current, bind) => {
           const session = sessionRef.current;
           const container = containerRef.current;
           let widgetId: string | undefined;
@@ -506,7 +512,7 @@ function LocalizedFlowGraphCanvasHost(props: FlowGraphCanvasHostProps & { readon
             const hovered = session ? await readFlowTask(session.hoveredWidgetId()).catch(() => undefined) : undefined;
             widgetId = typeof hovered === "string" ? hovered : undefined;
           }
-          if(sessionRef.current!==session||containerRef.current!==container||request!==contextMenuRequestRef.current)return;
+          if(!current()||sessionRef.current!==session||containerRef.current!==container||request!==contextMenuRequestRef.current)return;
           if (widgetId && !domains.nodes.includes(widgetId)) {
             domains = { nodes: [widgetId], edges: [], handles: [] };
             if (session) {
@@ -517,7 +523,7 @@ function LocalizedFlowGraphCanvasHost(props: FlowGraphCanvasHostProps & { readon
           } else if (widgetId) {
             dispatch("contextMenuAt", { id: widgetId });
           }
-          const menu = await openSurfaceContextMenu(
+          const menu = await openMenu(
             requestContextMenu,
             {
               menu: { id: "nodeGraph", args: null },
@@ -527,26 +533,27 @@ function LocalizedFlowGraphCanvasHost(props: FlowGraphCanvasHostProps & { readon
                 hits,
                 selection: selectionGroupsFromDomains(domains),
               },
-              windowInstanceId: windowInstanceId ?? undefined,
               point: { x: event.clientX, y: event.clientY },
             },
             (specs) => mapContextMenuSpecs(specs, buildFlowMenuDispatch(widgetId, event.clientX, event.clientY), flowMenuKeysByActionId),
             shellContextMenuFallback,
           );
-          if(sessionRef.current!==session||containerRef.current!==container||request!==contextMenuRequestRef.current)return;
+          if (!menu) return;
+          if(!current()||sessionRef.current!==session||containerRef.current!==container||request!==contextMenuRequestRef.current)return;
           const tidy = viewTools.tidyMenuItem(domains.nodes.length);
           const bounds = containerRef.current!.getBoundingClientRect();
           const added = additions.menuItems({ x: event.clientX - bounds.left, y: event.clientY - bounds.top }, domains.nodes);
-          setContextMenu({ x: event.clientX, y: event.clientY, widgetId, ...menu, items: [...menu.items, ...(tidy ? [tidy] : []), ...added] });
+          setContextMenu({ x: event.clientX, y: event.clientY, widgetId, ...menu, items: [...menu.items, ...bind([...(tidy ? [tidy] : []), ...added])] });
           paintOverlays();
-        })();
+        });
       }}
     >
       <canvas key={flowSurfaceCanvasKey(surfaceId, canvasGeneration)} ref={gpuCanvasRef} className="absolute inset-0 block h-full w-full" />
       {sessionUnavailable && (
-        <div className="absolute inset-0 z-50 flex flex-col items-center justify-center gap-2 bg-background p-2 text-center">
-          <p role="alert" className="text-sm text-muted-foreground">{canvasUnavailableLabel}</p>
-          <Button icon="rotate-ccw" text={retryLabel} onClick={retrySession} />
+        <div className="absolute inset-0 z-50 flex bg-background p-2">
+          <SharedBorderPrompt message={canvasUnavailableLabel} alert>
+            <Button icon="rotate-ccw" text={retryLabel} onClick={retrySession} />
+          </SharedBorderPrompt>
         </div>
       )}
       {additions.layers}

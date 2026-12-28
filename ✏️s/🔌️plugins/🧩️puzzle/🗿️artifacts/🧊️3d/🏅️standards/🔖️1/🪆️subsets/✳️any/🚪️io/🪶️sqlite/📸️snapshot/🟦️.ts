@@ -28,7 +28,7 @@ async function forecast(v:m.Puzzle3dSnapshot,o:ArtifactSqliteOptions):Promise<nu
  for(let i=0;i<v.targetVolumes.length;i++){const target=v.targetVolumes[i]!;await add(1+(target.scale===null?0:1));if((i+1)%256===0)await artifactSqliteCheckpoint(o,"projectSnapshot",i+1,v.targetVolumes.length)}
  const e=v.meta.kindCatalogs;if(e!==null){
   await add(1+e.cables.length+e.attractions.length);await artifactSqliteCheckpoint(o,"projectSnapshot",0,e.objects.length);
-  for(let i=0;i<e.objects.length;i++){const k=e.objects[i]!;await add(1+k.baseKinds.length+k.vortices.length+k.attributes.length+k.authors.length);await artifactSqliteCheckpoint(o,"projectSnapshot",0,k.representations.length);for(let j=0;j<k.representations.length;j++){const representation=k.representations[j]!;await add(1+representation.tags.length);if((j+1)%256===0)await artifactSqliteCheckpoint(o,"projectSnapshot",j+1,k.representations.length)}if((i+1)%256===0)await artifactSqliteCheckpoint(o,"projectSnapshot",i+1,e.objects.length)}
+  for(let i=0;i<e.objects.length;i++){const k=e.objects[i]!;await add(1+k.baseKinds.length+k.vortices.length+k.attributes.length+k.authors.length);await artifactSqliteCheckpoint(o,"projectSnapshot",0,k.representations.length);for(let j=0;j<k.representations.length;j++){const representation=k.representations[j]!;await add(1+representation.tags.length+representation.attributes.length);if((j+1)%256===0)await artifactSqliteCheckpoint(o,"projectSnapshot",j+1,k.representations.length)}if((i+1)%256===0)await artifactSqliteCheckpoint(o,"projectSnapshot",i+1,e.objects.length)}
   await artifactSqliteCheckpoint(o,"projectSnapshot",0,e.vortices.length);for(let i=0;i<e.vortices.length;i++){await add(1+e.vortices[i]!.compatibleWith.length);if((i+1)%256===0)await artifactSqliteCheckpoint(o,"projectSnapshot",i+1,e.vortices.length)}
  }
  await artifactSqliteCheckpoint(o,"projectSnapshot",work,work);return rows;
@@ -41,18 +41,22 @@ export async function puzzle3dSnapshotToSqliteDatabase(v:m.Puzzle3dSnapshot,o:Ar
  const catalog=v.meta.kindCatalogs;
  if(catalog!==null){
   const parent=await insert("puzzle3_catalog",[meta]);
-  for(let i=0;i<catalog.objects.length;i++){const k=catalog.objects[i]!,id=await insert("puzzle3_object_kind",[parent,BigInt(i),text(k.id),text(k.name),text(k.label),text(k.description),text(k.icon),text(k.image),text(k.unit),boolean(k.abstract)]);
+  for(let i=0;i<catalog.objects.length;i++){const k=catalog.objects[i]!,id=await insert("puzzle3_object_kind",[parent,BigInt(i),text(k.id),text(k.name),text(k.label),text(k.description),text(k.icon),text(k.image),text(k.unit),boolean(k.abstract),optionalText(k.variant)]);
    for(let j=0;j<k.baseKinds.length;j++)await insert("puzzle3_object_kind_base",[id,BigInt(j),text(k.baseKinds[j]!)]);
-   for(let j=0;j<k.representations.length;j++){const r=k.representations[j]!,rid=await insert("puzzle3_representation",[id,BigInt(j),text(r.id),text(r.name),text(r.url),text(r.mime),optionalText(r.lod),text(r.description)]);for(let n=0;n<r.tags.length;n++)await insert("puzzle3_representation_tag",[rid,BigInt(n),text(r.tags[n]!)])}
+   for(let j=0;j<k.representations.length;j++){const r=k.representations[j]!,rid=await insert("puzzle3_representation",[id,BigInt(j),text(r.id),text(r.name),text(r.url),text(r.mime),optionalText(r.lod),text(r.description)]);for(let n=0;n<r.tags.length;n++)await insert("puzzle3_representation_tag",[rid,BigInt(n),text(r.tags[n]!)]);
+     for (const [ordinal, attribute] of r.attributes.entries()) {
+      await insert("puzzle3_representation_attribute", [rid, BigInt(ordinal), text(attribute.id), text(attribute.key), text(attribute.value), optionalText(attribute.definition)]);
+     }
+    }
    for(let j=0;j<k.vortices.length;j++){const t=k.vortices[j]!;await insert("puzzle3_vortex_template",[id,BigInt(j),text(t.id),text(t.name),text(t.label),text(t.description),text(t.icon),optionalText(t.vortexKind),...xyz(t.point),...xyz(t.direction),...optionalFloat(t.t),optionalBoolean(t.mandatory),...optionalFloat(t.radius)])}
    for(let j=0;j<k.attributes.length;j++){const a=k.attributes[j]!;await insert("puzzle3_attribute",[id,BigInt(j),text(a.id),text(a.key),text(a.value),optionalText(a.definition)])}
    for(let j=0;j<k.authors.length;j++){const a=k.authors[j]!;await insert("puzzle3_author",[id,BigInt(j),text(a.id),text(a.name),text(a.email),optionalText(a.role),optionalInteger(a.rank)])}
   }
-  for(let i=0;i<catalog.vortices.length;i++){const k=catalog.vortices[i]!,id=await insert("puzzle3_vortex_kind",[parent,BigInt(i),text(k.id),optionalText(k.code),optionalText(k.label),optionalInteger(k.order),text(k.description),text(k.icon),text(k.color),text(k.defaultCableKind)]);for(let j=0;j<k.compatibleWith.length;j++)await insert("puzzle3_vortex_kind_compatible",[id,BigInt(j),text(k.compatibleWith[j]!)])}
+  for(let i=0;i<catalog.vortices.length;i++){const k=catalog.vortices[i]!,id=await insert("puzzle3_vortex_kind",[parent,BigInt(i),text(k.id),optionalText(k.code),optionalText(k.label),optionalInteger(k.order),text(k.description),text(k.icon),text(k.color),text(k.defaultCableKind),optionalText(k.name)]);for(let j=0;j<k.compatibleWith.length;j++)await insert("puzzle3_vortex_kind_compatible",[id,BigInt(j),text(k.compatibleWith[j]!)])}
   for(let i=0;i<catalog.cables.length;i++){const k=catalog.cables[i]!;await insert("puzzle3_cable_kind",[parent,BigInt(i),text(k.id),text(k.label),text(k.name),text(k.defaultAttractionKind)])}
   for(let i=0;i<catalog.attractions.length;i++){const k=catalog.attractions[i]!;await insert("puzzle3_attraction_kind",[parent,BigInt(i),text(k.id),text(k.label),text(k.name)])}
  }
- for(let i=0;i<v.meta.kindCompatibility.length;i++){const k=v.meta.kindCompatibility[i]!;await insert("puzzle3_compatibility",[meta,BigInt(i),text(k.source),text(k.target),boolean(k.bidirectional),boolean(k.important),m.parsePuzzle3dCompatSpecificity(k.specificity)])}
+ for(let i=0;i<v.meta.kindCompatibility.length;i++){const k=v.meta.kindCompatibility[i]!;await insert("puzzle3_compatibility",[meta,BigInt(i),text(k.source),text(k.target),boolean(k.bidirectional),boolean(k.important),m.parsePuzzle3dCompatSpecificity(k.specificity),optionalText(k.id)])}
  for(let i=0;i<v.objects.length;i++){const a=v.objects[i]!,id=await insert("puzzle3_object",[doc,BigInt(i),text(a.id),optionalText(a.label),optionalText(a.objectKind),m.parsePuzzle3dObjectAnchor(a.anchor),...xyz(a.origin),...orientation(a.orientation),optionalText(a.meshUrl),boolean(a.hidden),boolean(a.locked)]);if(a.scale!==null)await insert("puzzle3_object_scale",[id,...scale(a.scale)]);for(let j=0;j<a.vortices.length;j++){const v=a.vortices[j]!;await insert("puzzle3_vortex",[id,BigInt(j),text(v.id),optionalText(v.vortexKind),optionalText(v.label),...xyz(v.position),...optionalXyz(v.direction),...optionalFloat(v.radius),boolean(v.hidden),boolean(v.locked)])}}
  for(let i=0;i<v.attractions.length;i++){const a=v.attractions[i]!;await insert("puzzle3_attraction",[doc,BigInt(i),text(a.id),text(a.attracting),text(a.attracted),...floating(a.gap),...floating(a.shift),...floating(a.rise),...floating(a.rotation),...floating(a.turn),...floating(a.tilt),...floating(a.x),...floating(a.y)])}
  for(let i=0;i<v.targetVolumes.length;i++){const t=v.targetVolumes[i]!,id=await insert("puzzle3_target",[doc,BigInt(i),text(t.id),...xyz(t.origin),...orientation(t.orientation),boolean(t.hidden),boolean(t.locked)]);if(t.scale!==null)await insert("puzzle3_target_scale",[id,...scale(t.scale)])}
@@ -96,24 +100,33 @@ export async function puzzle3dSnapshotFromSqliteDatabase(db:SqliteDatabase,o:Art
  const metaRow=(await r.one("puzzle3_meta",doc.rowid))!,metaCursor=await r.take(metaRow,2);metaCursor.done();
  const catalogRow=await r.one("puzzle3_catalog",metaRow.rowid,false);let kindCatalogs:m.Puzzle3dKindCatalogs|null=null;
  const strings=async(name:string,parent:bigint):Promise<string[]>=>{const values:string[]=[];for(const row of await r.group(name,parent)){const c=await r.take(row,3);values.push(c.text());c.done()}return values};
+ const attributesOf = async (table: string, parent: bigint): Promise<m.Puzzle3dAttribute[]> => {
+   const attributes: m.Puzzle3dAttribute[] = [];
+   for (const row of await r.group(table, parent)) {
+    const cells = await r.take(row, 3);
+    attributes.push({ id: cells.text(), key: cells.text(), value: cells.text(), definition: cells.optionalText() });
+    cells.done();
+   }
+   return attributes;
+ };
  if(catalogRow!==null){
   const c=await r.take(catalogRow,2);c.done();const objects:m.Puzzle3dCatalogObjectKind[]=[],vortices:m.Puzzle3dCatalogVortexKind[]=[],cables:m.Puzzle3dCatalogCableKind[]=[],attractions:m.Puzzle3dCatalogAttractionKind[]=[];
   for(const row of await r.group("puzzle3_object_kind",catalogRow.rowid)){
-   const c=await r.take(row,3),id=c.text(),name=c.text(),label=c.text(),description=c.text(),icon=c.text(),image=c.text(),unit=c.text(),abstract=c.boolean();c.done();
-   const baseKinds=await strings("puzzle3_object_kind_base",row.rowid),representations:m.Puzzle3dRepresentation[]=[],templates:m.Puzzle3dCatalogVortexTemplate[]=[],attributes:m.Puzzle3dAttribute[]=[],authors:m.Puzzle3dAuthor[]=[];
-   for(const value of await r.group("puzzle3_representation",row.rowid)){const c=await r.take(value,3),id=c.text(),name=c.text(),url=c.text(),mime=c.text(),lod=c.optionalText(),description=c.text();c.done();representations.push({id,name,url,mime,lod,description,tags:await strings("puzzle3_representation_tag",value.rowid)})}
+   const c=await r.take(row,3),id=c.text(),name=c.text(),label=c.text(),description=c.text(),icon=c.text(),image=c.text(),unit=c.text(),abstract=c.boolean(),variant=c.optionalText();c.done();
+   const baseKinds=await strings("puzzle3_object_kind_base",row.rowid),representations:m.Puzzle3dRepresentation[]=[],templates:m.Puzzle3dCatalogVortexTemplate[]=[],authors:m.Puzzle3dAuthor[]=[];
+   for(const value of await r.group("puzzle3_representation",row.rowid)){const c=await r.take(value,3),id=c.text(),name=c.text(),url=c.text(),mime=c.text(),lod=c.optionalText(),description=c.text();c.done();representations.push({id,name,url,mime,lod,description,tags:await strings("puzzle3_representation_tag",value.rowid),attributes:await attributesOf("puzzle3_representation_attribute",value.rowid)})}
    for(const value of await r.group("puzzle3_vortex_template",row.rowid)){const c=await r.take(value,3);templates.push({id:c.text(),name:c.text(),label:c.text(),description:c.text(),icon:c.text(),vortexKind:c.optionalText(),point:c.xyz(),direction:c.xyz(),t:c.optionalFloat(),mandatory:c.optionalBoolean(),radius:c.optionalFloat()});c.done()}
-   for(const value of await r.group("puzzle3_attribute",row.rowid)){const c=await r.take(value,3);attributes.push({id:c.text(),key:c.text(),value:c.text(),definition:c.optionalText()});c.done()}
+   const attributes = await attributesOf("puzzle3_attribute", row.rowid);
    for(const value of await r.group("puzzle3_author",row.rowid)){const c=await r.take(value,3);authors.push({id:c.text(),name:c.text(),email:c.text(),role:c.optionalText(),rank:c.optionalInteger()});c.done()}
-   objects.push({id,name,label,description,icon,image,unit,abstract,baseKinds,representations,vortices:templates,attributes,authors});
+   objects.push({id,name,label,description,icon,image,unit,abstract,baseKinds,representations,vortices:templates,attributes,authors,variant});
   }
-  for(const row of await r.group("puzzle3_vortex_kind",catalogRow.rowid)){const c=await r.take(row,3),id=c.text(),code=c.optionalText(),label=c.optionalText(),order=c.optionalInteger(),description=c.text(),icon=c.text(),color=c.text(),defaultCableKind=c.text();c.done();vortices.push({id,code,label,order,description,icon,color,defaultCableKind,compatibleWith:await strings("puzzle3_vortex_kind_compatible",row.rowid)})}
+  for(const row of await r.group("puzzle3_vortex_kind",catalogRow.rowid)){const c=await r.take(row,3),id=c.text(),code=c.optionalText(),label=c.optionalText(),order=c.optionalInteger(),description=c.text(),icon=c.text(),color=c.text(),defaultCableKind=c.text(),name=c.optionalText();c.done();vortices.push({id,code,label,order,description,icon,color,defaultCableKind,name,compatibleWith:await strings("puzzle3_vortex_kind_compatible",row.rowid)})}
   for(const row of await r.group("puzzle3_cable_kind",catalogRow.rowid)){const c=await r.take(row,3);cables.push({id:c.text(),label:c.text(),name:c.text(),defaultAttractionKind:c.text()});c.done()}
   for(const row of await r.group("puzzle3_attraction_kind",catalogRow.rowid)){const c=await r.take(row,3);attractions.push({id:c.text(),label:c.text(),name:c.text()});c.done()}
   kindCatalogs={objects,vortices,cables,attractions};
  }
  const kindCompatibility:m.Puzzle3dKindCompatibility[]=[],objects:m.Puzzle3dObject[]=[],attractions:m.Puzzle3dAttraction[]=[],targetVolumes:m.Puzzle3dTargetVolume[]=[],references:m.Puzzle3dReference[]=[];
- for(const row of await r.group("puzzle3_compatibility",metaRow.rowid)){const c=await r.take(row,3);kindCompatibility.push({source:c.text(),target:c.text(),bidirectional:c.boolean(),important:c.boolean(),specificity:c.symbol(["general","object","attraction","vortex","cable"])});c.done()}
+ for(const row of await r.group("puzzle3_compatibility",metaRow.rowid)){const c=await r.take(row,3);kindCompatibility.push({source:c.text(),target:c.text(),bidirectional:c.boolean(),important:c.boolean(),specificity:c.symbol(["general","object","attraction","vortex","cable"]),id:c.optionalText()});c.done()}
  const readScale=async(name:string,parent:bigint):Promise<m.Puzzle3dScale|null>=>{const row=await r.one(name,parent,false);if(row===null)return null;const c=await r.take(row,2),kind=c.symbol(["uniform","vec3"]),uniform=c.optionalFloat(),axes=c.optionalVector3();c.done();if(kind==="uniform"){if(uniform===null||axes!==null)fail("uniform scale fields");return uniform!}if(uniform!==null||axes===null)fail("vector scale fields");return axes!};
  for(const row of await r.group("puzzle3_object",doc.rowid)){
   const c=await r.take(row,3),id=c.text(),label=c.optionalText(),objectKind=c.optionalText(),anchor=c.symbol(["fixed","derived"]),origin=c.xyz(),orientation=c.orientation(),meshUrl=c.optionalText(),hidden=c.boolean(),locked=c.boolean();c.done();const vortices:m.Puzzle3dVortex[]=[];

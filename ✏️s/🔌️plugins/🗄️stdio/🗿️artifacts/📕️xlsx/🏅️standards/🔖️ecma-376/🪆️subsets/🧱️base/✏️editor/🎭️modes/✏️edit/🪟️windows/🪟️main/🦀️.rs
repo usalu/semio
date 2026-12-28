@@ -8,7 +8,9 @@ use semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets:
 use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::cell_address::xlsx_worksheet_address;
 use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::cell_address::XLSX_MAX_COLUMN;
 use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::cell_address::XLSX_MAX_ROW;
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::{prepare_selected_worksheet, PreparedWorksheet, WorksheetAxisBands, WorksheetVisibility, worksheet_visibility};
+use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::{project_worksheet_catalogue, PreparedWorksheet, WorksheetAxisBands, WorksheetCatalogue, WorksheetVisibility, worksheet_visibility};
+#[cfg(test)]
+use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::prepare_selected_worksheet;
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxSnapshot;
 use crate::editor::xlsx::standards::v_ecma_376::subsets::base::clipboard::{CELLS_DOMAIN, CELL_GRANULARITY};
 use crate::editor::xlsx::standards::v_ecma_376::subsets::base::modes::edit::ARRAY_FORMULA_TOOL_ID;
@@ -297,9 +299,31 @@ pub fn worksheet_interaction_scope(verb: semio_plugin::InteractionVerb, domains:
 
 pub fn render_indexed(document: &XlsxSnapshot, locale: Locale, windows: &TreeWindows<'_>, controller_id: &str, publication_revision: semio_plugin::UiPublicationRevision, index: &[(String, String)], selected: Option<usize>, interaction: Option<&semio_plugin::app::InteractionView<'_>>) -> semio_plugin::UiAssemblyResult<BuiltNode> {
     let ordinal = selected.filter(|ordinal| *ordinal < index.len()).unwrap_or(0);
-    match index.get(ordinal) {
+    let catalogue = catalogue(document)?;
+    render_catalogued(document, locale, windows, controller_id, publication_revision, &catalogue, index.get(ordinal), interaction)
+}
+
+/// 🧷 Renders the active editor window from its committed worksheet catalogue.
+pub fn render_committed<C>(
+    doc: &semio_plugin::ArtifactView<'_, XlsxSnapshot>, cfg: &semio_plugin::ConfigView<'_, C>,
+    view: &semio_plugin::ViewModel, interaction: &semio_plugin::app::InteractionView<'_>, controller: &str,
+) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+    let catalogue = catalogue(doc.snapshot)?;
+    let selection = interaction.selection(crate::worksheet_pin::SHEETS_DOMAIN);
+    let selected = crate::worksheet_pin::resolve(&catalogue.sheets, crate::worksheet_pin::config::current(cfg), selection.ids.first().map(String::as_str), catalogue.initial);
+    let revision = semio_s_artifact_stdio_contract::window_kit_artifact_publication_revision(doc)?;
+    let windows = TreeWindows::for_body(view, BODY_KEY);
+    render_catalogued(doc.snapshot, view.locale, &windows, controller, revision, &catalogue, catalogue.sheets.get(selected.unwrap_or(0)), Some(interaction))
+}
+
+fn catalogue(document: &XlsxSnapshot) -> semio_plugin::UiAssemblyResult<WorksheetCatalogue<'_>> {
+    project_worksheet_catalogue(document).map_err(|error| PluginAssemblyError::new("xlsx.projection", error.to_string()))
+}
+
+fn render_catalogued(document: &XlsxSnapshot, locale: Locale, windows: &TreeWindows<'_>, controller_id: &str, publication_revision: semio_plugin::UiPublicationRevision, catalogue: &WorksheetCatalogue<'_>, selected: Option<&(String, String)>, interaction: Option<&semio_plugin::app::InteractionView<'_>>) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+    match selected {
         Some((id, _)) => {
-            let sheet = prepare_selected_worksheet(document, id).map_err(|error| PluginAssemblyError::new("xlsx.projection", error.to_string()))?;
+            let sheet = catalogue.prepare(id).map_err(|error| PluginAssemblyError::new("xlsx.projection", error.to_string()))?;
             let target = interaction.and_then(|interaction| {
                 let selected = interaction.selection(CELLS_DOMAIN);
                 let id_or_pick = selected.anchor_id.as_ref().or_else(|| selected.ids.first())?;
@@ -316,9 +340,9 @@ pub fn render_indexed(document: &XlsxSnapshot, locale: Locale, windows: &TreeWin
 }
 
 pub fn render_selected(document: &XlsxSnapshot, locale: Locale, windows: &TreeWindows<'_>, controller_id: &str, publication_revision: semio_plugin::UiPublicationRevision, selected: Option<&str>) -> semio_plugin::UiAssemblyResult<BuiltNode> {
-    let index = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_worksheet_index(document).map_err(|error| PluginAssemblyError::new("xlsx.projection", error.to_string()))?;
-    let ordinal = selected.and_then(|name| index.iter().position(|(_, sheet_name)| sheet_name == name));
-    render_indexed(document, locale, windows, controller_id, publication_revision, &index, ordinal, None)
+    let catalogue = catalogue(document)?;
+    let ordinal = selected.and_then(|name| catalogue.sheets.iter().position(|(_, sheet_name)| sheet_name == name)).unwrap_or(0);
+    render_catalogued(document, locale, windows, controller_id, publication_revision, &catalogue, catalogue.sheets.get(ordinal), None)
 }
 
 pub fn render_for_controller(document: &XlsxSnapshot, locale: Locale, windows: &TreeWindows<'_>, controller_id: &str, publication_revision: semio_plugin::UiPublicationRevision) -> semio_plugin::UiAssemblyResult<BuiltNode> {

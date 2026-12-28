@@ -115,7 +115,7 @@ def verify(root, source):
     }
 
 
-def verify_install(stage, checkout, baseline_path):
+def verify_install(stage, checkout, baseline_path, deployed_release=None):
     checkout = checkout.resolve()
     candidate = json.loads((stage / ".static-site.json").read_bytes())
     installed = json.loads((checkout / ".static-site.json").read_bytes())
@@ -123,8 +123,12 @@ def verify_install(stage, checkout, baseline_path):
     require(candidate["version"] == installed["version"] == baseline["version"] == 1, "Unexpected receipt version")
     require(candidate["host"] == installed["host"] == baseline["host"], "Installed receipt names a different host")
     require((checkout / "CNAME").read_text().strip() == installed["host"], "Wrong installed Pages host")
-    require(installed["release"] == candidate["release"] and installed["deployedRelease"] == baseline["deployedRelease"], "Installed release identity differs")
-    prefixes = ("cad-assets/", f"r/{baseline['release']}/", f"r/{baseline['deployedRelease']}/")
+    deployed = deployed_release or baseline.get("deployedRelease")
+    require(installed["release"] == candidate["release"] and installed.get("deployedRelease") == deployed, "Installed release identity differs")
+    if deployed:
+        require(re.fullmatch(r"[0-9a-f]{12}", deployed) and any(row["path"].startswith(f"r/{deployed}/") for row in baseline["files"]), "Deployed release is absent from the baseline receipt")
+    releases = {release for release in (baseline.get("release"), deployed) if release}
+    prefixes = ("cad-assets/", *(f"r/{release}/" for release in releases))
     retained = {row["path"]: row for row in baseline["files"] if row["path"].startswith(prefixes)}
     current = {row["path"]: row for row in candidate["files"]}
     require(all(retained[path] == current[path] for path in retained.keys() & current.keys()), "A candidate stable URL changes retained bytes")
@@ -136,7 +140,7 @@ def verify_install(stage, checkout, baseline_path):
         path = checkout / relative
         require(path.resolve() == path and path.is_file(), f"Unexpected installed file kind {relative}")
         require(path.stat().st_size == row["bytes"] and digest(path) == row["sha256"], f"Installed file differs {relative}")
-    return {"files": len(rows), "retainedFiles": len(retained), "receiptSha256": digest(checkout / ".static-site.json")}
+    return {"files": len(rows), "retainedFiles": len(retained), "deployedRelease": deployed, "receiptSha256": digest(checkout / ".static-site.json")}
 
 
 if __name__ == "__main__":
@@ -145,10 +149,13 @@ if __name__ == "__main__":
     parser.add_argument("--core", type=Path)
     parser.add_argument("--installed", type=Path)
     parser.add_argument("--baseline", type=Path)
+    parser.add_argument("--deployed-release")
     args = parser.parse_args()
     if bool(args.installed) != bool(args.baseline):
         parser.error("--installed and --baseline must be supplied together")
+    if args.deployed_release and not args.installed:
+        parser.error("--deployed-release requires --installed and --baseline")
     proof = verify(args.stage, args.core)
     if args.installed:
-        proof["installed"] = verify_install(args.stage, args.installed, args.baseline)
+        proof["installed"] = verify_install(args.stage, args.installed, args.baseline, args.deployed_release)
     print(json.dumps(proof, sort_keys=True))

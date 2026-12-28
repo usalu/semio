@@ -1,0 +1,51 @@
+{
+  "name": "quarter-spherical-sheet",
+  "center": [
+    0,
+    0,
+    0
+  ],
+  "radius": 0.5,
+  "longitude": [
+    0,
+    1.5707963267948966
+  ],
+  "latitude": [
+    -0.5235987755982988,
+    0.5235987755982988
+  ],
+  "analyticArea": 0.39269908169872414,
+  "maximumAreaError": 0.0075,
+  "maximumVertices": 96,
+  "maximumTriangles": 150,
+  "divisions": [
+    10,
+    7
+  ],
+  "expectedVertices": 88,
+  "expectedTriangles": 140,
+  "maximumChordError": 0.01,
+  "completeSphere": {
+    "name": "complete-sphere",
+    "center": [
+      0,
+      0,
+      0
+    ],
+    "radius": 0.02,
+    "longitude": [
+      0,
+      6.283185307179586
+    ],
+    "latitude": [
+      -1.5707963267948966,
+      1.5707963267948966
+    ],
+    "analyticVolume": 3.351032163829113e-05,
+    "maximumRelativeVolumeError": 0.4,
+    "maximumVertices": 96,
+    "maximumTriangles": 150,
+    "expectedVertices": 42,
+    "expectedTriangles": 80
+  }
+}

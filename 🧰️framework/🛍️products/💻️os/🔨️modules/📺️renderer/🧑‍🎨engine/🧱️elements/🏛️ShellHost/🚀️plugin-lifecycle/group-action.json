@@ -1,0 +1,8 @@
+[
+  { "action": "load", "selected": ["canvas", "list"], "active": [], "suppressed": [], "protected": [], "refuse": ["geometry"], "attempted": ["geometry", "list"], "blocked": ["canvas", "geometry"] },
+  { "action": "load", "selected": ["canvas", "list"], "active": [], "suppressed": ["geometry"], "protected": [], "refuse": [], "attempted": ["list"], "blocked": ["canvas"] },
+  { "action": "load", "selected": ["canvas", "geometry"], "active": [], "suppressed": ["geometry"], "protected": [], "refuse": [], "attempted": ["geometry", "canvas"], "blocked": [] },
+  { "action": "reload", "selected": ["canvas", "geometry", "list"], "active": ["canvas", "geometry", "list"], "suppressed": [], "protected": ["canvas"], "refuse": [], "attempted": ["list"], "blocked": ["canvas", "geometry"] },
+  { "action": "unload", "selected": ["geometry", "list"], "active": ["canvas", "geometry", "list"], "suppressed": [], "protected": [], "refuse": [], "attempted": ["list"], "blocked": ["geometry"] },
+  { "action": "unload", "selected": ["canvas", "geometry", "list"], "active": ["canvas", "geometry", "list"], "suppressed": [], "protected": [], "refuse": ["canvas"], "attempted": ["canvas", "list"], "blocked": ["canvas", "geometry"] }
+]

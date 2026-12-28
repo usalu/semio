@@ -26,6 +26,7 @@ struct RasterSessionInner {
     view_mode: String,
     gate: frame_gate::FrameGate,
     scenes: frame_gate::RevisionCache<Scene>,
+    visible_generation: Option<u64>,
 }
 
 #[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
@@ -37,7 +38,7 @@ impl RasterSessionInner {
     }
 
     fn render_frame_gpu(&mut self) -> Result<bool, JsValue> {
-        let Self { host, gpu, isolated_view, view_mode, gate, scenes } = self;
+        let Self { host, gpu, isolated_view, view_mode, gate, scenes, visible_generation } = self;
         let pending = host.composite_pending();
         let started = js_sys::Date::now();
         while host.uploads_pending() && js_sys::Date::now() - started < FRAME_DECODE_MILLIS {
@@ -46,7 +47,10 @@ impl RasterSessionInner {
         while host.composite_pending() && !host.uploads_pending() && js_sys::Date::now() - started < FRAME_DECODE_MILLIS {
             if host.advance_composite(FRAME_COMPOSITE_SLICE).is_err() { break; }
         }
-        gate.frame(pending, |revision| {
+        let generation = host.composite_visible_generation();
+        let changed = *visible_generation != Some(generation);
+        *visible_generation = Some(generation);
+        gate.frame(changed || (pending && host.composite_overlay_active()), |revision| {
             let scene = scenes.get_or_build(revision, || match view_mode.as_str() {
                 "layer" => {
                     let id = isolated_view.clone().unwrap_or_default();
@@ -84,7 +88,7 @@ impl RasterSession {
 impl RasterSession {
     #[wasm_bindgen(constructor)]
     pub fn new() -> Self {
-        Self { state: Rc::new(RefCell::new(RasterSessionInner { host: RasterHost::new(), gpu: gpu_session::CanvasGpuSession::default(), isolated_view: None, view_mode: "composite".into(), gate: frame_gate::FrameGate::default(), scenes: frame_gate::RevisionCache::default() })) }
+        Self { state: Rc::new(RefCell::new(RasterSessionInner { host: RasterHost::new(), gpu: gpu_session::CanvasGpuSession::default(), isolated_view: None, view_mode: "composite".into(), gate: frame_gate::FrameGate::default(), scenes: frame_gate::RevisionCache::default(), visible_generation: None })) }
     }
 
     #[wasm_bindgen(js_name = gpuReady)]

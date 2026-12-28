@@ -178,7 +178,14 @@ export class ReservationTurnEffects {
       if (typeof source !== "object" || source.child !== this.session.child) throw new Error("action-owner-mismatch");
       source.assertCurrent();
       mode.started = started;
-      if (mode.owner !== undefined) this.session.operationCompletions.started(source.child, mode.owner, started);
+      if (started.operationId !== "0") {
+        const hold = mode.accounting?.hold();
+        const owner = mode.owner ?? mode.accountingOwner;
+        if (owner !== undefined) {
+          try { this.session.operationCompletions.started(source.child, owner, started, hold, mode.owner !== undefined); }
+          catch (error) { hold?.finish(false); throw error; }
+        } else hold?.finish(false);
+      }
       if(mode.selectionRequested && typeof source==="object" && this.session.windowSelectionReceiver().matches(source.child,mode.sequence) && !this.session.windowSelectionReceiver().bindStarted(source.child,started)) throw new Error("selection: operation start mismatch");
     }
     for (const { page, acknowledgement, fault } of terminalPages) {

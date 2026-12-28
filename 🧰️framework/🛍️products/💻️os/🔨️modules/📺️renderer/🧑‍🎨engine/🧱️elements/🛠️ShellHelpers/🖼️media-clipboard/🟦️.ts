@@ -45,8 +45,8 @@ export function takePastedMediaV1(token: unknown): readonly File[] | undefined {
   return files;
 }
 
-/** 📥️ What a captured native paste event carried; `captured` is false when the browser raised none in time. */
-export type CapturedPasteV1 = Readonly<{ text: string | undefined; files: readonly File[]; captured: boolean }>;
+/** 📥️ What a captured native paste event carried. A null text marks external HTML that could not be pasted. */
+export type CapturedPasteV1 = Readonly<{ text: string | null | undefined; files: readonly File[]; captured: boolean }>;
 
 /** 🧷️ The paste arguments of a captured event: its text, and its files when a port may take them or the person has to be told none does. */
 export function systemPasteArgsV1(ports: readonly MediaPortV1[], pasted: CapturedPasteV1): Record<string, unknown> {
@@ -157,7 +157,7 @@ export async function writeClipboardImageV1(png: Uint8Array<ArrayBuffer>, text: 
   }
 }
 
-export type MediaClipboardNoticeV1 = "copy-denied" | "copy-unsupported" | "paste-denied" | "paste-unsupported" | "paste-type" | "drop-steps";
+export type MediaClipboardNoticeV1 = "copy-denied" | "copy-unsupported" | "paste-denied" | "paste-unsupported" | "paste-type" | "paste-table" | "drop-steps";
 
 const MEDIA_CLIPBOARD_NOTICE_LABELS_V1: Readonly<Record<MediaClipboardNoticeV1, Readonly<{ en: string; de: string }>>> = {
   "copy-denied": { en: "The browser did not allow the image onto the system clipboard. You can still paste it inside semio. Allow clipboard access and copy again.", de: "Der Browser hat das Bild nicht in die Zwischenablage gelassen. Innerhalb von semio lässt es sich weiterhin einfügen. Zugriff auf die Zwischenablage erlauben und erneut kopieren." },
@@ -166,6 +166,7 @@ const MEDIA_CLIPBOARD_NOTICE_LABELS_V1: Readonly<Record<MediaClipboardNoticeV1, 
   "paste-unsupported": { en: "This browser cannot read images from the clipboard here. Paste with Ctrl+V or Cmd+V, or import the image as a file.", de: "Dieser Browser kann hier keine Bilder aus der Zwischenablage lesen. Mit Strg+V oder Cmd+V einfügen oder das Bild als Datei importieren." },
   "drop-steps": { en: "Some files are too large to arrive together, so each of those is its own undo step.", de: "Einige Dateien sind zu gross, um gemeinsam anzukommen; jede davon ist ein eigener Rückgängig-Schritt." },
   "paste-type": { en: "This kind of file cannot be inserted here.", de: "Diese Dateiart lässt sich hier nicht einfügen." },
+  "paste-table": { en: "This clipboard content could not be pasted. Copy plain text or a smaller table.", de: "Dieser Inhalt der Zwischenablage konnte nicht eingefügt werden. Kopiere reinen Text oder eine kleinere Tabelle." },
 };
 
 /** 🗣️ The localized notice; an unknown locale renders every language. */

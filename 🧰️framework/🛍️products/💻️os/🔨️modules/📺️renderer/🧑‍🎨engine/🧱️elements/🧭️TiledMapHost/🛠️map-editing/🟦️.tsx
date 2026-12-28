@@ -8,7 +8,7 @@ import { canFinishMapDraft, EMPTY_MAP_DRAFT, isMapPathTool, stepMapDraft, type M
 import { mercatorView, roundMapPlace, type MapScreenPoint, type MapView } from "../🔭️map-view/🟦️.ts";
 import { createMapSnapIndex, type MapSnapCandidate } from "../🧲️map-snap/🟦️.ts";
 import { canSplitMapShape, editableMapShapes, editMapShape, isClosedMapShape, mapRing, mapSegmentEnds, mapVertexArgs, mapVertexHandles, placeMapVertex, type MapVertexHandle, type MapVertexOperation } from "../🔺️map-vertices/🟦️.ts";
-import { parseMapEditing, parseMapLayerIds, parseMapLonLat, type MapClassLegend, type MapClassRow, type MapLonLat, type MapOverlayLayerInfo, type MapOverlayShape, type MapTool } from "../📐️map-parsing/🟦️.ts";
+import { parseMapLayerIds, parseMapLonLat, type MapClassLegend, type MapClassRow, type MapLonLat, type MapOverlayLayerInfo, type MapOverlayShape, type MapTool } from "../📐️map-parsing/🟦️.ts";
 import type { MapCore2 } from "../🎞️map-render-effects/🟦️.ts";
 import { useMapScreenView } from "../🎥️screen-view/🟦️.ts";
 import { MapOverlayColumn, MapActionBar, type MapAction } from "../🎛️map-actions/🟦️.tsx";
@@ -66,7 +66,7 @@ function LayerMove({ id, name, direction, end, onMove }: { id: string; name: str
 }
 
 type MapEditingProps = { core: MapCore2; control: { current: MapEditingControl | null }; dock: HTMLElement | null };
-const EDITING_INPUTS = ["canvasRef", "clientToLocal", "containerRef", "dispatch", "frameListenersRef", "overlayIndex", "readContainerSize", "renderAttempt", "rendererRef", "scene"] as const;
+const EDITING_INPUTS = ["editing", "canvasRef", "clientToLocal", "containerRef", "dispatch", "frameListenersRef", "overlayIndex", "readContainerSize", "renderAttempt", "rendererRef", "scene"] as const;
 
 /** 🪶️ The layer renders anew only when one of its inputs changes, not with every host render. */
 const sameEditingInputs = (a: MapEditingProps, b: MapEditingProps): boolean => a.control === b.control && a.dock === b.dock && EDITING_INPUTS.every((key) => a.core[key] === b.core[key]);
@@ -74,7 +74,7 @@ const sameEditingInputs = (a: MapEditingProps, b: MapEditingProps): boolean => a
 /** 🛠️ Holds the draft, the vertex drag and the pointer place, and fills `control` for the canvas handlers. */
 export const MapEditingLayer = memo(function MapEditingLayer({ core, control, dock }: MapEditingProps) {
   const { canvasRef, clientToLocal, containerRef, dispatch, frameListenersRef, overlayIndex, readContainerSize, rendererRef, scene } = core;
-  const { tool, snap } = useMemo(() => parseMapEditing(scene!.mapDescriptorJson), [scene!.mapDescriptorJson]);
+  const { tool, snap } = core.editing;
   const language = useUiTranslation().i18n.resolvedLanguage!;
   const pathTool = isMapPathTool(tool) ? tool : null;
   const invisible = useMemo(() => hidden(scene!.layerVisibilityJson), [scene!.layerVisibilityJson]);
@@ -208,13 +208,14 @@ export const MapEditingLayer = memo(function MapEditingLayer({ core, control, do
     const second = (event: PointerEvent): void => {
       if (event.pointerType === "touch" && dragRef.current && event.pointerId !== dragRef.current.pointerId) updateDrag(null);
     };
-    window.addEventListener("pointerdown", second, true);
+    const container = containerRef.current;
+    container?.addEventListener("pointerdown", second, true);
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", end);
     window.addEventListener("pointercancel", end);
     window.addEventListener("keydown", cancel, true);
     return () => {
-      window.removeEventListener("pointerdown", second, true);
+      container?.removeEventListener("pointerdown", second, true);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", end);
       window.removeEventListener("pointercancel", end);

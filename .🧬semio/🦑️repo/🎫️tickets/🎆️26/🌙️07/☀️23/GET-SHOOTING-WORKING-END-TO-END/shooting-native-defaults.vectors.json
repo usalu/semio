@@ -1,0 +1,49 @@
+{
+  "camera": {
+    "defaults": {
+      "position": [
+        420,
+        -420,
+        320
+      ],
+      "target": [
+        0,
+        0,
+        40
+      ],
+      "zoom": 1,
+      "fov": 50
+    },
+    "explicit": {
+      "fov": 67
+    },
+    "helpers": {
+      "position": "default_camera_position",
+      "target": "default_camera_target",
+      "zoom": "one_f64",
+      "fov": "default_fov"
+    }
+  },
+  "asset": {
+    "defaults": {
+      "format": "glb"
+    },
+    "explicit": {
+      "format": "obj"
+    },
+    "helpers": {
+      "format": "default_glb_format"
+    }
+  },
+  "layer": {
+    "defaults": {
+      "visible": true
+    },
+    "explicit": {
+      "visible": false
+    },
+    "helpers": {
+      "visible": "default_layer_visible"
+    }
+  }
+}

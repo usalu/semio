@@ -346,7 +346,7 @@ async function createWgpuBrowserHost(root: HTMLElement, options: WgpuBrowserHost
     let noteFileDrop = (_files: readonly BrowserFrameDroppedFile[]): void => { };
     const uninstallFileDrop = hostWindow ? installNaturalFileDropV1(hostWindow, async () => { }, async (files, _target, client) => {
         noteFileDrop(holdDroppedFilesV1(pickedFiles, files, client, canvas.getBoundingClientRect()));
-    }) : () => { };
+    }, undefined, undefined, target => target instanceof hostWindow.Node && root.contains(target)) : () => { };
     hostWindow?.addEventListener("beforeunload", askBeforeUnload);
     const releaseHostWindowGuards = (): void => {
         hostWindow?.removeEventListener("beforeunload", askBeforeUnload);

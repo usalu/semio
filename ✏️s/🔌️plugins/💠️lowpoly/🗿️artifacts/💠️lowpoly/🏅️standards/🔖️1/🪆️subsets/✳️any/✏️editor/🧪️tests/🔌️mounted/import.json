@@ -36,5 +36,11 @@
     "nameBytes": 4096,
     "ordinaryCommandBytes": 16384,
     "importCommandBytes": 11189196
-  }
+  },
+  "importCommands": [
+    "importMeshFile",
+    "importPaintTexture",
+    "importSnapshotJson",
+    "replaceSnapshotJson"
+  ]
 }

@@ -10,7 +10,7 @@ const peerCoverage = new WeakMap<readonly MutationEnvelope[], readonly string[]>
 
 /** 🧾️ Holds distinct peer mutations until storage acknowledges their exact IDs. */
 export function notePeerEdits(state: Pick<ArtifactState, "peerEdits">, ids: readonly string[]): void {
-  if (ids.length) state.peerEdits = [...new Set([...state.peerEdits, ...ids.filter(id => typeof id === "string" && id.length > 0)])];
+  for (const id of ids) if (typeof id === "string" && id.length > 0) state.peerEdits.add(id);
 }
 
 /** 📸️ Binds the peer mutations visible before encoding to this archive's own coverage witness. */
@@ -23,8 +23,7 @@ export function announceStoredPeerEdits(state: Pick<ArtifactState, "peerEdits"> 
   const ids = [...new Set([...covered.map(envelope => envelope.id), ...(peerCoverage.get(covered) ?? [])])];
   peerCoverage.delete(covered);
   if (!ids.length) return;
-  const stored = new Set(ids);
-  state.peerEdits = state.peerEdits.filter(id => !stored.has(id));
+  for (const id of ids) state.peerEdits.delete(id);
   const message: PeerStoredMessageV1 = { kind: "stored", ids };
   state.channel.postMessage(message);
 }
@@ -37,7 +36,7 @@ export function releaseStoredPeerEdits(
 ): void {
   if (!Array.isArray(ids) || !ids.length || ids.some(id => typeof id !== "string" || !id)) return;
   const stored = new Set<string>(ids);
-  state.peerEdits = state.peerEdits.filter(id => !stored.has(id));
+  for (const id of stored) state.peerEdits.delete(id);
   if (!state.followedPeer && !state.follows()) return;
   const covered = state.pendingMutations.filter(envelope => stored.has(envelope.id));
   if (covered.length) acknowledge(covered);

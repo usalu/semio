@@ -1,0 +1,12 @@
+[
+  { "key": "Control+Enter", "runs": 0 },
+  { "key": "Meta+Enter", "runs": 0 },
+  { "key": "Alt+Enter", "runs": 0 },
+  { "key": "Shift+Enter", "runs": 0 },
+  { "key": "Control+Space", "runs": 0 },
+  { "key": "Meta+Space", "runs": 0 },
+  { "key": "Alt+Space", "runs": 0 },
+  { "key": "Shift+Space", "runs": 0 },
+  { "key": "Enter", "runs": 1 },
+  { "key": "Space", "runs": 1 }
+]

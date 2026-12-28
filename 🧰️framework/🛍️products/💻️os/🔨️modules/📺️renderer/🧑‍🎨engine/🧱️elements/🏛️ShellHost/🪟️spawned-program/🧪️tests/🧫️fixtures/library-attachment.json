@@ -1,0 +1,17 @@
+{
+  "owner": { "pluginId": "cad", "appId": "edit", "instanceId": 3 },
+  "rows": [
+    { "app": "view", "library": "a" },
+    { "app": "edit", "library": "b" },
+    { "app": "edit", "library": "a" },
+    { "app": "edit", "library": null }
+  ],
+  "cases": [
+    { "rows": [0, 1, 2, 3], "key": "a", "index": 2 },
+    { "rows": [2, 1, 0], "key": "b", "index": 1 },
+    { "rows": [2, 1], "key": null, "index": null },
+    { "rows": [0, 3], "key": "a", "index": null },
+    { "rows": [2, 2], "key": "a", "index": null },
+    { "rows": [3, 0, 1], "key": null, "index": 1 }
+  ]
+}

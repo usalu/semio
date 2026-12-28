@@ -376,8 +376,7 @@
   pointer-events: none;
 }
 
-.semio-block-list-host .semio-block-card > button,
-.semio-block-list-host [data-bl-row="step"] > [data-shared-border-frame] > button {
+.semio-block-list-host :where(.semio-block-card, [data-bl-row="step"] > [data-shared-border-frame]) > button {
   align-self: stretch;
   min-width: 2rem;
   min-height: 2rem;
@@ -425,10 +424,15 @@
   padding-inline-start: 0.375rem;
 }
 
+:is(.touch, [data-ui-device="mobile"], [data-ui-device="tablet"]) .semio-block-list-host :is(button, [data-bl-focus]) {
+  min-height: var(--layout-touch-min);
+  min-width: var(--layout-touch-min);
+}
+
 @media (pointer: coarse) {
   .semio-block-list-host :is(button, [data-bl-focus]) {
-    min-height: 2.75rem;
-    min-width: 2.75rem;
+    min-height: var(--layout-touch-min);
+    min-width: var(--layout-touch-min);
   }
 }
 

@@ -1,0 +1,35 @@
+const setup=require("node:fs").readFileSync(require("node:path").join(__dirname,"controls-check.cjs"),"utf8").split("const {med,ic")[0];
+Function("require",setup+"("+check.toString()+")()")(require);
+async function check(){
+const root="🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary",assert=require("node:assert/strict");
+const d=require(path.resolve(root,"🧪️tests/ownership.json"));
+const {observeBrowserDocumentNameV1:watch}=load(root+"/📛️name/🟦️.ts",{});
+const {createBrowserDocumentWritersV1:create}=load(root+"/🗄️browser-documents/🟦️.ts",{});
+const reads=[],names=[];
+let refresh;
+const stop=watch({list:()=>new Promise(r=>reads.push(r)),subscribe:f=>{refresh=f;return ()=>refresh=null}},d.key,n=>names.push(n));
+const finish=async i=>{reads[i]([{id:d.key,name:d.names[i]}]);await Promise.resolve()};
+refresh();await finish(1);await finish(0);refresh();stop();await finish(2);
+assert.deepEqual(names,d.seen);assert.equal(refresh,null);
+const released=[],handle={},a={handle,instanceId:d.owner},b={handle,instanceId:d.other};
+let epoch=d.epochs[0],busy=false;
+const tab={claim:async()=>busy?{role:"viewer"}:{role:"editor",epoch},epoch:()=>epoch,release:()=>{released.push(epoch);epoch=undefined}};
+const writers=create(async()=>tab),signal=new AbortController().signal;
+const open=(owner,attach=async x=>x)=>writers.open(d.key,owner,signal,attach);
+const first=await open(a);
+assert.equal(writers.binding(d.key,a).epoch,epoch);
+assert.equal(writers.binding(d.key,b).epoch,undefined);
+await assert.rejects(open(b));
+epoch=d.epochs[1];
+const next=await open(b);
+await writers.release(first);
+assert.equal(writers.binding(d.key,b).epoch,epoch);
+await writers.release(next);await writers.release(next);
+assert.deepEqual(released,d.releases);
+busy=true;await assert.rejects(open(a));busy=false;
+epoch=5;assert.equal(await open(a,async()=>null),null);assert.equal(epoch,undefined);
+epoch=6;await assert.rejects(open(a,async()=>{throw Error("attach")}));assert.equal(epoch,undefined);
+const cancelled=new AbortController();cancelled.abort();
+await assert.rejects(writers.open(d.key,a,cancelled.signal,async()=>assert.fail()));
+console.log("Passed local document ownership, rollback, stale names and shutdown");
+}

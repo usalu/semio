@@ -1,0 +1,55 @@
+[
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-site",
+      "process",
+      "release"
+    ],
+    "result": {
+      "version": 1,
+      "variant": "process",
+      "placement": "registered"
+    }
+  },
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-site",
+      "process",
+      "release",
+      "--component-source=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "result": {
+      "version": 1,
+      "variant": "process",
+      "placement": "registered",
+      "componentSource": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-site",
+      "process",
+      "release",
+      "--component-source=invalid"
+    ],
+    "result": null
+  },
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-site",
+      "process",
+      "release",
+      "--component-source=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "--component-source=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "result": null
+  }
+]

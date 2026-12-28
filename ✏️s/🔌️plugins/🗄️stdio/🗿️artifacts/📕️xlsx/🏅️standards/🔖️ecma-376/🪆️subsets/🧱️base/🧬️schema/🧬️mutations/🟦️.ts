@@ -1,5 +1,6 @@
 import type { XlsxCellValue, XlsxSheet } from '../📸️snapshot/🟦️.ts';
 import type { XmlDocument, XmlNode } from '@semio-tech/stdio-xml/standards/1.0/subsets/base/schema/snapshot';
+import type { XmlDiff } from '@semio-tech/stdio-xml/standards/1.0/subsets/base/schema/diff';
 export type { XlsxCellAddress } from './🧭️cell-address/🟦️.ts';
 export type { XlsxCellVacancyAddress, XlsxWorksheetAddress } from './🧭️cell-vacancy-address/🟦️.ts';
 import type { XlsxCellAddress } from './🧭️cell-address/🟦️.ts';
@@ -41,6 +42,7 @@ export type XlsxMutation =
   | { mutation: 'removeSheet'; name: string }
   | { mutation: 'renameSheet'; name: string; newName: string }
   | { mutation: 'moveSheet'; name: string; index: number }
+  | { mutation: 'setWorksheetPane'; worksheet: XlsxWorksheetAddress; workbookViewId: number; revision: string; freeze: boolean; restore?: { revision: string; document: XmlDiff } }
   | ({ mutation: 'setCell' } & SetCellPayload)
   | ({ mutation: 'insertCell' } & InsertCellPayload)
   | { mutation: 'removeCell'; address: XlsxCellAddress; keepRow?: boolean }

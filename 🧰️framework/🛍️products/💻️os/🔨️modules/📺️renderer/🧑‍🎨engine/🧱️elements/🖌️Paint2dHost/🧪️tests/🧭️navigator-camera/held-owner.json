@@ -1,0 +1,44 @@
+[
+  {
+    "change": "unchanged",
+    "targets": [
+      "composite"
+    ]
+  },
+  {
+    "change": "focus",
+    "targets": [
+      "composite"
+    ]
+  },
+  {
+    "change": "document",
+    "targets": []
+  },
+  {
+    "change": "session",
+    "targets": []
+  },
+  {
+    "change": "app",
+    "targets": []
+  },
+  {
+    "change": "window",
+    "targets": []
+  },
+  {
+    "change": "controller",
+    "targets": []
+  },
+  {
+    "change": "surface",
+    "targets": []
+  },
+  {
+    "change": "composite",
+    "targets": [
+      "composite"
+    ]
+  }
+]

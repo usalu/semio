@@ -395,7 +395,7 @@ pub fn event_feed_tone_color(tone: Option<&str>, theme: &Theme) -> Rgba {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct EventFeedLayout {
     pub inner: Rect,
-    pub card_gap: f32,
+    minimum_height: f32,
     pub card_padding: f32,
     line_height: f32,
     pub icon_size: f32,
@@ -404,8 +404,8 @@ pub struct EventFeedLayout {
 
 pub fn event_feed_layout(bounds: Rect, theme: &Theme) -> EventFeedLayout {
     EventFeedLayout {
-        inner: bounds.inset(theme.padding_standard),
-        card_gap: theme.gap_standard,
+        inner: bounds,
+        minimum_height: theme.tree_row_height,
         card_padding: theme.padding_standard,
         line_height: theme.root_rem_pixels,
         icon_size: theme.control_height_small,
@@ -414,7 +414,8 @@ pub fn event_feed_layout(bounds: Rect, theme: &Theme) -> EventFeedLayout {
 }
 
 pub fn event_feed_row_height(entry: &EventFeedEntryJson, layout: &EventFeedLayout) -> f32 {
-    layout.card_padding * 2.0 + layout.line_height * if entry.detail.is_some() { 2.0 } else { 1.0 }
+    let lines = if entry.detail.as_deref().is_some_and(|text| !text.is_empty()) { 2.0 } else { 1.0 };
+    (layout.card_padding * 2.0 + layout.line_height * lines).max(layout.minimum_height)
 }
 
 fn event_feed_visible_card(card: Rect, inner: Rect) -> Option<Rect> {
@@ -424,29 +425,32 @@ fn event_feed_visible_card(card: Rect, inner: Rect) -> Option<Rect> {
     let bottom = (card.y + card.h).min(inner.y + inner.h);
     (right > left && bottom > top).then(|| Rect::new(left, top, right - left, bottom - top))
 }
-/// 🎯️ Resolves a pointer point inside a `SurfaceKind::EventFeed`: the entry whose variable-height
-/// band contains `y`. Row activation sends `{ surfaceId, id }` — the payload
-/// `📡️EventFeedHost/🟦️.tsx`'s own `onClick` sends; this renderer used to send `{ entryId }`, which
-/// no host reads.
-pub fn event_feed_hit(scene: &UiComponentSceneNode, bounds: Rect, x: f32, y: f32, theme: &Theme) -> Option<SceneListHit> {
+/// 📜️ Resolves clicks and context menus to the same visible, half-open row.
+pub fn event_feed_entry_at(scene: &UiComponentSceneNode, bounds: Rect, x: f32, y: f32, theme: &Theme) -> Option<String> {
     let feed = scene.event_feed.as_ref()?;
-    let entries: Vec<EventFeedEntryJson> = serde_json::from_str(&feed.entries_json).unwrap_or_default();
-    let layout = event_feed_layout(bounds, theme);
-    if !layout.inner.contains(x, y) {
+    if !bounds.contains(x, y) || x >= bounds.x + bounds.w || y >= bounds.y + bounds.h {
         return None;
     }
-    let scroll = scroll_offset(&scene.host_id, "feed");
-    let mut top = layout.inner.y - scroll;
-    for entry in &entries {
-        let entry_h = event_feed_row_height(entry, &layout);
-        let card = Rect::new(layout.inner.x, top, layout.inner.w, entry_h);
-        if event_feed_visible_card(card, layout.inner).is_some_and(|card| card.contains(x, y)) {
-            let action = feed.activate_action.as_deref().map(|action| scene_action(scene, action, semio_framework::dsl_value!({ "surfaceId": scene.surface_id, "id": entry.id })));
-            return Some(SceneListHit::row(format!("{}.feed.{}", scene.host_id, entry.id), action));
+    let entries: Vec<EventFeedEntryJson> = serde_json::from_str(&feed.entries_json).ok()?;
+    let layout = event_feed_layout(bounds, theme);
+    let mut top = bounds.y - scroll_offset(&scene.host_id, "feed");
+    for entry in entries {
+        let bottom = top + event_feed_row_height(&entry, &layout);
+        if y >= top && y < bottom {
+            return Some(entry.id);
         }
-        top += entry_h + layout.card_gap;
+        top = bottom;
     }
     None
+}
+
+/// 🎯️ Activates an event by its surface and entry identifiers.
+pub fn event_feed_hit(scene: &UiComponentSceneNode, bounds: Rect, x: f32, y: f32, theme: &Theme) -> Option<SceneListHit> {
+    let feed = scene.event_feed.as_ref()?;
+    let id = event_feed_entry_at(scene, bounds, x, y, theme)?;
+    let control = format!("{}.feed.{}", scene.host_id, id);
+    let action = feed.activate_action.as_deref().map(|action| scene_action(scene, action, semio_framework::dsl_value!({ "surfaceId": scene.surface_id, "id": id })));
+    Some(SceneListHit::row(control, action))
 }
 
 pub fn event_feed_accessibility_label(entry: &EventFeedEntryJson, time_label: Option<&str>) -> String {
@@ -469,7 +473,7 @@ pub fn event_feed_accessibility_controls(
         .zip(heights)
         .filter_map(|(entry, height)| {
             let card = event_feed_visible_card(Rect::new(inner.x, y, inner.w, *height), inner);
-            y += *height + layout.card_gap;
+            y += *height;
             let rect = card?;
             let key = format!("{}.feed.{}", scene.host_id, entry.id);
             let time_label = time_reply.and_then(|reply| reply.label(&event_feed_time_id(entry.timestamp_ms)));
@@ -517,7 +521,7 @@ pub fn render_event_feed(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut F
     }
 
     let heights: Vec<f32> = entries.iter().map(|entry| event_feed_row_height(entry, &layout)).collect();
-    let content_h: f32 = heights.iter().sum::<f32>() + layout.card_gap * heights.len().saturating_sub(1) as f32;
+    let content_h: f32 = heights.iter().sum::<f32>();
     if feed.follow.unwrap_or(false) {
         set_scroll_offset(&scene.host_id, "feed", (content_h - inner.h).max(0.0));
     }
@@ -525,21 +529,24 @@ pub fn render_event_feed(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut F
     stage_event_feed_accessibility_controls(&scene.host_id, event_feed_accessibility_controls(scene, &layout, &entries, &heights, scroll, time_reply.as_ref()));
     ctx.input.register_hit(HitTarget { rect: bounds, event: None, control_id: Some(scroll_key(&scene.host_id, "feed")), kind: HitKind::ScrollRegion, drag_axis: None, drag_data: None });
     ctx.draw.push_scissor(inner);
-    reserve_list_rows(ctx, list_visible_row_capacity(inner, layout.card_padding * 2.0 + layout.line_height + layout.card_gap));
+    reserve_list_rows(ctx, list_visible_row_capacity(inner, layout.card_padding * 2.0 + layout.line_height));
     let hovered_row = scene_hovered_control_id(&scene.host_id).or_else(|| ctx.input.hovered_id.clone());
     let mut y = inner.y - scroll;
-    for entry in entries.iter() {
+    for (index, entry) in entries.iter().enumerate() {
         let entry_h = event_feed_row_height(entry, &layout);
-        if y + entry_h < inner.y || y > inner.y + inner.h {
-            y += entry_h + layout.card_gap;
+        let row_rect = Rect::new(inner.x, y, inner.w, entry_h);
+        let Some(visible_row_rect) = event_feed_visible_card(row_rect, inner) else {
+            y += entry_h;
             continue;
-        }
+        };
         let control_id = format!("{}.feed.{}", scene.host_id, entry.id);
         let hovered = hovered_row.as_deref() == Some(control_id.as_str());
-        let row_rect = Rect::new(inner.x, y, inner.w, entry_h);
-        let visible_row_rect = event_feed_visible_card(row_rect, inner).expect("visible EventFeed card");
         if hovered {
-            ctx.draw.push_rounded([row_rect.x, row_rect.y, row_rect.w, row_rect.h], theme.row_hover, theme.border_radius);
+            ctx.draw.push_solid([inner.x, y, inner.w, entry_h], theme.row_hover);
+        }
+        if index + 1 < entries.len() {
+            let edge = y + entry_h - theme.stroke_hairline * 0.5;
+            ctx.draw.push_line(inner.x, edge, inner.x + inner.w, edge, theme.separator, theme.stroke_hairline);
         }
 
         let tone_color = event_feed_tone_color(entry.tone.as_deref(), theme);
@@ -567,7 +574,7 @@ pub fn render_event_feed(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut F
         if let (Some(time_label), Some(time_x)) = (time_label, time_x) {
             draw_text(ctx, time_label, time_x, y + pad + layout.line_height * 0.7, layout.time_font_size, foreground_on_fill(theme, theme.text_muted, false, hovered));
         }
-        if let Some(detail) = &entry.detail {
+        if let Some(detail) = entry.detail.as_deref().filter(|text| !text.is_empty()) {
             ctx.draw.push_scissor(Rect::new(title_x, y + pad + layout.line_height, (content_right - title_x).max(0.0), layout.line_height));
             draw_text(ctx, detail, title_x, y + pad + layout.line_height * 1.7, theme.font_size_small, foreground_on_fill(theme, theme.text_muted, false, hovered));
             ctx.draw.pop_scissor();
@@ -582,7 +589,7 @@ pub fn render_event_feed(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut F
                 drag_data: None,
             });
         }
-        y += entry_h + layout.card_gap;
+        y += entry_h;
     }
     ctx.draw.pop_scissor();
 }
@@ -730,18 +737,16 @@ fn graph_timeline_chip_text_width(atlas: &mut semio_ui_text::FontAtlas, text: &s
     atlas.measure_text(text, GRAPH_TIMELINE_CHIP_FONT_PX).0
 }
 
-/// 📏️ The label track React's `auto` grid column resolves to: the widest row's chips (each `px-1.5` around its measured label,
-/// `gap-1` apart) or its `checkpoint` placeholder, inside the row's `px-single` padding.
+/// 📏️ Measure adjoining label cells or the checkpoint identifier inside the row padding.
 pub fn graph_timeline_label_track_width(columns: &[HistoryColumnJson], theme: &Theme, atlas: &mut semio_ui_text::FontAtlas) -> f32 {
     let chip_padding = theme.root_rem_pixels * 0.375;
-    let chip_gap = theme.root_rem_pixels * 0.25;
     columns
         .iter()
         .map(|column| {
             let content = if column.labels.is_empty() {
-                graph_timeline_chip_text_width(atlas, "checkpoint")
+                graph_timeline_chip_text_width(atlas, &column.checkpoint_id)
             } else {
-                column.labels.iter().map(|label| graph_timeline_chip_text_width(atlas, label) + chip_padding * 2.0).sum::<f32>() + chip_gap * column.labels.len().saturating_sub(1) as f32
+                column.labels.iter().map(|label| graph_timeline_chip_text_width(atlas, label) + chip_padding * 2.0).sum::<f32>()
             };
             content + theme.padding_standard * 2.0
         })
@@ -761,10 +766,16 @@ pub fn graph_timeline_painted_label_track(host_id: &str) -> f32 {
 
 /// 📐️ One accepted geometry authority shared by GraphTimeline paint, pointer, scrolling and AT.
 pub fn graph_timeline_layout(bounds: Rect, columns: &[HistoryColumnJson], theme: &Theme, label_track: f32) -> GraphTimelineLayout {
-    let inner = bounds.inset(theme.padding_standard);
-    let graph_width = history_graph_width(history_lane_count(columns));
-    let graph_column_width = graph_width + HISTORY_AUTHOR_SLOT;
-    let label_track_width = label_track.min((inner.w - graph_column_width).max(0.0));
+    let inner = bounds;
+    let lanes = history_lane_count(columns);
+    let graph_width = history_graph_width(lanes);
+    let size = theme.tree_row_height;
+    let overlap = theme.root_rem_pixels * 0.5;
+    let graph_column_width = columns.iter().fold(graph_width + HISTORY_AUTHOR_SLOT, |space, column| {
+        let start = (history_lane_x(column.lane, lanes, graph_width) - size * 0.5).max(0.0);
+        space.max(history_avatar_x(start, column.authors.len().saturating_sub(1), size, overlap) + size)
+    });
+    let label_track_width = label_track.max(0.0);
     GraphTimelineLayout {
         inner,
         row_height: theme.tree_row_height,
@@ -772,8 +783,21 @@ pub fn graph_timeline_layout(bounds: Rect, columns: &[HistoryColumnJson], theme:
         graph_width,
         graph_column_width,
         selectable_width: (label_track_width + graph_column_width).min(inner.w).max(0.0),
-        avatar_size: theme.tree_row_height,
-        avatar_overlap: theme.root_rem_pixels * 0.5,
+        avatar_size: size,
+        avatar_overlap: overlap,
+    }
+}
+
+fn history_viewport(scene: &UiComponentSceneNode, mut layout: GraphTimelineLayout) -> GraphTimelineLayout {
+    let edge = layout.label_track_width + layout.graph_column_width - scroll_offset(&scene.host_id, "history-x");
+    layout.selectable_width = edge.min(layout.inner.w).max(0.0);
+    layout
+}
+
+fn history_scroll_limit(host: &str, axis: &str, extent: f32) {
+    let limit = extent.max(0.0);
+    if scroll_offset(host, axis) > limit {
+        set_scroll_offset(host, axis, limit);
     }
 }
 
@@ -794,7 +818,11 @@ fn graph_timeline_accessible_name(column: &HistoryColumnJson) -> String {
 pub fn graph_timeline_accessibility_controls(scene: &UiComponentSceneNode, bounds: Rect, theme: &Theme, label_track: f32) -> Vec<GraphTimelineAccessibilityControl> {
     let Some(history) = scene.graph_timeline.as_ref() else { return Vec::new() };
     let Ok(columns) = serde_json::from_str::<Vec<HistoryColumnJson>>(&history.columns_json) else { return Vec::new() };
-    let layout = graph_timeline_layout(bounds, &columns, theme, label_track);
+    let layout = history_viewport(scene, graph_timeline_layout(bounds, &columns, theme, label_track));
+    history_controls(scene, &columns, &layout)
+}
+
+fn history_controls(scene: &UiComponentSceneNode, columns: &[HistoryColumnJson], layout: &GraphTimelineLayout) -> Vec<GraphTimelineAccessibilityControl> {
     let inner = layout.inner;
     let scroll = scroll_offset(&scene.host_id, "history");
     columns
@@ -845,11 +873,20 @@ pub fn render_graph_timeline(scene: &UiComponentSceneNode, bounds: Rect, ctx: &m
     let columns: Vec<HistoryColumnJson> = scene.graph_timeline.as_ref().and_then(|history| serde_json::from_str(&history.columns_json).ok()).unwrap_or_default();
     let label_track = graph_timeline_label_track_width(&columns, theme, ctx.atlas);
     mutate_scene_state(&scene.host_id, |state| state.graph_timeline_label_track = label_track);
-    stage_graph_timeline_accessibility_controls(&scene.host_id, graph_timeline_accessibility_controls(scene, bounds, theme, label_track));
+    let layout = graph_timeline_layout(bounds, &columns, theme, label_track);
+    let description_width = columns.iter().map(|column| {
+        let badge = column.mutation_level.as_deref().filter(|level| graph_timeline_mutation_tone(level, theme).is_some())
+            .map_or(0.0, |level| graph_timeline_chip_text_width(ctx.atlas, &level.to_uppercase()) + theme.root_rem_pixels);
+        let text = column.description.as_deref().map_or(0.0, |text| ctx.atlas.measure_text(text, theme.font_size_small).0);
+        badge + text + 2.0 * theme.padding_standard
+    }).fold(0.0, f32::max);
+    history_scroll_limit(&scene.host_id, "history-x", label_track + layout.graph_column_width + description_width - bounds.w);
+    history_scroll_limit(&scene.host_id, "history", columns.len() as f32 * layout.row_height - bounds.h);
+    let layout = history_viewport(scene, layout);
+    stage_graph_timeline_accessibility_controls(&scene.host_id, history_controls(scene, &columns, &layout));
     if scene.graph_timeline.is_none() {
         return render_placeholder(bounds, ctx);
     }
-    let layout = graph_timeline_layout(bounds, &columns, theme, label_track);
     let inner = layout.inner;
     let row_h = layout.row_height;
     let pad = theme.padding_standard;
@@ -870,12 +907,13 @@ pub fn render_graph_timeline(scene: &UiComponentSceneNode, bounds: Rect, ctx: &m
     ctx.draw.push_scissor(inner);
     reserve_list_rows(ctx, list_visible_row_capacity(inner, row_h));
     let hovered_row = scene_hovered_control_id(&scene.host_id).or_else(|| ctx.input.hovered_id.clone());
-    let graph_x0 = inner.x + labels_col_w;
-    let desc_x = inner.x + labels_col_w + graph_col_w;
+    let origin = inner.x - scroll_offset(&scene.host_id, "history-x");
+    let graph_x0 = origin + labels_col_w;
+    let desc_x = graph_x0 + graph_col_w;
 
     for (row_index, column) in columns.iter().enumerate() {
         let y = inner.y + row_index as f32 * row_h - scroll;
-        if y + row_h < inner.y || y > inner.y + inner.h {
+        if y + row_h <= inner.y || y >= inner.y + inner.h {
             continue;
         }
         let control_id = format!("{}.history.{}", scene.host_id, column.checkpoint_id);
@@ -885,21 +923,24 @@ pub fn render_graph_timeline(scene: &UiComponentSceneNode, bounds: Rect, ctx: &m
         if hovered {
             ctx.draw.push_solid([selectable_rect.x, selectable_rect.y, selectable_rect.w, selectable_rect.h], theme.row_hover);
         }
-        ctx.draw.push_line(row_rect.x, row_rect.y + row_rect.h - theme.stroke_hairline, row_rect.x + row_rect.w, row_rect.y + row_rect.h - theme.stroke_hairline, theme.separator, 1.0);
+        if row_index + 1 < columns.len() {
+            let edge = y + row_h - theme.stroke_hairline * 0.5;
+            ctx.draw.push_line(row_rect.x, edge, row_rect.x + row_rect.w, edge, theme.separator, theme.stroke_hairline);
+        }
 
-        let mut label_x = inner.x + pad;
+        let mut label_x = origin + pad;
         if column.labels.is_empty() {
-            draw_text(ctx, "checkpoint", label_x, y + row_h * 0.5 + GRAPH_TIMELINE_CHIP_FONT_PX * 0.35, GRAPH_TIMELINE_CHIP_FONT_PX, foreground_on_fill(theme, theme.text_muted, false, hovered));
+            draw_text(ctx, &column.checkpoint_id, label_x, y + row_h * 0.5 + GRAPH_TIMELINE_CHIP_FONT_PX * 0.35, GRAPH_TIMELINE_CHIP_FONT_PX, foreground_on_fill(theme, theme.text_muted, false, hovered));
         } else {
             for label in &column.labels {
-                let chip_w = (graph_timeline_chip_text_width(ctx.atlas, label) + theme.root_rem_pixels * 0.75).min((inner.x + labels_col_w - pad - label_x).max(0.0));
+                let chip_w = (graph_timeline_chip_text_width(ctx.atlas, label) + theme.root_rem_pixels * 0.75).min((graph_x0 - pad - label_x).max(0.0));
                 if chip_w <= 0.0 {
                     break;
                 }
                 let chip_h = theme.control_height_small;
-                ctx.draw.push_rounded([label_x, y + (row_h - chip_h) * 0.5, chip_w, chip_h], theme.accent, theme.border_radius);
+                ctx.draw.push_rounded([label_x, y + (row_h - chip_h) * 0.5, chip_w, chip_h], theme.accent, 0.0);
                 draw_text(ctx, label, label_x + theme.root_rem_pixels * 0.375, y + row_h * 0.5 + GRAPH_TIMELINE_CHIP_FONT_PX * 0.35, GRAPH_TIMELINE_CHIP_FONT_PX, theme.active_foreground);
-                label_x += chip_w + theme.root_rem_pixels * 0.25;
+                label_x += chip_w;
             }
         }
 
@@ -931,7 +972,7 @@ pub fn render_graph_timeline(scene: &UiComponentSceneNode, bounds: Rect, ctx: &m
         let dot_y = y + row_h * 0.5;
         ctx.draw.push_rounded([dot_x - 3.0, dot_y - 3.0, 6.0, 6.0], theme.text, 3.0);
 
-        let avatar_x = graph_x0 + (history_lane_x(column.lane, lane_count, graph_width) - 12.0).max(0.0);
+        let avatar_x = graph_x0 + (history_lane_x(column.lane, lane_count, graph_width) - layout.avatar_size * 0.5).max(0.0);
         let avatar_y = y + row_h * 0.5 - layout.avatar_size * 0.5;
         if column.authors.is_empty() {
             paint_history_avatar(ctx, &format!("{}.history.avatar.{}.unknown", scene.host_id, column.checkpoint_id), None, avatar_x, avatar_y, layout.avatar_size);
@@ -955,6 +996,9 @@ pub fn render_graph_timeline(scene: &UiComponentSceneNode, bounds: Rect, ctx: &m
             draw_text(ctx, description, description_x, y + row_h * 0.65, theme.font_size_small, theme.text_muted);
         }
 
+        if selectable_rect.w <= 0.0 {
+            continue;
+        }
         ctx.input.register_hit(HitTarget {
             rect: selectable_rect,
             event: Some(scene_action(scene, "checkoutCheckpoint", semio_framework::dsl_value!({ "checkpointId": column.checkpoint_id }))),
@@ -970,7 +1014,7 @@ pub fn render_graph_timeline(scene: &UiComponentSceneNode, bounds: Rect, ctx: &m
 pub fn graph_timeline_hit(scene: &UiComponentSceneNode, bounds: Rect, x: f32, y: f32, theme: &Theme) -> Option<SceneListHit> {
     let history = scene.graph_timeline.as_ref()?;
     let columns: Vec<HistoryColumnJson> = serde_json::from_str(&history.columns_json).unwrap_or_default();
-    let layout = graph_timeline_layout(bounds, &columns, theme, graph_timeline_painted_label_track(&scene.host_id));
+    let layout = history_viewport(scene, graph_timeline_layout(bounds, &columns, theme, graph_timeline_painted_label_track(&scene.host_id)));
     let inner = layout.inner;
     if x < inner.x || x >= inner.x + layout.selectable_width || y < inner.y || y >= inner.y + inner.h {
         return None;

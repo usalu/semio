@@ -1,0 +1,78 @@
+{
+  "events": [
+    [
+      "left",
+      1,
+      5,
+      "draw"
+    ],
+    [
+      "right",
+      2,
+      3,
+      "draw"
+    ],
+    [
+      "left",
+      1,
+      6,
+      "select"
+    ],
+    [
+      "right",
+      2,
+      4,
+      ""
+    ],
+    [
+      "left",
+      1,
+      6,
+      "select"
+    ],
+    [
+      "left",
+      1,
+      7,
+      "unknown"
+    ],
+    [
+      "left",
+      3,
+      1,
+      "draw"
+    ],
+    [
+      "left",
+      3,
+      2,
+      "select"
+    ]
+  ],
+  "writes": [
+    [
+      "left::main",
+      "select"
+    ],
+    [
+      "right::main",
+      null
+    ],
+    [
+      "left::main",
+      "select"
+    ]
+  ],
+  "live": [
+    "left::main",
+    "right::main"
+  ],
+  "afterLoss": [
+    "right::main"
+  ],
+  "unavailable": [
+    "left::detail",
+    "left::plan",
+    "right::main"
+  ]
+}

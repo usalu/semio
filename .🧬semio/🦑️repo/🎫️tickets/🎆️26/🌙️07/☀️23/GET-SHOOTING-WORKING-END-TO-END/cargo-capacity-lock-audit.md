@@ -1,0 +1,13 @@
+# Cargo capacity and external lock audit
+
+The existing capacity decision has two conditional, automatic loans, not an operator command for safely lending a live Cargo grant while Cargo waits on an external file lock.
+
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts:697` implements `lendIdleReservationsV1`: it only lends retained batch/background/speculative grants (or `command`) to qualifying initial interactive requests when interactive-ahead is enabled, observed usage is below the policy threshold, and the ten-minute age threshold has elapsed. It is an evaluation view; the original grant remains. Actual grant eligibility and the queued request priority must be checked in capacity status; Cargo lock messages alone do not satisfy these conditions.
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts:717` and `:725` detect a long-low-observed grant and a stalled growth request of a live parent. `lendIdleToStalledGrowthV1` at `:732` lends blocked grants only when such a growth is stalled. An initial 768 MB request is not that growth, so this path alone does not solve the stated queue.
+- The missing mechanism is coordinated lock-aware admission: wait for the relevant Cargo lock before committing the costly reservation, or make a lock-waiting process cooperatively relinquish the unused reservation and reacquire it before it can resume memory-intensive compilation. A low-RSS observation or a Cargo log line cannot guarantee that Cargo will remain blocked; blindly reducing a live reservation risks simultaneous unbudgeted compilation after the external lock is released. Implementations must preserve cancellation, fairness and cross-platform behavior and cover lock release/reacquisition races.
+
+This is a source audit of the stated situation, not a claim that the observed queue is still unchanged. No policy, process, or grant was changed and no build was started.
+
+## Effective Cargo target evidence
+
+The managed lane environment for Cargo PIDs 5513, 5522 and 5530 names distinct lanes pe07933, p4ef80a and p9c8891 (20261228T091933660Z-53144-rwt6bc). All three opened the same physical lock inode 133724067 in the shared-border ticket's generated native target tree (20261228T091947461Z-54022-ysavhu). Their actual arguments specify the same relative explicit target directory, overriding the lane environment (20261228T091959879Z-54509-50udjn). Two are waiting and the third is compiling. The narrower coordination defect is an explicit writable target override taking capacity before joining an owner-controlled queue for that effective directory. No process or target was modified.

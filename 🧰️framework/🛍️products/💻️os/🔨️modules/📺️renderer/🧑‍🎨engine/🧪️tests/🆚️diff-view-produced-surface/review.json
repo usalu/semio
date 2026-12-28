@@ -1,0 +1,21 @@
+{
+  "shortcuts": [
+    { "key": "ContextMenu", "opens": true },
+    { "key": "F10", "shiftKey": true, "opens": true },
+    { "key": "F10", "opens": false },
+    { "key": "F10", "shiftKey": true, "ctrlKey": true, "opens": false },
+    { "key": "ContextMenu", "isComposing": true, "opens": false },
+    { "key": "ContextMenu", "metaKey": true, "opens": false },
+    { "key": "ContextMenu", "altKey": true, "opens": false },
+    { "key": "F10", "shiftKey": true, "repeat": true, "opens": false },
+    { "key": "ContextMenu", "repeat": true, "opens": false }
+  ],
+  "target": { "x": 20, "y": 30, "width": 80, "height": 32 },
+  "anchor": { "x": 60, "y": 46 },
+  "windows": ["left", "right"],
+  "scenes": [
+    { "kind": "diffView", "value": { "before": "old", "after": "new", "mode": "split", "language": "text" }, "hits": [] },
+    { "kind": "graphTimeline", "value": { "columnsJson": "[]" }, "hits": [] },
+    { "kind": "eventFeed", "value": { "entriesJson": "[{\"id\":\"e1\",\"title\":\"Entry\",\"timestampMs\":0,\"iconId\":\"clock\"}]" }, "hits": [{ "domain": "entry", "id": "e1" }] }
+  ]
+}

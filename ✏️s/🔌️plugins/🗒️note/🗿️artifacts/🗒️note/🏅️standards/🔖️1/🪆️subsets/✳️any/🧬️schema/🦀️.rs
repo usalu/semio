@@ -516,7 +516,7 @@ impl Default for NoteCamera {
     }
 }
 
-pub fn default_zoom() -> f64 {
+pub const fn default_zoom() -> f64 {
     1.0
 }
 

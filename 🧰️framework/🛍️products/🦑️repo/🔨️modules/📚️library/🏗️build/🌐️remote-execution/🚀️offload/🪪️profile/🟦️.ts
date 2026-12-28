@@ -4,8 +4,15 @@ import {offloadCrateTypesOfV1,offloadEmitKindsV1,offloadTargetOfV1} from "../�
 const CODEGEN:ReadonlySet<string>=new Set(["opt-level","lto","codegen-units","debuginfo","target-cpu","target-feature"]);
 const OFF:ReadonlySet<string>=new Set(["no","off","false","n"]);
 const FAT:ReadonlySet<string>=new Set(["","yes","on","true","y","fat"]);
+const LIBRARY:ReadonlySet<string>=new Set(["lib","rlib"]);
 
-/** 🪪️ The compile-relevant profile of one rustc command line as a canonical text: `opt-level`, `lto` (`off`, `fat`, `thin`, `-` when unset), `codegen-units`, `debuginfo` (`-g` is 2, `-O` is opt-level 2), the target triple, `target-cpu`, the sorted `target-feature` set and `;test=yes` at the end for a `--test` executable (it links the harness and the dependency closure, so it never shares the evidence of the library of the same crate), `opt-level` and `debuginfo` default to rustc's `0` and every other field to `-` when the command line does not say; the last spelling of a flag wins, any other flag (crate name, metadata, paths, externs) is not part of it.
+/** 🧱️ What keeps the evidence of the kinds of one crate apart: `;emit=metadata` for a compile that links nothing (`check`), `;types=<kinds>` for anything that is not only a library (a binary, a build script, a macro), and nothing for a library that is compiled to code, so the keys measured before stay. */
+function kindSuffixV1(args:readonly string[]):string{
+ const emit=offloadEmitKindsV1(args),types=[...new Set(offloadCrateTypesOfV1(args).filter(type=>!LIBRARY.has(type)))].sort();
+ return (emit.length>0&&!emit.includes("link")?";emit=metadata":"")+(types.length>0?";types="+types.join("+"):"");
+}
+
+/** 🪪️ The compile-relevant profile of one rustc command line as a canonical text: `opt-level`, `lto` (`off`, `fat`, `thin`, `-` when unset), `codegen-units`, `debuginfo` (`-g` is 2, `-O` is opt-level 2), the target triple, `target-cpu`, the sorted `target-feature` set and `;test=yes` at the end for a `--test` executable (it links the harness and the dependency closure, so it never shares the evidence of the library of the same crate), then the kind (`kindSuffixV1`: a `check` or a binary never stands for the library), `opt-level` and `debuginfo` default to rustc's `0` and every other field to `-` when the command line does not say; the last spelling of a flag wins, any other flag (crate name, metadata, paths, externs) is not part of it.
  * @see ./🧪️tests/🔣️.json */
 export function unitProfileIdentityV1(args:readonly string[]):string{
  const values=new Map<string,string>(),features=new Set<string>();let target="-",test=false;
@@ -28,7 +35,7 @@ export function unitProfileIdentityV1(args:readonly string[]):string{
   else if(argument==="-g")values.set("debuginfo","2");
  }
  const of=(name:string,fallback="-")=>values.get(name)??fallback;
- return`opt-level=${of("opt-level","0")};lto=${of("lto")};codegen-units=${of("codegen-units")};debuginfo=${of("debuginfo","0")};target=${target};target-cpu=${of("target-cpu")};target-feature=${features.size===0?"-":[...features].sort().join(",")}${test?";test=yes":""}`;
+ return`opt-level=${of("opt-level","0")};lto=${of("lto")};codegen-units=${of("codegen-units")};debuginfo=${of("debuginfo","0")};target=${target};target-cpu=${of("target-cpu")};target-feature=${features.size===0?"-":[...features].sort().join(",")}${test?";test=yes":""}${kindSuffixV1(args)}`;
 }
 
 /** 🔑️ The short key of {@link unitProfileIdentityV1} (10 hex digits of its SHA-256) that qualifies the peak evidence of a crate. */

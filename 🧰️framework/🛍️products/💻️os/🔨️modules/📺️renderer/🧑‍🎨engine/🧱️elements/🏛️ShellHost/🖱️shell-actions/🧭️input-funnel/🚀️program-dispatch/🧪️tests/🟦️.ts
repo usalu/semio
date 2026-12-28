@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { SemioFaultError } from "@semio-tech/framework";
+import cancelOrder from "./cancel-order.json" with { type: "json" };
 import labels from "../🔣️.json" with { type: "json" };
 import { dispatchProgramAction } from "../🟦️.ts";
 import { OVERTAKEN_RETRY_LIMIT_V1 } from "../../../../🏁️operation-settle/🟦️.ts";
@@ -95,4 +96,17 @@ test("overtaken inputs are applied exactly once each and in the order they were 
   await Promise.all([program.press("first", 1), program.press("second", 2), program.press("third", 3)]);
   expect(program.applied).toEqual(["first", "second", "third"]);
   expect(program.notices).toEqual([]);
+});
+
+test.each([{ generation: cancelOrder.generation, crosses: true }, { generation: "bad", crosses: false }])("typed cancellation crosses only with exact authority", async ({ generation, crosses }) => {
+  const gate = Promise.withResolvers<() => void>(); let entered = false;
+  const plugin = { commitHold: () => gate.promise, handleAction: async () => { entered = true; return { output: {}, requestedEffects: [] }; } };
+  const result = dispatchProgramAction({ sessionWorkRef: { current: { begin: () => () => {} } }, core: { localSourceOwnerRef: { current: null }, activeWindowIdRef: { current: null } }, historyStore: { get: () => ({}) }, plugin,
+    targetSession: { pluginId: "p", instanceId: 1, app: { id: "a", commands: [], modes: [], windowKinds: [] }, viewState: {} },
+    action: { action: cancelOrder.action, args: { operationId: cancelOrder.operationId, generation } }, entry: { provenance: { origin: "user", inputSeq: 1 } }, dispatchExtraInstances: [], dispatchViewState: {}, uiLocale: "en",
+    applyHistoryPatch: () => {}, applyLeftoverInteractionView: () => {}, refreshHistorySnapshot: async () => {}, observeLocalInteraction: () => {}, awaitOperationSettle: async () => null, isCurrentEffectOwner: () => false, applied: () => ({ kind: "applied" }), refuse: (reason: string) => ({ kind: "refused", reason }),
+  } as unknown as Parameters<typeof dispatchProgramAction>[0]);
+  await new Promise(resolve => setTimeout(resolve, 50));
+  const beforeRelease = entered; gate.resolve(() => {}); await result;
+  expect(beforeRelease).toBe(crosses);
 });

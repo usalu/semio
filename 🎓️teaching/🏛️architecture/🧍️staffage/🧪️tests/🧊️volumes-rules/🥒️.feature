@@ -253,6 +253,14 @@ Feature: The volumes of an asset are judged per scale and per mode by fifteen ru
     When the area is measured on a raster
     Then it equals the hand value and the buffered centre lines of shapely
 
+  @id-section-spine
+  @level-quick
+  @mode-differential
+  Scenario: A thin curved loft is stroked along its sections
+    Given a slender loft of small round sections along a long arc, too thin and too sparse for its mesh to give the arc
+    When it is drawn as strokes
+    Then every stroke is as wide as the section and the area equals the hand value and the buffered path of shapely
+
   @id-raster-resolution
   @level-quick
   @mode-differential

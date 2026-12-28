@@ -26,7 +26,8 @@ export function UiContainerFrame({ record, id, children, controlId, selected, ho
   const style = layoutSpecStyle(record.layout);
   const dataAttrs = styleSpecDataAttributes(record.style);
   const wraps = record.layout.kind === "stack" && record.layout.axis === "horizontal" && record.layout.wrap;
-  const rowStyle = { ...style, gap: 0, padding: 0, flexWrap: wraps ? ("wrap" as const) : ("nowrap" as const), alignItems: "stretch", minHeight: "min-content" };
+  const growsVertically = record.layout.kind === "stack" && record.layout.axis === "vertical" && record.layout.grow;
+  const rowStyle = { ...style, gap: 0, padding: 0, flexWrap: wraps ? ("wrap" as const) : ("nowrap" as const), alignItems: "stretch", minHeight: growsVertically ? 0 : "min-content" };
   const presenceState = hovered ? "hover" : selected ? "active" : undefined;
   const orientation = record.layout.kind === "stack" && record.layout.axis === "horizontal" ? "horizontal" : "vertical";
   if (component.role === "section" || component.role === "group") {

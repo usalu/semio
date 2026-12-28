@@ -1,0 +1,30 @@
+{
+  "accepted": [
+    {
+      "source": "struct S { #[value(default=\"crate::one\")] a:f64, b:u8, #[value(default)] c:u8 }",
+      "required": "false,true,false",
+      "path": "crate::one"
+    },
+    {
+      "source": "struct S { #[value(default=\"crate::vector\")] a:[f64;4] }",
+      "required": "false",
+      "path": "crate::vector"
+    },
+    {
+      "source": "struct S { #[value(default=\"crate::identity\")] matrix:[f64;6] }",
+      "required": "false",
+      "path": "crate::identity"
+    }
+  ],
+  "text": {
+    "source": "struct Port { #[value(default_text=\"!\")] cardinality:String }",
+    "literal": "!"
+  },
+  "rejected": [
+    "struct S { #[value(default_text=\"!\")] a:u64 }",
+    "struct S { #[value(default=\"crate::make\")] a:String }",
+    "struct S { #[value(default=\"crate::make\")] a:Option<u8> }",
+    "struct S { #[value(default=\"crate::make\")] a:[u8;17] }",
+    "struct S { #[value(default=\"crate::make\")] a:UserType }"
+  ]
+}

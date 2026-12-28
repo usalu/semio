@@ -5,6 +5,15 @@ import {cacheTextV1} from "../../../🧾️ledger/🟦️.ts";
 import policy from "../🔣️policy.json" with {type:"json"};
 import {rustPartitionPlacementV1} from "../📂️paths/📍️placement.ts";
 import {repositoryPartitionRowDirectoryV1} from "../📂️paths/🏠️short-root.ts";
+import {MACHINE_STATE_PROTOCOL_V1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+import placement from "../📂️paths/🧬️placement.json" with {type:"json"};
+
+/** 🧺️ Sets the state variables of this process aside, so the state of a temporary checkout stays inside it; the returned call puts them back. */
+export function setAsideMachineStateV1(environment:Record<string,string|undefined>=process.env):()=>void{
+ const saved=[MACHINE_STATE_PROTOCOL_V1.environment,MACHINE_STATE_PROTOCOL_V1.shared.liveRootEnvironment,placement.environment].map(name=>[name,environment[name]] as const);
+ for(const [name] of saved)delete environment[name];
+ return ()=>{for(const [name,value] of saved)if(value!==undefined)environment[name]=value;};
+}
 
 /** 🗺️ The live store of a checkout: every declared partition directory and the plain control directory beside them. @see ../🔣️policy.json */
 export function repositoryStoreDirectoriesV1(checkout:string):string[]{

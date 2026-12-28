@@ -1,0 +1,43 @@
+{
+  "start": [
+    0,
+    0,
+    0
+  ],
+  "end": [
+    1,
+    2,
+    3
+  ],
+  "duration": 2,
+  "times": [
+    0,
+    2
+  ],
+  "otherTracks": [
+    {
+      "tool": "gltfAddRotationAnimation",
+      "path": "rotation",
+      "kind": "VEC4",
+      "args": { "x": 0, "y": 90, "z": 0, "duration": 2 },
+      "values": [0, 0, 0, 1, 0, 0.70710677, 0, 0.70710677]
+    },
+    {
+      "tool": "gltfAddScaleAnimation",
+      "path": "scale",
+      "kind": "VEC3",
+      "args": { "x": 2, "y": 3, "z": 4, "duration": 2 },
+      "values": [1, 1, 1, 2, 3, 4]
+    }
+  ],
+  "retarget": {
+    "nodes": [{}, {"matrix": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 2, 3, 1]}, {}],
+    "refused": 1,
+    "accepted": 2
+  },
+  "refused": [
+    { "duration": "invalid" },
+    { "x": "NaN" },
+    { "id": "mesh-0" }
+  ]
+}

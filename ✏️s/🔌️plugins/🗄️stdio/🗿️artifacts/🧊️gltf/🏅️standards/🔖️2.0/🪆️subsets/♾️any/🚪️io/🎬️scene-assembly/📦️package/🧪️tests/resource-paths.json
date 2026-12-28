@@ -1,0 +1,33 @@
+{
+  "base": "models/nested",
+  "cases": [
+    {
+      "uri": "../buffers/triangle.bin?v=2",
+      "path": "models/buffers/triangle.bin"
+    },
+    {
+      "uri": "triangle.bin#mesh",
+      "path": "models/nested/triangle.bin"
+    },
+    {
+      "uri": "image%23preview.png?ref=https://example.com/image",
+      "path": "models/nested/image#preview.png"
+    },
+    {
+      "uri": "texture%20f%C3%BCr.png",
+      "path": "models/nested/texture für.png"
+    },
+    {
+      "uri": "#material",
+      "path": null
+    },
+    {
+      "uri": "https://example.com/triangle.bin#mesh",
+      "path": null
+    },
+    {
+      "uri": "data:application/octet-stream;base64,AQID",
+      "path": null
+    }
+  ]
+}

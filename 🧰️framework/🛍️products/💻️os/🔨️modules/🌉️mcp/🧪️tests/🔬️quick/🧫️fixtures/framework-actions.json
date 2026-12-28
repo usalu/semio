@@ -1,0 +1,41 @@
+[
+  {
+    "id": "cad-with-undo",
+    "arguments": {
+      "query": "undo",
+      "owner": "cad"
+    },
+    "names": "framework.undo"
+  },
+  {
+    "id": "note-with-undo",
+    "arguments": {
+      "query": "undo",
+      "owner": "note"
+    },
+    "names": "framework.undo"
+  },
+  {
+    "id": "unscoped-undo",
+    "arguments": {
+      "query": "undo"
+    },
+    "names": null
+  },
+  {
+    "id": "framework-owner-undo",
+    "arguments": {
+      "query": "undo",
+      "owner": "framework"
+    },
+    "names": null
+  },
+  {
+    "id": "unknown-owner-undo",
+    "arguments": {
+      "query": "undo",
+      "owner": "missing-plugin"
+    },
+    "names": null
+  }
+]

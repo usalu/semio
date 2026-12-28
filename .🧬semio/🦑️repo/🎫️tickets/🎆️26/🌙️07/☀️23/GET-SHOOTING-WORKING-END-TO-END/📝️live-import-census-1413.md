@@ -1,0 +1,9 @@
+# Production import census and WGPU restoration, 14:13
+
+Run `20261227T141302551Z-67863-ziqsyq` scanned 3,460 live production TypeScript and JavaScript files under OS modules, repository build modules and framework replication. Bun's import scanner reported no unreadable files. Besides the declared generated Flow `flow_core.js` companion, four explicitly extended imports were absent: the WGPU detached-retirement owner and three plugin installation files. The installation recovery owner was notified.
+
+Authenticated fleet peers g1-m10 and g1-m11 supplied identical 2,932-byte `📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🪢️handle-scope/detached-retirement.ts`, SHA-256 `c05395f1b12cf9b8ce911b93ca964862cd460232014d31e3234057430f3240c0`. Both peers' WGPU plugin-handle consumer matched the live consumer byte-for-byte, SHA-256 `a2bdd8bf32852a9f05140cfdadb01e4583440cc2e176597ca2886a8a10af5c33`. Peer g1-m22 had an older consumer and lacked the module. Peer runs: `20261227T141350449Z-70812-xmyogy`, `20261227T141350484Z-70811-zmzk32`, `20261227T141350449Z-70813-w5feo0`.
+
+After decoding and independently checking both peer payload lengths, hashes and equality, the exact module was created with exclusive no-overwrite semantics (`20261227T141420543Z-71611-demuok`). Both the restored module and its actual WGPU consumer import in Bun (`20261227T141432119Z-72029-bquq9l`, `20261227T141432121Z-72030-3mxd1w`). No focused existing test directly names the restored exports in the renderer source tree (`20261227T141442255Z-72344-s9331k`). No build was started.
+
+The census excludes test directories and checks only explicit relative imports with extensions. It does not resolve package aliases, computed imports or exported names, check generated artifact availability, or prove a later immutable capture.

@@ -33,3 +33,11 @@ fn the_rerun_rule_follows_the_shared_cases() {
         }
     }
 }
+
+#[test]
+fn reused_operation_does_not_consume_a_different_generation() {
+    let mut ledger = RerunLedger::<(), (u64, u64)>::default();
+    ledger.hold((7, 2), 0, 1, ());
+    assert!(ledger.settle((7, 1), None).is_none());
+    assert!(matches!(ledger.settle((7, 2), None), Some(Verdict::Confirmed(_))));
+}

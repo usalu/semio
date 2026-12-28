@@ -1,0 +1,44 @@
+{
+  "switches": [
+    {
+      "hop": null,
+      "general": null,
+      "enabled": false
+    },
+    {
+      "hop": "0",
+      "general": "false",
+      "enabled": false
+    },
+    {
+      "hop": "1",
+      "general": null,
+      "enabled": true
+    },
+    {
+      "hop": " TRUE ",
+      "general": null,
+      "enabled": true
+    },
+    {
+      "hop": "On",
+      "general": null,
+      "enabled": true
+    },
+    {
+      "hop": "yes",
+      "general": null,
+      "enabled": true
+    },
+    {
+      "hop": null,
+      "general": "1",
+      "enabled": true
+    },
+    {
+      "hop": "off",
+      "general": " yes ",
+      "enabled": true
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+# Draw static browser storage
+
+The first complete finite Vite build produced an ordinary release artifact with 1,694 files, all inventoried, including all 45 cursor URLs resolved by the browser. The direct Chromium check reached the Draw canvas and failed its first edit because the window had an unwritable cover. The backbone tried to write its folder archive over HTTP. The loopback static server correctly answered 501 to those writes.
+
+The shared builder had been forcing /semio for a static build while omitting the browser-store capability. The document startup accepts the browser capability together with the /@browser data target; the worker owns that data target and persists its archive in browser storage. Draw now supplies its authored site declaration to the Vite config. For an authored static-local-storage build the shared builder emits both values together. The neutral fixture passes five SQLite-checked cases, including external folder values, ordinary static mode and development serve mode.
+
+That same initial artifact held 250.8 MB, including 102.5 MB of shared image assets and 44.7 MB of shared metabolism assets. The existing Draw Pages release carried none of the first collection and one small file from the second. Draw now enables the existing referenced-assets mode. The publication audit fed the actual generated JS, CSS and HTML through the reference scanner and confirmed all 45 cursor routes are retained, including 24 native cursor routes. The refreshed output still needs runtime and byte-inventory checks.
+
+The first candidate was kept as a diagnostic only. The package command now requires a live read of the exact ordinary Vite receipt and holds its custody during staging. See [Vite custody](browser-pack-vite-custody.md).
+
+The installed Vite build transform also passed an independent execution check. With the actual Draw site declaration and shared builder helper, the transformed dynamic environment reader returned `1` and `/@browser` in static mode. The same transform returned an unset browser flag and `/custom` for an explicit folder build. This confirms the values reach the renderer's dynamic environment access. See [Vite transform check](draw-static-vite-transform-dec28.mjs).

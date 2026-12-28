@@ -31,6 +31,10 @@ pub fn prepares_original_archive_media<A: ArtifactApp>(port: &str, media: &semio
 /// - The pointer vocabulary (`canvasPointerDown/Move/Up`, `worldPointerDown/Move/Up`) are internal action ids
 ///   driving the above.
 pub trait ArtifactApp: Default + Send + 'static {
+    /// 🗂️ Enumerates byte-file roots of one retained typed snapshot; unsupported owners refuse.
+    fn snapshot_byte_references(_snapshot: &Self::Snapshot, _output: &mut [protocol::ByteReference], _admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> { None }
+    /// 🗂️ Enumerates byte-file roots retained by one typed history operation; unsupported owners refuse.
+    fn mutation_byte_references(_mutation: &Self::Mutation, _output: &mut [protocol::ByteReference], _admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> { None }
     /// 🔎️ Offers an opt-in bounded query against the committed snapshot at its content revision.
     fn document_query(_snapshot: &Self::Snapshot, _revision: u64, _capability: &str, _payload: &[u8], _output: &mut [u8], _admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> { None }
     /// 📏️ Quotes the complete physical demand for retirement admission of the original completion.
@@ -630,6 +634,10 @@ pub trait ArtifactApp: Default + Send + 'static {
     /// An empty answer is refused as `app.selection.nothing-to-select` when the app declares a notice of that code.
     fn interaction_select_all(_doc: &ArtifactView<'_, Self::Snapshot>, _view: Option<&semio_framework::ViewModel>, _domain_id: &str, _selected: &[String]) -> Option<Vec<String>> {
         None
+    }
+    /// 🪟️ Resolves Select All with the captured configuration of the addressed window.
+    fn interaction_select_all_with_config(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view: Option<&semio_framework::ViewModel>, domain_id: &str, selected: &[String]) -> Option<Vec<String>> {
+        Self::interaction_select_all(doc, view, domain_id, selected)
     }
     /// 🗺️ Supplies topology directly from the current snapshot when the app has one.
     fn snapshot_interaction_topology() -> Option<fn(&Self::Snapshot) -> Result<protocol::InteractionTopology, ValueError>> {

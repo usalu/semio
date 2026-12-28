@@ -31,7 +31,7 @@ mod context {
     use semio_plugin::artifact_app_laws::{meta, new_app_with_registry};
     use semio_plugin::{PluginApp, VcsArtifactApp, ViewerApp};
 
-    pub type Block3dViewerHarness = VcsArtifactApp<ViewerApp<Block3dViewer>>;
+    pub type Block3dViewerHarness = VcsArtifactApp<ViewerApp<Block3dViewer>, <Block3dViewer as semio_plugin::ArtifactViewer>::Members>;
 
     pub fn block3d_viewer_manifest_for_tests() -> semio_plugin::App {
         semio_plugin::App { definition: create_block3d_viewer(), examples: Vec::new() }

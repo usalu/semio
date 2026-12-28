@@ -454,7 +454,8 @@
         "🔀️reorder": "reorder-animations",
         "🏷️rename": "change-animation-name",
         "🛤️change-channel": "change-animation-channel",
-        "📈️change-sampler": "change-animation-sampler"
+        "📈️change-sampler": "change-animation-sampler",
+        "➕️track": "change-animation-track"
       },
       "🦴️skin": {
         "🌱️create": "create-skin",

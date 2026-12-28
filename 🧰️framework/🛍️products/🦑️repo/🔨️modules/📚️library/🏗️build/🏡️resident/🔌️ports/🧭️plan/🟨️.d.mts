@@ -2,6 +2,7 @@ import type {FootprintRowV1} from "../../../🧊️revision/🦶️footprint/�
 import type {PlanSealStoreV1} from "../../🔏️plan-seal/🟨️.mjs";
 import type {HostPlannerPortV1,HostPlanProgressV1} from "../../🏛️service/🌐️host/🟨️.mjs";
 export class UnknownTargetErrorV1 extends Error{readonly code:"unknown-target";readonly target:string}
+export class MissingQualifiedDependencyErrorV1 extends Error{constructor(consumer:string,missing:{dependency:string;reason?:string});readonly code:"missing-qualified-dependency";readonly consumer:string;readonly dependency:string;readonly reason?:string}
 export function graphDigestV1(graph:unknown):string;
 export const ALL_TARGETS_V1:"*:*";
 export interface PlanSliceV1{graph:unknown;generationPin?:string}

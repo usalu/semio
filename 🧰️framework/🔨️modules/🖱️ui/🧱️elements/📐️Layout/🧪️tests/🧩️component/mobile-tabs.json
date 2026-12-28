@@ -1,0 +1,51 @@
+{
+  "tabs": [
+    {
+      "id": "other",
+      "name": "Other",
+      "order": 1
+    },
+    {
+      "id": "command",
+      "name": "Command",
+      "order": 0,
+      "children": [
+        {
+          "id": "view",
+          "name": "View",
+          "order": 1
+        },
+        {
+          "id": "transfer",
+          "name": "Transfer",
+          "order": 0
+        }
+      ]
+    }
+  ],
+  "initial": [
+    "command",
+    "transfer"
+  ],
+  "steps": [
+    [
+      "view",
+      "view"
+    ],
+    [
+      "other",
+      "other"
+    ],
+    [
+      "command",
+      "view"
+    ]
+  ],
+  "remembered": [
+    "command",
+    "view"
+  ],
+  "memory": {
+    "command": "view"
+  }
+}

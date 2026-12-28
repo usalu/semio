@@ -1,3 +1,4 @@
+import surfaceRows from "../../../../🧪️tests/🎞️editor-feedback/surface-rows.json";
 import * as React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render } from "@semio-tech/ui-react/test";
@@ -31,7 +32,7 @@ describe("🍞️ TransientNotice accessibility", () => {
       expect(tone, kind).toContain("bg-popover");
     }
     const view = render(<TransientNotice notice={{ id: 3, message: "Refused", kind: "error" }} closeLabel="Close" onClose={() => {}} />);
-    expect(view.getByRole("alert").className).toContain("top-[calc(var(--navbar-band-height)+var(--spacing-single))]");
+    expect(view.getByRole("alert").className).toContain(surfaceRows.notice.anchor);
     expect(SHELL_TRANSIENT_ALERT_AUTO_DISMISS_MS).toBeGreaterThan(SHELL_TRANSIENT_NOTICE_AUTO_DISMISS_MS);
   });
 

@@ -33,7 +33,9 @@ const PENDING_BYTES:usize=super::BASE64_INPUT_BYTES+ImageRowEncoder::MAXIMUM_APP
 const PREPARE_BODY:usize=32768;
 /// 📐️ Resampling units one scale step spends at most.
 const SCALE_UNITS:u64=1<<14;
+pub(super) fn empty_refusal_ready(phase:u8,band_ready:bool,empty:bool)->bool{phase==2&&band_ready&&empty}
 impl ImageExportWork{
+ pub fn empty_refusal_ready(&self)->bool{self.composite.as_ref().as_ref().is_some_and(|composite|empty_refusal_ready(self.phase,composite.band().is_some(),composite.is_empty_stack()))}
  /// 🗂️ Work for an export to `format`.
  pub fn of(format:ImageExportFormat)->Self{let mut work=Self::default();work.format=format;work}
  pub fn format(&self)->ImageExportFormat{self.format}

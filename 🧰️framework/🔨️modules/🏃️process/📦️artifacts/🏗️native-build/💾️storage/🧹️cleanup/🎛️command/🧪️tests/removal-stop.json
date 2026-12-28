@@ -1,0 +1,9 @@
+[
+ {"operation":"remove","stopAfter":1,"left":["image.json","m","stage.json"]},
+ {"operation":"remove","stopAfter":2,"left":["image.json","m"]},
+ {"operation":"remove","stopAfter":3,"left":[]},
+ {"operation":"retire","stopAfter":1,"left":["custody.json","image.json","m","stage.json"]},
+ {"operation":"retire","stopAfter":2,"left":["custody.json","image.json","m"]},
+ {"operation":"retire","stopAfter":3,"left":["image.json","m"]},
+ {"operation":"retire","stopAfter":4,"left":[]}
+]

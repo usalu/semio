@@ -1,154 +1,221 @@
-"""🎨 A cream wedge on a street corner sticks its glass nose 8 m over the carport and wears a grass-green football pitch in a sky-blue cage."""
+"""🍄 A cherry wedge with fat cream roundels like a toadstool sticks its askew nose 8 m over a street corner and wears a grass-green football pitch under seven sky-blue hoops."""
+import math
 import sys
-from math import cos, sin, radians
 from house_kit import House, soft
+
+NORTH, SOUTH, EAST = ("z", -7.6, -1), ("z", 7.6, 1), ("x", 5.0, -1)
+SLANT = 105.0  # the plot corner turns the west fronts by 15 degrees
+
+# windows: (name, from, to, sill, head, coarsest scale that draws it), each one for a bed, a bath, a stair, a desk or a seat
+WINDOWS = dict(
+    north=(("child-1", 3.1, 3.7, 4.34, 4.94, 500), ("bath", 8.3, 9.7, 4.34, 5.6, 500), ("laundry", 12.7, 13.3, 4.34, 4.94, 100), ("wc-upper", 13.9, 14.5, 5.0, 5.6, 200), ("play", 17.1, 18.5, 4.34, 5.6, 500), ("terrace", 22.7, 23.3, 5.0, 5.6, 500),
+           ("shower", 9.5, 10.9, 1.7, 2.3, 200), ("wc", 13.9, 14.5, 1.7, 2.3, 100), ("office", 17.1, 18.5, 1.1, 2.3, 200)),
+    south=(("loggia-east", 0.62, 1.22, 4.34, 4.94, 100), ("child-3", 3.0, 3.6, 4.34, 4.94, 500), ("corridor", 7.0, 7.6, 4.34, 4.94, 200), ("void", 9.8, 12.0, 3.68, 5.6, 500), ("master-bath", 14.5, 15.3, 4.34, 5.6, 200), ("master", 19.0, 19.6, 4.34, 4.94, 500), ("loggia-master", 22.2, 22.8, 4.34, 4.94, 200)))
+
+# the field of roundels: radius, step along the wall, rows (height, shift) of the upper storey, rows of the ground storey
+DOTS = {50: (0.5, 1.9, ((3.42, 0.0), (4.62, 0.95), (5.82, 0.0), (7.02, 0.95)), ((0.85, 0.95), (2.1, 0.0))), 100: (0.68, 2.9, ((3.6, 0.0), (5.3, 1.45), (6.95, 0.0)), ((1.5, 1.45),)),
+        200: (0.88, 4.6, ((4.0, 0.0), (6.6, 2.3)), ()), 500: (1.35, 7.4, ((4.5, 0.0), (6.1, 3.7)), ())}
 
 
 def build(scale):
     k = House("corner-football-house", scale)
-    P, bar, blob, pick = k.pillow, k.bar, k.blob, k.pick
-    rich, toy, far = scale == 50, scale <= 100, scale == 500
-    c = k.soft
-    nose = lambda z: 26.415 - 0.2612 * z
-    glass = lambda z: 23.14 - 0.2715 * z
+    k.inner, k.boards = ("ink", "partition"), ("shade", "screed")
+    P, bar, blob, pane, pick = k.pillow, k.bar, k.blob, k.pane, k.pick
+    rich, toy, mid, far = scale == 50, scale <= 100, scale <= 200, scale == 500
+    nose, glass, front = (lambda z: 26.364 - 0.2679 * z), (lambda z: 23.163 - 0.2679 * z), (lambda z: 18.364 - 0.2679 * z)
 
-    # corner plot: street on two sides, lawn inside the kerb, gravel forecourt, pool terrace
-    k.wedge("soil", "site", "shade", "soil", soft([(-17.1, -9, 40.5, -3, -0.4), (19.6, -9, 30.7, -3, -0.4)], c), None, e=6, role="ground")
-    k.wedge("street", "site", "ink", "paving", soft([(-17.1, -9, 40.5, -0.65, -0.13), (19.6, -9, 30.7, -0.65, -0.13)], 0.25), None, e=6, role="ground")
-    k.wedge("lawn", "site", "grass", "lawn", soft([(-13.4, -9, 35.7, -0.5, 0), (19.6, -9, 26.9, -0.5, 0)], 0.25), None, e=6, role="ground")
-    if scale <= 200:
-        k.wedge("forecourt", "site", "cream", "gravel", soft([(-7.6, 20.3, 34.0, -0.3, 0.05), (2.0, 17.8, 31.4, -0.3, 0.05)], 0.17), None, role="ground")
-        P("pool-terrace", "site", "cream", "paving", (3, 9.6), (-0.3, 0.05), (7.6, 12.6), role="ground")
+    def askew(id, bone, sw, mat, x0, s0, s1, y0, y1, w0, w1, e=5, role="glazing", host=None):
+        """One plate on a front that follows the street corner (`s` along the front from the left axis, `w` inwards), painted in the front view right after the mass `host` it stands on. Without `w0`, `w1` it is a leaf in a real opening of that front."""
+        if w0 is None:
+            p, q, r = (k.spot((x0, 0.0), SLANT, s_, w_)[::2] for s_, w_ in ((s0, 0), (s1, 0), (s0, -1)))
+            k.leaves.append((id, bone, sw, mat, role, p, q, (r[0] - p[0], r[1] - p[1]), (y0, y1)))
+            w0, w1 = k.reveal + k.leaf, k.reveal + 2 * k.leaf
+            k.part = "drawn"
+        k.turned(id, bone, sw, mat, (x0, 0.0), SLANT, soft([(s0, y0, y1, w0, w1), (s1, y0, y1, w0, w1)], 0.14), e=e, role=role)
+        k.part = "both"
+        if host:
+            k.near[id] = {"f": k.box[host][1][0] - k.box[id][1][0] + 0.05}
 
-    # plunge pool in the side garden
-    P("pool-shell", "site", "cream", "concrete", (4.2, 8.8), (-1.45, 0.08), (8.7, 11.7))
+    out = pick(0.12, 0.14, 0.18, 0.28)
+
+    # the corner plot between two streets
+    k.wedge("soil", "site", "shade", "soil", soft([(-15.6, -6, 40.1, -2.15, -0.4), (18.6, -6, 30.95, -2.15, -0.4)], 0.3), None, e=26, role="ground")
+    k.wedge("street", "site", "ink", "asphalt", soft([(-15.6, -6, 40.1, -0.65, -0.13), (18.6, -6, 30.95, -0.65, -0.13)], 0.25), None, e=20, role="ground")
+    k.wedge("lawn", "site", "grass", "lawn", soft([(-11.95, -6, 35.4, -0.5, 0), (18.6, -6, 27.2, -0.5, 0)], 0.25), None, e=20, role="ground")
+    if mid:
+        k.wedge("forecourt", "site", "cream", "gravel", soft([(-7.6, 20.0, 34.1, -0.3, 0.05), (0.1, 18.0, 32.05, -0.3, 0.05)], 0.17), None, e=10, role="ground")
+        P("pool-terrace", "site", "cream", "paving", (0, 16.33), (-0.3, 0.05), (7.3, 13.9), e=10, role="ground")
+        P("swing-field", "site", "cherry", "epdm", (20.8, 25.2), (-0.3, 0.06), (2.3, 6.2), e=7, role="ground")
+    if toy:
+        P("covered-terrace", "site", "cream", "paving", (0, 5.2), (-0.3, 0.05), (-7.6, 7.6), e=10, role="ground")
+    P("pool-shell", "site", "cream", "concrete", (8.4, 13.2), (-1.45, 0.12), (9.7, 12.9), e=8)
     k.bury("pool-shell")
-    P("pool-water", "pool-water", "sky", "water", (4.5, 8.5), (-0.6, 0.15), (9, 11.4), role="ground")
+    P("pool-water", "pool-water", "sky", "water", (8.8, 12.8), (-0.6, 0.18), (10.1, 12.5), e=8, role="ground")
 
-    # ground floor: its street front follows the plot corner; annex to the garden
-    k.wedge("ground-floor", "house", "cream", "render", soft([(-7.6, 3, 20.4, 0, 3.0), (7.6, 3, 16.33, 0, 3.0)], c), None)
-    P("annex", "house", "cream", "render", (9.6, 16.33), (0, 3.5), (7.0, 11.6))
-    P("annex-roof", "house", "sunflower", "roof-gravel", (9.45, 16.5), (3.3, pick(3.95, 3.95, 4.0, 4.1)), (7.6, 11.75))
+    # ground storey with its askew entrance front
+    k.wedge("ground-floor", "house", "cherry", "skin", soft([(-7.6, 5, front(-7.6), 0, 3.0), (7.6, 5, front(7.6), 0, 3.0)], 0.2), e=14)
 
-    # upper storey: 3 m overhang north, 8 m bridge over carport and entrance, askew glass nose
-    full = (2.75, 7.1, -7.6, 7.6)
-    k.prism("overhang", "north-overhang", "cream", "render", soft([(0, *full), (3, *full)], c, end=False))
-    k.prism("upper-storey", "house", "cream", "render", [(3, *full), (18.36, *full)])
+    # upper storey: two long bridge walls that rise as parapets, between them the core, the slabs and at both ends a loggia
     if toy:
-        k.prism("nose", "south-cantilever", "cream", "render", soft([(18.36, *full), (21.2, *full), (25.1, 2.75, 7.1, -7.6, -6.9)], 0.15, start=False))
-        for name, y0, y1 in (("loggia-floor", 2.75, 3.45), ("loggia-roof", 6.3, 7.1)):
-            k.prism(name, "south-cantilever", "cream", "concrete", soft([(21.2, y0, y1, 7.0, 7.6), (24.43, y0, y1, -4.75, 7.6), (25.1, y0, y1, -7.6, 5.03), (28.35, y0, y1, -7.6, -7.0)], 0.15))
-        P("bridge-wall-west", "south-cantilever", "cream", "render", (24.9, 28.35), (3.2, 6.5), (-7.6, -7.15))
-        P("bridge-wall-east", "south-cantilever", "cream", "render", (21.0, 24.4), (3.2, 6.5), (7.15, 7.6))
-        P("spine-fin", "south-cantilever", "cream", "concrete", (23.1, 26.4), (3.3, 6.4), (-0.2, 0.2))
+        k.wedge("upper-core-north", "house", "cherry", "skin", [(-7.3, 2.05, 19.55, 2.9, 6.6), (0.1, 2.05, 19.55, 2.9, 6.6)], e=12)
+        k.wedge("upper-core-south", "house", "cherry", "skin", [(-0.1, 2.05, glass(0) - 0.05, 2.9, 6.6), (7.3, 2.05, glass(7.3) - 0.05, 2.9, 6.6)], e=12)
+        k.wedge("floor-slab", "house", "cherry", "skin", [(-7.35, 0.05, nose(-7.35), 2.76, 3.4), (7.35, 0.05, nose(7.35), 2.76, 3.4)], e=10)
+        k.wedge("roof-slab", "house", "cherry", "skin", [(-7.35, 0.05, nose(-7.35), 6.18, 6.85), (7.35, 0.05, nose(7.35), 6.18, 6.85)], e=10)
+        P("spine-fin", "west-cantilever", "cherry", "skin", (19.4, 26.15), (3.2, 6.3), (-0.2, 0.18), along="x", ends=(0, 1), e=6)
     else:
-        k.prism("nose", "south-cantilever", "cream", "render", soft([(18.36, *full), (24.43, *full), (28.35, 2.75, 7.1, -7.6, -6.8)], 0.3, start=False))
+        k.wedge("upper-core", "house", "cherry", "skin", [(-7.4, 0.02, nose(-7.4), 2.76, 6.85), (7.4, 0.02, nose(7.4), 2.76, 6.85)], e=12)
+    P("bridge-wall-north", "house", "cherry", "skin", (0, 28.4), (2.72, 7.8), (-7.6, -7.12), along="x", e=8, soft=0.15)
+    P("bridge-wall-south", "house", "cherry", "skin", (0, 24.34), (2.72, 7.8), (7.12, 7.6), along="x", e=8, soft=0.15)
+    P("parapet-east", "house", "cherry", "skin", (0, 0.45), (6.1, 7.8), (-7.4, 7.4), along="z", ends=(0, 0), e=8)
 
-    # the whole roof is a five-a-side pitch
-    top = pick(7.65, 7.65, 7.7, 7.8)
-    turf = (6.9, top, -6.9, 6.9)
-    k.prism("pitch-overhang", "north-overhang", "grass", "roof-turf", soft([(0.7, *turf), (3, *turf)], 0.3, end=False))
-    k.prism("pitch", "house", "grass", "roof-turf", [(3, *turf), (18.36, *turf)])
-    k.prism("pitch-nose", "south-cantilever", "grass", "roof-turf", soft([(18.36, *turf), (23.9, *turf), (27.3, 6.9, top, -6.9, -6.3)], 0.3, start=False))
+    # fat cream copings; along the nose only a low lip, so that the pitch looks over the street
+    lip = pick(8.0, 8.02, 8.08, 8.2)
+    P("coping-north", "house", "cream", "aluminium", (-0.15, 28.55), (7.68, lip), (-7.75, -6.98), along="x", e=6, soft=0.15)
+    P("coping-south", "house", "cream", "aluminium", (-0.15, 24.5), (7.68, lip), (6.98, 7.75), along="x", e=6, soft=0.15)
+    P("coping-east", "house", "cream", "aluminium", (-0.15, 0.6), (7.68, lip), (-7.3, 7.3), along="z", ends=(0, 0), e=6)
+    askew("coping-nose", "house", "cream", "aluminium", nose(0), -7.45, 7.45, 6.72, 7.02, -0.1, 0.42, e=6, role="body")
 
-    # cage of curved turquoise pipes: ribs of one colour and weight, a rib at each end at every scale, ridge and two purlins
-    r = pick(0.12, 0.15, 0.19, 0.28)
-    arch = lambda x, y0: [(x, y0, -7.4), (x, 9.17, -6.95), (x, 10.0, -5.61), (x, 10.52, -3.43), (x, 10.69, 0), (x, 10.52, 3.43), (x, 10.0, 5.61), (x, 9.17, 6.95), (x, y0, 7.4)]
-    bar("fence-ridge", "house", "sky", "steel-turquoise", (0.2, 10.69, 0), (22.8, 10.69, 0), r)
-    bar("fence-purlin-west", "house", "sky", "steel-turquoise", (0.2, 10.0, -5.61), (22.8, 10.0, -5.61), r)
-    bar("fence-purlin-east", "house", "sky", "steel-turquoise", (0.2, 10.0, 5.61), (22.8, 10.0, 5.61), r)
-    for j, x in enumerate(pick((0.2, 5.85, 11.5, 17.15, 22.8), (0.2, 5.85, 11.5, 17.15, 22.8), (0.2, 11.5, 22.8), (0.2, 22.8))):
-        k.pipe("fence-rib-%d" % j, "north-overhang" if x < 3 else "house" if x < 18.36 else "south-cantilever", "sky", "steel-turquoise", arch(x, top - 0.1), r, steps=3)
-
-    # two goals
-    g = pick(0.09, 0.11, 0.14, 0.2)
-    for name, bone, x, back in (("goal-north", "north-overhang", 1.6, 0.6), ("goal-south", "south-cantilever", 21.6, 22.6)):
-        k.pipe(name, bone, "cream", "steel-white", [(x, top - 0.1, -1.5), (x, 8.55, -1.5), (x, 8.85, -1.2), (x, 8.85, 1.2), (x, 8.55, 1.5), (x, top - 0.1, 1.5)], g, steps=3)
+    # the pitch: turf with cream lines and two cream goals
+    y = 6.98
+    k.wedge("turf", "house", "grass", "roof-turf", [(-7.05, 0.5, nose(-7.05) - 0.45, 6.6, y), (7.05, 0.5, nose(7.05) - 0.45, 6.6, y)], e=14)
+    w = pick(0.055, 0.08, 0.13, 0.2)
+    if mid:
+        for name, a, b in (("north", (1.3, -6.0), (21.3, -6.0)), ("south", (1.3, 6.0), (21.3, 6.0)), ("east", (1.3, -6.0), (1.3, 6.0)), ("west", (21.3, -6.0), (21.3, 6.0))):
+            bar("pitch-line-" + name, "house", "cream", "line-paint", (a[0], y, a[1]), (b[0], y, b[1]), w, role="detail")
+    bar("pitch-line-half", "house", "cream", "line-paint", (11.3, y, -6.0), (11.3, y, 6.0), w, role="detail")
+    if toy:
+        k.pipe("pitch-line-circle", "house", "cream", "line-paint", [(11.3 + 1.9 * math.cos(math.pi * j / 12), y, 1.9 * math.sin(math.pi * j / 12)) for j in range(25)], w, steps=1, role="detail")
+    if rich:
+        for name, x0, x1 in (("east", 1.3, 4.3), ("west", 21.3, 18.3)):
+            k.line("pitch-line-box-" + name, "house", "cream", "line-paint", [(x0, y, -3.0), (x1, y, -3.0), (x1, y, 3.0), (x0, y, 3.0)], 0.3, w, role="detail")
+    g = pick(0.08, 0.1, 0.14, 0.2)
+    for name, x, back in (("east", 1.3, 0.7), ("west", 21.3, 21.95)):
+        k.line("goal-" + name, "house", "cream", "steel-white", [(x, y, -1.5), (x, 8.75, -1.5), (x, 8.75, 1.5), (x, y, 1.5)], 0.32, g)
         if rich:
-            for side, z in (("west", -1.5), ("east", 1.5)):
-                bar("%s-stay-%s" % (name, side), bone, "cream", "steel-white", (x, 8.8, z), (back, top, z), 0.07)
+            for side, z in (("north", -1.5), ("south", 1.5)):
+                bar("goal-%s-stay-%s" % (name, side), "house", "cream", "steel-white", (x, 8.55, z), (back, y, z), 0.06)
 
-    # spiral stair from the loggia to the pitch: turquoise column, guard hoop, fat treads
-    if scale <= 200:
-        k.pipe("spiral-column", "south-cantilever", "sky", "steel-turquoise", [(26.05, 3.4, -5.6), (26.05, 6.0, -5.6), (26.05, 7.5, -5.6), (26.3, 7.95, -5.7), (26.8, 8.1, -5.88), (27.25, 8.1, -6.03)], pick(0.12, 0.14, 0.18, 0), steps=3)
-        ring = [(26.05 + 1.25 * cos(radians(a)), 8.1, -5.6 + 1.25 * sin(radians(a))) for a in (-20, 25, 70, 115, 160, 205, 250)]
-        k.pipe("spiral-guard-hoop", "south-cantilever", "sky", "steel-turquoise", ring, pick(0.07, 0.085, 0.12, 0), steps=3)
-    if toy:
-        for j, a in enumerate(pick((250, 115, 25, 160), (), (), ())):
-            x, z = 26.05 + 1.25 * cos(radians(a)), -5.6 + 1.25 * sin(radians(a))
-            bar("spiral-guard-post-%d" % j, "south-cantilever", "sky", "steel-turquoise", (x, top - 0.1, z), (x, 8.05, z), 0.06)
-        n = pick(10, 4, 0, 0)
-        for j in range(n):
-            a, y = radians(20 + j * 360 / n * 1.05), 3.75 + j * 3.0 / (n - 1)
-            bar("spiral-tread-%d" % j, "south-cantilever", "cream", "steel-turquoise", (26.05, y, -5.6), (26.05 + 1.0 * cos(a), y, -5.6 + 1.0 * sin(a)), pick(0.09, 0.11, 0, 0))
+    # seven equal turquoise hoops: half ellipses from parapet to parapet, ridge and two purlins, the net as ink cords
+    r = pick(0.12, 0.15, 0.2, 0.3)
+    crown, foot = 10.7, lip - 0.1
+    rise = lambda z: foot + (crown - foot) * math.sqrt(max(0.0, 1 - (z / 7.36) ** 2))
+    for j, x in enumerate(pick(tuple(0.25 + 3.7 * j for j in range(7)), tuple(0.25 + 3.7 * j for j in range(7)), (0.25, 5.8, 11.35, 16.9, 22.45), (0.25, 11.35, 22.45))):
+        k.arch("hoop-%d" % j, "house", "sky", "steel-turquoise", (x, foot, 0.0), crown, 7.36, r)
+    for j, z in enumerate(pick((0.0, -4.2, 4.2), (0.0, -4.2, 4.2), (0.0, -4.2, 4.2), (0.0,))):
+        bar("purlin-%d" % j, "house", "sky", "steel-turquoise", (0.25, rise(z), z), (22.45, rise(z), z), pick(0.07, 0.09, 0.13, 0.2))
+    if rich:
+        for j, z in enumerate((-6.2, -2.1, 2.1, 6.2)):
+            bar("net-cord-%d" % j, "house", "ink", "net", (0.25, rise(z), z), (22.45, rise(z), z), 0.035, role="texture")
+        for end, x, low in (("east", 0.25, 7.9), ("west", 22.45, y)):
+            for j, z in enumerate((-5.4, -2.7, 0.0, 2.7, 5.4)):
+                bar("net-%s-upright-%d" % (end, j), "house", "ink", "net", (x, low, z), (x, rise(z), z), 0.035, role="texture")
+            span = 7.36 * math.sqrt(1 - ((9.3 - foot) / (crown - foot)) ** 2)
+            bar("net-%s-row" % end, "house", "ink", "net", (x, 9.3, -span), (x, 9.3, span), 0.035, role="texture")
 
-    # glass nose: six panes askew behind the loggia, glass railings on loggia and roof
+    # the chosen windows of the long walls
+    for side, face in (("north", NORTH), ("south", SOUTH)):
+        for name, a, b, y0, y1, last in WINDOWS[side]:
+            if scale <= last:
+                h = pick(0.03, 0.06, 0.16, 0.34) if b - a < 0.7 else 0.0
+                pane("window-%s-%s" % (name, side), "house", face, (a - h, b + h), (y0 - h, y1 + h), proud=out, sunk=0.6 if toy and ("loggia" in name or name == "terrace") else 0.14, e=4)
+    pane("glass-dining-east", "house", SOUTH, (9.0, 10.35), (0.15, 2.6), proud=out)
+    pane("glass-dining-west", "house", SOUTH, (11.45, 12.8), (0.15, 2.6), proud=out)
+    pane("sliding-door", "sliding-door", SOUTH, (10.25, 11.55), (0.15, 2.6), proud=pick(0.24, 0.27, 0.34, 0.45), sunk=-0.03)
+    if mid:
+        pane("glass-kitchen", "house", SOUTH, (6.6, 8.0), (0.15, 2.6), proud=out)
+        pane("glass-living", "house", SOUTH, (13.8, 15.2), (0.15, 2.6), proud=out)
+        pane("glass-kitchen-east", "house", EAST, (4.9, 6.3), (0.15, 2.6), proud=out)
+        pane("glass-sink-east", "house", EAST, (1.3, 3.5), (1.1, 2.6), proud=out)
     if toy:
-        for j in range(6 if rich else 2):
-            za = -7.2 + 2.4 * j + (0.12 if j > 2 else 0) if rich else (-7.2, 0.24)[j]
-            zb = za + (2.28 if rich else 6.96)
-            k.prism("front-pane-%d" % j, "south-cantilever", "sky", "glass", [(glass(zb) - 0.02, 3.45, 6.3, zb - 0.9, zb), (glass(za) + 0.02, 3.45, 6.3, za, za + 0.9)], role="glazing", near={"f": 0.6})
-        for name, za, zb in (("loggia-railing-west", -7.1, -0.2), ("loggia-railing-east", 0.2, 7.1)):
-            k.prism(name, "south-cantilever", "sky", "glass", [(nose(zb) - 0.2, 3.45, 4.55, zb - 0.6, zb), (nose(za) - 0.1, 3.45, 4.55, za, za + 0.6)], role="glazing")
-        k.prism("roof-railing", "south-cantilever", "sky", "glass", [(nose(7.1) - 0.3, 7.5, 8.0, 6.5, 7.1), (nose(-7.1) - 0.2, 7.5, 8.0, -7.1, -6.5)], role="glazing")
+        pane("garden-door", "house", EAST, (-2.5, -1.5), (0.15, 2.6), "sunflower", "door", role="body")
+        pane("glass-guest-east", "house", EAST, (-5.5, -4.1), (1.1, 2.6))
+
+    # the askew entrance front under the nose: sunflower door, hall, office, living room with a view to the swing
+    askew("glass-living-west", "house", "sky", "glass", front(0), 2.05, 5.04, 0.15, 2.6, None, None, host="ground-floor")
+    if mid:
+        askew("door", "house", "sunflower", "timber", front(0), -1.85, -0.68, 0.12, 2.6, None, None, role="body", host="ground-floor")
+        askew("glass-hall", "house", "sky", "glass", front(0), -3.95, -2.5, 0.15, 2.6, None, None, host="ground-floor")
+        askew("glass-office", "house", "sky", "glass", front(0), -6.75, -5.35, 0.15, 2.6, None, None, host="ground-floor")
+
+    # the open ends: loggia of the children in the east, corner terrace and loggia of the parents behind the askew glass plates
+    if toy:
+        for j, (z0, z1) in enumerate(((-7.1, -2.43), (-2.41, 2.41), (2.43, 7.1))):
+            P("glass-child-%d" % (j + 1), "house", "sky", "glass", (1.9, 2.1), (3.4, 6.2), (z0, z1), along="x", role="glazing")
+        P("loggia-railing-east", "east-overhang", "sky", "safety-glass", (0.08, 0.26), (3.4, 4.5), (-7.1, 7.1), along="x", e=10, role="glazing")
+        P("glass-play", "house", "sky", "glass", (19.5, 19.7), (3.4, 6.2), (-7.1, -1.75), along="x", role="glazing")
+        P("door-terrace", "house", "sunflower", "door", (19.5, 19.7), (3.4, 6.0), (-1.55, -0.45), along="x")
+        askew("glass-master-fixed", "house", "sky", "glass", glass(0), 0.22, 3.75, 3.4, 6.2, -0.1, 0.12, host="upper-core-south")
+        askew("glass-master-sliding", "house", "sky", "glass", glass(0), 3.77, 7.4, 3.4, 6.2, -0.1, 0.12, host="upper-core-south")
+        askew("terrace-railing", "west-cantilever", "sky", "safety-glass", nose(0), -7.4, -0.12, 3.4, 4.5, 0.12, 0.3, e=8)
+        askew("loggia-railing", "west-cantilever", "sky", "safety-glass", nose(0), 0.12, 7.4, 3.4, 4.5, 0.12, 0.3, e=8)
+        askew("roof-railing", "house", "sky", "safety-glass", nose(0), -7.25, 7.25, 7.0, 7.85, 0.08, 0.24, e=8)
+        k.prism("pitch-stair", "house", "cream", "concrete", soft([(21.7, 3.3, 3.75, -7.1, -6.2), (26.4, 5.95, 6.65, -7.1, -6.2)], 0.1), e=6)
     else:
-        for j in range(pick(0, 0, 3, 2)):
-            w = pick(0, 0, 4.6, 6.9)
-            za = -7.0 + j * (w + 0.1)
-            zb = za + w
-            k.prism("front-pane-%d" % j, "south-cantilever", "sky", "glass", [(nose(zb) - 0.15, 3.5, 6.2, zb - 1.6, zb), (nose(za) + pick(0, 0, 0.12, 0.25), 3.5, 6.2, za, za + 1.6)], role="glazing", near={"f": 6})
-
-    # swing under the cantilever
-    rope = pick(0.03, 0.035, 0.045, 0.07)
-    k.own_bar("swing-rope-west", "swing-seat", "ink", "rope", (0.0, 0.0, -0.22), (2.2, 0.0, -0.22), rope, role="texture")
-    k.own_bar("swing-rope-east", "swing-seat", "ink", "rope", (0.0, 0.0, 0.22), (2.2, 0.0, 0.22), rope, role="texture")
-    a, w = pick(0.1, 0.11, 0.14, 0.2), pick(0.34, 0.36, 0.4, 0.5)
-    k.own_pillow("swing-seat", "swing-seat", "cherry", "timber", [(2.25 - a, 0, 0.36 * w, w * 0.85), (2.25 - 0.5 * a, 0, 0.6 * w, w), (2.25 + 0.5 * a, 0, 0.6 * w, w), (2.25 + a, 0, 0.36 * w, w * 0.85)])
-
-    # glazing of the ground floor
-    P("glass-garden-fixed", "house", "sky", "glass", (6.35, 8.9), (0.15, 2.55), (7.48, 7.72), along="z", role="glazing")
-    P("sliding-door", "sliding-door", "sky", "glass", (3.9, 6.45), (0.15, 2.55), (7.6, pick(7.86, 7.9, 7.95, 8.05)), along="z", role="glazing")
-    k.prism("glass-street", "house", "sky", "glass", [(16.45, 0.15, 2.55, 5.3, 6.2), (17.95, 0.15, 2.55, 1.2, 2.1)], role="glazing")
-    if scale <= 200:
-        P("door", "house", "cherry", "timber", (18.45, 18.85), (0.15, 2.35), (-1.95, -0.85), along="x")
-        for j, (x0, x1, y0, y1) in enumerate(((4.3, 6.7, 1.05, 2.45), (14.35, 16.75, 1.05, 2.45))):
-            P("glass-west-%d" % j, "house", "sky", "glass", (x0, x1), (y0, y1), (-7.74, -7.48), along="z", role="glazing")
-        P("glass-north", "house", "sky", "glass", (2.86, 3.12), (0.15, 2.55), (1.2, 6.2), along="x", role="glazing")
+        for j, (z0, z1) in enumerate(((-6.6, 0.02), (-0.02, 6.6))):
+            pane("glass-child-%d" % (j + 1), "house", ("x", 0.0, -1), (z0, z1), (3.45, 6.15), e=6)
+        askew("glass-terrace", "house", "sky", "glass", nose(0), -6.7, 0.02, 3.45, 6.15, None, None, host="upper-core")
+        askew("glass-master", "house", "sky", "glass", nose(0), -0.02, 6.7, 3.45, 6.15, None, None, host="upper-core")
     if rich:
-        P("glass-west-small", "house", "sky", "glass", (8.25, 9.25), (1.65, 2.45), (-7.74, -7.48), along="z", role="glazing")
-        P("glass-annex-north", "house", "sky", "glass", (9.46, 9.72), (0.15, 2.35), (9.7, 10.7), along="x", role="glazing")
+        k.line("stair-guard", "house", "sky", "steel-turquoise", [(26.6, y, -6.05), (26.6, 7.95, -6.05), (22.9, 7.95, -6.05), (22.9, y, -6.05)], 0.25, 0.07)
+        P("master-lounger", "west-cantilever", "cream", "oak", (23.2, 24.6), (3.38, 3.85), (4.6, 5.5), e=4)
+        for j, z in enumerate((10.3, 11.5)):
+            P("lounger-%d" % j, "site", "sunflower", "timber", (5.8, 7.8), (0.03, 0.5), (z, z + 0.75), e=4)
+        for j, x in enumerate((9.4, 10.6)):
+            z = k.on(SOUTH, back=j == 0)[0]
+            bar("glint-%d" % j, "sliding-door" if j else "house", "cream", "glass", (x, 1.5, z), (x + 0.4, 2.1, z), 0.07, role="glazing")
+        blob("door-knob", "house", "cherry", "steel", k.spot((front(0), 0.0), SLANT, -1.62, k.reveal, 1.3), (0.08, 0.09, 0.09), near={"f": 1.8})
+
+    # rooms: every wall is a shell with real openings round a dark room; the two bridge walls carry their own windows
+    deep = 7.6
+    k.hollow("ground-floor", corners=[(5, -deep), (front(-deep), -deep), (front(deep), deep), (5, deep)], ys=(0, 3.0), floor=0.12, ceiling=2.72)
     if toy:
-        P("glass-north-0", "house", "sky", "glass", (2.86, 3.12), (1.05, 2.45), (-6.3, -4.3), along="x", role="glazing")
-        P("glass-north-1", "house", "sky", "glass", (2.86, 3.12), (0.15, 2.35), (-2.4, -1.4), along="x", role="glazing")
-        P("glass-annex-south", "house", "sky", "glass", (16.2, 16.46), (1.05, 2.45), (8.8, 10), along="x", role="glazing")
-        P("glass-annex-east", "house", "sky", "glass", (11.8, 14.8), (1.85, 2.65), (11.48, 11.74), along="z", role="glazing")
+        k.hollow("upper-core-north", (2.0, 19.6), (-deep, 0), (2.9, 6.6), seams="n", glazed="ew", plates="s", floor=3.41, ceiling=6.17)
+        k.hollow("upper-core-south", corners=[(2.0, 0), (glass(0), 0), (glass(deep), deep), (2.0, deep)], ys=(2.9, 6.6), seams="s", glazed="ew", plates="n", floor=3.41, ceiling=6.17)
+    else:
+        k.hollow("upper-core", corners=[(0, -deep), (nose(-deep), -deep), (nose(deep), deep), (0, deep)], ys=(2.76, 6.85), plates="sn", floor=3.4, ceiling=6.2, soffit=True)
+    k.plate("bridge-wall-north", (0, -deep), (28.4, -deep), (2.72, 7.8), thick=0.48)
+    k.plate("bridge-wall-south", (24.34, deep), (0, deep), (2.72, 7.8), thick=0.48)
 
-    # glazing of the upper storey: three panes north, two aligned rows of tiny windows along both long walls, thinned at the same positions in both rows
-    for j, (z0, z1) in enumerate(((-6.6, -3.3), (-2.2, -0.5), (1.2, 6.2)) if scale <= 200 else ((-6.4, -1.0), (1.2, 6.2))):
-        P("glass-upper-north-%d" % j, "north-overhang", "sky", "glass", (pick(-0.14, -0.16, -0.2, -0.3), 0.12), (3.4, 6.0), (z0, z1), along="x", role="glazing")
-    step = pick(1, 2, 3, 6)
-    for row, y in enumerate(pick((4.8, 5.7), (4.8, 5.7), (4.78, 5.72), (4.72, 5.78))):
-        for side, z, count in (("west", -7.6, 20), ("east", 7.6, 16)):
-            for j in range(0, count, step):
-                x = 1.8 + 1.2 * j
-                bone = "north-overhang" if x < 3 else "house" if x < 18.36 else "south-cantilever"
-                blob("porthole-%s-%d-%d" % (side, row, j // step), bone, "sky", "glass", (x, y, z), (pick(0.3, 0.36, 0.48, 0.62), pick(0.3, 0.34, 0.4, 0.43), pick(0.12, 0.14, 0.2, 0.3)), role="glazing")
+    # the roundels pressed into the skin: one staggered field round the house, whole figures only, none under an opening
+    rd, step, upper, ground = DOTS[scale]
+    low = [("glass-low", 6.6, 8.0, 0.0, 2.6), ("glass-low", 9.0, 12.8, 0.0, 2.6), ("glass-low", 13.8, 15.2, 0.0, 2.6)]
+    fits = lambda s, h, row: all(math.hypot(max(a - s, 0, s - b), max(y0 - h, 0, h - y1)) > rd + 0.1 for _, a, b, y0, y1, *_ in row)
+    for side, face, end in (("north", NORTH, 28.4), ("south", SOUTH, 24.34)):
+        h = pick(0.03, 0.06, 0.16, 0.34)
+        row = [(n_, a - (h if b - a < 0.7 else 0), b + (h if b - a < 0.7 else 0), y0 - h, y1 + h) for n_, a, b, y0, y1, last in WINDOWS[side] if scale <= last] + (low if side == "south" else [])
+        n = 0
+        for rows, x0, x1 in ((upper, 0.15, end - 0.15), (ground, 5.15, (20.2 if side == "north" else 16.2))):
+            for at, shift in rows:
+                x = x0 + rd + 0.15 + shift
+                while x + rd < x1:
+                    if fits(x, at, row):
+                        n += 1
+                        blob("roundel-%s-%d" % (side, n), "house", "cream", "skin", (x, at, face[1]), (rd, rd, pick(0.06, 0.08, 0.12, 0.2)))
+                    x += step
+    if toy:
+        for j, z in enumerate(pick((0.2, -3.25, -6.6, 4.2), (0.1, -3.3), (), ())):
+            blob("roundel-east-%d" % j, "house", "cream", "skin", (5.0, 1.7, z), (0.06, pick(0.45, 0.55, 0, 0), pick(0.45, 0.55, 0, 0)))
+        for j in range(pick(7, 5, 0, 0)):
+            blob("roundel-parapet-%d" % j, "house", "cream", "skin", (0.0, 6.98, (j - pick(3, 2, 0, 0)) * pick(2.0, 2.9, 1, 1)), (0.06, pick(0.45, 0.5, 0, 0), pick(0.45, 0.5, 0, 0)))
 
-    if rich:
-        bar("glint-0", "house", "cream", "glass", (6.8, 1.5, 7.74), (7.2, 2.1, 7.74), 0.07, role="glazing")
-        bar("glint-1", "sliding-door", "cream", "glass", (4.4, 1.5, 7.88), (4.8, 2.1, 7.88), 0.07, role="glazing")
+    # the swing under the nose
+    rope, a, w = pick(0.035, 0.04, 0.05, 0.07), pick(0.1, 0.11, 0.14, 0.2), pick(0.36, 0.38, 0.42, 0.52)
+    k.own_bar("swing-rope-north", "swing-seat", "ink", "rope", (0.0, 0.0, -0.23), (2.25, 0.0, -0.23), rope, role="texture")
+    k.own_bar("swing-rope-south", "swing-seat", "ink", "rope", (0.0, 0.0, 0.23), (2.25, 0.0, 0.23), rope, role="texture")
+    k.own_pillow("swing-seat", "swing-seat", "sunflower", "timber", [(2.3 - a, 0, 0.36 * w, w * 0.85), (2.3 - 0.5 * a, 0, 0.6 * w, w), (2.3 + 0.5 * a, 0, 0.6 * w, w), (2.3 + a, 0, 0.36 * w, w * 0.85)])
 
+    mm = lambda *v: round(2000 * pick(*v))
     k.publish(
-        ("A cream wedge of an upper storey follows the 75 degree street corner and sticks its askew glass nose 8 m over carport and entrance; the whole roof is a grass-green football pitch with two goals in a cage of fat sky-blue pipes, a spiral stair climbs from the loggia, a cherry swing hangs under the cantilever and a plunge pool brims in the side garden.", "Ein cremefarbener Keil von Obergeschoss folgt der 75-Grad-Strassenecke und streckt seine schräge Glasnase 8 m über Carport und Eingang; das ganze Dach ist ein grasgrüner Fussballplatz mit zwei Toren in einem Käfig aus dicken himmelblauen Rohren, eine Wendeltreppe steigt aus der Loggia, eine kirschrote Schaukel hängt unter der Auskragung und ein Tauchbecken schwappt im Seitengarten."),
-        ("Every mass is a soap bar without a corner; the pitch is swollen to 0.75 m, the cage pipes to %d mm, the goals to %d mm, the tiny windows to bubbles of %d mm, the swing ropes to %d mm." % (pick(240, 300, 380, 560), pick(180, 220, 280, 400), pick(600, 680, 880, 1200), pick(60, 70, 90, 140)), "Jede Masse ist ein Seifenstück ohne Ecke; der Platz ist auf 0,75 m geschwollen, die Käfigrohre auf %d mm, die Tore auf %d mm, die winzigen Fenster zu Blasen von %d mm, die Schaukelseile auf %d mm." % (pick(240, 300, 380, 560), pick(180, 220, 280, 400), pick(600, 680, 880, 1200), pick(60, 70, 90, 140))),
-        [("Walls, insulation and slabs are one cream mass per bone; the loggia is a floor, a roof, two bridge walls, the spine fin, six panes and two railing plates; the cage is five ribs, ridge and two purlins; ten treads; two aligned rows of 20 west and 16 east bubbles.", "Wände, Dämmung und Decken sind eine cremefarbene Masse je Knochen; die Loggia ist ein Boden, ein Dach, zwei Brückenwände, die Mittelscheibe, sechs Scheiben und zwei Brüstungsplatten; der Käfig sind fünf Rippen, First und zwei Pfetten; zehn Tritte; zwei fluchtende Reihen von 20 West- und 16 Ostblasen."),
-         ("Four treads, goals without stays; the glass front is one pane on each side of the spine fin; every second bubble in both rows.", "Vier Tritte, Tore ohne Streben; die Glasfront ist eine Scheibe je Seite der Mittelwand; jede zweite Blase in beiden Reihen."),
-         ("The nose is one wedge with three glass bubbles; spiral stair as column and hoop; three ribs, one at each end; every third bubble in both rows.", "Die Nase ist ein Keil mit drei Glasblasen; Wendeltreppe als Stütze und Reif; drei Rippen, eine an jedem Ende; jede dritte Blase in beiden Reihen."),
-         ("Two glass bubbles on the nose, a rib at each end, every sixth bubble in both rows (four west, three east).", "Zwei Glasblasen an der Nase, eine Rippe an jedem Ende, jede sechste Blase in beiden Reihen (vier West, drei Ost).")],
-        [("Frames, foundations, interior walls, stair, heat pump inside, light channel.", "Rahmen, Fundamente, Innenwände, Treppe, Wärmepumpe innen, Lichtkanal."),
-         ("Glints, goal stays, guard posts of the spiral stair, two small windows.", "Glanzlichter, Torstreben, Geländerpfosten der Wendeltreppe, zwei kleine Fenster."),
-         ("Treads of the spiral stair, loggia parts, the small windows of ground floor and annex.", "Tritte der Wendeltreppe, Loggiateile, die kleinen Fenster von Erdgeschoss und Anbau."),
-         ("Forecourt, pool terrace, door, spiral stair, the west and north windows of the ground floor.", "Vorplatz, Beckenterrasse, Tür, Wendeltreppe, die West- und Nordfenster des Erdgeschosses.")])
+        ("A cherry wedge with fat cream roundels like a toadstool follows the 75 degree street corner and sticks its askew nose 8 m over carport, entrance and swing; its long walls have thirteen chosen windows, both ends are open loggias behind glass, and the whole roof is a grass-green football pitch under seven equal sky-blue hoops; a plunge pool lies on the garden terrace.", "Ein kirschroter Keil mit dicken cremefarbenen Rundscheiben wie ein Fliegenpilz folgt der Strassenecke von 75 Grad und streckt seine schräge Nase 8 m über Unterstand, Eingang und Schaukel; seine langen Wände haben dreizehn gewählte Fenster, beide Enden sind offene Loggien hinter Glas, und das ganze Dach ist ein grasgrünes Fussballfeld unter sieben gleichen himmelblauen Bögen; ein Tauchbecken liegt auf der Gartenterrasse."),
+        ("Every mass is a soap bar with soft corners; the roundels are swollen from 560 to %d mm, the copings to fat cream rims, the hoops to %d mm." % (mm(0.5, 0.68, 0.88, 1.35), mm(0.12, 0.15, 0.2, 0.3)), "Jede Masse ist ein Seifenstück mit weichen Ecken; die Rundscheiben sind von 560 auf %d mm geschwollen, die Abdeckungen zu dicken cremefarbenen Rändern, die Bögen auf %d mm." % (mm(0.5, 0.68, 0.88, 1.35), mm(0.12, 0.15, 0.2, 0.3))),
+        [("The concrete skins and their EPS core are two bridge walls, two slabs and a core; the field of roundels is a coarser staggered field of whole figures that leaves out every opening; the net is four cords and two netted gables.", "Die Betonschalen und ihr EPS-Kern sind zwei Wandscheiben, zwei Platten und ein Kern; das Feld der Rundscheiben ist ein gröberes versetztes Feld aus ganzen Figuren, das jede Öffnung auslässt; das Netz sind vier Schnüre und zwei vernetzte Giebel."),
+         ("Three rows of larger roundels; the hoops carry three purlins and no net; goals without stays.", "Drei Reihen grösserer Rundscheiben; die Bögen tragen drei Pfetten und kein Netz; Tore ohne Streben."),
+         ("Two rows of giant roundels; the storey is one wedge with two glass bubbles at each end; five hoops.", "Zwei Reihen riesiger Rundscheiben; das Geschoss ist ein Keil mit zwei Glasblasen an jedem Ende; fünf Bögen."),
+         ("A handful of giant roundels, the big windows only, three hoops with the ridge, the pitch with its halfway line.", "Eine Handvoll riesiger Rundscheiben, nur die grossen Fenster, drei Bögen mit dem First, das Feld mit seiner Mittellinie.")],
+        [("Frames, linings, interior, most roundels, most of the net, the gate of the cage.", "Rahmen, Laibungen, Innenraum, die meisten Rundscheiben, der grösste Teil des Netzes, das Tor des Käfigs."),
+         ("Net, penalty areas, goal stays, stair guard, loungers, glints.", "Netz, Strafräume, Torstreben, Treppengeländer, Liegen, Glanzlichter."),
+         ("Loggia parts, pitch stair, glass railings, centre circle, the narrow windows of laundry and WC.", "Loggiateile, Platztreppe, Glasbrüstungen, Mittelkreis, die schmalen Fenster von Waschküche und WC."),
+         ("Forecourt, terrace, entrance door, side lines, the ground-floor windows except the dining front and the view to the swing.", "Vorplatz, Terrasse, Eingangstür, Seitenlinien, die Erdgeschossfenster ausser der Essfront und dem Blick zur Schaukel.")])
 
 
 for value in sys.argv[1:] or (50, 100, 200, 500):

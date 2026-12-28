@@ -1,0 +1,109 @@
+{
+  "processingLabels": {
+    "en-US": "Processing file",
+    "de-CH": "Datei wird verarbeitet"
+  },
+  "cases": [
+    {
+      "id": "empty",
+      "bytes": 0,
+      "limit": 12,
+      "frames": [
+        "cancel"
+      ],
+      "progress": [],
+      "reason": "empty",
+      "notice": "import-empty-file"
+    },
+    {
+      "id": "limit",
+      "bytes": 5134,
+      "limit": 5133,
+      "frames": [
+        "cancel"
+      ],
+      "progress": [],
+      "reason": "limit",
+      "notice": "import-size-limit",
+      "formattedLimit": "5 KiB"
+    },
+    {
+      "id": "changed",
+      "bytes": 12,
+      "limit": 12,
+      "truncate": true,
+      "frames": [
+        "begin",
+        "cancel"
+      ],
+      "progress": [],
+      "reason": "changed",
+      "notice": "import-file-changed"
+    },
+    {
+      "id": "complete",
+      "bytes": 12,
+      "limit": 12,
+      "frames": [
+        "begin",
+        "page",
+        "complete"
+      ],
+      "progress": [
+        [
+          12,
+          12
+        ],
+        [
+          0,
+          null
+        ]
+      ],
+      "status": "complete"
+    },
+    {
+      "id": "refused",
+      "bytes": 12,
+      "limit": 12,
+      "frames": [
+        "begin",
+        "page",
+        "complete",
+        "cancel"
+      ],
+      "progress": [
+        [
+          12,
+          12
+        ],
+        [
+          0,
+          null
+        ]
+      ],
+      "notice": "import-media-failed"
+    },
+    {
+      "id": "cancel",
+      "bytes": 12,
+      "limit": 12,
+      "frames": [
+        "begin",
+        "page",
+        "complete",
+        "cancel"
+      ],
+      "progress": [
+        [
+          12,
+          12
+        ],
+        [
+          0,
+          null
+        ]
+      ],
+      "status": "cancelled"
+    }
+  ]
+}

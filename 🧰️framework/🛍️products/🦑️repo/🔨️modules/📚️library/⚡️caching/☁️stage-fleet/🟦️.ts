@@ -155,23 +155,28 @@ export async function settleStageSlotV1(root:string,input:Readonly<{stage:string
  return expired;
 }
 
-/** ☁️ Wraps a local stage cache with slot supersession and, when a client is given, the fleet tier. A request without a slot is served by the local cache alone. A local miss looks the stage up at the fleet cache, waits for a machine that is computing it, or claims it, computes, and shares the files and the manifest (stored once by their digests) before releasing the claim. A local hit of an entry the fleet never saw is offered once. Every remote step is bounded and falls back to computing here, so a down, denying, stalling or corrupt cache never fails or hangs a stage.
+/** ☁️ Wraps a local stage cache with slot supersession and, when a client is given, the fleet tier. A request without a slot uses only the local result cache, while an eligible producer can run remotely. A local miss looks the stage up at the fleet cache, waits for a machine that is computing it, or claims it, computes, and shares the files and the manifest (stored once by their digests) before releasing the claim. A local hit of an entry the fleet never saw is offered once. Every remote step is bounded and falls back to computing here, so a down, denying, stalling or corrupt cache never fails or hangs a stage.
  * @see ./🧬️schema/🔣️.json
  * @see ./🎟️flight/🟦️.ts */
 export function sharedStageCacheV1(inner:StageCacheV1,options:SharedStageOptionsV1={}):SharedStageCacheV1{
  const client=options.client,now=options.now??Date.now,owner=options.owner??stageFleetOwnerV1(),grace=options.graceMilliseconds??policy.localGraceMilliseconds,counters={served:0,shared:0,waited:0,skipped:0};
  const report=(event:StageFleetEventV1)=>{try{options.report?.(event);}catch{}};
  async function run(key:StageKeyV1,output:string,produce:(directory:string)=>Promise<void>,signal?:AbortSignal,slot?:string,offload?:StageRemoteV1):Promise<StageResultV1>{
-  if(slot===undefined)return inner.run(key,output,produce,signal);
-  const digest=stageKeyDigestV1(key),slotId=stageSlotIdV1(key.stage,key.schemaVersion,slot),remote=stageRemoteKeyV1(digest,options.platform),stopping=signal??new AbortController().signal;
+  const stopping=signal??new AbortController().signal;
+  const compute=async(directory:string):Promise<void>=>{
+   stopping.throwIfAborted();
+   if(offload===undefined||!await offload(directory,stopping).catch(()=>false)){stopping.throwIfAborted();await produce(directory);}
+  };
+  if(slot===undefined)return inner.run(key,output,compute,signal);
+  const digest=stageKeyDigestV1(key),slotId=stageSlotIdV1(key.stage,key.schemaVersion,slot),remote=stageRemoteKeyV1(digest,options.platform);
   let served:readonly StageFileV1[]|undefined,shared:{files:number;bytes:number}|undefined,waitedMs=0,why:string|undefined;
-  const wrapped=client===undefined?produce:async(directory:string):Promise<void>=>{
-   if(!client.usable()){why=`breaker ${client.state()}`;return produce(directory);}
+  const wrapped=client===undefined?compute:async(directory:string):Promise<void>=>{
+   if(!client.usable()){why=`breaker ${client.state()}`;return compute(directory);}
    const decision=await obtainFleetEntryV1({client,key:remote,owner,signal:stopping,...(options.claim===undefined?{}:{policy:options.claim}),expectedMilliseconds:policy.claim.expectedMilliseconds[key.stage as keyof typeof policy.claim.expectedMilliseconds]??policy.claim.defaultExpectedMilliseconds,fetch:async()=>{const found=await fetchStage(client,remote,digest,directory,AbortSignal.any([stopping,AbortSignal.timeout(policy.timeouts.fetchMilliseconds)]));if(found.state==="hit")served=found.files;return found.state;}});
    if(decision.outcome==="hit"){waitedMs=decision.via==="wait"?decision.waitedMs:0;return;}
    why=decision.reason;
    try{
-    if(offload===undefined||!await offload(directory,stopping).catch(()=>false))await produce(directory);
+    await compute(directory);
     if(client.settings.upload)try{shared=await publishStage(client,remote,key,digest,slotId,directory,AbortSignal.any([stopping,AbortSignal.timeout(policy.timeouts.publishMilliseconds)]));}catch{shared=undefined;}
    }finally{await (decision.hold as FlightHoldV1|undefined)?.release();}
   };

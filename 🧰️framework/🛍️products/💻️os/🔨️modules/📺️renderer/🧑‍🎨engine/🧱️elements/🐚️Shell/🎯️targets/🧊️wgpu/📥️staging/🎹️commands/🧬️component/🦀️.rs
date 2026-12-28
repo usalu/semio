@@ -29,6 +29,6 @@ pub struct CommandState {
     /// 🔎️ Per-window possibles-chevron state — React's `Search` `possiblesExpanded`
     /// (`🖱️ui/🎯️targets/⚛️react/🟦️.tsx:10771`), so absent = collapsed.
     pub search_possibles_open: HashMap<String, bool>,
-    /// 🔦️ Per-window highlighted suggestion — React's `Search` `activePossibleIndex`, so absent = the first.
-    pub search_highlight: HashMap<String, usize>,
+    /// 🔦️ Per-window keyboard selection, scoped to the current query.
+    pub search_highlight: HashMap<String, SearchChoice>,
 }

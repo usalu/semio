@@ -94,7 +94,33 @@ pub fn read_link(reader: &mut store::ByteReader<'_>) -> Result<store::ArtifactLi
 }
 
 semio_s_artifact_stdio_semio_base::semio_snapshot_record_pack!(SemioKitSnapshot);
+#[cfg(test)]
+mod byte_reference_query_tests {
+    use super::*;
+    use ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot;
+
+    #[test]
+    fn kit_declares_only_link_free_own_content() {
+        let rows: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🔣️byte-query.json")).unwrap();
+        for row in rows.as_array().unwrap() {
+            let mut snapshot = match row["fixture"].as_str().unwrap() {
+                "empty" => SemioKitSnapshot::default(),
+                _ => crate::schema::snapshot::demo_kit_snapshot(),
+            };
+            if row["fixture"] == "demo-without-links" { snapshot.representations.clear(); }
+            let mut output = [];
+            let result = snapshot.archive_byte_references(&mut output, &mut |_| true);
+            assert_eq!(result, row["expected"].as_u64().map(|value| value as usize));
+            assert_eq!(snapshot.archive_byte_references(&mut output, &mut |_| false), None);
+        }
+    }
+}
+
 impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for SemioKitSnapshot {
+    fn archive_byte_references(&self, _output: &mut [::semio_os_kernel::ByteReference], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> {
+        if !admit(1) || !self.representations.is_empty() { return None; }
+        Some(0)
+    }
     fn reference_snapshot_codec()->Option<::semio_os_kernel::os_store::serialization::ArtifactReferenceSnapshotCodec<Self>>{Some(::semio_os_kernel::os_store::serialization::reference_snapshot_codec::<Self>())}
 
 fn sqlite_snapshot_codec() -> Option<store::os_store::serialization::ArtifactSqliteSnapshotCodec> { Some(<Self as store::os_store::ArtifactSqliteSnapshotOperations>::sqlite_codec()) }

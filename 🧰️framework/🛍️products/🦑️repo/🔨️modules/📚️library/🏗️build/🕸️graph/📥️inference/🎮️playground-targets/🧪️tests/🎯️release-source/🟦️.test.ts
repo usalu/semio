@@ -10,7 +10,7 @@ test("release source scope keeps foreign variants out of compile seeds",()=>{
  expect(new Ajv({strict:true}).validate(schema,fixture)).toBe(true);
  const db=new Database(":memory:");
  try{for(const row of fixture.cases){
-  const scope=playgroundReleaseSourceScopeV1(row.contribution??undefined,"framework/dev");
+  const scope=playgroundReleaseSourceScopeV1(row.contribution??undefined,row.rendererRoot===null?undefined:row.rendererRoot??"framework/dev");
   const entries=(scope.metadata.semio.runtimeSourceEntries??[]).map((value:string)=>value.replace("{workspaceRoot}/",""));
   expect(scope.metadata.semio.sourceInputObservation==="freshness",row.id).toBe(row.freshness);
   expect(entries,row.id).toEqual(row.entries);

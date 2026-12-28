@@ -1,0 +1,7 @@
+# Alternate CAD build execution
+
+The configured repository gRPC remote executor answered its capabilities and protocol probe around 12:24 UTC. Its selected client platform is `darwin-arm64`. It reported 15 Darwin workers, with most reporting zero running actions at that moment. This checks endpoint and worker availability.
+
+The service help restricts this route to hermetic Bazel actions. The read-only project query for `semio-hub-cad-component` ended with exit 1 in `20261228T122330818Z-68374-77wthz`. The native reader reported that the local sealed `graph` partition was missing. The component source contains the authored descriptor and a standalone Rust manifest. The probe did not establish a registered Bazel action for the exact locked Hub component or the four standalone extension workspaces.
+
+The active managed Cargo adapters are still the build route for all five components. They already use the reachable gRPC executor for eligible Rust units. Current lane receipts show g1-server completed and returned Energy's derive-expansion unit at 12:05:55 UTC and Core's locked proc-macro2 build-script compile at 12:20:58 UTC. Each result was admitted by its original Cargo parent. Other units timed out unclaimed or found zero eligible workers and fell back to the guarded local queue. No separate Bazel work was started and no remote configuration changed. [Compiler-unit receipts](cad-reapi-offload-dec28.md)

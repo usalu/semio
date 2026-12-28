@@ -15,13 +15,14 @@ export async function readDocumentArchiveForRendererV1(request: Extract<Backbone
   const current = (): boolean => state !== undefined && actor != null && !state.closed
     && artifactState(scope.documentId, scope.spaceId) === state && state.openClientInstanceId === clientInstanceId
     && state.browserActorReservation === actor && !actor.suspended && !abort.signal.aborted;
-  const page = (offset: number, total: number, bytes: Uint8Array): void => post({ kind: "document-archive-page", requestId, scope, clientInstanceId, offset, total, bytes });
+  const page = (offset: number, total: number, bytes: Uint8Array, revision: bigint | null = null): void => post({ kind: "document-archive-page", requestId, scope, clientInstanceId, offset, total, bytes, ...(request.snapshot ? { revision: revision === null ? null : revision.toString() } : {}) });
   if (!current() || !actor || archiveReaders.has(clientInstanceId) || archiveReaders.size >= ARCHIVE_READER_CAPACITY) return page(0, 0, new Uint8Array());
   archiveReaders.set(clientInstanceId, { request, abort });
   try {
-    const archive = encodeDocumentArchiveBytes(await actor.readDocumentArchive(current));
+    const snapshot = request.snapshot ? await actor.readDocumentArchiveSnapshot(current) : null;
+    const archive = encodeDocumentArchiveBytes(snapshot ? snapshot.archive : await actor.readDocumentArchive(current));
     for (let offset = 0; offset < archive.byteLength && current(); offset += DOCUMENT_ARCHIVE_WORKER_PAGE_BYTES_V1) {
-      page(offset, archive.byteLength, archive.subarray(offset, offset + DOCUMENT_ARCHIVE_WORKER_PAGE_BYTES_V1));
+      page(offset, archive.byteLength, archive.subarray(offset, offset + DOCUMENT_ARCHIVE_WORKER_PAGE_BYTES_V1), snapshot?.revision ?? null);
       await new Promise<void>(resolve => setTimeout(resolve, 0));
     }
   } catch {

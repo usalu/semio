@@ -1,0 +1,11 @@
+[
+  { "name": "another pointer moves", "steps": ["press", "otherMove", "frame"], "expected": [false] },
+  { "name": "another pointer releases", "steps": ["press", "move", "frame", "otherUp", "frame", "up", "frame"], "expected": [true, true, false] },
+  { "name": "another pointer cancels", "steps": ["press", "move", "frame", "otherCancel", "frame", "up", "frame"], "expected": [true, true, false] },
+  { "name": "buttons already released before threshold", "steps": ["press", "released", "frame"], "expected": [false] },
+  { "name": "explicit edit replaces drag", "steps": ["press", "move", "frame", "begin", "up", "frame", "end", "frame"], "expected": [true, true, false] },
+  { "name": "explicit edit during queued release", "steps": ["press", "move", "frame", "up", "begin", "frame", "end", "frame"], "expected": [true, true, false] },
+  { "name": "explicit edit cancels queued start", "steps": ["press", "move", "begin", "end", "frame"], "expected": [false] },
+  { "name": "press and release before first frame", "steps": ["press", "move", "up", "frame"], "expected": [false] },
+  { "name": "new drag before release frame", "steps": ["press", "move", "frame", "up", "press", "move", "frame", "up", "frame"], "expected": [true, true, false] }
+]

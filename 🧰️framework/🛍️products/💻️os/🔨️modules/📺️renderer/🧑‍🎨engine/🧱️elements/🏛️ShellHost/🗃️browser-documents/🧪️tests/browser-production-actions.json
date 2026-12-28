@@ -1,0 +1,61 @@
+{
+  "owner": {
+    "pluginId": "xlsx",
+    "appId": "xlsx.editor",
+    "instanceId": 7
+  },
+  "path": "/@browser/saved",
+  "documents": [
+    {
+      "documentId": "one",
+      "schema": "xlsx",
+      "name": "First",
+      "storage": "folder",
+      "target": "/@browser/saved",
+      "admittedAtMs": 1,
+      "surface": {
+        "pluginId": "xlsx",
+        "appId": "xlsx.editor"
+      }
+    },
+    {
+      "documentId": "two",
+      "schema": "xlsx",
+      "name": "Second",
+      "storage": "folder",
+      "target": "/@browser/other",
+      "admittedAtMs": 2,
+      "surface": {
+        "pluginId": "xlsx",
+        "appId": "xlsx.editor"
+      }
+    },
+    {
+      "documentId": "foreign",
+      "schema": "csv",
+      "name": "Foreign",
+      "storage": "folder",
+      "target": "/@browser/saved",
+      "admittedAtMs": 3,
+      "surface": {
+        "pluginId": "csv",
+        "appId": "csv.editor"
+      }
+    }
+  ],
+  "rawRecent": [
+    {
+      "id": "folder-only",
+      "reload": true
+    },
+    {
+      "id": "two",
+      "reload": false
+    },
+    {
+      "id": "foreign",
+      "reload": false
+    }
+  ],
+  "queuedCatalogueRevision": 99
+}

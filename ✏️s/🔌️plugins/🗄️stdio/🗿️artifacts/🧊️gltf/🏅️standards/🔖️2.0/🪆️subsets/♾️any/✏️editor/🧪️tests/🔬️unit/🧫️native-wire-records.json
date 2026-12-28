@@ -1,0 +1,116 @@
+{
+  "GltfAccessor": {
+    "componentType": 5126,
+    "count": 3,
+    "type": "VEC3",
+    "min": [
+      -1,
+      0,
+      0
+    ],
+    "max": [
+      1,
+      2,
+      0
+    ],
+    "sparse": {
+      "count": 1,
+      "indices": {
+        "bufferView": 0,
+        "componentType": 5121
+      },
+      "values": {
+        "bufferView": 1
+      }
+    },
+    "extras": {
+      "z": [
+        1,
+        null
+      ],
+      "a": true
+    }
+  },
+  "GltfBufferView": {
+    "buffer": 0,
+    "byteLength": 24,
+    "byteStride": 12,
+    "target": 34962
+  },
+  "GltfBuffer": {
+    "byteLength": 24,
+    "uri": "mesh.bin",
+    "name": "Positions"
+  },
+  "GltfSkin": {
+    "inverseBindMatrices": 0,
+    "skeleton": 1,
+    "joints": [
+      1,
+      4
+    ],
+    "name": "Rig"
+  },
+  "GltfAnimation": {
+    "samplers": [
+      {
+        "input": 0,
+        "output": 1
+      },
+      {
+        "input": 0,
+        "output": 2,
+        "interpolation": "STEP"
+      }
+    ],
+    "channels": [
+      {
+        "sampler": 0,
+        "target": {
+          "node": 0,
+          "path": "rotation"
+        }
+      },
+      {
+        "sampler": 1,
+        "target": {
+          "node": 0,
+          "path": "translation"
+        }
+      }
+    ],
+    "name": "Motion",
+    "extras": null
+  },
+  "GltfMaterial": {
+    "pbrMetallicRoughness": {
+      "baseColorTexture": {
+        "index": 1
+      }
+    },
+    "normalTexture": {
+      "index": 2,
+      "texCoord": 1
+    },
+    "occlusionTexture": {
+      "index": 3
+    },
+    "emissiveTexture": {
+      "index": 4
+    },
+    "extras": null
+  },
+  "GltfImage": {
+    "bufferView": 0,
+    "mimeType": "image/png",
+    "name": "Embedded"
+  },
+  "GltfTexture": {
+    "sampler": 0,
+    "source": 1
+  },
+  "GltfSampler": {
+    "magFilter": 9729,
+    "wrapT": 33071
+  }
+}

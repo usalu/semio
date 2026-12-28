@@ -1,0 +1,9 @@
+[
+  { "payload": "data:application/octet-stream;base64,YQ==", "remaining": 1, "decoded": [97] },
+  { "payload": "data:application/octet-stream;base64,YWI=", "remaining": 1, "decoded": null },
+  { "payload": "data:application/octet-stream;base64,YWI=", "remaining": 2, "decoded": [97, 98] },
+  { "payload": "data:application/octet-stream;base64,YWJj", "remaining": 2, "decoded": null },
+  { "payload": "data:application/octet-stream;base64,", "remaining": 0, "decoded": [] },
+  { "payload": "é", "remaining": 1, "decoded": null },
+  { "payload": "é", "remaining": 2, "decoded": [195, 169] }
+]

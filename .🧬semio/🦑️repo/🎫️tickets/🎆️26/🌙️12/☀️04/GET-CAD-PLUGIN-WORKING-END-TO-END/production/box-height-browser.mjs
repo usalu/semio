@@ -1,8 +1,8 @@
 /** 📏️ Commits a Box from a measured axis preview through trusted viewport input. */
 import assert from "node:assert/strict";
-import { boxHeight } from "./box-preview-footprint.mjs";
+import { boxFootprint, boxHeight } from "./box-preview-footprint.mjs";
 import { shape, sleep } from "./checks-lib.mjs";
-import { drawnPoint } from "./drawn-points.mjs";
+import { REFERENCE } from "./drawn-points.mjs";
 
 async function observeBox(page, point) {
   return page.locator(shape).evaluate((host, point) => {
@@ -41,9 +41,13 @@ async function sample(page, viewport, point, eventType) {
   return page.evaluate(() => window.__cadBoxPointer);
 }
 
-async function viewportPoint(page, x, y) {
-  const [mappedX, mappedY] = await drawnPoint(page, x, y);
-  return { x: Math.round(mappedX), y: Math.round(mappedY) };
+function shapePoint(area, x, y) {
+  const [reference] = REFERENCE;
+  const scale = area.height / reference.height;
+  return {
+    x: Math.round(area.x + area.width / 2 + (x - reference.x - reference.width / 2) * scale),
+    y: Math.round(area.y + area.height / 2 + (y - reference.y - reference.height / 2) * scale),
+  };
 }
 
 function assertTrustedMouse(event, point, label) {
@@ -57,13 +61,18 @@ export async function finishBoxWithPointer(test, corner, initial, readIds) {
   const viewport = page.locator(shape);
   const original = new Set(initial);
   assert.equal(original.size, initial.length);
-  const evidence = { corner, initial: await observeBox(page, await viewportPoint(page, corner.x, corner.y)), samples: [] };
+  const area = await viewport.boundingBox();
+  assert.ok(area?.width && area?.height, "The Shape viewport must have a drawing area");
+  const evidence = { corner, initial: await observeBox(page, shapePoint(area, corner.x, corner.y)), samples: [] };
+  const nearby = [[0, -40], [0, -68], [28, -80], [0, 40], [28, 72]].map(([dx, dy]) => shapePoint(area, corner.x + dx, corner.y + dy));
+  const inside = [[0.35, 0.38], [0.35, 0.62], [0.55, 0.38], [0.55, 0.62]].map(([x, y]) => ({
+    x: Math.round(area.x + x * area.width), y: Math.round(area.y + y * area.height),
+  }));
   const heightPrompt = /click or type the height|looking along the drag axis/iu;
   const heightAtStart = boxHeight(evidence.initial.extension.preview);
   try {
     assert.match(evidence.initial.step ?? "", heightPrompt, "The second corner must reach the Box height step");
-    for (const [dx, dy] of [[0, -40], [0, -68], [28, -80], [0, 40], [28, 72]]) {
-      const point = await viewportPoint(page, corner.x + dx, corner.y + dy);
+    for (const point of [...nearby, ...inside]) {
       const motion = await sample(page, viewport, point, "pointermove");
       const witness = { point, motion };
       evidence.samples.push(witness);
@@ -83,7 +92,7 @@ export async function finishBoxWithPointer(test, corner, initial, readIds) {
       if (witness.height === null || !heightPrompt.test(witness.observed.step ?? "")
         || (heightAtStart !== null && Math.abs(witness.height - heightAtStart) <= 1e-6)) continue;
       assertTrustedMouse(await sample(page, viewport, point, "pointerdown"), point, "Expected a real height click on the Box viewport");
-      evidence.appliedHeight = { point, height: witness.height };
+      evidence.appliedHeight = { point, height: witness.height, footprint: boxFootprint(witness.observed.extension.preview) };
       break;
     }
     assert.ok(evidence.appliedHeight, "No trusted pointer move produced a finite nonzero Box height");

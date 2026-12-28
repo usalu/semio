@@ -4,6 +4,7 @@ use serde_json::Value;
 pub(crate) fn pattern(value: &str, pattern: &str) -> bool {
     let bytes = value.as_bytes();
     match pattern {
+        "^[a-f0-9]{64}$" => bytes.len() == 64 && bytes.iter().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f')),
         "^[0-9a-f]{12}$" => bytes.len() == 12 && bytes.iter().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f')),
         "^[a-z][a-z0-9]{0,11}$" => bytes.len() <= 12 && bytes.first().is_some_and(u8::is_ascii_lowercase)
             && bytes.iter().all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit()),
@@ -96,3 +97,7 @@ pub fn address_parts(address: &str) -> Option<(&str, &str)> {
     (pattern(tree, "^[0-9a-f]{12}$") && pattern(id, "^[a-z][a-z0-9]{0,11}$")).then_some((tree, id))
 }
 
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

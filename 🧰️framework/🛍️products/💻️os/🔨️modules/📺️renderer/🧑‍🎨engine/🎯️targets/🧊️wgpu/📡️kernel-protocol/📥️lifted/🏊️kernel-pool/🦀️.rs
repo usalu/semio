@@ -230,7 +230,7 @@ impl KernelRequestQueue {
                 owner.finish(KernelCloseStatus::Fault);
                 (true, 1, 0, 0)
             }
-            KernelRequest::Exchange { event, .. } => {
+            KernelRequest::Exchange { event, .. } | KernelRequest::ExchangePublished { event, .. } => {
                 let (terminal, processed, released) = event.close_step(maximum_bytes);
                 (terminal, processed, released, if terminal { request_pages } else { 0 })
             }

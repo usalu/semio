@@ -5,6 +5,7 @@ import type { WireFrontierSummary } from "@semio-tech/framework-replication";
 import { retryWithJitteredBackoff } from "@semio-tech/framework";
 import type { ArtifactState } from "../🧾️document-state/🟦️.ts";
 import { DocumentBrowserActorReservation } from "../🧷️actor-reservation/🟦️.ts";
+import { transferTrackedLegacySendsV1 } from "../📬️tracked-legacy-send/🟦️.ts";
 import { suspendedDocumentBrowserActor } from "../🎭️actor-lifecycle/🟦️.ts";
 import { hubBinding } from "../🧩️actor-wire-helpers/🟦️.ts";
 import { flushMutationsToHubIfReady } from "../📮️hub-outbox/🟦️.ts";
@@ -23,6 +24,7 @@ export async function reserveDocumentBrowserActorChild(state: ArtifactState): Pr
   const owner = new DocumentBrowserActorReservation(state, lease, grant);
   state.browserActorReservation = owner;
   try {
+    transferTrackedLegacySendsV1(state, owner);
     for (const message of state.browserActorBackboneBeforeReservation.splice(0)) await owner.receiveBackbone(message);
     await owner.reserve();
     return owner;

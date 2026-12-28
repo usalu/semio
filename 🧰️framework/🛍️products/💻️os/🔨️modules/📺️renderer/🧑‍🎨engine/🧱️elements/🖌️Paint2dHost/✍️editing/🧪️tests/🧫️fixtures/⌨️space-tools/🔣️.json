@@ -1,0 +1,4 @@
+[
+  { "utility": "paintBucket", "action": "fillRegion", "expected": { "layerId": "p", "x": 32.5, "y": 32.5 } },
+  { "utility": "paintBrush", "action": "paintStroke", "expected": { "layerId": "p" } }
+]

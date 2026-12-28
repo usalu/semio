@@ -1,0 +1,6 @@
+{
+  "receivers": [{"pluginId":"drawing","instanceId":1},{"pluginId":"workshop","instanceId":1}],
+  "entries":[{"pluginId":"tools","topicContribution":{"topic":"paint","payload":{"name":"Öl"}}}],
+  "title":{"native":{"en":"Cut","de":"Schneiden"},"reuse":{"en":"Trim","de":"Kürzen"}},
+  "labels":[["native","en-GB","Cut"],["reuse","de_CH","Kürzen"],["native","fr","Cut | Schneiden"]]
+}

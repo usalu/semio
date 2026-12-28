@@ -1,0 +1,9 @@
+{
+  "variant":"shooting",
+  "app":"s.shooting.shooting@1/*#editor",
+  "base":"https://site.test/editor/",
+  "entries":[{"pluginId":"shooting","directoryName":"🎥️shooting","wasmOut":"semio_hub_shooting_component.wasm","role":"plugin","tags":["drawing"],"capabilities":[],"dependsOn":[],"contributes":[],"consumes":[],"activationEvents":[]}],
+  "playgrounds":[{"variant":"shooting","pluginId":"shooting","aliases":[],"app":"s.shooting.shooting@1/*#editor"}],
+  "session":{"variant":"shooting","registryPluginId":"shooting","defaultAppId":"s.shooting.shooting@1/*#editor","hostMode":false,"plugins":[{"pluginId":"shooting","moduleUrl":"/🔌️plugin-modules/🎥️shooting/🌉️bridge.js","contributes":[],"consumes":[],"activationEvents":[],"dependencies":[]}]},
+  "expectedModule":"https://site.test/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%8E%A5%EF%B8%8Fshooting/%F0%9F%8C%89%EF%B8%8Fbridge.js"
+}

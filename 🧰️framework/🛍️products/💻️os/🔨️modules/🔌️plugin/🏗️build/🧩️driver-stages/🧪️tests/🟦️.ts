@@ -190,7 +190,7 @@ test("describe publishes support before preparation only for browser",async()=>{
   expect(calls).toEqual(row.expected);expect(calls).toEqual(JSON.parse(oracle.steps));expect(result).toBe(42);
  }}finally{db.close();}
  const calls:string[]=[];await expect(runComponentDescribeV1({version:1,facet:"browser"},{support:async()=>{throw Error("support failed");},prepare:async()=>{calls.push("prepare");},build:async()=>{calls.push("build");}})).rejects.toThrow("support failed");expect(calls).toEqual([]);
- const entry=body("describeComponentsV1");expect(entry).toContain("new SupportScript(");expect(entry).toContain("repoRoot,invocation).run([])");
+ const entry=body("describeComponentsV1");expect(entry).toContain("new SupportScript(");expect(entry).toContain("repoRoot,invocation).run([],onPublished)");
 });
 
 test("describe forwards the verified prototype emitter into the normal descriptor writer", () => {

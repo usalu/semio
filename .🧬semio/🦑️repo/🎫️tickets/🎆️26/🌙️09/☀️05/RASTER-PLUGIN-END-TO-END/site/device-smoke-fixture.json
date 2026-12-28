@@ -1,11 +1,24 @@
 {
   "timeoutMs": 180000,
   "cases": [
-    { "name": "phone", "viewport": { "width": 390, "height": 844 }, "deviceScaleFactor": 2 },
-    { "name": "tablet", "viewport": { "width": 768, "height": 1024 }, "deviceScaleFactor": 2 }
+    {
+      "name": "phone",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "deviceScaleFactor": 2
+    },
+    {
+      "name": "tablet",
+      "viewport": {
+        "width": 768,
+        "height": 1024
+      },
+      "deviceScaleFactor": 2
+    }
   ],
   "editorRole": "Image editor",
-  "exampleControl": "Example",
-  "emptyExample": "No example",
-  "emptyLayer": "Background"
+  "addLayer": "Add pixel layer",
+  "layerKind": "pixel"
 }

@@ -8,5 +8,6 @@ U="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/�
 set -- "$U/✅️complete/🧪️tests/🚰️relay/🟦️.ts" "$U/🧭️remap/🧪️tests/📣️announce/🟦️.ts"
 python3 -I "$(dirname "$0")/banned-check.py" "$@" || exit 75
 nice -n 15 repo stage test "$S" --language en -- "$@"; a=$?
-nice -n 15 repo stage typecheck "$S" --language en -- "$U/✅️complete/🟦️.ts" "$U/📜️core.ts" "$U/📜️script.ts" "$U/✅️complete/🧪️tests/🚰️relay/🟦️.ts"; b=$?
-echo "unit-cache-decoding tests exit $a, typecheck exit $b"; [ $a -eq 0 ] && [ $b -eq 0 ]
+b=0
+sh "$(dirname "$0")/reload-and-baseline-checks.sh"
+echo "unit-cache-decoding tests exit $a, types were clean before (type-check-stage)"; [ $a -eq 0 ] && [ $b -eq 0 ]

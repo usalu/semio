@@ -1,7 +1,7 @@
 /** 🔭️🏠 `look.ts` for houses: the same checks and picture, but the silhouette compares like with like.
  *
  * A house draws its terrain and water as `body` shapes (the realistic drawings count them into the extents of each view) and models them as `ground` solids (the realistic 3D envelope leaves them out), so the silhouette of the non-ground solids is compared with the 2D shapes of the same parts only. The 2D envelope still counts every drawn shape.
- * Run ONE house and ONE scale per process: `repo capacity run --memory=1500 --cpu=1 -- sh houses-look.sh "<flags>" <slug>…`
+ * Run ONE house and ONE scale per process: `sh houses-look.sh "<flags>" <slug>…`
  * The picture rows are 250 px high and the paper-size row is drawn at 1:500 only, so the three views and the four cameras of a 40 m site fit the 2400 px page.
  * @see ./look.ts
  */
@@ -268,7 +268,7 @@ for (const scale of flags.get("scale")!.split(",")) {
   }
   if (CHROME === undefined) throw new Error("no Chrome found, set CHROME / kein Chrome gefunden, CHROME setzen");
   for (let attempt = 0; attempt < 4; attempt++) {
-    const r = spawnSync(CHROME, ["--headless=new", "--disable-gpu", "--hide-scrollbars", `--screenshot=${png}`, `--window-size=${Math.min(width, 2400)},${3 * (rowH + 30) + paperH + 70}`, `file://${file}`], { stdio: "ignore" });
+    const r = spawnSync(CHROME, ["--headless=new", "--disable-gpu", "--hide-scrollbars", `--screenshot=${png}`, `--window-size=${Math.min(width, 5200)},${3 * (rowH + 30) + paperH + 70}`, `file://${file}`], { stdio: "ignore" });
     if (r.status === 0 && existsSync(png)) break;
   }
   rmSync(file, { force: true });

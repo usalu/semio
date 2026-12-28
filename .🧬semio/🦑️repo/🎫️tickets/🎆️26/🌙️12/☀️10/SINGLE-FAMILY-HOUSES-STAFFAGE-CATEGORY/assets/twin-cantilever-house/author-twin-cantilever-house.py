@@ -8,8 +8,15 @@ Run: python3 author-twin-cantilever-house.py
 import json
 import math
 import os
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "shell"))
+import shell
+import stability
+import ties
+import visible
+
 SLUG = "twin-cantilever-house"
 SCALES = (50, 100, 200, 500)
 
@@ -19,14 +26,13 @@ TOPSOIL = -0.35
 BAR = (0.0, 16.0, 0.0, 8.0)
 ENT = (4.0, 11.0, -3.0, 0.0)
 UP = (4.0, 11.0, -7.0, 15.0)
-WALL = 0.40
-CORE, INSUL, RENDER = 0.20, 0.18, 0.02
-REVEAL = 0.025
+WALL, OUTER, INNER_SKIN = shell.WALL, shell.OUTER, shell.INNER
+BACK = WALL - INNER_SKIN
+LINING = 0.03
 RAFT = (-0.35, -0.05)
 FFL0, CEIL0 = 0.30, 3.00
-SLAB1 = (3.00, 3.25)
+LINE_TOP = 3.30
 FFL1, CEIL1 = 3.40, 6.10
-ROOF_RC = (6.10, 6.35)
 DECK1 = 6.55
 PAR1 = 6.85
 GROOF = 3.45
@@ -64,32 +70,29 @@ SHELL = 0.25
 PIPE_D = 0.1397
 PIPE_R = PIPE_D / 2
 RAIL_Y = DECK1 + 1.10 - PIPE_R
-RAIL_R = 0.9
-PIPE_FEET = (round(HH[2] - (RAIL_Y - PAR1), 4), round(HH[3] - 0.1 - (RAIL_Y - PAR1), 4))
-POST_D = 0.06
+RAIL_R = RAIL_Y - PAR1
+PIPE_FEET = (round(HH[2] - RAIL_R, 4), round(HH[3] - 0.1 - RAIL_R, 4))
+POST_BAYS = (5, 2, 3)
+POST_D = 0.0424
 GLASS_T = 0.048
 RAIL_GLASS = 0.0175
 FRAME_W, FRAME_D = 0.06, 0.08
 SWING = (5.4, SOFFIT, 11.4)
 SWING_L = 2.10
 ROPE_D = 0.016
-TINY = 0.40
-TINY_Y = (4.30, 4.70)
-TINY_Z = [round(-5.9 + 1.4 * k, 3) for k in range(14)]
-TINY_SKIP = {"e": (6, 7), "w": (5, 8, 9)}
-BAND = (1.0, 15.0)
-RIBBON = (4.7, 10.3, 4.30, HEAD1)
+SUPPORTS = (-3.0, 8.0)
+SUPPORT_CLEAR, SMALL, CHORD = 1.0, 0.60, 0.45
 FIELDS = ((1.0, 4.0, "kitchen-sliding"), (4.4, 10.6, "dining-sliding"), (11.0, 15.0, "living-sliding"))
-PIERS = ((4.0, 4.4), (10.6, 11.0))
 TERRACE_Z0 = HH[2]
 LOG_Z = 13.3
-LOG_FLOOR = 3.30
+LOG_FLOOR = FFL1
 LOG_RAIL_Z = 14.90
 LOG_PANES = ((4.4, 6.48), (6.42, 8.58), (8.52, 10.6))
 LOG_TRAVEL = 2.0
+PLAN_CUT = (1.0, 1.25)
 SEC_A_X = 10.1
 SEC_B_Z = 1.8
-SEC_C_Z = 11.0
+SEC_C_Z = 10.9
 WIN = (-4.8, 19.2, -10.6, 20.8)
 FEATURE = {50: 0.0075, 100: 0.015, 200: 0.03, 500: 0.075}
 THIN = {50: 0.015, 100: 0.030, 200: 0.070, 500: 0.200}
@@ -114,12 +117,12 @@ def R(v):
 
 
 MATS = {
-    "concrete": (T("Reinforced concrete C30/37", "Stahlbeton C30/37"), 0.62, 0.9, 0.6, 2500, 2.3, 1000, 33e9, None, "en-1992-1-1", "#b9b7b0"),
-    "mineral-wool": (T("Mineral wool facade insulation", "Mineralwolle-Fassadendämmung"), 0.9, 0.9, 0.5, 100, 0.035, 840, None, None, "en-iso-10456", "#e6d28a"),
-    "render": (T("White mineral render", "Weisser mineralischer Putz"), 0.95, 0.9, 0.3, 1800, 0.87, 1000, None, None, "en-iso-10456", "#efece4"),
-    "screed": (T("Floor build-up: insulation, screed and oak boards", "Bodenaufbau: Dämmung, Estrich und Eichendielen"), 0.8, 0.9, 0.6, 1100, 0.4, 1000, None, None, "en-iso-10456", "#c9b694"),
-    "roofing": (T("Roof build-up: insulation, membrane and gravel", "Dachaufbau: Dämmung, Abdichtung und Kies"), 0.7, 0.9, 0.7, 700, 0.1, 1000, None, None, "en-iso-10456", "#a9a79f"),
-    "pavers": (T("Roof terrace build-up: insulation, membrane and concrete slabs on pedestals", "Dachterrassenaufbau: Dämmung, Abdichtung und Betonplatten auf Stelzlagern"), 0.8, 0.9, 0.6, 900, 0.12, 1000, None, None, "en-iso-10456", "#c4c0b6"),
+    "skin": (T("Outer skin: 60 mm reinforced concrete C30/37, smooth, pigmented grey petrol", "Aussenschale: 60 mm Stahlbeton C30/37, glatt, graupetrol pigmentiert"), 0.6, 0.93, 0.65, 2400, 2.3, 1000, 33e9, 30e6, "en-1992-1-1", "#7f979c"),
+    "concrete": (T("Inner skins and solid parts: fair-faced concrete C30/37, one light mesh, over the supports of the bridge walls 8 bars of 16 mm per wall in the upper chord", "Innenschalen und massive Teile: Sichtbeton C30/37, eine leichte Matte, über den Auflagern der Brückenwände je Wand 8 Stäbe 16 mm im Obergurt"), 0.62, 0.93, 0.65, 2400, 2.3, 1000, 33e9, 30e6, "en-1992-1-1", "#b9b7b0"),
+    "eps": (T("Expanded polystyrene EPS 150, core of every wall, floor and roof", "Expandiertes Polystyrol EPS 150, Kern jeder Wand, Decke und jedes Dachs"), 0.97, 0.9, 0.3, 25, 0.034, 1450, None, None, "en-iso-10456", "#f3f3ee"),
+    "screed": (T("Floor finish: screed and oak boards, 70 mm", "Bodenbelag: Estrich und Eichendielen, 70 mm"), 0.8, 0.9, 0.6, 1400, 0.4, 1000, None, None, "en-iso-10456", "#c9b694"),
+    "roofing": (T("Roof finish: membrane and gravel, 80 mm", "Dachbelag: Abdichtung und Kies, 80 mm"), 0.7, 0.9, 0.7, 1700, 0.7, 1000, None, None, "en-iso-10456", "#a9a79f"),
+    "pavers": (T("Roof terrace finish: membrane and concrete slabs, 80 mm", "Dachterrassenbelag: Abdichtung und Betonplatten, 80 mm"), 0.8, 0.9, 0.6, 1800, 1.2, 1000, None, None, "en-iso-10456", "#c4c0b6"),
     "glass": (T("Triple glazing unit 4-18-4-18-4", "Dreifach-Isolierglas 4-18-4-18-4"), 0.86, 0.84, 0.15, 625, 0.03, 840, 70e9, None, "en-673", "#9fc3cc", 0.35),
     "safety-glass": (T("Laminated safety glass 8.8.4", "Verbundsicherheitsglas 8.8.4"), 0.9, 0.84, 0.1, 2500, 1.0, 840, 70e9, None, "en-iso-10456", "#b5d6d8", 0.25),
     "frame": (T("Timber-aluminium window frame, anthracite", "Holz-Aluminium-Fensterrahmen, anthrazit"), 0.3, 0.85, 0.8, 700, 0.16, 1600, None, None, "en-iso-10077-1", "#3a3f43"),
@@ -147,8 +150,8 @@ DENS = {k: v[4] for k, v in MATS.items()}
 CAT = {
     "soil": ("ground", "soil", "soil"), "lawn": ("ground", None, "lawn"), "gravel": ("ground", "soil", "gravel"), "paving": ("ground", "concrete", None),
     "asphalt": ("ground", "soil", None), "pool": ("ground", "concrete", None), "coping": ("ground", "concrete", None), "water": ("ground", None, None), "raft": ("ground", "concrete", None),
-    "wall": ("body", "concrete", None), "ins": ("body", "insulation", None), "render": ("body", None, None), "slab": ("body", "concrete", None),
-    "floor": ("body", "insulation", "floor"), "roof": ("body", "insulation", None), "parapet": ("body", "concrete", None), "soffit": ("body", "insulation", None),
+    "wall": ("body", "concrete", None), "eps": ("body", "insulation", None), "skin": ("body", "concrete", None), "slab": ("body", "concrete", None),
+    "floor": ("body", "screed", "floor"), "roof": ("body", "screed", None), "soffit": ("body", "concrete", None),
     "glass": ("glazing", None, None), "frame": ("detail", None, None), "door": ("detail", None, None), "sill": ("detail", None, None), "iwall": ("body", None, None),
     "stair": ("body", "concrete", None), "furn": ("detail", None, None), "deck": ("body", "timber", None), "joist": ("detail", "timber", None), "step": ("body", "timber", None),
     "pipe": ("body", None, None), "post": ("detail", None, None), "railglass": ("glazing", None, None), "hatch": ("body", "concrete", None), "unit": ("body", None, None),
@@ -293,6 +296,15 @@ def union_loops(rects):
     return loops
 
 
+def patches(cells):
+    """🧵️ The connected patches of rectangles (a0, a1, b0, b1), the largest first, each as (outline, holes)."""
+    loops = union_loops([(a0, b0, a1, b1) for a0, a1, b0, b1 in cells])
+    assert all(len(set(l)) == len(l) for l in loops)
+    within = lambda p, ring: sum(1 for k in range(len(ring)) if (ring[k][1] > p[1]) != (ring[k - 1][1] > p[1]) and p[0] < ring[k][0] + (p[1] - ring[k][1]) / (ring[k - 1][1] - ring[k][1]) * (ring[k - 1][0] - ring[k][0])) % 2
+    mid = lambda h: ((h[0][0] + h[1][0]) / 2 + (h[1][1] - h[0][1]) * 1e-6, (h[0][1] + h[1][1]) / 2 - (h[1][0] - h[0][0]) * 1e-6)
+    return [(ring, [h for h in loops if shoelace(h) < 0 and within(mid(h), ring)]) for ring in sorted((l for l in loops if shoelace(l) > 0), key=lambda l: -shoelace(l))]
+
+
 def crossings(ring, idx, c):
     """✂️ Where the line `coordinate idx = c` crosses a ring, as values of the other coordinate."""
     out = []
@@ -330,49 +342,64 @@ def zone_volume(s, z0, z1):
     return (clip_len(s.prof, idx, z0, z1) - sum(clip_len(h, idx, z0, z1) for h in s.holes)) * (s.hi - s.lo) * (s.rep[0] if s.rep else 1)
 
 
-def arc(c, a, b, n):
-    """🌈️ Points of a quarter turn from `a` to `b` about the corner `c` (both radii vectors), without the first point."""
-    return [tuple(c[k] + a[k] * math.cos(t) + b[k] * math.sin(t) for k in range(3)) for t in [math.pi / 2 * i / n for i in range(1, n + 1)]]
-
-
 def clean(p):
     """🧹️ A ring without repeated and collinear points."""
     q = [a for k, a in enumerate(p) if math.dist(a, p[k - 1]) > 1e-9]
     return [b for k, b in enumerate(q) if abs((b[0] - q[k - 1][0]) * (q[(k + 1) % len(q)][1] - b[1]) - (b[1] - q[k - 1][1]) * (q[(k + 1) % len(q)][0] - b[0])) > 1e-12]
 
 
-def skin(out, L, id, side, pos, ring, ops, region, ub=False):
-    """🧥️ The outermost wall layer of one facade plane as one continuous sheet over slab edges and parapets: render at 1:50, insulation at 1:100, the whole wall at 1:200 and 1:500; `ring(t)` is its outline in (run, y) for the layer thickness `t`."""
-    lname, t, mat, cat, cg = [("render", RENDER, "render", "render", "render"), ("insulation", WALL - CORE, "render", "ins", "ins"), ("wall", WALL, "render", "wall", "rc"), ("wall", WALL, "render", "wall", "rc")][L]
-    lo, hi = sorted((pos, pos + (t if side[1] == "0" else -t)))
-    prof, holes = clean(ring(t)), [rect(a0, a1, b0, b1) for a0, a1, b0, b1, *_ in ops]
-    if side[0] == "z":
-        out.append(Sol(f"{id}-{lname}", "z", prof, lo, hi, mat, cat, holes=holes, region=region, ub=ub, cg=cg))
-    else:
-        out.append(Sol(f"{id}-{lname}", "x", [(y, a) for a, y in prof], lo, hi, mat, cat, holes=[[(b, a) for a, b in h] for h in holes], region=region, ub=ub, cg=cg))
-
-
-def run(out, L, id, side, pos, a0, a1, y0, y1, ops=(), e0="-", e1="-", ub=False, only=None, yc=None):
-    """🧱️ The wall layers behind the skin along one run: insulation and concrete core at 1:50, the core at 1:100. Ends: O owns a convex corner, B butts into it, o owns a re-entrant corner, b butts into it, - ends square; `yc` is the height range of the core."""
-    layers = {0: [("insulation", RENDER, WALL - CORE, "mineral-wool", "ins", 2), ("core", WALL - CORE, WALL, "concrete", "wall", 1)], 1: [("core", WALL - CORE, WALL, "concrete", "wall", 1)]}.get(L, [])
+def layer(out, id, side, pos, d0, d1, rects, holes, mat, cat, **kw):
+    """🧱️ One layer of a facade or wall line between the depths `d0` and `d1` behind its outer face, tiled from rectangles (a0, a1, y0, y1) in (run, y) without its openings."""
     sign = 1 if side[1] == "0" else -1
-    for lname, d0, d1, mat, cat, hid in layers:
-        if only and lname != only:
-            continue
-        off = {"O": d0, "B": d1, "o": -d1, "b": -d0, "-": 0.0}
-        b0, b1 = a0 + off[e0], a1 - off[e1]
-        ya, yb = yc if yc and lname == "core" else (y0, y1)
-        lo, hi = sorted((pos + sign * d0, pos + sign * d1))
-        e = REVEAL if lname == "insulation" else 0.0
-        holes = [rect(h0 - e, h1 + e, v0 - e, v1 + e) for h0, h1, v0, v1, *_ in ops]
-        kw = {"ub": ub, "hid": hid, "cg": "ins" if cat == "ins" else "rc"}
-        for k, (h0, h1, v0, v1, *_) in enumerate(ops if e else ()):
-            ring, hole = rect(h0 - e, h1 + e, v0 - e, v1 + e), rect(h0, h1, v0, v1)
-            out.append(Sol(f"{id}-reveal-{k + 1}", side[0], ring if side[0] == "z" else [(b, a) for a, b in ring], lo, hi, "render", "render", holes=[hole if side[0] == "z" else [(b, a) for a, b in hole]], ub=ub, cg="render"))
-        if side[0] == "z":
-            out.append(Sol(f"{id}-{lname}", "z", rect(b0, b1, ya, yb), lo, hi, mat, cat, holes=holes, **kw))
-        else:
-            out.append(Sol(f"{id}-{lname}", "x", rect(ya, yb, b0, b1), lo, hi, mat, cat, holes=[[(b, a) for a, b in h] for h in holes], **kw))
+    lo, hi = sorted((R(pos + sign * d0), R(pos + sign * d1)))
+    turn = (lambda ring: ring) if side[0] == "z" else (lambda ring: [(y, a) for a, y in ring])
+    parts = patches([c for r in rects for c in tile(r, holes)])
+    for k, (ring, inner) in enumerate(parts):
+        out.append(Sol(id if len(parts) == 1 else f"{id}-{k + 1}", side[0], turn(ring), lo, hi, mat, cat, holes=[turn(h) for h in inner], **kw))
+
+
+def skin(out, L, id, side, pos, ring, ops, region, ub=False):
+    """🧥️ The outermost wall layer of one facade plane as one continuous sheet over slab edges and parapets: the pigmented concrete skin at 1:50 and 1:100, the whole wall at 1:200 and 1:500; `ring(t)` is its outline in (run, y) for the layer thickness `t`."""
+    name, t, cat = ("outer-skin", OUTER, "skin") if L < 2 else ("wall", WALL, "wall")
+    lo, hi = sorted((R(pos), R(pos + (t if side[1] == "0" else -t))))
+    turn = (lambda r: r) if side[0] == "z" else (lambda r: [(y, a) for a, y in r])
+    out.append(Sol(f"{id}-{name}", side[0], turn(clean(ring(t))), lo, hi, "skin", cat, holes=[turn(rect(*op[:4])) for op in ops], region=region, ub=ub, cg="rc"))
+
+
+def backing(out, id, side, pos, eps, inner, ops=(), lining="skin", ub=False, inside=False):
+    """🥪️ What stands behind an outer skin: the EPS core over the rectangles `eps`, the inner skin over the rectangles `inner` and, round every opening, the concrete lining that ties both skins through the core and hides it."""
+    e, holes = LINING, [tuple(op[:4]) for op in ops]
+    grow = lambda h: (R(h[0] - e), R(h[1] + e), R(h[2] - e), R(h[3] + e))
+    layer(out, f"{id}-eps", side, pos, OUTER, BACK, eps, [grow(h) for h in holes], "eps", "eps", hid=2, cg="eps", ub=ub, inside=inside)
+    layer(out, f"{id}-inner-skin", side, pos, BACK, WALL, inner, holes, "concrete", "wall", hid=1, cg="rc", ub=ub, inside=inside)
+    for h, op in zip(holes, ops):
+        g = grow(h)
+        lined = [(max(g[0], r[0]), min(g[1], r[1]), max(g[2], r[2]), min(g[3], r[3])) for r in eps]
+        lined = [r for r in lined if r[0] < r[1] and r[2] < r[3]]
+        if lined:
+            layer(out, f"{op[5]}-lining", side, pos, OUTER, BACK, lined, [h], lining, "skin", cg="rc", ub=ub, inside=inside)
+
+
+def slab(out, L, id, cells, y0, y1, finish=None, holes=(), open_below=False, inside=True, ub=False):
+    """🍞️ A floor or roof between underside and finished surface over plan rectangles (x0, x1, z0, z1): skin, EPS and skin at 1:50 and 1:100, one structural plate at coarser scales; the `finish` (material, cells) lies on it and is left out where it is thinner than the printable feature. `open_below` leaves out the lower skin, which is the soffit of the whole cantilever."""
+    roof = finish is not None and finish[0][0] != "screed"
+    parts = {part: (a, b) for part, a, b in shell.slab(y0, y1, roof)}
+    top = parts["finish"][1] - parts["finish"][0] >= FEATURE[SCALES[L]]
+    if L < 2:
+        low = parts["under"][1]
+        plates = [("core", (low, parts["core"][1]), "eps", "eps", "eps"), ("over", parts["over"], "concrete", "slab", "rc")]
+        plates += [] if open_below else [("under", parts["under"], "concrete", "slab", "rc")]
+    else:
+        plates = [("plate", (y0, parts["over"][1] if top else y1), "concrete", "slab", "rc")]
+    for part, (a, b), mat, cat, cg in plates:
+        out.extend(surface(f"{id}-{part}", cells, R(a), R(b), mat, cat, holes=holes, inside=inside, ub=ub, cg=cg))
+    for n, (mat, own, kw) in enumerate(finish if top else ()):
+        out.extend(surface(f"{id}-finish" + ("" if n == 0 else f"-{n + 1}"), own, R(parts["finish"][0]), R(y1), mat, "deck" if mat == "larch" else "floor" if mat == "screed" else "roof", holes=holes, inside=inside, ub=ub, bone="house", **kw))
+
+
+def frame_width(w, h):
+    """🖼️ Width of a window frame: slim in the small windows of the bridge walls, so that they stay windows."""
+    return FRAME_W / 2 if max(w, h) <= SMALL else FRAME_W
 
 
 def glazing(out, L, wid, side, pos, a0, a1, b0, b1, kind="win", bone="house", depth=0.12, ub=False):
@@ -386,8 +413,9 @@ def glazing(out, L, wid, side, pos, a0, a1, b0, b1, kind="win", bone="house", de
         return
     gt = GLASS_T if L < 3 else 0.10
     if L == 0:
-        mk(f"{wid}-frame", a0, a1, b0, b1, FRAME_D, "frame", "frame", holes=[rect(a0 + FRAME_W, a1 - FRAME_W, b0 + FRAME_W, b1 - FRAME_W)])
-        mk(f"{wid}-glass", a0 + FRAME_W, a1 - FRAME_W, b0 + FRAME_W, b1 - FRAME_W, gt, "glass", "glass")
+        f = frame_width(a1 - a0, b1 - b0)
+        mk(f"{wid}-frame", a0, a1, b0, b1, FRAME_D, "frame", "frame", holes=[rect(a0 + f, a1 - f, b0 + f, b1 - f)])
+        mk(f"{wid}-glass", a0 + f, a1 - f, b0 + f, b1 - f, gt, "glass", "glass")
     else:
         mk(f"{wid}-glass", a0, a1, b0, b1, gt, "glass", "glass")
     if L == 0 and b0 > FFL0 + 0.05 and b0 < 3.0 or L == 0 and b0 > FFL1 + 0.05:
@@ -396,31 +424,56 @@ def glazing(out, L, wid, side, pos, a0, a1, b0, b1, kind="win", bone="house", de
         out.append(Sol(f"{wid}-sill", ax, rect(a0, a1, b0, b0 + 0.03) if ax == "z" else rect(b0, b0 + 0.03, a0, a1), lo, hi, "frame", "sill", region="glazing", ub=ub))
 
 
-def iwall(out, id, axis, t0, t1, a0, a1, storey, doors=(), mat="plasterboard"):
+def iwall(out, id, axis, t0, t1, a0, a1, storey, doors=(), mat="plasterboard", top=None):
     """🚪️ An interior wall across `axis` between `a0` and `a1`, notched from the floor by its door and passage openings (from, to, height)."""
-    ffl, top = (FFL0, CEIL0) if storey == 0 else (FFL1, CEIL1)
+    ffl, top = (FFL0, top or CEIL0) if storey == 0 else (FFL1, CEIL1)
     prof = clean([(a0, ffl)] + [q for d0, d1, h in sorted(doors) for q in ((d0, ffl), (d0, ffl + h), (d1, ffl + h), (d1, ffl))] + [(a1, ffl), (a1, top), (a0, top)])
     out.append(Sol(id, axis, [(y, a) for a, y in prof] if axis == "x" else prof, t0, t1, mat, "iwall" if mat == "plasterboard" else "wall", inside=True, ub=storey == 1, cg="partition" if mat == "plasterboard" else "rc"))
 
 
 PLANES = {"bar-s": ("z1", 8.0), "bar-ne": ("z0", 0.0), "bar-nw": ("z0", 0.0), "bar-e": ("x0", 0.0), "bar-w": ("x1", 16.0), "ent-n": ("z0", -3.0), "up-n": ("z0", -7.0), "up-e": ("x0", 4.0), "up-w": ("x1", 11.0), "up-s": ("z1", 15.0)}
+BEAM_WINDOWS = {
+    "up-e": [
+        ("child-1-bed-window", -5.1, 0.6, 0.6, 0.9), ("hallway-window", -1.7, 0.4, 0.6, 0.9), ("bathroom-window", 0.2, 1.0, 1.1, 1.15), ("east-terrace-door", 3.2, 1.6, 2.5, 0.0),
+        ("master-bath-window", 6.2, 1.0, 1.1, 1.15), ("armchair-window", 12.4, 0.6, 0.6, 0.9),
+    ],
+    "up-w": [
+        ("child-2-desk-window", -5.8, 0.6, 0.6, 0.9), ("stair-window-high", -0.5, 0.6, 0.6, 1.6), ("stair-window-low", 1.9, 0.6, 0.6, 0.9), ("west-terrace-door", 4.6, 1.6, 2.5, 0.0),
+        ("bed-window", 10.7, 0.6, 0.4, 1.1), ("loggia-window", 14.1, 0.6, 0.6, 0.9),
+    ],
+}
+"""🌉️ The openings of the two bridge walls, each chosen for its room: name, centre along z, width, height, sill over the floor. In the cantilevers a small one at the pillow of child 1, at the desk of child 2, beside the armchair and the bed of the parents and beside the seat of the loggia; in the back span, where the wall stands on the wall line below, one at the end of the hallway, two at eye level along the stair, one high in each bathroom and the doors to the two lower roof terraces. All small windows but the high one of the stair share one head line, 1.50 m over the floor."""
+
+
+def beam_openings(key):
+    """🔲️ The openings of one bridge wall, refused where they weaken it as a beam: closed within a metre of both supports, posts at least as wide as the wider neighbour, a full chord above and below every window and at most 0.6 m a side in the cantilevers."""
+    items = BEAM_WINDOWS[key]
+    for (a, at, w, *_a), (b, bt, v, *_b) in zip(items, items[1:]):
+        assert bt - v / 2 - at - w / 2 >= max(w, v) - 1e-9, f"post between {a} and {b}"
+    for name, c, w, h, sill in items:
+        assert all(abs(c - s) - w / 2 >= SUPPORT_CLEAR - 1e-9 for s in SUPPORTS), f"{name} near a support"
+        assert SUPPORTS[0] < c < SUPPORTS[1] or max(w, h) <= SMALL, f"{name} too large for the cantilever"
+        assert sill == 0.0 and SUPPORTS[0] < c < SUPPORTS[1] or min(sill, CEIL1 - FFL1 - sill - h) >= CHORD - 1e-9, f"{name} cuts a chord"
+    return [(R(c - w / 2), R(c + w / 2), R(FFL1 + sill), R(FFL1 + sill + h), "win", name) for name, c, w, h, sill in items]
+
+
 OPEN = {
     "bar-s": [(a0, a1, FFL0, HEAD0, "slide", wid) for a0, a1, wid in FIELDS],
     "bar-ne": [(1.5, 2.5, FFL0, HEAD0, "door", "service-door")],
-    "bar-nw": [(11.8, 15.0, 1.90, HEAD0, "win", "living-clerestory")],
-    "bar-e": [(3.4, 6.6, 1.20, HEAD0, "win", "kitchen-window")],
+    "bar-nw": [(11.9, 14.7, 1.90, HEAD0, "win", "living-clerestory")],
+    "bar-e": [(3.2, 6.4, 1.20, HEAD0, "win", "kitchen-window")],
     "bar-w": [(2.4, 6.8, FFL0, HEAD0, "win", "living-west-glazing")],
-    "ent-n": [(4.7, 5.5, 1.90, HEAD0, "win", "bath-window"), (6.7, 7.8, FFL0, HEAD0, "door", "front-door"), (8.0, 10.3, FFL0, HEAD0, "win", "hall-sidelight")],
-    "up-n": [(4.7, 7.2, 4.30, HEAD1, "win", "child-1-window"), (7.8, 10.3, 4.30, HEAD1, "win", "child-2-window")],
-    "up-e": [(z - TINY / 2, z + TINY / 2, *TINY_Y, "win", f"tiny-e-{k + 1:02d}") for k, z in enumerate(TINY_Z) if k not in TINY_SKIP["e"]] + [(2.3, 4.1, FFL1, HEAD1, "win", "east-terrace-door")],
-    "up-w": [(z - TINY / 2, z + TINY / 2, *TINY_Y, "win", f"tiny-w-{k + 1:02d}") for k, z in enumerate(TINY_Z) if k not in TINY_SKIP["w"]] + [(5.1, 6.9, FFL1, HEAD1, "win", "west-terrace-door")],
-    "up-s": [(4.4, 10.6, LOG_FLOOR, CEIL1, "void", "loggia-opening")],
+    "ent-n": [(5.0, 5.8, 1.90, HEAD0, "win", "bath-window"), (7.0, 8.0, FFL0, HEAD0, "door", "front-door"), (8.2, 10.0, FFL0, HEAD0, "win", "hall-sidelight")],
+    "up-n": [(5.0, 6.8, 4.30, HEAD1, "win", "child-1-window"), (8.2, 10.0, 4.30, HEAD1, "win", "child-2-window")],
+    "up-e": beam_openings("up-e"),
+    "up-w": beam_openings("up-w"),
+    "up-s": [(4.4, 10.6, FFL1, CEIL1, "void", "loggia-opening")],
 }
 HINGE = {"front-door": "start", "service-door": "start"}
 IWALLS = [
-    ("gf-east-line", "x", 4.2, 4.4, 0.4, 7.6, 0, "concrete"), ("gf-west-line", "x", 10.6, 10.8, 0.4, 7.6, 0, "concrete"), ("gf-hall-wall", "z", 0.2, 0.4, 4.4, 7.7, 0, "concrete"),
+    ("gf-east-line", "x", 4.0, 4.4, 0.4, 7.6, 0, "concrete"), ("gf-west-line", "x", 10.6, 11.0, 0.4, 7.6, 0, "concrete"), ("gf-hall-wall", "z", 0.2, 0.4, 4.4, 7.7, 0, "plasterboard"),
     ("gf-bath-wall", "x", 6.3, 6.4, -2.6, 0.2, 0, "plasterboard"), ("gf-pantry-wall", "x", 5.8, 5.9, 0.4, 3.5, 0, "plasterboard"), ("gf-cloakroom-wall", "x", 7.7, 7.8, 0.2, 3.5, 0, "plasterboard"),
-    ("gf-dining-wall", "z", 3.5, 3.6, 4.4, 10.6, 0, "plasterboard"), ("gf-stair-wall", "x", 9.5, 9.6, STAIR_Z0, 3.5, 0, "plasterboard"), ("gf-utility-wall", "z", 2.2, 2.3, 0.4, 4.2, 0, "plasterboard"),
+    ("gf-dining-wall", "z", 3.5, 3.6, 4.4, 10.6, 0, "plasterboard"), ("gf-stair-wall", "x", 9.5, 9.6, STAIR_Z0, 3.5, 0, "plasterboard"), ("gf-utility-wall", "z", 2.2, 2.3, 0.4, 4.0, 0, "plasterboard"),
     ("uf-children-wall", "x", 7.45, 7.55, -6.6, -2.4, 1, "plasterboard"), ("uf-children-hall-wall", "z", -2.4, -2.3, 4.4, 10.6, 1, "plasterboard"), ("uf-stair-wall", "x", 9.5, 9.6, STAIR_Z0, STAIR_Z1, 1, "plasterboard"),
     ("uf-bath-north-wall", "z", -1.2, -1.1, 4.4, 8.4, 1, "plasterboard"), ("uf-spine-wall", "x", 8.3, 8.4, -1.1, 4.95, 1, "plasterboard"), ("uf-bath-study-wall", "z", 1.5, 1.6, 4.4, 8.3, 1, "plasterboard"),
     ("uf-study-suite-wall", "z", 4.85, 4.95, 4.4, 8.3, 1, "plasterboard"), ("uf-suite-north-wall", "z", 4.85, 4.95, 8.4, 9.4, 1, "plasterboard"), ("uf-suite-wall", "x", 9.3, 9.4, 4.95, 8.9, 1, "plasterboard"),
@@ -430,10 +483,10 @@ INNER = [
     ("bath-door", 0, "x", 6.35, -0.75, 0.05, 2.1, "door", ("hall", "shower-bath"), "end", "shower-bath"),
     ("cloakroom-door", 0, "x", 7.75, 0.7, 1.6, 2.1, "door", ("hall", "cloakroom"), "end", "cloakroom"),
     ("dining-door", 0, "z", 3.55, 8.15, 9.15, 2.1, "door", ("hall", "dining"), "end", "dining"),
-    ("pantry-door", 0, "x", 4.3, 2.5, 3.4, 2.1, "sliding", ("kitchen", "pantry"), None, None),
-    ("kitchen-passage", 0, "x", 4.3, 5.4, 7.4, 2.4, "passage", ("kitchen", "dining"), None, None),
-    ("living-passage", 0, "x", 10.7, 4.0, 7.0, 2.4, "passage", ("dining", "living"), None, None),
-    ("utility-door", 0, "z", 2.25, 2.6, 3.4, 2.1, "door", ("kitchen", "utility"), "end", "utility"),
+    ("pantry-door", 0, "x", 4.2, 2.5, 3.4, 2.1, "sliding", ("kitchen", "pantry"), None, None),
+    ("kitchen-passage", 0, "x", 4.2, 3.7, 5.3, 2.4, "passage", ("kitchen", "dining"), None, None),
+    ("living-passage", 0, "x", 10.8, 3.6, 6.0, 2.4, "passage", ("dining", "living"), None, None),
+    ("utility-door", 0, "z", 2.25, 2.3, 3.1, 2.1, "door", ("kitchen", "utility"), "end", "utility"),
     ("child-1-door", 1, "z", -2.35, 5.4, 6.3, 2.1, "door", ("corridor", "child-1"), "end", "child-1"),
     ("child-2-door", 1, "z", -2.35, 8.7, 9.6, 2.1, "door", ("corridor", "child-2"), "start", "child-2"),
     ("bathroom-door", 1, "x", 8.35, 0.6, 1.4, 2.1, "door", ("corridor", "bathroom"), "end", "bathroom"),
@@ -448,9 +501,9 @@ ROOMS = [
     ("pantry", T("Pantry", "Vorrat"), "pantry", 0, rect(4.4, 5.8, 0.4, 3.5), (4.9, 2.0), None),
     ("cloakroom", T("Cloakroom", "Garderobe"), "storage", 0, rect(5.9, 7.7, 0.4, 3.5), (7.1, 2.4), None),
     ("dining", T("Dining", "Essen"), "dining", 0, rect(4.4, 10.6, 3.6, 7.6), (7.5, 4.5), None),
-    ("kitchen", T("Kitchen", "Küche"), "kitchen", 0, rect(0.4, 4.2, 2.3, 7.6), (2.7, 3.45), None),
-    ("utility", T("Utility room", "Hauswirtschaft"), "technical", 0, rect(0.4, 4.2, 0.4, 2.2), (2.9, 0.95), None),
-    ("living", T("Living", "Wohnen"), "living", 0, rect(10.8, 15.6, 0.4, 7.6), (13.2, 4.6), None),
+    ("kitchen", T("Kitchen", "Küche"), "kitchen", 0, rect(0.4, 4.0, 2.3, 7.6), (2.6, 3.45), None),
+    ("utility", T("Utility room", "Hauswirtschaft"), "technical", 0, rect(0.4, 4.0, 0.4, 2.2), (1.75, 1.54), None),
+    ("living", T("Living", "Wohnen"), "living", 0, rect(11.0, 15.6, 0.4, 7.6), (13.3, 4.6), None),
     ("child-1", T("Child 1", "Kind 1"), "bedroom", 1, rect(4.4, 7.45, -6.6, -2.4), (6.1, -5.0), None),
     ("child-2", T("Child 2", "Kind 2"), "bedroom", 1, rect(7.55, 10.6, -6.6, -2.4), (8.9, -5.0), None),
     ("corridor", T("Hallway", "Flur"), "corridor", 1, [(4.4, -2.3), (10.6, -2.3), (10.6, -1.5), (9.6, -1.5), (9.6, -1.2), (9.5, -1.2), (9.5, STAIR_Z1), (10.6, STAIR_Z1), (10.6, 8.9), (9.4, 8.9), (9.4, 4.85), (8.4, 4.85), (8.4, -1.2), (4.4, -1.2)], (6.4, -1.75), None),
@@ -465,35 +518,36 @@ ROOMS = [
     ("west-terrace", T("West roof terrace", "Dachterrasse West"), "terrace", 1, rect(11.0, 15.6, 0.4, 7.6), (13.3, 4.0), None),
 ]
 CHAIRS = [(x, x + 0.45, z, z + 0.45) for z in (4.95, 6.2) for x in (6.5, 7.275, 8.05)] + [(5.95, 6.4, 5.575, 6.025), (8.6, 9.05, 5.575, 6.025)]
-BEDS = [("bed-1", "child-1", 4.4, 5.3, -5.6, -3.6, "z0"), ("bed-2", "child-2", 9.7, 10.6, -5.6, -3.6, "z0"), ("master-bed", "master-bedroom", 6.5, 8.3, 9.0, 11.0, "z0")]
-SHAFTS = [("shaft-ground-bath", 0, "shower-bath", 4.4, 4.7, -1.1, -0.6), ("shaft-dining", 0, "dining", 4.4, 4.7, 4.95, 5.35), ("shaft-upper-bath", 1, "bathroom", 4.4, 4.7, -1.1, -0.6), ("shaft-master-bath", 1, "master-bath", 4.4, 4.7, 4.95, 5.35)]
+BEDS = [("bed-1", "child-1", 4.4, 5.3, -5.6, -3.6, "z0"), ("bed-2", "child-2", 9.7, 10.6, -4.5, -2.5, "z0"), ("master-bed", "master-bedroom", 6.5, 8.3, 9.0, 11.0, "z0")]
+SHAFTS = [("shaft-ground-bath", 0, "shower-bath", 4.4, 4.7, -1.1, -0.6), ("shaft-dining", 0, "dining", 4.4, 4.9, 5.3, 5.6), ("shaft-upper-bath", 1, "bathroom", 4.4, 4.7, -1.1, -0.6), ("shaft-master-bath", 1, "master-bath", 4.4, 4.9, 5.3, 5.6)]
 FIX = [
     ("shower-tray", "shower", 0, "shower-bath", 4.4, 5.3, -2.6, -1.7, 0.0, 0.05, "ceramic", 1), ("gf-wc", "toilet", 0, "shower-bath", 4.4, 4.98, -1.6, -1.22, 0.0, 0.42, "ceramic", 1), ("gf-basin", "basin", 0, "shower-bath", 4.85, 5.45, -0.25, 0.2, 0.75, 0.9, "ceramic", 1),
     ("pantry-shelf-long", "shelf", 0, "pantry", 5.4, 5.8, 0.4, 3.5, 0.0, 2.1, "furniture", 0), ("pantry-shelf-short", "shelf", 0, "pantry", 4.4, 5.4, 0.4, 0.8, 0.0, 2.1, "furniture", 0),
     ("cloakroom-wardrobe", "wardrobe", 0, "cloakroom", 5.9, 6.5, 0.4, 3.5, 0.0, 2.1, "furniture", 1),
     ("dining-table", "table", 0, "dining", 6.3, 8.7, 5.3, 6.3, 0.71, 0.75, "furniture", 1), ("dining-table-leg-a", None, 0, "dining", 6.5, 6.58, 5.4, 6.2, 0.0, 0.71, "furniture", 1), ("dining-table-leg-b", None, 0, "dining", 8.42, 8.5, 5.4, 6.2, 0.0, 0.71, "furniture", 1),
     *[(f"dining-chair-{k + 1}", "chair", 0, "dining", *c, 0.0, 0.45, "furniture", 0) for k, c in enumerate(CHAIRS)],
-    ("sideboard", "shelf", 0, "dining", 5.0, 7.0, 3.6, 4.05, 0.0, 0.8, "furniture", 0),
-    ("kitchen-tall-units", "kitchen-run", 0, "kitchen", 0.4, 2.4, 2.3, 2.9, 0.0, 2.1, "furniture", 1), ("kitchen-counter", "kitchen-run", 0, "kitchen", 0.4, 1.0, 2.9, 7.2, 0.0, 0.9, "furniture", 1), ("kitchen-island", "island", 0, "kitchen", 2.1, 3.1, 4.0, 6.4, 0.0, 0.9, "furniture", 1),
+    ("sideboard", "shelf", 0, "dining", 5.5, 7.5, 3.6, 4.05, 0.0, 0.8, "furniture", 0),
+    ("kitchen-tall-units", "kitchen-run", 0, "kitchen", 0.4, 2.4, 2.3, 2.9, 0.0, 2.1, "furniture", 1), ("kitchen-counter", "kitchen-run", 0, "kitchen", 0.4, 1.0, 2.9, 7.2, 0.0, 0.9, "furniture", 1), ("kitchen-island", "island", 0, "kitchen", 2.0, 2.9, 4.0, 6.4, 0.0, 0.9, "furniture", 1),
     ("washer", "washer", 0, "utility", 0.4, 1.0, 0.5, 1.1, 0.0, 0.85, "unit", 1), ("dryer", "washer", 0, "utility", 0.4, 1.0, 1.15, 1.75, 0.0, 0.85, "unit", 1),
-    ("heat-pump-indoor-unit", "heat-pump", 0, "utility", 3.5, 4.2, 0.4, 1.1, 0.0, 1.9, "unit", 1), ("buffer-tank", "tank", 0, "utility", 3.5, 4.2, 1.2, 1.9, 0.0, 1.9, "unit", 1),
-    ("sofa", "sofa", 0, "living", 11.6, 14.4, 0.6, 1.55, 0.0, 0.42, "furniture", 1), ("sofa-back", None, 0, "living", 11.6, 14.4, 0.4, 0.6, 0.0, 0.8, "furniture", 0), ("coffee-table", "other", 0, "living", 12.4, 13.6, 2.3, 2.9, 0.0, 0.35, "furniture", 0),
-    ("armchair", "armchair", 0, "living", 14.6, 15.4, 2.2, 3.0, 0.0, 0.42, "furniture", 0), ("media-shelf", "shelf", 0, "living", 10.8, 11.2, 0.6, 3.4, 0.0, 1.2, "furniture", 0),
+    ("heat-pump-indoor-unit", "heat-pump", 0, "utility", 3.3, 4.0, 0.4, 1.1, 0.0, 1.9, "unit", 1), ("buffer-tank", "tank", 0, "utility", 3.3, 4.0, 1.2, 1.9, 0.0, 1.9, "unit", 1),
+    ("sofa", "sofa", 0, "living", 11.9, 14.7, 0.6, 1.55, 0.0, 0.42, "furniture", 1), ("sofa-back", None, 0, "living", 11.9, 14.7, 0.4, 0.6, 0.0, 0.8, "furniture", 0), ("coffee-table", "other", 0, "living", 12.7, 13.9, 2.3, 2.9, 0.0, 0.35, "furniture", 0),
+    ("armchair", "armchair", 0, "living", 14.6, 15.4, 2.2, 3.0, 0.0, 0.42, "furniture", 0), ("media-shelf", "shelf", 0, "living", 11.0, 11.4, 0.6, 3.4, 0.0, 1.2, "furniture", 0),
     *[q for id, room, x0, x1, z0, z1, _ in BEDS for q in ((id, "bed", 1, room, x0, x1, z0, z1, 0.0, 0.3, "furniture", 1), (f"{id}-mattress", None, 1, room, x0 + 0.03, x1 - 0.03, z0 + 0.03, z1 - 0.03, 0.3, 0.5, "linen", 0))],
     *[(f"{id}-pillow-{k + 1}", None, 1, room, x0 + 0.1 + k * 0.85, x0 + 0.8 + k * 0.85, z0 + 0.08, z0 + 0.48, 0.5, 0.6, "linen", 0) for id, room, x0, x1, z0, z1, _ in BEDS for k in range(2 if x1 - x0 > 1.4 else 1)],
     ("wardrobe-1", "wardrobe", 1, "child-1", 6.85, 7.45, -4.4, -2.4, 0.0, 2.3, "furniture", 1), ("desk-1", "desk", 1, "child-1", 5.6, 7.0, -6.6, -6.0, 0.0, 0.74, "furniture", 0),
-    ("wardrobe-2", "wardrobe", 1, "child-2", 7.55, 8.15, -4.4, -2.4, 0.0, 2.3, "furniture", 1), ("desk-2", "desk", 1, "child-2", 8.0, 9.4, -6.6, -6.0, 0.0, 0.74, "furniture", 0),
+    ("wardrobe-2", "wardrobe", 1, "child-2", 7.55, 8.15, -4.4, -2.4, 0.0, 2.3, "furniture", 1), ("desk-2", "desk", 1, "child-2", 10.0, 10.6, -6.5, -5.1, 0.0, 0.74, "furniture", 0),
     ("bathtub", "bath", 1, "bathroom", 5.6, 7.4, -1.1, -0.3, 0.0, 0.55, "ceramic", 1), ("uf-shower-tray", "shower", 1, "bathroom", 7.4, 8.3, -1.1, -0.2, 0.0, 0.05, "ceramic", 1),
     ("uf-basin", "basin", 1, "bathroom", 5.2, 6.4, 1.0, 1.5, 0.75, 0.9, "ceramic", 1), ("uf-wc", "toilet", 1, "bathroom", 4.85, 5.23, -1.1, -0.52, 0.0, 0.42, "ceramic", 1),
     ("study-desk", "desk", 1, "study", 5.4, 7.0, 1.6, 2.3, 0.0, 0.74, "furniture", 1), ("study-shelf", "shelf", 1, "study", 7.9, 8.3, 1.6, 3.6, 0.0, 2.0, "furniture", 0),
     ("study-daybed", "sofa", 1, "study", 5.0, 7.0, 3.95, 4.65, 0.0, 0.42, "furniture", 0), ("study-daybed-back", None, 1, "study", 5.0, 7.0, 4.65, 4.85, 0.0, 0.8, "furniture", 0),
     ("master-tub", "bath", 1, "master-bath", 5.7, 7.5, 4.95, 5.75, 0.0, 0.55, "ceramic", 1), ("master-shower-tray", "shower", 1, "master-bath", 8.4, 9.3, 4.95, 5.85, 0.0, 0.05, "ceramic", 1),
-    ("master-basin", "basin", 1, "master-bath", 5.4, 6.8, 6.6, 7.1, 0.75, 0.9, "ceramic", 1), ("master-wc", "toilet", 1, "master-bath", 4.85, 5.23, 4.95, 5.53, 0.0, 0.42, "ceramic", 1),
+    ("master-basin", "basin", 1, "master-bath", 5.4, 6.8, 6.6, 7.1, 0.75, 0.9, "ceramic", 1), ("master-wc", "toilet", 1, "master-bath", 5.1, 5.48, 4.95, 5.53, 0.0, 0.42, "ceramic", 1),
     ("dressing-wardrobe", "wardrobe", 1, "dressing", 4.4, 8.3, 7.2, 7.8, 0.0, 2.3, "furniture", 1),
-    ("master-bench", "bench", 1, "master-bedroom", 6.7, 8.1, 11.3, 11.7, 0.0, 0.45, "furniture", 0), ("master-armchair", "armchair", 1, "master-bedroom", 5.0, 5.8, 12.0, 12.8, 0.0, 0.42, "furniture", 0),
+    ("master-bench", "bench", 1, "master-bedroom", 6.7, 8.1, 11.3, 11.7, 0.0, 0.45, "furniture", 0), ("master-armchair", "armchair", 1, "master-bedroom", 4.6, 5.4, 12.0, 12.8, 0.0, 0.42, "furniture", 0),
+    ("loggia-armchair", "armchair", 1, "loggia", 9.6, 10.4, 13.7, 14.5, 0.0, 0.42, "furniture", 0),
 ]
-FLAT = [("path", (6.4, 8.1, -9.5, -7.0)), ("forecourt", (4.0, 11.0, -7.0, -3.0)), ("drive", (11.0, 14.0, -9.5, -3.4)), ("service-yard", (1.2, 4.0, -4.6, 0.0))]
-RAISED = [("terrain-entrance-step", (6.0, 8.5, -4.25, -3.9), 0.15), ("terrain-entrance-podium", (6.0, 8.5, -3.9, -3.0), VER_TOP), ("terrain-service-step", (1.2, 2.8, -1.0, 0.0), 0.14)]
+FLAT = [("path", (6.65, 8.35, -9.5, -7.0)), ("forecourt", (4.0, 11.0, -7.0, -3.0)), ("drive", (11.0, 14.0, -9.5, -3.4)), ("service-yard", (1.2, 4.0, -4.6, 0.0))]
+RAISED = [("terrain-entrance-step", (6.25, 8.75, -4.25, -3.9), 0.15), ("terrain-entrance-podium", (6.25, 8.75, -3.9, -3.0), VER_TOP), ("terrain-service-step", (1.2, 2.8, -1.0, 0.0), 0.14)]
 PLINTH = (-1.15, -0.4, 0.6, 2.0)
 GRAVEL = [(-0.4, 16.4, -0.4, 8.4), (3.6, 11.4, -3.4, 0.0), (0.0, 16.0, 8.0, 11.55), (4.0, 11.0, 11.55, 13.4), POOL_DECK]
 
@@ -531,6 +585,17 @@ def openings(storey):
     if storey == 1:
         out.append({"id": "stair-passage", "kind": "passage", "axis": "z", "c": STAIR_Z0 - 0.3, "d0": STAIR_X[0], "d1": STAIR_X[1], "h": 2.4, "sill": 0.0, "between": ("corridor", "stair"), "hinge": None, "into": None, "faces": (STAIR_Z0 - 0.3, STAIR_Z0 - 0.3)})
         out.append({"id": "loggia-sliding", "kind": "sliding", "axis": "z", "c": LOG_Z - 0.05, "d0": 4.4, "d1": 10.6, "h": R(CEIL1 - FFL1), "sill": 0.0, "between": ("master-bedroom", "loggia"), "hinge": None, "into": None, "faces": (LOG_Z - 0.1, LOG_Z)})
+    return out
+
+
+def daylight():
+    """🌤️ Glazed area and floor area of every habitable room and bath with windows, refused where the glass of a habitable room falls below a tenth of its floor."""
+    out = {}
+    for id, _, use, storey, ring, *_ in ROOMS:
+        panes = [(d["d1"] - d["d0"], d["h"]) for d in openings(storey) if d["axis"] and id in d["between"] and d["id"] in {op[5] for ops in OPEN.values() for op in ops if op[4] != "door"} | {"loggia-sliding"}]
+        glass = sum((w - 2 * frame_width(w, h)) * (h - 2 * frame_width(w, h)) for w, h in panes)
+        out[id] = (round(glass, 2), round(abs(shoelace(ring)), 2))
+        assert use not in ("bedroom", "study", "living", "dining", "kitchen") or glass >= abs(shoelace(ring)) / 10, f"daylight of {id}: {out[id]}"
     return out
 
 
@@ -575,43 +640,34 @@ def stair(out, L, id, y0, rise, storey):
         rail = [(y0 + rise + 0.90, STAIR_Z0), (top + 0.90, STAIR_Z1), (top + 0.95, STAIR_Z1), (y0 + rise + 0.95, STAIR_Z0)]
         out.append(Sol(f"{id}-handrail", "x", rail, STAIR_X[0], STAIR_X[0] + 0.045, "steel", "post", inside=True, ub=storey == 1, noplan=True))
         if storey == 1:
-            out.append(box(f"{id}-handrail-post", STAIR_X[0], STAIR_X[0] + 0.045, ROOF_RC[0], top + 0.90, STAIR_Z1 - 0.05, STAIR_Z1, "steel", "post", ub=True, noplan=True))
+            out.append(box(f"{id}-handrail-post", STAIR_X[0], STAIR_X[0] + 0.045, CEIL1, top + 0.90, STAIR_Z1 - 0.05, STAIR_Z1, "steel", "post", ub=True, noplan=True))
 
 
-def pipe_path(n):
-    """🧡️ The centre line of the orange railing pipe, one curve: up from its base plate on the east parapet north of the terrace, along the east side, round the balcony tip, back along the west side and down onto the west parapet beside the stair house."""
-    rv, rh = RAIL_Y - PAR1, RAIL_R
+def pipe_path(L):
+    """🧡️ The centre line of the orange railing pipe, one line at one height with four equal bends: up from its base plate on the east parapet north of the terrace, along the east side, round the balcony tip, back along the west side and down onto its base plate on the west parapet beside the stair house. Refused where it does not read as one bent pipe."""
     xe, xw, zt = UP[0] + WALL / 2, UP[1] - WALL / 2, UP[3] - WALL / 2
-    quarter = [math.pi / 2 * i / n for i in range(n + 1)]
-    pts = [(xe, PAR1 - 0.05, PIPE_FEET[0])] + [(xe, PAR1 + rv * math.sin(t), PIPE_FEET[0] + rv * (1 - math.cos(t))) for t in quarter[1:]]
-    pts += [(xe + rh * (1 - math.cos(t)), RAIL_Y, zt - rh + rh * math.sin(t)) for t in quarter]
-    pts += [(xw - rh + rh * math.sin(t), RAIL_Y, zt - rh * (1 - math.cos(t))) for t in quarter]
-    pts += [(xw, PAR1 + rv * math.cos(t), PIPE_FEET[1] + rv * (1 - math.sin(t))) for t in quarter[:-1]] + [(xw, PAR1 - 0.05, PIPE_FEET[1])]
-    return [tuple(R(v) for v in p) for p in pts]
+    corners = [(xe, PAR1, PIPE_FEET[0]), (xe, RAIL_Y, PIPE_FEET[0]), (xe, RAIL_Y, zt), (xw, RAIL_Y, zt), (xw, RAIL_Y, PIPE_FEET[1]), (xw, PAR1, PIPE_FEET[1])]
+    line = shell.pipe_line(corners, [RAIL_R] * 4, (0.10, 0.12, 0.14, 0.30)[L])
+    assert L == 3 or not shell.pipe_faults(line, PIPE_D), shell.pipe_faults(line, PIPE_D)
+    return [tuple(R(v) for v in p) for p in line]
 
 
 def surface(id, cells, y0, y1, mat, cat, holes=(), sf=None, **kw):
     """🟩️ One plate per connected patch of the rectangles `cells` (x0, x1, z0, z1) without the rectangles `holes`: a ground surface without seams; `sf` goes to the largest patch."""
-    cells = [c for r in cells for c in tile(r, list(holes))] if holes else cells
-    loops = union_loops([(x0, z0, x1, z1) for x0, x1, z0, z1 in cells])
-    assert all(len(set(l)) == len(l) for l in loops), id
-    within = lambda p, ring: sum(1 for k in range(len(ring)) if (ring[k][1] > p[1]) != (ring[k - 1][1] > p[1]) and p[0] < ring[k][0] + (p[1] - ring[k][1]) / (ring[k - 1][1] - ring[k][1]) * (ring[k - 1][0] - ring[k][0])) % 2
-    outers = sorted((l for l in loops if shoelace(l) > 0), key=lambda l: -shoelace(l))
-    inner = [l for l in loops if shoelace(l) < 0]
-    mid = lambda h: ((h[0][0] + h[1][0]) / 2 + (h[1][1] - h[0][1]) * 1e-6, (h[0][1] + h[1][1]) / 2 - (h[1][0] - h[0][0]) * 1e-6)
-    return [plate(id if len(outers) == 1 else f"{id}-{k + 1}", ring, y0, y1, mat, cat, holes_xz=[h for h in inner if within(mid(h), ring)], sf=sf if k == 0 else None, **kw) for k, ring in enumerate(outers)]
+    parts = patches([c for r in cells for c in tile(r, list(holes))])
+    return [plate(id if len(parts) == 1 else f"{id}-{k + 1}", ring, y0, y1, mat, cat, holes_xz=inner, sf=sf if k == 0 else None, **kw) for k, (ring, inner) in enumerate(parts)]
 
 
 def build(L):
     """🏗️ Every solid of the house at detail level `L` (0 = 1:50, 1 = 1:100, 2 = 1:200, 3 = 1:500)."""
     o = []
     px0, px1, pz0, pz1 = PLOT
-    shell = tuple(round(v, 6) for v in (POOL[0] - COPING, POOL[1] + COPING, POOL[2] - COPING, POOL[3] + COPING))
+    basin = tuple(round(v, 6) for v in (POOL[0] - COPING, POOL[1] + COPING, POOL[2] - COPING, POOL[3] + COPING))
     solid = [BAR, ENT, PLINTH] + [r for _, r in FLAT]
     gravel = [c for g in GRAVEL for c in tile(g, solid)]
-    o.extend(surface("terrain-soil", [PLOT], DATUM, TOPSOIL, "soil", "soil", holes=[shell], sf=["-u", "+u", "-w", "+w", "-v"], region="terrain"))
-    o.extend(surface("terrain-lawn", tile((px0, px1, -9.5, pz1), solid + GRAVEL + [shell]), TOPSOIL, 0.0, "lawn", "lawn", sf=["-u", "+u", "+w"], region="terrain"))
-    o.extend(surface("plan-lawn", tile((WIN[0], WIN[1], -9.5, WIN[3]), solid + GRAVEL + [shell]), TOPSOIL, 0.0, "lawn", "lawn", d3=False, crop=True))
+    o.extend(surface("terrain-soil", [PLOT], DATUM, TOPSOIL, "soil", "soil", holes=[basin], sf=["-u", "+u", "-w", "+w", "-v"], region="terrain"))
+    o.extend(surface("terrain-lawn", tile((px0, px1, -9.5, pz1), solid + GRAVEL + [basin]), TOPSOIL, 0.0, "lawn", "lawn", sf=["-u", "+u", "+w"], region="terrain"))
+    o.extend(surface("plan-lawn", tile((WIN[0], WIN[1], -9.5, WIN[3]), solid + GRAVEL + [basin]), TOPSOIL, 0.0, "lawn", "lawn", d3=False, crop=True))
     o.append(box("plan-sidewalk", WIN[0], WIN[1], TOPSOIL, 0.0, WIN[2], -9.5, "paving", "paving", d3=False, crop=True))
     o.extend(surface("terrain-gravel", gravel, TOPSOIL, 0.0, "gravel", "gravel", region="terrain"))
     o.extend(surface("terrain-paving", [r for _, r in FLAT], TOPSOIL, 0.0, "paving", "paving", region="terrain"))
@@ -620,10 +676,10 @@ def build(L):
     for id, r, top in RAISED:
         o.append(box(id, r[0], r[1], 0.0, top, r[2], r[3], "paving", "paving", region="terrain"))
     o.append(box("heat-pump-plinth", PLINTH[0], PLINTH[1], TOPSOIL, 0.10, PLINTH[2], PLINTH[3], "concrete", "pool", region="terrain"))
-    o.append(box("pool-blinding", shell[0], shell[1], DATUM, POOL_FLOOR - SHELL, shell[2], shell[3], "gravel", "gravel", buried=True, region="terrain", sf=["-v"]))
-    o.append(box("pool-floor", shell[0], shell[1], POOL_FLOOR - SHELL, POOL_FLOOR, shell[2], shell[3], "concrete", "pool", buried=True, region="terrain"))
-    o.append(plate("pool-walls", rect(shell[0], shell[1], shell[2], shell[3]), POOL_FLOOR, 0.0, "concrete", "pool", holes_xz=[rect(*POOL)], buried=True, region="terrain"))
-    o.append(plate("pool-coping", rect(shell[0], shell[1], shell[2], shell[3]), 0.0, COPING_TOP, "stone", "coping", holes_xz=[rect(*POOL)], region="terrain"))
+    o.append(box("pool-blinding", basin[0], basin[1], DATUM, POOL_FLOOR - SHELL, basin[2], basin[3], "gravel", "gravel", buried=True, region="terrain", sf=["-v"]))
+    o.append(box("pool-floor", basin[0], basin[1], POOL_FLOOR - SHELL, POOL_FLOOR, basin[2], basin[3], "concrete", "pool", buried=True, region="terrain"))
+    o.append(plate("pool-walls", rect(basin[0], basin[1], basin[2], basin[3]), POOL_FLOOR, 0.0, "concrete", "pool", holes_xz=[rect(*POOL)], buried=True, region="terrain"))
+    o.append(plate("pool-coping", rect(basin[0], basin[1], basin[2], basin[3]), 0.0, COPING_TOP, "stone", "coping", holes_xz=[rect(*POOL)], region="terrain"))
     if L < 2:
         prof = [(POOL[0], POOL_FLOOR)]
         for i in range(5):
@@ -670,50 +726,45 @@ def build(L):
     o.append(box("veranda-step-east", 0.0, 4.0, 0.0, 0.14, 11.2, 11.55, "larch", "step", bone="site", region="veranda"))
     o.append(box("veranda-step-west", 11.0, 16.0, 0.0, 0.14, 11.2, 11.55, "larch", "step", bone="site", region="veranda"))
 
-    t = WALL - CORE if L < 2 else WALL
-    yp0, yp1 = (PAR0 - COPE, PAR1 - COPE) if L < 2 else (PAR0, PAR1)
-    y0, S, m = RAFT[1], SOFFIT, SOFFIT if L == 0 else CEIL0
+    t, layered = WALL, L < 2
+    yp0, yp1 = (PAR0 - COPE, PAR1 - COPE) if layered else (PAR0, PAR1)
+    y0, S = RAFT[1], R(SOFFIT + OUTER) if layered else SOFFIT
     reg = {"z0": "wall-north", "z1": "wall-south", "x0": "wall-east", "x1": "wall-west"}
-    side = lambda u: [(-7 + u, S), (-3 + u, S), (-3 + u, y0), (0, y0), (0, S), (u, S), (u, SLAB1[1]), (8 - u, SLAB1[1]), (8 - u, S), (15 - u, S), (15 - u, yp1), (-7 + u, yp1)]
+    side = lambda u: [(-7 + u, S), (-3 + u, S), (-3 + u, y0), (0, y0), (0, S), (u, S), (u, LINE_TOP), (8 - u, LINE_TOP), (8 - u, S), (15 - u, S), (15 - u, yp1), (-7 + u, yp1)]
     rings = {
-        "bar-s": lambda u: [(0, y0), (16, y0), (16, yp0), (11, yp0), (11, S), (11 - u, S), (11 - u, m), (4 + u, m), (4 + u, S), (4, S), (4, yp0), (0, yp0)],
+        "bar-s": lambda u: [(0, y0), (16, y0), (16, yp0), (11, yp0), (11, S), (11 - u, S), (11 - u, CEIL0), (4 + u, CEIL0), (4 + u, S), (4, S), (4, yp0), (0, yp0)],
         "bar-ne": lambda u: [(0, y0), (4 + u, y0), (4 + u, S), (4, S), (4, yp0), (0, yp0)],
         "bar-nw": lambda u: [(11 - u, y0), (16, y0), (16, yp0), (11, yp0), (11, S), (11 - u, S)],
         "bar-e": lambda u: rect(u, 8 - u, y0, yp0), "bar-w": lambda u: rect(u, 8 - u, y0, yp0),
-        "ent-n": lambda u: [(4, y0), (11, y0), (11, S), (11 - u, S), (11 - u, m), (4 + u, m), (4 + u, S), (4, S)],
+        "ent-n": lambda u: [(4, y0), (11, y0), (11, S), (11 - u, S), (11 - u, CEIL0), (4 + u, CEIL0), (4 + u, S), (4, S)],
         "up-n": lambda u: rect(4, 11, S, yp1), "up-s": lambda u: rect(4, 11, S, yp1), "up-e": side, "up-w": side,
     }
-    names = {"bar-s": "bar-wall-south", "bar-ne": "bar-wall-north-east", "bar-nw": "bar-wall-north-west", "bar-e": "bar-wall-east", "bar-w": "bar-wall-west", "ent-n": "entrance-wall-north", "up-n": "upper-wall-north", "up-s": "upper-wall-south", "up-e": "upper-wall-east", "up-w": "upper-wall-west"}
+    names = {"bar-s": "bar-wall-south", "bar-ne": "bar-wall-north-east", "bar-nw": "bar-wall-north-west", "bar-e": "bar-wall-east", "bar-w": "bar-wall-west", "ent-n": "entrance-wall-north", "up-n": "upper-wall-north", "up-s": "upper-wall-south", "up-e": "bridge-wall-east", "up-w": "bridge-wall-west"}
     for key, ring in rings.items():
         sd, pos = PLANES[key]
-        skin(o, L, names[key], sd, pos, ring, {"bar-s": [(*BAND, FFL0, HEAD0)], "up-n": [RIBBON]}.get(key, OPEN[key]), reg[sd], ub=key.startswith("up"))
-    run(o, L, names["bar-s"], *PLANES["bar-s"], 0, 16, y0, CEIL0, [(*BAND, FFL0, HEAD0)], "O", "O", only="insulation")
-    run(o, L, names["bar-s"], *PLANES["bar-s"], 0, 16, y0, CEIL0, OPEN["bar-s"], "O", "O", only="core")
-    def pier(id, a0, a1, b0, b1, pos, sign, region, ub=False):
-        deep = (0.10, WALL - CORE, WALL, WALL)[L]
-        if L == 0:
-            o.append(box(f"{id}-insulation", a0, a1, b0, b1, *sorted((pos + sign * 0.10, pos + sign * (WALL - CORE))), "mineral-wool", "ins", hid=2, cg="ins", ub=ub))
-        o.append(box(f"{id}-panel", a0, a1, b0, b1, *sorted((pos + sign * 0.08, pos + sign * deep)), "frame", "frame" if L < 2 else "wall", region=region, ub=ub))
-
-    for k, (a0, a1) in enumerate(PIERS):
-        pier(f"band-pier-{k + 1}", a0, a1, FFL0, HEAD0, 8.0, -1, "wall-south")
-    pier("ribbon-pier", 7.2, 7.8, RIBBON[2], RIBBON[3], -7.0, 1, "wall-north", ub=True)
-    for key, a0, a1, e0, e1 in (("bar-e", 0, 8, "B", "B"), ("bar-w", 0, 8, "B", "B"), ("bar-ne", 0, 4, "O", "o"), ("bar-nw", 11, 16, "o", "O"), ("ent-n", 4, 11, "O", "O")):
-        run(o, L, names[key], *PLANES[key], a0, a1, y0, CEIL0, OPEN[key], e0, e1)
-    run(o, L, "entrance-wall-east", "x0", 4.0, -3, 0, y0, CEIL0, (), "B", "b")
-    run(o, L, "entrance-wall-west", "x1", 11.0, -3, 0, y0, CEIL0, (), "B", "b")
-    for nm, xa, xb, ea, eb in (("east", 0, 4, "O", "-"), ("west", 11, 16, "-", "O")):
-        run(o, L, f"parapet-ground-{nm}-south", "z1", 8.0, xa, xb, CEIL0, yp0, (), ea, eb, yc=(SLAB1[1], yp0))
-        run(o, L, f"parapet-ground-{nm}-north", "z0", 0.0, xa, xb, CEIL0, yp0, (), ea, eb, yc=(SLAB1[1], yp0))
-        run(o, L, f"parapet-ground-{nm}-end", "x0" if nm == "east" else "x1", 0.0 if nm == "east" else 16.0, 0, 8, CEIL0, yp0, (), "B", "B", yc=(SLAB1[1], yp0))
-    for nm, key in (("east", "up-e"), ("west", "up-w")):
-        run(o, L, names[key], *PLANES[key], -7, 15, SLAB1[1], yp1, OPEN[key], "B", "B", ub=True, only="insulation")
-        run(o, L, names[key], *PLANES[key], -7, 15, SLAB1[1], CEIL1, OPEN[key], "B", "O", ub=True, only="core")
-        run(o, L, f"upper-edge-{nm}-street", *PLANES[key], -7, 0.2, CEIL0, SLAB1[1], (), "B", "-", ub=True, only="insulation")
-        run(o, L, f"upper-edge-{nm}-garden", *PLANES[key], 7.8, 15, CEIL0, SLAB1[1], (), "-", "B", ub=True, only="insulation")
-    run(o, L, names["up-n"], *PLANES["up-n"], 4, 11, CEIL0, yp1, [RIBBON], "O", "O", ub=True, only="insulation")
-    run(o, L, names["up-n"], *PLANES["up-n"], 4, 11, CEIL0, yp1, OPEN["up-n"], "O", "O", ub=True, only="core", yc=(SLAB1[1], CEIL1))
-    run(o, L, names["up-s"], *PLANES["up-s"], 4, 11, CEIL0, yp1, OPEN["up-s"], "O", "O", ub=True, only="insulation")
+        skin(o, L, names[key], sd, pos, ring, OPEN[key], reg[sd], ub=key.startswith("up"))
+    if layered:
+        for nm, key, xo, xi, xl in (("east", "bar-ne", 0.0, OUTER, 4.0), ("west", "bar-nw", 16.0, 16 - OUTER, 11.0)):
+            xb = R(xo + (BACK if xo == 0 else -BACK))
+            for face, ops in ((key, OPEN[key]), ("bar-s", [op for op in OPEN["bar-s"] if (op[1] <= 4.0 if xo == 0 else op[0] >= 11.0)])):
+                backing(o, f"{names[face]}-{nm}" if face == "bar-s" else names[face], *PLANES[face], [(*sorted((xi, xl)), y0, yp0)], [(*sorted((xb, xl)), y0, yp0)], ops)
+            end = "bar-e" if xo == 0 else "bar-w"
+            backing(o, names[end], *PLANES[end], [(BACK, 8 - BACK, y0, yp0)], [(WALL, 8 - WALL, y0, yp0)], OPEN[end])
+        between = (4.4, 10.6)
+        backing(o, "cross-wall-garden", *PLANES["bar-s"], [(*between, y0, CEIL0)], [(*between, y0, CEIL0)], OPEN["bar-s"][1:2])
+        backing(o, "cross-wall-street", *PLANES["ent-n"], [(*between, y0, CEIL0)], [(*between, y0, CEIL0)], OPEN["ent-n"])
+        backing(o, names["up-n"], *PLANES["up-n"], [(*between, S, yp1)], [(*between, S, yp1)], OPEN["up-n"], ub=True)
+        for key, line in (("up-e", "gf-east-line"), ("up-w", "gf-west-line")):
+            run = [(-7 + OUTER, 15 - OUTER, S, yp1), (-3 + OUTER, 8 - OUTER, y0, S)]
+            doors = [(d[4], d[5], FFL0, FFL0 + d[6], d[7], d[0]) for d in INNER if d[1] == 0 and d[2] == "x" and any(w[0] == line and w[2] < d[3] < w[3] for w in IWALLS)]
+            sd, pos = PLANES[key]
+            outside, inward = OPEN[key], [op[:4] for op in doors]
+            layer(o, f"{line}-outer-skin", sd, pos, 0.0, OUTER, [(OUTER, 8 - OUTER, y0, LINE_TOP)], inward, "concrete", "wall", cg="rc", inside=True)
+            backing(o, names[key], sd, pos, run, run, outside + doors, ub=True)
+        roof_edge = (R(15 - WALL), R(15 - BACK), R(15 - OUTER))
+        o.append(box("roof-edge-inner-skin", 4.4, 10.6, CEIL1, yp1, *roof_edge[:2], "concrete", "wall", hid=1, cg="rc", ub=True))
+        o.append(box("roof-edge-under", 4.4, 10.6, CEIL1, CEIL1 + INNER_SKIN, *roof_edge[1:], "concrete", "slab", cg="rc", ub=True))
+        o.append(box("roof-edge-eps", 4.4, 10.6, CEIL1 + INNER_SKIN, yp1, *roof_edge[1:], "eps", "eps", hid=2, cg="eps", ub=True))
     for key, ops in OPEN.items():
         sd, pos = PLANES[key]
         for a0, a1, b0, b1, kind, wid in ops:
@@ -724,44 +775,46 @@ def build(L):
             elif kind != "void":
                 glazing(o, L, wid, sd, pos, a0, a1, b0, b1, kind=kind, ub=key.startswith("up"))
 
-    cross = [(t, t), (4 + t, t), (4 + t, -7 + t), (11 - t, -7 + t), (11 - t, t), (16 - t, t), (16 - t, 8 - t), (11 - t, 8 - t), (11 - t, 15 - t), (4 + t, 15 - t), (4 + t, 8 - t), (t, 8 - t)]
-    well = rect(STAIR_X[0], STAIR_X[1], WELL_Z0, STAIR_Z1)
-    notch = lambda z1: [(4.4, -6.6), (10.6, -6.6), (10.6, WELL_Z0), (STAIR_X[0], WELL_Z0), (STAIR_X[0], STAIR_Z1), (10.6, STAIR_Z1), (10.6, z1), (4.4, z1)]
+    well = (*STAIR_X, WELL_Z0, STAIR_Z1)
     gt = GLASS_T if L < 3 else 0.10
-    zin = LOG_Z - 2 * gt - 0.014
-    o.append(plate("raft", [(0, 0), (4, 0), (4, -3), (11, -3), (11, 0), (16, 0), (16, 8), (0, 8)], RAFT[0], RAFT[1], "concrete", "raft", buried=True, region="terrain", bone="house"))
-    if L >= 2:
-        cross[4:4] = [(11 - t, WELL_Z0), (STAIR_X[0], WELL_Z0), (STAIR_X[0], STAIR_Z1), (11 - t, STAIR_Z1)]
-    o.append(plate("slab-upper", cross, *SLAB1, "concrete", "slab", holes_xz=[well] if L < 2 else [], ub=True, cg="rc"))
-    o.append(box("floor-ground-bar", 0.4, 15.6, RAFT[1], FFL0, 0.4, 7.6, "screed", "floor", inside=True))
-    o.append(box("floor-ground-entrance", 4.4, 10.6, RAFT[1], FFL0, -2.6, 0.4, "screed", "floor", inside=True))
-    for k, r in enumerate(tile((4.4, 10.6, -6.6, zin), [(STAIR_X[0], 10.6, WELL_Z0, STAIR_Z1)])):
-        o.append(box(f"floor-upper-{k + 1}", r[0], r[1], SLAB1[1], FFL1, r[2], r[3], "screed", "floor", inside=True, ub=True))
-    o.append(plate("roof-upper-slab", rect(4 + t, 11 - t, -7 + t, 15 - t) if L < 2 else notch(15 - t), *ROOF_RC, "concrete", "slab", holes_xz=[well] if L < 2 else [], ub=True, cg="rc"))
-    o.append(box("roof-upper-gravel", 4.4, 10.6, ROOF_RC[1], DECK1, -6.6, TERRACE_Z0, "roofing", "roof", region="roof", ub=True))
-    o.append(plate("roof-upper-terrace", [(4.4, TERRACE_Z0), (10.6, TERRACE_Z0), (10.6, WELL_Z0), (STAIR_X[0], WELL_Z0), (STAIR_X[0], STAIR_Z1), (10.6, STAIR_Z1), (10.6, 14.6), (4.4, 14.6)], ROOF_RC[1], DECK1, "larch", "roof", region="roof", ub=True))
-    o.append(box("roof-ground-east", 0.4, 4.0, SLAB1[1], GROOF, 0.4, 7.6, "pavers", "roof", region="roof"))
-    o.append(box("roof-ground-west", 11.0, 15.6, SLAB1[1], GROOF, 0.4, 7.6, "pavers", "roof", region="roof"))
+    zin = R(LOG_Z - 2 * gt - 0.014)
+    tip = 15 - OUTER if layered else 15 - WALL
+    fields = (("kitchen", (0.4, 4.0, 0.4, 7.6)), ("hall", (4.4, 10.6, -2.6, 7.6)), ("living", (11.0, 15.6, 0.4, 7.6)))
+    o.extend(surface("foundation", [(0, 16, 0, 8), (4, 11, -3, 0)], *RAFT, "concrete", "raft", holes=[r for _, r in fields] if layered else (), buried=True, region="terrain", bone="house"))
+    if layered:
+        for nm, r in fields:
+            slab(o, L, f"ground-slab-{nm}", [r], RAFT[0], FFL0, [("screed", [r], {})])
+    else:
+        o.extend(surface("ground-slab", [(0.4, 15.6, 0.4, 7.6), (4.4, 10.6, -2.6, 0.4)], RAFT[1], FFL0, "concrete", "slab", inside=True, cg="rc", ug="floor"))
+    upper, street, garden = (4.4, 10.6, -6.6, tip), (4.4, 10.6, -6.6, -3.0), (4.4, 10.6, 8.0, tip)
+    finish = [("screed", [(4.4, 10.6, -6.6, zin)], {}), ("larch", [(4.4, 10.6, zin, tip)], {"region": "veranda"})]
+    if layered:
+        parts = {part: (a, b) for part, a, b in shell.slab(CEIL0, FFL1)}
+        o.extend(surface("floor-upper-under", [(4.4, 10.6, -3.0, 8.0)], *map(R, parts["under"]), "concrete", "slab", holes=[well], inside=True, ub=True, cg="rc"))
+        for nm, r, a in (("back-span", (4.4, 10.6, -3.0, 8.0), R(parts["core"][0])), ("street", street, S), ("garden", garden, S)):
+            o.extend(surface(f"floor-upper-eps-{nm}", [r], a, R(parts["core"][1]), "eps", "eps", holes=[well], inside=True, ub=True, cg="eps"))
+        o.extend(surface("floor-upper-over", [upper], *map(R, parts["over"]), "concrete", "slab", holes=[well], inside=True, ub=True, cg="rc"))
+        for mat, own, kw in finish:
+            o.extend(surface("floor-upper-finish" if mat == "screed" else "loggia-deck", own, R(parts["finish"][0]), FFL1, mat, "floor" if mat == "screed" else "deck", holes=[well], inside=mat == "screed", ub=True, bone="house", **kw))
+        for nm, z0, z1 in (("street", -7.0, -3.0), ("garden", 8.0, 15.0)):
+            o.append(box(f"soffit-{nm}", 4.0, 11.0, SOFFIT, S, z0, z1, "skin", "soffit", region="soffit", ub=True, cg="rc"))
+    else:
+        slab(o, L, "floor-upper", [upper], CEIL0, FFL1, finish, holes=[well], ub=True)
+        for nm, z0, z1 in (("street", -7 + t, -3.0), ("garden", 8.0, 15 - t)):
+            o.append(box(f"soffit-{nm}", 4 + t, 11 - t, SOFFIT, CEIL0, z0, z1, "skin", "soffit", region="soffit", ub=True, cg="rc"))
+    slab(o, L, "roof-upper", [(4.4, 10.6, -6.6, 14.6)], CEIL1, DECK1, [("roofing", [(4.4, 10.6, -6.6, TERRACE_Z0)], {"region": "roof"}), ("larch", [(4.4, 10.6, TERRACE_Z0, 14.6)], {"region": "roof"})], holes=[well], inside=False, ub=True)
+    for nm, r in (("east", (0.4, 4.0, 0.4, 7.6)), ("west", (11.0, 15.6, 0.4, 7.6))):
+        slab(o, L, f"roof-ground-{nm}", [r], CEIL0, GROOF, [("pavers", [r], {"region": "roof"})], inside=False)
     if L < 2:
-        o.append(plate("parapet-upper", rect(4.2, 10.8, -6.8, 14.8), ROOF_RC[1], yp1, "concrete", "parapet", holes_xz=[rect(4.4, 10.6, -6.6, 14.6)], ub=True, cg="rc"))
         o.append(plate("coping-upper", rect(*UP), yp1, PAR1, "aluminium", "cope", holes_xz=[rect(4.4, 10.6, -6.6, 14.6)], region="roof", ub=True))
         o.append(plate("coping-ground-east", [(0, 0), (4, 0), (4, 0.4), (0.4, 0.4), (0.4, 7.6), (4, 7.6), (4, 8), (0, 8)], yp0, PAR0, "aluminium", "cope", region="roof"))
         o.append(plate("coping-ground-west", [(11, 0), (16, 0), (16, 8), (11, 8), (11, 7.6), (15.6, 7.6), (15.6, 0.4), (11, 0.4)], yp0, PAR0, "aluminium", "cope", region="roof"))
-    if L == 0:
-        for nm, z0, z1 in (("garden", 8 - RENDER, 15 - RENDER), ("street", -7 + RENDER, -3 + RENDER)):
-            o.append(box(f"soffit-{nm}-render", 4 + RENDER, 11 - RENDER, S, S + RENDER, z0, z1, "render", "render", region="soffit", ub=True, cg="render"))
-            o.append(box(f"soffit-{nm}", 4 + RENDER, 11 - RENDER, S + RENDER, CEIL0, z0, z1, "mineral-wool", "soffit", ub=True, cg="ins"))
-    else:
-        o.append(box("soffit-garden", 4 + t, 11 - t, S, CEIL0, 8.0, 15 - t, "render", "soffit", region="soffit", ub=True, cg="ins"))
-        o.append(box("soffit-street", 4 + t, 11 - t, S, CEIL0, -7 + t, -3.0, "render", "soffit", region="soffit", ub=True, cg="ins"))
-    if L < 3:
-        o.append(box("loggia-deck", 4.4, 10.6, SLAB1[1], LOG_FLOOR, zin, 15 - t, "larch", "deck", region="veranda", ub=True))
     for k, (id, bone) in enumerate((("loggia-glass-east", "house"), ("loggia-door-glass", "loggia-door"), ("loggia-glass-west", "house"))):
         z1 = LOG_Z if k != 1 else LOG_Z - gt - 0.014
-        o.append(Sol(id, "z", rect(*LOG_PANES[k], LOG_FLOOR if L < 3 else SLAB1[1], CEIL1), z1 - gt, z1, "glass", "glass", bone=bone, ub=bone == "house", region="glazing"))
+        o.append(Sol(id, "z", rect(*LOG_PANES[k], LOG_FLOOR, CEIL1), z1 - gt, z1, "glass", "glass", bone=bone, ub=bone == "house", region="glazing"))
     g = RAIL_GLASS / 2
     sheet = lambda id, ax, prof, c, ub=True: o.append(Sol(id, ax, prof, c - g, c + g, "safety-glass", "railglass", sheet=True, region="railing-glass", ub=ub))
-    sheet("loggia-railing", "z", rect(4.4, 10.6, SLAB1[1], LOG_FLOOR + 1.10), LOG_RAIL_Z + g)
+    sheet("loggia-railing", "z", rect(4.4, 10.6, LOG_FLOOR, LOG_FLOOR + 1.10), LOG_RAIL_Z + g)
 
     hx0, hx1, hz0, hz1 = HH
     if L < 3:
@@ -782,9 +835,10 @@ def build(L):
         o.append(box("stair-house-glass", hx0, hx1, DECK1, HH_TOP, hz0, hz1, "glass", "glass", region="glazing", ub=True))
     o.append(plate("stair-house-roof", rect(hx0 - 0.1, hx1 + 0.1, hz0 - 0.1, hz1 + 0.1), HH_TOP, HH_ROOF, "aluminium", "canopy", region="roof", ub=True))
 
+    for id, ax, t0, t1, a0, a1, st, mat in IWALLS:
+        if L == 2 or (mat == "concrete") == (L == 3):
+            iwall(o, id, ax, t0, t1, a0, a1, st, [(d[4], d[5], d[6]) for d in INNER if d[1] == st and d[2] == ax and t0 < d[3] < t1], mat, LINE_TOP if mat == "concrete" else None)
     if L < 3:
-        for id, ax, t0, t1, a0, a1, st, mat in IWALLS:
-            iwall(o, id, ax, t0, t1, a0, a1, st, [(d[4], d[5], d[6]) for d in INNER if d[1] == st and d[2] == ax and t0 < d[3] < t1], mat)
         if L < 2:
             for id, st, ax, c, d0, d1, h, kind, *_ in INNER:
                 if kind != "passage":
@@ -804,8 +858,7 @@ def build(L):
                     o.append(box(f"{id}-base", x0 + 0.05, x1 - 0.05, ffl, ffl + h0, z0 + 0.05, z1 - 0.05, "furniture", "furn", inside=True, ub=st == 1))
     o.append(box("heat-pump-unit", PLINTH[0] + 0.1, PLINTH[1] - 0.1, 0.10, 1.0, PLINTH[2] + 0.1, PLINTH[3] - 0.1, "unit", "unit", region="heat-pump"))
 
-    n = {0: 10, 1: 8, 2: 5, 3: 3}[L]
-    o.append(Pipe("orange-pipe", pipe_path(n), PIPE_R, "steel-pure-orange", "pipe", region="pipe"))
+    o.append(Pipe("orange-pipe", pipe_path(L), PIPE_R, "steel-pure-orange", "pipe", region="pipe"))
     xe, xw, zt, rtop = UP[0] + WALL / 2, UP[1] - WALL / 2, UP[3] - WALL / 2, RAIL_Y - PIPE_R
     if L == 0:
         for nm, x, z in (("east", xe, PIPE_FEET[0]), ("west", xw, PIPE_FEET[1])):
@@ -813,7 +866,8 @@ def build(L):
             for k, (dx, dz) in enumerate(((-0.09, -0.09), (0.09, -0.09), (0.09, 0.09), (-0.09, 0.09))):
                 o.append(box(f"pipe-base-{nm}-bolt-{k + 1}", x + dx - 0.012, x + dx + 0.012, PAR1 + 0.016, PAR1 + 0.032, z + dz - 0.012, z + dz + 0.012, "steel", "post", region="pipe", ub=True))
     gap = POST_D / 2 + 0.01 if L < 3 else 0.0
-    east, tip, west = [R(TERRACE_Z0 + 1.8 * k) for k in range(9)], [R(xe + RAIL_R + 1.6 * k) for k in range(4)], [R(TERRACE_Z0 + 1.8 * k) for k in range(3, 9)]
+    stops = lambda a, b, n: [R(a + (b - a) * k / n) for k in range(n + 1)]
+    east, tip, west = (stops(a, b, n) for (a, b), n in zip(((PIPE_FEET[0] + RAIL_R, zt - RAIL_R), (xe + RAIL_R, xw - RAIL_R), (PIPE_FEET[1] + RAIL_R, zt - RAIL_R)), POST_BAYS))
     posts = [(xe, z) for z in east] + [(x, zt) for x in tip] + [(xw, z) for z in west]
     if L < 3:
         for k, (x, z) in enumerate(posts):
@@ -1051,6 +1105,44 @@ def covered(r, depth, scr):
     return False
 
 
+def cells_of(ring):
+    """🧮️ A rectilinear ring as rectangles (a0, a1, b0, b1), one column after the other."""
+    xs = sorted({p[0] for p in ring})
+    out = []
+    for a, b in zip(xs, xs[1:]):
+        ys = sorted(crossings(ring, 0, (a + b) / 2))
+        out += [(a, b, low, high) for low, high in zip(ys[::2], ys[1::2])]
+    return out
+
+
+def flush(objs, vp, near_low):
+    """🧴️ The pigmented skins of an outside view that lie in one plane as one face without the butt joints of its corners and soffit: per plane the solids and the patches as (outline, holes)."""
+    d, pa, pb = VIEW[vp]
+    planes = {}
+    for s in objs:
+        if isinstance(s, Sol) and s.mat == "skin" and s.region:
+            key = R(s.lo if near_low else -s.hi) if s.axis == d else R(s.bb[d][0] if near_low else -s.bb[d][1])
+            planes.setdefault(key, []).append(s)
+    out = []
+    for depth, solids in planes.items():
+        faces = [s for s in solids if s.axis == d and s.region.startswith("wall-")]
+        if not faces:
+            continue
+        cells = []
+        for s in faces:
+            ring, *holes = face(s, vp)
+            gaps = [(min(p[0] for p in h), max(p[0] for p in h), min(p[1] for p in h), max(p[1] for p in h)) for h in holes]
+            cells += [c for r in cells_of(ring) for c in tile(r, gaps)]
+        edges_on = [s for s in solids if s.axis != d]
+        for s in edges_on:
+            if s.region == "soffit":
+                cells.append((*s.bb[pa], *s.bb[pb]))
+            else:
+                cells += [(a, b, *s.bb[pb]) if pa != s.axis else (*s.bb[pa], a, b) for a, b, dp in spans(s, vp, None, near_low) if abs(dp - depth) < 1e-6]
+        out.append((depth, faces, faces + edges_on, patches([tuple(map(R, c)) for c in cells])))
+    return out
+
+
 def draw(objs, vp, L, facing="forward", cut=None, keep=lambda s: True, members=True, clip=None, ground=True, crop=False):
     """🖼️ The shapes of one view of the model: everything beyond the cut plane in painter's order, the cut faces on top."""
     den = SCALES[L]
@@ -1059,8 +1151,13 @@ def draw(objs, vp, L, facing="forward", cut=None, keep=lambda s: True, members=T
     near_low = fwd_near_low if facing == "forward" else not fwd_near_low
     items, cuts, groups, cgroups = [], [], {}, {}
     scr = screens([s for s in objs if keep(s)], vp, near_low, cut) if vp != "plan" else []
+    smooth = flush([s for s in objs if keep(s)], vp, near_low) if cut is None and vp != "plan" else []
+    merged = {s.id for _, _, solids, _ in smooth for s in solids}
+    for depth, faces, _, parts in smooth:
+        for k, (ring, holes) in enumerate(parts):
+            items.append((depth, shape_of(faces[0].id if k == 0 else f"{faces[0].id}-{k + 1}", faces[0], vp, L, rings=[ring, *holes])))
     for s in objs:
-        if not keep(s) or isinstance(s, Sol) and s.crop and not crop:
+        if not keep(s) or isinstance(s, Sol) and (s.crop and not crop or s.id in merged):
             continue
         if isinstance(s, Sol) and ((s.noplan and vp == "plan" and cut is not None) or (s.hid and cut is None)):
             continue
@@ -1188,7 +1285,7 @@ def dashes(id, pts, L):
 
 
 NAME_MM, OUT_MM, FIG_MM = 2.5, 2.2, 1.8
-LETTERING_AT = {(1, "shower-bath"): ((5.5, -1.175), NAME_MM), (1, "pantry"): ((4.9, 2.125), NAME_MM), (1, "cloakroom"): ((7.1, 2.4), FIG_MM), (1, "utility"): ((1.6, 1.85), NAME_MM)}
+LETTERING_AT = {(1, "shower-bath"): ((5.5, -1.175), NAME_MM), (1, "pantry"): ((4.9, 2.125), NAME_MM), (1, "cloakroom"): ((7.1, 2.4), FIG_MM), (1, "utility"): ((1.7, 1.92), FIG_MM)}
 STAIR_LETTERING_AT = (10.29, 2.75)
 
 
@@ -1248,7 +1345,7 @@ def plan_texts(L, storey, site=False):
             elif st == storey and L == 2 and abs(shoelace(ring)) >= 10 and wide:
                 out.append(label(f"{id}-name", at[0], at[1] - 0.4 * NAME_MM * mm, title["en"], title["de"], L, size=NAME_MM))
         if L < 3:
-            level("floor", *((13.2, 6.6, FFL0) if storey == 0 else (9.0, 12.4, FFL1)))
+            level("floor", *((13.2, 6.6, FFL0) if storey == 0 else (9.0, 12.4, FFL1) if L < 2 else (6.4, 9.9, FFL1)))
         if storey == 1 and L < 2:
             level("terrace-east", 1.6, 2.2, GROOF)
             level("terrace-west", 12.7, 2.2, GROOF)
@@ -1290,16 +1387,18 @@ def stair_symbol(L, storey):
     xm = (x0 + x1) / 2
     mm = SCALES[L] / 1000
     zr = lambda i: STAIR_Z0 + i * GOING
-    out = [stroke("stair-break", [(x0, zr(5.3)), (x1, zr(6.6))], "plan", L)]
+    at = PLAN_CUT[storey] / (RISE0, RISE1)[storey]
+    n = int(at)
+    out = [stroke("stair-break", [(x0, zr(at - 0.5)), (x1, zr(at + 0.8))], "plan", L)]
     if L < 2:
-        for i in list(range(0, 6)) + list(range(7, RISERS)):
-            if i < 6 or storey == 1:
+        for i in list(range(n + 1)) + list(range(n + 2, RISERS)):
+            if i <= n or storey == 1:
                 out.append(stroke(f"stair-riser-{i:02d}", [(x0, zr(i)), (x1, zr(i))], "plan", L))
             elif L == 0:
                 out += [stroke(f"stair-riser-{i:02d}-{k}", [(x0 + (0.05 + 0.2 * k), zr(i)), (x0 + (0.15 + 0.2 * k), zr(i))], "plan", L, "texture", tone=0.45) for k in range(5)]
             else:
                 out.append(stroke(f"stair-riser-{i:02d}", [(x0, zr(i)), (x1, zr(i))], "plan", L, "texture", tone=0.6))
-        out.append(stroke("stair-handrail", [(x0 + 0.06, zr(0)), (x0 + 0.06, zr(5.3 + 1.3 * 0.06) if storey == 0 else zr(RISERS - 1))], "plan", L, "texture"))
+        out.append(stroke("stair-handrail", [(x0 + 0.06, zr(0)), (x0 + 0.06, zr(at - 0.5 + 1.3 * 0.06) if storey == 0 else zr(RISERS - 1))], "plan", L, "texture"))
     r = 0.5 * mm
     out.append(patch("stair-start", [(xm + r * math.cos(a * math.pi / 4), zr(0) + r * math.sin(a * math.pi / 4)) for a in range(8)]))
     out.append(stroke("stair-run", [(xm, zr(0)), (xm, zr(RISERS - 1))], "plan", L))
@@ -1309,9 +1408,10 @@ def stair_symbol(L, storey):
     return out
 
 
+edges = lambda ends, *keys: sorted({*ends, *(v for key in keys for op in OPEN[key] for v in op[:2])})
 CHAINS = {
-    0: (([0.0, 1.5, 2.5, 4.0, 4.7, 5.5, 6.7, 7.8, 8.0, 10.3, 11.0, 11.8, 15.0, 16.0], [0.0, 4.3, 5.85, 7.75, 9.55, 10.7, 16.0]), ([0.0, 3.4, 6.6, 8.0], [-3.0, 0.3, 2.25, 3.55, 8.0])),
-    1: (([4.0, 4.7, 7.2, 7.8, 10.3, 11.0], [4.0, 7.5, 11.0]), ([-7.0, 2.3, 4.1, 15.0], [-7.0, -2.35, -1.15, 1.55, 4.9, 7.15, 8.95, 13.3, 15.0])),
+    0: ((edges((0.0, 4.0, 11.0, 16.0), "bar-ne", "ent-n", "bar-nw"), [0.0, 4.2, 5.85, 7.75, 9.55, 10.8, 16.0]), (edges((0.0, 8.0), "bar-e"), [-3.0, 0.3, 2.25, 3.55, 8.0])),
+    1: ((edges((4.0, 11.0), "up-n"), [4.0, 7.5, 11.0]), (edges((-7.0, 15.0), "up-e"), [-7.0, -2.35, -1.15, 1.55, 4.9, 7.15, 8.95, 13.3, 15.0])),
 }
 
 
@@ -1325,20 +1425,19 @@ def plan_notes(L, storey, site=False):
         out += stair_symbol(L, storey)
     if storey is not None and L < 2:
         for d in openings(storey):
+            if d["kind"] == "window" and d["sill"] > PLAN_CUT[storey]:
+                (f0, f1), a0, a1 = d["faces"], d["d0"], d["d1"]
+                ring = [(a0, f0), (a1, f0), (a1, f1), (a0, f1)]
+                out.append(stroke(f"{d['id']}-above", ring if d["axis"] == "z" else [(b, a) for a, b in ring], "plan", L, "texture", closed=True, tone=0.6))
             if d["kind"] == "door":
                 hinge, pts = swing(d)
                 out.append(stroke(f"{d['id']}-swing", pts, "plan", L, "texture"))
                 out.append(stroke(f"{d['id']}-open-leaf", [hinge, pts[-1]], "plan", L, "detail", pen=0.35 if L == 0 else 0.25))
         if storey == 0:
-            out.append(stroke("pantry-door-open-leaf", [(4.17, 3.45), (4.17, 4.35)], "plan", L, "detail", pen=0.35 if L == 0 else 0.25))
+            out.append(stroke("pantry-door-open-leaf", [(4.43, 1.6), (4.43, 2.5)], "plan", L, "detail", pen=0.35 if L == 0 else 0.25))
             for a0, a1, b0, b1, kind, wid in OPEN["bar-s"]:
                 e = (a0 + a1) / 2 + 0.2
                 out.append(stroke(f"{wid}-direction", [(a1 - 0.4, 7.45), (e, 7.45), (e + 0.25, 7.55), (e, 7.45), (e + 0.25, 7.35)], "plan", L, "texture"))
-            for key in ("ent-n", "bar-nw"):
-                for a0, a1, b0, b1, kind, wid in OPEN[key]:
-                    if b0 > FFL0 + 1.0:
-                        z = PLANES[key][1]
-                        out.append(stroke(f"{wid}-above", [(a0, z), (a1, z), (a1, z + WALL), (a0, z + WALL)], "plan", L, "texture", closed=True, tone=0.6))
         else:
             out.append(stroke("loggia-sliding-direction", [(8.2, LOG_Z + 0.3), (9.8, LOG_Z + 0.3), (9.55, LOG_Z + 0.4), (9.8, LOG_Z + 0.3), (9.55, LOG_Z + 0.2)], "plan", L, "texture"))
     if storey == 0:
@@ -1347,17 +1446,17 @@ def plan_notes(L, storey, site=False):
     t = 0.75 * mm
     far = site or L == 3
     for id, r, top in RAISED:
-        if storey == 0 or far and storey is None:
+        if storey == 0 or far and storey is None and not UP[0] < r[0] < UP[1]:
             out.append(stroke(f"{id}-edge", [(r[0], r[2]), (r[1], r[2]), (r[1], r[3]), (r[0], r[3])], "plan", L, "texture", closed=True))
     xs, zs = [BAR[0], UP[0], UP[1], BAR[1]], [UP[2], ENT[2], BAR[2], BAR[3], UP[3]]
     if far:
         g = h + 1.6 * mm
         cx = PLOT[2] + 0.8 + 2 * g
-        chains = [("x", xs, cx), ("x", [xs[0], xs[-1]], cx - g), ("z", zs, -2.6), ("z", [zs[0], zs[-1]], -2.6 - g)]
+        chains = [("x", xs, cx), ("x", [xs[0], xs[-1]], cx - g), ("z", zs, -1.7), ("z", [zs[0], zs[-1]], -1.7 - g)]
     else:
         fx, fz = CHAINS.get(storey, ((), ())) if L < 2 else ((), ())
         lists = [("x", v) for v in fx] + [("x", xs), ("x", [xs[0], xs[-1]])], [("z", v) for v in fz] + [("z", zs), ("z", [zs[0], zs[-1]])]
-        chains = [(ax, vals, (UP[2] if ax == "x" else PLINTH[0]) - (10 + 7 * k) * mm) for group in lists for k, (ax, vals) in enumerate(group)]
+        chains = [(ax, vals, (UP[2] if ax == "x" else PLINTH[0]) - ((10 + 7 * k) if L < 2 or ax == "x" else (8 + 6 * k)) * mm) for group in lists for k, (ax, vals) in enumerate(group)]
     for k, (ax, vals, off) in enumerate(chains):
         line = [(vals[0], off), (vals[-1], off)] if ax == "x" else [(off, vals[0]), (off, vals[-1])]
         out.append(stroke(f"dimension-{k + 1}", line, "plan", L, "texture"))
@@ -1372,7 +1471,7 @@ def plan_notes(L, storey, site=False):
             else:
                 out.append(label(f"dimension-{k + 1}-{j + 1}", off - 0.7 * mm, (a + b) / 2, figure(b - a, L), None, L, turn=90))
     r = 4.0 * mm
-    nx, nz = (PLOT[1] - 2.0 * r, PLOT[3] - 2.0 * r) if far else (WIN[1] - 2.0 * r, WIN[3] - 2.0 * r)
+    nx, nz = (PLOT[1] - 2.0 * r, PLOT[3] - 2.0 * r) if site else (WIN[1] - 1.15 * r, WIN[3] - 1.15 * r) if L == 3 else (WIN[1] - 2.0 * r, WIN[3] - 2.0 * r)
     out.append(stroke("north-circle", [(nx + r * math.cos(a * math.pi / 16), nz + r * math.sin(a * math.pi / 16)) for a in range(32)], "plan", L, "texture", closed=True))
     out.append(stroke("north-needle", [(nx, nz - r), (nx + 0.28 * r, nz), (nx, nz + r), (nx - 0.28 * r, nz)], "plan", L, "detail", closed=True))
     out.append(patch("north-needle-half", [(nx, nz - r), (nx + 0.28 * r, nz), (nx, nz + r)]))
@@ -1392,7 +1491,7 @@ def level_notes(L, vp, facing="forward", section=False):
         if L < 2:
             out.append({"id": "ground-strip", "bone": "site", "role": "ground", "z": -2, "filled": True, "tone": 0.7, "material": "soil", "hatch": "soil", "penMm": 0.1, "kind": "rect", "x": R(lo if vp == "elevation" else lo - ZC), "y": -0.4, "w": R(hi - lo), "h": 0.4})
             out.append({"id": "ground-lawn", "bone": "site", "role": "ground", "z": -1, "filled": True, "tone": 0.8, "material": "lawn", "penMm": 0.1, "kind": "rect", "x": R(lo if vp == "elevation" else lo - ZC), "y": -0.06, "w": R(hi - lo), "h": 0.06})
-        out.append(stroke("ground-line", [(lo, 0.0), (hi, 0.0)], vp, L, "ground"))
+        out.append(stroke("ground-line", [(lo, 0.0), (hi, 0.0)], vp, L, "body", pen=PENS[SCALES[L]]["ground"]))
     for k, y in enumerate((FFL0, FFL1, DECK1, PAR1, RAIL_Y + PIPE_R, HH_ROOF)):
         if L >= 2 and k == 3:
             continue
@@ -1437,8 +1536,9 @@ def facade(vp, facing):
     d = VIEW[vp][0]
     mid = {"x": 8.0, "z": 4.0}[d]
     near_low = {"elevation": True, "front": False}[vp] == (facing == "forward")
-    away = lambda s: not isinstance(s, (Cap, Pipe)) and s.cat in ("wall", "ins", "render", "glass", "frame", "sill", "door", "unit") and s.bb["y"][0] < DECK1 and (s.bb[d][0] > mid if near_low else s.bb[d][1] < mid)
-    return lambda s: exterior(s) and not away(s)
+    away = lambda s: not isinstance(s, (Cap, Pipe)) and s.cat in ("wall", "eps", "skin", "glass", "frame", "sill", "door", "unit") and s.bb["y"][0] < DECK1 and (s.bb[d][0] > mid if near_low else s.bb[d][1] < mid)
+    swing_behind = lambda s: s.cat == "swing" and vp == "elevation" and facing == "forward"
+    return lambda s: exterior(s) and not away(s) and not swing_behind(s)
 
 
 def exterior(s):
@@ -1451,7 +1551,8 @@ def representation(L, objs):
     den = SCALES[L]
     hatches = [
         {"id": "concrete", "title": T("Reinforced concrete, cut", "Stahlbeton, geschnitten"), "pattern": "lines", "angleDeg": 45, "spacingMm": 1.2, "penMm": 0.1},
-        {"id": "insulation", "title": T("Insulation, cut", "Dämmung, geschnitten"), "pattern": "cross", "angleDeg": 45, "spacingMm": 0.9, "penMm": 0.1},
+        {"id": "insulation", "title": T("EPS core, cut", "EPS-Kern, geschnitten"), "pattern": "cross", "angleDeg": 45, "spacingMm": 0.9, "penMm": 0.1},
+        {"id": "screed", "title": T("Floor and roof finish, cut", "Boden- und Dachbelag, geschnitten"), "pattern": "lines", "angleDeg": 135, "spacingMm": 0.7, "penMm": 0.1},
         {"id": "soil", "title": T("Ground, cut", "Erdreich, geschnitten"), "pattern": "stipple", "angleDeg": 0, "spacingMm": 1.2, "penMm": 0.1},
         {"id": "timber", "title": T("Timber, cut", "Holz, geschnitten"), "pattern": "lines", "angleDeg": 0, "spacingMm": 0.6, "penMm": 0.1},
     ]
@@ -1473,7 +1574,7 @@ def representation(L, objs):
         add("site-plan", "site-plan", T("Site plan", "Lageplan"), "plan", "forward", draw(objs, "plan", L, keep=lambda s: not s.inside, members=False) + plan_notes(L, None, site=True))
     for st, sid, ffl, title in ((0, "ground-floor", FFL0, T("Ground floor plan", "Grundriss Erdgeschoss")), (1, "upper-floor", FFL1, T("Upper floor plan", "Grundriss Obergeschoss"))):
         keep = lambda s, ffl=ffl: garden(s) or s.inside and not isinstance(s, (Cap, Pipe)) and s.bb["y"][1] > ffl - 0.3
-        add(f"{sid}-plan", "floor-plan", title, "plan", "forward", draw(objs + [box(i, x0, x1, ffl + h0, ffl + h1, z0, z1, m, "furn", inside=True) for i, k, s, _, x0, x1, z0, z1, h0, h1, m, _ in FIX if L == 1 and k == "chair" and s == 0 == st], "plan", L, cut=ffl + 1.0, keep=keep, members=False, crop=True) + deck_lines(L, "plan", st == 1) + plan_notes(L, st), {"plane": R(ffl + 1.0), "label": T(title["en"].replace(" plan", ""), title["de"].replace("Grundriss ", "")), "retained": "far"}, sid)
+        add(f"{sid}-plan", "floor-plan", title, "plan", "forward", draw(objs + [box(i, x0, x1, ffl + h0, ffl + h1, z0, z1, m, "furn", inside=True) for i, k, s, _, x0, x1, z0, z1, h0, h1, m, _ in FIX if L == 1 and k == "chair" and s == 0 == st], "plan", L, cut=ffl + PLAN_CUT[st], keep=keep, members=False, crop=True) + deck_lines(L, "plan", st == 1) + plan_notes(L, st), {"plane": R(ffl + PLAN_CUT[st]), "label": T(title["en"].replace(" plan", ""), title["de"].replace("Grundriss ", "")), "retained": "far"}, sid)
     if L < 3:
         add("roof-plan", "roof-plan", T("Roof plan", "Dachaufsicht"), "plan", "forward", draw(objs, "plan", L, keep=garden, members=False, crop=True) + deck_lines(L, "plan", True) + plan_notes(L, None))
     add("section-a", "section", T("Section A-A", "Schnitt A-A"), "front", "forward", draw(objs, "front", L, cut=SEC_A_X, members=False) + level_notes(L, "front", section=True), {"plane": SEC_A_X, "label": T("A-A", "A-A"), "retained": "far"})
@@ -1483,18 +1584,18 @@ def representation(L, objs):
     for id, vp, facing, title in (("elevation-north", "elevation", "forward", T("North elevation (street)", "Nordansicht (Strasse)")), ("elevation-south", "elevation", "reverse", T("South elevation (garden)", "Südansicht (Garten)")), ("elevation-west", "front", "forward", T("West elevation", "Westansicht")), ("elevation-east", "front", "reverse", T("East elevation", "Ostansicht"))):
         add(id, "elevation", title, vp, facing, draw(objs, vp, L, facing=facing, keep=facade(vp, facing), ground=False) + level_notes(L, vp, facing))
     words = {
-        0: (T("1:50: walls in their three layers (concrete core, insulation, render), window frames with triple glazing, sills, door leaves, every tread, the veranda boards on their joists, fittings and furniture.", "1:50: Wände in drei Schichten (Betonkern, Dämmung, Putz), Fensterrahmen mit Dreifachverglasung, Fensterbänke, Türblätter, jede Stufe, Verandadielen auf Unterkonstruktion, Einbauten und Möbel.")),
-        1: (T("1:100: walls as structural core and insulation, glazing as one pane per opening, stepped stairs, the main fittings, the veranda as one deck.", "1:100: Wände als Tragschicht und Dämmung, Verglasung als eine Scheibe je Öffnung, gestufte Treppen, die wichtigsten Einbauten, die Veranda als eine Fläche.")),
+        0: (T("1:50: walls as an EPS core between two 60 mm concrete skins, openings lined with concrete, window frames with triple glazing, sills, door leaves, every tread, the veranda boards on their joists, fittings and furniture.", "1:50: Wände als EPS-Kern zwischen zwei 60-mm-Betonschalen, Öffnungen mit Beton ausgekleidet, Fensterrahmen mit Dreifachverglasung, Fensterbänke, Türblätter, jede Stufe, Verandadielen auf Unterkonstruktion, Einbauten und Möbel.")),
+        1: (T("1:100: walls and slabs as EPS between two concrete skins, glazing as one pane per opening, stepped stairs, the main fittings, the veranda as one deck.", "1:100: Wände und Decken als EPS zwischen zwei Betonschalen, Verglasung als eine Scheibe je Öffnung, gestufte Treppen, die wichtigsten Einbauten, die Veranda als eine Fläche.")),
         2: (T("1:200: walls as solid poché, glazing as panes, stairs as ramps, partitions without door leaves, no furniture.", "1:200: Wände als volle Schnittfläche, Verglasung als Scheiben, Treppen als Rampen, Trennwände ohne Türblätter, keine Möbel.")),
         3: (T("1:500: the massing of the two bars with openings as recesses, the terrain with pool and veranda, the pipe as one stroke; the two floor plans and section A-A are schematic with walls as one poché.", "1:500: die Baumasse der zwei Riegel mit Öffnungen als Rücksprünge, das Gelände mit Pool und Veranda, das Rohr als ein Strich; die zwei Grundrisse und Schnitt A-A sind schematisch mit Wänden als eine Schnittfläche.")),
     }[L]
     decisions = {
         "silhouette": words,
-        "retained": T("The two crossing bars, both cantilevers, parapets, the orange railing pipe, glass railings, the terrain block with pool, veranda, steps, path and street edge.", "Die zwei gekreuzten Riegel, beide Auskragungen, Attiken, das orange Geländerrohr, Glasgeländer, der Geländeblock mit Pool, Veranda, Stufen, Weg und Strassenkante."),
+        "retained": T("The two crossing bars, both cantilevers, parapets, the single line of the orange railing pipe, glass railings, the terrain block with pool, veranda, steps, path and street edge.", "Die zwei gekreuzten Riegel, beide Auskragungen, Attiken, die eine Linie des orangen Geländerrohrs, Glasgeländer, der Geländeblock mit Pool, Veranda, Stufen, Weg und Strassenkante."),
         "merged": T("The soil, the lawn, the gravel and the paving are one solid per connected surface; coarser scales merge wall layers, frames into panes and boards into the deck.", "Erdreich, Rasen, Kies und Pflaster sind je zusammenhängende Fläche ein Körper; gröbere Massstäbe fassen Wandschichten, Rahmen in Scheiben und Dielen in das Deck zusammen."),
-        "omitted": T("Interior parts are left out of the outside views; fixings, gutters, reveals and door hardware are not modelled.", "Innenteile fehlen in den Aussenansichten; Befestigungen, Rinnen, Laibungen und Beschläge sind nicht modelliert."),
+        "omitted": T("Interior parts are left out of the outside views; fixings, gutters, reinforcement and door hardware are not modelled.", "Innenteile fehlen in den Aussenansichten; Befestigungen, Rinnen, Bewehrung und Beschläge sind nicht modelliert."),
         "thinElements": T("Glass plates, sills and ropes thinner than the printable feature are drawn as single strokes at their true width or the minimum pen.", "Glasscheiben, Fensterbänke und Seile unter dem druckbaren Merkmal sind als Einzelstriche in wahrer Breite oder mit dem Mindeststift gezeichnet."),
-        "hatching": T("Cut concrete is hatched at 45 degrees, insulation cross-hatched, ground stippled and timber lined at 1:50 and 1:100; coarser scales use a solid poché.", "Geschnittener Beton ist unter 45 Grad schraffiert, Dämmung kreuzschraffiert, Erdreich gepunktet und Holz liniert bei 1:50 und 1:100; gröbere Massstäbe nutzen eine volle Schnittfläche."),
+        "hatching": T("Cut concrete is hatched at 45 degrees, the EPS core cross-hatched, floor and roof finishes lined, ground stippled and timber lined at 1:50 and 1:100; coarser scales use a solid poché.", "Geschnittener Beton ist unter 45 Grad schraffiert, der EPS-Kern kreuzschraffiert, Boden- und Dachbeläge liniert, Erdreich gepunktet und Holz liniert bei 1:50 und 1:100; gröbere Massstäbe nutzen eine volle Schnittfläche."),
         "styles": T("Realistic style; the pipe keeps its pure orange through its material tone.", "Realistischer Stil; das Rohr behält sein Reinorange über den Materialton."),
         "overlays": T("Plans carry door swings, the stair arrow, dimension chains with their figures, room names with areas, finished levels and the north arrow; sections and elevations carry the ground line and level marks with their figures; the section markers are drawn from the sections of the set.", "Grundrisse tragen Türschläge, Treppenpfeil, Massketten mit Masszahlen, Raumnamen mit Flächen, Fertigkoten und Nordpfeil; Schnitte und Ansichten tragen die Geländelinie und Höhenkoten mit Zahlen; die Schnittmarken werden aus den Schnitten des Satzes gezeichnet."),
     }
@@ -1502,8 +1603,11 @@ def representation(L, objs):
 
 
 AREA = {"roof": 480.0, "wall-north": 132.0, "wall-south": 76.0, "wall-east": 228.0, "wall-west": 217.0, "glazing": 258.0, "railing-glass": 118.0, "soffit": 152.0, "terrain": 1038.0, "pool-water": 86.9, "veranda": 238.0, "pipe": 17.0, "heat-pump": 4.47}
-STRUCT = {
-    "garden": (8.0, 15.0), "street": (-7.0, -3.0),
+BUILD_UP = {
+    "wall": T("60 mm concrete skin, 280 mm EPS, 60 mm concrete skin (U 0.12 W/m²K)", "60 mm Betonschale, 280 mm EPS, 60 mm Betonschale (U 0,12 W/m²K)"),
+    "roof": T("60 mm concrete skin, 250 mm EPS, 60 mm concrete skin, 80 mm membrane and gravel, slabs or larch (U 0.13 W/m²K)", "60 mm Betonschale, 250 mm EPS, 60 mm Betonschale, 80 mm Abdichtung mit Kies, Platten oder Lärche (U 0,13 W/m²K)"),
+    "soffit": T("60 mm concrete skin, 360 mm EPS, 60 mm concrete skin, 70 mm floor finish (U 0.09 W/m²K)", "60 mm Betonschale, 360 mm EPS, 60 mm Betonschale, 70 mm Bodenbelag (U 0,09 W/m²K)"),
+    "glazing": T("Triple glazing with frame", "Dreifachverglasung mit Rahmen"),
 }
 
 
@@ -1514,7 +1618,7 @@ def volume(L, objs):
     thermal = [{"id": f"th-{s.id}", "of": s.id, "region": s.region, **({"sectionFaces": s.sf} if getattr(s, "sf", None) else {})} for s in objs if s.region and (isinstance(s, (Cap, Pipe)) or s.d3)]
     thermal += [{**solid_json(s), "id": f"th-{s.id}", "region": s.region} for s in objs if getattr(s, "th", False)]
     structure = [
-        {"id": "support-raft", "of": "raft", "member": "house", "part": "support", "anchor": "foundation"},
+        {"id": "support-raft", "of": "foundation", "member": "house", "part": "support", "anchor": "foundation"},
         {"id": "member-site", "of": "terrain-soil", "member": "site", "part": "member"},
         {"id": "member-pool-water", "of": "pool-water", "member": "pool-water", "part": "member"},
         {"id": "joint-pool-bed", "of": "pool-floor", "member": "pool-water", "part": "joint"},
@@ -1525,41 +1629,33 @@ def volume(L, objs):
         {"id": "member-swing-rope-far", "of": "swing-rope-far", "member": "swing-seat", "part": "member"},
     ]
 
-    def sb(id, x0, x1, y0, y1, z0, z1, member, part="member"):
-        structure.append({"id": id, "kind": "box", "bone": "house" if member != "site" else "site", "material": "soil" if member == "site" else "concrete", "role": "body", "tone": 0.5, "size": [R(x1 - x0), R(y1 - y0), R(z1 - z0)], "transform": {"translation": [R((x0 + x1) / 2), R((y0 + y1) / 2), R((z0 + z1) / 2 - ZC)]}, "member": member, "part": part})
+    def sb(id, x0, x1, y0, y1, z0, z1, member, part="member", thin=False):
+        structure.append({"id": id, "kind": "box", "bone": "house" if member != "site" else "site", "material": "soil" if member == "site" else "concrete", "role": "body", "tone": 0.5, "size": [R(x1 - x0), R(y1 - y0), R(z1 - z0)], "transform": {"translation": [R((x0 + x1) / 2), R((y0 + y1) / 2), R((z0 + z1) / 2 - ZC)]}, "member": member, "part": part, **({"sheet": True} if thin and L == 3 else {})})
 
     sb("ground-under-raft", 0.0, 16.0, POOL_FLOOR - SHELL, RAFT[0], 0.0, 8.0, "site")
-    sb("joint-sliding-track", 4.4, 10.6, RAFT[1], FFL0, 7.6, 8.0, "sliding-door", "joint")
-    sb("joint-loggia-track", 4.4, 10.6, SLAB1[1] if L < 3 else SLAB1[1] - 0.10, LOG_FLOOR if L < 3 else SLAB1[1], LOG_Z - 0.25, LOG_Z, "loggia-door", "joint")
-    sb("joint-swing-hanger", 4.4, SWING[0] + 0.4, SOFFIT, SLAB1[1], SWING[2] - 0.3, SWING[2] + 0.3, "swing-seat", "joint")
+    sb("joint-sliding-track", 4.4, 10.6, RAFT[1], FFL0 + (FRAME_W if L == 0 else 0.0), 7.6, 8.0, "sliding-door", "joint")
+    sb("joint-loggia-track", 4.4, 10.6, LOG_FLOOR - 0.13, LOG_FLOOR, LOG_Z - 0.25, LOG_Z, "loggia-door", "joint")
+    sb("joint-swing-hanger", 4.4, SWING[0] + 0.4, SOFFIT, FFL1 - shell.FLOOR_FINISH, SWING[2] - 0.3, SWING[2] + 0.3, "swing-seat", "joint")
     zones = (("back-span", -3.0, 8.0, "house"), ("garden", 8.0, 15.0, "garden-cantilever"), ("street", -7.0, -3.0, "street-cantilever"))
+    lines = (("east-outer", 4.0, R(4.0 + OUTER)), ("east-inner", R(4.4 - INNER_SKIN), 4.4), ("west-inner", 10.6, R(10.6 + INNER_SKIN)), ("west-outer", R(11.0 - OUTER), 11.0))
+    under = SOFFIT if L < 2 else CEIL0
     for zn, z0, z1, member in zones:
-        if L == 3:
-            sb(f"bridge-tube-{zn}", 4.0, 11.0, SOFFIT, PAR1, z0, z1, member)
-            continue
-        xa, xb = (4.2, 10.8) if L < 2 else (4.0, 11.0)
-        top = ROOF_RC[1] if L == 0 else PAR1
-        sb(f"bridge-wall-east-{zn}", xa, 4.4, SLAB1[0], top, z0, z1, member)
-        sb(f"bridge-wall-west-{zn}", 10.6, xb, SLAB1[0], top, z0, z1, member)
-        if L < 2:
-            sb(f"floor-slab-{zn}", 4.4, 10.6, SLAB1[0], SLAB1[1], z0, z1, member)
-        if L == 0:
-            sb(f"roof-slab-{zn}", 4.4, 10.6, ROOF_RC[0], ROOF_RC[1], z0, z1, member)
-    g0, g1 = RAFT[1], SLAB1[0]
-    piers = {
-        0: (("pier-east-line", (4.2, 4.4, -2.6, 7.8)), ("pier-west-line", (10.6, 10.8, -2.6, 7.8)), ("pier-entrance-north-wall", (4.2, 10.8, -2.8, -2.6)), ("pier-hall-wall", (4.4, 7.7, 0.2, 0.4)), ("pier-bar-north-east-wall", (0.2, 4.2, 0.2, 0.4)), ("pier-bar-north-west-wall", (10.8, 15.8, 0.2, 0.4)), ("pier-bar-south-wall", (0.2, 15.8, 7.6, 7.8))),
-        1: (("pier-east-line", (4.2, 4.4, -2.6, 7.8)), ("pier-west-line", (10.6, 10.8, -2.6, 7.8)), ("pier-entrance-north-wall", (4.2, 10.8, -2.8, -2.6))),
-        2: (("pier-east-line", (4.0, 4.4, -3.0, 0.4)), ("pier-west-line", (10.6, 11.0, -3.0, 0.4)), ("pier-east-line-bar", (4.2, 4.4, 0.4, 7.6)), ("pier-west-line-bar", (10.6, 10.8, 0.4, 7.6))),
-    }
-    if L == 3:
-        sb("ground-storey-block", 4.0, 11.0, g0, SOFFIT, -3.0, 8.0, "house")
-    for id, a in piers.get(L, ()):
-        sb(id, a[0], a[1], g0, g1, a[2], a[3], "house")
+        for nm, xa, xb in lines:
+            sb(f"bridge-wall-{nm}-{zn}", xa, xb, SOFFIT if zn != "back-span" else CEIL0, PAR1 - COPE, z0, z1, member, thin=True)
+        roof, floor = {part: (a, b) for part, a, b in shell.slab(CEIL1, DECK1, True)}, {part: (a, b) for part, a, b in shell.slab(CEIL0, FFL1)}
+        low = floor["under"] if zn == "back-span" else (under, under + OUTER)
+        for nm, (ya, yb) in (("floor-under", low), ("floor-over", floor["over"]), ("roof-under", roof["under"]), ("roof-over", roof["over"])):
+            sb(f"{nm}-{zn}", 4.4, 10.6, ya, yb, z0, z1, member, thin=True)
+    for nm, xa, xb in lines:
+        sb(f"line-wall-{nm}", xa, xb, RAFT[1], CEIL0, -3.0, 8.0, "house", thin=True)
+    skins = (("street", -3.0, R(OUTER - 3.0)), ("street-inner", R(-2.6 - INNER_SKIN), -2.6), ("garden-inner", 7.6, R(7.6 + INNER_SKIN)), ("garden", R(8.0 - OUTER), 8.0))
+    for nm, z0, z1 in {0: skins, 3: ()}.get(L, (("street", -3.0, -2.6), ("garden", 7.6, 8.0))):
+        sb(f"cross-wall-{nm}", 4.4, 10.6, HEAD0, CEIL0, z0, z1, "house")
     decisions = {
-        0: [T("Body for a 7.5 mm feature: three wall layers, frames around every pane, 34 stair treads, board by board veranda on joists, fittings and furniture as plain blocks; soil, lawn, gravel and paving are one solid per connected surface with holes for the pool, the raft and each other.", "Body für 7,5 mm: drei Wandschichten, Rahmen um jede Scheibe, 34 Stufen, Veranda Diele für Diele auf Unterkonstruktion, Einbauten und Möbel als schlichte Blöcke; Erdreich, Rasen, Kies und Pflaster sind je zusammenhängende Fläche ein Körper mit Aussparungen für Pool, Bodenplatte und einander."), T("Structure: the two bridge walls as 200 mm concrete webs over the whole storey height with the floor and roof slabs as flanges, split at the support lines z = -3 m and z = 8 m; the ground storey walls below them and the raft as the support.", "Tragwerk: die zwei Brückenwände als 200 mm Betonstege über die ganze Geschosshöhe mit Boden- und Dachplatte als Gurte, geteilt an den Auflagerlinien z = -3 m und z = 8 m; darunter die Erdgeschosswände und die Bodenplatte als Auflager.")],
-        1: [T("Body for a 15 mm feature: render merged into the insulation layer, frames merged into the panes, sills and loose furniture left out, the veranda as one deck block on the gravel bed.", "Body für 15 mm: Putz in der Dämmschicht, Rahmen in den Scheiben aufgegangen, Fensterbänke und lose Möbel entfallen, die Veranda als ein Deckblock auf dem Kiesbett."), T("Structure: the roof slab flanges are merged into the webs.", "Tragwerk: die Dachplattengurte gehen in den Stegen auf.")],
-        2: [T("Body for a 30 mm feature: walls as one 400 mm layer, stairs as ramps, no door leaves, no furniture, no pool steps; glass railings stay declared sheets at their true 17.5 mm.", "Body für 30 mm: Wände als eine 400 mm Schicht, Treppen als Rampen, keine Türblätter, keine Möbel, keine Poolstufen; Glasgeländer bleiben erklärte Scheiben mit wahren 17,5 mm."), T("Structure: the long ground walls are left to the body; the bridge webs, their piers and the floor flanges remain.", "Tragwerk: die langen Erdgeschosswände bleiben dem Body; Brückenstege, ihre Pfeiler und die Bodengurte bleiben.")],
-        3: [T("Body for a 75 mm feature: the massing of the two bars as shells with 100 mm panes set back in their openings, no partitions, no stairs, the stair house as one glass block, the pipe with 3 stations per bend and without posts, the swing seat thickened to 75 mm.", "Body für 75 mm: die Baumasse der zwei Riegel als Schalen mit 100 mm Scheiben in den Öffnungen, keine Trennwände, keine Treppen, das Treppenhaus auf dem Dach als ein Glasblock, das Rohr mit 3 Stationen je Bogen und ohne Pfosten, der Schaukelsitz auf 75 mm verstärkt."), T("Structure: webs and piers only.", "Tragwerk: nur Stege und Pfeiler.")],
+        0: [T("Body for a 7.5 mm feature: exterior walls, the two wall lines under the bridge walls, floors and roofs are EPS between two 60 mm concrete skins, the outer one smooth and pigmented; the bridge walls run through from the foundation to the parapet and from tip to tip, the cross walls butt between them; every opening is lined with 30 mm concrete that ties the skins; frames around every pane, 34 stair treads, board by board veranda on joists, fittings and furniture as plain blocks; soil, lawn, gravel and paving are one solid per connected surface with holes for the pool, the foundation and each other.", "Body für 7,5 mm: Aussenwände, die zwei Wandachsen unter den Brückenwänden, Decken und Dächer sind EPS zwischen zwei 60-mm-Betonschalen, die äussere glatt und pigmentiert; die Brückenwände laufen vom Fundament bis zur Attika und von Spitze zu Spitze durch, die Querwände stossen dazwischen an; jede Öffnung ist mit 30 mm Beton ausgekleidet, der die Schalen verbindet; Rahmen um jede Scheibe, 34 Stufen, Veranda Diele für Diele auf Unterkonstruktion, Einbauten und Möbel als schlichte Blöcke; Erdreich, Rasen, Kies und Pflaster sind je zusammenhängende Fläche ein Körper mit Aussparungen für Pool, Fundament und einander."), T("Structure: the four skins of the two bridge walls with the skins of floor and roof between them, split at the support lines z = -3 m and z = 8 m, on the skins of the same walls in the ground storey and the foundation.", "Tragwerk: die vier Schalen der zwei Brückenwände mit den Schalen von Boden und Dach dazwischen, geteilt an den Auflagerlinien z = -3 m und z = 8 m, auf den Schalen derselben Wände im Erdgeschoss und dem Fundament.")],
+        1: [T("Body for a 15 mm feature: walls and slabs keep their EPS core and both skins, frames are merged into the panes, sills and loose furniture left out, the veranda is one deck block on the gravel bed.", "Body für 15 mm: Wände und Decken behalten EPS-Kern und beide Schalen, Rahmen gehen in den Scheiben auf, Fensterbänke und lose Möbel entfallen, die Veranda ist ein Deckblock auf dem Kiesbett."), T("Structure: the skins as at 1:50, the lintels of the cross walls as one beam each.", "Tragwerk: die Schalen wie bei 1:50, die Stürze der Querwände als je ein Balken.")],
+        2: [T("Body for a 30 mm feature: walls as one 400 mm layer, floors and roofs as one plate under their finish, stairs as ramps, no door leaves, no furniture, no pool steps; glass railings stay declared sheets at their true 17.5 mm.", "Body für 30 mm: Wände als eine 400 mm Schicht, Decken und Dächer als eine Platte unter ihrem Belag, Treppen als Rampen, keine Türblätter, keine Möbel, keine Poolstufen; Glasgeländer bleiben erklärte Scheiben mit wahren 17,5 mm."), T("Structure: the skins of the bridge walls, floors and roof at their true 60 mm.", "Tragwerk: die Schalen der Brückenwände, Decken und des Dachs mit ihren wahren 60 mm.")],
+        3: [T("Body for a 75 mm feature: the massing of the two bars as shells with 100 mm panes set back in their openings, the two wall lines under the bridge walls but no partitions, no stairs, the stair house as one glass block, the pipe as one line without posts, the swing seat thickened to 100 mm.", "Body für 75 mm: die Baumasse der zwei Riegel als Schalen mit 100 mm Scheiben in den Öffnungen, die zwei Wandachsen unter den Brückenwänden, aber keine Trennwände, keine Treppen, das Treppenhaus auf dem Dach als ein Glasblock, das Rohr als eine Linie ohne Pfosten, der Schaukelsitz auf 100 mm verstärkt."), T("Structure: the same skins as declared sheets.", "Tragwerk: dieselben Schalen als erklärte Scheiben.")],
     }[L]
     return {"status": "authored", "denominator": den, "body": body, "thermal": thermal, "structure": structure, "decisions": decisions}
 
@@ -1601,21 +1697,22 @@ def masses(objs):
 
 def document():
     """📄️ The whole asset document."""
+    daylight()
     models = {L: build(L) for L in range(4)}
     ms = masses(models[0])
     total = R(sum(m for m, _ in ms.values()))
-    I_web = 2 * CORE * (ROOF_RC[1] - SLAB1[0]) ** 3 / 12
-    A_web = 2 * CORE * (ROOF_RC[1] - SLAB1[0])
-    ymid = (ROOF_RC[1] + SLAB1[0]) / 2
+    depth = R(PAR1 - COPE - SOFFIT)
+    area, inertia = shell.stiffness(depth)
+    ymid = R(SOFFIT + depth / 2)
     src = {"source": "authored-estimate"}
 
     def bone_mass(b, com_x, com_y, dist):
         return {"kg": round(ms[b][0], 1), "comX": R(com_x), "comY": R(com_y), "distribution": dist, "source": "authored-estimate", "reference": "en-1991-1-1"}
 
-    sec = {"areaM2": R(A_web), "secondMomentM4": R(I_web), "extremeFibreM": R((ROOF_RC[1] - SLAB1[0]) / 2), "material": "concrete", "title": T("Two bridge walls, 200 mm concrete webs 3.35 m deep", "Zwei Brückenwände, 200 mm Betonstege, 3,35 m hoch")}
+    sec = {"areaM2": R(area), "secondMomentM4": R(inertia), "extremeFibreM": R(depth / 2), "material": "concrete", "title": T("Two bridge walls of two 60 mm skins, 3970 mm high, C30/37", "Zwei Brückenwände aus je zwei 60-mm-Schalen, 3970 mm hoch, C30/37")}
     bones = [
         {"id": "site", "parent": None, "title": T("Site (terrain block, fixed root)", "Grundstück (Geländeblock, feste Wurzel)"), "x": 0, "y": 0, "angleDeg": 0, "lengthM": 16, "joint": {"type": "fixed"}},
-        {"id": "house", "parent": "site", "title": T("House: ground storey and the supported back span of the upper bar", "Haus: Erdgeschoss und das aufliegende Rückfeld des oberen Riegels"), "x": 0, "y": 0, "angleDeg": 0, "lengthM": 16, "joint": {"type": "fixed"}, "mass": bone_mass("house", ms["house"][1][0], ms["house"][1][1], "point"), "section": {"areaM2": 9.5, "secondMomentM4": 60.0, "extremeFibreM": 4.0, "material": "concrete", "title": T("Ground storey concrete walls in plan (200 mm cores)", "Erdgeschoss-Betonwände im Grundriss (200 mm Kerne)")}},
+        {"id": "house", "parent": "site", "title": T("House: ground storey and the supported back span of the upper bar", "Haus: Erdgeschoss und das aufliegende Rückfeld des oberen Riegels"), "x": 0, "y": 0, "angleDeg": 0, "lengthM": 16, "joint": {"type": "fixed"}, "mass": bone_mass("house", ms["house"][1][0], ms["house"][1][1], "point"), "section": {"areaM2": 5.6, "secondMomentM4": 35.0, "extremeFibreM": 4.0, "material": "concrete", "title": T("Ground storey walls in plan, two 60 mm skins each", "Erdgeschosswände im Grundriss, je zwei 60-mm-Schalen")}},
         {"id": "garden-cantilever", "parent": "house", "title": T("Garden cantilever, 7 m bridge wall", "Gartenauskragung, 7 m Brückenwand"), "x": 7.5, "y": R(ymid), "z": R(8.0 - ZC), "angleDeg": 0, "abductionDeg": 90, "lengthM": 7.0, "joint": {"type": "fixed"}, "mass": bone_mass("garden-cantilever", ms["garden-cantilever"][1][2] - 8.0, ms["garden-cantilever"][1][1] - ymid, "uniform"), "section": sec},
         {"id": "street-cantilever", "parent": "house", "title": T("Street cantilever, 4 m bridge wall", "Strassenauskragung, 4 m Brückenwand"), "x": 7.5, "y": R(ymid), "z": R(-3.0 - ZC), "angleDeg": 0, "abductionDeg": -90, "lengthM": 4.0, "joint": {"type": "fixed"}, "mass": bone_mass("street-cantilever", -3.0 - ms["street-cantilever"][1][2], ms["street-cantilever"][1][1] - ymid, "uniform"), "section": sec},
         {"id": "swing-seat", "parent": "garden-cantilever", "title": T("Swing (pendulum under the garden cantilever)", "Schaukel (Pendel unter der Gartenauskragung)"), "x": R(SWING[2] - 8.0), "y": R(SWING[1] - ymid), "z": R(7.5 - SWING[0]), "angleDeg": -90, "lengthM": SWING_L, "joint": {"type": "revolute", "minDeg": -40, "maxDeg": 40}, "mass": bone_mass("swing-seat", 2.2, 0, "point")},
@@ -1630,14 +1727,14 @@ def document():
         {"id": "swing-hook", "bone": "swing-seat", "x": 0, "y": 0, "z": 0, "kind": "attachment", "title": T("Swing hooks in the soffit", "Schaukelhaken in der Untersicht")},
     ]
     regions_def = [
-        ("roof", T("Flat roofs, terrace and parapets", "Flachdächer, Terrasse und Attiken"), "surface", "conditioned", "roofing", 2.0, "horizontal-plate-up", 0.95, 6.0, 250000),
-        ("wall-north", T("North walls (street side)", "Nordwände (Strassenseite)"), "wall", "conditioned", "render", 3.0, "vertical-plate", 0.5, 5.3, 400000),
-        ("wall-south", T("South walls (garden side)", "Südwände (Gartenseite)"), "wall", "conditioned", "render", 3.0, "vertical-plate", 0.5, 5.3, 400000),
-        ("wall-east", T("East walls", "Ostwände"), "wall", "conditioned", "render", 3.0, "vertical-plate", 0.5, 5.3, 400000),
-        ("wall-west", T("West walls", "Westwände"), "wall", "conditioned", "render", 3.0, "vertical-plate", 0.5, 5.3, 400000),
+        ("roof", T("Flat roofs, terrace and parapets", "Flachdächer, Terrasse und Attiken"), "surface", "conditioned", "roofing", 2.0, "horizontal-plate-up", 0.95, 7.4, 250000),
+        ("wall-north", T("North walls (street side)", "Nordwände (Strassenseite)"), "wall", "conditioned", "skin", 3.0, "vertical-plate", 0.5, 8.29, 144000),
+        ("wall-south", T("South walls (garden side)", "Südwände (Gartenseite)"), "wall", "conditioned", "skin", 3.0, "vertical-plate", 0.5, 8.29, 144000),
+        ("wall-east", T("East walls", "Ostwände"), "wall", "conditioned", "skin", 3.0, "vertical-plate", 0.5, 8.29, 144000),
+        ("wall-west", T("West walls", "Westwände"), "wall", "conditioned", "skin", 3.0, "vertical-plate", 0.5, 8.29, 144000),
         ("glazing", T("Triple glazing with frames and doors", "Dreifachverglasung mit Rahmen und Türen"), "glazing", "conditioned", "glass", 2.4, "vertical-plate", 0.5, 1.54, 30000),
         ("railing-glass", T("Glass railings of terrace, balcony and loggia", "Glasgeländer von Terrasse, Balkon und Loggia"), "glazing", "passive", "safety-glass", 1.0, "vertical-plate", 0.6, 0, 37000),
-        ("soffit", T("Cantilever soffits with recessed LED downlights", "Untersichten der Auskragungen mit LED-Einbauleuchten"), "surface", "conditioned", "mineral-wool", 7.0, "horizontal-plate-down", 0.0, 6.5, 60000),
+        ("soffit", T("Cantilever soffits with recessed LED downlights", "Untersichten der Auskragungen mit LED-Einbauleuchten"), "surface", "conditioned", "skin", 7.0, "horizontal-plate-down", 0.0, 10.6, 144000),
         ("terrain", T("Terrain: lawn, paving, gravel and pool surround", "Gelände: Rasen, Beläge, Kies und Poolumrandung"), "surface", "passive", "lawn", 10.0, "horizontal-plate-up", 0.85, 0, 300000),
         ("pool-water", T("Pool water with circulation pump", "Poolwasser mit Umwälzpumpe"), "water", "passive", "water", 3.6, "horizontal-plate-up", 0.9, 0, 5850000),
         ("veranda", T("Larch veranda, loggia deck, steps and pool box", "Lärchenveranda, Loggiaboden, Stufen und Poolkiste"), "surface", "passive", "larch", 3.2, "horizontal-plate-up", 0.6, 0, 26000),
@@ -1649,7 +1746,7 @@ def document():
     for rid, title, kind, model, mat, cl, geo, sky, res, cap in regions_def:
         r = {"id": rid, "title": title, "kind": kind, "model": model, "material": mat, "areaM2": AREA[rid], "characteristicLengthM": R(cl), "geometry": geo, "skyViewFactor": sky, "layers": [], "heatCapacityJM2K": cap, "source": "authored-estimate", "reference": "en-iso-6946"}
         if model == "conditioned":
-            r["layers"] = [{"id": f"{rid}-build-up", "title": T("Whole build-up as one resistance", "Ganzer Aufbau als ein Widerstand"), "kind": "glass" if kind == "glazing" else "insulation", "material": mat, "resistanceM2KW": res, "source": "authored-estimate", "reference": "en-iso-6946"}]
+            r["layers"] = [{"id": f"{rid}-build-up", "title": BUILD_UP.get(rid, BUILD_UP["wall"]), "kind": "glass" if kind == "glazing" else "insulation", "material": "glass" if kind == "glazing" else "eps", "resistanceM2KW": res, "source": "authored-estimate", "reference": "en-iso-6946"}]
             r["conditioned"] = {"interiorTempC": 21, "interiorFilmM2KW": 0.13}
         if rid in rated:
             r["ratedPowerW"], r["ratedPowerBasis"] = rated[rid]
@@ -1700,9 +1797,9 @@ def document():
         clip("doors-open", T("Doors open", "Türen öffnen"), T("The sliding glass panels of the dining room and of the loggia run open along their tracks and close again.", "Die Schiebeflügel des Essraums und der Loggia fahren in ihren Schienen auf und wieder zu."), 8, True, [{"t": 0, "pose": "self-weight", "ease": "smooth"}, {"t": 4, "pose": "glazing-open", "ease": "smooth"}, {"t": 8, "pose": "self-weight", "ease": "smooth"}], [{"id": "opening", "fromS": 0, "toS": 4, "title": T("Opening", "Öffnen")}, {"id": "closing", "fromS": 4, "toS": 8, "title": T("Closing", "Schliessen")}], [{"t": 4, "kind": "motion", "title": T("Fully open", "Ganz offen")}], []),
         clip("load-ramp", T("Load ramp", "Lastaufbau"), T("The imposed load rises from zero to its full value on both cantilevers and the back span and holds.", "Die Nutzlast steigt auf beiden Auskragungen und dem Rückfeld von null auf den vollen Wert und hält."), 6, False, [{"t": 0, "pose": "live-load", "ease": "smooth"}, {"t": 6, "pose": "live-load", "ease": "smooth"}], [{"id": "ramp", "fromS": 0, "toS": 4, "title": T("Ramp", "Aufbau")}, {"id": "hold", "fromS": 4, "toS": 6, "title": T("Hold", "Halten")}], [{"t": 4, "kind": "load-on", "title": T("Imposed load at full value", "Nutzlast vollständig")}], [{"target": f"load:{l['id']}", "ease": "smooth", "keys": [{"t": 0, "v": 0}, {"t": 4, "v": 1}, {"t": 6, "v": 1}]} for l in live]),
     ]
-    tags = [("house", "Haus"), ("single-family", "Einfamilienhaus"), ("plain-site", "ebenes Grundstück"), ("street-access", "Zugang von der Strasse"), ("bridge-wall", "Brückenwand"), ("cantilever", "Auskragung"), ("flat-roof", "Flachdach"), ("pool", "Pool"), ("veranda", "Veranda"), ("swing", "Schaukel"), ("loggia", "Loggia"), ("roof-balcony", "Dachbalkon"), ("pipe-railing", "Rohrgeländer")]
+    tags = [("house", "Haus"), ("single-family", "Einfamilienhaus"), ("plain-site", "ebenes Grundstück"), ("street-access", "Zugang von der Strasse"), ("bridge-wall", "Brückenwand"), ("cantilever", "Auskragung"), ("flat-roof", "Flachdach"), ("pool", "Pool"), ("veranda", "Veranda"), ("swing", "Schaukel"), ("loggia", "Loggia"), ("roof-balcony", "Dachbalkon"), ("pipe-railing", "Rohrgeländer"), ("coloured-concrete", "farbiger Beton")]
     refs = [
-        {"id": "en-1991-1-1", "citation": "EN 1991-1-1:2002 Eurocode 1, Part 1-1: densities, self-weight, imposed loads for buildings (category A floors 2.0 kN/m², balconies 4.0 kN/m²; reinforced concrete 25 kN/m³)."},
+        {"id": "en-1991-1-1", "citation": "EN 1991-1-1:2002 Eurocode 1, Part 1-1: densities, self-weight, imposed loads for buildings (category A floors 2.0 kN/m², balconies 4.0 kN/m²; lightly reinforced concrete 24 kN/m³)."},
         {"id": "en-1991-1-3", "citation": "EN 1991-1-3:2003 Eurocode 1, Part 1-3: snow loads."},
         {"id": "en-1991-1-4", "citation": "EN 1991-1-4:2005 Eurocode 1, Part 1-4: wind actions."},
         {"id": "en-1992-1-1", "citation": "EN 1992-1-1:2004 Eurocode 2, Part 1-1, Table 3.1 (C30/37, E_cm = 33 GPa) and 7.4 (deflection limit span/250)."},
@@ -1729,9 +1826,9 @@ def document():
     asset = {
         "id": SLUG, "category": "houses",
         "title": T("Twin Cantilever House", "Haus mit Doppelauskragung"),
-        "summary": T("A modern two-storey single-family house of two crossing bars on a plain garden plot: an 8 x 16 m ground-floor bar and a 7 x 22 m upper bar that crosses it and cantilevers 7 m over the veranda and 4 m over the entrance as storey-high bridge walls with rows of tiny windows; the garden end of the long cantilever is a frameless glass front behind a loggia with a glass-plate railing, the roof over it is a balcony with a curved pure orange pipe railing, a lap pool lies parallel to the ground bar beyond a larch veranda, and a swing hangs under the 7 m cantilever.", "Ein modernes zweigeschossiges Einfamilienhaus aus zwei gekreuzten Riegeln auf ebenem Gartengrundstück: ein Erdgeschossriegel von 8 x 16 m und ein oberer Riegel von 7 x 22 m, der ihn kreuzt und als geschosshohe Brückenwände mit Reihen winziger Fenster 7 m über die Veranda und 4 m über den Eingang auskragt; das Gartenende der langen Auskragung ist eine rahmenlose Glasfront hinter einer Loggia mit Glasscheibengeländer, das Dach darüber ist ein Balkon mit geschwungenem reinorangem Rohrgeländer, ein Schwimmbecken liegt parallel zum Erdgeschossriegel hinter einer Lärchenveranda, und unter der 7-m-Auskragung hängt eine Schaukel."),
+        "summary": T("A modern two-storey single-family house of two crossing bars on a plain garden plot: an 8 x 16 m ground-floor bar and a 7 x 22 m upper bar that crosses it and cantilevers 7 m over the veranda and 4 m over the entrance as storey-high bridge walls, EPS between two thin concrete skins, whose few small windows are placed for the room behind each; the skins are smooth concrete of one grey petrol pigment on every facade and soffit; the garden end of the long cantilever is a frameless glass front behind a loggia with a glass-plate railing, the roof over it is a balcony with one pure orange pipe as its railing, a single line with four equal bends, a lap pool lies parallel to the ground bar beyond a larch veranda, and a swing hangs under the 7 m cantilever.", "Ein modernes zweigeschossiges Einfamilienhaus aus zwei gekreuzten Riegeln auf ebenem Gartengrundstück: ein Erdgeschossriegel von 8 x 16 m und ein oberer Riegel von 7 x 22 m, der ihn kreuzt und als geschosshohe Brückenwände, EPS zwischen zwei dünnen Betonschalen, 7 m über die Veranda und 4 m über den Eingang auskragt; ihre wenigen kleinen Fenster sitzen passend zum Raum dahinter; die Schalen sind glatter Beton in einem einzigen graupetrolen Pigment an allen Fassaden und Untersichten; das Gartenende der langen Auskragung ist eine rahmenlose Glasfront hinter einer Loggia mit Glasscheibengeländer, das Dach darüber ist ein Balkon mit einem reinorangen Rohr als Geländer, einer einzigen Linie mit vier gleichen Bögen, ein Schwimmbecken liegt parallel zum Erdgeschossriegel hinter einer Lärchenveranda, und unter der 7-m-Auskragung hängt eine Schaukel."),
         "tags": [{"id": i, "title": T(i.replace("-", " "), de)} for i, de in tags],
-        "provenance": {"author": "Semio staffage house authors (04)", "method": "handcrafted", "created": "2026-12-10", "references": refs, "notes": T("Plot 28 x 35 m on a site plate down to -2.25 m, 0.5 m below the pool slab. Finished ground floor at +0.30 m above the lawn (drawing level 0.00), upper floor at +3.40 m, roof terrace at +6.55 m, parapet +6.85 m, railing pipe top +7.65 m, roof of the glazed stair house +9.10 m. The mass counts the building on its raft (bones house, both cantilevers, swing and sliding panel); the ground, the veranda, the pool shell and the pool water are not counted. Structure: the two long walls of the upper bar are storey-high reinforced concrete bridge walls on the two concrete wall lines of the ground floor (x 4.0 to 4.4 and 10.6 to 11.0), which show in the glazed band of the garden front as two dark clad piers; between them the 0.25 m concrete slabs span 6.2 m and carry the light partitions of the upper floor, so the dining room below needs no column. Wet rooms: the shower bath and the family bathroom stand on one shaft, the master bathroom on a second one that comes down beside the kitchen opening of the dining room; every wet room has mechanical extract ventilation with heat recovery through its shaft, the shower bath and both upper bathrooms also a window. The four tiny windows beside the stair light the stair. Roof terrace: the orange pipe rises from a bolted base plate on the east parapet north of the terrace, runs round the balcony tip as the handrail and comes down beside the stair house; laminated glass stands between its posts, and a glass guard closes the stair well inside the stair house.", "Grundstück 28 x 35 m auf einer Geländeplatte bis -2,25 m, 0,5 m unter der Poolsohle. Fertigboden Erdgeschoss +0,30 m über dem Rasen (Zeichnungskote 0,00), Obergeschoss +3,40 m, Dachterrasse +6,55 m, Attika +6,85 m, Oberkante Geländerrohr +7,65 m, Dach des verglasten Treppenhauses +9,10 m. Die Masse zählt das Gebäude auf seiner Bodenplatte (Knochen Haus, beide Auskragungen, Schaukel und Schiebeflügel); das Erdreich, die Veranda, die Poolschale und das Poolwasser sind nicht gezählt. Tragwerk: Die zwei Längswände des oberen Riegels sind geschosshohe Wandscheiben aus Stahlbeton auf den zwei Betonwandachsen des Erdgeschosses (x 4,0 bis 4,4 und 10,6 bis 11,0), die im Glasband der Gartenfront als zwei dunkel verkleidete Pfeiler erscheinen; dazwischen spannen die 0,25 m starken Betondecken 6,2 m und tragen die leichten Trennwände des Obergeschosses, das Esszimmer darunter braucht keine Stütze. Nassräume: Duschbad und Familienbad stehen auf einem Schacht, das Elternbad auf einem zweiten, der neben der Küchenöffnung des Esszimmers herunterkommt; jeder Nassraum hat über seinen Schacht eine mechanische Abluft mit Wärmerückgewinnung, das Duschbad und beide oberen Bäder zudem ein Fenster. Die vier winzigen Fenster neben der Treppe belichten die Treppe. Dachterrasse: Das orange Rohr steigt von einer verschraubten Fussplatte auf der Ostattika nördlich der Terrasse auf, läuft als Handlauf um die Balkonspitze und kommt neben dem Treppenhaus herunter; zwischen seinen Pfosten steht Verbundglas, und eine Glasbrüstung schliesst das Treppenauge im Treppenhaus.")},
+        "provenance": {"author": "Semio staffage house authors (04)", "method": "handcrafted", "created": "2026-12-10", "references": refs, "notes": T("Plot 28 x 35 m on a site plate down to -2.25 m, 0.5 m below the pool slab. Finished ground floor at +0.30 m above the lawn (drawing level 0.00), upper floor at +3.40 m, roof terrace at +6.55 m, parapet +6.85 m, railing pipe top +7.65 m, roof of the glazed stair house +9.10 m. The mass counts the building on its raft (bones house, both cantilevers, swing and sliding panel); the ground, the veranda, the pool shell and the pool water are not counted. Construction: every exterior wall is 280 mm EPS between two 60 mm concrete skins, floors and roofs are the same shell, and the skins carry every load; solid concrete stands only in the foundation, the stairs and the pool. Structure: the two long walls of the upper bar are storey-high bridge walls; both their skins run down without a joint through the two wall lines of the ground floor (x 4.0 to 4.4 and 10.6 to 11.0) to the foundation; these lines stand closed behind both supports and show as two slim piers in the glazed garden front. The cross walls at the entrance (z -3.0) and at the garden (z 8.0) stiffen the supports. Floors and roofs span 6.2 m between the bridge walls, so the dining room needs no column. Windows of the bridge walls: at the pillow of child 1, at the desk of child 2, at the end of the hallway, two at eye level along the stair, one high in each bathroom, beside the bed and the armchair of the parents and beside the seat of the loggia; the walls stay closed for 1.0 m on both sides of both supports. Wet rooms: the shower bath and the family bathroom stand on one shaft, the master bathroom on a second one that comes down beside the kitchen opening of the dining room; every wet room has mechanical extract ventilation with heat recovery through its shaft, the shower bath and both upper bathrooms also a window. Roof terrace: the orange pipe rises from a bolted base plate on the east parapet north of the terrace, runs at one height round the balcony tip as the handrail and comes down in the same bend onto a second base plate beside the stair house; four equal bends of 0.73 m, 13 slim posts, laminated glass flush below it, and a glass guard closes the stair well inside the stair house.", "Grundstück 28 x 35 m auf einer Geländeplatte bis -2,25 m, 0,5 m unter der Poolsohle. Fertigboden Erdgeschoss +0,30 m über dem Rasen (Zeichnungskote 0,00), Obergeschoss +3,40 m, Dachterrasse +6,55 m, Attika +6,85 m, Oberkante Geländerrohr +7,65 m, Dach des verglasten Treppenhauses +9,10 m. Die Masse zählt das Gebäude auf seiner Bodenplatte (Knochen Haus, beide Auskragungen, Schaukel und Schiebeflügel); das Erdreich, die Veranda, die Poolschale und das Poolwasser sind nicht gezählt. Konstruktion: Jede Aussenwand ist 280 mm EPS zwischen zwei 60-mm-Betonschalen, Decken und Dächer sind dieselbe Schale, und die Schalen tragen alle Lasten; massiver Beton steht nur im Fundament, in den Treppen und im Pool. Tragwerk: Die zwei Längswände des oberen Riegels sind geschosshohe Brückenwände; ihre beiden Schalen laufen fugenlos durch die zwei Wandachsen des Erdgeschosses (x 4,0 bis 4,4 und 10,6 bis 11,0) bis auf das Fundament; diese Achsen stehen hinter beiden Auflagern geschlossen und zeigen sich in der verglasten Gartenfront als zwei schmale Pfeiler. Die Querwände am Eingang (z -3,0) und am Garten (z 8,0) steifen die Auflager aus. Decken und Dächer spannen 6,2 m zwischen den Brückenwänden, das Esszimmer braucht keine Stütze. Fenster der Brückenwände: am Kopfkissen von Kind 1, am Schreibtisch von Kind 2, am Ende des Flurs, zwei auf Augenhöhe entlang der Treppe, eines hoch in jedem Bad, neben Bett und Sessel der Eltern und neben dem Sitzplatz der Loggia; die Wände bleiben 1,0 m beidseits beider Auflager geschlossen. Nassräume: Duschbad und Familienbad stehen auf einem Schacht, das Elternbad auf einem zweiten, der neben der Küchenöffnung des Esszimmers herunterkommt; jeder Nassraum hat über seinen Schacht eine mechanische Abluft mit Wärmerückgewinnung, das Duschbad und beide oberen Bäder zudem ein Fenster. Dachterrasse: Das orange Rohr steigt von einer verschraubten Fussplatte auf der Ostattika nördlich der Terrasse auf, läuft auf einer Höhe als Handlauf um die Balkonspitze und kommt neben dem Treppenhaus im selben Bogen auf eine zweite Fussplatte herunter; vier gleiche Bögen von 0,73 m, 13 schlanke Pfosten, darunter bündig Verbundglas, und eine Glasbrüstung schliesst das Treppenauge im Treppenhaus.")},
         "dimensions": {"heightM": R(HH_ROOF - DATUM), "widthM": PLOT[1] - PLOT[0], "depthM": PLOT[3] - PLOT[2], "massKg": total},
         "materials": mats,
         "rig": {"kind": "structural", "root": "site", "bones": bones},
@@ -1744,14 +1841,14 @@ def document():
             "environment": {"airTempC": 24, "meanRadiantTempC": 26, "skyTempC": 8, "groundTempC": 18, "relativeHumidity": 0.5, "windMS": 2, "windDirectionDeg": 0, "solarWM2": 800, "diffuseFraction": 0.2, "pressurePa": 101325},
             "passengers": [], "operating": [], "regions": regions, "emitters": [],
             "assumptions": [
-                T("Walls, roofs, soffits and glazing are conditioned elements with an interior at 21 degC: walls U about 0.18 W/m²K, roofs 0.16, soffits 0.15, triple glazing with frame 0.6 W/m²K (EN 673, EN ISO 10077-1); each build-up is one resistance.", "Wände, Dächer, Untersichten und Verglasung sind konditionierte Bauteile mit 21 °C innen: Wände U etwa 0,18 W/m²K, Dächer 0,16, Untersichten 0,15, Dreifachverglasung mit Rahmen 0,6 W/m²K (EN 673, EN ISO 10077-1); jeder Aufbau ist ein Widerstand."),
+                T("Walls, roofs, soffits and glazing are conditioned elements with an interior at 21 degC: walls U about 0.12 W/m²K, roofs 0.13, soffits 0.09, triple glazing with frame 0.6 W/m²K (EN 673, EN ISO 10077-1); each build-up is one resistance.", "Wände, Dächer, Untersichten und Verglasung sind konditionierte Bauteile mit 21 °C innen: Wände U etwa 0,12 W/m²K, Dächer 0,13, Untersichten 0,09, Dreifachverglasung mit Rahmen 0,6 W/m²K (EN 673, EN ISO 10077-1); jeder Aufbau ist ein Widerstand."),
                 T("Installed power: air-to-water heat pump 2.8 kW electrical input, pool circulation pump 0.75 kW, twelve 15 W LED downlights in the cantilever soffits; all authored estimates.", "Installierte Leistung: Luft-Wasser-Wärmepumpe 2,8 kW elektrisch, Pool-Umwälzpumpe 0,75 kW, zwölf LED-Einbauleuchten zu 15 W in den Untersichten; alles Schätzwerte der Autorin."),
             ],
         },
         "structure": {
             "gravityMS2": 9.81, "dynamics": "quasi-static", "supports": ["foundation"], "clinical": False,
             "assumptions": [
-                T("Each cantilever is a storey-high bridge wall: two 200 mm reinforced concrete side walls, 3.35 m deep from the underside of the floor slab to the top of the roof slab (I = 2 x 0.2 x 3.35³ / 12 = 1.253 m⁴, E = 33 GPa), pierced only by 0.4 x 0.4 m windows near mid-height; they run on as the back span over the 11 m deep supporting volume (entrance block and ground bar), 1.57 times the 7 m span.", "Jede Auskragung ist eine geschosshohe Brückenwand: zwei 200 mm Stahlbeton-Seitenwände, 3,35 m hoch von Unterkante Bodenplatte bis Oberkante Dachplatte (I = 2 x 0,2 x 3,35³ / 12 = 1,253 m⁴, E = 33 GPa), nur von 0,4 x 0,4 m Fenstern nahe der halben Höhe durchbrochen; sie laufen als Rückfeld über das 11 m tiefe tragende Volumen (Eingangsblock und Erdgeschossriegel) weiter, das 1,57-Fache der Spannweite von 7 m."),
+                T("Each cantilever is one member: two storey-high bridge walls, each two reinforced concrete skins 60 x 3970 mm on an EPS core (I = 4 x 0.06 x 3.97³ / 12 = 1.251 m⁴, E = 33 GPa, uncracked, the few small windows neglected) carry floor and roof between them; they run on as the back span over the 11 m deep supporting volume, 1.57 times the 7 m span, and stand with both skins on the same walls of the ground storey.", "Jede Auskragung ist ein Stab: Zwei geschosshohe Brückenwände aus je zwei Stahlbetonschalen 60 x 3970 mm auf einem EPS-Kern (I = 4 x 0,06 x 3,97³ / 12 = 1,251 m⁴, E = 33 GPa, ungerissen, die wenigen kleinen Fenster vernachlässigt) tragen Boden und Dach zwischen sich; sie laufen als Rückfeld über das 11 m tiefe tragende Volumen weiter, das 1,57-Fache der Spannweite von 7 m, und stehen mit beiden Schalen auf denselben Wänden des Erdgeschosses."),
                 T("The house bone carries the ground storey and the back span and stands fixed on its raft; the cantilever bones carry everything beyond the support lines z = 8 m and z = -3 m (walls, slabs, finishes, glazing, parapets, railing) as uniform mass.", "Der Knochen Haus trägt Erdgeschoss und Rückfeld und steht eingespannt auf der Bodenplatte; die Auskragungsknochen tragen alles jenseits der Auflagerlinien z = 8 m und z = -3 m (Wände, Platten, Ausbau, Verglasung, Attiken, Geländer) als gleichmässige Masse."),
             ],
         },
@@ -1781,6 +1878,9 @@ def document():
 def main():
     """🖨️ Writes the full document and the probe copy."""
     doc, ms = document()
+    doc["asset"]["structure"]["assumptions"].append(stability.note("twin-cantilever-house"))
+    ties.set_ties(doc, "twin-cantilever-house")
+    visible.keep_visible(doc)
     with open(os.path.join(HERE, "🔣️.json"), "w", encoding="utf-8") as f:
         json.dump(doc, f, ensure_ascii=False, separators=(",", ":"))
     probe = json.loads(json.dumps(doc))

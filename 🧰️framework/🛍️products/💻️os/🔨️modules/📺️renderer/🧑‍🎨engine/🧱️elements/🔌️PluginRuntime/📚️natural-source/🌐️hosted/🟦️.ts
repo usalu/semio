@@ -10,11 +10,13 @@ export type HostedNaturalSourcePortsV1 = Readonly<{
   now: () => number;
 }>;
 
-let transfers = 0;
+let lastTransferSequence = 0n;
 
 export function createHostedNaturalSourceSenderV1(ports: HostedNaturalSourcePortsV1) {
   return async (_sessionInstanceId: number, declaration: ShardNaturalSourceDeclaration, action: NaturalSourceActionV1, file: NaturalSourceFileV1, control: NaturalSourceControlV1): Promise<void> => {
-    const seq = BigInt(ports.now()) * 1024n + BigInt(++transfers % 1024) + 1n;
+    const clockSequence = BigInt(Math.floor(ports.now())) * 1024n;
+    const seq = (clockSequence > lastTransferSequence ? clockSequence : lastTransferSequence) + 1n;
+    lastTransferSequence = seq;
     const cross = async ({ events, page }: NaturalSourceCrossingV1) => {
       const pages = page ? [{ cursor: page.cursor, bytes: page.bytes }, ...(page.following ?? [])] : [];
       const result = await ports.cross({ kind: "natural-source", seq: seq.toString(), events, pages });

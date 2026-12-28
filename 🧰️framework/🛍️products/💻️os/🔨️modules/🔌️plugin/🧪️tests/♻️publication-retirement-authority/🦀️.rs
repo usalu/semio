@@ -5,6 +5,16 @@
 //! incomplete `close_step` of a faulted `Closing` publication with
 //! `<lane> publication is retiring a rejected authority`, so the host saw
 //! `typed-operation failed: …` on every turn of the drain and `invokeExtension` never completed.
+#[derive(Clone,Copy)]
+enum IncarnationFixtureStep { Publish, Child, NewReplacement, OwnedDrain, Retire }
+fn incarnation_fixture_decision(mounted:&semio_plugin_retained_command_operation::typed_operation::MountedTypedCommandFullOperation<RetirementApp>,live:u64,step:IncarnationFixtureStep)->(bool,Option<u64>){
+ let captured=mounted.document_incarnation.map(|value|value.value());
+ if matches!(step,IncarnationFixtureStep::OwnedDrain|IncarnationFixtureStep::Retire){return (true,None)}
+ let receipt=match (mounted.genesis_committed_incarnation,mounted.archive_committed_incarnation){(Some(value),None)|(None,Some(value)) if mounted.published_artifact=>Some(value),_=>None};
+ let adopt=receipt.filter(|value|captured.and_then(|value|value.checked_add(1))==Some(*value)&&*value==live);
+ (captured==Some(live)||adopt.is_some(),adopt)
+}
+
 thread_local!{static BANK:std::cell::RefCell<semio_framework_value_testing_admission::EffectBank>=std::cell::RefCell::new(semio_framework_value_testing_admission::EffectBank::new(semio_framework_value_testing_admission::Wallet::from_profile(&serde_json::json!({"items":1<<20,"copyBytes":1<<30,"capacityBytes":1<<30,"releaseBytes":1<<30,"depth":1<<20,"fuel":1<<30}))));}
 fn funded<T>(g:semio_framework_value::RetainedCloneGrant,op:impl FnOnce(&mut semio_framework_value::RetainedAllocationEffect<'_>)->T)->(T,u128){use semio_framework_value::{RetainedWorkOutcome,RetainedWorkPoll};BANK.with(|bank|{let(poll,_)=bank.borrow_mut().run(g,1<<10,|effect|{let value=op(effect);let work=effect.performed_work();RetainedWorkPoll::<T,std::convert::Infallible>::Complete(RetainedWorkOutcome{result:Ok(value),work})});match poll{RetainedWorkPoll::Complete(turn)=>(turn.result.unwrap_or_else(|never|match never{}),turn.work),RetainedWorkPoll::Pending{..}=>panic!("funded turn stayed pending")}})}
 fn driven(g:semio_framework_value::RetainedCloneGrant,op:impl FnMut(&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::OriginalRetirementPoll)->semio_framework_value::RetainedWorkOutcome<semio_framework_value::RetainedCloneStep,semio_framework_value::OriginalRetirementFailure>{semio_framework_value_clone_source_testing::drive::drive(g,1<<10,op)}
@@ -97,10 +107,17 @@ fn mounted_original_close_fault_retains_refused_payload_and_retires_actual_frame
   let mut source_scope=artifact_app_laws::OriginalFixtureScope::admit();
   let mut mounted=semio_plugin_retained_command_operation::typed_operation::MountedTypedCommandFullOperation::<RetirementApp>{
    mounted_origin:None,source_identity:semio_framework_job::OriginalSourceBinding::borrow(source_scope.cx()),original_emission_caller:None,original_emission_decoder:None,original_emission_body:None,
-   verb:String::new(),meta:semio_plugin_decl_emission::ActionMeta{ expected_document_revision:None,actor:Default::default(),instance_id:7,view_state:None},operation,canonical_revision:[0;32],artifact_generation:0,config_generation:0,draft_generation:0,presence_generation:0,transient_generation:0,
+   verb:String::new(),meta:semio_plugin_decl_emission::ActionMeta{ expected_document_revision:None,actor:Default::default(),instance_id:7,view_state:None},operation,document_incarnation: None, genesis_committed_incarnation: None, archive_committed_incarnation: None, canonical_revision:[0;32],artifact_generation:0,config_generation:0,draft_generation:0,presence_generation:0,transient_generation:0,
    window_config_authority:None,window_transient_authority:None,publication_lanes:&[],contract:Some(semio_framework::ToolExecutionContract::bounded_first_step(1 << 20, 1 << 20, 1 << 20, 1 << 20, 7_999)),session:None,session_rejected:None,producer_source:None,producer_request:None,producer_request_retirement:None,reserved_producer:None,reserved_construction:Default::default(),completion:None,completion_retirement:None,publication_retirement:None,output_retirement:None,raw_input:None,output_chunks:None,cancellation_lease:None,cancellation_retirement:None,worker_semantic_pending:false,worker_outcome_pending:false, original_read_wake: None, original_read_wake_retirement: None, retain_composed_result: false,worker_fault_capture:None,identity:None,identity_progress:semio_framework_value::native_encoding::NativeEncodeProgress{completed:0,total:0,owned_bytes:0},worker_resume_pending:false,terminal_seen:true,publication:None,tool_stage:semio_plugin_retained_command_operation::typed_operation::OriginalToolSettlementStage::Capture,tool_press_result:None,pending_artifact_publication:None,publication_failure:Default::default(),pending_stream_abort:None,stream_abort_resident:Default::default(),stream_abort_completed:false,pending_publication_outcome:PendingPublicationOutcome::new(),pending_window_config_receipt:None,pending_child_publication:None,owned_child_group:None,owned_child_committed:false,owned_child_result_pending:false, admission_generation: operation.generation.0, committed_witness: None,captured_child_content:None,captured_child_content_generation:0,page_publication:semio_plugin_retained_command_operation::typed_operation::MountedPagePublication::new(),result_page:None, diagnostics:None,result_page_presented:false,result_sequence:0,publication_progress:0,publication_checkpoint:None,publication_ownership_progress:None,original_retirement_receipt:None,publication_recovery_scope:None,actor_capture:None,actor_capture_pending:semio_plugin_mounted_owner::actor_capture::ActorCapture::new(),publication_stall_streak:0,ui_pending:false,progress:None,progress_pending:false,user_cancel_requested:false,published_artifact:false,published_config:false,published_window_config:false,command_logged:true,interaction_revalidated:false, ordinary_serial: false,
    terminal_fault:row["existingCode"].as_str().map(|code|semio_plugin_decl_app::borrowed_report(FaultOrigin::Framework,code,semio_framework_diagnostic::Severity::Error,"earlier original terminal report",false)),retained_close_fault:Some(original),retained_close_fault_retirement:None,retained_close_fault_refusal:None,stage:semio_plugin_composition_publication::MountedTypedCommandFullOperationStage::Retiring
   };
+  {let vectors:serde_json::Value=serde_json::from_str(include_str!("../../🧵️instance/🪆️children/📥️staging/🧱️components/incarnation-freshness.json")).unwrap();let revision=mounted.canonical_revision;let generation=mounted.artifact_generation;for vector in vectors.as_array().unwrap(){let captured=vector["captured"].as_str().unwrap().parse::<u64>().unwrap();let live=vector["live"].as_str().unwrap().parse::<u64>().unwrap();mounted.document_incarnation=Some(semio_plugin_decl_views::CapturedDocumentIncarnation::capture(captured));mounted.artifact_generation=generation.saturating_add(1);assert_eq!(mounted.canonical_revision,revision);assert_eq!(mounted.document_incarnation.unwrap().value(),captured);assert_eq!(mounted.document_incarnation.unwrap().value()==live,vector["publication"].as_bool().unwrap(),"{}",vector["name"]);}mounted.document_incarnation=Some(semio_plugin_decl_views::CapturedDocumentIncarnation::capture(6));
+  for step in [IncarnationFixtureStep::Publish,IncarnationFixtureStep::Child,IncarnationFixtureStep::NewReplacement]{assert!(incarnation_fixture_decision(&mounted,6,step).0);assert!(!incarnation_fixture_decision(&mounted,7,step).0);}
+  assert!(incarnation_fixture_decision(&mounted,9,IncarnationFixtureStep::OwnedDrain).0);assert!(incarnation_fixture_decision(&mounted,9,IncarnationFixtureStep::Retire).0);
+  mounted.genesis_committed_incarnation=Some(7);assert_eq!(incarnation_fixture_decision(&mounted,7,IncarnationFixtureStep::Publish),(false,None));mounted.published_artifact=true;assert_eq!(incarnation_fixture_decision(&mounted,7,IncarnationFixtureStep::Publish),(true,Some(7)));assert_eq!(incarnation_fixture_decision(&mounted,8,IncarnationFixtureStep::Publish),(false,None));
+  mounted.genesis_committed_incarnation=None;mounted.archive_committed_incarnation=Some(7);assert_eq!(incarnation_fixture_decision(&mounted,7,IncarnationFixtureStep::Child),(true,Some(7)));mounted.genesis_committed_incarnation=Some(7);assert_eq!(incarnation_fixture_decision(&mounted,7,IncarnationFixtureStep::Child),(false,None));
+  mounted.genesis_committed_incarnation=None;mounted.archive_committed_incarnation=None;mounted.published_artifact=false;mounted.document_incarnation=None;mounted.artifact_generation=generation;}
+
   let mut capacity=0;let mut released=0;let mut frame_released=false;
   for _ in 0..32768{
    if !mounted.close_fault_pending(){break;}
@@ -363,7 +380,7 @@ fn mounted_rejection(app:&mut semio_plugin_instance_app::VcsArtifactApp<Retireme
  let lease=retirement_lease(app,semio_plugin_operation::ToolOperationKey{app_instance_id:7,document:semio_plugin_operation::ArtifactDocumentAuthority(7),operation_id:operation.operation,base_revision:operation.base_revision,generation:operation.generation},cx);
  semio_plugin_retained_command_operation::typed_operation::MountedTypedCommandFullOperation{
   mounted_origin:None,source_identity:semio_framework_job::OriginalSourceBinding::borrow(cx),original_emission_caller:None,original_emission_decoder:None,original_emission_body:None,
-  verb:String::new(),meta:semio_plugin_decl_emission::ActionMeta{ expected_document_revision:None,actor:Default::default(),instance_id:7,view_state:None},operation,canonical_revision:revision,artifact_generation:app.stores.store.generation_now(),config_generation:app.stores.config_store.generation_now(),draft_generation:app.stores.draft_store.generation_now(),presence_generation:app.stores.presence_store.generation_now(),transient_generation:app.stores.transient_store.generation_now(),
+  verb:String::new(),meta:semio_plugin_decl_emission::ActionMeta{ expected_document_revision:None,actor:Default::default(),instance_id:7,view_state:None},operation,document_incarnation: None, genesis_committed_incarnation: None, archive_committed_incarnation: None, canonical_revision:revision,artifact_generation:app.stores.store.generation_now(),config_generation:app.stores.config_store.generation_now(),draft_generation:app.stores.draft_store.generation_now(),presence_generation:app.stores.presence_store.generation_now(),transient_generation:app.stores.transient_store.generation_now(),
   window_config_authority:None,window_transient_authority:None,publication_lanes:&[],contract:Some(semio_framework::ToolExecutionContract::bounded_first_step(1 << 20, 1 << 20, 1 << 20, 1 << 20, 7_999)),session:None,session_rejected:None,producer_source:None,producer_request:None,producer_request_retirement:None,reserved_producer:None,reserved_construction:Default::default(),completion:None,completion_retirement:None,publication_retirement:None,output_retirement:None,raw_input:None,output_chunks:None,cancellation_lease:Some(lease),worker_semantic_pending:false,worker_outcome_pending:false, original_read_wake: None, original_read_wake_retirement: None, retain_composed_result: false,worker_fault_capture:None,identity:None,identity_progress:semio_framework_value::native_encoding::NativeEncodeProgress{completed:0,total:0,owned_bytes:0},worker_resume_pending:false,terminal_seen:true,publication:Some(semio_plugin_decl_app::tool_contract::ArtifactToolCompletionValue::Emit(Ok(Default::default()),Default::default())),tool_stage:semio_plugin_retained_command_operation::typed_operation::OriginalToolSettlementStage::Complete,tool_press_result:None,pending_stream_abort:None,stream_abort_resident:Default::default(),stream_abort_completed:false,publication_failure:Default::default(),pending_artifact_publication:Some(pending),pending_publication_outcome:PendingPublicationOutcome::new(),pending_window_config_receipt:None,cancellation_retirement:None,pending_child_publication:None,owned_child_group:None,owned_child_committed:false,owned_child_result_pending:false, admission_generation: operation.generation.0, committed_witness: None,captured_child_content:None,captured_child_content_generation:0,page_publication:semio_plugin_retained_command_operation::typed_operation::MountedPagePublication::new(),result_page:None, diagnostics:None,result_page_presented:false,result_sequence:0,publication_progress:0,publication_checkpoint:None,publication_ownership_progress:None,original_retirement_receipt:None,publication_recovery_scope:None,actor_capture:None,actor_capture_pending:semio_plugin_mounted_owner::actor_capture::ActorCapture::new(),publication_stall_streak:0,ui_pending:false,progress:None,progress_pending:false,user_cancel_requested:false,published_artifact:false,published_config:false,published_window_config:false,command_logged:true,interaction_revalidated:false, ordinary_serial: false,retained_close_fault: None,retained_close_fault_retirement:None,retained_close_fault_refusal:None, terminal_fault:None,stage:semio_plugin_composition_publication::MountedTypedCommandFullOperationStage::Publishing
  }
 }
@@ -858,7 +875,7 @@ async fn a_refused_window_transient_emission_keeps_its_mutation_and_faults() {
         verb: "setTransient".into(),
         meta: semio_plugin_decl_emission::ActionMeta { expected_document_revision:None, actor: "fixture".into(), instance_id: 7, view_state: Some(semio_plugin_testing_laws::receive_view_fixture(retirement_view(), semio_plugin_testing_laws::OriginalWorkFixture::stock())) },
         operation,
-        canonical_revision: revision,
+        document_incarnation: None, genesis_committed_incarnation: None, archive_committed_incarnation: None, canonical_revision: revision,
         artifact_generation: operation.generation.0,
         config_generation: 0,
         draft_generation: 0,
@@ -940,18 +957,17 @@ fn typed_genesis_completion_preserves_the_exact_owner_under_refusals() {
     let completion=completion.expect("original completion birth");
     let mut source=Some(AdmittedArtifactGenesis::from_decoded_pack(TestSnapshot::default(),bytes.clone()));
     let original=std::ptr::from_ref(source.as_ref().unwrap().pack());
-    let mut published=false;
     let mut accepted=None;
     for turn in vectors["turns"].as_array().unwrap() {
         let label=turn["action"].as_str().unwrap();
         let step=if label=="unfunded" {
-            caller.turn(semio_framework_value::RetainedCloneGrant{maximum_copy_bytes:0,..grant},|cx|completion.complete_genesis_original(&mut source,&mut published,cx))
+            caller.turn(semio_framework_value::RetainedCloneGrant{maximum_copy_bytes:0,..grant},|cx|crate::retained_command::ArtifactGenesisPublication::for_mounted(&completion).publish(&mut source,cx))
         }else if label=="busy" {
-            caller.turn(grant,|cx|completion.with_busy_test_lock(||completion.complete_genesis_original(&mut source,&mut published,cx)))
+            caller.turn(grant,|cx|completion.with_busy_test_lock(||crate::retained_command::ArtifactGenesisPublication::for_mounted(&completion).publish(&mut source,cx)))
         }else if label=="wrong-source" {
-            other.turn(grant,|cx|completion.complete_genesis_original(&mut source,&mut published,cx))
+            other.turn(grant,|cx|crate::retained_command::ArtifactGenesisPublication::for_mounted(&completion).publish(&mut source,cx))
         }else if label=="publish" {
-            let result=caller.turn(grant,|cx|completion.complete_genesis_original(&mut source,&mut published,cx));
+            let result=caller.turn(grant,|cx|{let mut lane=crate::retained_command::ArtifactGenesisPublication::for_mounted(&completion);let moved=lane.publish(&mut source,cx)?;assert_eq!(lane.published(),moved);Ok(moved)});
             assert!(completion.take_emit().is_err(),"unsupported lane did not consume the genesis");
             let Some(ArtifactToolCompletionValue::Genesis(Some(moved),None))=completion.take().unwrap() else {panic!("typed genesis output missing")};
             assert_eq!(std::ptr::from_ref(moved.pack()),original);
@@ -959,8 +975,7 @@ fn typed_genesis_completion_preserves_the_exact_owner_under_refusals() {
             result
         }else if label=="duplicate-after-take" {
             source=Some(AdmittedArtifactGenesis::from_decoded_pack(TestSnapshot::default(),bytes.clone()));
-            published=false;
-            caller.turn(grant,|cx|completion.complete_genesis_original(&mut source,&mut published,cx))
+            caller.turn(grant,|cx|crate::retained_command::ArtifactGenesisPublication::for_mounted(&completion).publish(&mut source,cx))
         }else{panic!("unknown turn {label}")};
         assert_eq!(step.is_err(),turn["refused"].as_bool().unwrap(),"{label}");
         assert_eq!(step.ok()==Some(true),turn["moved"].as_bool().unwrap(),"{label}");

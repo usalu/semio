@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","title":"WGPU held pick selection","type":"object","required":["op","accept","multiple"],"additionalProperties":false,"properties":{"op":{"const":"select-held-files"},"accept":{"type":"string"},"multiple":{"type":"boolean"}}}

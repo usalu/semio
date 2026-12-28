@@ -1,13 +1,4 @@
-//! 🚪️ block3d → zip — foreign `Serializer<Block3dSnapshot>` on the framework's `io_mechanism`
-//! channel: a REAL zip 2.0 container (stdio's own `encode_zip`, not a renamed text blob) holding two
-//! members — `snapshot.block3d.semio` with this subset's authoritative `.semio` DSL snapshot text, and
-//! `snapshot.json` with its rfc8259 rendition for readers that cannot parse `.semio`. Both members are
-//! lossless and the sibling `📥️import` leaf reads the DSL member back first, so the hop is
-//! `IoFidelity::Exact`.
-//!
-//! 🐛️ Repaired here (ticket 26/09/05/BLOCK-PLUGIN-END-TO-END, W3): this file used to hand back
-//! `print_dsl(...).into_bytes()` — plain DSL text mislabelled as a zip archive, which no zip reader
-//! could open.
+//! 🎒️ Serializes a Block3D document to paired Semio and JSON members in one ZIP archive.
 
 use crate::serializers::artifacts::json::v_rfc8259::any::json_text;
 use crate::serializers::artifacts::txt::v_utf_8::any::dsl_text;
@@ -27,6 +18,9 @@ pub const ZIP_DSL_ENTRY: &str = "snapshot.block3d.semio";
 /// 📄️ The container member carrying the rfc8259 rendition.
 pub const ZIP_JSON_ENTRY: &str = "snapshot.json";
 
+/// 📏️ Budget of the two expanded document renditions a standalone Block3D archive may carry.
+pub const ZIP_EXPANDED_BYTES: usize = 2 * semio_s_plugin_block_exchange::IMPORT_FILE_BYTES;
+
 /// 🎒️ Builds the container this leaf writes — shared with the sibling `📥️import` leaf's tests.
 pub fn archive_of(from: &Block3dSnapshot) -> ZipSnapshot {
     ZipSnapshot {
@@ -38,6 +32,27 @@ pub fn archive_of(from: &Block3dSnapshot) -> ZipSnapshot {
     }
 }
 
+/// 📦️ Publishes a portable archive within the limits of the Block3D file picker and ZIP reader.
+pub fn zip_bytes(from: &Block3dSnapshot) -> Result<Vec<u8>, IoError> {
+    let fail = |message| IoError::from_value_error(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, message));
+    let url_bytes = from.representations.iter().try_fold(0usize, |total, row| {
+        total.checked_add(row.mesh_url.as_ref().map_or(0, String::len))
+    });
+    if url_bytes.is_none_or(|bytes| bytes > ZIP_EXPANDED_BYTES / 2) {
+        return Err(fail("Block3D ZIP exceeds its expanded byte limit".to_owned()));
+    }
+    let archive = archive_of(from);
+    let expanded = archive.entries.iter().try_fold(0usize, |total, member| total.checked_add(member.data.len()));
+    if expanded.is_none_or(|bytes| bytes > ZIP_EXPANDED_BYTES) {
+        return Err(fail("Block3D ZIP exceeds its expanded byte limit".to_owned()));
+    }
+    let bytes = encode_zip(&archive).map_err(|error| fail(format!("block3d→zip: {error}")))?;
+    if bytes.len() > semio_s_plugin_block_exchange::IMPORT_FILE_BYTES {
+        return Err(fail("Block3D ZIP exceeds the file picker byte limit".to_owned()));
+    }
+    Ok(bytes)
+}
+
 /// 🧵️ `s.block.block3d@1/*` → `s.stdio.zip@2.0/*`.
 pub struct Block3dIntoZip;
 
@@ -45,7 +60,7 @@ impl Serializer<Block3dSnapshot> for Block3dIntoZip {
     const INTO: Dialect = ZIP_DIALECT;
     const FIDELITY: IoFidelity = IoFidelity::Exact;
     async fn serialize(from: &Block3dSnapshot, _: &ArchiveChildren, _control: &mut semio_os_kernel::io::io_mechanism::IoRunControl<'_, '_>) -> IoResult<IoPayload> {
-        let bytes = encode_zip(&archive_of(from)).map_err(|error| IoError::from_value_error(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("block3d→zip: {error}"))))?;
+        let bytes = zip_bytes(from)?;
         Ok(IoOutcome::clean(IoPayload::Binary(bytes)))
     }
 }

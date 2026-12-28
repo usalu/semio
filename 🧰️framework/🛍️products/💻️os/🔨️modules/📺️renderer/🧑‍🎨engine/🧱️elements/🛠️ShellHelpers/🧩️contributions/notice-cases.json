@@ -1,0 +1,68 @@
+[
+  {
+    "id": "nonfailure",
+    "outcome": {
+      "status": "unchanged"
+    },
+    "current": true,
+    "locale": "en",
+    "fault": null,
+    "expected": null
+  },
+  {
+    "id": "retired",
+    "outcome": {
+      "status": "failed",
+      "reason": "busy"
+    },
+    "current": false,
+    "locale": "en",
+    "fault": null,
+    "expected": null
+  },
+  {
+    "id": "english",
+    "outcome": {
+      "status": "failed",
+      "reason": "busy"
+    },
+    "current": true,
+    "locale": "en",
+    "fault": null,
+    "expected": {
+      "code": "contributions.failed",
+      "text": "Contributions could not be installed: busy"
+    }
+  },
+  {
+    "id": "german",
+    "outcome": {
+      "status": "failed",
+      "reason": "busy"
+    },
+    "current": true,
+    "locale": "de",
+    "fault": null,
+    "expected": {
+      "code": "contributions.failed",
+      "text": "Beiträge konnten nicht installiert werden: busy"
+    }
+  },
+  {
+    "id": "guest-refusal",
+    "outcome": {
+      "status": "failed",
+      "reason": "action-guest-refused: plugin.refused: denied"
+    },
+    "current": true,
+    "locale": "de",
+    "fault": {
+      "code": "plugin.refused",
+      "message": "denied"
+    },
+    "expected": {
+      "code": "plugin.refused",
+      "text": "Beiträge konnten nicht installiert werden (plugin.refused): denied"
+    }
+  }
+]

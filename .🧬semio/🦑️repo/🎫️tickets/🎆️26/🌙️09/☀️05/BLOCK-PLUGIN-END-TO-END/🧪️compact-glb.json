@@ -1,0 +1,81 @@
+{
+  "attachment": [
+    83,
+    66,
+    82,
+    80,
+    0,
+    255,
+    42
+  ],
+  "cases": [
+    {
+      "id": "byte-padding",
+      "vertices": 3,
+      "last": 2,
+      "format": 5121,
+      "indexBytes": 3,
+      "padding": 1,
+      "compact": true
+    },
+    {
+      "id": "byte-triple-padding",
+      "vertices": 3,
+      "last": 2,
+      "triangles": 3,
+      "format": 5121,
+      "indexBytes": 9,
+      "padding": 3,
+      "compact": true
+    },
+    {
+      "id": "byte-boundary",
+      "vertices": 255,
+      "last": 254,
+      "format": 5121,
+      "indexBytes": 3,
+      "padding": 1,
+      "compact": true
+    },
+    {
+      "id": "short-padding",
+      "vertices": 256,
+      "last": 255,
+      "format": 5123,
+      "indexBytes": 6,
+      "padding": 2,
+      "compact": true
+    },
+    {
+      "id": "short-boundary",
+      "vertices": 65535,
+      "last": 65534,
+      "format": 5123,
+      "indexBytes": 6,
+      "padding": 2,
+      "compact": true
+    },
+    {
+      "id": "word-boundary",
+      "vertices": 65536,
+      "last": 65535,
+      "format": 5125,
+      "indexBytes": 12,
+      "padding": 0,
+      "compact": true
+    },
+    {
+      "id": "word-default",
+      "vertices": 3,
+      "last": 2,
+      "format": 5125,
+      "indexBytes": 12,
+      "padding": 0,
+      "compact": false
+    }
+  ],
+  "invalid": {
+    "vertices": 255,
+    "last": 255
+  }
+}

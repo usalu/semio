@@ -1,0 +1,10 @@
+{
+  "windowId": "drawing",
+  "surfaceId": "main",
+  "point": { "x": 44, "y": 17 },
+  "views": [
+    { "width": 576, "height": 420, "zoom": 3, "origin": 1000, "center": { "x": 1288, "y": 210 } },
+    { "width": 192, "height": 300, "zoom": 1, "origin": 20, "center": { "x": 116, "y": 150 } }
+  ],
+  "pointInSecond": { "x": 64, "y": 17 }
+}

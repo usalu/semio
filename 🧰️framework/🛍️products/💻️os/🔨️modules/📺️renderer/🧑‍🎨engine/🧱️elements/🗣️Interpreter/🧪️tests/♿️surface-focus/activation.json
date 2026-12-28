@@ -1,0 +1,12 @@
+[
+  {"key": "Enter", "activates": true},
+  {"key": " ", "activates": true},
+  {"key": "Tab", "activates": false},
+  {"key": "Escape", "activates": false},
+  {"key": "Enter", "ctrlKey": true, "activates": false},
+  {"key": "Enter", "metaKey": true, "activates": false},
+  {"key": "Enter", "shiftKey": true, "activates": false},
+  {"key": " ", "altKey": true, "activates": false},
+  {"key": "Enter", "isComposing": true, "activates": false},
+  {"key": " ", "repeat": true, "activates": false}
+]

@@ -664,6 +664,7 @@ fn block2d_format_arg() -> semio_plugin::ActionArgDef {
     let option = |value: &str, en: &str, de: &str| semio_plugin::ActionArgOption::new(value, LocalizedLabel::native(en, de));
     semio_plugin::ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), vec![
         option("json", "JSON — the whole node kind", "JSON – die gesamte Knotenart"),
+        option("puzzle-catalog", "Puzzle 2D catalog", "Puzzle-2D-Katalog"),
         option("zip", "ZIP — the whole node kind as an archive", "ZIP – die gesamte Knotenart als Archiv"),
         option("txt", "Text — the whole node kind", "Text – die gesamte Knotenart"),
         option("svg", "SVG — shape and handles as a drawing", "SVG – Form und Anschlüsse als Zeichnung"),

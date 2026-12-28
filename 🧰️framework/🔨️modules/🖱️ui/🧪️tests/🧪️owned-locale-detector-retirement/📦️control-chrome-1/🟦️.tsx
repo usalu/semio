@@ -326,8 +326,9 @@ describe("control chrome", () => {
             </RibbonItem>
           </RibbonZone>,
         );
-        expect(ribbonMarkup).toMatch(/\bborder\b/);
-        expect(ribbonMarkup).toContain(borderNormalClass);
+        expect(ribbonMarkup).toContain('data-slot="ribbon-zone" data-shared-border-group=""');
+        expect(ribbonMarkup).toContain('data-shared-border-frame=""');
+        expect(ribbonMarkup).not.toContain(borderNormalClass);
         expect(ribbonMarkup).not.toContain("border-emphasized");
         const panelMarkup = renderToStaticMarkup(<Panel anchor="top-left" visible tabs={[singleTreeLeaf({ id: "tab-a", icon: PanelRightIcon, name: "Tab A", tree: { sections: [] } })]} />);
         expect(panelMarkup).toContain('data-slot="panel"');

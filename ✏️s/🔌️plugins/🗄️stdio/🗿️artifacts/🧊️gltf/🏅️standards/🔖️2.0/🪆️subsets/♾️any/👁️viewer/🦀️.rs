@@ -97,8 +97,8 @@ fn gltf_any_view_extent(_command: &GltfAnyViewCommand, _snapshot: &GltfSnapshot,
     Some(1)
 }
 
-fn gltf_any_view_plan(command: &GltfAnyViewCommand, snapshot: &GltfSnapshot, config: &GltfViewConfig, selected: &[String]) -> Result<Vec<GltfViewConfigMutation>, Fault> {
-    view::plan(&command.tool, &command.args, snapshot, config, selected).unwrap_or_else(|| Err(Fault::from("stdio.gltf.command: unknown command")))
+fn gltf_any_view_plan(command: &GltfAnyViewCommand, snapshot: &GltfSnapshot, config: &GltfViewConfig, selected: &[String], document_id: &str) -> Result<Vec<GltfViewConfigMutation>, Fault> {
+    view::plan(&command.tool, &command.args, snapshot, config, selected, document_id).unwrap_or_else(|| Err(Fault::from("stdio.gltf.command: unknown command")))
 }
 
 fn gltf_any_view_reduce(
@@ -109,10 +109,10 @@ fn gltf_any_view_reduce(
     interaction: &protocol::InteractionState,
     _hover: &semio_plugin::app::InteractionHoverState,
     _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<ViewerApp<GltfAnyViewer>>>,
-    _operation: &AppOperationContext,
+    operation: &AppOperationContext,
 ) -> Result<Emit<GltfMutation, GltfViewConfigMutation, NoDraftMutation>, Fault> {
     let selected = interaction.selection.get(DOMAIN).map_or(&[][..], |selection| selection.ids.as_slice());
-    Ok(Emit { config_mutations: gltf_any_view_plan(command, snapshot, config, selected)?, ..Default::default() })
+    Ok(Emit { config_mutations: gltf_any_view_plan(command, snapshot, config, selected, &operation.parent_document_id)?, ..Default::default() })
 }
 
 struct GltfAnyViewFactory {
@@ -212,7 +212,7 @@ impl ArtifactViewer for GltfAnyViewer {
         _view_state: Option<&semio_plugin::ViewModel>,
         _engines: &EngineHandles,
     ) -> Result<ViewEmit<Self::ConfigMutation>, Fault> {
-        Ok(ViewEmit { config_mutations: gltf_any_view_plan(command, doc.snapshot, cfg.snapshot, interaction.selection(DOMAIN).ids.as_slice())?, ..Default::default() })
+        Ok(ViewEmit { config_mutations: gltf_any_view_plan(command, doc.snapshot, cfg.snapshot, interaction.selection(DOMAIN).ids.as_slice(), doc.operation_optional().map(|operation| operation.parent_document_id.as_str()).or(doc.parent_document_id()).unwrap_or_default())?, ..Default::default() })
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
@@ -236,8 +236,8 @@ impl ArtifactViewer for GltfAnyViewer {
 fn gltf_any_viewer_render(body_key: &str, doc: &ArtifactView<'_, GltfSnapshot>, config: &GltfViewConfig, view_state: &semio_plugin::ViewModel, selected: &[String], hovered: Option<&str>) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
     let windows = semio_plugin::TreeWindows::for_body(view_state, body_key);
     match body_key {
-        main::BODY_KEY => viewport::render(doc.snapshot, cache::revision(doc), config, selected, hovered, None, view_state, main::SURFACE_ID, main::BODY_KEY),
-        main::OUTLINER_BODY_KEY => panels::outliner(doc.snapshot, config, selected, &windows, view_state.locale, "s.stdio.gltf@2.0/*#viewer", false),
+        main::BODY_KEY => viewport::render(doc.snapshot, cache::revision(doc), doc.parent_document_id(), config, selected, hovered, None, view_state, main::SURFACE_ID, main::BODY_KEY),
+        main::OUTLINER_BODY_KEY => panels::outliner(doc.snapshot, doc.parent_document_id().unwrap_or_default(), config, selected, &windows, view_state.locale, "s.stdio.gltf@2.0/*#viewer", false),
         main::FINDINGS_BODY_KEY => panels::findings(doc.snapshot, cache::revision(doc), &windows, view_state.locale),
         _ => return semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
     }

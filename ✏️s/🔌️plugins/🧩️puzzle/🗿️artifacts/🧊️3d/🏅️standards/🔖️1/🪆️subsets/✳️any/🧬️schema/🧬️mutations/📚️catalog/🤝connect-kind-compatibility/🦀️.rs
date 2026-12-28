@@ -1,7 +1,7 @@
 //! 🤝 Puzzle3d mutation — `ConnectKindCompatibility`: allows one vortex-kind-id pair to attract.
 use crate::disconnect_kind_compatibility::mutation::DisconnectKindCompatibility;
 use semio_s_artifact_puzzle_3d_diff::Puzzle3dDiff;
-use {semio_s_artifact_puzzle_3d_model::Puzzle3dCompatSpecificity, semio_s_artifact_puzzle_3d_model::snapshot::Puzzle3dSnapshot};
+use semio_s_artifact_puzzle_3d_model::{Puzzle3dCompatSpecificity, Puzzle3dKindCompatibility, snapshot::Puzzle3dSnapshot};
 
 //#region 🔖️Mutation
 /// 🤝 `connect-kind-compatibility` payload. A duplicate `(source, target)` pair is a no-op.
@@ -19,11 +19,15 @@ pub struct ConnectKindCompatibility {
     pub important: bool,
     pub specificity: Puzzle3dCompatSpecificity,
     pub index: Option<usize>,
+    #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
 }
 
 /// 🏗️ Builder — wraps the payload in its dispatch variant.
-pub fn connect_kind_compatibility<Op: From<ConnectKindCompatibility>>(source: String, target: String, bidirectional: bool, important: bool, specificity: Puzzle3dCompatSpecificity, index: Option<usize>) -> Op {
-    Op::from(ConnectKindCompatibility { source, target, bidirectional, important, specificity, index })
+pub fn connect_kind_compatibility<Op: From<ConnectKindCompatibility>>(row: Puzzle3dKindCompatibility, index: Option<usize>) -> Op {
+    let Puzzle3dKindCompatibility { source, target, bidirectional, important, specificity, id } = row;
+    Op::from(ConnectKindCompatibility { source, target, bidirectional, important, specificity, index, id })
 }
 
 impl<Op> protocol::MutationKind<Puzzle3dSnapshot, Op> for ConnectKindCompatibility

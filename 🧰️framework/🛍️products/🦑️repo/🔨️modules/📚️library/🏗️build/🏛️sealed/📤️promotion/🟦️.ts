@@ -5,7 +5,7 @@ import{SqliteDatabaseV1}from"../../../../../../../📦️packages/🟦️typescr
 import{partitionDigestVariableV1,partitionRootVariableV1,withPartitionRootsV1}from"../🔀️partition/📌️retention/🟦️.ts";
 import{sealedStoreDirectoryV1,sealedEntryOfV1}from"../🟦️.ts";
 import contentStoreSchemaV1 from"../🌳️state/🧬️schema/🔣️.json"with{type:"json"};
-import{byteOrderV1,collectContentsV1,ContentStoreV1,leasedContentsV1,pinnedContentsV1,manifestTextV1,stateLineV1,type HeldV1,type ManifestV1}from"../🌳️state/🟦️.ts";
+import{byteOrderV1,collectContentsV1,ContentStoreV1,leasedContentsV1,pinnedContentsV1,manifestTextV1,namedContentsOfFileV1,stateLineV1,type HeldV1,type ManifestV1}from"../🌳️state/🟦️.ts";
 import{closureAbsentVersionV1,closureTargetSchemesV1}from"../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/🟦️.ts";
 import{lastProvenFallbackV1}from"./🛟️last-proven/🟦️.ts";
 import{strictParseCompilerMarkerV1,strictParseProofIdentityV1,strictParseProgressTextV1,strictParseRowsV1}from"../../📥️source/🔏️closure/🟢️node/🔬️strict-parse/🟦️.ts";
@@ -438,8 +438,8 @@ export function collectSealedStoreV1(workspace:string,entry:SealedEntryV1,pointe
 export function collectNamedContentsV1(store:string,now:number,policy:SealedPolicyV1=sealedPolicyV1):Readonly<{removed:number;bytes:number}>{
  const marker=join(store,"contents","collected.json");
  try{if(now-(JSON.parse(readFileSync(marker,"utf8")) as{atMs:number}).atMs<60000)return{removed:0,bytes:0};}catch{}
- const named=new Set<string>();
- try{for(const name of readdirSync(store)){const directory=join(store,name);let files:string[];try{files=readdirSync(directory);}catch{continue;}for(const file of files){if(!/^[0-9a-f]{64}\.json$/u.test(file))continue;try{for(const found of readFileSync(join(directory,file),"utf8").matchAll(/"(?:sha256|proven)":"([0-9a-f]{64})"/gu))named.add(found[1]!);}catch{}}}}catch{return{removed:0,bytes:0};}
+ const named=new Set<string>(),buffer=Buffer.allocUnsafe(policy.scanBytes);
+ try{for(const name of readdirSync(store)){const directory=join(store,name);let files:string[];try{files=readdirSync(directory);}catch{continue;}for(const file of files){if(!/^[0-9a-f]{64}\.json$/u.test(file))continue;try{namedContentsOfFileV1(join(directory,file),buffer,named);}catch(error){if((error as{code?:string}).code!=="ENOENT")throw error;}}}}catch{return{removed:0,bytes:0};}
  const content=new ContentStoreV1(store),swept=collectContentsV1(content,named,new Set([...leasedContentsV1(content,now,contentStoreSchemaV1.definitions.Policy.const.lease.maximumMilliseconds),...pinnedContentsV1(content)]),now,policy.quietMilliseconds);
  try{writeSealedFileV1(marker,JSON.stringify({atMs:now}));}catch{}
  return swept;

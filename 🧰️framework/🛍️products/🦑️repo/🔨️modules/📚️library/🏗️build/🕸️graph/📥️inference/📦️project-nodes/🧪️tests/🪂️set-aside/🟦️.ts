@@ -24,21 +24,23 @@ test("an overrun is set aside: never here, alone, recorded with what it needed, 
  expect(never.size).toBe(1);
 });
 
-test("what the set-aside records is what the fleet and the next read see: the cost is known and the owner never fits this 16 GB machine",async()=>{
+test("what the set-aside records is visible to the fleet and judged against each actual cap",async()=>{
  const root=mkdtempSync(join(tmpdir(),"set-aside-"));scratch.push(root);
  const enforcement:any=await withTotal(16384,()=>graphOwnerEnforcementV1(root,process.env,1024*MB,()=>7,()=>4000*MB,()=>16384));
  expect(enforcement.known("@semio-tech/wfc-bitmap")).toBeUndefined();
  const factor=enforcement.cost.ownerCostPolicyV1.footprintFactor;
  await withTotal(16384,async()=>setAsideOverrunV1({error:overrun(),never:new Set(),alone:new Set(),recorder:enforcement.recorder,factor,say:()=>{}}));
  expect(enforcement.known("@semio-tech/wfc-bitmap")).toBe(4358);
- expect(await withTotal(16384,async()=>enforcement.neverHere(["@semio-tech/wfc-bitmap"]))).toEqual(["@semio-tech/wfc-bitmap"]);
+ expect(enforcement.known("@semio-tech/wfc-bitmap")/factor).toBeLessThan(enforcement.soloLimitBytes()/MB);
+ expect(await withTotal(16384,async()=>enforcement.neverHere(["@semio-tech/wfc-bitmap"]))).toEqual([]);
+ expect(await withTotal(16384,async()=>enforcement.neverHere(["@semio-tech/wfc-bitmap"],4000))).toEqual(["@semio-tech/wfc-bitmap"]);
 });
 
 test("the owner loop sets an overrun aside instead of failing, and the end of the read waits for the set-aside owners from the fleet",()=>{
  expect(source).toContain("const setAside=(error,job)=>");
  const loop=source.slice(source.indexOf("const loop=async end=>"),source.indexOf("const ticker="));
  expect(loop).toContain("inferProject(job,away)).catch(error=>{if(!setAside(error,job))throw error;});");
- expect(loop).toContain("catch(error){if(ownerTooHeavyOfV1(error)===undefined)throw error;}");
+ expect(loop).toContain("catch(error){if(!ownerStopBelongsToScopeV1(error,scope))throw error;}");
  expect(source).toMatch(/setAsideOverrunV1\(\{error,never,alone,recorder:enforcement\.recorder/u);
  expect(source.indexOf("await waitHeavy();")).toBeGreaterThan(source.indexOf("await loop(Infinity)"));
 });

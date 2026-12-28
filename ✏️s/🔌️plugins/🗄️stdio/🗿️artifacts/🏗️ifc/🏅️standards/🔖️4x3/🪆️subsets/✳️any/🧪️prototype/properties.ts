@@ -6,7 +6,7 @@ import { ifcProjectUnitLabels, ifcUnitLabel } from "./ifc-units.ts";
 
 type PropertyKind = "text" | "integer" | "real" | "boolean";
 export type ScalarProperty = {
-  id: bigint; index: number; setName: string; name: string; type: string; kind: PropertyKind; value: string;
+  id: bigint; index: number; setId: bigint; setName: string; name: string; type: string; kind: PropertyKind; value: string;
   shared: boolean; unit?: bigint; unitLabel?: string; quantity?: boolean; nonnegative?: boolean; formula?: string;
 };
 
@@ -126,14 +126,14 @@ export async function inspectScalarProperties(snapshot: IfcSnapshot, product: bi
     if (valid && contains) relationships.set(target.value, { owner: entity.id, shared: relationships.has(target.value) || related.value.length !== 1 });
   }
   const owners = new Map<bigint, { expected: bigint; count: number; shared: boolean }>();
-  const properties = new Map<bigint, { row: ScalarProperty; setId: bigint }>();
+  const properties = new Map<bigint, ScalarProperty>();
   for (const [setId, relationship] of relationships) {
     const set = byId.get(setId);
     if (!set || (set.name !== "IFCPROPERTYSET" && set.name !== "IFCELEMENTQUANTITY") || set.complex?.length) continue;
     const quantity = set.name === "IFCELEMENTQUANTITY";
-    const setName = text(declaredField(set, "NAME").value);
+    const setName = text(declaredField(set, "NAME").value) ?? "#" + setId;
     const members = declaredField(set, quantity ? "QUANTITIES" : "HASPROPERTIES").value;
-    if (setName === undefined || members?.kind !== "aggregate") continue;
+    if (members?.kind !== "aggregate") continue;
     owners.set(setId, { expected: relationship.owner, count: 0, shared: relationship.shared });
     for (const reference of members.value) {
       if (++scanned % 1024 === 0) await ifcCheckpoint(control, "property-members", scanned, 0);
@@ -148,9 +148,9 @@ export async function inspectScalarProperties(snapshot: IfcSnapshot, product: bi
       const unit = declaredField(property, "UNIT").value;
       if (unit?.kind !== "unset" && unit?.kind !== "reference") continue;
       owners.set(property.id, { expected: set.id, count: 0, shared: false });
-      properties.set(property.id, { row: { id: property.id, index: scalar.index, setName, name, type: scalar.type, kind: scalar.kind, value,
+      properties.set(property.id, { id: property.id, index: scalar.index, setId, setName, name, type: scalar.type, kind: scalar.kind, value,
         unit: unit.kind === "reference" ? unit.value : undefined, shared: false, quantity,
-        formula: "formula" in scalar ? scalar.formula : undefined, nonnegative: "nonnegative" in scalar ? scalar.nonnegative : undefined }, setId });
+        formula: "formula" in scalar ? scalar.formula : undefined, nonnegative: "nonnegative" in scalar ? scalar.nonnegative : undefined });
     }
   }
   if (!properties.size) return [];
@@ -167,9 +167,9 @@ export async function inspectScalarProperties(snapshot: IfcSnapshot, product: bi
   control.signal?.throwIfAborted();
   const result: ScalarProperty[] = [];
   const projectUnits = await ifcProjectUnitLabels(byId, project ?? undefined, control);
-  for (const { row, setId } of properties.values()) {
+  for (const row of properties.values()) {
     if (result.length % 1024 === 0) await ifcCheckpoint(control, "property-results", result.length, properties.size);
-    const owner = owners.get(row.id)!, set = owners.get(setId)!;
+    const owner = owners.get(row.id)!, set = owners.get(row.setId)!;
     const measure = measureUnits.get(row.type);
     const unitLabel = row.unit === undefined ? (measure ? projectUnits.get(measure) : undefined) : ifcUnitLabel(byId.get(row.unit));
     result.push({ ...row, unitLabel, shared: owner.shared || owner.count !== 1 || set.shared || set.count !== 1 });

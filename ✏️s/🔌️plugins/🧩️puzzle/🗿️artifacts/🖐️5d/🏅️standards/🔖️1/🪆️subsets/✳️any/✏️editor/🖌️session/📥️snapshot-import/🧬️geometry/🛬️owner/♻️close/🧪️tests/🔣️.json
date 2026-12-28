@@ -1,0 +1,60 @@
+[
+  {
+    "id": "decoder-recovery",
+    "receiver": {
+      "pending": true,
+      "empty": false
+    },
+    "wire": false,
+    "alias": true,
+    "next": "Recover"
+  },
+  {
+    "id": "decoder",
+    "receiver": {
+      "pending": false,
+      "empty": false
+    },
+    "wire": true,
+    "alias": true,
+    "next": "Decoder"
+  },
+  {
+    "id": "decoder-shell",
+    "receiver": {
+      "pending": false,
+      "empty": true
+    },
+    "wire": false,
+    "alias": true,
+    "next": "DecoderShell"
+  },
+  {
+    "id": "wire",
+    "receiver": null,
+    "wire": false,
+    "alias": true,
+    "next": "Wire"
+  },
+  {
+    "id": "wire-shell",
+    "receiver": null,
+    "wire": true,
+    "alias": true,
+    "next": "WireShell"
+  },
+  {
+    "id": "bound-alias",
+    "receiver": null,
+    "wire": null,
+    "alias": true,
+    "next": "Alias"
+  },
+  {
+    "id": "handoff-authorized",
+    "receiver": null,
+    "wire": null,
+    "alias": false,
+    "next": "Done"
+  }
+]

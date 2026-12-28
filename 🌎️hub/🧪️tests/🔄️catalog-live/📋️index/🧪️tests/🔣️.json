@@ -1,0 +1,153 @@
+{
+  "schema": "semio.hub.live-catalog-index-law/v1",
+  "cases": [
+    {
+      "name": "exact initial selection",
+      "selection": [
+        {
+          "pluginId": "stdio",
+          "componentPackageId": "semio:stdio"
+        },
+        {
+          "pluginId": "gis",
+          "componentPackageId": "semio:gis"
+        }
+      ],
+      "modules": [
+        {
+          "pluginId": "gis",
+          "packageId": "semio:gis",
+          "dialectArtifactKinds": [
+            "s.gis.gismap"
+          ]
+        },
+        {
+          "pluginId": "stdio",
+          "packageId": "semio:stdio",
+          "dialectArtifactKinds": []
+        }
+      ],
+      "valid": true
+    },
+    {
+      "name": "office publishes spreadsheet",
+      "selection": [
+        {
+          "pluginId": "stdio-office",
+          "componentPackageId": "semio:stdio-office"
+        }
+      ],
+      "modules": [
+        {
+          "pluginId": "stdio-office",
+          "packageId": "semio:stdio-office",
+          "dialectArtifactKinds": [
+            "s.stdio.docx",
+            "s.stdio.xlsx"
+          ]
+        }
+      ],
+      "valid": true
+    },
+    {
+      "name": "missing selected module",
+      "selection": [
+        {
+          "pluginId": "stdio",
+          "componentPackageId": "semio:stdio"
+        }
+      ],
+      "modules": [],
+      "valid": false
+    },
+    {
+      "name": "extra stale module",
+      "selection": [],
+      "modules": [
+        {
+          "pluginId": "stdio",
+          "packageId": "semio:stdio",
+          "dialectArtifactKinds": []
+        }
+      ],
+      "valid": false
+    },
+    {
+      "name": "wrong package",
+      "selection": [
+        {
+          "pluginId": "stdio",
+          "componentPackageId": "semio:stdio"
+        }
+      ],
+      "modules": [
+        {
+          "pluginId": "stdio",
+          "packageId": "semio:other",
+          "dialectArtifactKinds": []
+        }
+      ],
+      "valid": false
+    },
+    {
+      "name": "missing spreadsheet",
+      "selection": [
+        {
+          "pluginId": "stdio-office",
+          "componentPackageId": "semio:stdio-office"
+        }
+      ],
+      "modules": [
+        {
+          "pluginId": "stdio-office",
+          "packageId": "semio:stdio-office",
+          "dialectArtifactKinds": [
+            "s.stdio.docx"
+          ]
+        }
+      ],
+      "valid": false
+    },
+    {
+      "name": "stale spreadsheet",
+      "selection": [
+        {
+          "pluginId": "stdio",
+          "componentPackageId": "semio:stdio"
+        }
+      ],
+      "modules": [
+        {
+          "pluginId": "stdio",
+          "packageId": "semio:stdio",
+          "dialectArtifactKinds": [
+            "s.stdio.xlsx"
+          ]
+        }
+      ],
+      "valid": false
+    },
+    {
+      "name": "duplicate module",
+      "selection": [
+        {
+          "pluginId": "stdio",
+          "componentPackageId": "semio:stdio"
+        }
+      ],
+      "modules": [
+        {
+          "pluginId": "stdio",
+          "packageId": "semio:stdio",
+          "dialectArtifactKinds": []
+        },
+        {
+          "pluginId": "stdio",
+          "packageId": "semio:stdio",
+          "dialectArtifactKinds": []
+        }
+      ],
+      "valid": false
+    }
+  ]
+}

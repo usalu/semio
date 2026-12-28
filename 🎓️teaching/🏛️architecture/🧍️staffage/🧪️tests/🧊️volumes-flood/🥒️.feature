@@ -80,3 +80,11 @@ Feature: The outer area of a thermal region is the surface the air from outside 
     Given the sample figure with `thermal.minimumAirPassageM` of 0.12 mm and of 3 mm
     When the thermal coverage is measured
     Then the cell of 1 mm keeps a third of the 3 mm passage and the 0.12 mm passage, whose cell the budget of the flood raises, is a finding
+
+  @id-open-in-another-pose
+  @level-quick
+  @mode-differential
+  Scenario: A region that one pose shows is not a closed cavity
+    Given an insert that lies in a closed casing in the default pose and hangs outside it in a second pose
+    When the thermal coverage is checked without and with that pose
+    Then the closed cavity is reported only without it, and trimesh and scipy find the insert shown in that pose alone

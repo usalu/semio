@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Block mesh import",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "payload"
+  ],
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "payload": {
+      "type": "string"
+    }
+  }
+}

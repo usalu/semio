@@ -33,7 +33,7 @@ async function svg(value:RasterSceneInput):Promise<string>{
   else if(c.kind!=="path")throw new Error("SVG oracle needs resolved pixel or path content");
   else {const f=c.fill,s=c.stroke;let paint="none",alpha=1;
    if(f?.kind==="solid"){paint=rgb(f.color);alpha=f.color[3];}
-   else if(f){const key="ramp"+serial++,tag=f.kind==="linearGradient"?"linearGradient":"radialGradient",pos=f.kind==="linearGradient"?`x1="${f.x1}" y1="${f.y1}" x2="${f.x2}" y2="${f.y2}"`:`cx="${f.cx}" cy="${f.cy}" r="${f.r}"`;body+=`<defs><${tag} id="${key}" gradientUnits="userSpaceOnUse" ${pos}>${f.stops.map(stop=>`<stop offset="${stop.offset}" stop-color="${rgb(stop.color)}" stop-opacity="${stop.color[3]}"/>`).join("")}</${tag}></defs>`;paint=`url(#${key})`;}
+   else if(f){if(f.kind!=="linearGradient"&&f.kind!=="radialGradient")throw Error("SVG scene oracle requires linear or radial gradient");const key="ramp"+serial++,tag=f.kind==="linearGradient"?"linearGradient":"radialGradient",pos=f.kind==="linearGradient"?`x1="${f.x1}" y1="${f.y1}" x2="${f.x2}" y2="${f.y2}"`:`cx="${f.cx}" cy="${f.cy}" r="${f.r}"`;body+=`<defs><${tag} id="${key}" gradientUnits="userSpaceOnUse" ${pos}>${f.stops.map(stop=>`<stop offset="${stop.offset}" stop-color="${rgb(stop.color)}" stop-opacity="${stop.color[3]}"/>`).join("")}</${tag}></defs>`;paint=`url(#${key})`;}
    body+=`<path ${props} d="${d(c.segments)}" fill="${paint}" fill-opacity="${alpha}" fill-rule="${c.fillRule}" ${s?`stroke="${rgb(s.color)}" stroke-opacity="${s.color[3]}" stroke-width="${s.width}" stroke-linecap="${s.cap}" stroke-linejoin="${s.join}" stroke-miterlimit="4" ${s.dash?.some(v=>v>0)?`stroke-dasharray="${s.dash.join(" ")}"`:""}`:""}/>`;
   }
  }

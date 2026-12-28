@@ -16,6 +16,21 @@ describe("floating placement", () => {
       expect({ side: result.side, left: result.left, top: result.top }, c.name).toEqual(c.expected);
     }
   });
+  it("mounts the default popover against the shared anchor edge", () => {
+    const row = vectors.cases.find(c => c.usePopoverDefaults)!;
+    const { anchor, content, expected } = row;
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      return this.getAttribute("data-slot") === "popover-trigger"
+        ? new DOMRect(anchor.x, anchor.y, anchor.width, anchor.height)
+        : new DOMRect(0, 0, content.width, content.height);
+    });
+    const view = render(<Popover open><PopoverTrigger>Open</PopoverTrigger><PopoverContent>Body</PopoverContent></Popover>);
+    const panel = view.getByRole("dialog");
+    expect(panel.style.top).toBe(`${anchor.y + anchor.height}px`);
+    expect(panel.style.left).toBe(`${expected.left}px`);
+    expect(panel.dataset.side).toBe(expected.side);
+  });
+
   it("matches an independent clamp reference for detached viewport placement", () => {
     for (const left of [-100, 0, 50, 500]) {
       for (const top of [-100, 0, 50, 500]) {

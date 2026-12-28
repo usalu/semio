@@ -24,11 +24,11 @@ export type DerivedUtilitySpec = {
 /**
  * 🧰️ Hand-written twin of Rust `derive_utility_nodes` (`framework/ui/wgpu/rs/lib.rs`): builds the utility bar node tree
  * from resolved utilities + the host-owned active utility id. Each utility becomes a `toggle` whose `pressed`
- * reflects `activeUtilityId === id` and whose `onChange` dispatches `setActiveUtility { utilityId }`; utilities
+ * reflects `activeUtilityId === id` and whose `onChange` dispatches `setActiveUtility { utilityId, windowId, expectedGeneration? }`; utilities
  * sharing a `group` collapse into one `collection` placed where the group first appears. A group that ends
  * with exactly one child is hoisted to a top-level toggle (no nested Transform/Transform pair).
  */
-export function deriveUtilityNodes(controllerId: string, utilities: readonly DerivedUtilitySpec[], activeUtilityId?: string): UtilityNode[] {
+export function deriveUtilityNodes(controllerId: string, windowId: string, utilities: readonly DerivedUtilitySpec[], activeUtilityId?: string, expectedGeneration?: number): UtilityNode[] {
   const toggle = (utility: DerivedUtilitySpec): UtilityNode => ({
     id: utility.id,
     kind: "toggle",
@@ -37,10 +37,14 @@ export function deriveUtilityNodes(controllerId: string, utilities: readonly Der
     title: utility.shortcut ? `${utility.label} (${utility.shortcut})` : utility.label,
     pressed: activeUtilityId === utility.id,
     category: utility.category,
-    onChange: { controllerId, action: SET_ACTIVE_UTILITY_ACTION_ID, args: { utilityId: utility.id } },
+    onChange: { controllerId, action: SET_ACTIVE_UTILITY_ACTION_ID, args: { utilityId: utility.id, windowId, ...(expectedGeneration === undefined ? {} : { expectedGeneration }) } },
   });
   const nodes: UtilityNode[] = [];
   const groupIndex = new Map<string, number>();
+  const labels = new Map<string, string>();
+  for (const { group, groupLabel } of utilities) {
+    if (group !== undefined && groupLabel !== undefined && !labels.has(group)) labels.set(group, groupLabel);
+  }
   for (const utility of utilities) {
     const node = toggle(utility);
     if (utility.group === undefined) {
@@ -53,7 +57,7 @@ export function deriveUtilityNodes(controllerId: string, utilities: readonly Der
       (collection.children as UtilityNode[]).push(node);
     } else {
       groupIndex.set(utility.group, nodes.length);
-      const groupLabel = utility.groupLabel ?? utility.group;
+      const groupLabel = labels.get(utility.group) ?? utility.group;
       nodes.push({ id: `group:${utility.group}`, kind: "collection", iconId: utility.iconId, label: groupLabel, title: groupLabel, category: utility.category, children: [node] });
     }
   }

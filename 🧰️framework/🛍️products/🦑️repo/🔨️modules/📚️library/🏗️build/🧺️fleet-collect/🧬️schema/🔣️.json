@@ -396,7 +396,7 @@
       "en": "pinned by a live holder",
       "de": "von einem lebenden Halter festgehalten"
      },
-     "reason.held": {
+     "reason.unit-cache-held": {
       "en": "held by a unit-cache entry",
       "de": "von einem Unit-Cache-Eintrag gehalten"
      },

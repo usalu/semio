@@ -8,7 +8,7 @@ import type { WindowFault } from "../../🏛️ShellHost/🩺️fault/🟦️.ts
 import type { UiDocumentStore } from "../../📃️UiDocumentStore/🟦️.tsx";
 import type { ActiveSession, LoadedProgramState, PluginPanelStatus, PluginSupervisorState } from "../📦️program-sessions/🟦️.ts";
 import type { SyncCardKind } from "../👥️peer-interaction/🟦️.ts";
-import type { ExtraWindowInstance, OverlayState, TransientNotice, TutorialShellUiSnapshot, Updatable, WindowUiHeadV1 } from "../🗃️state-shapes/🟦️.ts";
+import type { RetiredWindowsV1, ReplacedInstanceV1, ExtraWindowInstance, OverlayState, TransientNotice, TutorialShellUiSnapshot, Updatable, WindowUiHeadV1 } from "../🗃️state-shapes/🟦️.ts";
 
 //#region 🧮️ShellStore
 //#region actions
@@ -27,7 +27,7 @@ export type ShellAction =
   | { readonly type: "SET_PANEL_BODY_STORE_BY_KEY"; readonly value: Updatable<Readonly<Record<string, UiDocumentStore>>> }
   | { readonly type: "SET_APP_LABELS_OVERLAY"; readonly value: Updatable<PluginAppLabelsOverlay> }
   | { readonly type: "SET_APP_CATALOGUE"; readonly value: Updatable<AppCatalogue> }
-  | { readonly type: "SET_SPAWNED_WINDOW_ACTIVITY"; readonly value: Updatable<Readonly<Record<string, BuiltNode["activity"]>>>; readonly fault?: WindowFault | null }
+  | { readonly type: "SET_SPAWNED_WINDOW_ACTIVITY"; readonly value: Updatable<Readonly<Record<string, BuiltNode["activity"]>>>; readonly faults?: Updatable<Readonly<Record<string, WindowFault>>> }
   | { readonly type: "SET_SPAWNED_WINDOW_ENGAGEMENTS"; readonly value: Updatable<Readonly<Record<string, WindowEngagement>>> }
   | { readonly type: "SET_SPAWNED_WINDOW_MEASURES"; readonly value: Updatable<Readonly<Record<string, readonly WindowMeasure[]>>> }
   | { readonly type: "SET_ACTION_PANE_FOLDED"; readonly windowId: string; readonly value: boolean }
@@ -36,8 +36,8 @@ export type ShellAction =
   | { readonly type: "RESET_ACTION_ARGS"; readonly windowId: string; readonly actionId: string }
   | { readonly type: "SET_ACTIVE_UTILITY"; readonly windowId: string; readonly utilityId: string | null }
   | { readonly type: "SET_ACTIVE_TOOL"; readonly toolId: string | null }
-  | { readonly type: "WINDOWS_RETIRED"; readonly windowIds: readonly string[]; readonly programIds: readonly string[] }
-  | { readonly type: "PROGRAM_INSTANCE_REPLACED"; readonly programId: string; readonly replacedInstanceId: number; readonly liveWindowIds: readonly string[] }
+  | ({ readonly type: "WINDOWS_RETIRED" } & RetiredWindowsV1)
+  | ({ readonly type: "PROGRAM_INSTANCE_REPLACED"; readonly replacedInstanceId: number } & ReplacedInstanceV1)
   | { readonly type: "SET_TOOL_MEASURES_BY_TOOL_ID"; readonly value: Updatable<Readonly<Record<string, readonly WindowMeasure[]>>> }
   | { readonly type: "SET_COMMAND_EXPANDED"; readonly value: string | null }
   | { readonly type: "STAGE_COMMAND_ARG"; readonly commandId: string; readonly argId: string; readonly value: unknown }

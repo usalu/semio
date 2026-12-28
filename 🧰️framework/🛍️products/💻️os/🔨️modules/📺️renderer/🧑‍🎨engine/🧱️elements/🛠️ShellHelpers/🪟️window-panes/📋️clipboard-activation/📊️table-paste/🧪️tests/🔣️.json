@@ -1,0 +1,14 @@
+[
+  {
+    "html": "<table><tr><th>A</th><th>B</th></tr><tr><td>one</td><td>two</td></tr></table>",
+    "text": "A\tB\none\ttwo"
+  },
+  {
+    "html": "<table><tr><td rowspan=\"2\">x</td><td>y</td></tr><tr><td>z</td></tr></table>",
+    "text": "x\ty\n\tz"
+  },
+  {
+    "html": "<p>no table</p>",
+    "text": null
+  }
+]

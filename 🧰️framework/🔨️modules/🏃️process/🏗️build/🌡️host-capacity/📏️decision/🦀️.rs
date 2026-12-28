@@ -22,6 +22,9 @@ mod horizon;
 pub mod grow;
 #[path = "🧾️blockers/🦀️.rs"]
 mod blockers;
+#[cfg(test)]
+#[path = "🧾️blockers/🧪️tests/🦀️.rs"]
+mod blocker_tests;
 #[path = "⏳️eta/🦀️.rs"]
 mod eta;
 #[path = "🪙️job-tokens/🦀️.rs"]

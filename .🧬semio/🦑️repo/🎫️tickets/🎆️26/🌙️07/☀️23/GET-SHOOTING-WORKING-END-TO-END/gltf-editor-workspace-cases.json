@@ -1,0 +1,10 @@
+{
+  "workspace": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/Cargo.toml",
+  "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/✏️editor/📦️packages/🦀️rust/Cargo.toml",
+  "package": "semio-s-artifact-stdio-gltf-editor",
+  "inlineModules": [
+    "examples",
+    "viewer"
+  ],
+  "expectedMissingInherited": []
+}

@@ -1,0 +1,11 @@
+# Sealed host identity refusal
+
+Shooting author run `20261228T011720746Z-15861-oxqpfy` captured a planning snapshot and failed during `door.script`, before a graph request, with `The sealed host implementation digest disagrees` (reference `e26a6880`). Its log also reports four live source changes after capture; any later work still needs the ordinary snapshot/freshness checks.
+
+The current `🧭️invocation/🛰️plan/🟦️.ts:83–85` computes a sealed host implementation identity from `SEMIO_SEALED_DOOR_DIGEST`. The current `🏡️resident/📨️protocol/📍️endpoint/🏠️host/🟨️.mjs:53–60` first verifies the inherited owned partition pin, its complete group digest and its door digest, then requires the complete group digest to equal that implementation identity. The group digest is a hash of the partition's ordered snapshot and loader references, not the door snapshot digest (`🏛️sealed/🔀️partition/📌️retention/🟦️.ts:131`). This source mismatch explains the refusal when the identities differ.
+
+The existing host launcher carries the full partition digest and repins the exact usable group for the detached host (`🏡️resident/🏗️composition/🌐️host/🟨️.mjs:127–137`; `🚪️door/🔏️host-seal/🟦️.ts:6–17`). No documented command option was established that corrects the caller identity while preserving this pin authority. Restarting a resident or substituting a digest does not repair the conflicting caller contract.
+
+The supported architectural repair is to make the sealed host implementation, settlement, worker and service identity paths consistently use the full authenticated held group, retain independent door validation, and test distinct doors/groups, inherited pin ownership and unchanged live-mode identity. A fresh ordinary tool seal can then issue a separately identified host without interrupting existing peers. This audit did not implement or test that repair, promote tools, restart services, or change caches.
+
+Read-only inspection: `20261228T011919527Z-21162-x9cm8p`, `20261228T011926235Z-21381-tj4jrt`, `20261228T011941255Z-22021-ci8sde`, `20261228T011948040Z-22376-dlusb5`, `20261228T011954747Z-22600-p633h5`, `20261228T012002402Z-22786-toe9vz`, `20261228T012014927Z-23295-izd12k`, `20261228T012024064Z-23594-ru31ti`.

@@ -1,0 +1,21 @@
+{
+  "primary": {"pluginId":"draw","appId":"edit","instanceId":1,"width":100},
+  "spawned": [
+    {"id":"one","pluginId":"draw","appId":"edit","instanceId":2,"width":210},
+    {"id":"other","pluginId":"draw","appId":"edit","instanceId":3,"width":320}
+  ],
+  "forms": [
+    {"kind":"command","key":"app:draw:edit:resize","width":210},
+    {"kind":"command","key":"os:resize","width":null},
+    {"kind":"pane","key":"canvas:resize","windowId":"canvas","width":100},
+    {"kind":"pane","key":"other::canvas:resize","windowId":"other::canvas","width":320},
+    {"kind":"pane","key":"gone::canvas:resize","windowId":"gone::canvas","width":null}
+  ],
+  "next": [{"active":"one","typed":11},{"active":"other","typed":22},{"active":"one","expected":11},{"active":"other","expected":22},{"active":"one","retire":"other","expected":11},{"active":"other"}],
+  "targets": [
+    {"instanceId": 2, "appId": "edit", "pluginId": "draw", "accept": true},
+    {"instanceId": 3, "appId": "edit", "pluginId": "draw", "accept": false},
+    {"instanceId": 2, "appId": "other", "pluginId": "draw", "accept": false},
+    {"instanceId": 2, "appId": "edit", "pluginId": "other", "accept": false}
+  ]
+}

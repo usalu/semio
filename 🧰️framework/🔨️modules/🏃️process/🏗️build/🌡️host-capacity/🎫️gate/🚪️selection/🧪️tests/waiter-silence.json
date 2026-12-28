@@ -1,0 +1,26 @@
+[
+ {
+  "name": "one heartbeat period",
+  "pollMs": 1000,
+  "silentMs": 8000,
+  "reclaimed": false
+ },
+ {
+  "name": "a heartbeat delayed by load",
+  "pollMs": 1000,
+  "silentMs": 20000,
+  "reclaimed": false
+ },
+ {
+  "name": "silent past the stale polls",
+  "pollMs": 1000,
+  "silentMs": 40000,
+  "reclaimed": true
+ },
+ {
+  "name": "the bound follows the poll",
+  "pollMs": 200,
+  "silentMs": 8000,
+  "reclaimed": true
+ }
+]

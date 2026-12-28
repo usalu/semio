@@ -47,6 +47,7 @@ pub struct ShellSyncChannel {
     pub actor_uri: String,
     pub instance_id: u32,
     pub plugin_id: String,
+    pub app_id: String,
     pub hub_owner: Option<ShellSeededDocument>,
     pub binding_generation: u64,
     pub cmd_tx: ArtifactMailboxSender,
@@ -99,14 +100,22 @@ mod hub_owner_tests {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ShellSyncOwner {
     pub plugin_id: String,
+    pub app_id: String,
     pub instance_id: u32,
     pub binding_generation: u64,
     pub actor_uri: String,
     pub document_key: String,
 }
 
+impl ShellSyncChannel {
+    /// 🪪️ A plugin may expose several apps with the same local instance number.
+    pub fn owns_program(&self, plugin: &str, app: &str, instance: u32) -> bool {
+        self.plugin_id == plugin && self.app_id == app && self.instance_id == instance
+    }
+}
+
 pub fn shell_sync_channel_owner(channel: &ShellSyncChannel) -> ShellSyncOwner {
-    ShellSyncOwner { plugin_id: channel.plugin_id.clone(), instance_id: channel.instance_id, binding_generation: channel.binding_generation, actor_uri: channel.actor_uri.clone(), document_key: shell_hub_document_key(&channel.document_key) }
+    ShellSyncOwner { plugin_id: channel.plugin_id.clone(), app_id: channel.app_id.clone(), instance_id: channel.instance_id, binding_generation: channel.binding_generation, actor_uri: channel.actor_uri.clone(), document_key: shell_hub_document_key(&channel.document_key) }
 }
 
 //#endregion 🔖️NativeSyncChannel

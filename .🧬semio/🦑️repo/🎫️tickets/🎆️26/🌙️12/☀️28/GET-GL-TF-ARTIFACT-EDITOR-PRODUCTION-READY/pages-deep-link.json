@@ -1,0 +1,8 @@
+{
+  "path": "/editor/example%20scene",
+  "query": "?view=scene%2Ffront&zoom=125",
+  "fragment": "#mesh-0-0",
+  "locale": "de-CH",
+  "openFiles": "Dateien öffnen",
+  "relativeAsset": "assets/editor.js"
+}

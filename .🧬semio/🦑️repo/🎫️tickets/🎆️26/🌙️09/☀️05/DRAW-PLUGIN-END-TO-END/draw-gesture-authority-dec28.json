@@ -1,0 +1,5 @@
+[
+  { "action": "canvasEscape", "canPublishArtifact": true },
+  { "action": "canvasCommitDraft", "canPublishArtifact": true },
+  { "action": "canvasPointerMove", "canPublishArtifact": false }
+]

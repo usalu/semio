@@ -10,11 +10,11 @@ fn test_shell_state() -> ShellState {
 #[test]
 fn window_action_context_nested_menu_actions_preserve_the_clicked_window() {
     let fixture: Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🔬️window-action-context/🔣️.json")).unwrap();
-    for case in fixture["cases"].as_array().unwrap() {
+    for case in fixture["cases"].as_array().unwrap().iter().chain(fixture["surfaceCases"].as_array().unwrap()) {
         let spec = semio_ui_layout::layout::ContextMenuItemSpec { id: "nested".into(), action: Some("setValue".into()), args: (!case["args"].is_null()).then(|| semio_framework::DslValue::from(&case["args"])), ..Default::default() };
         let group = semio_ui_layout::layout::ContextMenuItemSpec { id: "group".into(), children: Some(vec![spec]), ..Default::default() };
         let mut items = vec![shell_context_menu_item_from_spec(group, "test", false)];
-        scope_context_menu_items(&mut items, fixture["clickedWindowId"].as_str().unwrap());
+        scope_context_menu_items(&mut items, fixture["clickedWindowId"].as_str().unwrap(), case["surfaceId"].as_str());
         let actual: Value = serde_json::from_str(&semio_framework_pack_json::from_dsl_value(items[0].children[0].action.as_ref().unwrap().args.as_ref().unwrap()).to_string()).unwrap();
         assert_eq!(actual, case["expected"]);
     }

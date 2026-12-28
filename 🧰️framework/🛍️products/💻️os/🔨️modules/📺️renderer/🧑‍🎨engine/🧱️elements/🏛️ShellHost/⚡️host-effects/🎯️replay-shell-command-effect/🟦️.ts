@@ -60,7 +60,7 @@ export async function applyReplayShellCommandEffect({ showTransientNoticeRef, ui
     }
   } else if (actionId === "os.open-kept-document") {
     const documentId = typeof argsRecord?.documentId === "string" ? argsRecord.documentId : "";
-    if (!(await core.openKeptDocumentRef.current(documentId))) refuseReplay("open-rejected", "no kept document with this id", documentId);
+    if (!(await core.openKeptDocumentRef.current(documentId))) refuseReplay("open-rejected", "document opening refused", documentId);
   } else if (actionId === "os.create-space-artifact") {
     const origins = [...openDocumentSessionsRef.current.entries()].filter(
       ([, entry]) => entry.session.pluginId === baseSession.pluginId
@@ -200,16 +200,18 @@ export async function applyReplayShellCommandEffect({ showTransientNoticeRef, ui
         refuse: (reason, cause) => refuseReplay(reason, reason === "router-not-ready" ? "artifact router is not ready" : "artifact opening rejected", ...(cause === undefined ? [args] : [cause, args])),
       });
       const linked = actionId === "os.open-artifact" ? linkedOpenV1(argsRecord) : null;
+      const invokingAlive = () => isCurrentEffectOwner(effectOwner);
       if (linked === null) await openOther();
       else await openLinkedArtifactV1(linked, {
         hasTabs: core.hostMode,
+        invokingAlive,
         isKept: (documentId) => core.localCatalogRef.current.documents.some((entry) => entry.documentId === documentId),
         openKept: (documentId, show) => core.documentTransferRef.current!.openKeptFile(core.localCatalogRef.current.documents.find((entry) => entry.documentId === documentId)!, new AbortController().signal, show),
         openOther,
         returnToInvoker: () => core.documentTransferRef.current!.returnToProgram(baseSession),
         dispatch: async (action) => {
           const plugin = core.loadedPluginsRef.current.find((entry) => entry.handle.pluginId === baseSession.pluginId);
-          if (plugin) await makeEffectDispatchOne(plugin, baseSession, applyDeferredResponse, () => true, core.resolvedTargetViewState, { causedBy: effectOwner.inputSeq, windowId: baseSession.viewState.windowId ?? null })(action, {});
+          if (plugin) await makeEffectDispatchOne(plugin, baseSession, applyDeferredResponse, invokingAlive, core.resolvedTargetViewState, { causedBy: effectOwner.inputSeq, windowId: baseSession.viewState.windowId ?? null })(action, {});
         },
       });
     } catch (openingError) {

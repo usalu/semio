@@ -79,7 +79,7 @@ async function cancelRunning(operation: MediaExportOperation, handle: MediaExpor
 }
 
 export type MediaExportReceiverV1 = Readonly<{
-  begin: (descriptor: readonly number[]) => Promise<void> | void;
+  begin: (descriptor: readonly number[], total: number) => Promise<void> | void;
   page: (chunk: Uint8Array, completed: number, total: number) => Promise<void> | void;
 }>;
 
@@ -177,12 +177,17 @@ async function receiveExport(operation: MediaExportOperation, receiver: MediaExp
   sample(now(), "delivery-start");
   try {
     if (!operation.cancelled() && refusal === null) {
-      try { await receiver.begin(status.descriptor); }
+      try { await receiver.begin(status.descriptor, total); }
       catch (reason) { deliveryRefusal = { reason }; }
     }
     const maximumPages = SEGMENTED_DOWNLOAD_CONTRACT.maximumOutstandingChunks;
     for (let page = 1; page <= maximumPages + 1; page += 1) {
       checkpoint();
+      if (operation.cancelled()) {
+        sample(now(), "caller-cancelled");
+        await cancelRunning(operation, handle);
+        return null;
+      }
       const chunk = await operation.port.takeMediaExportChunk(operation.instanceId, handle);
       checkpoint();
       deliveryPages = page;
@@ -211,7 +216,7 @@ async function receiveExport(operation: MediaExportOperation, receiver: MediaExp
         sample(now(), "delivery-complete");
         return status;
       }
-      if (chunk.data.byteLength === 0) refusal ??= new Error("media-export.empty-page");
+      if (chunk.data.byteLength === 0) throw refusal ?? new Error("media-export.empty-page");
       const current = now();
       if (current - lastSample >= 10_000) sample(current, "delivery-interval");
       await operation.yieldTurn?.();
@@ -229,7 +234,7 @@ async function collectExport(operation: MediaExportOperation, generation?: bigin
   return status === null ? null : { chunks, mediaType: status.mime_type, descriptor: status.descriptor };
 }
 
-/** 🚚️ Delivers one authenticated page per port round trip (itself a task boundary), drains to terminal after a refusal and retires the export as soon as the caller cancels. */
+/** 🚚️ Delivers one authenticated page per port round trip, drains after receiver refusals, and retires on cancellation or an empty nonterminal page. */
 export async function receiveMediaExportBytes(operation: MediaExportOperation, receiver: MediaExportReceiverV1): Promise<boolean> {
   return await receiveExport(operation, receiver) !== null;
 }

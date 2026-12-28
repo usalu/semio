@@ -1,0 +1,9 @@
+# Test-feature source-bound member verification
+
+The existing `SourcePackage` now drives the same already-admitted intake from `Local` through decoder admission, funded history, bounded provisional page writes, CRC and paid decoder close to `MemberReady`. The member remains private in controlled retirement and is not adopted into the package ledger. The existing original Source, ordinal and archive backing are revalidated on turns; cancellation closes the intake and provisional member before the collection and source. The earlier real prior collection and declared-byte reservation remain in use.
+
+The neutral fixture tests cover stored and deflated members, bad CRCs, bad local signature and cancellation after provisional bytes. Python `zipfile` independently validates the two good archives, the two CRC refusals, and the corrupt signature. Tree-sitter parses both changed Rust files. Native type checking and the model tests have not run, so original effect settlement, accounting and cancellation are not verified. The enclosing staged actor itself also needs funded host construction before live use.
+
+Source inspection revealed a separate codec interoperability/security limitation: `ZipEntryRangeCursor::advance` checks the local header signature and bounds, but does not compare the local filename, method, flags or CRC against the central record. Its current behavior cannot support a claim of full local-header validation. This batch does not modify the shared codec or activate live routing. Name/ledger adoption, multi-entry continuation, final parse, production retained command and transactional publication remain open.
+
+Changed test inputs relative to `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/🎬️scene-assembly/📦️package`: `🧵️intake/🧭️preflight/🦀️.rs`, `🧵️intake/🧭️preflight/🧪️tests/🦀️.rs`, `🧵️intake/🧭️preflight/🧪️tests/cases.json`. Ticket `archive-preflight-oracle.py` was extended for the invalid signature.

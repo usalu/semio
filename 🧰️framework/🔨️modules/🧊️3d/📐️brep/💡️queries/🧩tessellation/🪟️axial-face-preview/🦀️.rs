@@ -1,4 +1,4 @@
-//! 🪟️ Funded preview of rectangular UV trims on original cylinders and cones.
+//! 🪟️ Funded preview of rectangular UV trims on original cylinders, cones, and spheres.
 
 use semio_framework_3d_brep_representation::arena::{CoedgeId, FaceId, LoopId, SurfaceId};
 use semio_framework_3d_brep_representation::topology::Body;
@@ -57,6 +57,7 @@ pub struct AxialFacePreview {
     bounds: [Uv; 2],
     divisions: [usize; 2],
     apex: bool,
+    poles: [bool; 2],
     periodic: bool,
     edges: [u64; 4],
     vertices: [u64; 4],
@@ -67,7 +68,7 @@ pub struct AxialFacePreview {
 }
 
 semio_framework_value::artifact_retire_leaf!(Trim, Turn);
-semio_framework_value::artifact_retire_struct!(AxialFacePreview { face, revision, deflection, turn, surface, ring, first, current, flipped, face_label, trims, count, bounds, divisions, apex, periodic, edges, vertices, edge_count, vertex_count, mesh, references });
+semio_framework_value::artifact_retire_struct!(AxialFacePreview { face, revision, deflection, turn, surface, ring, first, current, flipped, face_label, trims, count, bounds, divisions, apex, poles, periodic, edges, vertices, edge_count, vertex_count, mesh, references });
 
 fn invalid() -> ValueError {
     ValueError::literal(ValueRefusalKind::InvalidValue, "axial face preview requires finite original topology")
@@ -83,8 +84,21 @@ fn close(a: f64, b: f64) -> bool {
 
 fn same(a: Uv, b: Uv) -> bool { close(a[0], b[0]) && close(a[1], b[1]) }
 
+fn grid_triangle_rows(rows: usize, [lower, upper]: [bool; 2]) -> Option<usize> {
+    rows.checked_mul(2)?.checked_sub(usize::from(lower) + usize::from(upper))
+}
+
 fn lerp(a: f64, b: f64, i: usize, n: usize) -> f64 {
     if i == n { b } else { a + (b - a) * (i as f64 / n as f64) }
+}
+
+fn sample(surface: &Surface, u: f64, v: f64) -> Result<(Pnt3, Option<semio_framework_3d_brep_vector::Vec3>), ValueError> {
+    if let Surface::Sphere { frame, radius } = surface {
+        if v.abs() == std::f64::consts::FRAC_PI_2 {
+            return Ok((frame.origin + frame.z * (*radius * v.signum()), (frame.x.cross(frame.y) * v.signum()).normalized()));
+        }
+    }
+    Ok((surface.point_original(u, v).ok_or_else(invalid)?, surface.normal_original(u, v)))
 }
 
 fn reserve<T>(buffer: &mut Vec<T>, count: usize) -> Result<usize, ValueError> {
@@ -106,13 +120,140 @@ fn insert_label(labels: &mut [u64; 4], count: &mut usize, label: u64) {
     }
 }
 
+/// 📐️ A bounded indexed mesh of one authenticated axial face, in the source coordinate frame.
+pub struct IndexedAxialFace {
+    pub positions: Vec<[f64; 3]>,
+    pub normals: Vec<[f64; 3]>,
+    pub triangles: Vec<[u32; 3]>,
+    pub trim_vertices: Vec<Vec<u32>>,
+}
+
+/// 🧮️ An authenticated axial grid whose division counts can be raised to match adjoining faces.
+pub struct IndexedAxialPlan {
+    plan: AxialFacePreview,
+    surface: Surface,
+}
+
+/// 🪟️ Validates an authored rectangular cylinder, cone, or sphere trim and computes its minimum divisions.
+pub fn plan_indexed_axial_face(body: &Body, face: FaceId, deflection: f64) -> Result<Option<IndexedAxialPlan>, ValueError> {
+    if !deflection.is_finite() || deflection <= 0.0 { return Err(invalid()); }
+    let mut plan = AxialFacePreview::new(face, 0, deflection);
+    if !plan.begin(body)? { return Ok(None); }
+    while matches!(plan.turn, Turn::Trim) {
+        if !plan.read_trim(body)? { return Ok(None); }
+    }
+    let surface = plan.surface(body)?.clone();
+    Ok(Some(IndexedAxialPlan { plan, surface }))
+}
+
+impl IndexedAxialPlan {
+    /// 📏️ The minimum subdivision count along each surface parameter.
+    pub fn divisions(&self) -> [usize; 2] { self.plan.divisions }
+
+    /// ↔️ The surface parameter that varies along an authored trim in the outer loop.
+    pub fn trim_axis(&self, ordinal: usize) -> Option<usize> {
+        let [a, b] = self.plan.trims[..self.plan.count].get(ordinal)?.uv;
+        Some(usize::from(!close(a[1], b[1])))
+    }
+
+    /// 🔺️ Samples the authenticated patch after adjoining owners agree on the grid.
+    pub fn mesh(&self, divisions: [usize; 2], vertex_limit: usize, triangle_limit: usize) -> Result<IndexedAxialFace, ValueError> {
+        let [nu, nv] = std::array::from_fn(|axis| self.plan.divisions[axis].max(divisions[axis]));
+        let mut seams = self.plan.trims[..self.plan.count].iter()
+            .filter(|trim| close(trim.uv[0][0], trim.uv[1][0]));
+        let weld = self.plan.periodic && matches!((seams.next(), seams.next()),
+            (Some(first), Some(last)) if first.edge == last.edge);
+        let columns = nu.checked_add(usize::from(!weld)).ok_or_else(limit)?;
+        let rows = nv.checked_add(1).ok_or_else(limit)?;
+        let compact = matches!(self.surface, Surface::Sphere { .. });
+        let low = usize::from(compact && self.plan.poles[0]);
+        let high = usize::from(compact && self.plan.poles[1]);
+        let column_rows = rows.checked_sub(low + high).ok_or_else(limit)?;
+        let interior = columns.checked_mul(column_rows).ok_or_else(limit)?;
+        let count = interior.checked_add(low + high).ok_or_else(limit)?;
+        let triangles_per_column = grid_triangle_rows(nv, self.plan.poles).ok_or_else(limit)?;
+        let triangle_count = nu.checked_mul(triangles_per_column).ok_or_else(limit)?;
+        if count > vertex_limit || triangle_count > triangle_limit || triangle_count > MAXIMUM_TRIANGLES { return Err(limit()); }
+        let mut positions = Vec::new();
+        let mut normals = Vec::new();
+        let mut triangles = Vec::new();
+        reserve(&mut positions, count)?;
+        reserve(&mut normals, count)?;
+        reserve(&mut triangles, triangle_count)?;
+        let mut push = |u, row| -> Result<(), ValueError> {
+            let v = lerp(self.plan.bounds[1][0], self.plan.bounds[1][1], row, nv);
+            let (point, normal) = sample(&self.surface, u, v)?;
+            let point = point.to_array();
+            let normal = normal
+                .or_else(|| if self.plan.apex && row == 0 { self.surface.normal_original(u, self.plan.bounds[1][1]) } else { None })
+                .ok_or_else(invalid)?;
+            let normal = if self.plan.flipped { -normal } else { normal }.to_array();
+            if !point.into_iter().chain(normal).all(f64::is_finite) { return Err(invalid()); }
+            positions.push(point);
+            normals.push(normal);
+            Ok(())
+        };
+        for column in 0..columns {
+            let u = lerp(self.plan.bounds[0][0], self.plan.bounds[0][1], if self.plan.periodic && column == nu { 0 } else { column }, nu);
+            for row in low..rows - high { push(u, row)?; }
+        }
+        if low != 0 { push(self.plan.bounds[0][0], 0)?; }
+        if high != 0 { push(self.plan.bounds[0][0], nv)?; }
+        let corners = |u, v| {
+            if low != 0 && v == 0 { interior as u32 }
+            else if high != 0 && v == nv { (interior + low) as u32 }
+            else {
+                let column = if (weld && u == nu) || (v == 0 && self.plan.poles[0]) || (v == nv && self.plan.poles[1]) { 0 } else { u };
+                (column * column_rows + v - low) as u32
+            }
+        };
+        for u in 0..nu {
+            for v in 0..nv {
+                let (a, b, c, d) = (corners(u, v), corners(u + 1, v), corners(u + 1, v + 1), corners(u, v + 1));
+                if !self.plan.poles[0] || v != 0 { triangles.push([a, b, c]); }
+                if !self.plan.poles[1] || v + 1 != nv { triangles.push([a, c, d]); }
+            }
+        }
+        if self.plan.flipped { triangles.iter_mut().for_each(|triangle| triangle.swap(1, 2)); }
+        let mut trim_vertices = Vec::new();
+        reserve(&mut trim_vertices, self.plan.count)?;
+        for trim in &self.plan.trims[..self.plan.count] {
+            let [a, b] = trim.uv;
+            let mut samples = Vec::new();
+            if close(a[1], b[1]) {
+                let v = if close(a[1], self.plan.bounds[1][0]) { 0 } else { nv };
+                reserve(&mut samples, nu + 1)?;
+                for u in 0..=nu {
+                    samples.push(corners(if a[0] < b[0] { u } else { nu - u }, v));
+                }
+            } else {
+                let u = if close(a[0], self.plan.bounds[0][0]) { 0 } else { nu };
+                reserve(&mut samples, nv + 1)?;
+                for v in 0..=nv {
+                    samples.push(corners(u, if a[1] < b[1] { v } else { nv - v }));
+                }
+            }
+            trim_vertices.push(samples);
+        }
+        Ok(IndexedAxialFace { positions, normals, triangles, trim_vertices })
+    }
+}
+
+/// 🪟️ Builds an indexed preview for a rectangular cylinder, cone, or sphere trim under output caps.
+pub fn indexed_axial_face(
+    body: &Body, face: FaceId, deflection: f64, vertex_limit: usize, triangle_limit: usize,
+) -> Result<Option<IndexedAxialFace>, ValueError> {
+    plan_indexed_axial_face(body, face, deflection)?
+        .map(|plan| plan.mesh(plan.divisions(), vertex_limit, triangle_limit)).transpose()
+}
+
 impl AxialFacePreview {
     /// 🎟️ Pins the requested face and revision without allocating a result.
     pub fn new(face: FaceId, revision: u64, deflection: f64) -> Self {
         Self {
             face, revision, deflection, turn: Turn::Begin, surface: None, ring: None, first: None, current: None,
             flipped: false, face_label: 0, trims: [Trim::default(); 4], count: 0, bounds: [[0.; 2]; 2],
-            divisions: [1; 2], apex: false, periodic: false, edges: [0; 4], vertices: [0; 4],
+            divisions: [1; 2], apex: false, poles: [false; 2], periodic: false, edges: [0; 4], vertices: [0; 4],
             edge_count: 0, vertex_count: 0, mesh: MeshData::default(), references: Vec::new(),
         }
     }
@@ -137,8 +278,12 @@ impl AxialFacePreview {
         }
     }
 
+    fn triangle_count(&self) -> usize {
+        self.divisions[0] * grid_triangle_rows(self.divisions[1], self.poles).expect("validated preview divisions")
+    }
+
     fn elements(&self, slot: usize) -> usize {
-        let triangles = 2 * self.divisions[0] * self.divisions[1];
+        let triangles = self.triangle_count();
         let edges: usize = self.trims[..self.count].iter().map(|trim| trim.samples).sum();
         match slot {
             0 | 1 => triangles * 9,
@@ -195,7 +340,7 @@ impl AxialFacePreview {
 
     fn begin(&mut self, body: &Body) -> Result<bool, ValueError> {
         let face = body.faces.get(self.face).ok_or_else(invalid)?;
-        if !face.inners.is_empty() || !matches!(body.surfaces.get(face.surface), Some(Surface::Cylinder { .. } | Surface::Cone { .. })) {
+        if !face.inners.is_empty() || !matches!(body.surfaces.get(face.surface), Some(Surface::Cylinder { .. } | Surface::Cone { .. } | Surface::Sphere { .. })) {
             return Ok(false);
         }
         let Some(ring) = face.outer else { return Ok(false); };
@@ -258,21 +403,27 @@ impl AxialFacePreview {
         let sweep = ub - ua;
         let height = vb - va;
         if close(ua, ub) || close(va, vb) || sweep > TAU && !close(sweep, TAU) { return Ok(false); }
-        let (radial, mixed, apex) = match self.surface(body)? {
+        let (radial, mixed, vertical, poles, factor) = match self.surface(body)? {
             Surface::Cylinder { frame, radius } if *radius > 0. =>
-                (frame.x.norm().hypot(frame.y.norm()) * radius, 0., false),
+                (frame.x.norm().hypot(frame.y.norm()) * radius, 0., 0., [false; 2], 2.),
             Surface::Cone { frame, half_angle } if va >= 0. && *half_angle > 0. && *half_angle < std::f64::consts::FRAC_PI_2 => {
                 let slope = frame.x.norm().hypot(frame.y.norm()) * half_angle.tan();
-                (slope * vb, slope, va == 0.)
+                (slope * vb, slope, 0., [va == 0., false], 2.)
+            }
+            Surface::Sphere { frame, radius } if *radius > 0. && va >= -std::f64::consts::FRAC_PI_2 && vb <= std::f64::consts::FRAC_PI_2 => {
+                let axes = [frame.x, frame.y, frame.z];
+                let size = axes.iter().map(|a| axes.iter().map(|b| a.dot(*b).abs()).sum::<f64>()).fold(0., f64::max).sqrt() * radius;
+                (size, size * va.sin().abs().max(vb.sin().abs()), size, [va == -std::f64::consts::FRAC_PI_2, vb == std::f64::consts::FRAC_PI_2], 0.5)
             }
             _ => return Ok(false),
         };
+        let apex = poles[0];
         let periodic = close(sweep, TAU);
         let mut sides = 0;
         for (i, trim) in trims.iter().enumerate() {
             let next = &trims[(i + 1) % trims.len()];
             if trim.vertices[1] != next.vertices[0] { return Ok(false); }
-            if !same(trim.uv[1], next.uv[0]) && !(apex && periodic && close(trim.uv[1][1], va) && close(next.uv[0][1], va)) {
+            if !same(trim.uv[1], next.uv[0]) && !((poles[0] && close(trim.uv[1][1], va) && close(next.uv[0][1], va)) || (poles[1] && close(trim.uv[1][1], vb) && close(next.uv[0][1], vb))) {
                 return Ok(false);
             }
             let [a, b] = trim.uv;
@@ -284,20 +435,25 @@ impl AxialFacePreview {
             if sides & side != 0 { return Ok(false); }
             sides |= side;
         }
-        if sides != 15 && !(apex && periodic && sides == 14) { return Ok(false); }
+        if sides | u8::from(poles[0]) | (u8::from(poles[1]) << 1) != 15 { return Ok(false); }
         let cross = mixed * sweep * height;
-        let bound = [radial * sweep * sweep + cross, cross];
+        let bound = [radial * sweep * sweep + cross, vertical * height * height + cross];
         if !bound.into_iter().all(f64::is_finite) { return Err(invalid()); }
-        let mut divisions = bound.map(|value| (2. * value / self.deflection).sqrt().ceil().max(1.) as usize);
+        let mut divisions = bound.map(|value| (factor * value / self.deflection).sqrt().ceil().max(1.) as usize);
         divisions[0] = divisions[0].max((sweep / (TAU / 4.)).ceil() as usize);
-        if divisions[0].checked_mul(divisions[1]).and_then(|n| n.checked_mul(2)).is_none_or(|n| n > MAXIMUM_TRIANGLES) { return Err(limit()); }
+        if poles[0] && poles[1] { divisions[1] = divisions[1].max(2); }
+        if grid_triangle_rows(divisions[1], poles).and_then(|n| n.checked_mul(divisions[0]))
+            .is_none_or(|n| n > MAXIMUM_TRIANGLES) { return Err(limit()); }
         self.bounds = bounds;
         self.divisions = divisions;
         self.periodic = periodic;
         self.apex = apex;
+        self.poles = poles;
         for trim in &mut self.trims[..self.count] {
-            if !self.edges[..self.edge_count].contains(&trim.edge) {
-                trim.samples = if close(trim.uv[0][1], trim.uv[1][1]) { divisions[0] } else { 1 };
+            let latitudes = [trim.uv[0][1], trim.uv[1][1]];
+            let collapsed = (poles[0] && latitudes == [va; 2]) || (poles[1] && latitudes == [vb; 2]);
+            if !collapsed && !self.edges[..self.edge_count].contains(&trim.edge) {
+                trim.samples = if close(latitudes[0], latitudes[1]) { divisions[0] } else { divisions[1] };
                 insert_label(&mut self.edges, &mut self.edge_count, trim.edge);
             }
             for vertex in trim.vertices { insert_label(&mut self.vertices, &mut self.vertex_count, vertex); }
@@ -336,7 +492,7 @@ impl AxialFacePreview {
 
     fn position(&self, surface: &Surface, [u, v]: Uv) -> Result<[f32; 3], ValueError> {
         let u = if self.periodic && close(u, self.bounds[0][1]) { self.bounds[0][0] } else { u };
-        let point = surface.point_original(u, v).ok_or_else(invalid)?;
+        let point = sample(surface, u, v)?.0;
         let xyz = point.to_array().map(|axis| axis as f32);
         if !xyz.into_iter().all(f32::is_finite) || point.distance(Pnt3::from_array(xyz.map(f64::from))) > self.deflection * 0.5 { return Err(invalid()); }
         Ok(xyz)
@@ -345,7 +501,7 @@ impl AxialFacePreview {
     fn vertex_id(&self, uv: Uv) -> u32 {
         for trim in &self.trims[..self.count] {
             for (point, label) in trim.uv.into_iter().zip(trim.vertices) {
-                if same(point, uv) || self.apex && close(point[1], self.bounds[1][0]) && close(uv[1], point[1]) {
+                if same(point, uv) || ((self.poles[0] && point[1] == self.bounds[1][0]) || (self.poles[1] && point[1] == self.bounds[1][1])) && uv[1] == point[1] {
                     return self.labels(2).iter().position(|&x| x == label).map_or(u32::MAX, |i| i as u32);
                 }
             }
@@ -355,10 +511,13 @@ impl AxialFacePreview {
 
     fn triangle(&mut self, surface: &Surface, index: usize) -> Result<bool, ValueError> {
         let [nu, nv] = self.divisions;
-        let (u, v) = (index / 2 / nv, index / 2 % nv);
+        let triangles_per_column = grid_triangle_rows(nv, self.poles).ok_or_else(limit)?;
+        let u = index / triangles_per_column;
+        let local = index % triangles_per_column + usize::from(self.poles[0]);
+        let v = local / 2;
         let x = |i| lerp(self.bounds[0][0], self.bounds[0][1], i, nu);
         let y = |i| lerp(self.bounds[1][0], self.bounds[1][1], i, nv);
-        let mut uv = if index % 2 == 0 { [[x(u), y(v)], [x(u+1), y(v)], [x(u+1), y(v+1)]] }
+        let mut uv = if local % 2 == 0 { [[x(u), y(v)], [x(u+1), y(v)], [x(u+1), y(v+1)]] }
             else { [[x(u), y(v)], [x(u+1), y(v+1)], [x(u), y(v+1)]] };
         if self.flipped { uv.swap(1, 2); }
         let pos = [self.position(surface, uv[0])?, self.position(surface, uv[1])?, self.position(surface, uv[2])?];
@@ -366,7 +525,7 @@ impl AxialFacePreview {
         let Some(normal) = (b-a).cross(c-a).normalized() else { return Ok(false); };
         let base = (self.mesh.positions.len() / 3) as u32;
         for ([u,v], xyz) in uv.into_iter().zip(pos) {
-            let oriented = surface.normal_original(u, v)
+            let oriented = sample(surface, u, v)?.1
                 .map(|n| if self.flipped { -n } else { n }).unwrap_or(normal);
             self.mesh.positions.extend(xyz);
             self.mesh.normals.extend(oriented.to_array().map(|x| x as f32));
@@ -400,7 +559,7 @@ impl AxialFacePreview {
             }
             Turn::Triangle(index) => {
                 if !self.triangle(self.surface(body)?, index)? { progress.copied_bytes = 0; }
-                self.turn = if index + 1 == 2 * self.divisions[0] * self.divisions[1] { Turn::Edge { trim: 0, segment: 0 } }
+                self.turn = if index + 1 == self.triangle_count() { Turn::Edge { trim: 0, segment: 0 } }
                     else { Turn::Triangle(index + 1) };
             }
             Turn::Edge { trim, segment } => {

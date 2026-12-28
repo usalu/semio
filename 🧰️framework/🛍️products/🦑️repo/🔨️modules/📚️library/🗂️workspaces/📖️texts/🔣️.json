@@ -246,6 +246,30 @@
       "en": "Workspace {workspace} lacks the derived exclusion: {entry}",
       "de": "Dem Workspace {workspace} fehlt der abgeleitete Ausschluss: {entry}"
     },
+    "cargo.membership-listed-twice": {
+      "en": "Package {name} ({manifest}) is listed by two workspaces ({listings}), so Cargo refuses them. It belongs to {owner}: take these lines out of members: {wrong}",
+      "de": "Das Paket {name} ({manifest}) steht in zwei Workspaces ({listings}), deshalb lehnt Cargo sie ab. Es gehört zu {owner}: Diese Zeilen aus members entfernen: {wrong}"
+    },
+    "cargo.membership-listed-twice-pattern": {
+      "en": "Package {name} ({manifest}) is listed by two workspaces ({listings}), so Cargo refuses them. It belongs to {owner}; a pattern also reaches it: take the exact line out of members, or add the package folder to exclude, for: {wrong}",
+      "de": "Das Paket {name} ({manifest}) steht in zwei Workspaces ({listings}), deshalb lehnt Cargo sie ab. Es gehört zu {owner}; auch ein Muster erfasst es: die genaue Zeile aus members entfernen oder den Paketordner in exclude aufnehmen, für: {wrong}"
+    },
+    "cargo.membership-owner-undecided": {
+      "en": "Package {name} ({manifest}) is listed by two workspaces ({listings}) and its owner cannot be decided: its `workspace` key names no workspace. Correct or remove that key, then take the other line out of members.",
+      "de": "Das Paket {name} ({manifest}) steht in zwei Workspaces ({listings}), und sein Eigentümer ist nicht entscheidbar: Sein Schlüssel `workspace` nennt keinen Workspace. Diesen Schlüssel berichtigen oder entfernen, dann die andere Zeile aus members entfernen."
+    },
+    "cargo.member-absent-stays": {
+      "en": "{manifest} lists a member whose {path} has not arrived on this machine, and nothing says it was deleted: it stays in the list. This machine is probably behind.",
+      "de": "{manifest} führt ein Mitglied auf, dessen {path} ist auf diesem Rechner nicht angekommen, und nichts sagt, dass es gelöscht wurde: Es bleibt in der Liste. Dieser Rechner ist wahrscheinlich im Rückstand."
+    },
+    "cargo.member-not-arrived": {
+      "en": "Not yet on this machine ({count}): {path}, listed by {manifest}. This machine is probably behind: wait for the replica, then run again. If it was deleted on purpose, take it out of members.",
+      "de": "Noch nicht auf diesem Rechner ({count}): {path}, aufgeführt von {manifest}. Dieser Rechner ist wahrscheinlich im Rückstand: Auf die Replik warten, dann erneut ausführen. Wurde es absichtlich gelöscht, aus members entfernen."
+    },
+    "cargo.replica-behind": {
+      "en": "The replica of this machine has {events} files waiting to be applied: the Cargo member lists are left as they are until it has caught up.",
+      "de": "Auf der Replik dieses Rechners warten {events} Dateien auf Anwendung: Die Cargo-Mitgliederlisten bleiben unverändert, bis sie aufgeholt hat."
+    },
     "cargo.membership-drift": {
       "en": "Cargo workspace membership cannot be regenerated: {count} unhealable finding(s), first: {first}",
       "de": "Die Cargo-Workspace-Mitgliedschaft lässt sich nicht regenerieren: {count} nicht heilbare Befunde, erster: {first}"

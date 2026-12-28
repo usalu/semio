@@ -6,7 +6,7 @@
  * (a `<stage>-rollback-<date>` folder) to see live as it was; --absent hides the paths listed one per line.
  * Exit 1 for any error in a changed file, old or new (the gate judges every changed file), and for a new one in an importer; 3 when live moved.
  * It holds what `type-check-stage-guard.ts` asks by itself, so no caller has to: it waits out a quiet hub, runs one at a time on the machine, niced, and starts itself
- * again under `repo capacity run --memory=5120` when it has no such grant.
+ * again under `repo capacity run --memory=5120` (7168 above 100 files) when it has no such grant.
  * Checked: the changed scripts, and every direct relative importer of a changed file in the scan roots of `repo typecheck`, without its limit of 400.
  * Not done, unlike `repo typecheck`: generated inputs are not refreshed first.
  */

@@ -10,7 +10,7 @@ import{ContentStoreV1,manifestTextV1}from"../../🌳️state/🟦️.ts";
 import type{SealedCandidateV1}from"../../📤️promotion/🟦️.ts";
 
 /** 🧫️ A policy for laws: no settle wait, fast polling, nothing collected by age. */
-export const testPolicyV1:SealedPolicyV1={...sealedPolicyV1,settleMilliseconds:0,quietMilliseconds:86_400_000,lock:{pollMilliseconds:2,busyTimeoutMilliseconds:5,followerMaximumMilliseconds:20_000,currentMaximumMilliseconds:40_000,leaderMaximumMilliseconds:40_000}};
+export const testPolicyV1:SealedPolicyV1={...sealedPolicyV1,settleMilliseconds:0,quietMilliseconds:86_400_000,lock:{pollMilliseconds:2,busyTimeoutMilliseconds:5,followerMaximumMilliseconds:20_000,currentMaximumMilliseconds:40_000,leaderMaximumMilliseconds:40_000},promotion:{...sealedPolicyV1.promotion,spreadMilliseconds:0}};
 /** ⏳️ The test policy of the laws that need a follower to wait for the promotion it joins: no promoted snapshot is young enough to run meanwhile (`promotion.agedMilliseconds` 0), so a follower never takes the `busy` way out that the single-flight law covers. */
 export const waitingPolicyV1:SealedPolicyV1={...testPolicyV1,promotion:{...testPolicyV1.promotion,agedMilliseconds:0}};
 /** 🏷️ The tree labels of the fixture: content states of one helper file; `X` parses and keeps its exports but throws when it is imported (the load fails; a missing export is refused earlier by the static proof, see 🔭️named-exports), `S` does not parse. */

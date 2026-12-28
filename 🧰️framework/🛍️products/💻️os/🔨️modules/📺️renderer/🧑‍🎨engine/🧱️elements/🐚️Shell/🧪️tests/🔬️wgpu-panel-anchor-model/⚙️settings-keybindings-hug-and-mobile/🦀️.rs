@@ -226,10 +226,40 @@ fn the_mobile_panel_flattens_every_anchor_in_anchor_order() {
 fn the_mobile_panel_path_drills_a_branch_to_its_first_leaf() {
     let mut shell = fixture_dock_shell();
     let tabs = SessionCtx::of(&mut shell).mobile_panel_tabs();
-    let path = mobile_panel_reconcile_path(&tabs, &[FRAMEWORK_SETTINGS_PANEL_ID.to_string()]);
+    let path = mobile_panel_reconcile_path(&tabs, &[FRAMEWORK_SETTINGS_PANEL_ID.to_string()], &shell.dock.panel_path_memory);
     assert_eq!(path.first().map(String::as_str), Some(FRAMEWORK_SETTINGS_PANEL_ID));
     assert_eq!(path.last().map(String::as_str), Some("fixture.settings"), "📱️ drilled to the branch's first leaf");
-    let vanished = mobile_panel_reconcile_path(&tabs, &["gone".to_string()]);
-    assert_eq!(vanished.first().map(String::as_str), tabs.first().map(|tab| tab.id.as_str()), "📱️ a vanished path falls back to the first tab");
+    let vanished = mobile_panel_reconcile_path(&tabs, &["gone".to_string()], &shell.dock.panel_path_memory);
+    assert_eq!(vanished.first().map(String::as_str), tabs.iter().min_by_key(|tab| tab.order).map(|tab| tab.id.as_str()), "📱️ a vanished path falls back to the first displayed tab");
+}
+#[test]
+fn mobile_tabs_follow_display_order_memory_and_available_width() {
+    fn tab(row: &serde_json::Value) -> DockTabNode {
+        let id = row["id"].as_str().unwrap();
+        let children = row["children"].as_array().into_iter().flatten().map(tab).collect();
+        DockTabNode::branch(id, id, "layers", row["order"].as_i64().unwrap() as i32, children)
+    }
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../🔨️modules/🖱️ui/🧱️elements/📐️Layout/🧪️tests/🧩️component/mobile-tabs.json")).unwrap();
+    let tabs: Vec<_> = fixture["tabs"].as_array().unwrap().iter().map(tab).collect();
+    let memory = serde_json::from_value(fixture["memory"].clone()).unwrap();
+    for (key, saved) in [("initial", &std::collections::HashMap::new()), ("remembered", &memory)] {
+        let path = mobile_panel_reconcile_path(&tabs, &[], saved);
+        assert_eq!(serde_json::json!(path), fixture[key]);
+        let rows = DockTabNode::mobile_rows(&tabs, &path);
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0][0].id, "command");
+        assert_eq!(rows[1][0].id, "transfer");
+    }
+    for case in fixture["pageFocus"].as_array().unwrap() {
+        let mut focus = Some(case["prior"].as_str().unwrap().to_owned());
+        DockTabNode::focus_mobile_page(&mut focus, case["depth"].as_u64().unwrap() as usize, case["start"].as_u64().unwrap() as usize, "shell.panel.tab.mobile.transfer");
+        assert_eq!(focus.as_deref(), case["after"].as_str());
+    }
+    for case in fixture["pages"].as_array().unwrap() {
+        let n = |field: &str| case[field].as_u64().unwrap() as usize;
+        let (start, count, next) = DockTabNode::mobile_page(n("width") as f32, n("unit") as f32, n("tabs"), n("active"), None);
+        assert_eq!((start, count), (n("start"), n("count")));
+        assert_eq!(serde_json::json!(next), case["next"]);
+    }
 }
 //#endregion 📱️MobileFlattening

@@ -5,6 +5,7 @@ use semio_framework_dsl_record::DslField;
 use semio_framework_dsl_record::{BorrowedDslField,BorrowedShape};
 
 #[path="🛫️encoding/🦀️.rs"]pub mod encoding;
+#[path="borrowed-fields.rs"]mod borrowed_fields;
 #[derive(semio_framework_dsl_record_derive::DslRecord)]
 pub struct Attribute{semantic:String,accessor:usize}
 #[derive(semio_framework_dsl_record_derive::DslRecord)]
@@ -28,6 +29,7 @@ impl BorrowedDslField for GltfTexture{const SHAPE:BorrowedShape=<Texture as Borr
 fn optional<T:DslField>(value:&Option<T>)->semio_framework_dsl_record::FieldValue{match value{Some(value)=>value.to_value(),None=>semio_framework_dsl_record::FieldValue::Absent}}
 fn retire_json(value:Option<GltfJson>){if let Some(value)=value{json::retire(value);}}
 impl DslField for GltfJson{
+ fn projection_view(&self,path:&[usize])->Result<semio_framework_dsl_record::native_encoding::FieldProjectionView<'_>,ValueError>{borrowed_fields::json(self,path)}
  fn shape_controlled<C:semio_framework_dsl_record::NativeSchemaControl>(control:&mut C)->Result<semio_framework_dsl_record::Shape,ValueError>{encoding::json_shape(control)}
  fn to_value_controlled(&self,control:&mut semio_framework_value::NativeEncodeControl<'_>)->Result<semio_framework_dsl_record::FieldValue,ValueError>{encoding::json(self,control)}
  fn retire_decoded(self){json::retire(self)}
@@ -37,6 +39,7 @@ impl DslField for GltfJson{
  fn from_value_controlled(value:&semio_framework_dsl_record::FieldValue,control:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>)->Result<Self,ValueError>{json::Json::from_value_controlled(value,control)?.reconstruct_controlled(control)}
 }
 impl DslField for GltfMorphTarget{
+ fn projection_view(&self,path:&[usize])->Result<semio_framework_dsl_record::native_encoding::FieldProjectionView<'_>,ValueError>{borrowed_fields::morph(self,path)}
  fn shape_controlled<C:semio_framework_dsl_record::NativeSchemaControl>(control:&mut C)->Result<semio_framework_dsl_record::Shape,ValueError>{encoding::morph_shape(control)}
  fn to_value_controlled(&self,control:&mut semio_framework_value::NativeEncodeControl<'_>)->Result<semio_framework_dsl_record::FieldValue,ValueError>{encoding::morph(self,control)}
  fn shape()->semio_framework_dsl_record::Shape{Target::shape()}
@@ -46,6 +49,7 @@ impl DslField for GltfMorphTarget{
 }
 fn optional_value<T: DslField>(value:&Option<T>)->semio_framework_dsl_record::FieldValue{match value{Some(value)=>value.to_value(),None=>semio_framework_dsl_record::FieldValue::Absent}}
 impl DslField for GltfPrimitive{
+ fn projection_view(&self,path:&[usize])->Result<semio_framework_dsl_record::native_encoding::FieldProjectionView<'_>,ValueError>{borrowed_fields::primitive(self,path)}
  fn shape_controlled<C:semio_framework_dsl_record::NativeSchemaControl>(control:&mut C)->Result<semio_framework_dsl_record::Shape,ValueError>{encoding::primitive_shape(control)}
  fn to_value_controlled(&self,control:&mut semio_framework_value::NativeEncodeControl<'_>)->Result<semio_framework_dsl_record::FieldValue,ValueError>{encoding::primitive(self,control)}
  fn retire_decoded(self){if let Some(value)=self.extensions{GltfJson::retire_decoded(value);}if let Some(value)=self.extras{GltfJson::retire_decoded(value);}}
@@ -55,6 +59,7 @@ impl DslField for GltfPrimitive{
  fn from_value_controlled(value:&semio_framework_dsl_record::FieldValue,control:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>)->Result<Self,ValueError>{let mut owner=semio_framework_dsl_record::__rt::DecodedFieldOwner::new(Primitive::from_value_controlled(value,control)?,Primitive::retire_decoded);let count=owner.as_mut().attributes.len();let mut attributes=control.allocate_vec(count)?;control.begin_stage(count)?;for _ in&owner.as_mut().attributes{control.step()?;}let value=owner.take();for attribute in value.attributes{attributes.push((attribute.semantic,attribute.accessor));}Ok(Self{attributes,indices:value.indices,material:value.material,mode:value.mode,targets:value.targets,extensions:value.extensions,extras:value.extras})}
 }
 impl DslField for GltfCameraProjection{
+ fn projection_view(&self,path:&[usize])->Result<semio_framework_dsl_record::native_encoding::FieldProjectionView<'_>,ValueError>{borrowed_fields::camera(self,path)}
  fn shape_controlled<C:semio_framework_dsl_record::NativeSchemaControl>(control:&mut C)->Result<semio_framework_dsl_record::Shape,ValueError>{encoding::camera_shape(control)}
  fn to_value_controlled(&self,control:&mut semio_framework_value::NativeEncodeControl<'_>)->Result<semio_framework_dsl_record::FieldValue,ValueError>{encoding::camera(self,control)}
  fn retire_decoded(self){match self{Self::Perspective(value)=>GltfPerspective::retire_decoded(value),Self::Orthographic(value)=>GltfOrthographic::retire_decoded(value)}}
@@ -72,6 +77,7 @@ pub struct Image{kind:ImageKind,uri:Option<String>,mime_type:Option<String>,buff
 #[derive(semio_framework_dsl_record_derive::DslRecord)]
 pub struct Texture{kind:TextureKind,sampler:Option<usize>,source:Option<usize>,name:Option<String>,extensions:Option<GltfJson>,extras:Option<GltfJson>}
 impl DslField for GltfImage{
+ fn projection_view(&self,path:&[usize])->Result<semio_framework_dsl_record::native_encoding::FieldProjectionView<'_>,ValueError>{borrowed_fields::image(self,path)}
  fn shape_controlled<C:semio_framework_dsl_record::NativeSchemaControl>(control:&mut C)->Result<semio_framework_dsl_record::Shape,ValueError>{encoding::image_shape(control)}
  fn to_value_controlled(&self,control:&mut semio_framework_value::NativeEncodeControl<'_>)->Result<semio_framework_dsl_record::FieldValue,ValueError>{encoding::image(self,control)}
  fn retire_decoded(self){if let Some(value)=self.extensions{GltfJson::retire_decoded(value);}if let Some(value)=self.extras{GltfJson::retire_decoded(value);}}
@@ -81,6 +87,7 @@ impl DslField for GltfImage{
  fn from_value_controlled(value:&semio_framework_dsl_record::FieldValue,control:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>)->Result<Self,ValueError>{let value=Image::from_value_controlled(value,control)?;Ok(Self{uri:value.uri,mime_type:value.mime_type,buffer_view:value.buffer_view,name:value.name,extensions:value.extensions,extras:value.extras})}
 }
 impl DslField for GltfTexture{
+ fn projection_view(&self,path:&[usize])->Result<semio_framework_dsl_record::native_encoding::FieldProjectionView<'_>,ValueError>{borrowed_fields::texture(self,path)}
  fn shape_controlled<C:semio_framework_dsl_record::NativeSchemaControl>(control:&mut C)->Result<semio_framework_dsl_record::Shape,ValueError>{encoding::texture_shape(control)}
  fn to_value_controlled(&self,control:&mut semio_framework_value::NativeEncodeControl<'_>)->Result<semio_framework_dsl_record::FieldValue,ValueError>{encoding::texture(self,control)}
  fn retire_decoded(self){if let Some(value)=self.extensions{GltfJson::retire_decoded(value);}if let Some(value)=self.extras{GltfJson::retire_decoded(value);}}

@@ -8,6 +8,7 @@ pub struct OriginalToolLeaseAdmission {
     pub source:ManuallyDrop<Option<semio_framework_job::OriginalCallerSourceLoan>>,
     pub verb:ManuallyDrop<Option<String>>,
     pub operation:Option<semio_framework_job::Operation>,
+    pub document_incarnation:Option<u64>,
     pub lease:ManuallyDrop<Option<ToolCancellationLease>>,
     pub retirement:ManuallyDrop<Option<semio_plugin_operation::ToolCancellationLeaseRetirement>>,
     pub instance:u32,

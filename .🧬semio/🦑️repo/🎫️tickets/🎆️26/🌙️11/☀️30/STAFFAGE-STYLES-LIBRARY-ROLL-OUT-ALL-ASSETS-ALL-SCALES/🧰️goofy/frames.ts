@@ -1,6 +1,6 @@
 /** 🦴️ Dumps what goofy modelling needs from the real engine for any assets: the rest frame of every bone, the materials, poses and clips, and per preset scale the realistic 2D box of every view (default pose) and the realistic 3D box at rest.
  *
- * Run: `repo capacity run --memory=1500 --cpu=1 -- repo tools exec --light bun -- frames.ts <category/slug>…` writes `../🗑️generated/goofy/frames/<slug>.json`.
+ * Run: `repo tools exec --light bun -- frames.ts <category/slug>…` writes `../🗑️generated/goofy/frames/<slug>.json`.
  * @see ./board.py — reads these files
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";

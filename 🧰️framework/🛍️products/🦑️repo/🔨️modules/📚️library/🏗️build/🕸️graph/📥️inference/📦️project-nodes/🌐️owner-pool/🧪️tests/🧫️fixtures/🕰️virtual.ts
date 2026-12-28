@@ -61,8 +61,8 @@ export function memoryWaveSourceV1(manifests:readonly OwnerPoolManifestV1[],faul
 export type SimulatedChildV1=Readonly<{pid:number;stdout:AsyncIterable<Uint8Array>;stdin:{write(text:string):number;flush():void};exited:Promise<number>;signalCode:string|null;kill(signal?:string):void;unref():void}>;
 
 /** 🎭️ The child processes of a pool in one process on the virtual clock: each reads the wave the supervisor wrote for it, pulls its owners from the shared claim table one at a time (an owner takes `burn` virtual milliseconds), speaks the line protocol of a real child (`ready`, `beat`, `done`, `end`), ends after the owner in hand when it is told to drain (exit 78), ends when the wave is stored by somebody (exit 0) and ends at once when it is killed; no process, no module of the checkout and no host timer takes part, so what a test asserts is the state machine of the supervisor alone. */
-export function simulatedChildrenV1(world:Readonly<{clock:VirtualClockV1;table:OwnerPoolClaimTableV1;burn:number;pids?:{next:number}}>){
- const pids=world.pids??{next:2**30},counter:OwnerPoolClaimCountV1={asked:0,inflight:0,widest:0},started:number[]=[],fast={...P,claimWindowMaximum:P.claimWindow,doneStoredMinimum:12,sweepPollMilliseconds:5,heldRetryMilliseconds:60,faultRetryMilliseconds:60};
+export function simulatedChildrenV1(world:Readonly<{clock:VirtualClockV1;table:OwnerPoolClaimTableV1;burn:number;pids?:{next:number};rss?:Readonly<{loaded:number;working:number}>}>){
+ const pids=world.pids??{next:2**30},counter:OwnerPoolClaimCountV1={asked:0,inflight:0,widest:0},started:number[]=[],size=world.rss??{loaded:100,working:100},fast={...P,claimWindowMaximum:P.claimWindow,doneStoredMinimum:12,sweepPollMilliseconds:5,heldRetryMilliseconds:60,faultRetryMilliseconds:60};
  const spawn=(command:readonly string[]):SimulatedChildV1=>{
   const args=JSON.parse(readFileSync(command[2]!,"utf8")) as {dir:string;registry?:string},pid=pids.next++,units=JSON.parse(readFileSync(join(args.dir,"units.json"),"utf8")) as {name:string}[];
   const queue:string[]=[],control=new AbortController();let wake:(()=>void)|undefined,closed=false,drained=false,killed=false,running=0,latest:unknown,finish:(code:number)=>void=()=>{};
@@ -72,10 +72,10 @@ export function simulatedChildrenV1(world:Readonly<{clock:VirtualClockV1;table:O
   const child:{signalCode:string|null}={signalCode:null};
   started.push(world.clock.now());
   void(async()=>{
-   emit({t:"ready",pid,rss:100,units:units.length});
-   const beating=(async()=>{while(!closed&&!killed){await world.clock.sleep(P.beatMilliseconds,control.signal);if(!closed&&!killed)emit({t:"beat",rss:100,running,stats:latest});}})();
-   const stats=await pullOwnerPoolV1<{name:string}>({units:()=>units,puller:`simulated:${pid}`,policy:fast,slots:()=>1,signal:control.signal,stop:()=>drained,now:world.clock.now,sleep:world.clock.sleep,claim:memoryClaimV1(world.table,counter,world.clock.sleep),run:async()=>{await world.clock.sleep(world.burn,control.signal);return!killed;},busy:count=>{running=count;},progress:progress=>{latest={...progress};},done:(unit,ok,milliseconds)=>emit({t:"done",name:unit.name,ok,milliseconds,rss:100})});
-   if(!killed)emit({t:"end",reason:drained?"drained":"finished",stats,rss:100});
+   emit({t:"ready",pid,rss:size.loaded,units:units.length});
+   const beating=(async()=>{while(!closed&&!killed){await world.clock.sleep(P.beatMilliseconds,control.signal);if(!closed&&!killed)emit({t:"beat",rss:running>0?size.working:size.loaded,running,stats:latest});}})();
+   const stats=await pullOwnerPoolV1<{name:string}>({units:()=>units,puller:`simulated:${pid}`,policy:fast,slots:()=>1,signal:control.signal,stop:()=>drained,now:world.clock.now,sleep:world.clock.sleep,claim:memoryClaimV1(world.table,counter,world.clock.sleep),run:async()=>{await world.clock.sleep(world.burn,control.signal);return!killed;},busy:count=>{running=count;},progress:progress=>{latest={...progress};},done:(unit,ok,milliseconds)=>emit({t:"done",name:unit.name,ok,milliseconds,rss:size.working})});
+   if(!killed)emit({t:"end",reason:drained?"drained":"finished",stats,rss:size.loaded});
    closed=true;wake?.();await beating;
    if(args.registry!==undefined)rmSync(join(args.registry,pid+".json"),{force:true});
    finish(killed?137:drained?78:0);

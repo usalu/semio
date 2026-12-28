@@ -1,0 +1,16 @@
+{
+  "preflight": [{"format":"png","width":64,"height":48,"limits":{"maximumPixels":4096,"maximumBytes":16384},"offered":false},{"format":"jpeg","width":128,"height":192,"limits":{"maximumPixels":24576,"maximumBytes":16384},"offered":false},{"format":"jpeg","width":160,"height":192,"limits":{"maximumPixels":24576,"maximumBytes":16384},"offered":true},{"format":"webp","name":"lossy","width":127,"height":63,"limits":{"maximumPixels":8192,"maximumBytes":16384},"offered":false},{"format":"webp","name":"lossless","width":125,"height":61,"limits":{"maximumPixels":8192,"maximumBytes":16384},"offered":false},{"format":"webp","name":"extended with alpha","width":123,"height":59,"limits":{"maximumPixels":8192,"maximumBytes":16384},"offered":false}],
+  "limits": {"maximumPixels": 16777216, "maximumBytes": 16777216},
+  "bounds": [
+    {"name": "a phone is bounded by its memory", "device": "mobile", "pixels": 8065967, "bytesPerPixel": 128, "expected": 4194304},
+    {"name": "a desktop is bounded by what a document holds", "device": "desktop", "pixels": 8065967, "bytesPerPixel": 128, "expected": 8065967},
+    {"name": "a program that states no memory need keeps its own limit", "device": "mobile", "pixels": 8065967, "bytesPerPixel": null, "expected": 8065967}
+  ],
+  "cases": [
+    {"name": "a 4 MP photo is taken as it is", "type": "image/jpeg", "width": 2364, "height": 1773, "bytes": 1000000, "over": null},
+    {"name": "a picture at the limit is taken as it is", "type": "image/png", "width": 4096, "height": 4096, "bytes": 16777216, "over": null},
+    {"name": "a 24 MP photo is offered at the same shape", "type": "image/jpeg", "width": 6000, "height": 4000, "bytes": 4509715, "over": {"width": 5016, "height": 3344, "name": "photo.jpg"}},
+    {"name": "a heavy file within the pixel limit is offered smaller", "type": "image/bmp", "width": 4000, "height": 3000, "bytes": 36000054, "over": {"width": 2730, "height": 2047, "name": "photo.png"}},
+    {"name": "a document is left to the command", "type": "application/json", "width": 9000, "height": 9000, "bytes": 100, "over": null}
+  ]
+}

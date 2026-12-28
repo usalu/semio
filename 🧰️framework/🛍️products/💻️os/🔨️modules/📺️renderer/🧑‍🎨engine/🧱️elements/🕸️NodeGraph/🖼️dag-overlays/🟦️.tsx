@@ -6,8 +6,8 @@
 import * as React from "../../⚛️react-port/🟦️.ts";
 import { resizeCanvasBackingStore } from "../../📐️Canvas2dHost/📏️backing-store/🟦️.ts";
 import { useCallback, useEffect, useRef, useState } from "../../⚛️react-port/🟦️.ts";
+import { PaneOverlay } from "../../📍️PaneOverlay/🟦️.tsx";
 import {
-  SharedBorderRow,
   Slider,
   useLabel,
   type IntroductionResolvedGeometry,
@@ -25,7 +25,7 @@ import {
 import { encodePackValue } from "@semio-tech/framework/packs";
 import { type FlowTask } from "@semio-tech/framework-os/modules/renderer/engine/elements/WasmSessionLoader";
 import { NODE_GRAPH_ZOOM_MAX, NODE_GRAPH_ZOOM_MIN } from "../🎥️camera/🟦️.ts";
-import { paintCanvasLabels, parseCanvasLabelFrame } from "../🔤️canvas-labels/🟦️.ts";
+import { paintCanvasLabels, parseCanvasLabelFrame, type CanvasLabelPalette } from "../🔤️canvas-labels/🟦️.ts";
 import { flowJsonText } from "../🧰️graph-core/🟦️.ts";
 
 //#region 🔖️NodeGraphHost
@@ -59,19 +59,9 @@ export type DagSliderOverlayRow = {
   readonly y: number;
   readonly w: number;
   readonly h: number;
-  /** 🔢 Readout typography the board publishes alongside the row, in SCREEN pixels — the overlay
-   * divides by zoom because its wrapper is already scaled. Absent on a board that predates it. */
-  readonly fontScreenPx?: number;
-  readonly gapScreenPx?: number;
   /** 🌫️ How much of the frame draws controls, so the slider fades with its node. */
   readonly opacity?: number;
 };
-
-/** 📐️ A screen-pixel metric the board published, or the overlay's own floor when the board is older
- * than the field — never `NaN`, which would silently drop the style it lands in. */
-function screenMetric(published: number | undefined, fallback: number): number {
-  return typeof published === "number" && Number.isFinite(published) && published > 0 ? published : fallback;
-}
 
 export type DagSelectionBounds = {
   readonly x: number;
@@ -386,13 +376,13 @@ export function parseDagMinimapWidgetCursor(stateJson: string): string | undefin
 }
 
 /** 🏷️ Paints the engine's label rows over its canvas. Rows are placed about the MEASURED overlay size, never the session's reported `width`/`height`: the overlay is painted when the session is handed over, before the engine canvas is attached and sized. */
-export function paintDagLabelOverlays(stateJson: string, canvas: HTMLCanvasElement, logicalW: number, logicalH: number, dpr: number): void {
+export function paintDagLabelOverlays(stateJson: string, canvas: HTMLCanvasElement, logicalW: number, logicalH: number, dpr: number, palette: CanvasLabelPalette): void {
   const context = canvas.getContext("2d");
   if (!context) return;
   resizeCanvasBackingStore(canvas, logicalW, logicalH, dpr);
   context.setTransform(dpr, 0, 0, dpr, 0, 0);
   context.clearRect(0, 0, logicalW, logicalH);
-  paintCanvasLabels(context, parseCanvasLabelFrame(stateJson), logicalW, logicalH, parseDagMinimapWidgetOccluder(stateJson));
+  paintCanvasLabels(context, parseCanvasLabelFrame(stateJson), logicalW, logicalH, parseDagMinimapWidgetOccluder(stateJson), palette);
 }
 
 /** 🔬️ What a layout check reads from a painted label canvas, as its `dagLayoutProbe` property: the frame that was painted and the screen rectangle of any entity. */
@@ -522,6 +512,8 @@ export function useGraphSliderLanes(surfaceId: string, dispatchRef: React.RefObj
 //#endregion 🎚️SliderGestureLanes
 
 //#region DagDomOverlays
+type GraphAnchor = { readonly x: number; readonly y: number };
+
 export function GraphSliderOverlays({
   scopeId,
   stateJson,
@@ -567,19 +559,43 @@ export function GraphSliderOverlays({
         }
         const w = slider.w;
         const h = Math.max(slider.h, 8 / zoom);
+        const below = screen.y < logicalH / 2;
         return (
-          <div
-            key={slider.widgetId}
-            className="pointer-events-auto absolute flex items-center"
-            data-graph-slider-zoom={zoom}
-            style={{ left: screen.x, top: screen.y, width: w, height: h, transform: `translate(-50%, -50%) scale(${zoom})`, transformOrigin: "center", opacity: slider.opacity ?? 1 }}
-            onPointerDown={(event) => event.stopPropagation()}
-          >
+          <React.Fragment key={slider.widgetId}>
+            <div
+              className="pointer-events-auto absolute flex items-center"
+              data-graph-slider-zoom={zoom}
+              style={{ left: screen.x, top: screen.y, width: w, height: h, transform: `translate(-50%, -50%) scale(${zoom})`, transformOrigin: "center", opacity: slider.opacity ?? 1 }}
+              onPointerDown={(event) => event.stopPropagation()}
+            >
+              <Slider
+                id={`graph-slider-${encodeURIComponent(JSON.stringify([scopeId, slider.widgetId]))}`}
+                aria-label={slider.label}
+                className="h-full w-full min-w-0"
+                thumbClassName="size-tiny"
+                max={slider.max}
+                min={slider.min}
+                step={slider.step}
+                value={[slider.value]}
+                disabled={!editable}
+                showValue={false}
+                onValueChange={(values) => onSliderChange(slider.widgetId, values[0] ?? slider.value)}
+                onPointerDown={() => onSliderPointerDown?.(slider.widgetId)}
+                onPointerUp={() => onSliderPointerUp?.(slider.widgetId)}
+                onPointerCancel={() => {
+                  onSliderAbort?.(slider.widgetId, "captureLost");
+                  onSliderPointerUp?.(slider.widgetId);
+                }}
+                onBlur={() => onSliderAbort?.(slider.widgetId, "blur")}
+                onValueCommit={(values) => onSliderCommit?.(slider.widgetId, values[0] ?? slider.value)}
+              />
+            </div>
             {editing === slider.widgetId ? (
               <GraphExactValueInput
                 label={exactValueLabel.replace("{{name}}", slider.label)}
                 slider={slider}
-                style={{ right: "100%", marginRight: screenMetric(slider.gapScreenPx, 4) / zoom, fontSize: screenMetric(slider.fontScreenPx, 11) / zoom }}
+                at={{ x: screen.x, y: screen.y + (below ? 1 : -1) * h * zoom / 2 }}
+                below={below}
                 onClose={(value) => {
                   setEditing(null);
                   if (value === null || value === slider.value) return;
@@ -588,28 +604,7 @@ export function GraphSliderOverlays({
                 }}
               />
             ) : null}
-            <Slider
-              id={`graph-slider-${encodeURIComponent(JSON.stringify([scopeId, slider.widgetId]))}`}
-              aria-label={slider.label}
-              className="h-full w-full min-w-0"
-              thumbClassName="size-tiny"
-              max={slider.max}
-              min={slider.min}
-              step={slider.step}
-              value={[slider.value]}
-              disabled={!editable}
-              showValue={false}
-              onValueChange={(values) => onSliderChange(slider.widgetId, values[0] ?? slider.value)}
-              onPointerDown={() => onSliderPointerDown?.(slider.widgetId)}
-              onPointerUp={() => onSliderPointerUp?.(slider.widgetId)}
-              onPointerCancel={() => {
-                onSliderAbort?.(slider.widgetId, "captureLost");
-                onSliderPointerUp?.(slider.widgetId);
-              }}
-              onBlur={() => onSliderAbort?.(slider.widgetId, "blur")}
-              onValueCommit={(values) => onSliderCommit?.(slider.widgetId, values[0] ?? slider.value)}
-            />
-          </div>
+          </React.Fragment>
         );
       })}
     </div>
@@ -622,7 +617,7 @@ export function parseExactSliderValue(text: string, min: number, max: number): n
   return text.trim() !== "" && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : null;
 }
 
-function GraphExactValueInput({ label, slider, style, onClose }: { readonly label: string; readonly slider: DagSliderOverlayRow; readonly style: React.CSSProperties; readonly onClose: (value: number | null) => void }) {
+function GraphExactValueInput({ label, slider, at, below, onClose }: { readonly label: string; readonly slider: DagSliderOverlayRow; readonly at: GraphAnchor; readonly below: boolean; readonly onClose: (value: number | null) => void }) {
   const [text, setText] = useState(String(slider.value));
   const closed = useRef(false);
   const close = (value: number | null) => {
@@ -631,25 +626,29 @@ function GraphExactValueInput({ label, slider, style, onClose }: { readonly labe
     onClose(value);
   };
   return (
-    <input
-      autoFocus
-      type="text"
-      inputMode="decimal"
-      aria-label={label}
-      className="absolute w-[6em] border border-accent bg-background text-right tabular-nums text-foreground"
-      style={style}
-      value={text}
-      onFocus={(event) => event.currentTarget.select()}
-      onChange={(event) => setText(event.currentTarget.value)}
-      onKeyDown={(event) => {
-        event.stopPropagation();
-        if (event.key !== "Enter" && event.key !== "Escape") return;
-        event.preventDefault();
-        (event.currentTarget.closest("[role=application]") as HTMLElement | null)?.focus();
-        close(event.key === "Enter" ? parseExactSliderValue(text, slider.min, slider.max) : null);
-      }}
-      onBlur={() => close(parseExactSliderValue(text, slider.min, slider.max))}
-    />
+    <PaneOverlay at={at} placement={below ? "below" : "above"} width="7rem">
+      <input
+        autoFocus
+        type="text"
+        inputMode="decimal"
+        aria-label={label}
+        data-shared-border-cell=""
+        className="h-7 w-full min-w-0 border-0 bg-background px-single text-right text-sm tabular-nums text-foreground focus-visible:-outline-offset-2"
+        value={text}
+        onFocus={(event) => event.currentTarget.select()}
+        onChange={(event) => setText(event.currentTarget.value)}
+        onKeyDown={(event) => {
+          event.stopPropagation();
+          if (event.nativeEvent.isComposing) return;
+          if (event.key !== "Enter" && event.key !== "Escape") return;
+          event.preventDefault();
+          const application = event.currentTarget.closest("[role=application]") as HTMLElement | null;
+          close(event.key === "Enter" ? parseExactSliderValue(text, slider.min, slider.max) : null);
+          application?.focus();
+        }}
+        onBlur={() => close(parseExactSliderValue(text, slider.min, slider.max))}
+      />
+    </PaneOverlay>
   );
 }
 
@@ -663,25 +662,29 @@ export function GraphNoteEditor({ label, text, at, onClose }: { readonly label: 
     onClose(next);
   };
   return (
-    <textarea
-      autoFocus
-      rows={3}
-      aria-label={label}
-      className="absolute z-50 w-56 -translate-x-1/2 -translate-y-1/2 border border-accent bg-background p-1 text-sm text-foreground"
-      style={{ left: at.x, top: at.y }}
-      value={value}
-      onFocus={(event) => event.currentTarget.select()}
-      onChange={(event) => setValue(event.currentTarget.value)}
-      onPointerDown={(event) => event.stopPropagation()}
-      onKeyDown={(event) => {
-        event.stopPropagation();
-        if (event.key !== "Escape" && (event.key !== "Enter" || event.shiftKey)) return;
-        event.preventDefault();
-        (event.currentTarget.closest("[role=application]") as HTMLElement | null)?.focus();
-        close(event.key === "Enter" ? value : null);
-      }}
-      onBlur={() => close(value)}
-    />
+    <PaneOverlay at={at} placement="center" width="14rem">
+      <textarea
+        autoFocus
+        rows={3}
+        aria-label={label}
+        data-shared-border-cell=""
+        className="max-h-[100cqh] w-full min-w-0 resize-none overflow-auto border-0 bg-background p-single text-sm text-foreground focus-visible:-outline-offset-2"
+        value={value}
+        onFocus={(event) => event.currentTarget.select()}
+        onChange={(event) => setValue(event.currentTarget.value)}
+        onPointerDown={(event) => event.stopPropagation()}
+        onKeyDown={(event) => {
+          event.stopPropagation();
+          if (event.nativeEvent.isComposing) return;
+          if (event.key !== "Escape" && (event.key !== "Enter" || event.shiftKey)) return;
+          event.preventDefault();
+          const application = event.currentTarget.closest("[role=application]") as HTMLElement | null;
+          close(event.key === "Enter" ? value : null);
+          application?.focus();
+        }}
+        onBlur={() => close(value)}
+      />
+    </PaneOverlay>
   );
 }
 
@@ -710,15 +713,15 @@ export function alignModeToDag(mode: string): string {
 export function SelectionAlignChrome({ bounds, onAlign }: { readonly bounds: DagSelectionBounds; readonly onAlign: (mode: string) => void }) {
   const names: Readonly<Record<(typeof ALIGN_MODES)[number]["id"], string>> = { left: useLabel("ui.nodeGraph.align.left"), "center-h": useLabel("ui.nodeGraph.align.centerH"), right: useLabel("ui.nodeGraph.align.right"), top: useLabel("ui.nodeGraph.align.top"), "center-v": useLabel("ui.nodeGraph.align.centerV"), bottom: useLabel("ui.nodeGraph.align.bottom") };
   return (
-    <SharedBorderRow className="pointer-events-auto absolute z-50" overlay="chip" style={{ left: bounds.x, top: Math.max(0, bounds.y - 28) }}>
+    <PaneOverlay at={bounds} placement="above-start" wrap width="10.5rem">
       {ALIGN_MODES.map((mode) => (
-        <button key={mode.id} type="button" data-shared-border-cell="" className="flex size-5 items-center justify-center hover:bg-active-base" title={names[mode.id]} aria-label={names[mode.id]} onPointerDown={(event) => event.stopPropagation()} onClick={() => onAlign(mode.id)}>
+        <button key={mode.id} type="button" data-shared-border-cell="" className="flex h-7 min-w-0 flex-[1_0_1.75rem] items-center justify-center hover:bg-active-base focus-visible:-outline-offset-2" title={names[mode.id]} aria-label={names[mode.id]} onPointerDown={(event) => event.stopPropagation()} onClick={() => onAlign(mode.id)}>
           <svg viewBox="0 0 12 12" className="size-3 fill-none stroke-current" strokeWidth={1.25} aria-hidden="true">
             <path d={mode.glyph} />
           </svg>
         </button>
       ))}
-    </SharedBorderRow>
+    </PaneOverlay>
   );
 }
 //#endregion DagDomOverlays

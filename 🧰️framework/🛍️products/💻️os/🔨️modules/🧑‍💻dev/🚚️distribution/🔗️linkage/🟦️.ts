@@ -1,7 +1,7 @@
 /** 🔗️ Links the browser entry of a distribution without transforming or emitting anything large and lists every missing export and unresolved file at once, seconds before the bundler would stop at the first one. */
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, relative, resolve } from "node:path";
 import ts from "typescript";
 import { activeRendererPathV1 } from "../../🏗️builder/🌐️vite/🖥️renderer.ts";
 import engines from "../../🏗️builder/🌐️vite/📥️artifacts/🕸️engines/📇️catalog.json" with { type: "json" };
@@ -18,7 +18,7 @@ const produced = (source: string): boolean => source.includes("🤖️generated/
 /** 🧵️ Finds the static relative worker URLs that Vite discovers separately from JavaScript imports. */
 function workerSources(text: string, id: string): readonly string[] {
   if (!/\b(?:Shared)?Worker\b/u.test(text)) return [];
-  const file = ts.createSourceFile(id, text, ts.ScriptTarget.Latest, true);
+  const file = ts.createSourceFile(id, text, ts.ScriptTarget.Latest, false);
   const sources = new Set<string>();
   const visit = (node: ts.Node): void => {
     if (ts.isNewExpression(node) && ts.isIdentifier(node.expression) && (node.expression.text === "Worker" || node.expression.text === "SharedWorker")) {
@@ -37,7 +37,8 @@ function workerSources(text: string, id: string): readonly string[] {
 /** 🔍️ Follows the workspace's own modules from `entry`; third-party packages stay outside, so only our own imports are judged.
  * @see https://rollupjs.org/configuration-options/#shimmissingexports */
 export async function linkDistributionEntry(input: DistributionLinkageInput): Promise<DistributionLinkage> {
-  const require = createRequire(join(input.workspace, "package.json"));
+  input.signal?.throwIfAborted();
+  const require = createRequire(resolve(input.workspace, "package.json"));
   const { rollup } = await import(require.resolve("rollup"));
   const { transformSync } = await import(require.resolve("esbuild"));
   const problems = new Set<string>(), short = (path = "") => relative(input.workspace, path).replaceAll("\\", "/");
@@ -82,7 +83,7 @@ export async function linkDistributionEntry(input: DistributionLinkageInput): Pr
       },
     }],
   });
-  await bundle.generate({ format: "es", inlineDynamicImports: true });
   await bundle.close();
+  input.signal?.throwIfAborted();
   return { modules, problems: [...problems].sort() };
 }

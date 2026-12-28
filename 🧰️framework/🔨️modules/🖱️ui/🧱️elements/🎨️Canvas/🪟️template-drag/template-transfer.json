@@ -1,0 +1,10 @@
+[
+  { "name": "right shell accepts its own release", "events": ["up"], "drops": [0, 1], "held": false },
+  { "name": "pointer cancellation inside the mode", "events": ["cancel"], "drops": [0, 0], "held": false },
+  { "name": "focus loss before release", "events": ["blur", "up"], "drops": [0, 0], "held": false },
+  { "name": "other pointer releases", "events": ["otherUp"], "drops": [0, 0], "held": true },
+  { "name": "other pointer cancels", "events": ["otherCancel", "up"], "drops": [0, 1], "held": false },
+  { "name": "release outside both modes", "events": ["outside"], "drops": [0, 0], "held": false },
+  { "name": "source cancels during preview", "events": ["sourceCancel", "up"], "drops": [0, 0], "held": false },
+  { "name": "unmount during preview", "events": ["unmount", "up"], "drops": [0, 0], "held": false }
+]

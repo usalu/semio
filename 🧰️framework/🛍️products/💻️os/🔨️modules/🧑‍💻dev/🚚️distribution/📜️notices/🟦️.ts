@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
+import { repositoryCachePartitionRootDataV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📂️paths/🟦️.ts";
 import policy from "./🔣️.json" with { type: "json" };
 
 export type NoticeRowV1 = { readonly title: string; readonly file: string };
@@ -91,10 +92,16 @@ const compiled = (document: any): any[] => [document, ...Object.entries(document
 const read = (path: string): Promise<string> => readFile(path, "utf8");
 const home = (path: string, workspace: string): string => (path.startsWith("~/") ? join(homedir(), path.slice(2)) : resolve(workspace, path));
 
-async function registry(workspace: string): Promise<Map<string, string>> {
+/** 🏠️ Cargo homes used by the current environment and the repository-owned Rust store. */
+export function cargoRegistryHomesV1(workspace: string, environment: NodeJS.ProcessEnv = process.env): readonly string[] {
+  return [...new Set([environment.CARGO_HOME, join(repositoryCachePartitionRootDataV1(resolve(workspace), "rust"), "cargo", "home"), ...policy.cargoHomes].filter((path): path is string => !!path).map(path => home(path, workspace)))];
+}
+
+/** 🗃️ Finds unpacked registry crates in the supplied Cargo homes. */
+export async function cargoRegistrySourcesV1(homes: readonly string[]): Promise<Map<string, string>> {
   const found = new Map<string, string>();
-  for (const cargo of [process.env.CARGO_HOME, ...policy.cargoHomes].filter((path): path is string => !!path)) {
-    const source = join(home(cargo, workspace), "registry", "src");
+  for (const cargo of homes) {
+    const source = join(cargo, "registry", "src");
     for (const index of existsSync(source) ? await readdir(source) : []) for (const crate of await readdir(join(source, index))) if (!found.has(crate)) found.set(crate, join(source, index, crate));
   }
   return found;
@@ -180,11 +187,11 @@ export async function packageNoticeV1(one: Package, apache: string | undefined):
 }
 
 /** 📜️ Writes every third-party notice of the draw release below `output` and returns the rows of `LICENSES.txt`; `problems` names what is missing or unknown and `copyleft` what obliges more than a notice. */
-export async function releaseNoticesV1(workspace: string, output: string, closure: Parameters<typeof rustCratesV1>[2], components: readonly string[], pages: readonly string[]): Promise<NoticesV1> {
+export async function releaseNoticesV1(workspace: string, output: string, closure: Parameters<typeof rustCratesV1>[2], components: readonly string[], pages: readonly string[], cargoHome?: string): Promise<NoticesV1> {
   await mkdir(output, { recursive: true });
   const rows: NoticeRowV1[] = [], copyleft: string[] = [], problems: string[] = [];
   const add = async (title: string, text: string): Promise<void> => { const file = join(output, `${String(rows.length).padStart(4, "0")}.txt`); await writeFile(file, text); rows.push({ title, file }); };
-  const sources = await registry(workspace), packages: Package[] = [];
+  const sources = await cargoRegistrySourcesV1(cargoHome === undefined ? cargoRegistryHomesV1(workspace) : [cargoHome]), packages: Package[] = [];
   const rust = await rustCratesV1(workspace, components, closure, sources);
   problems.push(...rust.problems);
   for (const { name, version } of rust.crates) {

@@ -1,0 +1,61 @@
+{
+  "schema": "stdio.gltf",
+  "document": {
+    "asset": {
+      "version": "2.0"
+    },
+    "nodes": [
+      {},
+      {}
+    ],
+    "accessors": [
+      {
+        "componentType": 5126,
+        "count": 2,
+        "type": "SCALAR"
+      },
+      {
+        "componentType": 5126,
+        "count": 2,
+        "type": "VEC3"
+      },
+      {
+        "componentType": 5126,
+        "count": 2,
+        "type": "VEC3"
+      }
+    ],
+    "animations": [
+      {
+        "channels": [
+          {
+            "sampler": 0,
+            "target": {
+              "node": 0,
+              "path": "translation"
+            }
+          },
+          {
+            "sampler": 1,
+            "target": {
+              "node": 1,
+              "path": "scale"
+            }
+          }
+        ],
+        "samplers": [
+          {
+            "input": 0,
+            "output": 1
+          },
+          {
+            "input": 0,
+            "output": 2
+          }
+        ]
+      }
+    ]
+  },
+  "buffers": [],
+  "sourceForm": "json"
+}

@@ -4,6 +4,27 @@ use super::*;
 use semio_renderer_wgpu_shell_session::LiveViewState;
 
 //#region ShellActions
+fn command_operation_receipt(operation: Option<&str>, generation: Option<&str>) -> Option<(u64, u64)> {
+    let decimal = |text: &str| {
+        let value = text.parse::<u64>().ok()?;
+        (text == value.to_string()).then_some(value)
+    };
+    decimal(operation?).zip(decimal(generation?))
+}
+
+#[cfg(test)]
+mod command_receipt_tests {
+    use super::command_operation_receipt;
+
+    #[test]
+    fn accepts_only_exact_operation_and_generation() {
+        assert_eq!(command_operation_receipt(Some("42"), Some("3")), Some((42, 3)));
+        assert_eq!(command_operation_receipt(Some("042"), Some("3")), None);
+        assert_eq!(command_operation_receipt(Some("42"), None), None);
+        assert_eq!(command_operation_receipt(Some("42"), Some("18446744073709551616")), None);
+    }
+}
+
 impl<'ctx> ActionsCtx<'ctx> {
     /// 🖼️ Publishes effect-free transaction surfaces while retaining the original turn.
     #[cfg(not(target_arch = "wasm32"))]
@@ -84,7 +105,12 @@ impl<'ctx> ActionsCtx<'ctx> {
     }
 
     /// 🖼️ Delivers a command with the live projection of the surface that submitted it.
-    pub fn dispatch_session_command_with_view<'a>(&'a mut self, mut invocation: semio_framework::manifest::CommandInvocation, session: ActiveSession, view: Option<LiveViewState>) -> ShellTurn<'a, Result<(), String>> {
+    pub fn dispatch_session_command_with_view<'a>(&'a mut self, invocation: semio_framework::manifest::CommandInvocation, session: ActiveSession, view: Option<LiveViewState>) -> ShellTurn<'a, Result<(), String>> {
+        self.dispatch_session_command_with_view_receipt(invocation, session, view, None)
+    }
+
+    /// 🎫️ Returns the operation started by this exact command invocation.
+    pub fn dispatch_session_command_with_view_receipt<'a>(&'a mut self, mut invocation: semio_framework::manifest::CommandInvocation, session: ActiveSession, view: Option<LiveViewState>, receipt: Option<&'a mut Option<(u64, u64)>>) -> ShellTurn<'a, Result<(), String>> {
         shell_turn(async move {
             if matches!(invocation.address.command_id.as_str(), semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID | semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID) {
                 let args = (!invocation.arguments.is_empty()).then(|| semio_framework_value::DslValue::Object(invocation.arguments.iter().map(|(key, value)| (key.clone(), value.clone())).collect()));
@@ -143,14 +169,22 @@ impl<'ctx> ActionsCtx<'ctx> {
             }
             let command_json = semio_framework_pack_json::to_json_string(&invocation);
             let answer = program.handle_command(session.instance_id, &command_json, &live_view_state).await;
-            let result = answer.map_err(|refusal| self.prefs.refused_guest_call(refusal, &session.app, &mut self.chrome))?;
+            let mut result = answer.map_err(|refusal| self.prefs.refused_guest_call(refusal, &session.app, &mut self.chrome))?;
+            let operation = command_operation_receipt(result.output.get("operationId").and_then(|value| value.as_str()), result.output.get("generation").and_then(|value| value.as_str()));
+            #[cfg(not(target_arch = "wasm32"))]
+            self.opening.bind_native_drop(&(session.plugin_id.clone(), session.instance_id), &invocation.address.command_id, operation);
+            #[cfg(not(target_arch = "wasm32"))]
+            self.opening.filter_native_drop_effects(&(session.plugin_id.clone(), session.instance_id), operation.map(|(id, _)| id), &mut result.requested_effects);
+            if let Some(receipt) = receipt { *receipt = operation; }
             self.apply_settled_session_command(&invocation.address.command_id, session, result).await
         })
     }
 
     pub async fn apply_settled_session_command(&mut self, command_id: &str, session: ActiveSession, mut result: semio_framework::kernel::InvocationResult) -> Result<(), String> {
         debug_log(&format!("[TRACE] wgpu-shell command {} settled effects={} mutations={}", command_id, result.requested_effects.len(), result.mutations.len()));
-        self.observe_invocation_history(result.history_patch.as_ref()).await;
+        if self.docs.is_primary_session(&session) {
+            self.observe_invocation_history(result.history_patch.as_ref()).await;
+        }
         self.input.observe_interaction_output(&result.output);
         self.chrome.chrome_build.agent.observe_agent_run(&session.plugin_id, session.instance_id, &result.output, crate::loads_document(&result.requested_effects));
         if let Some(operation) = semio_renderer_wgpu_shell_surfaces::started_operation(&result.output) { self.chrome.chrome_build.agent.replacement_guard.note_operation(&session.plugin_id, session.instance_id, operation); }
@@ -169,7 +203,8 @@ impl<'ctx> ActionsCtx<'ctx> {
         }
         let scope = result.ui_scope.clone().merged_with(self.docs.host_effect_earned_scope(&queued));
         debug_log(&format!("[TRACE] wgpu-shell dispatch command={} scope={}", command_id, refresh_scope_label(&scope)));
-        self.as_window_actions().queue_host_effects(&session.app.controller_id.clone(), queued);
+        let operation = command_operation_receipt(result.output.get("operationId").and_then(|value| value.as_str()), result.output.get("generation").and_then(|value| value.as_str())).map(|(id, _)| id);
+        self.as_window_actions().queue_operation_host_effects(&session.app.controller_id, queued, Some((session.plugin_id.clone(), session.instance_id)), operation);
         let operations: Vec<String> = result.mutations.iter().filter_map(|operation| serde_json::to_string(&operation.diff.payload).ok()).collect();
         self.apply_ops_inner(&operations, true, scope, Some(session)).await
     }

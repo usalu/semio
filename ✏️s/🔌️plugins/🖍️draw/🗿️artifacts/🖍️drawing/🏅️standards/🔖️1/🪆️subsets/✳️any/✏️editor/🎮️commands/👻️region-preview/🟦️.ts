@@ -10,10 +10,21 @@ const same = (left: readonly string[], right: readonly string[]): boolean => JSO
 
 export function outlineSegments(rings: readonly PreviewPoint[][], limit = PREVIEW_POINT_LIMIT): PreviewSegment[][] {
   const stride = Math.max(1, Math.ceil(rings.reduce((sum, ring) => sum + ring.length, 0) / Math.max(1, limit)));
-  return rings.filter((ring) => ring.length > 1).map((ring) => [
-    ...ring.filter((_, index) => index % stride === 0).map((to, index): PreviewSegment => ({ kind: index === 0 ? "move" : "line", to })),
-    { kind: "close" },
-  ]);
+  let budget = limit;
+  const outlines: PreviewSegment[][] = [];
+  for (const ring of rings) {
+    if (budget < 2) break;
+    if (ring.length <= 1) continue;
+    const ringStride = Math.min(stride, Math.max(1, Math.floor((ring.length - 1) / 2)));
+    const segments: PreviewSegment[] = [{ kind: "move", to: ring[0]! }];
+    for (let index = ringStride; index < ring.length && segments.length < budget; index += ringStride) {
+      segments.push({ kind: "line", to: ring[index]! });
+    }
+    budget -= segments.length;
+    segments.push({ kind: "close" });
+    outlines.push(segments);
+  }
+  return outlines;
 }
 
 export class RegionPreviews {

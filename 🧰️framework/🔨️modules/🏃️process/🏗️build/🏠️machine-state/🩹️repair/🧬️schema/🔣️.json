@@ -1,0 +1,45 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "definitions": {
+  "Lock": {
+   "const": {
+    "suffix": ".repair.sqlite"
+   }
+  },
+  "Records": {
+   "const": {
+    "ticketDirectorySuffix": ".queue",
+    "ticket": "^[0-9a-z]+-([0-9a-z]+)-",
+    "recordSuffix": ".json",
+    "maximumRecordBytes": 65536
+   }
+  },
+  "Probe": {
+    "const": {
+      "timeoutMilliseconds": 60000
+    }
+  },
+  "Texts": {
+   "const": {
+    "en": {
+     "held": "{directory} stays where it is, nothing was moved: {reason} Work goes on in the existing directory; stop what uses it and run the command again to repair it.",
+     "repair-running": "another repair holds its lock.",
+     "open-file": "a process has a file open or works in it (process {pid}).",
+     "live-lease": "a live process waits in a lease queue in it (process {pid}).",
+     "live-grant": "a record in it names a live process (process {pid}).",
+     "cannot-tell": "this machine cannot tell which files are open.",
+      "own-user-only": "Nothing was found open as far as this user can see: on Linux, processes of other users cannot be read and are not counted."
+    },
+    "de": {
+     "held": "{directory} bleibt, wo es ist, nichts wurde verschoben: {reason} Die Arbeit läuft im vorhandenen Verzeichnis weiter; beenden Sie, was es benutzt, und führen Sie den Befehl erneut aus, um es zu reparieren.",
+     "repair-running": "eine andere Reparatur hält ihre Sperre.",
+     "open-file": "ein Prozess hat darin eine Datei offen oder arbeitet darin (Prozess {pid}).",
+     "live-lease": "ein laufender Prozess wartet darin in einer Lease-Warteschlange (Prozess {pid}).",
+     "live-grant": "ein Eintrag darin nennt einen laufenden Prozess (Prozess {pid}).",
+     "cannot-tell": "diese Maschine kann nicht feststellen, welche Dateien offen sind.",
+      "own-user-only": "Soweit dieser Benutzer sehen kann, war nichts offen: Unter Linux sind Prozesse anderer Benutzer nicht lesbar und werden nicht mitgezählt."
+    }
+   }
+  }
+ }
+}

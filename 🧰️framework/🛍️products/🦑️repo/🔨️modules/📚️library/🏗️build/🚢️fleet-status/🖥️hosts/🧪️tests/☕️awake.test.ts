@@ -13,7 +13,7 @@ const load=(name:string)=>JSON.parse(readFileSync(new URL(name,import.meta.url),
 
 for(const row of fixture.cases){
  const records=Object.fromEntries(Object.entries(row.hosts).map(([origin,age])=>[origin,{...host,origin,atMs:fixture.atMs-age*1000}]));
- const awakes=Object.fromEntries(Object.entries(row.awakes).map(([origin,told])=>[origin,told===null?null:{version:1 as const,origin,sinceMs:0,service:50,holder:60,lacking:[],starts:1,...told}]));
+ const awakes=Object.fromEntries(Object.entries(row.awakes).map(([origin,told])=>[origin,told===null?null:{version:1 as const,origin,sinceMs:0,holder:60,lacking:[],starts:1,...told}]));
  test("awake: "+row.name,()=>{
   const report=hostsReportV1({atMs:fixture.atMs,origins:Object.keys(row.hosts),records,mirrors:{},machines:{},workers:{},outletWatts:null,sources:[],awakes});
   assert.deepEqual(report.findings??[],row.expected);assert.deepEqual(validateHostsReportV1(report),[]);

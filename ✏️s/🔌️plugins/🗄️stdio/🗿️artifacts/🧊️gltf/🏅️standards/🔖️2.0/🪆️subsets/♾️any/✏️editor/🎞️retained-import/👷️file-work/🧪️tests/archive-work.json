@@ -1,0 +1,20 @@
+{
+  "epoch": 7,
+  "cases": [
+    {
+      "name": "stored.zip",
+      "payload": "data:application/zip;base64,UEsDBBQAAAAAAGZWnF3K6AsVGwAAABsAAAAKAAAAbW9kZWwuZ2x0ZnsiYXNzZXQiOnsidmVyc2lvbiI6IjIuMCJ9fVBLAQIUAxQAAAAAAGZWnF3K6AsVGwAAABsAAAAKAAAAAAAAAAAAAACAAQAAAABtb2RlbC5nbHRmUEsFBgAAAAABAAEAOAAAAEMAAAAAAA==",
+      "rawBytes": 145,
+      "members": 1,
+      "expandedBytes": 27
+    },
+    {
+      "name": "deflated.zip",
+      "payload": "data:application/zip;base64,UEsDBBQAAAAIAGZWnF3K6AsVHQAAABsAAAAKAAAAbW9kZWwuZ2x0ZqtWSiwuTi1RsqpWKkstKs7Mz1OyUjLSM1CqrQUAUEsBAhQDFAAAAAgAZlacXcroCxUdAAAAGwAAAAoAAAAAAAAAAAAAAIABAAAAAG1vZGVsLmdsdGZQSwUGAAAAAAEAAQA4AAAARQAAAAAA",
+      "rawBytes": 147,
+      "members": 1,
+      "expandedBytes": 27
+    }
+  ],
+  "blockedStage": "gltf-import-archive-members"
+}

@@ -14,11 +14,14 @@ import table from "./🔣️.json" with {type:"json"};
 import diagnostics from "./diagnostic.json" with {type:"json"};
 import{repositoryCachePartitionRootV1}from"../../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts";
 import{cargoLockReceiptPathV1}from"../../../../../../../../../../🔨️modules/🏃️process/🦀️cargo-workspace/🔒️lock/🟦️.ts";
-import{expect,test}from"bun:test";
+import{afterAll,expect,test}from"bun:test";
 import{remoteLockEnsureWithV1,remoteWorkerVerifiedLockPinsCurrentV1,remoteWorkerVerifiedLockPinsV1,remoteWorkspaceLockCurrentV1}from"../../📌️pins/🔒️lock/🟦️.ts";
 import{rustPartitionPlacementV1}from"../../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📂️paths/📍️placement.ts";
+import{setAsideMachineStateV1}from"../../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🚧️fence/🟦️.ts";
 import{requireOwnTestStateV1}from"../../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🛑️stray/🟦️.ts";
 
+const restore=setAsideMachineStateV1();
+afterAll(restore);
 requireOwnTestStateV1(tmpdir(),[rustPartitionPlacementV1()]);
 const signal=new AbortController().signal;
 

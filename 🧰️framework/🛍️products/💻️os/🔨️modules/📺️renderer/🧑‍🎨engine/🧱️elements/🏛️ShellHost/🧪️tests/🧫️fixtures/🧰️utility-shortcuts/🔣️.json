@@ -1,4 +1,31 @@
 {
+  "collisions": {
+    "bindings": [
+      { "keys": "r", "action": { "action": "setActiveUtility", "args": { "utilityId": "shapeRect" } } },
+      { "keys": "r,v", "action": { "action": "setActiveUtility", "args": { "utilityId": "selectMarquee" } } },
+      { "keys": "x", "action": { "action": "expand" } },
+      { "keys": "x", "action": { "action": "extrude" } },
+      { "keys": "x", "action": { "action": "inspect" } },
+      { "keys": "s", "action": { "action": "expand" } },
+      { "keys": "s", "action": { "action": "save" } }
+    ],
+    "actions": { "tree": ["expand"], "canvas": ["extrude"], "preview": ["inspect"] },
+    "commands": ["save"],
+    "cases": [
+      { "window": "preview-1", "key": "r", "expected": "selectMarquee" },
+      { "window": "canvas-2", "key": "r", "expected": "shapeRect" },
+      { "window": "tree-1", "key": "r", "expected": null },
+      { "window": "gone", "key": "r", "expected": null },
+      { "window": "tree-1", "key": "x", "expected": "expand" },
+      { "window": "canvas-1", "key": "x", "expected": "extrude" },
+      { "window": "preview-1", "key": "x", "expected": "inspect" },
+      { "window": "canvas-2", "key": "s", "expected": "save" },
+      { "window": "gone", "key": "s", "expected": "save" },
+      { "window": null, "key": "s", "expected": "save" },
+      { "window": null, "key": "r", "expected": null },
+      { "window": "preview-1", "key": "v", "expected": "selectMarquee" }
+    ]
+  },
   "gestureCases": [
     { "focus": "a", "surface": null, "pane": "b", "running": false },
     { "focus": "b", "surface": null, "running": false },

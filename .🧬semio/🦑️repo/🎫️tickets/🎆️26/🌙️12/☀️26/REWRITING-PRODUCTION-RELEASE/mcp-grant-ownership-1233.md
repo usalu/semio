@@ -1,0 +1,7 @@
+# MCP grant ownership at 12:33 UTC
+
+Native capacity status reported interactive `root:dev mcp stdio` holders PID 46621 (about 2,314 MB observed) and PID 88884 (about 1,041 MB). Both were recently resumed and reported serving. Their grant session is `a3fba9d52db0.a20vxlkkwc1`, agent `codex-4d739c57`, anchored to PID 46355. The canonical waiting release is in session `a3fba9d52db0.a1i9tp7ougv`, agent `01a2b358-fd1e-7652-9dad-373f71a591ea`.
+
+Process snapshot `20261228T123337998Z-67280-4vrc81` identified service wrapper PIDs 46613 and 88881, each parented by 46355; the canonical wrapper also has parent 46355. That is a shared launcher ancestry and does not establish that either stdio client belongs to this release or a completed worker. The official session list labels the shared process session idle, while the capacity ledger records seven active grants and these services report serving. The label alone is insufficient to identify an unused service.
+
+The authored MCP stdio gateway resolves when its client or server ends, and its client close handler calls the gateway stop path; the owning client ending its own session is the supported graceful lifecycle. `repo session close` documents cleanup of session test sandboxes and temporary roots and refuses live owners without force; its documentation does not establish it as a service shutdown command. No client ownership, safe retirement, or inactivity was established, and no service or grant was changed.

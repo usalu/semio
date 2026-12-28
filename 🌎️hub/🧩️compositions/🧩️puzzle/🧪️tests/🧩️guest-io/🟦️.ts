@@ -7,7 +7,7 @@ import {BundleScript,scriptInvocationEnvironment,withRenewableIssuedResourceCont
 import {scriptCompilerAdmissionControlV1} from "../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
 import {buildComponentClosureV1} from "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts";
 import {withComponentModelV1} from "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️model/👓️reading/🟦️.ts";
-import {readCatalogBuildTargetsV1} from "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/📖️catalog-view/🟦️.ts";
+import {readCatalogBuildSelectionV1} from "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/📖️catalog-view/🟦️.ts";
 import {readNativeCallerAuthorityV1} from "../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
 import {repositoryCargoNetworkV1} from "../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/📥️dependencies/🟦️.ts";
 import {runNativeCargoTestsV1} from "../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
@@ -20,7 +20,7 @@ export class GuestIoScript extends BundleScript{
  async run(segments:string[]):Promise<void>{
   if(validateJsonSchemaSubset(contract,fixture).length)throw Error("Closed neutral actor acceptance contract required");
   if(segments.length)throw Error("test-guest-io accepts no arguments");
-  const authority=readNativeCallerAuthorityV1(this.invocation.capabilities),rows=readCatalogBuildTargetsV1().filter(row=>row.pluginId==="puzzle");
+  const authority=readNativeCallerAuthorityV1(this.invocation.capabilities),rows=readCatalogBuildSelectionV1().entries.filter(row=>row.pluginId==="puzzle");
   if(authority.original.buildMode!=="prototype")throw Error("test-guest-io requires the declared prototype actor fixture profile");
   if(rows.length!==1||rows[0]!.packageId!=="semio:puzzle")throw Error("Actual unique Puzzle actor source catalog required");
   const row=rows[0]!,control=scriptCompilerAdmissionControlV1(this.invocation,"guest-io:component",0),cwd=resolve(import.meta.dir,"../../📦️packages/🦀️rust"),manifest=resolve(cwd,"Cargo.toml"),packages=["semio-hub-puzzle"],environment=scriptInvocationEnvironment(this.invocation,process.env);

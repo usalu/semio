@@ -2,6 +2,12 @@
   "cases": [
     {
       "engines": [
+        "flow-browser"
+      ],
+      "accept": true
+    },
+    {
+      "engines": [
         "surface",
         "graph"
       ],
@@ -35,6 +41,30 @@
         "../graph"
       ],
       "accept": false
+    },
+    {
+      "engines": [
+        "fonts"
+      ],
+      "selected": [],
+      "accept": true
+    },
+    {
+      "engines": [
+        "fonts",
+        "graph"
+      ],
+      "accept": false
     }
+  ],
+  "nativeOrder": [
+    "prepare",
+    "surface",
+    "surface-proof",
+    "fonts",
+    "fonts-proof"
+  ],
+  "fontsOnlyOrder": [
+    "fonts"
   ]
 }

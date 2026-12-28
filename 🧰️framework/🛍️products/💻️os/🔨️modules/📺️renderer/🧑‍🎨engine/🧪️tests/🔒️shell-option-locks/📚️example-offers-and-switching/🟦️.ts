@@ -1,5 +1,5 @@
 /** 📚️ The example offer, ownership and switching tests. */
-import { EMPTY_EXAMPLE_ID, SET_ACTIVE_EXAMPLE_ACTION_ID, appSwitchesExamples, appOffersRegisteredExamples, buildActiveExampleAction, exampleRestoredAfterUnappliedLoadV1, exampleSelectionAfterInputV1, offeredVisibleExampleIdV1, commandRoutesThroughInputFunnelV1, frameworkOwnsExampleSwitch, navbarExampleIdFromHistoryUpserts, rememberedExampleIdFromDispatchV1 } from "../../../🧱️elements/🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
+import { EMPTY_EXAMPLE_ID, SET_ACTIVE_EXAMPLE_ACTION_ID, appSwitchesExamples, appOffersRegisteredExamples, buildActiveExampleAction, exampleRestoredAfterUnappliedLoadV1, exampleSelectionAfterInputV1, offeredVisibleExampleIdV1, frameworkOwnsExampleSwitch, navbarExampleIdFromHistoryUpserts, rememberedExampleIdFromDispatchV1 } from "../../../🧱️elements/🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
 import settlementFixture from "./settlement.json";
 import historyFixture from "./history.json";
 import commandRoutingFixture from "./command-routing.json";
@@ -16,24 +16,19 @@ import type { ActionDispatchLifecycleV1 } from "@semio-tech/framework";
 
 /** 🔀 Registers the example offer, neutral ownership vector, switch admission and remembered example tests. */
 export function registerExampleOffersAndSwitchingTests(): void {
-  it("routes example switches and mutation commands through the settling input funnel", () => {
-    for (const row of commandRoutingFixture) expect(commandRoutesThroughInputFunnelV1(row.command, row.kind)).toBe(row.funnel);
-    const source = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../../🧱️elements/🏛️ShellHost/🔎️command-bar/🔸️command/🟦️.tsx"), "utf8");
-    expect(source).toMatch(/commandRoutesThroughInputFunnelV1\(commandId,.*\).*\)\s*\{\s*void onActionStable\(/);
-  });
-  it("requests exact completion for the palette example switch in its active language", () => {
-    const address = { owner: { app: { pluginId: "puzzle", appId: "editor" } }, commandId: SET_ACTIVE_EXAMPLE_ACTION_ID } as const;
+  for (const row of commandRoutingFixture) it("routes " + row.command + " through the live command handler", () => {
+    const address = { owner: { app: { pluginId: "puzzle", appId: "editor" } }, commandId: row.command } as const;
     const label = { en: "Set Active Example", de: "Aktives Beispiel festlegen" };
-    const session = { pluginId: "puzzle", instanceId: 7, app: { controllerId: "puzzle", role: "editor" } };
+    const session = { pluginId: "puzzle", instanceId: 7, app: { id: "editor", controllerId: "puzzle", role: "editor" } };
     const dispatched: { action: unknown; title: string | undefined }[] = [];
     const inputs = {
-      resolvedCommands: [{ address, definition: { id: address.commandId, kind: "mutation", label: { native: label, reuse: label } } }],
+      resolvedCommands: [{ address, definition: { id: address.commandId, kind: row.kind, label: { native: label, reuse: label } } }],
       expandedCommandIdRef: { current: null }, commandStagedArgsByCommandIdRef: { current: {} },
-      scope: { rootRef: { current: null } }, session, resolveSyncTargetSession: () => session,
+      scope: { rootRef: { current: null } }, session, focusedProgram: { pluginId: "puzzle", appId: "editor", instanceId: 7 }, resolveSyncTargetSession: () => session, directBrowserActorForSession: () => null,
       loadedPlugins: [{ handle: { pluginId: "puzzle" } }], commandCategoryList: [],
       documentTransferRef: { current: {} }, replayShellOwnedCommandRef: { current: null },
       tutorialRecordingRef: { current: false }, uiTerminology: "native",
-      onActionStable: (action: unknown, lifecycle: ActionDispatchLifecycleV1 | undefined) => dispatched.push({ action, title: lifecycle?.taskTitle }),
+      onActionStable: async (action: unknown, lifecycle: ActionDispatchLifecycleV1 | undefined) => { dispatched.push({ action, title: lifecycle?.taskTitle }); return { kind: "applied" }; },
     };
     const hook = renderHook(({ uiLocale }) => useCommandState({ ...inputs, uiLocale } as unknown as Parameters<typeof useCommandState>[0]), {
       initialProps: { uiLocale: "en" },
@@ -43,8 +38,8 @@ export function registerExampleOffersAndSwitchingTests(): void {
         hook.rerender({ uiLocale });
         hook.result.current.onCommand(address, { exampleId: EMPTY_EXAMPLE_ID });
         expect(dispatched.at(-1)).toEqual({
-          action: { controllerId: "puzzle", action: SET_ACTIVE_EXAMPLE_ACTION_ID, commandAddress: address, args: { exampleId: EMPTY_EXAMPLE_ID } },
-          title: label[uiLocale],
+          action: { controllerId: "puzzle", action: row.command, commandAddress: address, args: { exampleId: EMPTY_EXAMPLE_ID } },
+          title: row.trackCompletion ? label[uiLocale] : undefined,
         });
       }
     } finally { hook.unmount(); }

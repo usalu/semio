@@ -17,7 +17,7 @@ import { isMainModuleV1 } from "../../../../../../../../🔨️modules/⚙️run
 import {withDevLocalHubSessionV1} from "../../../../../🧑‍💻dev/🚀️local-hub/🎫️session/🟦️.ts";
 import {loadDevContribution} from "../../../../../🧑‍💻dev/🧩️contribution/📥️loading/🟦️.ts";
 import {resolvePlaygroundFilter} from "../../../../../🔌️plugin/📦️packages/🦀️rust/🏗️build/📋️plan/🟦️.ts";
-import {issuedWgpuScopePluginV1,liveWgpuScopeReaderV1,receivedWgpuScopeReaderV1} from "./🎫️issued-scope/🟦️.ts";
+import {explicitLiveWgpuHubOriginV1,issuedWgpuScopePluginV1,liveWgpuScopeReaderV1,receivedWgpuScopeReaderV1,wgpuHubScopeOriginV1} from "./🎫️issued-scope/🟦️.ts";
 import { blockUnscopedWgpuModuleRelayV1 } from "./🎫️issued-scope/🛑️relay/🟦️.ts";
 import {createScopedTrustedModuleProxyV1} from "../../../../../🔌️plugin/📇️registry/🌎️hub-source/🛰️scoped-proxy/🟦️.ts";
 
@@ -89,7 +89,7 @@ export class ServeScript extends BundleScript {
         }
         if (!restrictModules) return projected;
         const scoped = issued && proxy && readScope ? [issuedWgpuScopePluginV1(`http://127.0.0.1:${port}`, issued.hubOrigin, readScope, proxy, issued.signal, allowForwardedLoopback)] : [];
-        return { ...projected, plugins: [blockUnscopedWgpuModuleRelayV1(), ...scoped, ...(projected.plugins ?? [])] };
+        return { ...projected, plugins: [...scoped, blockUnscopedWgpuModuleRelayV1(), ...(projected.plugins ?? [])] };
       }, host, port, signal: AbortSignal.any([this.invocation.control.signal, controller.signal,...prepared ? [prepared.control.signal] : [],...issued?[issued.signal]:[]]), ready: url => console.log("WGPU browser ready: " + url + "?plugin=" + variant) });
       };
       if(host==="127.0.0.1" || allowForwardedLoopback){
@@ -97,6 +97,12 @@ export class ServeScript extends BundleScript {
         const request={localOnly:process.env.S_LOCAL_ONLY==="1"||process.env.S_LOCAL_ONLY==="true",...(process.env.S_HUB_URL?{hubUrl:process.env.S_HUB_URL}:{}),...(contribution?.localHub?{provider:contribution.localHub}:{})};
         const restrictOnFallback = request.localOnly || request.hubUrl !== undefined || request.provider !== undefined;
         const owner=prepared?.control??scriptCompilerAdmissionControlV1(this.invocation,"wgpu:hub-session",0);
+        const configuredOrigin = explicitLiveWgpuHubOriginV1(request.hubUrl, request.localOnly, prepared !== undefined);
+        const fallback = () => configuredOrigin ? serve({
+          readScope: liveWgpuScopeReaderV1(this.repoRoot, this.invocation, variant, owner),
+          hubOrigin: configuredOrigin,
+          signal: owner.signal,
+        }) : serve(undefined, restrictOnFallback);
         const joinAbort=new AbortController();
         const timer=setTimeout(()=>joinAbort.abort(Error("WGPU Hub join timed out")),1500);
         const joinControl=createRequestedIssuedResourceControlV1(owner,0,AbortSignal.any([joinAbort.signal,controller.signal]));
@@ -105,24 +111,22 @@ export class ServeScript extends BundleScript {
           await withDevLocalHubSessionV1(this.invocation,joinControl,request,async(hub,phase)=>{
             joined=true;
             clearTimeout(timer);
-            if (!hub) return serve(undefined, restrictOnFallback);
-            let origin:URL;
-            try { origin=new URL(hub.hubUrl); } catch { return serve(undefined, true); }
-            if(origin.origin!==hub.hubUrl||(origin.protocol!=="https:"&&(origin.protocol!=="http:"||!["127.0.0.1","[::1]","localhost"].includes(origin.hostname))))return serve(undefined, true);
+            if (!hub) return fallback();
+            const hubOrigin = wgpuHubScopeOriginV1(hub.hubUrl);
+            if (!hubOrigin) return serve(undefined, true);
             let readScope;
             try {
-              const deadline=AbortSignal.timeout(1500);
               readScope=prepared
-                ? await receivedWgpuScopeReaderV1(this.invocation,variant,prepared.cut,prepared.control,deadline)
-                : await liveWgpuScopeReaderV1(this.repoRoot,this.invocation,variant,phase,deadline);
+                ? await receivedWgpuScopeReaderV1(this.invocation,variant,prepared.cut,prepared.control,AbortSignal.timeout(1500))
+                : liveWgpuScopeReaderV1(this.repoRoot,this.invocation,variant,phase);
             } catch(error) {
               if(phase.signal.aborted)throw error;
               return serve(undefined, true);
             }
-            return serve({readScope,hubOrigin:hub.hubUrl,signal:phase.signal});
+            return serve({readScope,hubOrigin,signal:phase.signal});
           });
         } catch(error) {
-          if(!joined&&joinAbort.signal.aborted&&!owner.signal.aborted&&!controller.signal.aborted)await serve(undefined, restrictOnFallback);
+          if(!joined&&joinAbort.signal.aborted&&!owner.signal.aborted&&!controller.signal.aborted)await fallback();
           else throw error;
         } finally {
           clearTimeout(timer);

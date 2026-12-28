@@ -10,6 +10,7 @@ import json
 import math
 from pathlib import Path
 
+import jsonschema
 from shapely import affinity
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import substring, unary_union
@@ -170,9 +171,26 @@ def turned_cut_rule(ctx):
     return Outcome(out)
 
 
+def paper_mask(ctx):
+    case = DATA["paperMask"]
+    mm = 1000 / case["denominator"]
+    f, m = case["field"], case["mask"]
+    field = box(f["x"] * mm, f["y"] * mm, (f["x"] + f["w"]) * mm, (f["y"] + f["h"]) * mm)
+    mask = box(m["x"] * mm, m["y"] * mm, (m["x"] + m["w"]) * mm, (m["y"] + m["h"]) * mm)
+    spacing = case["hatch"]["spacingMm"]
+    lines = [LineString([(field.bounds[0], field.bounds[1] + (i + 0.5) * spacing), (field.bounds[2], field.bounds[1] + (i + 0.5) * spacing)]) for i in range(int((field.bounds[3] - field.bounds[1]) / spacing))]
+    kept = sum(line.difference(mask).length for line in lines) / sum(line.length for line in lines)
+    outline = field.exterior.difference(mask).length
+    schema = json.loads((ROOT / "🧬️schema" / "🔣️.json").read_text(encoding="utf8"))
+    valid = jsonschema.Draft7Validator({"$ref": "#/$defs/Shape", "$defs": schema["$defs"]}).is_valid(m)
+    views = [{"view": view, "paper": True, "stroked": False, "hatchKept": round(kept, 2), "outlineMm": round(outline) if view == "light-line" else 0} for view in ["light-line", "light-solid"]]
+    return Outcome({"schema": valid, "views": views, "printFindings": 0, "inDrawing": [], "inView": ["representations.100.geometry.plan"], "unfilled": ["representations.100.drawings[0].geometry"]})
+
+
 def adapter() -> Adapter:
     return (
         Adapter("python")
+        .oracle("paper-mask", paper_mask)
         .oracle("mirrored-elevation", mirrored_elevation)
         .oracle("rotated-text", rotated_text)
         .oracle("hosted-markers", hosted_markers)

@@ -102,7 +102,9 @@ impl<'ctx> SessionCtx<'ctx> {
     /// breakpoint no anchor paints and the History body (the editor) lives in that panel.
     pub fn reveal_mobile_panel_tab(&mut self, tab_id: &str) {
         let Some((_, path)) = self.dock.dock_tabs.locate(tab_id) else { return };
-        self.dock.mobile_panel_path = mobile_panel_reconcile_path(&self.mobile_panel_tabs(), &path);
+        self.dock.mobile_panel_page = None;
+        self.dock.mobile_panel_folded = None;
+        self.dock.mobile_panel_path = mobile_panel_reconcile_path(&self.mobile_panel_tabs(), &path, &self.dock.panel_path_memory);
         self.dock.mobile_panel_visible = true;
     }
 

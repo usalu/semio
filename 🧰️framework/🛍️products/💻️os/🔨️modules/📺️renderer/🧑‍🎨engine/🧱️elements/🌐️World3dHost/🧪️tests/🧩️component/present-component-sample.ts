@@ -1,18 +1,12 @@
-import { expect } from "bun:test";
-import type { Group } from "three";
-import type { WorldGumballLivePreviewDelta } from "../../🧮️gumball-math/🟦️.ts";
+import type { createWorldComponentPreview } from "../../🧱️instance-layers/🧬️component-preview/🟦️.ts";
 
-/** 🛝️ Drives the actual detached preview stage through one complete sample. */
-export function presentComponentSample(
-  preview: { stage(root: Group, delta: WorldGumballLivePreviewDelta | null, pivot: readonly [number, number, number]): Generator<void, boolean, void>; canPresent(): boolean; present(): void },
-  root: Group,
-  delta: WorldGumballLivePreviewDelta | null,
-  pivot: readonly [number, number, number],
-): void {
-  const operation = preview.stage(root, delta, pivot);
-  let result = operation.next();
-  while (!result.done) result = operation.next();
-  expect(result.value).toBe(true);
-  expect(preview.canPresent()).toBe(true);
+type Preview = ReturnType<typeof createWorldComponentPreview>;
+
+/** 🧪️ Complete a staged sample before comparing its mesh with the reference geometry. */
+export function presentComponentSample(preview: Preview, ...args: Parameters<Preview["stage"]>): void {
+  const work = preview.stage(...args);
+  let result = work.next();
+  while (!result.done) result = work.next();
+  if (!result.value || !preview.canPresent()) throw new Error("Component sample could not be presented");
   preview.present();
 }

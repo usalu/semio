@@ -5,6 +5,8 @@ use semio_framework_value::{RetirementDemand,RetainedCloneGrant,RetainedClonePro
 use std::mem::size_of;
 struct EmptyInteraction;
 impl semio_framework_dsl_record::native_encoding::FieldProjectionSource for EmptyInteraction{
+ fn projection_work_demand(&self,_path:&[usize])->Result<u64,ValueError>{Ok(1)}
+ fn projection_key_work_demand(&self,_path:&[usize],_index:usize)->Result<u64,ValueError>{Ok(1)}
  fn projection_view(&self,path:&[usize])->Result<semio_framework_dsl_record::native_encoding::FieldProjectionView<'_>,ValueError>{use semio_framework_dsl_record::native_encoding::FieldProjectionView as V;match path{[]=>Ok(V::Record(&[1])),[0]=>Ok(V::IntrinsicObject(4)),[0,index]if *index<4=>Ok(V::IntrinsicObject(0)),_=>Err(ValueError::literal(ValueRefusalKind::InvalidValue,"empty native interaction genesis path differs"))}}
  fn projection_key(&self,path:&[usize],index:usize)->Result<&str,ValueError>{if path==[0]{["activeGranularity","activeMode","hover","selection"].get(index).copied().ok_or_else(||ValueError::literal(ValueRefusalKind::InvalidValue,"empty native interaction key differs"))}else{Err(ValueError::literal(ValueRefusalKind::InvalidValue,"empty native interaction key path differs"))}}
 }
@@ -26,4 +28,17 @@ impl OriginalStoreGenesisOwner for InteractionGenesis{
 impl OriginalFixedStoreInitial for InteractionGenesis{type State=store::InteractionState;
  fn initial_state_demands()->Result<RetirementDemand,ValueError>{Ok(RetirementDemand{copy_bytes:2*size_of::<Self::State>(),depth:1,..Default::default()})}
  fn initial_state(grant:RetainedCloneGrant)->Result<(Self::State,RetainedCloneProgress),ValueError>{let d=Self::initial_state_demands()?;if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,d){return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"original empty interaction source is unfunded"))}Ok((Self::State::default(),RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()}))}
+}
+
+#[cfg(test)]
+mod projection_work_tests {
+ use super::*;
+ use semio_framework_dsl_record::native_encoding::FieldProjectionSource;
+ #[test]
+ fn empty_interaction_quotes_fixed_projection_work(){
+  let source=EmptyInteraction;
+  for path in [&[][..],&[0][..],&[0,3][..],&[usize::MAX,0,1][..]]{assert_eq!(source.projection_work_demand(path).unwrap(),1);assert_eq!(source.projection_key_work_demand(path,usize::MAX).unwrap(),1);}
+  assert!(source.projection_view(&[usize::MAX,0,1]).is_err());
+  assert!(source.projection_key(&[0],usize::MAX).is_err());
+ }
 }

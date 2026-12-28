@@ -1,0 +1,13 @@
+# Panel and local-site proof recovery
+
+## Panel
+
+The missing keyboard-open source was initially recovered in run `20261228T054017809Z-65313-57f1lo` from g1-m01 and g1-m14, identical SHA-256 `2048a16f3c379571be1f6a595d0e67e8dd1ba9108666bcc21e4b10487d5da9f7`; m14 held the exact live Panel consumer hash `e973769bf837755a67061b93bb63794da55a641a069a81873b69dae1d856561c`. On inspecting the signatures, that peer source required a panel ref and returned void while the live consumer supplies a body ref and uses a key handler. It was therefore not accepted as a coherent final implementation.
+
+The current implementation uses the existing g1-m22 focused-tab transfer owner (peer SHA-256 `d6246bc5c9c6a20768f1e948ababcb7be817fa4c470153e6ab7d399098faa3e4`) adapted to the live body-ref and handler contract, with the established Escape filtering and focus return. The folded chrome tab bar now records keyboard intent in the same shell and anchor as the panel-hosted bar. The nine-row fixture was restored from g1-m22 in `20261228T054352412Z-74878-rjw0zm`, SHA-256 `8bb034a7655056ca4aec4c5d4c8be28813adecb1011739ada108e3db2c0da79c`; its peer component test digest `e02dc003a776af2be94bcf11b676ffdf0a4b3edfcfa6639f8121e96c4d47e94e` matches live. An older g1-m17 fixture had a different shape and was not used. SQLite independently checked all nine fixture decisions in `20261228T054519748Z-77876-anq53q`. Official test-file run `20261228T054405488Z-75366-gih48w` passed all 9 tests on the live tree, including both keyboard focus hosts. It waited for a source snapshot, which could not seal because of a separate missing remote-worker test-file import, and then executed on live source.
+
+## Local-site proof
+
+The exact local-site proof module and its missing lock-equivalence dependency were restored exclusively in `20261228T055008784Z-91223-2etcc8`. g1-m01, g1-m11 and g1-m14 independently held the same proof SHA-256 `733a852d4a7a4ac8845eade1b83962188ab7c593e546707feb491319b32542b0` and equivalence SHA-256 `ea8e0799c20930ad35030f7979c6c77792ae22e27a1c9236e7e77fed4edfb5b8`. The live and m01 consumer hashes differ, but both use the same imported name and exact five-argument call; the proof and its dependency passed direct import existence checks. No proof policy was reconstructed.
+
+A focused direct test `20261228T055055517Z-93760-6232a4` passed five lock-equivalence cases: identical, unrelated package changes, reachable changes, wrong lock format and missing root. Python standard-library TOML independently confirmed the tiny dependency graph in `20261228T055104134Z-94211-4x0tlo`. These checks do not execute the full held-snapshot source-proof lifecycle.

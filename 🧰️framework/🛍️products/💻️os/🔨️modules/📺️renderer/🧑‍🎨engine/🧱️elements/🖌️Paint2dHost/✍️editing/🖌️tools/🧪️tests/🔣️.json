@@ -29,7 +29,7 @@
   "args": {
     "tool": "dodge",
     "path": [[1.03, 2], [3.5, 4.99]],
-    "tools": { "gradientShape": "linear", "gradientDither": false, "gradientStops": [], "tonalRange": "highlights" },
+    "tools": { "magicContiguous": true, "gradientShape": "linear", "gradientDither": false, "gradientStops": [], "tonalRange": "highlights" },
     "expected": { "layerId": "p", "kind": "dodge", "offsetX": 0, "offsetY": 0, "range": "highlights", "xs": [1, 3.5], "ys": [2, 5] }
   },
   "previews": [

@@ -1,4 +1,8 @@
 {
+  "stationControls": {
+    "en": ["Open weather file", "Read station"],
+    "de": ["Wetterdatei öffnen", "Station lesen"]
+  },
   "importTreeItem": {
     "action": "openArtifactFile",
     "args": {

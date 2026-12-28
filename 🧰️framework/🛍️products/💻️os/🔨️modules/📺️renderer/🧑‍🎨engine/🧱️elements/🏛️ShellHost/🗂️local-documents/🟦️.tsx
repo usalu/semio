@@ -2,7 +2,8 @@
 import { SharedBorderRow, sharedBorderlessBoxProps, Surface, useSharedBorderFrameRef, useShellScope } from "@semio-tech/ui-react";
 import type { LocalDocument } from "@semio-tech/framework/config/mutations";
 import { localCatalogBindingV1 } from "../🗂️local-catalog/🟦️.ts";
-import { FOLDER_CHANGED_AT_HEADER, FOLDER_ENDPOINT_PATH } from "../../../../../🏪️store/👷️worker/⚙️constants/🟦️.ts";
+import { sharedBrowserFolderV1 } from "../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🗄️indexed-db/🟦️.ts";
+import { folderDocumentChangedAtV1, hostFolderTimestampRouteV1 } from "./🕰️changed-at/🟦️.ts";
 import * as React from "../../⚛️react-port/🟦️.ts";
 import { createTabStoragePortV1, documentNameV1, documentTitleV1, lastDocumentKeyV1, lastDocumentStoresV1, localDocumentRowsV1, localDocumentTextV1, recallLastDocumentV1, rememberLastDocumentV1, startupRecallCandidateV1, watchStartupRecallV1, type LastDocumentV1 } from "./🟦️.ts";
 
@@ -44,11 +45,12 @@ export function useStartupRecallV1(input: Readonly<{scope: Parameters<typeof las
 }
 
 /** 🕰️ When `document` was last written, as its folder's journal records it; `null` when the server cannot say. */
-export async function localDocumentChangedAtV1(document: LocalDocument, signal: AbortSignal): Promise<number | null> {
-  const uri = `folder://${localCatalogBindingV1(document).path}`;
-  const response = await fetch(`${FOLDER_ENDPOINT_PATH}?uri=${encodeURIComponent(uri)}&documentId=${encodeURIComponent(document.documentId)}`, { method: "HEAD", signal });
-  const value = response.ok ? Number(response.headers.get(FOLDER_CHANGED_AT_HEADER)) : 0;
-  return Number.isSafeInteger(value) && value > 0 ? value : null;
+export function localDocumentChangedAtV1(document: LocalDocument, signal: AbortSignal): Promise<number | null> {
+  return folderDocumentChangedAtV1(localCatalogBindingV1(document).path, document.documentId, signal, {
+    browserChangedAt: (key) => sharedBrowserFolderV1().changedAt(key),
+    hostFolderRoutes: hostFolderTimestampRouteV1(),
+    fetch: globalThis.fetch.bind(globalThis),
+  });
 }
 
 /** 📋️ Opens or renames a kept document. Arrows walk the list, Enter opens, Escape leaves the rename field first and then the dialog. */
@@ -68,6 +70,7 @@ export function LocalDocumentsDialogV1(props: Readonly<{
   const closeRef = React.useRef<HTMLButtonElement>(null);
   const titleId = React.useId();
   const [renaming, setRenaming] = React.useState(props.renaming);
+  const returnTo = React.useRef<string | null>(null);
   const [invalid, setInvalid] = React.useState(false);
   React.useEffect(() => {
     if (props.renaming !== null) setRenaming(props.renaming);
@@ -91,7 +94,13 @@ export function LocalDocumentsDialogV1(props: Readonly<{
     return () => opener?.focus?.();
   }, []);
   React.useEffect(() => {
-    if (renaming === null) (listRef.current?.querySelector<HTMLElement>("[data-document-open]") ?? closeRef.current)?.focus();
+    setInvalid(false);
+    if (renaming !== null) {
+      returnTo.current = renaming;
+      return;
+    }
+    const buttons = Array.from(listRef.current?.querySelectorAll<HTMLButtonElement>("[data-document-open]") ?? []);
+    (buttons.find(button => button.dataset.documentOpen === returnTo.current) ?? buttons[0] ?? closeRef.current)?.focus();
   }, [renaming]);
   const onKeyDown = (event: React.KeyboardEvent): void => {
     event.stopPropagation();
@@ -118,31 +127,35 @@ export function LocalDocumentsDialogV1(props: Readonly<{
   };
   return (
     <Surface overlay level="dialog" fill="glass" ref={frameRef} role="dialog" aria-modal="true" aria-labelledby={titleId} data-semio-documents="" data-shared-border-frame="" data-shared-border-edges="top right bottom left" onKeyDown={onKeyDown} className="pointer-events-auto absolute left-1/2 top-1/4 z-50 flex max-h-[60vh] w-[min(32rem,90vw)] -translate-x-1/2 flex-col text-sm">
-      <h2 id={titleId} className="p-double font-semibold">{text("title")}</h2>
+      <h2 id={titleId} className="m-0 shrink-0 p-double font-semibold">{text("title")}</h2>
       {rows.length === 0 ? <p className="px-double pb-double">{text("empty")}</p> : null}
-      <ul ref={listRef} className="min-h-0 overflow-y-auto">
-        {rows.map(({ document: kept, time, since }) => (
-          <li key={kept.documentId} className="flex items-center gap-single px-double py-single">
-            {renaming === kept.documentId ? (
-              <form className="flex flex-1 gap-single" onSubmit={(event) => submit(event, kept.documentId)}>
-                <input name="name" autoFocus defaultValue={kept.name} aria-label={text("newName")} aria-invalid={invalid} className="min-w-0 flex-1 border px-single" onFocus={(event) => event.currentTarget.select()} />
-                <button type="submit" {...sharedBorderlessBoxProps} className="min-h-medium px-single">{text("apply")}</button>
-                {invalid ? <span role="alert">{text("invalid")}</span> : null}
-              </form>
-            ) : (
-              <>
-                <button type="button" {...sharedBorderlessBoxProps} data-document-open={kept.documentId} aria-current={props.currentId === kept.documentId ? "true" : undefined} className="flex min-h-medium min-w-0 flex-1 flex-col items-start px-single" onClick={() => props.onOpen(kept)}>
-                  <span className="truncate font-semibold">{kept.name}</span>
-                  <span className="text-xs">{text(since, time)}{props.currentId === kept.documentId ? ` · ${text("current")}` : ""}</span>
-                </button>
-                <button type="button" {...sharedBorderlessBoxProps} aria-label={text("rename", kept.name)} className="min-h-medium px-single" onClick={() => setRenaming(kept.documentId)}>{text("apply")}</button>
-              </>
-            )}
-          </li>
-        ))}
-      </ul>
-      <SharedBorderRow edges={["top"]}>
-        <button data-shared-border-cell="" type="button" ref={closeRef} className="min-h-medium flex-1 px-double py-single" onClick={props.onClose}>{text("close")}</button>
+      <div className="flex min-h-0 flex-col">
+        <SharedBorderRow as="ul" ref={listRef} orientation="vertical" scrollable edges={["top"]} aria-labelledby={titleId} className="m-0 list-none p-0">
+          {rows.map(({ document: kept, time, since }) => (
+            <SharedBorderRow as="li" framed={false} key={kept.documentId} data-shared-border-cell="">
+              {renaming === kept.documentId ? (
+                <form data-shared-border-cell="" className="min-w-0 flex-1" onSubmit={(event) => submit(event, kept.documentId)}>
+                  <SharedBorderRow framed={false} wrap>
+                    <input data-shared-border-cell="" name="name" autoFocus defaultValue={kept.name} aria-label={text("newName")} aria-invalid={invalid} className="min-h-medium min-w-0 flex-1 border-0 px-single focus-visible:-outline-offset-2" onFocus={(event) => event.currentTarget.select()} />
+                    <button type="submit" data-shared-border-cell="" className="min-h-medium px-single pointer-coarse:min-h-11 hover:bg-muted focus-visible:-outline-offset-2">{text("apply")}</button>
+                    {invalid ? <span data-shared-border-cell="" className="basis-full px-single py-1" role="alert">{text("invalid")}</span> : null}
+                  </SharedBorderRow>
+                </form>
+              ) : (
+                <>
+                  <button type="button" data-shared-border-cell="" data-document-open={kept.documentId} aria-current={props.currentId === kept.documentId ? "true" : undefined} className="flex min-h-medium min-w-0 flex-1 flex-col items-start px-single py-single text-left pointer-coarse:min-h-11 hover:bg-muted focus-visible:-outline-offset-2" onClick={() => props.onOpen(kept)}>
+                    <span className="max-w-full truncate font-semibold">{kept.name}</span>
+                    <span className="text-xs">{text(since, time)}{props.currentId === kept.documentId ? ` · ${text("current")}` : ""}</span>
+                  </button>
+                  <button type="button" data-shared-border-cell="" aria-label={text("rename", kept.name)} className="min-h-medium px-single pointer-coarse:min-h-11 hover:bg-muted focus-visible:-outline-offset-2" onClick={() => setRenaming(kept.documentId)}>{text("apply")}</button>
+                </>
+              )}
+            </SharedBorderRow>
+          ))}
+        </SharedBorderRow>
+      </div>
+      <SharedBorderRow edges={["top"]} className="shrink-0">
+        <button data-shared-border-cell="" type="button" ref={closeRef} className="min-h-medium flex-1 px-double py-single pointer-coarse:min-h-11" onClick={props.onClose}>{text("close")}</button>
       </SharedBorderRow>
     </Surface>
   );

@@ -1,0 +1,7 @@
+{
+  "asset": { "version": "2.0" },
+  "cameras": [
+    { "type": "perspective", "perspective": { "yfov": 1, "znear": 0.1, "extras": null }, "extras": null },
+    { "type": "orthographic", "orthographic": { "xmag": 1, "ymag": 1, "znear": 0, "zfar": 10 }, "extras": { "z": [1, null], "a": false } }
+  ]
+}

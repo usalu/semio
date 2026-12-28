@@ -47,7 +47,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                 match plugin.push_scoped_contributions(session.instance_id, &session.app.id, &view_json).await {
                     Ok(result) => {
                         debug_log(&format!("[TRACE] setContributions deferred effects {}", serde_json::json!({ "plugin": plugin.plugin_id, "app": session.app.id, "effects": result.requested_effects.len() })));
-                        self.queue_host_effects(&session.app.controller_id, result.requested_effects);
+                        self.queue_session_effects(&session, result.requested_effects);
                     }
                     Err(error) => debug_log(&format!("[TRACE] setContributions command failed {} {error}", plugin.plugin_id)),
                 }
@@ -62,7 +62,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                     match plugin.handle_command_invocation(session.instance_id, &command, &view).await {
                         Ok(result) => {
                             debug_log(&format!("[TRACE] setContributions native settled {}", serde_json::json!({ "plugin": plugin.plugin_id, "app": session.app.id, "instanceId": session.instance_id, "providers": providers, "encoding": "pack", "effects": result.requested_effects.len() })));
-                            self.queue_host_effects(&session.app.controller_id, result.requested_effects);
+                            self.queue_session_effects(&session, result.requested_effects);
                         }
                         Err(error) => debug_log(&format!("[TRACE] setContributions command failed {} {error}", plugin.plugin_id)),
                     }
@@ -209,7 +209,101 @@ impl<'ctx> WindowActionsCtx<'ctx> {
         }
         let panel_view = semio_renderer_wgpu_shell_session::LiveViewState(view_state.for_panel());
         let panel_leaves: Vec<(String, String)> = flatten_panel_tab_leaves(&session.app.panel_tabs).into_iter().filter_map(|tab| tab.body_key.as_deref().map(|body_key| (tab.id().to_string(), body_key.to_string()))).collect();
-        let shell_leaves: Vec<String> = self.docs.shell_owned_panel_leaves(&self.chrome, &self.plugins, &self.prefs);
+        let previous_spawned_session = self.docs.spawned_session.clone();
+        if let Some(document) = self.docs.spawned_ui.take() {
+            if let Err(document) = self.docs.retain_document_for_close(document) {
+                self.docs.spawned_ui = Some(document);
+                return Err("shell: spawned document retirement registry refused the exact prior owner".to_string());
+            }
+        }
+        self.docs.spawned_session = None;
+        if self.plugins.space_mode {
+            if let Some(panel) = panel_state_from_view(&session.view_state)? {
+                if let Some(spawned) = panel.active_spawned_id.as_ref().and_then(|id| panel.spawned_apps.iter().find(|app| &app.id == id)) {
+                    if let Some(spawn_plugin) = self.plugins.plugins.iter().find(|p| p.plugin_id == spawned.plugin_id).cloned() {
+                        let spawned_app = spawn_plugin.manifest.apps.iter().find(|app| app.id == spawned.app_id).cloned();
+                        if let Some(app) = spawned_app {
+                            if let Err(error) = self.as_session().refresh_app_document_identity(&spawn_plugin, spawned.instance_id).await {
+                                faults.push((spawned.id.clone(), "document-identity".into(), error.into()));
+                            }
+                            let body_key = app.window_kinds.first().body_key.clone();
+                            let fresh_view = ViewModel {
+                                active_mode_id: Some(app.default_mode_id.clone()),
+                                active_window_kind_id: Some(app.window_kinds.first().id.clone()),
+                                active_utility_id: None,
+                                panel_json: None,
+                                extension_input_json: None,
+                                session_identity: self.directory.session_identity_view(),
+                                locale: self.prefs.active_locale(),
+                                terminology: self.prefs.active_terminology(),
+                                window_id: Some(spawned.id.clone()),
+                                focused_window_id: Some(spawned.id.clone()),
+                                window_instances: vec![semio_framework::ViewWindowInstance { id: spawned.id.clone(), window_kind_id: app.window_kinds.first().id.clone() }],
+                                active_tool_id: None,
+                                active_utility_by_window_id: Default::default(),
+                                tool_run_trace_cursor_by_window_id: Default::default(),
+                                tree_windows: Vec::new(),
+                                tree_viewport_rows: None,
+                            };
+                            let prior = previous_spawned_session.as_ref();
+                            let continuing = prior.filter(|owner| {
+                                owner.plugin_id == spawned.plugin_id && owner.instance_id == spawned.instance_id && owner.app.id == app.id
+                                    && owner.view_state.window_instances.len() == 1 && owner.view_state.window_instances[0].id == spawned.id
+                                    && owner.view_state.window_instances[0].window_kind_id == app.window_kinds.first().id
+                            });
+                            let replacing = continuing.is_none() && prior.is_some_and(|owner| owner.view_state.window_instances.iter().any(|window| window.id == spawned.id));
+                            let mut view_state = continuing.map(|owner| owner.view_state.clone()).unwrap_or(fresh_view);
+                            view_state.locale = self.prefs.active_locale();
+                            view_state.terminology = self.prefs.active_terminology();
+                            view_state.session_identity = self.directory.session_identity_view();
+                            if !replacing { self.windows.project_window_utilities(&mut view_state); }
+                            visited.push(spawned.id.clone());
+                            match spawn_plugin.render(spawned.instance_id, &spawned.id, &body_key, &view_state).await {
+                                Ok(document) => {
+                                    self.docs.spawned_ui = Some(document);
+                                    self.docs.spawned_session = Some(ActiveSession { plugin_id: spawned.plugin_id.clone(), instance_id: spawned.instance_id, app, view_state });
+                                }
+                                Err(error) => faults.push((spawned.id.clone(), body_key.clone(), error.into())),
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if let Some(previous) = previous_spawned_session.as_ref() {
+            for window in &previous.view_state.window_instances {
+                let survives = self.docs.spawned_session.as_ref().is_some_and(|current| {
+                    current.plugin_id == previous.plugin_id && current.instance_id == previous.instance_id && current.app.id == previous.app.id
+                        && current.view_state.window_instances.iter().any(|next| next.id == window.id && next.window_kind_id == window.window_kind_id)
+                });
+                if !survives {
+                    self.chrome.chrome_build.agent.retire_window_reads(&window.id);
+                    self.as_session().retire_window_controls(&window.id);
+                }
+            }
+        }
+        let owner = self.docs.input_session(self.windows.active_window_id.as_deref(), &self.plugins);
+        let key = owner.map(|owner| (owner.plugin_id.clone(), owner.instance_id));
+        let changed = self.windows.tool_measures_owner != key;
+        if changed {
+            self.windows.tool_measures.clear();
+            self.windows.tool_measures_owner = key;
+        }
+        if (changed || scope.wants_section(UiDirtySection::Tools)) && !self.docs.tool_panel_tabs(self.windows.active_window_id.as_deref(), &self.plugins, &self.prefs).is_empty() {
+            if let Some(owner) = owner {
+                let primary = owner.plugin_id == session.plugin_id && owner.instance_id == session.instance_id;
+                let tool_program = self.plugins.plugins.iter().find(|entry| entry.plugin_id == owner.plugin_id).cloned().ok_or("tool program missing")?;
+                let tools = if primary { read_ahead.tools.take() } else { None };
+                let guest_view = (!primary).then(|| owner.view_state.clone());
+                let tool_view = guest_view.as_ref().unwrap_or(&view_state);
+                visited.push(semio_framework::UiRefreshSection::Tools.body_key().to_string());
+                self.windows.refresh_tool_measures(&tool_program, owner.instance_id, tool_view, tools, &mut faults, &mut self.docs).await?;
+            }
+        }
+        if let Some(Ok(unused)) = read_ahead.tools.take() {
+            self.docs.retire_one_surface_document(Some(unused))?;
+        }
+        let shell_leaves: Vec<String> = self.docs.shell_owned_panel_leaves(self.windows.active_window_id.as_deref(), &self.chrome, &self.plugins, &self.prefs);
         let retained: Vec<String> = panel_leaves.iter().map(|(id, _)| id.clone()).chain(shell_leaves.iter().cloned()).collect();
         self.docs.retire_documents_outside(&retained, false, &mut self.chrome)?;
         for tab_id in shell_leaves {
@@ -259,12 +353,11 @@ impl<'ctx> WindowActionsCtx<'ctx> {
             declare_boot_subphase(&format!("shell-boot:render:{tab_id}"), "leave", elapsed);
             debug_log(&format!("[TRACE] wgpu-shell render leave surface={tab_id} {elapsed:.0} ms{}", resident_census()));
         }
-        self.windows.active_utilities = self.dock.derive_utility_nodes(&session, &self.prefs, &self.windows);
         self.as_session().refresh_app_catalogue(&program, session.instance_id, &panel_view, read_ahead.catalogue.take()).await;
         if scope.wants_section(UiDirtySection::Engagements) {
             visited.push(semio_framework::UiRefreshSection::Engagements.body_key().to_string());
             self.windows.refresh_window_engagements(&program, session.instance_id, &view_state, read_ahead.engagements.take(), &mut faults, &mut self.docs).await?;
-            self.windows.apply_requested_utilities(&mut self.chrome, &mut self.docs);
+            self.dock.apply_requested_utilities(&mut self.windows, &self.plugins, &mut self.chrome, &mut self.docs);
         }
         visited.extend(measure_windows.iter().map(|window_id| window_actions_surface_id(window_id)));
         visited.extend(measure_windows.iter().map(|window_id| window_search_surface_id(window_id)));
@@ -274,75 +367,9 @@ impl<'ctx> WindowActionsCtx<'ctx> {
             visited.extend(measure_windows.iter().map(|window_id| window_measures_surface_id(window_id)));
             self.windows.refresh_window_measures(&program, session.instance_id, &view_state, read_ahead.measures.take(), &measure_windows, &mut faults, &mut self.docs).await?;
         }
-        if scope.wants_section(UiDirtySection::Tools) && !self.docs.tool_panel_tabs(&self.prefs).is_empty() {
-            visited.push(semio_framework::UiRefreshSection::Tools.body_key().to_string());
-            self.windows.refresh_tool_measures(&program, session.instance_id, &view_state, read_ahead.tools.take(), &mut faults, &mut self.docs).await?;
-        }
-        let previous_spawned_session = self.docs.spawned_session.clone();
-        if let Some(document) = self.docs.spawned_ui.take() {
-            if let Err(document) = self.docs.retain_document_for_close(document) {
-                self.docs.spawned_ui = Some(document);
-                return Err("shell: spawned document retirement registry refused the exact prior owner".to_string());
-            }
-        }
-        self.docs.spawned_session = None;
-        if self.plugins.space_mode {
-            if let Some(panel) = panel_state_from_view(&session.view_state)? {
-                if let Some(spawned) = panel.active_spawned_id.as_ref().and_then(|id| panel.spawned_apps.iter().find(|app| &app.id == id)) {
-                    if let Some(spawn_plugin) = self.plugins.plugins.iter().find(|p| p.plugin_id == spawned.plugin_id).cloned() {
-                        let spawned_app = spawn_plugin.manifest.apps.iter().find(|app| app.id == spawned.app_id).cloned();
-                        if let Some(app) = spawned_app {
-                            if let Err(error) = self.as_session().refresh_app_document_identity(&spawn_plugin, spawned.instance_id).await {
-                                faults.push((spawned.id.clone(), "document-identity".into(), error.into()));
-                            }
-                            let body_key = app.window_kinds.first().body_key.clone();
-                            let fresh_view = ViewModel {
-                                active_mode_id: Some(app.default_mode_id.clone()),
-                                active_window_kind_id: Some(app.window_kinds.first().id.clone()),
-                                active_utility_id: None,
-                                panel_json: None,
-                                extension_input_json: None,
-                                session_identity: self.directory.session_identity_view(),
-                                locale: self.prefs.active_locale(),
-                                terminology: self.prefs.active_terminology(),
-                                window_id: Some(spawned.id.clone()),
-                                focused_window_id: Some(spawned.id.clone()),
-                                window_instances: vec![semio_framework::ViewWindowInstance { id: spawned.id.clone(), window_kind_id: app.window_kinds.first().id.clone() }],
-                                active_tool_id: None,
-                                active_utility_by_window_id: Default::default(),
-                                tool_run_trace_cursor_by_window_id: Default::default(),
-                                tree_windows: Vec::new(),
-                                tree_viewport_rows: None,
-                            };
-                            let mut view_state = previous_spawned_session.as_ref().filter(|owner| owner.plugin_id == spawned.plugin_id && owner.instance_id == spawned.instance_id && owner.app.id == app.id && owner.view_state.window_instances.len() == 1 && owner.view_state.window_instances[0].id == spawned.id).map(|owner| owner.view_state.clone()).unwrap_or(fresh_view);
-                            view_state.locale = self.prefs.active_locale();
-                            view_state.terminology = self.prefs.active_terminology();
-                            view_state.session_identity = self.directory.session_identity_view();
-                            visited.push(spawned.id.clone());
-                            match spawn_plugin.render(spawned.instance_id, &spawned.id, &body_key, &view_state).await {
-                                Ok(document) => {
-                                    self.docs.spawned_ui = Some(document);
-                                    self.docs.spawned_session = Some(ActiveSession { plugin_id: spawned.plugin_id.clone(), instance_id: spawned.instance_id, app, view_state });
-                                }
-                                Err(error) => faults.push((spawned.id.clone(), body_key.clone(), error.into())),
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        if let Some(previous) = previous_spawned_session.as_ref() {
-            let unchanged = self.docs.spawned_session.as_ref().is_some_and(|current| {
-                current.plugin_id == previous.plugin_id && current.instance_id == previous.instance_id && current.app.id == previous.app.id
-                    && current.view_state.window_instances.len() == previous.view_state.window_instances.len()
-                    && current.view_state.window_instances.iter().zip(&previous.view_state.window_instances).all(|(left, right)| left.id == right.id && left.window_kind_id == right.window_kind_id)
-            });
-            if !unchanged {
-                for window in &previous.view_state.window_instances { self.chrome.chrome_build.agent.retire_window_reads(&window.id); }
-            }
-        }
+        self.windows.active_utilities = self.docs.input_session(self.windows.active_window_id.as_deref(), &self.plugins).map(|owner| self.dock.derive_utility_nodes(owner, &self.prefs, &self.windows)).unwrap_or_default();
         let earned = self.docs.host_effect_earned_scope(&refresh_effects);
-        self.queue_host_effects(&session.app.controller_id, refresh_effects);
+        self.queue_session_effects(&session, refresh_effects);
         self.settle.owe_refresh(earned);
         self.prefs.settle_surface_faults(faults, &visited, &mut self.chrome, &mut self.plugins);
         if self.windows.window_topology_refresh_owed {

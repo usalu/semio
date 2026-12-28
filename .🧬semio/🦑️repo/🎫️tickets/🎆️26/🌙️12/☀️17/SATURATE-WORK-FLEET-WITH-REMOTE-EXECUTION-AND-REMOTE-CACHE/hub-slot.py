@@ -1,7 +1,8 @@
 """🎟️ Runs one heavy command on the hub when one of the shared slots is free, first come first served, so that several sessions together cannot starve the replica daemon.
 Usage: python3 -I hub-slot.py <session> <command> [arguments...]    Status: python3 -I hub-slot.py status    HUB_SLOT_FIRST=1 puts a command in front of all waiting ones, only on the word of the main session; the last slot is kept for such a command while one is waiting, otherwise anybody may use it. While the file `quiet` exists nothing starts, except with HUB_SLOT_QUIET_OK=1, also only on that word; the others keep their places and are skipped."""
 import fcntl,json,os,signal,subprocess,sys,time
-D=os.environ.get("HUB_SLOT_DIRECTORY") or os.path.expanduser("~/.local/share/semio/hub-slots");Q=D+"/queue";os.makedirs(Q,exist_ok=True);SLOTS=3
+D=os.environ.get("HUB_SLOT_DIRECTORY") or os.path.expanduser("~/.local/share/semio/hub-slots");Q=D+"/queue";os.makedirs(Q,exist_ok=True);SLOTS=3;LONGEST=45
+RULE=f"RULE: one step per slot, {LONGEST} minutes at most; give the slot back between the steps of a chain; measurements only when nobody waits. (`since` is when it joined the queue.)"
 def alive(pid):
     try: os.kill(pid,0);return True
     except ProcessLookupError: return False
@@ -27,7 +28,16 @@ def held(index):
     handle=open(f"{D}/slot-{index}","a+")
     try: fcntl.flock(handle,fcntl.LOCK_EX|fcntl.LOCK_NB);return handle
     except BlockingIOError: handle.close();return None
+def held_minutes(index): return (time.time()-os.path.getmtime(f"{D}/slot-{index}"))/60
 def status():
+    print(RULE)
+    for index in range(SLOTS):
+        handle=held(index)
+        if handle: handle.close();continue
+        minutes=held_minutes(index)
+        try: owner=json.loads(open(f"{D}/slot-{index}").read())["session"]
+        except (ValueError,KeyError): owner="unknown"
+        if minutes>LONGEST: print(f"TOO LONG: slot {index}, {owner}, running for {minutes:.0f} minutes, {len(waiting())} waiting")
     for index in range(SLOTS):
         handle=held(index)
         print(f"slot {index}:","free" if handle else open(f"{D}/slot-{index}").read().strip())

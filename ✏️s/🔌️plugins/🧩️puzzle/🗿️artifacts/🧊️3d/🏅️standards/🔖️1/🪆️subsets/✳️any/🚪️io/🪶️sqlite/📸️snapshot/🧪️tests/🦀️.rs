@@ -32,7 +32,7 @@ fn specimen(word: u64) -> Puzzle3dSnapshot {
     s.attractions.push(Puzzle3dAttraction { id: String::new(), attracting: "unresolved\0😀".into(), attracted: String::new(), gap: f, shift: f, rise: f, rotation: f, turn: f, tilt: f, x: f, y: f });
     s.meta.kind_compatibility = [Puzzle3dCompatSpecificity::General, Puzzle3dCompatSpecificity::Object, Puzzle3dCompatSpecificity::Attraction, Puzzle3dCompatSpecificity::Cable, Puzzle3dCompatSpecificity::Vortex]
         .into_iter()
-        .map(|specificity| Puzzle3dKindCompatibility { source: String::new(), target: "unresolved".into(), bidirectional: false, important: true, specificity })
+        .map(|specificity| Puzzle3dKindCompatibility { source: String::new(), target: "unresolved".into(), bidirectional: false, important: true, specificity, id: Some("rule-α".into()) })
         .collect();
     s.meta.kind_catalogs = Some(Puzzle3dKindCatalogs {
         objects: vec![Puzzle3dCatalogObjectKind {
@@ -43,9 +43,10 @@ fn specimen(word: u64) -> Puzzle3dSnapshot {
             icon: String::new(),
             image: String::new(),
             unit: String::new(),
+            variant: Some("Slotted façade".into()),
             is_abstract: true,
             base_kinds: vec![String::new(), "unresolved".into()],
-            representations: vec![Puzzle3dRepresentation { id: String::new(), name: String::new(), url: String::new(), mime: String::new(), tags: vec![String::new(), String::new()], lod: Some(String::new()), description: String::new() }],
+            representations: vec![Puzzle3dRepresentation { id: String::new(), name: String::new(), url: String::new(), mime: String::new(), tags: vec![String::new(), String::new()], lod: Some(String::new()), description: String::new(), attributes: vec![Puzzle3dAttribute { id: String::new(), key: "fabrication".into(), value: "Laser-cut".into(), definition: Some("manufacturing-step".into()) }] }],
             vortices: vec![Puzzle3dCatalogVortexTemplate {
                 id: String::new(),
                 name: String::new(),
@@ -65,6 +66,7 @@ fn specimen(word: u64) -> Puzzle3dSnapshot {
         vortices: vec![Puzzle3dCatalogVortexKind {
             id: String::new(),
             code: Some(String::new()),
+            name: Some("Hinge socket".into()),
             label: Some(String::new()),
             order: Some(i32::MAX),
             compatible_with: vec![String::new(), "unresolved".into()],
@@ -160,7 +162,7 @@ fn sqlite_snapshot_puzzle3d_all23_tables_physical_oracle_and_edit_reconstruct_al
         let mut cb = |_| true;
         let mut control = SqliteSnapshotControl::new(&mut cb, SqliteDatabaseLimits::default());
         let database = expected.to_sqlite_database(&mut control).unwrap();
-        assert_eq!(database.tables.len(), 23);
+        assert_eq!(database.tables.len(), 24);
         assert_eq!(database.tables.iter().map(|t| t.rows.len()).sum::<usize>(), 30);
         let bytes = export_sqlite_database(&database, SqliteDatabaseLimits::default(), &mut |_| true).unwrap();
         let edited = independent_puzzle3_edit(&bytes, "UPDATE puzzle3_document SET domain='independent'; UPDATE puzzle3_reference_source SET url='unresolved!@/';");
@@ -202,7 +204,7 @@ fn sqlite_snapshot_puzzle3d_actual_typed_and_play_erased_codecs_keep_all23_domai
                     SnapshotEncoding::Text => store::io_schema::IoPayload::Text(value.print_dsl()),
                 };
                 let database = original_owners::export_sqlite(&codec, PUZZLE_3D_SCHEMA, &dialect, &payload, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default())).unwrap().value;
-                assert_eq!(database.tables.len(), 23);
+                assert_eq!(database.tables.len(), 24);
                 let output = original_owners::import_sqlite(&codec, PUZZLE_3D_SCHEMA, &dialect, database, encoding, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default())).unwrap().value;
                 let actual = match output {
                     store::io_schema::IoPayload::Binary(bytes) => Puzzle3dSnapshot::decode_pack(&bytes).unwrap(),

@@ -121,7 +121,7 @@
             ]
           },
           "project-nodes": {
-            "stamp": "semio.graph-inferrer.project-nodes/1",
+            "stamp": "semio.graph-inferrer.project-nodes/2",
             "scope": "project",
             "sources": [
               "🏗️build/🕸️graph/📥️inference/📦️project-nodes/"

@@ -6,6 +6,7 @@ use semio_framework_value::RetainedAllocationEffect as Effect;
 use semio_framework_2d_text_font::work::slot;
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 pub struct FontLookup{pub index:u16,pub kind:u16,pub flags:u16,pub offset:usize,pub subtables:usize}
+impl FontLookup{pub fn supports_substitution_flags(self)->bool{self.flags & !9 == 0}}
 semio_framework_value::artifact_retire_leaf!(FontLookup);
 #[derive(semio_framework_value::RetireOwned)]
 pub struct Owners{output:Option<PagedList<FontLookup,{usize::MAX}>>,failure:Option<&'static str>}

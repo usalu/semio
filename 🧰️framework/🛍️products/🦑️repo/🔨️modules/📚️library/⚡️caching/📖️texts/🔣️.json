@@ -2632,8 +2632,8 @@
       "de": "Begrenzter relativer Install-Pfad erwartet"
     },
     "bootstrap.restored-tree-differs-from-its-publisher": {
-      "en": "Restored tree differs from its publisher",
-      "de": "Wiederhergestellter Baum weicht von seinem Herausgeber ab"
+      "en": "Restored tree differs from its publisher: {field} (expected {expected}, actual {actual})",
+      "de": "Wiederhergestellter Baum weicht von seinem Herausgeber ab: {field} (erwartet {expected}, tatsächlich {actual})"
     },
     "bootstrap.install-link-lies-outside-its-authenticated-checkout": {
       "en": "Install link lies outside its authenticated checkout: {path}",

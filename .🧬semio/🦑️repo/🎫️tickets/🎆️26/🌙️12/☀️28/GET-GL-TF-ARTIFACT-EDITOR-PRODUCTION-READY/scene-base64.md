@@ -1,0 +1,3 @@
+# Scene word Base64
+
+Float and unsigned-word Base64 now streams into the final output string through a 12-byte stack buffer and the existing encoder. Full blocks are divisible by three, so only the final 0, 4, or 8 bytes generate padding. Float bit patterns, including signed zero, infinities and a NaN payload, remain unchanged; accessor conversion still sanitizes nonfinite values at its existing boundary. The neutral fixture was generated using Node Buffer little-endian writes and Base64, covering 0 through 7 words. The Rust fixture assertions cover standalone animation Base64 and both JSON wrappers. Node fixture generation and Rust syntax parsing passed; native Rust tests have not run.

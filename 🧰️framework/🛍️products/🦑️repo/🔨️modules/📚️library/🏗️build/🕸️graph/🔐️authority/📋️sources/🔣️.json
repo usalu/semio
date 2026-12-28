@@ -33,6 +33,8 @@
     "🏗️build/📥️inputs/📋️data/🧬️schema/🔣️.json",
     "🏗️build/📥️inputs/🧮️digest/📥️read/🧬️schema/🔣️.json",
     "🏗️build/🕸️graph/🚪️admission/🟦️.ts",
+    "🏗️build/🕸️graph/🚪️admission/💰️budget/🟦️.ts",
+    "🏗️build/🕸️graph/🚪️admission/💰️budget/🧬️schema/🔣️.json",
     "🏗️build/🧭️selection/📥️options/🟦️.ts",
     "🏗️build/🧬️schema/🚪️selection.json",
     "🏗️build/🧬️schema/📋️owners.json",

@@ -7,6 +7,8 @@
     { "documentId": "02-other", "pluginId": "puzzle", "appId": "s.puzzle.2d@1/*#editor", "folder": { "kind": "path", "path": "/data/other" } }
   ],
   "rows": [
+    { "name": "the browser library owns a temporarily detached example switch", "dataDir": "/@browser", "browserLibrary": true, "bindings": [], "identity": "09-demo", "attached": [], "holdsDocument": true, "decision": null },
+    { "name": "the browser library does not automatically reopen a remembered folder", "dataDir": "/@browser", "browserLibrary": true, "bindings": [0], "identity": "01-old", "attached": [], "holdsDocument": true, "decision": null },
     { "name": "a first boot attaches the program's own folder", "dataDir": "/data", "bindings": [], "identity": "09-fresh", "attached": [], "decision": { "kind": "attach", "path": "/data/os/autosave/layout-s.layout.layout_1_editor" } },
     { "name": "a trailing slash of the data folder is dropped", "dataDir": "/data/", "bindings": [], "identity": "09-fresh", "attached": [], "decision": { "kind": "attach", "path": "/data/os/autosave/layout-s.layout.layout_1_editor" } },
     { "name": "a reload reattaches the remembered folder and adopts its identity", "dataDir": "/data", "bindings": [0], "identity": "09-fresh", "attached": [], "decision": { "kind": "reconnect", "documentId": "01-old" } },

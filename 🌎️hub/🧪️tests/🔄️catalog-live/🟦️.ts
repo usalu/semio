@@ -9,11 +9,11 @@ import { BundleScript } from "@semio-tech/process/routing";
 import { decodeTrustedPluginModuleBundleV1, validateTrustedPluginModuleIndexV1 } from "@semio-tech/plugin-registry/deployment/schema";
 import { assertLiveStdioCatalogIndexV1, retiredCatalogModulesV1 } from "./📋️index/🟦️.ts";
 import { startHub } from "../../🤝️integration-harness/🟦️.ts";
-import { TRUSTED_CATALOG_READINESS_STALL_BOUND_MS, withBuiltLocalHubHostV1, withLocalHubHostTaskV1, withRetainedLocalHubSourceV1, type LocalHubHostV1 } from "../../🚀️local-bootstrap/🏃️execution/🟦️.ts";
+import { TRUSTED_CATALOG_READINESS_STALL_BOUND_MS, withBuiltLocalHubHostV1, withLocalHubHostTaskV1, type LocalHubHostV1 } from "../../🚀️local-bootstrap/🏃️execution/🟦️.ts";
 import { withRetainedMaterializedTrustedCatalogBundleV1 } from "../../🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/🧱️materialized-bundle/🟦️.ts";
-import { trustedBootstrapCommittedClaimsV1, trustedBootstrapPreflightDescriptorsV1, trustedBootstrapPreflightSelectionV1, trustedBootstrapSelectPackages, type TrustedBootstrapPackageSpecV1 } from "../../🏗️bootstrap/🧾️provenance/🧭️bootstrap-selection/🟦️.ts";
+import { trustedBootstrapSelectPackages, type TrustedBootstrapPackageSpecV1 } from "../../🏗️bootstrap/🧾️provenance/🧭️bootstrap-selection/🟦️.ts";
 
-import { mountedAuthoredOwnerIdsV1, resolveMountedSelectionV1 } from "./📋️index/selection.ts";
+import { selectMountedTrustedCatalogV1 } from "./📋️index/selection.ts";
 
 type MountedCheck = (hubOrigin: string, index: ReturnType<typeof validateTrustedPluginModuleIndexV1>, signal: AbortSignal) => Promise<void>;
 
@@ -23,17 +23,10 @@ export const LIVE_STDIO_CATALOG_SELECTIONS = [
 ] as const;
 
 /** 🧪️ Requires a retained-source Host and two distinct valid, verified selections. */
-export async function proveLiveTrustedCatalogRotation(host: LocalHubHostV1, control: CompilerAdmissionControl, first: readonly TrustedBootstrapPackageSpecV1[], second: readonly TrustedBootstrapPackageSpecV1[], mountedCheck?: MountedCheck): Promise<void> {
-  const mountedSelection = mountedCheck ? await withRetainedLocalHubSourceV1(host, control, async source => {
-    const ids = resolveMountedSelectionV1(mountedAuthoredOwnerIdsV1(), id =>
-      trustedBootstrapCommittedClaimsV1(source.root, trustedBootstrapSelectPackages(id))[0]!.claims.directDependencies.map(dependency => dependency.pluginId));
-    const selection = trustedBootstrapSelectPackages(ids.join(","));
-    trustedBootstrapPreflightDescriptorsV1(source.root, selection);
-    trustedBootstrapPreflightSelectionV1(source.root, selection);
-    return selection;
-  }) : undefined;
+export async function proveLiveTrustedCatalogRotation(host: LocalHubHostV1, control: CompilerAdmissionControl, first: readonly TrustedBootstrapPackageSpecV1[], second: readonly TrustedBootstrapPackageSpecV1[], mountedCheck?: MountedCheck): Promise<string | undefined> {
+  const mountedSelection = mountedCheck ? await selectMountedTrustedCatalogV1(host, control) : undefined;
   const initial = await withRetainedMaterializedTrustedCatalogBundleV1(host, control, first, async (_receipt, _phase, publishFirst) => publishFirst());
-  await withLocalHubHostTaskV1(host, control, async context => {
+  return withLocalHubHostTaskV1(host, control, async context => {
       const hub = await startHub({ repoRoot: context.workspace, dataDir: context.dataRoot, binaryPath: context.binaryPath, adminToken: "", readyTimeoutMs: TRUSTED_CATALOG_READINESS_STALL_BOUND_MS, env: Object.fromEntries(Object.entries(context.environment).filter((entry): entry is [string, string] => typeof entry[1] === "string")) });
       try {
         const modulesRoute = hub.baseUrl + "/trusted-catalog/plugin-modules";
@@ -100,6 +93,7 @@ export async function proveLiveTrustedCatalogRotation(host: LocalHubHostV1, cont
             return current;
           });
           await mountedCheck(hub.baseUrl, full, control.signal);
+          return full.generationId;
         }
       } finally {
         await hub.stop();
@@ -114,16 +108,52 @@ export class LiveTrustedCatalogCheckScript extends BundleScript {
       const { runNativeMountedCatalogCheck } = await import("./🧊️native/🟦️.ts");
       return runNativeMountedCatalogCheck(this.invocation, segments.slice(1));
     }
-    const mounted = segments[0] === "--mounted-play";
+    const combined = segments[0] === "--mounted-all";
+    const mounted = combined || segments[0] === "--mounted-play";
+    const mountedFailures: unknown[] = [];
     const browser = segments[1]?.startsWith("--browser-executable=") ? segments[1].slice("--browser-executable=".length) : undefined;
-    if (segments.length && (!mounted || segments.length > 2 || segments.length === 2 && !browser)) throw new Error("usage: live-trusted-catalog-check [--mounted-play [--browser-executable=<path>] | --mounted-native <test-executable>]");
-    const mountedCheck: MountedCheck | undefined = mounted ? async (origin, index, signal) => {
-      const { proveMountedPluginGroupsV1 } = await import("./🌐️play/🟦️.ts");
-      await proveMountedPluginGroupsV1(this.repoRoot, origin, index, signal, browser);
-    } : undefined;
+    if (segments.length && (!mounted || segments.length > 2 || segments.length === 2 && !browser)) throw new Error("usage: live-trusted-catalog-check [(--mounted-play | --mounted-all) [--browser-executable=<path>] | --mounted-native]");
     const control = scriptCompilerAdmissionControlV1(this.invocation, "hub:live-trusted-catalog", 0);
+    const recordBrowserFailure = (error: unknown, signal: AbortSignal) => {
+      if (!combined) throw error;
+      signal.throwIfAborted();
+      console.error("Mounted browser group checks failed", error);
+      mountedFailures.push(error);
+    };
+    let play: typeof import("./🌐️play/🟦️.ts") | undefined;
+    let executablePath: string | undefined;
+    if (mounted) {
+      try {
+        play = await import("./🌐️play/🟦️.ts");
+        const { prepareMountedChromiumV1 } = play;
+        executablePath = await prepareMountedChromiumV1(this.repoRoot, control.signal, browser);
+      } catch (error) {
+        recordBrowserFailure(error, control.signal);
+      }
+    }
+    const mountedCheck: MountedCheck | undefined = mounted ? async (origin, index, signal) => {
+      if (!play || !executablePath) return;
+      try {
+        await play.proveMountedPluginGroupsV1(this.repoRoot, origin, index, signal, executablePath);
+      } catch (error) {
+        recordBrowserFailure(error, signal);
+      }
+    } : undefined;
     const [first, second] = LIVE_STDIO_CATALOG_SELECTIONS;
-    await withBuiltLocalHubHostV1(this.invocation, control, (host, context) => proveLiveTrustedCatalogRotation(host, context.control, trustedBootstrapSelectPackages(first), trustedBootstrapSelectPackages(second), mountedCheck), { snapshotSources: true, isolatedBackend: "sqlite" });
+    await withBuiltLocalHubHostV1(this.invocation, control, async (host, context) => {
+      const generationId = await proveLiveTrustedCatalogRotation(host, context.control, trustedBootstrapSelectPackages(first), trustedBootstrapSelectPackages(second), mountedCheck);
+      if (!combined) return;
+      assert(generationId, "The mounted catalog must be verified before protected native launch");
+      context.control.signal.throwIfAborted();
+      console.log("Starting the protected native group check on catalog generation " + generationId);
+      try {
+        const { provePublishedNativeMountedCatalogV1 } = await import("./🧊️native/🟦️.ts");
+        await provePublishedNativeMountedCatalogV1(host, context.control, generationId);
+      } catch (error) {
+        mountedFailures.push(error);
+      }
+      if (mountedFailures.length) throw new AggregateError(mountedFailures, "Mounted plugin group checks failed");
+    }, { snapshotSources: true, isolatedBackend: "sqlite" });
     console.log("live-trusted-catalog-check: one running Hub replaced the selected stdio families and withdrew their retired module URLs");
   }
 }

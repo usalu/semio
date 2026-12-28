@@ -1,0 +1,14 @@
+{
+  "kept": [
+    { "view": { "level": null }, "accepted": true },
+    { "view": { "level": 135.5 }, "accepted": true },
+    { "view": { "level": "135" }, "accepted": false },
+    { "view": {}, "accepted": false },
+    { "view": null, "accepted": false }
+  ],
+  "range": { "minimum": 100, "maximum": 200, "initial": 125 },
+  "panel": {
+    "en": { "water": "Water level", "area": "Flooded area", "volume": "Water volume", "level": "Height of the water level in metres" },
+    "de": { "water": "Wasserstand", "area": "Überflutete Fläche", "volume": "Wasservolumen", "level": "Höhe des Wasserstands in Metern" }
+  }
+}

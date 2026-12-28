@@ -1,6 +1,6 @@
 /** 🙋️ Keeps the utility the author chose last against answers the program gave before it knew of that choice. Escape is answered with "back to select" only after a round trip; an author who presses Escape and the next tool key without
  * waiting would otherwise lose the new tool to that late answer. One record per shell, keyed by an object only that shell holds. */
-import { canvasReleasePrecedesV1, nextCanvasInputOrderV1 } from "../../🧰️tool-choice/🟦️.ts";
+import { nextCanvasInputOrderV1, toolChoiceForShellV1 } from "../../🧰️tool-choice/🟦️.ts";
 import { gestureTurnRunningV1, runAfterGestureLanesV1 } from "../../🎯️input-ledger/🟦️.ts";
 
 type Choice = { readonly inputSeq: number; readonly order: number };
@@ -37,5 +37,5 @@ export function noteAuthorUtilityV1(shell: object, windowId: string, inputSeq: n
 /** ⏱️ Whether a utility switch that answers input `answeredSeq` comes too late: the author has chosen for this window since. An answer without a known input counts as current. */
 export function utilityAnswerIsOvertakenV1(shell: object, windowId: string, answeredSeq: number | null): boolean {
   const chosen = choices.get(shell)?.get(windowId);
-  return chosen !== undefined && answeredSeq !== null && (canvasReleasePrecedesV1(shell, answeredSeq, chosen.order) ?? answeredSeq < chosen.inputSeq);
+  return chosen !== undefined && answeredSeq !== null && (toolChoiceForShellV1(shell).releasePrecedes(answeredSeq, chosen.order) ?? answeredSeq < chosen.inputSeq);
 }

@@ -1,0 +1,27 @@
+[
+  {
+    "name": "exact",
+    "mutation": "none",
+    "accepted": true
+  },
+  {
+    "name": "foreign owner",
+    "mutation": "owner",
+    "accepted": false
+  },
+  {
+    "name": "missing",
+    "mutation": "missing",
+    "accepted": false
+  },
+  {
+    "name": "extra",
+    "mutation": "extra",
+    "accepted": false
+  },
+  {
+    "name": "modified",
+    "mutation": "edited",
+    "accepted": false
+  }
+]

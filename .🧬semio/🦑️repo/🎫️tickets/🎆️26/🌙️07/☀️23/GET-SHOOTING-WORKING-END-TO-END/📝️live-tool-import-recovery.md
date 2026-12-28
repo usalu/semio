@@ -1,0 +1,14 @@
+# Live tool missing-source recovery
+
+The live build-tool promoter initially failed to import `🔁️detach/🔬️census/🟦️.ts`; after each repair it exposed three further missing authored source files. The fleet mesh read replies from independent peers g1-m03, g1-m10 and g1-m22 matched byte-for-byte in every case. The local installation used exclusive creation and checked the reported SHA-256, independently calculated SHA-256 and exact length. A concurrently created file was never overwritten.
+
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔁️detach/🔬️census/🟦️.ts`: 2,009 bytes, SHA-256 `9916bb6a3d684f96299baea3f8c4117ca0c4b9b81737e13ea6766aa3789fdb05`; peer reads `20261227T041603873Z-11726-6oc4vo`, `20261227T041603879Z-11725-4vto9j`, `20261227T041603866Z-11724-4se4d9`; installed `20261227T041633001Z-13468-1m0ehy`.
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/💾️store/🕳️loss/🟦️.ts`: 3,603 bytes, SHA-256 `9bcfbc05b678e3c4377606c9b3dce172d3713937cbb372ef7722caa6311aa17d`; reads `20261227T041709278Z-15205-8dttr0`, `20261227T041709289Z-15203-qbosiq`, `20261227T041709264Z-15202-fs0mk6`; installed `20261227T041724402Z-16498-0j9gtc`.
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🚧️refusal/🪞️store-read/🟦️.ts`: 2,346 bytes, SHA-256 `a7f9009c252bc981bf6029e49cab407f8195d808bb79ba242b80a10fcae8d517`; reads `20261227T041754490Z-20481-ptn1f4`, `20261227T041754535Z-20482-vi83p8`, `20261227T041754504Z-20483-3jvxbo`; installed `20261227T041809517Z-22482-jbcd7d`.
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🗜️packed/🎓️reader/🟦️.ts`: 1,770 bytes, SHA-256 `c9aa1c482101aacabdb106fd81d59fec47cfff641590e95c0a147b5f29182ef3`; reads `20261227T041828172Z-24540-5nzgtv`, `20261227T041828159Z-24539-kwrjh7`, `20261227T041828156Z-24541-9d3uzg`; installed `20261227T041841530Z-25060-p64359`.
+
+The store-read sibling `🔣️.json` appeared concurrently while the recovery was under way (observed SHA-256 `03f7ca2e4556118535af3bd30efd62e627fe59639ac21e41a1bc4e69ca93020e`); this task did not write or independently attest it.
+
+The four original affected importer modules now load together in the live tree (`20261227T042029524Z-29845-ek0k24`), and the live promoter module imports successfully without being executed (`20261227T042021599Z-29397-p9z7de`). This confirms the static import chain, not a completed promotion, a newly sealed tool or all dynamic command paths.
+
+Three subsequent mesh reads unexpectedly requested automatic live-tool promotion and queued 2 GiB each. Only those three calls were interrupted before admission; the existing descriptor compiler, services, cache state and release were not changed. The unrelated existing stored host is not evidence that a new seal was produced.

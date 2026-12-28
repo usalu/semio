@@ -1,0 +1,7 @@
+# Atomic animation track mutation facet.
+scalar GltfAnimationTrackJsonV1
+input GltfAnimationTrackSamplerInputV1 { input: Int!, output: Int!, interpolation: String!, extensions: GltfAnimationTrackJsonV1, extras: GltfAnimationTrackJsonV1 }
+input GltfAnimationTrackTargetInputV1 { node: Int, path: String!, extensions: GltfAnimationTrackJsonV1, extras: GltfAnimationTrackJsonV1 }
+input GltfAnimationTrackChannelInputV1 { sampler: Int!, target: GltfAnimationTrackTargetInputV1!, extensions: GltfAnimationTrackJsonV1, extras: GltfAnimationTrackJsonV1 }
+input GltfChangeAnimationTrackPayloadV1 { animation: Int!, sampler: GltfAnimationTrackSamplerInputV1!, channel: GltfAnimationTrackChannelInputV1!, remove: Boolean! }
+type GltfChangeAnimationTrackMutationV1 { id: ID!, version: Int!, accepted: Boolean!, touchedPaths: [String!]!, rejectionCode: String }

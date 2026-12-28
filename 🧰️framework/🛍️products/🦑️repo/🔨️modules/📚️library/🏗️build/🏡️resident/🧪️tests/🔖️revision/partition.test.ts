@@ -27,7 +27,7 @@ test("an unowned claimed pin cannot authorize a host reload",async()=>{
 });
 
 test("real held group binds host and endpoint and refuses changed door, group and owner",async()=>{
- const {mkdirSync,copyFileSync,rmSync}=await import("node:fs");
+ const {mkdirSync,copyFileSync,rmSync,writeFileSync}=await import("node:fs");
  const {join,dirname}=await import("node:path");
  const {resolveSealedImplementationV1}=await import("../../../🏛️sealed/📤️promotion/🟦️.ts");
  const {readSealedPointerV1,sealedEntryOfV1}=await import("../../../🏛️sealed/🟦️.ts");
@@ -63,6 +63,45 @@ test("real held group binds host and endpoint and refuses changed door, group an
     await expect(hostReloadIdentityV1(root,child,"f".repeat(64))()).rejects.toThrow();
    });
    expect(()=>hostImplementationV1(root,detached!)).toThrow();
+  }finally{releasePartitionPinV1(root,held.token,testPolicyV1)}
+ }finally{rmSync(root,{recursive:true,force:true})}
+},30000);
+
+test("graph reads retain the verified identity of each held partition",async()=>{
+ const {mkdirSync,copyFileSync,rmSync,writeFileSync}=await import("node:fs");
+ const {join,dirname}=await import("node:path");
+ const {resolveSealedImplementationV1}=await import("../../../🏛️sealed/📤️promotion/🟦️.ts");
+ const {readSealedPointerV1,sealedEntryOfV1}=await import("../../../🏛️sealed/🟦️.ts");
+ const {acquirePartitionGroupV1,partitionGroupV1,releasePartitionPinV1}=await import("../../../🏛️sealed/🔀️partition/📌️retention/🟦️.ts");
+ const {fixtureCaptureV1,fixtureEntryV1,fixtureLoaderV1,makeFixtureWorkspaceV1,testPolicyV1}=await import("../../../🏛️sealed/🧪️tests/🧫️fixtures/🟦️.ts");
+ const {pinOwnerTokenV1}=await import("../../../🏛️sealed/🪪️pin-scope/🟦️.ts");
+ const {repositoryCommandKernelKeyV1}=await import("../../../⌨️command/🧭️selection/🔑️key/🟦️.ts");
+ const {hostEndpointsV1}=await import("../../📨️protocol/📍️endpoint/🏠️host/🟨️.mjs");
+ const base=join(process.cwd(),".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️06/ENERGY-PLUGIN-END-TO-END/🗑️generated"),root=makeFixtureWorkspaceV1("A",base);
+ const utility=repositoryCommandKernelKeyV1(fileURLToPath(new URL("../../../⌨️command/🧰️utility/🟦️.ts",import.meta.url)));
+ try{
+  mkdirSync(dirname(join(root,utility)),{recursive:true});copyFileSync(join(root,fixtureEntryV1),join(root,utility));for(const name of ["helper.ts","data.json"])copyFileSync(join(root,"tool",name),join(dirname(join(root,utility)),name));
+  for(const entry of [fixtureEntryV1,utility])await resolveSealedImplementationV1(root,sealedEntryOfV1(root,entry),{capture:fixtureCaptureV1(root,entry),loader:fixtureLoaderV1,policy:testPolicyV1});
+  const get=(entry:string)=>readSealedPointerV1(sealedEntryOfV1(root,entry,testPolicyV1))!;
+  const held=acquirePartitionGroupV1(root,fixtureEntryV1,[utility],partitionGroupV1(get(fixtureEntryV1),[get(utility)]),testPolicyV1);
+  try{
+   const group=partitionGroupDigestV1(held.group);
+   const env={SEMIO_SEALED_PARTITION_PIN:held.token,SEMIO_SEALED_PARTITION_ROOT:root,SEMIO_SEALED_PARTITION_DIGEST:group,SEMIO_SEALED_DOOR_DIGEST:held.group.door.digest,SEMIO_SEALED_PARTITION_OWNER:pinOwnerTokenV1()};
+   const {graphReadCodeIdentityV1}=await import("../../../🕸️graph/🪪️read-identity/🟦️.ts");
+   const first=await graphReadCodeIdentityV1(root,{environment:env});
+   expect(first.digest).toBe(group);expect(await first.current()).toBe(group);
+   writeFileSync(join(dirname(join(root,utility)),"helper.ts"),'export const v="B";');
+   await resolveSealedImplementationV1(root,sealedEntryOfV1(root,utility),{capture:fixtureCaptureV1(root,utility),loader:fixtureLoaderV1,policy:testPolicyV1});
+   const next=acquirePartitionGroupV1(root,fixtureEntryV1,[utility],partitionGroupV1(get(fixtureEntryV1),[get(utility)]),testPolicyV1);
+   try {
+    const nextGroup=partitionGroupDigestV1(next.group),nextEnv={...env,SEMIO_SEALED_PARTITION_PIN:next.token,SEMIO_SEALED_PARTITION_DIGEST:nextGroup,SEMIO_SEALED_DOOR_DIGEST:next.group.door.digest};
+    expect(nextGroup).not.toBe(group);
+    const second=await graphReadCodeIdentityV1(root,{environment:nextEnv});
+    expect(second.digest).toBe(nextGroup);expect(await second.current()).toBe(nextGroup);
+    expect(await first.current()).toBe(group);
+    const invalid=await graphReadCodeIdentityV1(root,{environment:{...nextEnv,SEMIO_SEALED_PARTITION_OWNER:"0:1"}});
+    expect(invalid.digest).toBe("");expect(await invalid.current()).toBeUndefined();
+   } finally {releasePartitionPinV1(root,next.token,testPolicyV1);}
   }finally{releasePartitionPinV1(root,held.token,testPolicyV1)}
  }finally{rmSync(root,{recursive:true,force:true})}
 },30000);

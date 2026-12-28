@@ -95,6 +95,18 @@ impl Puzzle3dAddObjectKindWork {
         }
     }
 
+    fn placement_id(value: &Value) -> Result<String, Fault> {
+        let invalid = || Fault::from("puzzle3d-invalid-placement-id");
+        let id = value.as_str().ok_or_else(invalid)?;
+        let valid = id.len() == 36 && id.bytes().enumerate().all(|(index, byte)| match index {
+            8 | 13 | 18 | 23 => byte == b'-',
+            14 => byte == b'4',
+            19 => matches!(byte, b'8' | b'9' | b'a' | b'b'),
+            _ => byte.is_ascii_digit() || matches!(byte, b'a'..=b'f'),
+        });
+        valid.then(|| id.to_owned()).ok_or_else(invalid)
+    }
+
     pub(super) fn object_id(snapshot: &Puzzle3dPlaySnapshot, payload: &Puzzle3dAddObjectKindPayload) -> String {
         use std::hash::Hash;
         use std::hash::Hasher;
@@ -120,6 +132,7 @@ impl Puzzle3dAddObjectKindWork {
             icon: String::new(),
             image: String::new(),
             unit: String::new(),
+            variant: None,
             is_abstract: false,
             base_kinds: Vec::new(),
             representations: Vec::new(),
@@ -160,7 +173,10 @@ impl<A: Puzzle3dEditor> semio_plugin::retained_command::ArtifactCommandWork<Edit
         match self.stage {
             Puzzle3dAddObjectKindStage::Decode => {
                 let payload = Self::decode(command);
-                self.object_id = Some(Self::object_id(snapshot, &payload));
+                self.object_id = Some(match command.args().and_then(|args| args.get("placementId")) {
+                    Some(id) => Self::placement_id(id)?,
+                    None => Self::object_id(snapshot, &payload),
+                });
                 self.payload = Some(payload);
                 self.stage = if catalogs.is_some() { Puzzle3dAddObjectKindStage::Kind } else { Puzzle3dAddObjectKindStage::Catalog };
                 Ok(semio_s_plugin_puzzle_retained::puzzle_progress_step!("puzzle3d-add-kind-scan", "Finding object kind", "Objektart wird gesucht"))

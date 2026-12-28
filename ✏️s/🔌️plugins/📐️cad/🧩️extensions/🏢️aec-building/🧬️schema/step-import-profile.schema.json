@@ -1,0 +1,31 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/cad/aec-building/step-import-profile.json",
+  "title": "Building STEP import profile",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "modelDefinitionId",
+    "layerTypology",
+    "fallbackTypology"
+  ],
+  "properties": {
+    "modelDefinitionId": {
+      "const": "aec.building"
+    },
+    "layerTypology": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^[a-z]+$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^building\\.building\\.[a-z]+$"
+      }
+    },
+    "fallbackTypology": {
+      "const": "building.building.slab"
+    }
+  }
+}

@@ -40,5 +40,31 @@
       "slot": "pkg",
       "slotId": "172c2220797560720fb9312e083b0d6dcf87fd8b0355d584d08df69462cee264"
     }
+  ],
+  "executionWithoutCache": [
+    {
+      "outcome": "accepted",
+      "expectedLocalCalls": 0,
+      "expectedRemoteCalls": 1,
+      "cache": "absent"
+    },
+    {
+      "outcome": "declined",
+      "expectedLocalCalls": 1,
+      "expectedRemoteCalls": 1,
+      "cache": "absent"
+    },
+    {
+      "outcome": "unreachable",
+      "expectedLocalCalls": 1,
+      "expectedRemoteCalls": 1,
+      "cache": "absent"
+    },
+    {
+      "outcome": "accepted with an open cache breaker",
+      "expectedLocalCalls": 0,
+      "expectedRemoteCalls": 1,
+      "cache": "denied"
+    }
   ]
 }

@@ -6,9 +6,9 @@ See ./c_kit.py, ./board.py and ../🎚️goofy-scale-rules.md
 """
 import json
 import os
-import subprocess
 
 from board import GENERATED, HERE, ROOT
+from board import engine
 from c_kit import Kit, n, text  # noqa: F401
 
 
@@ -19,9 +19,7 @@ class Carry(Kit):
 
     def carried(self):
         """States the paint order for the default pose instead of the rest pose: the place of every part is carried with its bone into the pose in which the asset is shown (a child that rests lying is painted where it rides)."""
-        path = os.path.join(GENERATED, "frames", self.slug.split("/")[-1] + ".posed.json")
-        if not os.path.exists(path):
-            subprocess.run(["repo", "capacity", "run", "--memory=1500", "--cpu=1", "--", "repo", "tools", "exec", "--light", "bun", "--", os.path.join(HERE, "e-posed.ts"), self.slug, "-", "json"], check=True)
+        path = engine.cached(os.path.join(GENERATED, "frames", self.slug.split("/")[-1] + ".posed.json"), self.slug, os.path.join(HERE, "e-posed.ts"), self.slug, "-", "json")
         with open(path, encoding="utf8") as file:
             posed = json.load(file)
         bone = {shape["id"]: shape["bone"] for (view, _), (shape, _, _) in self.flat.items()}

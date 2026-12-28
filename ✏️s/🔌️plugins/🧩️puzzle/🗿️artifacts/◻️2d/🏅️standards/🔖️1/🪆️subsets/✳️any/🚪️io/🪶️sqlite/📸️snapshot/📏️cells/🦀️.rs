@@ -15,7 +15,7 @@ use semio_framework_value_native_owned::native_decoding::NativeDecodeControl as 
 type Result<T>=std::result::Result<T,ValueError>;
 #[derive(Clone,Copy)]enum Role{Text,Float,Bool,Int,OptionalText,OptionalFloat,OptionalBool,OptionalInt,Anchor,Specificity}
 use Role::*;
-const WIDTHS:&[(&str,usize)]=&[("puzzle2d_attribute",7),("puzzle2d_author",8),("puzzle2d_base_kind",4),("puzzle2d_camera",11),("puzzle2d_catalog_edge_kind",9),("puzzle2d_catalog_handle_kind",11),("puzzle2d_catalog_node_kind",11),("puzzle2d_catalog_wire_kind",10),("puzzle2d_compatible_kind",4),("puzzle2d_document",2),("puzzle2d_edge",35),("puzzle2d_handle",18),("puzzle2d_handle_template",19),("puzzle2d_kind_catalogs",2),("puzzle2d_kind_compatibility",8),("puzzle2d_meta",3),("puzzle2d_node",30),("puzzle2d_representation",9),("puzzle2d_representation_tag",4),("puzzle2d_target_region",19)];
+const WIDTHS:&[(&str,usize)]=&[("puzzle2d_attribute",7),("puzzle2d_author",8),("puzzle2d_base_kind",4),("puzzle2d_camera",11),("puzzle2d_catalog_edge_kind",9),("puzzle2d_catalog_handle_kind",13),("puzzle2d_catalog_node_kind",25),("puzzle2d_catalog_wire_kind",10),("puzzle2d_compatible_kind",4),("puzzle2d_document",2),("puzzle2d_edge",35),("puzzle2d_handle",18),("puzzle2d_handle_template",19),("puzzle2d_kind_catalogs",2),("puzzle2d_kind_compatibility",10),("puzzle2d_meta",3),("puzzle2d_node",30),("puzzle2d_representation",9),("puzzle2d_representation_tag",4),("puzzle2d_target_region",19)];
 pub fn extent(limits:SqliteDatabaseLimits)->Result<()>{if Puzzle2dSnapshot::SQLITE_SCHEMA.len()>limits.max_schema_bytes||limits.max_tables<WIDTHS.len()||limits.max_columns<35||limits.max_rows<3{return Err(ValueError::new(ValueRefusalKind::WorkLimit,"Puzzle2d authored schema extent exceeds caller limits"))}Ok(())}
 fn add(a:usize,b:usize)->Result<usize>{a.checked_add(b).ok_or_else(||ValueError::new(ValueRefusalKind::WorkLimit,"Puzzle2d semantic extent overflow"))}
 struct Census{limits:SqliteDatabaseLimits,rows:usize,bytes:usize}
@@ -55,14 +55,19 @@ pub fn admit_record(source:&R,limits:SqliteDatabaseLimits,n:&mut N<'_>)->Result<
   collection(field(source,4)?,8,"puzzle2d_target_region",&[(0,Text),(1,Float),(2,Float),(3,Float),(4,Float),(5,OptionalText),(6,Bool),(7,Bool)],&mut c,n)?;
   let meta=block(field(source,5)?)?;shape(meta,3)?;
   c.row("puzzle2d_meta",add(16,fields(meta,&[(0,OptionalText)],n)?)?,n)?;
-  collection(field(meta,1)?,5,"puzzle2d_kind_compatibility",&[(0,Text),(1,Text),(2,Bool),(3,Bool),(4,Specificity)],&mut c,n)?;
+  collection(field(meta,1)?,7,"puzzle2d_kind_compatibility",&[(0,Text),(1,Text),(2,Bool),(3,Bool),(4,Specificity),(5,OptionalText),(6,OptionalText)],&mut c,n)?;
   match field(meta,2)?{
    F::Absent=>n.step()?,
    value=>{
     let catalogs=record(value)?;shape(catalogs,4)?;c.row("puzzle2d_kind_catalogs",16,n)?;
     for value in items(field(catalogs,0)?)?{
-     let value=record(value)?;shape(value,13)?;
-     c.row("puzzle2d_catalog_node_kind",add(24,fields(value,&[(0,Text),(1,Text),(2,Text),(3,Text),(4,Text),(5,Text),(6,Text),(7,Bool)],n)?)?,n)?;
+     let value=record(value)?;shape(value,15)?;
+     let presentation=match field(value,13)?{
+      F::Absent=>{n.step()?;0},
+      value=>{let value=record(value)?;shape(value,6)?;fields(value,&[(0,OptionalText),(1,OptionalFloat),(2,OptionalFloat),(3,OptionalFloat),(4,OptionalText),(5,OptionalText)],n)?}
+     };
+     let metadata=fields(value,&[(0,Text),(1,Text),(2,Text),(3,Text),(4,OptionalText),(5,Text),(6,OptionalText),(7,Bool),(14,OptionalText)],n)?;
+     c.row("puzzle2d_catalog_node_kind",add(add(32,metadata)?,presentation)?,n)?;
      texts(field(value,8)?,"puzzle2d_base_kind",&mut c,n)?;
      for representation in items(field(value,9)?)?{
       let representation=record(representation)?;shape(representation,7)?;
@@ -71,11 +76,11 @@ pub fn admit_record(source:&R,limits:SqliteDatabaseLimits,n:&mut N<'_>)->Result<
      }
      collection(field(value,10)?,10,"puzzle2d_handle_template",&[(0,Text),(1,Text),(2,Text),(3,Text),(4,Text),(5,OptionalText),(6,Float),(7,OptionalFloat),(8,OptionalBool),(9,OptionalFloat)],&mut c,n)?;
      collection(field(value,11)?,4,"puzzle2d_attribute",&[(0,Text),(1,Text),(2,Text),(3,OptionalText)],&mut c,n)?;
-     collection(field(value,12)?,5,"puzzle2d_author",&[(0,Text),(1,Text),(2,Text),(3,OptionalText),(4,OptionalInt)],&mut c,n)?;
+     collection(field(value,12)?,5,"puzzle2d_author",&[(0,Text),(1,Text),(2,OptionalText),(3,OptionalText),(4,OptionalInt)],&mut c,n)?;
     }
     for value in items(field(catalogs,1)?)?{
-     let value=record(value)?;shape(value,9)?;
-     c.row("puzzle2d_catalog_handle_kind",add(24,fields(value,&[(0,Text),(1,OptionalText),(2,OptionalText),(3,OptionalInt),(5,Text),(6,Text),(7,Text),(8,Text)],n)?)?,n)?;
+     let value=record(value)?;shape(value,11)?;
+     c.row("puzzle2d_catalog_handle_kind",add(24,fields(value,&[(0,Text),(1,OptionalText),(2,OptionalText),(3,OptionalInt),(5,Text),(6,Text),(7,Text),(8,Text),(9,OptionalText),(10,OptionalText)],n)?)?,n)?;
      texts(field(value,4)?,"puzzle2d_compatible_kind",&mut c,n)?;
     }
     collection(field(catalogs,2)?,6,"puzzle2d_catalog_edge_kind",&[(0,Text),(1,Text),(2,Text),(3,Text),(4,Text),(5,Text)],&mut c,n)?;

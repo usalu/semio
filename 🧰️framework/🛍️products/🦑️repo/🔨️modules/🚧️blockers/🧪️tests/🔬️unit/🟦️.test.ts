@@ -9,6 +9,8 @@ import {requireTestToolV1} from "../../../../../../🔨️modules/🏃️process
 import {Blockers,fingerprint,jaccard,normalize,tokens,valueJson} from "../../🟦️.ts";
 import {runBlockerCommand} from "../../⌨️command/🟦️.ts";
 import {acquire} from "../../🗄️store/🔒️ownership/🟦️.ts";
+import {Store,StoreError,checksum} from "../../🗄️store/🟦️.ts";
+import {createHash} from "node:crypto";
 import {allRows,eventsByOrigin,fixtureFile,queried,runScenario} from "../🧰️support/🖥️host/🟦️.ts";
 import {located} from "../🧰️support/🔬️steps/🟦️.ts";
 
@@ -75,6 +77,39 @@ describe("the written log is a valid semio.event/1 log",()=>{
   expect(readFileSync(log).equals(good)).toBe(true);
   expect(existsSync(`${log}.stage`)).toBe(false);
   rmSync(root,{recursive:true,force:true});
+ });
+});
+
+describe("stale committed append stages",()=>{
+ const fixture=JSON.parse(readFileSync(join(import.meta.dirname,"../../../📡️events/🧪️tests/🧫️fixtures/🗄️stale-stage.json"),"utf8"));
+ const digest=(data:Uint8Array)=>createHash("sha256").update(data).digest("hex");
+ for(const row of fixture.cases) test(row.id,()=>{
+  const root=temporary(),path=join(root,"events.jsonl"),store=new Store(path);
+  try{
+   store.append([{id:"first",kind:"recorded",data:'{"n":1}'}]);const first=readFileSync(path);
+   store.append([{id:"second",kind:"recorded",data:'{"n":2}'}]);const second=readFileSync(path);
+   store.append([{id:"third",kind:"recorded",data:'{"n":3}'}]);const full=readFileSync(path);
+   let content=full,priorSize=first.length,batchSize=second.length-first.length;
+   if(row.mutation==="truncated")content=full.subarray(0,full.length-1);
+   if(row.mutation==="utf8"){content=Buffer.from(full);content[second.length+2]=255;}
+   if(row.mutation==="duplicate-key")content=Buffer.concat([second,Buffer.from(full.subarray(second.length).toString().replace('{"schema":','{"schema":"semio.event/1","schema":'))]);
+   if(["sequence","duplicate","checksum"].includes(row.mutation)){
+    const event=JSON.parse(full.subarray(second.length).toString());
+    if(row.mutation==="sequence")event.sequence=4;
+    if(row.mutation==="duplicate")event.id="first";
+    event.checksum=checksum({schema:event.schema,sequence:event.sequence,id:event.id,kind:event.kind,data:JSON.stringify(event.data)});
+    if(row.mutation==="checksum")event.checksum="0".repeat(64);
+    content=Buffer.concat([second,Buffer.from(JSON.stringify(event)+"\n")]);
+   }
+   if(row.mutation==="boundary")priorSize--;
+   const stage={schema:"semio.event.stage/1",priorExists:true,priorSize,priorChecksum:digest(content.subarray(0,priorSize)),batchSize,batchChecksum:digest(content.subarray(priorSize,priorSize+batchSize))};
+   if(row.mutation==="prefix")stage.priorChecksum="0".repeat(64);
+   if(row.mutation==="batch")stage.batchChecksum="0".repeat(64);
+   writeFileSync(path,content);writeFileSync(`${path}.stage`,JSON.stringify(stage)+"\n");writeFileSync(`${path}.stage.next`,"preserve");
+   if(row.recover){expect(store.replay()?.length).toBe(3);expect(existsSync(`${path}.stage`)).toBe(false);}
+   else{let checks=0;const interrupt=row.mutation==="cancel"?{cancelled:()=>++checks>=6}:undefined;let failure:unknown;try{store.replay(interrupt);}catch(error){failure=error;}expect(failure).toBeInstanceOf(StoreError);expect((failure as StoreError).code).toBe(interrupt?"cancelled":"corrupt");if(interrupt)expect(checks).toBeGreaterThanOrEqual(6);expect(existsSync(`${path}.stage`)).toBe(true);}
+   expect(readFileSync(`${path}.stage.next`,"utf8")).toBe("preserve");expect(readFileSync(path)).toEqual(content);
+  }finally{rmSync(root,{recursive:true,force:true});}
  });
 });
 

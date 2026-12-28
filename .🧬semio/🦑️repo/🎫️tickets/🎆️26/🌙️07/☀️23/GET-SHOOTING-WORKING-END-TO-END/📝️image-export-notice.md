@@ -1,0 +1,5 @@
+# Image export notice
+
+The React icon export announced success when rendering completed, before PDF/ZIP assembly and browser download. A throwing download produced both a success and a failure; multi-shot success also failed to identify the resulting ZIP. The delivery owner now announces success after handing the actual named file to the download port. Clipboard success remains after its asynchronous write, and a failed rendering batch keeps its failure notice while retaining the existing partial-delivery behavior.
+
+The neutral fixture and focused test reproduced both failures in run `20261227T041642657Z-13867-978vnl`. After the change, run `20261227T041716799Z-15748-u3l73j` passed three tests and eight assertions, including independent Ajv fixture validation, an fflate readback of the actual ZIP members, failed download, and German clipboard success ordering. The tests exercise the real delivery code with host ports; they do not prove that a browser saves the handed-off download. No component build or browser was started.

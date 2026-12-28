@@ -249,6 +249,8 @@ where
     pub closure: Option<store::OwnedDocumentClosure>,
     pub committed: bool,
     pub committed_frontier: Option<(u64,[u8;32])>,
+    /// 🌱️ Incarnation minted by this exact mounted replacement commit.
+    pub committed_incarnation: Option<u64>,
     pub mounted_genesis: Option<(semio_framework_job::OperationId,[u8;32])>,
     pub mounted_archive: Option<(semio_framework_job::OperationId, u64, [u8; 32], semio_framework_job::OriginalSourceBinding, (u64, u64))>,
     pub refusal: Option<ArtifactStoreReplacementRefusal>,

@@ -3,15 +3,16 @@
 //! the sibling `import` module.
 
 use crate::standards::v2_0::subsets::any::schema::snapshot_root::GltfSnapshot;
+use crate::standards::v2_0::subsets::any::schema::snapshot::{GltfDocument, GltfSourceForm};
 #[cfg(test)]
-use crate::standards::v2_0::subsets::any::schema::snapshot::{GltfAccessor, GltfAccessorType, GltfBuffer, GltfBufferView, GltfComponentType, GltfDocument, GltfJson, GltfMesh, GltfPrimitive, GltfSourceForm, GltfSparseAccessor, GltfSparseIndices, GltfSparseValues};
+use crate::standards::v2_0::subsets::any::schema::snapshot::{GltfAccessor, GltfAccessorType, GltfBuffer, GltfBufferView, GltfComponentType, GltfJson, GltfMesh, GltfPrimitive, GltfSparseAccessor, GltfSparseIndices, GltfSparseValues};
 #[cfg(test)]
 use crate::standards::v2_0::subsets::any::schema::snapshot_root::STDIO_GLTF_DOCUMENT_SCHEMA;
 #[cfg(test)]
 use crate::standards::v2_0::subsets::any::io::{b64_decode, decode_accessor, decode_data_uri, normalize_components};
 #[cfg(test)]
 use crate::standards::v2_0::subsets::any::io::import::{decode_glb, parse_gltf_document};
-use crate::standards::v2_0::subsets::any::io::{CHUNK_TYPE_BIN, CHUNK_TYPE_JSON, GLB_MAGIC, GLB_VERSION, b64_encode, encode_data_uri, validate_document};
+use crate::standards::v2_0::subsets::any::io::{CHUNK_TYPE_BIN, CHUNK_TYPE_JSON, GLB_MAGIC, GLB_VERSION, append_base64, data_uri_encoded_len, encode_data_uri, validate_document};
 
 //#region 🔖️DocumentCodec
 /// 🔤️ `serde_json::to_vec_pretty` analog over [`dsl::ToValue`] instead of `Serialize` -- layers
@@ -32,12 +33,13 @@ fn to_json_string_pretty<T: semio_framework_value::ToValue>(value: &T) -> String
 /// external) are left untouched.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn serialize_gltf_document(snapshot: &GltfSnapshot) -> Vec<u8> {
-    let mut document = snapshot.document.clone();
-    for (i, buf) in document.buffers.iter_mut().enumerate() {
+    serialize_json_document(snapshot.document.clone(), &snapshot.buffers)
+}
+
+fn serialize_json_document(mut document: GltfDocument, buffers: &[Vec<u8>]) -> Vec<u8> {
+    for (buf, bytes) in document.buffers.iter_mut().zip(buffers) {
         if buf.uri.is_none() {
-            if let Some(bytes) = snapshot.buffers.get(i) {
-                buf.uri = Some(encode_data_uri("application/octet-stream", bytes));
-            }
+            buf.uri = Some(encode_data_uri("application/octet-stream", bytes));
         }
     }
     to_json_string_pretty(&document).into_bytes()
@@ -58,41 +60,39 @@ pub fn serialize_gltf_document_owned_controlled(mut snapshot: GltfSnapshot, cont
 fn encode_data_uri_controlled(mime: &str, bytes: &[u8], control: &mut semio_framework_value::NativeEncodeControl<'_>) -> Result<String, semio_framework_value::ValueError> {
     use semio_framework_value::{ValueError, ValueRefusalKind};
     control.scoped_stage(|control| {
-        let length = bytes.len().div_ceil(3).checked_mul(4).and_then(|length| length.checked_add(mime.len() + 13)).ok_or_else(|| ValueError::new(ValueRefusalKind::OwnershipLimit, "glTF data URI size overflow"))?;
+        let length = data_uri_encoded_len(mime, bytes.len()).ok_or_else(|| ValueError::new(ValueRefusalKind::OwnershipLimit, "glTF data URI size overflow"))?;
         control.begin_stage(bytes.len())?;
         control.charge(length)?;
-        control.charge(bytes.len().min(4095).div_ceil(3) * 4)?;
         let mut output = String::new();
         output.try_reserve_exact(length).map_err(|_| ValueError::new(ValueRefusalKind::AllocationFailed, "glTF data URI allocation failed"))?;
         output.push_str("data:"); output.push_str(mime); output.push_str(";base64,");
-        for chunk in bytes.chunks(4095) { output.push_str(&b64_encode(chunk)); control.advance(chunk.len())?; }
+        for chunk in bytes.chunks(4095) { append_base64(&mut output, chunk); control.advance(chunk.len())?; }
         Ok(output)
     })
 }
-/// 🎒️ A copy whose resolved external buffers lose their `uri`, so [`serialize_gltf_document`] and [`encode_glb`] write one
-/// self-contained file. Buffers without bytes keep their reference.
-pub fn detach_buffer_uris(snapshot: &GltfSnapshot) -> GltfSnapshot {
-    let mut detached = snapshot.clone();
-    for (buffer, bytes) in detached.document.buffers.iter_mut().zip(&snapshot.buffers) {
+/// 🎒️ Exports resolved buffer data into one file while borrowing the snapshot's original buffer storage.
+pub fn export_self_contained(snapshot: &GltfSnapshot, format: GltfSourceForm) -> Result<Vec<u8>, String> {
+    if matches!(format, GltfSourceForm::Glb) {
+        validate_document(&snapshot.document)?;
+    }
+    let mut document = snapshot.document.clone();
+    for (buffer, bytes) in document.buffers.iter_mut().zip(&snapshot.buffers) {
         if !bytes.is_empty() {
             buffer.uri = None;
             buffer.byte_length = bytes.len();
         }
     }
-    detached
+    match format {
+        GltfSourceForm::Json => Ok(serialize_json_document(document, &snapshot.buffers)),
+        GltfSourceForm::Glb => encode_glb_document(document, &snapshot.buffers),
+    }
 }
 //#endregion 🔖️DocumentCodec
 //#region 🔖️GlbContainer
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn align4(len: usize) -> usize {
-    (len + 3) & !3
-}
-/// 📏️ The total container length, refused when it does not fit the 32-bit header fields.
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn glb_length(json_padded: usize, bin: Option<usize>) -> Result<u32, String> {
-    let bin = bin.map_or(Some(0), |length| length.checked_add(3).map(|length| (length & !3) + 8));
-    bin.and_then(|bin| bin.checked_add(json_padded)).and_then(|length| length.checked_add(20)).and_then(|length| u32::try_from(length).ok()).ok_or_else(|| "glb: the document exceeds the 4 GiB limit of the container; save it as .gltf instead".to_string())
-}
+#[path = "🧊️glb/🦀️.rs"]
+mod glb;
+use glb::pack_glb_bytes;
+
 /// 📤️ Encodes a `.glb` binary container: 12-byte header (magic/version/total length) then a JSON
 /// chunk (type `0x4E4F534A`, space-padded `0x20` to 4-byte alignment) and, when `buffers[0]` is
 /// present and `document.buffers[0]` declares no `uri`, a BIN chunk (type `0x004E4942`,
@@ -101,52 +101,24 @@ fn glb_length(json_padded: usize, bin: Option<usize>) -> Result<u32, String> {
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn encode_glb(snapshot: &GltfSnapshot) -> Result<Vec<u8>, String> {
     validate_document(&snapshot.document)?;
-    let mut document = snapshot.document.clone();
-    for (index, buffer) in document.buffers.iter_mut().enumerate().skip(1) {
-        if buffer.uri.is_none() {
-            if let Some(bytes) = snapshot.buffers.get(index) {
-                buffer.uri = Some(encode_data_uri("application/octet-stream", bytes));
-            }
-        }
-    }
-    let embed_bin = document.buffers.first().is_some_and(|b| b.uri.is_none());
-    let bin: Option<&[u8]> = if embed_bin { snapshot.buffers.first().map(|v| v.as_slice()) } else { None };
+    encode_glb_document(snapshot.document.clone(), &snapshot.buffers)
+}
 
-    if let (true, Some(bin_bytes)) = (embed_bin, bin) {
-        if let Some(buf0) = document.buffers.get_mut(0) {
-            buf0.byte_length = bin_bytes.len();
-        }
-    }
-
-    for (buffer, bytes) in document.buffers.iter_mut().zip(&snapshot.buffers).skip(1) {
+fn encode_glb_document(mut document: GltfDocument, buffers: &[Vec<u8>]) -> Result<Vec<u8>, String> {
+    for (buffer, bytes) in document.buffers.iter_mut().zip(buffers).skip(1) {
         if buffer.uri.is_none() {
             buffer.uri = Some(encode_data_uri("application/octet-stream", bytes));
         }
     }
-
+    let bin = match (document.buffers.first_mut(), buffers.first()) {
+        (Some(buffer), Some(bytes)) if buffer.uri.is_none() => {
+            buffer.byte_length = bytes.len();
+            Some(bytes.as_slice())
+        }
+        _ => None,
+    };
     let json = semio_framework_pack_json::to_json_string(&document).into_bytes();
-    let json_padded_len = align4(json.len());
-    let total_length = glb_length(json_padded_len, bin.map(<[u8]>::len))?;
-
-    let mut out = Vec::with_capacity(total_length as usize);
-    out.extend_from_slice(GLB_MAGIC);
-    out.extend_from_slice(&GLB_VERSION.to_le_bytes());
-    out.extend_from_slice(&[0u8; 4]);
-    out.extend_from_slice(&(json_padded_len as u32).to_le_bytes());
-    out.extend_from_slice(CHUNK_TYPE_JSON);
-    out.extend_from_slice(&json);
-    out.extend(std::iter::repeat_n(0x20u8, json_padded_len - json.len()));
-
-    if let Some(bin_bytes) = bin {
-        let bin_padded_len = align4(bin_bytes.len());
-        out.extend_from_slice(&(bin_padded_len as u32).to_le_bytes());
-        out.extend_from_slice(CHUNK_TYPE_BIN);
-        out.extend_from_slice(bin_bytes);
-        out.extend(std::iter::repeat_n(0x00u8, bin_padded_len - bin_bytes.len()));
-    }
-
-    out[8..12].copy_from_slice(&total_length.to_le_bytes());
-    Ok(out)
+    pack_glb_bytes(json, bin)
 }
 //#endregion 🔖️GlbContainer
 //#region 🧪️Tests
@@ -154,3 +126,7 @@ pub fn encode_glb(snapshot: &GltfSnapshot) -> Result<Vec<u8>, String> {
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
 //#endregion 🧪️Tests
+
+#[cfg(test)]
+#[path="🧵️glb-pages/🦀️.rs"]
+mod glb_pages;

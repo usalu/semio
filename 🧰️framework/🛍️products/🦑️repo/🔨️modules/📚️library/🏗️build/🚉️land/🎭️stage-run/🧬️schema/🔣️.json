@@ -83,7 +83,7 @@
         "command": {"enum": ["test", "typecheck", "lock", "cargo", "quickcheck"]},
         "stage": {"type": "string"},
         "overlay": {"type": "string"},
-        "status": {"enum": ["passed", "failed", "unverified", "cancelled"]},
+        "status": {"enum": ["passed", "failed", "unverified", "cancelled", "banned"]},
         "seconds": {"type": "number", "minimum": 0},
         "lines": {"type": "array", "items": {"type": "string"}}
       }

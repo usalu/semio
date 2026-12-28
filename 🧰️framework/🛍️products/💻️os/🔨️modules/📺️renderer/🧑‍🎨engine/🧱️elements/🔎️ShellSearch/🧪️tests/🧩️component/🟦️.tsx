@@ -117,7 +117,9 @@ describe("ShellSearch React parity oracle", () => {
     expect(input.parentElement?.className).toContain("gap-single");
     expect(input.parentElement?.className).toContain("px-tiny");
     const commandClass = dialog.querySelector<HTMLElement>("[data-slot=command]")?.className ?? "";
-    expect(commandClass).toContain("data-[slot=command-input-wrapper]:h-large");
+    expect(commandClass).toContain("[&_[data-slot=command-input]]:h-large");
+    expect(commandClass).toContain("[&_[data-slot=command-input-wrapper]]:min-h-11");
+    expect(commandClass).toContain("[&_[data-slot=command-input-wrapper]]:pe-11");
     expect(commandClass).toContain("[data-slot=command-item]]:py-tiny");
     expect(list.className).toContain("max-h-layout-command");
     expect(screen.getByRole("group", { name: "Panels" }).className).not.toContain("p-single");

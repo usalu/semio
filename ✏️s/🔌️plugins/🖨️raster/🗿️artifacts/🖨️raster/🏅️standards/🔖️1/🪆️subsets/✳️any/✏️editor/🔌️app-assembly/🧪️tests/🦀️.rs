@@ -16,3 +16,12 @@ fn keyboard_shortcuts_match_the_shared_table() {
         assert_eq!(command.label, LocalizedLabel::native(row["en"].as_str().unwrap(), row["de"].as_str().unwrap()), "{}", command.id);
     }
 }
+
+#[test]
+fn example_command_requires_the_declared_choice() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("example-command.json")).unwrap();
+    let definition = super::create_raster_app();
+    let command = definition.commands.iter().find(|command| command.id == fixture["command"].as_str().unwrap()).unwrap();
+    let argument = command.args.iter().find(|argument| argument.id == fixture["argument"].as_str().unwrap()).unwrap();
+    assert!(argument.required);
+}

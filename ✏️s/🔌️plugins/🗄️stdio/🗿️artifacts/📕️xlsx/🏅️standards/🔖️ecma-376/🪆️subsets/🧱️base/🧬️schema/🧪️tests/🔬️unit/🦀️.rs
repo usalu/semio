@@ -569,3 +569,31 @@ fn demo_xlsx_snapshot() -> XlsxSnapshot {
     snap.xml_parts.sort_by(|left, right| left.path.cmp(&right.path));
     snap
 }
+
+
+#[test]
+fn iso_cells_and_formula_cache_preserve_authored_values() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("iso-date.json")).unwrap();
+    let date = |key: &str| XlsxCellValue::IsoDate(law[key].as_str().unwrap().to_owned());
+    for date_1904 in [false, true] {
+        let expected = XlsxWorkbook {
+            date_1904,
+            sheets: vec![XlsxSheet { name: "Dates".into(), cells: vec![
+                cell(1, 0, date("date")), cell(2, 0, date("datetime")), cell(3, 0, date("time")),
+                cell(4, 0, date("invalid")), cell(5, 0, date("offset")),
+                cell(6, 0, XlsxCellValue::Formula { expr: "NOW()".into(), cached: Some(Box::new(date("datetime"))) }),
+            ] }],
+            shared_strings: vec![],
+        };
+        let snapshot = build_minimal_xlsx(expected.clone());
+        assert_eq!(snapshot.project_workbook().unwrap(), expected);
+        let reopened = decode_xlsx(&encode_xlsx(&snapshot).unwrap()).unwrap();
+        assert_eq!(reopened.project_workbook().unwrap(), expected);
+        let path = reopened.worksheet_part_paths().remove(0);
+        let xml = reopened.part_text(&path).unwrap();
+        assert_eq!(xml.matches("t=\"d\"").count(), 6);
+        for key in ["date", "datetime", "time", "invalid", "offset"] {
+            assert!(xml.contains(law[key].as_str().unwrap()));
+        }
+    }
+}

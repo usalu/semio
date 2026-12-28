@@ -1,0 +1,33 @@
+{
+  "componentHeader": "0061736d0d000100",
+  "path": "source.rs",
+  "contents": "pub const VALUE: u8 = 1;\n",
+  "changed": "pub const VALUE: u8 = 2;\n",
+  "absent": "optional.rs",
+  "sourceSha256": "f62f32b23cfb380e9c2f672ece131bd0918c5b0ffe6b2e4e2a500b543e563528",
+  "toolchain": "rustc 1.99.0 (1234567890abcdef1234567890abcdef12345678)",
+  "descriptor": {
+    "descriptorVersion": 1,
+    "role": "plugin",
+    "packageId": "semio:model-source-proof",
+    "manifest": {
+      "pluginId": "model-source-proof",
+      "label": {
+        "native": {
+          "en": "Model source proof",
+          "de": "Modellquellennachweis"
+        },
+        "reuse": {
+          "en": "Model source proof",
+          "de": "Modellquellennachweis"
+        }
+      },
+      "version": "1.0.0",
+      "apps": [],
+      "examples": []
+    },
+    "execution": "declarative",
+    "quotas": {},
+    "contributions": {}
+  }
+}

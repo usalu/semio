@@ -63,6 +63,21 @@ type Puzzle3dVortex {
   locked: Boolean!
 }
 
+type Puzzle3dAttribute {
+  id: String!
+  key: String!
+  value: String!
+  definition: String
+}
+
+type Puzzle3dAuthor {
+  id: String!
+  name: String!
+  email: String!
+  role: String
+  rank: Int
+}
+
 type Puzzle3dRepresentation {
   id: String!
   name: String!
@@ -71,6 +86,7 @@ type Puzzle3dRepresentation {
   tags: [String!]!
   lod: String
   description: String!
+  attributes: [Puzzle3dAttribute!]!
 }
 
 type Puzzle3dCatalogVortexTemplate {
@@ -99,6 +115,9 @@ type Puzzle3dCatalogObjectKind {
   baseKinds: [String!]!
   representations: [Puzzle3dRepresentation!]!
   vortices: [Puzzle3dCatalogVortexTemplate!]!
+  attributes: [Puzzle3dAttribute!]!
+  authors: [Puzzle3dAuthor!]!
+  variant: String
 }
 
 type Puzzle3dCatalogVortexKind {
@@ -111,6 +130,7 @@ type Puzzle3dCatalogVortexKind {
   icon: String!
   color: String!
   defaultCableKind: String!
+  name: String
 }
 
 type Puzzle3dKindCompatibility {
@@ -119,6 +139,7 @@ type Puzzle3dKindCompatibility {
   bidirectional: Boolean!
   important: Boolean!
   specificity: Puzzle3dCompatSpecificity!
+  id: String
 }
 
 type Puzzle3dMeta {

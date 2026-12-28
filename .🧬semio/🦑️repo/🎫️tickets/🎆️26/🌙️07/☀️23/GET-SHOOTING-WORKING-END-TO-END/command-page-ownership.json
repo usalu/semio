@@ -1,0 +1,20 @@
+{
+  "blockSha256": "449e3655cc380a3317f5be2662eb3ea0b042dd09ea225f1ff8a0dcbf71b3a653",
+  "methods": [
+    "source_admission_demand",
+    "admit_source_step",
+    "source_capture_demand",
+    "capture_source_step",
+    "try_new",
+    "reservation_bytes",
+    "declared",
+    "source_push_byte_len",
+    "checked_push_byte_len",
+    "push_validated",
+    "try_push",
+    "try_push_input",
+    "len",
+    "is_empty",
+    "close_step"
+  ]
+}

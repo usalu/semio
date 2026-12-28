@@ -2,9 +2,10 @@ import {lstatSync} from "node:fs";
 import {basename,dirname,join} from "node:path";
 import {landOverlayMarkerV1} from "../../🪟️overlay/🟦️.ts";
 import {landOverlaySlotNamesV1} from "../../🪟️overlay/🎰️slots/🟦️.ts";
-import {physicalLockBackendV1,type PhysicalLockBackendV1} from "../../../../../../../../🔨️modules/🏃️process/🔒️leases/📁️physical/🟦️.ts";
+import {physicalLockBackendV1,preparePersistentPhysicalLockV1,type PhysicalLockBackendV1} from "../../../../../../../../🔨️modules/🏃️process/🔒️leases/📁️physical/🟦️.ts";
 import {STAGE_SYNC_POLICY_V1} from "../🔁️change-sync/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+import {refuseStageRunV1} from "../📖️texts/🟦️.ts";
 
 const protocol=schema.definitions.Protocol.const;
 const escape=(text:string):string=>text.replace(/[.*+?^${}()|[\]\\]/gu,"\\$&");
@@ -16,11 +17,21 @@ export function stageOverlayPartsV1(name:string):Readonly<{stem:string;form:stri
  return match===null?undefined:Object.freeze({stem:match[1]!,form:match[2]});
 }
 
+/** 🔒️ Holds the writer of one overlay until release or process exit. */
+export function stageOverlayLockV1(overlay:string):()=>void{
+ const writer=preparePersistentPhysicalLockV1(overlay+protocol.writerLockSuffix);
+ try{
+  if(!writer.tryLock("exclusive"))throw refuseStageRunV1("refused","overlay.busy",{overlay});
+  writer.verify();
+  return writer.close;
+ }catch(error){writer.close();throw error;}
+}
+
 /** 🔒️ What the kernel says of a writer lock file: `free` (absent, or taken and released at once), `held` (a live run has it) or `unknown` (it cannot be probed on this host, so nothing may be assumed). */
 export type StageOverlayLockStateV1="free"|"held"|"unknown";
 
 /** 🔬️ Probes the persistent writer lock of one overlay with the kernel lock that `stageOverlayLockV1` takes (flock, `LockFileEx`), never with file times: the file is opened without being created, locked without waiting and released again, so a held lock is seen whoever holds it, a crashed holder leaves none behind, and a file that does not exist is free.
- * @see ../🟦️.ts stageOverlayLockV1 */
+ * @see stageOverlayLockV1 */
 export function stageOverlayLockStateV1(lock:string,backend:()=>PhysicalLockBackendV1=physicalLockBackendV1):StageOverlayLockStateV1{
  if(lstatSync(lock,{throwIfNoEntry:false})===undefined)return "free";
  let probe:PhysicalLockBackendV1;

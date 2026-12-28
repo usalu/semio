@@ -15,7 +15,8 @@
       "sources": [
         "🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
         "🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
-        "🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🚪️io-commands/🦀️.rs"
+        "🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🚪️io-commands/🦀️.rs",
+        "🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️region-jobs/🦀️.rs"
       ],
       "routes": [
         {
@@ -450,6 +451,24 @@
           "id": "setArtboardSize",
           "lanes": [
             "artifact"
+          ]
+        },
+        {
+          "id": "toggleLayerLocked",
+          "lanes": [
+            "artifact"
+          ]
+        },
+        {
+          "id": "newDrawing",
+          "lanes": [
+            "host-only"
+          ]
+        },
+        {
+          "id": "newDrawingAnswer",
+          "lanes": [
+            "host-only"
           ]
         }
       ],

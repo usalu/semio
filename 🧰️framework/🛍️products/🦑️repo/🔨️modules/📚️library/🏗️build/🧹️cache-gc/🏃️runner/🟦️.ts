@@ -16,9 +16,8 @@ import {formatMachinePlanV1,planMachineBudgetV1,splitMachineBudgetV1,type Machin
 import { SqliteDatabaseV1 } from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗃️sqlite/🟦️.ts";
 import {nativeFreeSpaceSyncV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
+import {cacheDirectoryTaggedV1,removeEmptyUnknownFolderV1} from "../🪨️unknown/🟦️.ts";
 
-/** 🪨️ The roots whose undeclared entries no collection removes, however old they are and however little room is left: below `.cache` people and tools keep trees the ledger does not know yet, so the collector only names them. Held here and not in the ledger policy, whose closed shape older installed readers check. */
-const CACHE_NAMED_ONLY_ROOTS_V1:ReadonlySet<string>=new Set(["native"]);
 const runtime=CACHE_RUNTIME_V1,protocol=ticket.definitions.Protocol.const,mount="m",tickets=new RegExp(protocol.ticketPattern,"u");
 
 /** 🔌️ Everything the runner needs from its host: cancellation, a clock, progress, the exclusive non-blocking lease and the liveness probes; tests replace them. */
@@ -473,20 +472,20 @@ export async function collectCacheV1(workspace:string,ledger:CacheLedgerV1,reque
     const base=join(workspace,...stray.split("/")),reader=cacheImageReaderOfV1(ports.images,base),real=await reader.run(()=>realpath(base).catch(()=>base)),mounted=mounts.find(point=>[base,real].some(path=>point===path||point.startsWith(path+sep)));
     if(mounted!==undefined){notes.push(text("gc.held",{path:"stray:"+stray,holder:"mount:"+mounted}));continue;}
     if(!(await reader.run(()=>lstat(base).catch(()=>undefined)))?.isDirectory())continue;
-    for(const unit of await observe(base,await reader.run(()=>readdir(base).catch(()=>[] as string[])),"stray:"+stray,"quiet",ports))notes.push(text("gc.unknown",{path:stray+"/"+unit.name,bytes:formatCacheBytesV1(unit.bytes),days:Math.max(0,Math.floor((now-unit.recencyMs)/86400000))}));
+    for(const unit of await observe(base,await reader.run(()=>readdir(base).catch(()=>[] as string[])),"stray:"+stray,"quiet",ports))notes.push(text("gc.unknown",{path:stray+"/"+unit.name,size:formatCacheBytesV1(unit.bytes),age:Math.max(0,Math.floor((now-unit.recencyMs)/3600000)),marked:await reader.run(()=>cacheDirectoryTaggedV1(join(base,unit.name)))?text("gc.unknownMarked"):""}));
    }
   }
   let namedOnlyBytes=0;const namedOnly:Record<string,CacheSizeRecordV1>={};
   if(request.only===undefined||request.only.has("undeclared"))for(const root of cacheRootIdsV1(ledger)){
-   const base=cacheRootDirectoryV1(workspace,ledger,root),names=await undeclaredEntriesV1(workspace,ledger,root,ports.images);
-   if(CACHE_NAMED_ONLY_ROOTS_V1.has(root)){
-    for(const unit of await observe(base,names,root+":undeclared","quiet",ports)){
-     namedOnlyBytes+=unit.bytes;namedOnly["undeclared:"+root+":"+unit.name]={usedBytes:unit.bytes,partial:false,atMs:now};
-     notes.push(text("gc.unknown",{path:root+":"+unit.name,bytes:formatCacheBytesV1(unit.bytes),days:Math.max(0,Math.floor((now-unit.recencyMs)/86400000))}));
-    }
-    continue;
+   const base=cacheRootDirectoryV1(workspace,ledger,root),names=await undeclaredEntriesV1(workspace,ledger,root,ports.images),reader=cacheImageReaderOfV1(ports.images,base);
+   const mounts=names.length?await(ports.mountPoints?.()??cacheMountPointsV1(ports.platform)).catch(()=>undefined):[];
+   for(const unit of await observe(base,names,root+":undeclared","quiet",ports)){
+    ports.signal.throwIfAborted();
+    const empty=await reader.run(()=>removeEmptyUnknownFolderV1(join(base,...unit.name.split("/")),{mounts,olderThanMs:ledger.roots[root].undeclaredUnusedAgeMs,nowMs:now,dryRun:request.dryRun,...root==="host"?{keptDotName:unit.name}:{}}));
+    if(empty!=="kept"){notes.push(text(empty==="removed"?"gc.emptyRemoved":"gc.emptyWould",{path:root+":"+unit.name}));continue;}
+    namedOnlyBytes+=unit.bytes;namedOnly["undeclared:"+root+":"+unit.name]={usedBytes:unit.bytes,partial:false,atMs:now};
+    notes.push(text("gc.unknown",{path:root+":"+unit.name,size:formatCacheBytesV1(unit.bytes),age:Math.max(0,Math.floor((now-unit.recencyMs)/3600000)),marked:await reader.run(()=>cacheDirectoryTaggedV1(join(base,...unit.name.split("/"))))?text("gc.unknownMarked"):""}));
    }
-   if(names.length)resolved.push({target:{id:root+":undeclared",kind:"undeclared",budgetBytes:null,unusedAgeMs:ledger.roots[root].undeclaredUnusedAgeMs,quietMs:ledger.roots[root].undeclaredQuietMs,units:await observe(base,names,root+":undeclared","quiet",ports,undefined,undefined,false,ledger.roots[root].undeclaredQuietMs)},base,prefix:[],unusedAgeMs:ledger.roots[root].undeclaredUnusedAgeMs,loose:true});
   }
   const updates:Record<string,CacheSizeRecordV1|null>={...namedOnly};
   let machine:MachinePlanV1|null=null,fleetStatePartial=false,targets=resolved.map(row=>row.target);

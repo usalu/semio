@@ -24,6 +24,9 @@ export const VOLUME_RULES = ["volumes-availability", "volumes-silhouette", "volu
 /** 🏷️ One of {@link VOLUME_RULES}. */
 export type VolumeRule = (typeof VOLUME_RULES)[number];
 
+/** 📐️ How far a solid may fall short of its smallest thickness before it counts as thinner: ten micrometres. The limit is a width measured across the direction of an outline edge, and the 0.1 micrometre resolution of a drawn outline turns a short edge enough to change that width by some micrometres. */
+const THICKNESS_TOLERANCE_M = 1e-5;
+
 /** 🚦️ The thresholds of the design, never weakened silently: silhouette IoU and Hausdorff (in smallest features), bounds (in features), cross-scale IoU, Hausdorff and union volume change, thermal area tolerance at 1:50 and at coarser scales, the margin of the thermal bounding box (in features), the roles of thin sheets, the decision prefix that declares a scale already minimal, the region kinds that are transparent closures of a cavity and the share of its outer area below which a region counts as lying wholly in a closed cavity (E3), the ratio of the middle extent of a declared thin sheet (`sheet: true`, or a thermal layer gauge for its bone and material) to its thickness (`sheetRatio`, the twin of `slenderRatio`), the ratio and the length in smallest features from which a `member` solid of the structure list may declare itself `slender` (`slenderMemberRatio`, `slenderMemberFeatures`: a bone, a strut), and for `volumes-connected` the contact tolerance, the clearance below which two groups that both rest on something are neither joined nor apart, and the distance up to which a gap is measured exactly, all three in smallest features. */
 export const VOLUME_LIMITS = {
   silhouetteIouElevation: 0.9,
@@ -476,16 +479,16 @@ export function featureRule(asset: Asset, scales?: readonly ScaleDenominator[], 
         if (solid.sheet === true) {
           const [thickness, middle] = sheetExtents(solid);
           const m = c.measure({ scale: volume.denominator, list, name: `sheetRatio:${solid.id}`, value: thickness > 0 ? middle / thickness : 0, limit: VOLUME_LIMITS.sheetRatio, bound: "min" });
-          if (!(m.value >= VOLUME_LIMITS.sheetRatio - 1e-9) || (dimension < limit - 1e-9 && !shaped)) {
+          if (!(m.value >= VOLUME_LIMITS.sheetRatio - 1e-9) || (dimension < limit - THICKNESS_TOLERANCE_M && !shaped)) {
             const [thick, across, least] = [thickness, middle, Math.max(limit, VOLUME_LIMITS.sheetRatio * thickness)].map((metres) => (metres * 1000).toFixed(1));
-            const gauged = sheetGauge !== undefined && dimension < limit - 1e-9;
+            const gauged = sheetGauge !== undefined && dimension < limit - THICKNESS_TOLERANCE_M;
             c.fail(path, `Solid "${solid.id}" of ${list} declares \`sheet\` but is no thin sheet: ${thick} mm thick, ${across} mm across (at least ${least} mm)${gauged ? `, with the thickness of the thermal layer of bone "${solid.bone}" and material "${solid.material}"${Number.isFinite(sheetGauge) ? ` (${(sheetGauge! * 1000).toFixed(1)} mm)` : " (declared inconsistently)"}` : ""}. A lump or a strip is no sheet.`, `Körper "${solid.id}" von ${list} erklärt \`sheet\`, ist aber keine dünne Platte: ${thick} mm dick, ${across} mm breit (mindestens ${least} mm)${gauged ? `, mit der Dicke der thermischen Schicht von Knochen "${solid.bone}" und Material "${solid.material}"${Number.isFinite(sheetGauge) ? ` (${(sheetGauge! * 1000).toFixed(1)} mm)` : " (widersprüchlich erklärt)"}` : ""}. Ein Klumpen oder ein Streifen ist keine Platte.`, { scale: volume.denominator, list, measurements: [m], data: { solid: solid.id } });
           }
           if (solid.slender === true) c.fail(path, `Solid "${solid.id}" of ${list} declares both \`sheet\` and \`slender\`: a part is either a thin sheet or a slender rod.`, `Körper "${solid.id}" von ${list} erklärt sowohl \`sheet\` als auch \`slender\`: ein Teil ist entweder eine dünne Platte oder ein schlanker Stab.`, { scale: volume.denominator, list, data: { solid: solid.id } });
         }
         const thin = sheet || (VOLUME_LIMITS.thinRoles as readonly string[]).includes(solid.role) || solid.slender === true || solid.texture === true || (list === "thermal" && (solid as { layer?: string }).layer !== undefined);
         if (!thin && dimension < smallest) smallest = dimension;
-        if (!thin && dimension < limit - 1e-9) {
+        if (!thin && dimension < limit - THICKNESS_TOLERANCE_M) {
           const m = c.measure({ scale: volume.denominator, list, name: `minDimensionM:${solid.id}`, value: dimension, limit, bound: "min" });
           c.fail(path, `Solid "${solid.id}" of ${list} is ${(dimension * 1000).toFixed(1)} mm thin, below ${(limit * 1000).toFixed(1)} mm (the smallest feature of 1:${volume.denominator}${limit < feature ? ` or the thinnest drawing of bone "${solid.bone}"` : ""})${shaped && !sheet ? "; if this is a true thin sheet, declare `sheet: true`" : ""}.`, `Körper "${solid.id}" von ${list} ist ${(dimension * 1000).toFixed(1)} mm dünn, unter ${(limit * 1000).toFixed(1)} mm (dem kleinsten Merkmal von 1:${volume.denominator}${limit < feature ? ` oder der dünnsten Zeichnung des Knochens "${solid.bone}"` : ""})${shaped && !sheet ? "; ist dies eine echte dünne Platte, `sheet: true` erklären" : ""}.`, { scale: volume.denominator, list, measurements: [m], data: { solid: solid.id } });
         }

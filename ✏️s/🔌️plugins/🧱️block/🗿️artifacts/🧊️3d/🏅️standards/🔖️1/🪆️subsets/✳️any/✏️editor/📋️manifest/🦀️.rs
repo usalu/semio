@@ -104,16 +104,32 @@ pub fn create_block3d_app() -> semio_plugin::AppDefinition {
         .action_audience("worldSurfacePlace", semio_plugin::CapabilityAudience::Input)
         .action_audience("setCamera", semio_plugin::CapabilityAudience::Chrome)
         .app_command("exportSnapshot", LocalizedLabel::native("Export", "Exportieren"), "transfer", semio_plugin::ActionKind::Shell)
-        .command_args("exportSnapshot", vec![semio_s_plugin_block_exchange::format_arg()])
+        .command_args("exportSnapshot", vec![semio_s_plugin_block_exchange::brep_format_arg()])
         .app_command("openImportSnapshot", LocalizedLabel::native("Import", "Importieren"), "transfer", semio_plugin::ActionKind::Shell)
+        .app_command("openImportBrep", LocalizedLabel::native("Import Semio BRep", "Semio-BRep importieren"), "transfer", semio_plugin::ActionKind::Shell)
+        .command_args("openImportBrep", semio_plugin::ActionArgDef::file_drop_pick(
+            &[".sbrep"], semio_s_plugin_block_hubs::brep::INLINE_CARRIER_MAX_BYTES as u32,
+        ))
+        .action_interactive_job("openImportBrep", InteractiveJobClassification::Migrated)
+        .action_describe("openImportBrep", LocalizedLabel::native(
+            "Imports a supported .sbrep file and keeps the original BRep with the preview.",
+            "Importiert eine unterstützte .sbrep-Datei und bewahrt das ursprüngliche BRep mit der Vorschau auf.",
+        ))
         .app_command("importSnapshot", LocalizedLabel::native("Import File", "Datei importieren"), "transfer", semio_plugin::ActionKind::Mutation)
         .command_args("importSnapshot", semio_plugin::ActionArgDef::file_drop(&semio_s_plugin_block_exchange::IMPORT_EXTENSIONS, semio_s_plugin_block_exchange::IMPORT_FILE_BYTES as u32))
         .action_interactive_job("exportSnapshot", InteractiveJobClassification::Migrated)
+        .app_command("exportBrepSource", LocalizedLabel::native("Export Semio BRep", "Semio-BRep exportieren"), "transfer", semio_plugin::ActionKind::Shell)
+        .action_interactive_job("exportBrepSource", InteractiveJobClassification::Migrated)
+        .app_command("exportPuzzleCatalog", LocalizedLabel::native("Export Puzzle Catalog", "Puzzle-Katalog exportieren"), "transfer", semio_plugin::ActionKind::Shell)
+        .action_interactive_job("exportPuzzleCatalog", InteractiveJobClassification::Migrated)
+        .command_args("exportPuzzleCatalog", vec![semio_plugin::ActionArgDef::text("retainedZipTransport", LocalizedLabel::native("Retained ZIP transport", "Retained-ZIP-Transport")).hidden()])
+        .action_describe("exportPuzzleCatalog", LocalizedLabel::native("Downloads an object kind and its representations for import into Puzzle 3D.", "Lädt eine Objektart mit ihren Darstellungen zum Import in Puzzle 3D herunter."))
+        .action_describe("exportBrepSource", LocalizedLabel::native("Downloads the original BRep for the selected representation or the only original in the block.", "Lädt das ursprüngliche BRep der gewählten Darstellung oder das einzige Original im Block herunter."))
         .action_interactive_job("openImportSnapshot", InteractiveJobClassification::Migrated)
         .action_interactive_job("importSnapshot", InteractiveJobClassification::Migrated)
-        .action_describe("exportSnapshot", LocalizedLabel::native("Downloads the block as JSON, ZIP or text, or its first representation as GLB, glTF, OBJ, STL, PLY or PNG.", "Lädt den Block als JSON, ZIP oder Text herunter, oder seine erste Darstellung als GLB, glTF, OBJ, STL, PLY oder PNG."))
+        .action_describe("exportSnapshot", LocalizedLabel::native("Downloads the block, a mesh preview, or the exact original Semio BRep source.", "Lädt den Block, eine Netzvorschau oder die exakte ursprüngliche Semio-BRep-Quelle herunter."))
         .action_describe("openImportSnapshot", LocalizedLabel::native("Opens the file picker: a JSON, text or ZIP file replaces the block; a GLB, glTF, OBJ, STL or PLY file adds one representation.", "Öffnet die Dateiauswahl: eine JSON-, Text- oder ZIP-Datei ersetzt den Block; eine GLB-, glTF-, OBJ-, STL- oder PLY-Datei fügt eine Darstellung hinzu."))
-        .action_describe("importSnapshot", LocalizedLabel::native("Reads an opened or dropped file: JSON, text or ZIP replaces the block, GLB or glTF adds one representation that can be undone.", "Liest eine geöffnete oder abgelegte Datei: JSON, Text oder ZIP ersetzt den Block, GLB oder glTF fügt eine Darstellung hinzu, die sich rückgängig machen lässt."))
+        .action_describe("importSnapshot", LocalizedLabel::native("Reads an opened or dropped file: JSON, text or ZIP replaces the block; GLB, glTF, OBJ, STL or PLY adds one representation that can be undone.", "Liest eine geöffnete oder abgelegte Datei: JSON, Text oder ZIP ersetzt den Block; GLB, glTF, OBJ, STL oder PLY fügt eine Darstellung hinzu, die sich rückgängig machen lässt."))
         .action_destructive("edit")
         .build_definition()
 }

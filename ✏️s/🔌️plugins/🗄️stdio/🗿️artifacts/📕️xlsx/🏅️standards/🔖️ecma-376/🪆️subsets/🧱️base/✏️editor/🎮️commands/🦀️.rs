@@ -14,6 +14,7 @@ pub enum XlsxEditorCommand {
     RenameWorksheet { sheet_name: String, new_name: String },
     MoveWorksheet { sheet_name: String, position: u32 },
     RemoveWorksheet { sheet_name: String },
+    SetWorksheetPane { sheet_name: String, freeze: bool },
     SetWorksheetPin { relationship_id: Option<String> },
     Find { sheet_name: String, sheet_id: String, query: String },
     GoTo { sheet_name: String, sheet_id: String, row: u32, column: u32 },
@@ -40,6 +41,8 @@ impl XlsxEditorCommand {
             Self::RenameWorksheet { .. } => "rename-worksheet",
             Self::MoveWorksheet { .. } => "move-worksheet",
             Self::RemoveWorksheet { .. } => "remove-worksheet",
+            Self::SetWorksheetPane { freeze: true, .. } => "freeze-top-row",
+            Self::SetWorksheetPane { freeze: false, .. } => "unfreeze-panes",
             Self::SetWorksheetPin { .. } => "set-worksheet-pin",
             Self::Find { .. } => "find-cells",
             Self::GoTo { .. } => "go-to-cell",
@@ -66,7 +69,7 @@ pub fn xlsx_native_edit_encoded_size(command: &semio_s_artifact_stdio_contract::
         }
         XlsxEditorCommand::CreateArrayFormula { sheet_name, range, value } =>
             [sheet_name, range, value].into_iter().try_fold(header, |size, text| text_bytes(size, text)),
-        XlsxEditorCommand::AddWorksheet { sheet_name } | XlsxEditorCommand::RemoveWorksheet { sheet_name } =>
+        XlsxEditorCommand::AddWorksheet { sheet_name } | XlsxEditorCommand::RemoveWorksheet { sheet_name } | XlsxEditorCommand::SetWorksheetPane { sheet_name, .. } =>
             text_bytes(header, sheet_name),
         XlsxEditorCommand::RenameWorksheet { sheet_name, new_name } =>
             text_bytes(text_bytes(header, sheet_name)?, new_name),
@@ -131,6 +134,10 @@ impl protocol::OpBinary for XlsxEditorCommand {
                 out.push(6);
                 write_text(&mut out, sheet_name);
             }
+            Self::SetWorksheetPane { sheet_name, freeze } => {
+                out.push(if *freeze { 10 } else { 11 });
+                write_text(&mut out, sheet_name);
+            }
             Self::SetWorksheetPin { relationship_id } => {
                 out.push(7);
                 write_text(&mut out, relationship_id.as_deref().unwrap_or_default());
@@ -166,7 +173,7 @@ impl protocol::OpBinary for XlsxEditorCommand {
             String::from_utf8(bytes.to_vec()).map_err(|error| malformed(what, reader.position(), error.to_string()))
         };
         let kind = reader.read_u8().map_err(|error| malformed("command kind", reader.position(), error.to_string()))?;
-        if kind > 9 { return Err(malformed("command kind", 1, format!("unsupported kind {kind}"))); }
+        if kind > 11 { return Err(malformed("command kind", 1, format!("unsupported kind {kind}"))); }
         let sheet_name = read_text(&mut reader, "op worksheet")?;
         let command = match kind {
             2 => Self::CreateArrayFormula { sheet_name, range: read_text(&mut reader, "op array range")?, value: read_text(&mut reader, "op value")? },
@@ -175,6 +182,7 @@ impl protocol::OpBinary for XlsxEditorCommand {
             5 => Self::MoveWorksheet { sheet_name, position: read_number(&mut reader, "op worksheet position")? },
             6 => Self::RemoveWorksheet { sheet_name },
             7 => Self::SetWorksheetPin { relationship_id: (!sheet_name.is_empty()).then_some(sheet_name) },
+            10 | 11 => Self::SetWorksheetPane { sheet_name, freeze: kind == 10 },
             8 => Self::Find { sheet_name, sheet_id: read_text(&mut reader, "op worksheet id")?, query: read_text(&mut reader, "op query")? },
             9 => {
                 let sheet_id = read_text(&mut reader, "op worksheet id")?;
@@ -195,7 +203,7 @@ impl protocol::OpBinary for XlsxEditorCommand {
         Ok(command)
     }
 }
-semio_s_artifact_stdio_contract::snapshot_editing_command_roster!(XlsxEditorCommand, ["set-cell", "set-array-formula", "create-array-formula", "add-worksheet", "rename-worksheet", "move-worksheet", "remove-worksheet", "set-worksheet-pin", "find-cells", "go-to-cell"]);
+semio_s_artifact_stdio_contract::snapshot_editing_command_roster!(XlsxEditorCommand, ["set-cell", "set-array-formula", "create-array-formula", "add-worksheet", "rename-worksheet", "move-worksheet", "remove-worksheet", "set-worksheet-pin", "find-cells", "go-to-cell", "freeze-top-row", "unfreeze-panes"]);
 //#endregion 🔖️OpBinaryCodec
 
 #[path = "📨️wire/🦀️.rs"]

@@ -47,7 +47,7 @@ fn row_height_grows_when_detail_is_present() {
     let layout = event_feed_layout(Rect::new(0.0, 0.0, 400.0, 200.0), &theme);
     let without_detail = EventFeedEntryJson { id: "a".into(), timestamp_ms: 0, icon_id: String::new(), title: "a".into(), detail: None, tone: None };
     let with_detail = EventFeedEntryJson { id: "b".into(), timestamp_ms: 0, icon_id: String::new(), title: "b".into(), detail: Some("more".into()), tone: None };
-    assert_eq!(event_feed_row_height(&without_detail, &layout), theme.padding_standard * 2.0 + theme.root_rem_pixels);
+    assert_eq!(event_feed_row_height(&without_detail, &layout), theme.tree_row_height);
     assert_eq!(event_feed_row_height(&with_detail, &layout), theme.padding_standard * 2.0 + theme.root_rem_pixels * 2.0);
 }
 
@@ -178,7 +178,7 @@ fn neutral_visual_contract_drives_card_paint_hit_ax_and_semantic_tones() {
     let layout = event_feed_layout(bounds, &theme);
     let close = |actual: f32, key: &str| (actual - expected[key].as_f64().unwrap() as f32).abs() < 0.001;
     assert!(close(layout.inner.x, "hostPaddingPx"));
-    assert!(close(layout.card_gap, "cardGapPx"));
+    assert_eq!(layout.inner, bounds);
     assert!(close(layout.card_padding, "cardPaddingPx"));
     assert!(close(theme.border_radius, "cardRadiusPx"));
     assert!(close(layout.icon_size, "iconSizePx"));
@@ -227,10 +227,14 @@ fn neutral_visual_contract_drives_card_paint_hit_ax_and_semantic_tones() {
     let heights: Vec<f32> = entries.iter().map(|entry| event_feed_row_height(entry, &layout)).collect();
     let controls = event_feed_accessibility_controls(&scene, &layout, &entries, &heights, 0.0, None);
     assert_eq!(controls[0].rect, Rect::new(layout.inner.x, layout.inner.y, layout.inner.w, heights[0]));
-    assert_eq!(controls[1].rect.y, layout.inner.y + heights[0] + layout.card_gap);
-    let gap_y = layout.inner.y + heights[0] + layout.card_gap * 0.5;
-    assert!(event_feed_hit(&scene, bounds, layout.inner.x + 1.0, gap_y, &theme).is_none(), "the card gap is not actionable");
-    assert!(event_feed_hit(&scene, bounds, layout.inner.x - 1.0, layout.inner.y + 1.0, &theme).is_none(), "host padding is not a card");
+    assert_eq!(controls[1].rect.y, layout.inner.y + heights[0]);
+    let seam = controls[0].rect.y + controls[0].rect.h;
+    assert!(close(controls[1].rect.y - seam, "cardGapPx"));
+    assert_eq!(event_feed_hit(&scene, bounds, layout.inner.x, seam, &theme).expect("next row").control_id, "feed-visual-layout.feed.success");
+    let scrolled = event_feed_accessibility_controls(&scene, &layout, &entries, &heights, heights[0], None);
+    assert_eq!(scrolled[0].rect.y, bounds.y);
+    assert_eq!(scrolled[0].key, controls[1].key);
+    assert!(event_feed_hit(&scene, bounds, layout.inner.x - 1.0, layout.inner.y + 1.0, &theme).is_none(), "outside the feed");
     let second_y = controls[1].rect.y + 1.0;
     assert_eq!(event_feed_hit(&scene, bounds, layout.inner.x + 1.0, second_y, &theme).expect("second card").control_id, "feed-visual-layout.feed.success");
 
@@ -366,7 +370,7 @@ fn row_activation_sends_surface_id_and_id_like_react() {
     let bounds = Rect::new(0.0, 0.0, 400.0, 200.0);
     let layout = event_feed_layout(bounds, &theme);
     let first_height = event_feed_row_height(&serde_json::from_value(json!({ "id": "e1", "title": "Built" })).unwrap(), &layout);
-    let hit = event_feed_hit(&scene, bounds, layout.inner.x + 1.0, layout.inner.y + first_height + layout.card_gap + 1.0, &theme).expect("second entry hit");
+    let hit = event_feed_hit(&scene, bounds, layout.inner.x + 1.0, layout.inner.y + first_height + 1.0, &theme).expect("second entry hit");
     assert_eq!(hit.control_id, "feed-press-test.feed.e2");
     let action = hit.action.expect("activate action");
     assert_eq!(action.action, "openEntry");

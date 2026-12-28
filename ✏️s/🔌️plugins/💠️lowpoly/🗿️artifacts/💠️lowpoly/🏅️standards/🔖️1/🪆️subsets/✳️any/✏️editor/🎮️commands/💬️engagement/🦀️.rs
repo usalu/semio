@@ -123,7 +123,7 @@ pub mod engagement_submit {
             "triangulate" => triangulate::handle(&triangulate::Triangulate {}, doc, cfg, ctx),
             "mirror" => mirror::handle(&mirror::Mirror { axis: None }, doc, cfg, ctx),
             "decimate" => decimate::handle(&decimate::Decimate { decimate_ratio: None }, doc, cfg, ctx),
-            "flipFaces" => flip_faces::handle(&flip_faces::FlipFaces { face_ids: Vec::new() }, doc, cfg, ctx),
+            "flipFaces" => flip_faces::handle(&flip_faces::FlipFaces { face_ids: Vec::new(), object_id: None, mesh_revision: None }, doc, cfg, ctx),
             "merge" => merge::handle(&merge::Merge {}, doc, cfg, ctx),
             "dissolve" => dissolve::handle(&dissolve::Dissolve {}, doc, cfg, ctx),
             "snap" => snap::handle(&snap::Snap {}, doc, cfg, ctx),

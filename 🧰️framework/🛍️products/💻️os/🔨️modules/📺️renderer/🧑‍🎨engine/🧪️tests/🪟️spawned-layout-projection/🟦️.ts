@@ -1,6 +1,6 @@
 import choiceCases from "./tool-choice.json";
 import { noteAuthorUtilityV1, utilityAnswerIsOvertakenV1 } from "../../🧱️elements/🏛️ShellHost/🎯️requested-utility/🙋️author-choice/🟦️.ts";
-import { nextCanvasInputOrderV1, noteCanvasReleaseV1 } from "../../🧱️elements/🏛️ShellHost/🧰️tool-choice/🟦️.ts";
+import { nextCanvasInputOrderV1, toolChoiceForShellV1 } from "../../🧱️elements/🏛️ShellHost/🧰️tool-choice/🟦️.ts";
 import toolCases from "./tool-registers.json";
 import { createToolRegistersV1, resolveUtilityActivationV1 } from "../../🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 import scopeCases from "./scope.cases.json";
@@ -151,7 +151,7 @@ describe("physical canvas tool choice", () => {
     noteAuthorUtilityV1(shell, row.window, row.sequence - 1);
     const release = nextCanvasInputOrderV1();
     noteAuthorUtilityV1(shell, row.sibling, row.sequence);
-    noteCanvasReleaseV1(shell, row.sequence, release);
+    toolChoiceForShellV1(shell).delivers(row.sequence, release);
     expect(utilityAnswerIsOvertakenV1(shell, row.window, row.sequence)).toBe(false);
     expect(utilityAnswerIsOvertakenV1(shell, row.sibling, row.sequence)).toBe(true);
     noteAuthorUtilityV1(shell, row.window, row.sequence + 1);

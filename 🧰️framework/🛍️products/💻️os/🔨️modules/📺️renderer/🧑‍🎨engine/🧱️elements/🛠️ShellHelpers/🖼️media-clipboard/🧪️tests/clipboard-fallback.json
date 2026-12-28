@@ -1,0 +1,8 @@
+{
+  "fragmentText": "{\"version\":1}",
+  "staleText": "previous clipboard",
+  "expected": {
+    "files": 0,
+    "captured": false
+  }
+}

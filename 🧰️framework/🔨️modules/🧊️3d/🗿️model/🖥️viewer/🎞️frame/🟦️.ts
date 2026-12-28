@@ -10,8 +10,8 @@ import { basisOf, projectionMatrix, viewMatrix, type CameraState } from "../📷
 import { followPoint, removeRootTravel, rootIndexOf, smoothFollow, type FollowInput, type RootMotion } from "../🎥️follow/🟦️.ts";
 import type { Slug } from "../../🧬️schema/🟦️.ts";
 
-/** 💡️ Light request: `camera` keeps the key light fixed relative to the view, `world` fixed in the scene. */
-export type Lighting = { readonly mode?: "camera" | "world"; readonly direction?: V3; readonly intensity?: number; readonly ambient?: number };
+/** 💡️ Light request: `camera` keeps the key light fixed relative to the view, `world` fixed in the scene. `shadows` casts shadows of the opaque surfaces; it is meant for a `world` light, whose shadows stand still while the camera orbits. */
+export type Lighting = { readonly mode?: "camera" | "world"; readonly direction?: V3; readonly intensity?: number; readonly ambient?: number; readonly shadows?: boolean };
 /** 🎛️ What one frame shows. `pose` is a pose id, `{ animation, timeS }` or nothing (rest); `variant` a variant id or null. `rootMotion` (default `travel`) and `rootNode` are described in `../🎥️follow/🟦️.ts`; with `follow` (default none) the frame looks at `follow.state.target`, the smoothed followed point, instead of `camera.target`; see {@link FollowInput}. `scene` (default the first scene) selects the model scene: only its primitives are drawn, measured, picked and followed; the shared buffers are untouched, so switching scenes rebuilds nothing. */
 export type FrameInput = { readonly pose?: FramePose; readonly variant?: string | null; readonly camera: CameraState; readonly aspect: number; readonly lighting?: Lighting; readonly rootMotion?: RootMotion; readonly rootNode?: Slug; readonly follow?: FollowInput; readonly scene?: Slug };
 
@@ -23,7 +23,7 @@ export function createFrame(scene: Scene): Frame {
     view: new Float32Array(16), projection: new Float32Array(16), viewProjection: new Float32Array(16), eye: new Float32Array(3), matrices,
     palette: new Float32Array(Math.max(scene.jointCount, 1) * 16), materials: new Float32Array(scene.materials.length * MATERIAL_STRIDE), materialMap: new Int32Array(scene.materials.length),
     draws: scene.primitives.map((_, i): Draw => ({ primitive: i, matrixOffset: 0, material: 0, paletteOffset: -1, pass: 0, depth: 0 })), drawCount: 0,
-    light: { direction: new Float32Array(3), color: new Float32Array(3), sky: new Float32Array(3), ground: new Float32Array(3) }, issues: [], sceneIndex: 0,
+    light: { direction: new Float32Array(3), color: new Float32Array(3), sky: new Float32Array(3), ground: new Float32Array(3), shadows: false, sun: new Float32Array(16), overhead: new Float32Array(16) }, issues: [], sceneIndex: 0,
   };
 }
 
@@ -147,7 +147,68 @@ export function frameOf(scene: Scene, input: FrameInput, into: Frame = createFra
     }
   }
   f.drawCount = n;
+  f.light.shadows = false;
+  if (lighting.shadows === true) {
+    const cast = castBounds(scene, f);
+    if (cast !== null) {
+      lightMatrix(dir, cast, f.light.sun);
+      lightMatrix([0, 1, 0], cast, f.light.overhead);
+      f.light.shadows = true;
+    }
+  }
   return f;
+}
+
+/** 📦️ World bounds of the opaque triangles of the draw list, from the corners of their primitive bounds (skinned ones from their posed vertices); null when nothing lit and opaque is drawn. */
+function castBounds(scene: Scene, frame: Frame): Bounds | null {
+  const min: [number, number, number] = [Infinity, Infinity, Infinity], max: [number, number, number] = [-Infinity, -Infinity, -Infinity];
+  let lit = false;
+  for (let i = 0; i < frame.drawCount; i++) {
+    const d = frame.draws[i]!;
+    if (d.pass !== 0) continue;
+    if (frame.materials[d.material * MATERIAL_STRIDE + 7] !== 1) lit = true;
+    const p = scene.primitives[d.primitive]!;
+    const skinned = d.paletteOffset >= 0;
+    const w = skinned ? posedPositions(scene, frame, p.index, d) : null;
+    const m = frame.matrices, at = d.matrixOffset;
+    for (let k = 0; k < (skinned ? p.vertexCount : 8); k++) {
+      const x = w ? w[k * 3]! : k & 1 ? p.bounds.max[0] : p.bounds.min[0], y = w ? w[k * 3 + 1]! : k & 2 ? p.bounds.max[1] : p.bounds.min[1], z = w ? w[k * 3 + 2]! : k & 4 ? p.bounds.max[2] : p.bounds.min[2];
+      for (let axis = 0; axis < 3; axis++) {
+        const v = w ? (axis === 0 ? x : axis === 1 ? y : z) : m[at + axis]! * x + m[at + 4 + axis]! * y + m[at + 8 + axis]! * z + m[at + 12 + axis]!;
+        if (v < min[axis]!) min[axis] = v;
+        if (v > max[axis]!) max[axis] = v;
+      }
+    }
+  }
+  return lit && min[0] <= max[0] ? { min, max } : null;
+}
+
+/** 🔦️ The orthographic world-to-clip matrix of a light from direction `towards` that holds `bounds` tightly; depth grows away from the light. It depends on the light and the model alone, never on the camera. */
+export function lightMatrix(towards: V3, bounds: Bounds, out: Float32Array = new Float32Array(16)): Float32Array {
+  const w = normalize(towards);
+  const u = normalize(Math.abs(w[1]) > 0.999 ? [1, 0, 0] : [w[2], 0, -w[0]]);
+  const v: V3 = [w[1] * u[2] - w[2] * u[1], w[2] * u[0] - w[0] * u[2], w[0] * u[1] - w[1] * u[0]];
+  const axes = [u, v, w];
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (let k = 0; k < 8; k++) {
+    const c = [k & 1 ? bounds.max[0] : bounds.min[0], k & 2 ? bounds.max[1] : bounds.min[1], k & 4 ? bounds.max[2] : bounds.min[2]];
+    axes.forEach((a, i) => {
+      const x = a[0] * c[0]! + a[1] * c[1]! + a[2] * c[2]!;
+      lo[i] = Math.min(lo[i]!, x);
+      hi[i] = Math.max(hi[i]!, x);
+    });
+  }
+  out.fill(0);
+  axes.forEach((a, row) => {
+    const span = Math.max(hi[row]! - lo[row]!, 1e-6) * 1.01;
+    const k = (row === 2 ? -2 : 2) / span;
+    out[row] = a[0] * k;
+    out[4 + row] = a[1] * k;
+    out[8 + row] = a[2] * k;
+    out[12 + row] = -k * (lo[row]! + hi[row]!) / 2;
+  });
+  out[15] = 1;
+  return out;
 }
 
 let scratch = new Float64Array(0);
@@ -182,17 +243,23 @@ export function posedPositions(scene: Scene, frame: Frame, primitiveIndex: numbe
   return out;
 }
 
-/** 📦️ Exact world bounds of all triangle and line vertices of the frame's active scene under its pose (skinning included). Empty scenes give an inverted box. */
-export function boundsOf(scene: Scene, frame: Frame): Bounds {
+/** 📦️ Exact world bounds of all triangle and line vertices of the frame's active scene under its pose (skinning included). With `focus` only the triangles of the solids it accepts count (what a camera frames, e.g. the building without its plot). Empty scenes give an inverted box. */
+export function boundsOf(scene: Scene, frame: Frame, focus?: (solid: Slug) => boolean, points?: number[]): Bounds {
   const min: [number, number, number] = [Infinity, Infinity, Infinity], max: [number, number, number] = [-Infinity, -Infinity, -Infinity];
   for (const p of scene.primitives) {
     if (!inScene(p, frame.sceneIndex)) continue;
+    if (focus !== undefined && (p.mode !== "triangles" || !p.solids.some((s) => focus(s.id)))) continue;
     const w = posedPositions(scene, frame, p.index);
-    for (let i = 0; i < p.vertexCount; i++) for (let k = 0; k < 3; k++) {
-      const x = w[i * 3 + k]!;
-      if (x < min[k]!) min[k] = x;
-      if (x > max[k]!) max[k] = x;
-    }
+    const grow = (i: number): void => {
+      points?.push(w[i * 3]!, w[i * 3 + 1]!, w[i * 3 + 2]!);
+      for (let k = 0; k < 3; k++) {
+        const x = w[i * 3 + k]!;
+        if (x < min[k]!) min[k] = x;
+        if (x > max[k]!) max[k] = x;
+      }
+    };
+    if (focus === undefined) for (let i = 0; i < p.vertexCount; i++) grow(i);
+    else for (const s of p.solids) if (focus(s.id)) for (let j = s.first; j < s.first + s.count; j++) grow(scene.indices[p.indexStart + j]! - p.vertexStart);
   }
   return { min, max };
 }

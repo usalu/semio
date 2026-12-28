@@ -1,6 +1,13 @@
 //! 🧩️ Play app: `Puzzle3dPlayApp`, the `ArtifactEditor` the framework mounts, and its context menu, render and window measure bodies.
 
 use super::*;
+#[path = "../../../../../../../../🔨️modules/🔖️byte-roots/🦀️.rs"]
+mod byte_roots;
+#[path = "📥️original-catalog-range.rs"]
+mod original_catalog_range;
+#[cfg(test)]
+#[path = "🔖️byte-roots/🧪️tests/🦀️.rs"]
+mod byte_root_tests;
 use semio_framework_2d_compute::EngineHandles;
 use semio_s_artifact_puzzle_3d_editor_snapshot::Puzzle3dCommand;
 use semio_s_artifact_puzzle_3d_editor_session::{puzzle3d_view_session_key, sync_precompute_session, with_puzzle3d_session_for};
@@ -65,6 +72,57 @@ fn puzzle3d_snapshot_interaction_topology(snapshot: &Puzzle3dPlaySnapshot) -> Re
 }
 
 impl ArtifactEditor for Puzzle3dPlayApp {
+    fn snapshot_byte_references(snapshot: &Puzzle3dPlaySnapshot, output: &mut [semio_os_kernel::ByteReference], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> {
+        let snapshot = snapshot.typed();
+        let catalogs = snapshot.meta.kind_catalogs.iter().flat_map(|catalog| &catalog.objects).flat_map(|kind| std::iter::once("").chain(kind.representations.iter().map(|row| row.url.as_str())));
+        let objects = snapshot.objects.iter().map(|object| object.mesh_url.as_deref().unwrap_or(""));
+        byte_roots::collect(catalogs.chain(objects), output, admit)
+    }
+
+    fn mutation_byte_references(mutation: &Puzzle3dMutation, output: &mut [semio_os_kernel::ByteReference], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> {
+        match mutation {
+            Puzzle3dMutation::ReplaceKindCatalogs(value) => byte_roots::collect(value.new_catalogs.iter().flat_map(|catalog| &catalog.objects).flat_map(|kind| std::iter::once("").chain(kind.representations.iter().map(|row| row.url.as_str()))), output, admit),
+            Puzzle3dMutation::CreateObject(value) => byte_roots::collect(std::iter::once(value.object.mesh_url.as_deref().unwrap_or("")), output, admit),
+            Puzzle3dMutation::ChangeObjectMesh(value) => byte_roots::collect(std::iter::once(value.new_mesh_url.as_deref().unwrap_or("")), output, admit),
+            Puzzle3dMutation::DeleteObject(_)
+            | Puzzle3dMutation::MoveObject(_)
+            | Puzzle3dMutation::RotateObject(_)
+            | Puzzle3dMutation::ScaleObject(_)
+            | Puzzle3dMutation::EditObjectLabel(_)
+            | Puzzle3dMutation::ChangeObjectKind(_)
+            | Puzzle3dMutation::ChangeObjectAnchor(_)
+            | Puzzle3dMutation::ChangeObjectHidden(_)
+            | Puzzle3dMutation::ChangeObjectLocked(_)
+            | Puzzle3dMutation::AddObjectVortex(_)
+            | Puzzle3dMutation::RemoveObjectVortex(_)
+            | Puzzle3dMutation::ReplaceObjectVortex(_)
+            | Puzzle3dMutation::ConnectVortices(_)
+            | Puzzle3dMutation::DisconnectVortices(_)
+            | Puzzle3dMutation::ReplaceAttractionGeometry(_)
+            | Puzzle3dMutation::CreateTargetVolume(_)
+            | Puzzle3dMutation::DeleteTargetVolume(_)
+            | Puzzle3dMutation::MoveTargetVolume(_)
+            | Puzzle3dMutation::RotateTargetVolume(_)
+            | Puzzle3dMutation::ScaleTargetVolume(_)
+            | Puzzle3dMutation::ChangeTargetVolumeHidden(_)
+            | Puzzle3dMutation::ChangeTargetVolumeLocked(_)
+            | Puzzle3dMutation::CreateReference(_)
+            | Puzzle3dMutation::DeleteReference(_)
+            | Puzzle3dMutation::MoveReference(_)
+            | Puzzle3dMutation::ResizeReference(_)
+            | Puzzle3dMutation::ReplaceReferenceSource(_)
+            | Puzzle3dMutation::ChangeReferenceHidden(_)
+            | Puzzle3dMutation::ChangeReferenceLocked(_)
+            | Puzzle3dMutation::ChangeDomain(_)
+            | Puzzle3dMutation::ConnectKindCompatibility(_)
+            | Puzzle3dMutation::DisconnectKindCompatibility(_)
+            | Puzzle3dMutation::DragSelection(_)
+            | Puzzle3dMutation::RotateSelection(_)
+            | Puzzle3dMutation::ScaleSelection(_) => byte_roots::collect(std::iter::empty(), output, admit),
+            _ => None,
+        }
+    }
+
     const DIALECT: Dialect = semio_s_artifact_puzzle_3d_model::PUZZLE3D_DIALECT;
     const DOCUMENT_SCHEMA: &'static str = semio_s_artifact_puzzle_3d_model::PUZZLE_3D_SCHEMA;
     type Snapshot = Puzzle3dPlaySnapshot;
@@ -432,51 +490,18 @@ impl ArtifactEditor for Puzzle3dPlayApp {
         if port != "kit:in" {
             return Err(MediaError::NotImplemented);
         }
-        let semio_plugin::MediaPayload::Structured { json, .. } = &media.payload else {
-            return Err(MediaError::Payload(port.to_string(), "kit:in only accepts a Structured (JSON) payload".into()));
+        use semio_s_artifact_puzzle_3d_commands_document::import_snapshot::{CATALOG_MANIFEST_BYTES, decode_catalog_bundle};
+        let invalid = |message: &str| MediaError::Payload(port.into(), message.into());
+        let fragment = match &media.payload {
+            semio_plugin::MediaPayload::Intrinsic { schema, value: semio_framework_value::DslValue::String(json) }
+            | semio_plugin::MediaPayload::Structured { schema, json } if schema == "kit.catalog" && json.len() <= CATALOG_MANIFEST_BYTES =>
+                parse(json.as_str(), semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| invalid(&error.to_string()))?,
+            semio_plugin::MediaPayload::Intrinsic { schema, value: semio_framework_value::DslValue::Bytes(bytes) } if schema == "kit.catalog" =>
+                decode_catalog_bundle(bytes).map_err(invalid)?,
+            _ => return Err(invalid("kit:in expects a bounded kit.catalog JSON or ZIP payload")),
         };
-        let fragment: Value = parse(json.as_str(), semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| MediaError::Payload(port.to_string(), error.to_string()))?;
-        let before = doc.snapshot.typed();
-        let scene_snapshot = puzzle3d_scene_snapshot_from_document(before);
-
-        let mut catalogs: semio_framework_value::DslValue = scene_snapshot.meta.kind_catalogs.clone().unwrap_or_else(|| {
-            semio_framework_value::DslValue::object([
-                ("objects".to_string(), semio_framework_value::DslValue::Array(Vec::new())),
-                ("vortices".to_string(), semio_framework_value::DslValue::Array(Vec::new())),
-                ("cables".to_string(), semio_framework_value::DslValue::Array(Vec::new())),
-                ("attractions".to_string(), semio_framework_value::DslValue::Array(Vec::new())),
-            ])
-        });
-        puzzle3d_upsert_catalog_rows(&mut catalogs, "objects", fragment.get("objectKinds"));
-        puzzle3d_upsert_catalog_rows(&mut catalogs, "vortices", fragment.get("vortexKinds"));
-        puzzle3d_upsert_catalog_rows(&mut catalogs, "cables", fragment.get("cableKinds"));
-        puzzle3d_upsert_catalog_rows(&mut catalogs, "attractions", fragment.get("attractionKinds"));
-        let kind_catalogs: Option<semio_s_artifact_puzzle_3d_model::Puzzle3dKindCatalogs> = Some(<semio_s_artifact_puzzle_3d_model::Puzzle3dKindCatalogs as FromValue>::from_value(catalogs).map_err(|error| MediaError::Payload(port.to_string(), error.to_string()))?);
-        let mut operations = Vec::new();
-        if kind_catalogs != before.meta.kind_catalogs {
-            operations.push(semio_s_artifact_puzzle_3d_mutations_catalog::replace_kind_catalogs::mutation::replace_kind_catalogs(kind_catalogs));
-        }
-
-        if let Some(incoming_compat) = fragment.get("kindCompatibility").and_then(Value::as_array) {
-            let mut rows = before.meta.kind_compatibility.clone();
-            for incoming in incoming_compat {
-                let row = <semio_s_artifact_puzzle_3d_model::Puzzle3dKindCompatibility as FromValue>::from_value(semio_framework_pack_json::to_dsl_value(incoming)).map_err(|error| MediaError::Payload(port.to_string(), error.to_string()))?;
-                let connect = semio_s_artifact_puzzle_3d_mutations_catalog::connect_kind_compatibility::mutation::connect_kind_compatibility(row.source.clone(), row.target.clone(), row.bidirectional, row.important, row.specificity, None);
-                match rows.iter().position(|entry| entry.source == row.source && entry.target == row.target) {
-                    None => {
-                        operations.push(connect);
-                        rows.push(row);
-                    }
-                    Some(index) if rows[index] != row => {
-                        operations.push(semio_s_artifact_puzzle_3d_mutations_catalog::disconnect_kind_compatibility::mutation::disconnect_kind_compatibility(row.source.clone(), row.target.clone()));
-                        operations.push(connect);
-                        rows[index] = row;
-                    }
-                    Some(_) => {}
-                }
-            }
-        }
-
+        let operations = semio_s_artifact_puzzle_3d_mutations::catalog_import_operations(doc.snapshot.typed(), &fragment)
+            .map_err(|error| MediaError::Payload(port.into(), error.to_string()))?;
         Ok(Emit::mutations(operations))
     }
 

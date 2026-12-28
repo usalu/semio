@@ -6,15 +6,24 @@ export type TerrainVector = readonly [number, number, number];
 
 export type TerrainPose = { readonly heading: number; readonly tilt: number; readonly distance: number; readonly target: TerrainVector };
 
-export const TERRAIN_VIEW_KEYS: Readonly<Record<TerrainViewId, string>> = { "north-up": "n", top: "1", north: "2", east: "3", south: "4", west: "5" };
+export const TERRAIN_VIEW_CHORDS = {
+  "north-up": { code: "KeyN", label: "Shift+N" },
+  top: { code: "Digit3", label: "Shift+3" },
+  north: { code: "Digit4", label: "Shift+4" },
+  east: { code: "Digit5", label: "Shift+5" },
+  south: { code: "Digit6", label: "Shift+6" },
+  west: { code: "Digit7", label: "Shift+7" },
+} as const satisfies Record<TerrainViewId, { code: string; label: string }>;
+
+const viewsByCode = new Map<string, TerrainViewId>((Object.keys(TERRAIN_VIEW_CHORDS) as TerrainViewId[]).map(view => [TERRAIN_VIEW_CHORDS[view].code, view]));
 
 const RADIANS = Math.PI / 180;
 const TOP_TILT = 0.001 / RADIANS;
 const SIDE_TILT = 65;
 const SIDE_HEADINGS = { north: 0, east: 90, south: 180, west: 270 } as const;
 
-export function terrainViewForKey(key: string): TerrainViewId | null {
-  return (Object.entries(TERRAIN_VIEW_KEYS).find(([, bound]) => bound === key.toLowerCase())?.[0] as TerrainViewId | undefined) ?? null;
+export function terrainViewForChord({ code, shiftKey }: { code: string; shiftKey: boolean }): TerrainViewId | null {
+  return shiftKey ? viewsByCode.get(code) ?? null : null;
 }
 
 const wrap = (degrees: number): number => ((degrees % 360) + 360) % 360;

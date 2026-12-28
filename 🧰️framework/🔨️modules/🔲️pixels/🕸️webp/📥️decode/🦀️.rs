@@ -23,14 +23,25 @@ const MAXIMUM_CHUNKS:usize=4096;
 
 /// 🧩️ The next RIFF chunk at `at`: its four character code and payload range.
 fn chunk(data:&[u8],at:usize)->Option<([u8;4],usize,usize)>{
- let header=data.get(at..at+8)?;let length=u32::from_le_bytes(header[4..8].try_into().ok()?)as usize;
- let end=(at+8).checked_add(length).filter(|end|*end<=data.len())?;
- Some((header[..4].try_into().ok()?,at+8,end))
+ let start=at.checked_add(8)?;
+ let header=data.get(at..start)?;
+ let length=u32::from_le_bytes(header[4..8].try_into().ok()?)as usize;
+ let end=start.checked_add(length)?;
+ if end.checked_add(length%2)?>data.len(){return None}
+ Some((header[..4].try_into().ok()?,start,end))
+}
+
+/// 📏️ Bounds all WebP chunk reads to the declared RIFF container.
+fn riff_data(data:&[u8])->Option<&[u8]>{
+ let length=u32::from_le_bytes(data.get(4..8)?.try_into().ok()?)as usize;
+ if length<4{return None}
+ data.get(..length.checked_add(8)?)
 }
 
 /// 🧭️ The TIFF-structured EXIF block of a WebP file, for reading its orientation.
 pub fn exif_orientation_block(data:&[u8])->Option<&[u8]>{
  if data.get(..4)!=Some(b"RIFF")||data.get(8..12)!=Some(b"WEBP"){return None}
+ let data=riff_data(data)?;
  let mut at=12;
  for _ in 0..MAXIMUM_CHUNKS{
   let(code,start,end)=chunk(data,at)?;
@@ -38,6 +49,40 @@ pub fn exif_orientation_block(data:&[u8])->Option<&[u8]>{
   at=end+(end-start)%2;
  }
  None
+}
+
+/// 🧭️ A bounded RIFF metadata walk that retains no source bytes.
+#[derive(Default)]
+pub struct WebpExifChunks{header:[u8;12],index:usize,at:usize,limit:usize,chunks:usize,start:usize,end:usize,phase:u8,found:Option<(usize,usize)>}
+impl WebpExifChunks{
+ /// ✅️ Whether the first EXIF block or the end of the declared RIFF was reached.
+ pub fn done(&self)->bool{self.phase==3}
+ /// 📍️ The TIFF payload range within the unchanged original, once complete.
+ pub fn range(&self)->Option<(usize,usize)>{if self.done(){self.found}else{None}}
+ /// ⏭️ Reads at most one input byte and reports completion and bytes read.
+ pub fn step(&mut self,data:&[u8])->(bool,usize){
+  if self.done(){return (true,0)}
+  if self.phase==1&&(self.chunks>=MAXIMUM_CHUNKS||self.at.checked_add(8).is_none_or(|end|end>self.limit)){self.phase=3;return (true,0)}
+  let offset=match self.phase{0=>Some(self.index),1=>self.at.checked_add(self.index),2=>self.start.checked_add(self.index),_=>None};
+  let Some(byte)=offset.and_then(|at|data.get(at)).copied() else{self.phase=3;return (true,0)};
+  self.header[self.index]=byte;self.index+=1;
+  match self.phase{
+   0 if self.index==12=>{
+    let length=u32::from_le_bytes(self.header[4..8].try_into().unwrap()) as usize;
+    let limit=length.checked_add(8).filter(|end|length>=4&&*end<=data.len());
+    if &self.header[..4]!=b"RIFF"||&self.header[8..12]!=b"WEBP"||limit.is_none(){self.phase=3;}else{self.limit=limit.unwrap();self.at=12;self.index=0;self.phase=1;}
+   },
+   1 if self.index==8=>{
+    let length=u32::from_le_bytes(self.header[4..8].try_into().unwrap()) as usize;
+    let bounds=self.at.checked_add(8).and_then(|start|start.checked_add(length).and_then(|end|end.checked_add(length%2).filter(|next|*next<=self.limit).map(|next|(start,end,next))));
+    self.chunks+=1;self.index=0;
+    if let Some((start,end,next))=bounds{if &self.header[..4]==b"EXIF"{self.start=start;self.end=end;if length<6{self.found=Some((start,end));self.phase=3;}else{self.phase=2;}}else{self.at=next;}}else{self.phase=3;}
+   },
+   2 if self.index==6=>{let start=if &self.header[..6]==b"Exif\0\0"{self.start+6}else{self.start};self.found=Some((start,self.end));self.phase=3;},
+   _=>{}
+  }
+  (self.done(),1)
+ }
 }
 
 /// 🧵️ One WebP decode: chunk walk, then the lossless stream, or the lossy frame with its alpha plane.
@@ -52,9 +97,8 @@ impl WebpDecodeJob{
   Ok(Self{input,control:Default::default(),phase:"chunks",at:12,chunks:0,stream:0,stream_end:0,alpha:0,alpha_end:0,filtering:0,position:0,plane:Vec::new(),lossless:Lossless::new(),lossy:Lossy::new(),image:RasterImage::default()})
  }
  fn walk(&mut self)->Result<(),DecodeError>{
-  let riff=u32::from_le_bytes(self.input.data[4..8].try_into().map_err(|_|INVALID)?)as usize;
-  if riff.checked_add(8).map_or(true,|length|length>self.input.data.len()){return Err(TRUNCATED)}
-  let(code,start,end)=chunk(&self.input.data,self.at).ok_or(TRUNCATED)?;
+  let data=riff_data(&self.input.data).ok_or(TRUNCATED)?;
+  let(code,start,end)=chunk(data,self.at).ok_or(TRUNCATED)?;
   self.chunks+=1;if self.chunks>MAXIMUM_CHUNKS{return Err(INVALID)}
   match &code{
    b"VP8X"=>{if end-start<10{return Err(INVALID)}if self.input.data[start]&2!=0{return Err(ANIMATED)}}

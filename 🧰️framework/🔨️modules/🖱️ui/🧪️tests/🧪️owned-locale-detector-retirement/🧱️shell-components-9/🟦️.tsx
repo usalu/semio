@@ -255,7 +255,8 @@ describe("Shell components", () => {
       expect(screen.queryByText("Alpha value")).toBeNull();
       fireEvent.click(container.querySelector('[data-slot="window-measures-tree"] button')!);
       expect(screen.getByText("Alpha value")).toBeTruthy();
-      expect(overlay.style.maxWidth).toContain("300px");
+      expect(overlay.style.width).toBe("300px");
+      expect(overlay.style.maxWidth).toBe("100%");
     });
 
     it("Window utility bar folds and unfolds on WindowChrome, on the same surface as panels", () => {
@@ -301,6 +302,7 @@ describe("Shell components", () => {
       const originalRect = HTMLElement.prototype.getBoundingClientRect;
       HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
         if (this.getAttribute("data-slot") === "window-body") return { top: 0, bottom: 400, height: 400, left: 0, right: 800, width: 800, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+        if (this.getAttribute("data-slot") === "utility-bar-body") return new DOMRect(0, 0, 300, 400);
         if (this.getAttribute("data-slot") === "window-engagement-overlay") return { top: 0, bottom: 120, height: 120, left: 0, right: 200, width: 200, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
         return originalRect.call(this);
       };
@@ -311,10 +313,11 @@ describe("Shell components", () => {
           </Window>,
         );
         fireEvent.click(container.querySelector('[id="framework.window.utilityBarClearanceWindow.engagement.toggle"]')!);
-        fireEvent.click(container.querySelector('[id="framework.window.utilityBarClearanceWindow.utilityBar.unfold"]')!);
+        expect(container.querySelector('[id="framework.window.utilityBarClearanceWindow.utilityBar.fold"]')).toBeTruthy();
         const body = container.querySelector('[data-slot="utility-bar-body"]') as HTMLElement;
-        expect(body.className).toContain("overflow-y-auto");
-        expect(Number.parseFloat(body.style.maxHeight)).toBe(400 - 120 - uiSpacingPx(1));
+        expect(body.className).toContain("overflow-auto");
+        expect(body.className).toContain("overscroll-contain");
+        expect(Number.parseFloat(body.style.maxHeight)).toBe(400 - 120);
       } finally {
         if (originalDescriptor) Object.defineProperty(HTMLElement.prototype, "getBoundingClientRect", originalDescriptor);
         else Reflect.deleteProperty(HTMLElement.prototype, "getBoundingClientRect");

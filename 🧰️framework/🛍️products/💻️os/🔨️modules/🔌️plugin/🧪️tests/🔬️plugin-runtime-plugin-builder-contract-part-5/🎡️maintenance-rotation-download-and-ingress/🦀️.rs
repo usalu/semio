@@ -30,28 +30,37 @@ pub fn assert_maintenance_reports_block<A: ArtifactApp, M: ReferenceSpaceMember 
         };
         let mut identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(1_048_576, &mut identity_progress as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>).expect("explicit original fixture identity authority");
 
+        let fixture:serde_json::Value=serde_json::from_str(include_str!("segmented-retirement.json")).unwrap();
+        let first=fixture["first"].as_u64().unwrap();let second=fixture["second"].as_u64().unwrap();let active=fixture["active"].as_u64().unwrap();let wrong=fixture["wrong"].as_u64().unwrap();
         let mut app = contract_app_under_test(mounted_policy, &mut identity).await;
-        for id in [92, 93] {
+        for id in [first, second] {
             let chunks = ArtifactOutputChunks::new(4);
             assert_eq!(chunks.push(vec![1, 2, 3, 4]), Ok(4));
             assert_eq!(chunks.seal(), Ok(4));
             assert!(app.media.segmented_downloads.insert(id, ArtifactDownloadOutput::new("exact.bin", "application/octet-stream", None, chunks).expect("bounded segmented output")).is_ok());
         }
-        app.media.retire_segmented_download(92).expect("exact producer transfers to retirement");
-        assert!(app.media.segmented_downloads.get(92).is_none());
-        assert!(app.media.segmented_closures.get(92).is_some());
-        assert!(app.media.segmented_downloads.get(93).is_some());
-        app.media.retire_segmented_download(92).expect("repeat retirement keeps the exact close owner");
-        app.media.retire_segmented_download(93).expect("retire second producer");
+        app.retire_segmented_download(first).await.expect("exact producer transfers to retirement");
+        assert!(app.media.segmented_downloads.get(first).is_none());
+        assert!(app.media.segmented_closures.get(first).is_some());
+        assert!(app.media.segmented_downloads.get(second).is_some());
+        app.retire_segmented_download(first).await.expect("repeat retirement keeps the exact close owner");
+        app.retire_segmented_download(second).await.expect("retire second producer");
         let chunks = ArtifactOutputChunks::new(4);
         assert_eq!(chunks.push(vec![1, 2, 3, 4]), Ok(4));
         assert_eq!(chunks.seal(), Ok(4));
-        assert!(app.media.segmented_downloads.insert(91, ArtifactDownloadOutput::new("exact.bin", "application/octet-stream", None, chunks).expect("bounded segmented output")).is_ok());
-        assert_eq!(app.take_segmented_download_chunk(91).await.expect("last chunk"), Some(vec![1, 2, 3, 4]));
-        assert!(app.media.segmented_downloads.get(91).is_some());
-        assert_eq!(app.take_segmented_download_chunk(91).await.expect("terminal none"), None);
-        assert!(!app.media.segmented_downloads.get(91).is_some());
-        assert_eq!(app.take_segmented_download_chunk(91).await.expect_err("terminal none removes authority").code.0, "interactive-job.unknown-segmented-download");
+        assert!(app.media.segmented_downloads.insert(active, ArtifactDownloadOutput::new("exact.bin", "application/octet-stream", None, chunks).expect("bounded segmented output")).is_ok());
+        assert_eq!(app.take_segmented_download_chunk(wrong).await.expect_err("wrong operation has no authority").code.0, "interactive-job.unknown-segmented-download");
+        let mut foreign = contract_app_under_test(mounted_policy, &mut identity).await;
+        assert_eq!(foreign.take_segmented_download_chunk(active).await.expect_err("foreign instance has no authority").code.0, "interactive-job.unknown-segmented-download");
+        assert_eq!(foreign.retire_segmented_download(active).await.expect_err("foreign instance cannot retire the original").code.0, "interactive-job.unknown-segmented-download");
+        assert!(app.media.segmented_downloads.get(active).is_some());
+        artifact_app_laws::close_registered_fixture_app(&mut *foreign, mounted_policy,cx).expect("foreign fixture paid terminal close");
+        assert_eq!(app.take_segmented_download_chunk(active).await.expect("last chunk"), Some(vec![1, 2, 3, 4]));
+        assert!(app.media.segmented_downloads.get(active).is_some());
+        assert_eq!(app.take_segmented_download_chunk(active).await.expect("terminal none"), None);
+        assert!(!app.media.segmented_downloads.get(active).is_some());
+        assert_eq!(app.take_segmented_download_chunk(active).await.expect_err("terminal none removes authority").code.0, "interactive-job.unknown-segmented-download");
+        assert_eq!(app.retire_segmented_download(active).await.expect_err("consumed download cannot be retired twice").code.0, "interactive-job.unknown-segmented-download");
         artifact_app_laws::close_registered_fixture_app(&mut *app, mounted_policy,cx).expect("original contract fixture paid terminal close");
 
         }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result

@@ -1,191 +1,180 @@
-"""🏡 Garden veranda house in retro: the white L bungalow as a paper cut-out on a television-screen plot, burnt-orange roof and boomerang larch veranda on turned legs, teal glass, the mustard pipe leaning out of the lawn and running round the roof balcony."""
+"""🏡 Garden veranda house in retro: the reed-green L bungalow as a cream paper cut-out with a bold harlequin of petrol rhombi, burnt-orange roof and boomerang larch veranda, teal glass, a stair up the north face to the roof terrace, and the one mustard pipe that rises plumb from the lawn, bends over the corner of the cantilever and runs round the terrace as its railing."""
 import sys
 
-from retro_h_house import House, bez, decisions, soft
+from retro_h_house import House, bent, bez, decisions, lattice, rect, rhombus, soft
 
 SLUG = "garden-veranda-house"
-NOTES = {"en": "Handcrafted retro rendition: a mid-century print of the bungalow, every wall, pane, leg and the pipe set by hand per scale on the rig of the house.", "de": "Handgefertigte Retro-Wiedergabe: ein Druck der Jahrhundertmitte des Bungalows, jede Wand, Scheibe, jedes Bein und das Rohr je Massstab von Hand auf das Rig des Hauses gesetzt."}
+NOTES = {"en": "Handcrafted retro rendition: a mid-century print of the reed-green bungalow, every wall, pane, rhombus field, the veranda, the roof stair and the one pipe set by hand per scale on the rig of the house.", "de": "Handgefertigte Retro-Wiedergabe: ein Druck der Jahrhundertmitte des schilfgrünen Bungalows, jede Wand, Scheibe, jedes Rautenfeld, die Veranda, die Dachtreppe und das eine Rohr von Hand je Massstab auf das Rig des Hauses gesetzt."}
 
 
 def build(s):
     L = {50: 3, 100: 2, 200: 1, 500: 0}[s]
     h = House(SLUG, s)
     dark = "brown-black" if L >= 2 else "teal-flat"
-    thin = {3: 0.02, 2: 0.02, 1: 0.04, 0: 0.08}[L]
+    glass = {3: 0.02, 2: 0.03, 1: 0.05, 0: 0.08}[L]
     S, HO, C = "site", "house", "cantilever"
 
     # ── plot ──
-    h.plate("soil", S, soft(-16, 16, -14, 14, 2.4, n=(5, 4, 3, 2)[3 - L]), -2.0, -0.15, dark, "soil", role3="ground")
-    h.plate("lawn", S, soft(-16, 16, -14, 14, 2.4, n=(5, 4, 3, 2)[3 - L]), -0.15, 0.0, "teal", "lawn", role3="ground")
+    plot = soft(-17, 17, -16, 16, 2.4, n=(5, 4, 3, 2)[3 - L])
+    h.plate("soil", S, plot, -1.3, -0.15, dark, "soil", role3="ground")
+    h.plate("lawn", S, plot, -0.15, 0.0, "mustard", "lawn", role3="ground")
     if L >= 1:
-        elbow = bez((1.0, -3.4), (1.0, -2.0), (1.0, -2.0), (2.4, -2.0), n=(5, 4, 3)[3 - L])
-        h.plate("gravel", S, [(-3.1, -8.4), (1.0, -8.4)] + elbow + [(4.5, -2.0), (4.5, 1.9), (-3.1, 1.9)], 0.0, 0.03, "cream", "gravel", role="detail", role3="ground", **({"hatch": "shade"} if L >= 2 else {}))
+        h.plate("gravel", S, [(-9.9, -10.4), (-3.4, -10.4), (-3.4, -11.3), (1.3, -11.3), (1.3, -1.9), (5.8, -1.9), (5.8, 2.0), (9.9, 2.0), (9.9, 9.3), (2.8, 9.3), (2.8, 10.3), (-3.2, 10.3), (-3.2, 12.2), (-6.0, 12.2), (-6.0, 9.3), (-9.9, 9.3)], 0.0, 0.03, "cream", "gravel", role="detail", role3="ground")
     if L == 3:
-        for i, x in enumerate((-15.4, -14.5, -13.6, -12.7)):
-            h.box(f"path-slab-{i + 1}", S, (x, x + 0.8), (0.0, 0.04), (5.0, 7.0), "cream", "paving", role="detail", role3="ground")
+        for i, z in enumerate((12.3, 13.23, 14.16, 15.09)):
+            h.box(f"path-slab-{i + 1}", S, (-5.6, -3.6), (0.0, 0.04), (z, z + 0.83), "cream", "paving", role="detail", role3="ground")
     elif L >= 1:
-        h.box("path", S, (-16, -11.9), (0.0, 0.04), (5.0, 7.0), "cream", "paving", role="detail", role3="ground")
+        h.box("path", S, (-5.6, -3.6), (0.0, 0.04), (12.2, 16), "cream", "paving", role="detail", role3="ground")
 
-    # ── the house on its recessed plinth ──
-    h.plate("plinth", HO, [(-8.5, -7.5), (-3.0, -7.5), (-3.0, 2.0), (3.5, 2.0), (3.5, 7.5), (-8.5, 7.5)], -0.8, 0.55, dark, "concrete")
-    h.plate("floor", HO, [(-9, -8), (-2.5, -8), (-2.5, 1.5), (4, 1.5), (4, 8), (-9, 8)], 0.55, 1.0, "cream", "concrete", role="detail")
-    h.box("floor-tip", C, (4, 9), (0.55, 1.0), (1.5, 8), "cream", "concrete", role="detail")
-    h.box("wall-north", HO, (-9, 4), (1.0, 4.65), (7.6, 8.0), "cream", "render", role="detail")
-    h.box("wall-north-tip", C, (4, 9), (1.0, 5.2), (7.6, 8.0), "cream", "render", role="detail")
-    h.box("wall-south", HO, (-2.5, 4), (1.0, 4.65), (1.5, 1.9), "cream", "render", role="detail")
-    h.box("wall-south-tip", C, (4, 9), (1.0, 4.3), (1.5, 1.9), "cream", "render", role="detail")
-    h.box("wall-west", HO, (-9, -8.6), (1.0, 4.65), (-8, 7.6), "cream", "render", role="detail")
-    h.box("wall-wing-south", HO, (-8.6, -2.5), (1.0, 4.65), (-8, -7.6), "cream", "render", role="detail")
-    h.box("wall-wing-east", HO, (-2.9, -2.5), (1.0, 4.65), (-7.6, 1.9), "cream", "render", role="detail")
-    h.box("tip-fascia", C, (8.6, 9.0), (3.7, 4.3), (1.9, 7.6), "cream", "render", role="detail")
+    # ── plinth, floor and the walls, each one cut ──
+    h.plate("plinth", HO, [(-9.47, -9.97), (-3.03, -9.97), (-3.03, 2.43), (4.5, 2.43), (4.5, 8.87), (-9.47, 8.87)], -0.8, 0.49, dark, "concrete", views=("elevation", "front"))
+    h.plate("floor", HO, [(-9.1, -9.6), (-3.4, -9.6), (-3.4, 2.8), (9.1, 2.8), (9.1, 8.5), (-9.1, 8.5)], 0.49, 1.0, "cream", "skin", role="detail", views=("plan",))
+    h.side("wall-north", HO, [(-9.5, 0.49), (9.5, 0.49), (9.5, 4.3), (9.2, 4.3), (9.2, 5.3), (2.34, 5.3), (2.34, 4.15), (1.34, 4.15), (1.34, 5.3), (0.8, 5.3), (0.8, 4.65), (-9.5, 4.65)], 8.5, 8.9, "cream", "skin", role="detail")
+    h.side("wall-south", HO, [(-3.0, 0.49), (9.5, 0.49), (9.5, 4.3), (0.8, 4.3), (0.8, 4.65), (-3.0, 4.65)], 2.4, 2.8, "cream", "skin", role="detail")
+    h.box("wall-west", HO, (-9.5, -9.1), (0.49, 4.65), (-9.6, 8.5), "cream", "skin", role="detail")
+    h.plate("wall-wing", HO, [(-9.5, -10), (-3.0, -10), (-3.0, 2.8), (-3.4, 2.8), (-3.4, -9.6), (-9.5, -9.6)], 0.49, 4.65, "cream", "skin", role="detail", views=("plan",), d3=False)
+    h.box("wall-wing-south", HO, (-9.5, -3.0), (0.49, 4.65), (-10, -9.6), "cream", "skin", role="detail", views=("elevation",))
+    h.box("wall-wing-east", HO, (-3.4, -3.0), (0.49, 4.65), (-9.6, 2.8), "cream", "skin", role="detail", views=())
+    h.box("wall-wing-face", HO, (-3.4, -3.0), (0.49, 4.65), (-10, 2.8), "cream", "skin", role="detail", views=("front",), d3=False)
+    h.box("tip-soffit", HO, (9.1, 9.5), (0.49, 1.0), (2.8, 8.5), "cream", "skin", role="detail")
+    h.box("tip-fascia", HO, (9.1, 9.5), (3.7, 4.3), (2.8, 8.5), "cream", "skin", role="detail")
     if L == 3:
-        for id, bone, x, y, z in (("north", HO, (-9, 4), 4.65, (7.88, 8.0)), ("north-tip", C, (4, 9), 5.2, (7.88, 8.0)), ("south", HO, (-2.5, 4), 4.65, (1.5, 1.62)), ("south-tip", C, (4, 9), 4.3, (1.5, 1.62)), ("west", HO, (-9, -8.88), 4.65, (-8, 7.88)), ("wing-south", HO, (-8.88, -2.5), 4.65, (-8, -7.88)), ("wing-east", HO, (-2.62, -2.5), 4.65, (-7.88, 1.5)), ("tip", C, (8.88, 9.0), 4.3, (1.62, 7.88))):
-            h.box(f"coping-{id}", bone, x, (y, y + 0.05), z, "brown-black", "aluminium")
-    h.plate("roof", HO, [(-8.6, -7.6), (-2.9, -7.6), (-2.9, 1.9), (4, 1.9), (4, 7.6), (-8.6, 7.6)], 3.7, 4.15, "burnt-orange", "roof-finish", views=("plan",))
-    h.box("roof-tip", C, (4, 8.6), (3.7, 4.15), (1.9, 7.6), "burnt-orange", "roof-finish", views=("plan",))
-
-    # ── roof hatch with its sliding lid ──
-    h.box("hatch-upstand", HO, (-0.05, 4.05), (4.15, 4.45), (6.35, 7.6), dark, "aluminium")
+        for id, x, y, z in (("north", (-9.5, 0.8), 4.65, (8.78, 8.9)), ("guard-west", (0.8, 1.34), 5.3, (8.78, 8.9)), ("guard-east", (2.34, 9.2), 5.3, (8.78, 8.9)), ("south", (-3.0, 0.8), 4.65, (2.4, 2.52)), ("terrace", (0.8, 9.5), 4.3, (2.4, 2.52)), ("tip", (9.38, 9.5), 4.3, (2.52, 8.5)), ("west", (-9.5, -9.38), 4.65, (-9.88, 8.78)), ("wing-south", (-9.5, -3.0), 4.65, (-10, -9.88)), ("wing-east", (-3.12, -3.0), 4.65, (-9.88, 2.4))):
+            h.box(f"coping-{id}", HO, x, (y, y + 0.05), z, "brown-black", "coping", layer=2)
+    h.plate("roof", HO, [(-9.1, -9.6), (-3.4, -9.6), (-3.4, 2.8), (0.8, 2.8), (0.8, 8.5), (-9.1, 8.5)], 3.7, 4.15, "burnt-orange", "roof-finish", views=("plan",))
+    h.box("terrace", HO, (1.2 if L >= 2 else 0.8, 9.1), (3.7, 4.15), (2.8, 8.5), "cream", "paving", role="detail", views=("plan",))
     if L >= 2:
-        h.box("hatch-lid-frame", "hatch-lid", (-0.05, 4.05), (4.45, 4.5), (6.35, 7.6), "brown-black", "aluminium")
-        h.box("hatch-lid", "hatch-lid", (0.05, 3.95), (4.5, 4.55), (6.45, 7.5), "teal-flat", "glass", role="glazing")
-    else:
-        h.box("hatch-lid", "hatch-lid", (-0.05, 4.05), (4.45, 4.55), (6.35, 7.6), "teal-flat", "glass", role="glazing")
+        h.box("terrace-kerb", HO, (0.8, 1.2), (3.7, 4.3), (2.8, 8.5), "burnt-orange-flat", "skin", views=("plan",))
 
-    # ── openings: panes pasted on the walls ──
-    def pane(id, bone, face, a0, a1, y0, y1, big=False, frame=0.07, out=0.0):
-        at, sign, axis = face
-        views = ("elevation",) if axis == "z" else ("front",)
-        t = 0.02 if L >= 1 else 0.04
-        d0, d1, d2 = at + sign * out, at + sign * (out + t), at + sign * (out + 2 * t)
-        span = lambda lo, hi, a, b: dict(zip(("x", "y", "z"), ((a, b), (y0, y1), (lo, hi)) if axis == "z" else ((lo, hi), (y0, y1), (a, b))))
-        if L == 3 or (L == 2 and big):
-            h.box(id + "-frame", bone, **span(d0, d1, a0, a1), sw="brown-black", mat="aluminium", views=views)
-            h.box(id, bone, **{k: v if k != "y" else (y0 + frame, y1 - frame) for k, v in span(d1, d2, a0 + frame, a1 - frame).items()}, sw="teal" if big else "teal-flat", mat="glass", role="glazing", views=views)
-        else:
-            h.box(id, bone, **span(d0, d1, a0, a1), sw="teal" if big and L == 1 else "teal-flat", mat="glass", role="glazing", views=views)
-
-    south_wing, south_bar, north, west, east_wing = (-8.0, -1, "z"), (1.5, -1, "z"), (8.0, 1, "z"), (-9.0, -1, "x"), (-2.5, 1, "x")
-    pane("window-wing-south", HO, south_wing, -7.5, -4.0, 1.0, 3.4, big=True)
-    pane("glass-fixed", HO, south_bar, -1.7, 0.85, 1.0, 3.4, big=True)
-    pane("glass-sliding", "slider", south_bar, 0.75, 3.3, 1.0, 3.4, big=True, out=0.05 if L >= 1 else 0.09)
-    half = (0.25, 0.22, 0.18, 0.18)[L]
-    for i, x in enumerate((4.85, 5.85, 6.85, 7.85)):
-        pane(f"tiny-south-{i + 1}", C, south_bar, x - half, x + half, 2.75 - half, 2.75 + half)
-        pane(f"tiny-north-{i + 1}", C, north, x - half, x + half, 2.75 - half, 2.75 + half)
+    # ── the rhombi: one harlequin round the whole house, whole figures only ──
     if L >= 1:
-        pane("window-north-kitchen", HO, north, -8.0, -6.5, 2.5, 3.0)
-        pane("window-west-bed", HO, west, -7.0, -5.4, 1.9, 3.4)
-        pane("window-west-bath", HO, west, -3.5, -1.5, 2.4, 3.0)
-        if L >= 2:
-            h.box("door-frame", HO, (-9.02, -9.0), (1.0, 3.2), (5.5, 6.6), "brown-black", "aluminium", views=("front",))
-            h.box("door", HO, (-9.04, -9.02), (1.0, 3.13), (5.57, 6.53), "burnt-orange-flat", "larch", views=("front",))
-        else:
-            h.box("door", HO, (-9.04, -9.0), (1.0, 3.2), (5.5, 6.6), "burnt-orange-flat", "larch", views=("front",))
+        figure, pitch, rows = {3: (rhombus(0.68, 1.08), 0.84, (1.16, 1.88, 2.60, 3.32, 4.04)), 2: (rhombus(0.84, 1.3), 1.04, (1.31, 2.17, 3.03, 3.89)), 1: (rhombus(1.02, 1.6), 1.28, (1.42, 2.60, 3.78))}[L]
+        t = {3: 0.02, 2: 0.02, 1: 0.04}[L]
+        fields = [
+            ("south-wing", (-10.0, -1, "z"), -5.25, (-9.42, -3.08), [(-6.55, -3.95, 1.0, 3.4)]),
+            ("east-wing", (-3.0, 1, "x"), -4.05, (-9.92, 2.32), [(-10, 2.4, 0, 0.98), (-8.6, -7.0, 1.0, 3.4), (-5.05, -3.05, 1.0, 3.4), (-2.05, -1.05, 1.0, 3.4), (-0.05, 1.95, 1.0, 3.4)]),
+            ("south-bar", (2.4, -1, "z"), 6.25, (-2.92, 9.42), [(-3, 4.5, 0, 0.98), (-2.0, 3.5, 1.0, 3.4), (0.8, 9.5, 4.24, 5), (5.95, 6.55, 2.2, 2.6), (8.2, 8.8, 1.6, 2.2)]),
+        ] + ([
+            ("north-bar", (8.9, 1, "z"), 7.25, (-9.42, 9.42), [(-3.6, 2.4, 0, 5.3), (-5.7, -3.5, 0, 3.6), (-8.2, -6.8, 1.8, 3.4), (6.95, 7.55, 1.6, 2.2)]),
+            ("west", (-9.5, -1, "x"), 0.7, (-9.92, 8.82), [(-7.2, -6.4, 2.2, 3.4), (-4.2, -3.4, 2.2, 3.4), (-3.0, -1.6, 1.8, 3.4), (0.0, 1.4, 1.8, 3.4), (3.8, 4.6, 2.2, 3.4), (6.5, 7.9, 1.8, 3.4)]),
+        ] if L >= 1 else [])
+        for id, face, axis, span, keep in fields:
+            centres = lattice(figure, axis, pitch, rows, span, keep)
+            if centres:
+                h.ornament(f"rhombi-{id}", HO, face, figure, centres, "teal-flat", t=t)
+
+    # ── stair along the north face up to the roof terrace ──
+    n = {3: 18, 2: 9, 1: 6, 0: 0}[L]
+    flight = [q for k in range(n) for q in ((-3.6 + k * 5.04 / n, 0.98 + (k + 1) * 3.17 / n), (-3.6 + (k + 1) * 5.04 / n, 0.98 + (k + 1) * 3.17 / n))] if n else [(-3.45, 1.2), (1.44, 4.15)]
+    h.side("roof-stair", HO, [(-3.6, 0.0), (-3.6, 0.98)] + flight + [(2.36, 4.15), (2.36, 3.95), (1.57, 3.95), (-3.15, 0.98), (-3.15, 0.0)], 8.9, 9.9, "cream", "concrete", role="detail")
+    h.side("roof-stair-guard", HO, [(-3.6, 0.98), (-3.3, 0.98), (1.55, 4.03), (2.38, 4.03), (2.38, 5.15), (1.16, 5.15), (-3.6, 2.16)], 9.9, 9.9 + glass, "teal-flat", "rail-glass", role="detail")
+
+    # ── the lamp-lit room behind the openings: one mustard heart in the L of the storey ──
+    h.room("room", HO, [(-8.2, -8.7), (-4.3, -8.7), (-4.3, 3.7), (7.55, 3.7), (7.55, 8.15), (-8.2, 8.15)], 1.0, 3.7, "mustard-flat", "gypsum", views=("elevation", "front"), drawn=[(-9.1, -9.6), (7.55, -9.6), (7.55, 8.5), (-9.1, 8.5)])
+
+    # ── chosen windows ──
+    south_wing, south_bar, north, west, east_wing = (-10.0, -1, "z"), (2.4, -1, "z"), (8.9, 1, "z"), (-9.5, -1, "x"), (-3.0, 1, "x")
+    h.pane("window-master", HO, south_wing, -6.55, -3.95, 1.0, 3.4, big=True)
+    h.pane("glass-fixed", HO, south_bar, -2.0, 0.75, 1.0, 3.4, big=True)
+    h.pane("glass-sliding", "slider", south_bar, 0.7, 3.5, 1.0, 3.4, big=True, slides=True)
+    grow = {3: 0.0, 2: 0.0, 1: 0.05, 0: 0.15}[L]
+    for id, face, a, y, w, k in (("armchair-north", north, 7.25, 1.9, 0.6, 0.6), ("reading", south_bar, 6.25, 2.4, 0.6, 0.4), ("bench", south_bar, 8.5, 1.9, 0.6, 0.6)):
+        h.pane(f"window-{id}", HO, face, a - w / 2 - grow, a + w / 2 + grow, y - k / 2 - grow, y + k / 2 + grow)
+    for id, a0, a1, y0 in (("master-bath", -7.2, -6.4, 2.2), ("bath", -4.2, -3.4, 2.2), ("child-2", -3.0, -1.6, 1.8), ("child-1", 0.0, 1.4, 1.8), ("technical", 3.8, 4.6, 2.2), ("study-west", 6.5, 7.9, 1.8)):
+        if L >= 2 or (L == 1 and a1 - a0 > 1):
+            h.pane(f"window-{id}", HO, west, a0, a1, y0, 3.4)
+    if L >= 1:
+        h.pane("window-study-north", HO, north, -8.2, -6.8, 1.8, 3.4)
+        h.pane("door", HO, (8.9, 1, "z"), -5.3, -4.2, 1.0, 3.4, sw="burnt-orange-flat", mat="larch", framed=False)
+        h.box("canopy", HO, (-5.7, -3.5), (3.46, 3.6), (8.9, 10.3), "cream", "concrete", role="detail")
     if L >= 2:
-        pane("window-north-tech", HO, north, -2.0, -1.5, 2.5, 3.0)
-        pane("window-west-hall", HO, west, 0.1, 1.1, 2.4, 3.0)
-    pane("window-wing-east-1", HO, east_wing, -7.1, -4.9, 1.0, 3.4, big=True)
-    pane("window-wing-east-2", HO, east_wing, -3.5, -1.3, 1.0, 3.4, big=True)
-    if L >= 1:
-        pane("window-wing-east-3", HO, east_wing, 0.0, 0.8, 2.2, 3.0)
+        h.pane("window-door-light", HO, north, -4.2, -3.7, 1.0, 3.4)
+    for id, a0, a1 in (("bed", -8.6, -7.0), ("gallery-south", -5.05, -3.05), ("gallery-door", -2.05, -1.05), ("gallery-north", -0.05, 1.95)):
+        if L >= 1 or id != "gallery-door":
+            h.pane(f"window-{id}", HO, east_wing, a0, a1, 1.0, 3.4, big=True)
 
-    # ── loggia: glass front, glass railing, roof balcony ──
+    # ── loggia: glass front with its sliding middle pane, glass railing ──
     t = 0.05 if L >= 1 else 0.08
+    if L == 0:
+        h.box("glass-front", C, (7.92, 8.0), (1.0, 3.7), (2.8, 8.5), "teal-flat", "glass", role="glazing")
+    for i, z in enumerate((2.8, 4.7, 6.6) if L else ()):
+        h.box(f"glass-front-{i + 1}", "loggia-slider" if i == 1 else C, (8.0 - 2 * t, 8.0 - t) if i == 1 else (8.0 - t, 8.0), (1.0, 3.7), (z, z + 1.9), "teal", "glass", role="glazing")
     if L >= 2:
-        for i, z in enumerate((1.9, 3.8, 5.7)):
-            h.box(f"glass-front-{i + 1}", C, (7.5 - t, 7.5), (1.0, 3.7), (z, z + 1.9), "teal", "glass", role="glazing")
-    else:
-        h.box("glass-front", C, (7.5 - t, 7.5), (1.0, 3.7), (1.9, 7.6), "teal", "glass", role="glazing")
+        for i, z in enumerate((4.7, 6.6)):
+            h.box(f"glass-fin-{i + 1}", C, (8.0, 8.06), (1.0, 3.7), (z - 0.03, z + 0.03), "brown-black", "frame")
+        h.box("loggia-deck", C, (8.06, 9.1), (1.0, 1.03), (2.8, 8.5), "burnt-orange-flat", "larch", views=("plan",))
     if L == 3:
-        for i, z in enumerate((3.8, 5.7)):
-            h.box(f"glass-fin-{i + 1}", C, (7.5, 7.56), (1.0, 3.7), (z - 0.02, z + 0.02), "brown-black", "aluminium")
+        h.box("rail-loggia", C, (9.28, 9.3), (1.0, 2.06), (2.8, 8.5), "teal-flat", "rail-glass", role="detail")
+        h.box("rail-loggia-cap", C, (9.26, 9.32), (2.06, 2.1), (2.8, 8.5), "brown-black", "steel")
+    else:
+        h.box("rail-loggia", C, (9.3 - glass, 9.3), (1.0, 2.1), (2.8, 8.5), "teal-flat", "rail-glass", role="detail")
+
+    # ── the one pipe: plumb out of the lawn, over the corner of the tip, round the terrace to the wall plate ──
+    n = {3: 14, 2: 10, 1: 7, 0: 4}[L]
+    h.tube("pipe", C, bent([(9.3, 0.0, 10.1), (9.3, 5.15, 10.1), (9.3, 5.15, 2.6), (1.0, 5.15, 2.6), (1.0, 5.15, 8.5)], 1.6, n), (0.1, 0.1, 0.11, 0.12)[3 - L], "mustard-flat", "pipe-steel", layer={"front": 3, "plan": 3})
     if L >= 2:
-        h.box("loggia-deck", C, (7.56, 8.6), (1.0, 1.03), (1.9, 7.6), "burnt-orange-flat", "larch", views=("plan",))
-    h.box("rail-loggia", C, (8.8 - thin, 8.8), (1.0, 2.1), (1.9, 7.6), "teal-flat", "rail-glass", role="detail")
-    h.box("rail-roof-east", C, (8.8 - thin, 8.8), (4.3, 5.2), (1.9, 7.6), "teal-flat", "rail-glass", role="detail")
+        h.box("pipe-plate", S, (9.05, 9.55), (0.0, 0.05), (9.85, 10.35), "brown-black", "steel")
     if L >= 1:
-        h.box("rail-roof-south", C, (4.7, 8.5), (4.3, 5.07), (1.7 - thin / 2, 1.7 + thin / 2), "teal-flat", "rail-glass", role="detail")
-        h.box("rail-roof-west", C, (4.0 - thin / 2, 4.0 + thin / 2), (4.15, 5.07), (2.3, 5.5), "teal-flat", "rail-glass", role="detail")
+        turn = lambda x, u: bez((x, 4.2), (x, 3.43), (x + u * 0.83, 2.6), (x + u * 1.6, 2.6), n=(6, 5, 3)[3 - L], last=True)
+        outer = [(1.0, 8.48)] + turn(1.0, 1) + turn(9.3, -1)[::-1] + [(9.3, 8.48)]
+        inner = [(1.0 + glass, 8.48)] + [(x + glass, z + glass) for x, z in turn(1.0, 1)] + [(x - glass, z + glass) for x, z in turn(9.3, -1)[::-1]] + [(9.3 - glass, 8.48)]
+        h.plate("rail-terrace", C, outer + inner[::-1], 4.3, 5.07, "teal-flat", "rail-glass", role="detail")
 
-    # ── the pipe: column of the tip out of the lawn, then handrail of the roof balcony ──
-    r = (0.11, 0.1, 0.1, 0.1)[L]
-    lean = [(9.15, 0.0, 0.62), (9.15, 0.95, 1.12), (9.15, 2.0, 1.52), (9.15, 3.0, 1.7)] if L >= 1 else [(9.15, 0.0, 0.62), (9.15, 1.5, 1.36), (9.15, 3.0, 1.7)]
-    turn1 = [(9.15, 4.5, 1.7), (9.0, 4.95, 1.7), (8.55, 5.15, 1.7)] if L >= 1 else [(9.15, 4.6, 1.7), (8.6, 5.15, 1.7)]
-    turn2 = [(4.65, 5.15, 1.7), (4.2, 5.15, 1.88), (4.0, 5.15, 2.35)] if L >= 1 else [(4.55, 5.15, 1.7), (4.0, 5.15, 2.25)]
-    turn3 = [(4.0, 5.15, 5.5), (4.0, 4.95, 5.97), (4.0, 4.5, 6.15)] if L >= 1 else [(4.0, 5.15, 5.6), (4.0, 4.6, 6.15)]
-    h.pipe("pipe", C, [(*p, r) for p in lean + turn1 + turn2 + turn3 + [(4.0, 4.15, 6.15)]], "mustard-flat", "pipe-steel")
+    # ── boomerang veranda, its seating tier and the two flights ──
+    elbow = lambda x, z, r: bez((x, z - r), (x, z - r * 0.45), (x + r * 0.45, z), (x + r, z), n=(6, 5, 3, 2)[3 - L], last=True)
+    h.plate("deck", S, [(-3, -10), (0, -10)] + elbow(0, -0.6, 1.8) + [(4.5, -0.6), (4.5, 2.4), (-3, 2.4)], 0.79 if L >= 2 else 0.0, 0.98, "burnt-orange", "larch", layer=2, **({"hatch": "rule"} if L == 3 else {}))
     if L >= 2:
-        h.bead("pipe-foot", C, (9.15, 0.03, 0.62), (0.27, 0.035, 0.27), "mustard-flat", "pipe-steel")
-    if L == 3:
-        h.box("pipe-fin", C, (9.0, 9.1), (3.45, 3.95), (1.67, 1.73), "mustard-flat", "pipe-steel")
-
-    # ── boomerang veranda on turned legs, steps ──
-    inner = bez((0.5, -3.3), (0.5, -1.5), (0.5, -1.5), (2.3, -1.5), n=(6, 5, 3, 2)[3 - L])
-    h.plate("deck", S, [(-2.5, -8), (0.5, -8)] + inner + [(4, -1.5), (4, 1.5), (-2.5, 1.5)], 0.8, 0.98, "burnt-orange", "larch", **({"hatch": "rule"} if L == 3 else {}))
-    legs = {3: [(3.7, -1.2), (1.95, -1.2), (0.3, -3.3), (0.2, -5.5), (0.2, -7.7), (-2.2, -7.7), (-2.2, -4.6), (-2.2, -1.5), (-2.2, 1.2), (0.8, 1.2), (3.7, 1.2)], 2: [(3.7, -1.2), (1.95, -1.2), (0.3, -3.3), (0.2, -7.7), (-2.2, -7.7), (-2.2, -1.5), (3.7, 1.2)], 1: [(3.7, -1.2), (0.3, -3.3), (0.2, -7.7), (-2.2, -7.7)], 0: [(3.65, -1.15), (0.25, -7.65)]}[L]
-    top, foot = {3: (0.11, 0.045), 2: (0.11, 0.045), 1: (0.12, 0.05), 0: (0.15, 0.06)}[L]
-    for i, (x, z) in enumerate(legs):
-        h.post(f"leg-{i + 1}", S, x, z, [(0.0, foot), (0.8, top)], dark, "larch")
-    rise = {3: 5, 2: 4, 1: 2, 0: 0}[L]
-    if rise:
-        go, up = 1.72 / rise, 0.8 / rise
-        east = [(4.0, 0.0), (5.72, 0.0)] + [q for k in range(rise) for q in ((5.72 - k * go, (k + 1) * up), (5.72 - (k + 1) * go, (k + 1) * up))]
-        south = [(-8.0, 0.0), (-9.72, 0.0)] + [q for k in range(rise) for q in ((-9.72 + k * go, (k + 1) * up), (-9.72 + (k + 1) * go, (k + 1) * up))]
+        h.plate("deck-base", S, [(-3, -10), (0, -10)] + elbow(0, -0.6, 1.8) + [(4.5, -0.6), (4.5, 2.4), (-3, 2.4)], 0.0, 0.79, dark, "larch", layer=1)
+    if L >= 1:
+        h.plate("tier", S, [(-3, -10.9), (0.9, -10.9)] + elbow(0.9, -1.5, 1.8) + [(5.4, -1.5), (5.4, 2.4), (-3, 2.4)], 0.3 if L == 3 else 0.0, 0.49, "burnt-orange", "larch")
+        if L == 3:
+            h.plate("tier-base", S, [(-3, -10.9), (0.9, -10.9)] + elbow(0.9, -1.5, 1.8) + [(5.4, -1.5), (5.4, 2.4), (-3, 2.4)], 0.0, 0.3, dark, "larch")
+        h.box("step-east", S, (4.5, 5.1), (0.49, 0.82), (0.0, 1.8), "burnt-orange-flat", "larch")
+        h.box("step-east-low", S, (5.4, 6.0), (0.0, 0.33), (0.0, 1.8), "burnt-orange-flat", "larch")
+        h.box("step-south", S, (-2.4, -0.6), (0.49, 0.82), (-10.6, -10.0), "burnt-orange-flat", "larch")
+        h.box("step-south-low", S, (-2.4, -0.6), (0.0, 0.33), (-11.5, -10.9), "burnt-orange-flat", "larch")
     else:
-        east, south = [(4.0, 0.0), (5.72, 0.0), (4.0, 0.8)], [(-8.0, 0.0), (-9.72, 0.0), (-8.0, 0.8)]
-    h.side("steps-east", S, east, -1.5, 1.5, dark if L >= 2 else "burnt-orange-flat", "larch")
-    h.cross("steps-south", S, south, -2.5, 0.5, dark if L >= 2 else "burnt-orange-flat", "larch")
-    if L >= 2:
-        for k in range(rise):
-            h.box(f"tread-east-{k + 1}", S, (5.72 - (k + 1) * go, 5.76 - k * go), ((k + 1) * up, (k + 1) * up + 0.04), (-1.5, 1.5), "burnt-orange-flat", "larch")
-            h.box(f"tread-south-{k + 1}", S, (-2.5, 0.5), ((k + 1) * up, (k + 1) * up + 0.04), (-9.76 + k * go, -9.72 + (k + 1) * go), "burnt-orange-flat", "larch")
+        h.side("step-east", S, [(4.5, 0.0), (6.0, 0.0), (4.5, 0.98)], 0.0, 1.8, "burnt-orange-flat", "larch")
+        h.cross("step-south", S, [(-10.0, 0.0), (-11.5, 0.0), (-10.0, 0.98)], -2.4, -0.6, "burnt-orange-flat", "larch")
 
-    # ── entrance stair and heat pump ──
+    # ── entrance podium, heat pump ──
     n = {3: 5, 2: 4, 1: 2, 0: 0}[L]
-    flight = [q for k in range(n) for q in ((-11.9 + k * 1.5 / n, (k + 1) * 1.0 / n), (-11.9 + (k + 1) * 1.5 / n, (k + 1) * 1.0 / n))] if n else [(-10.4, 1.0)]
-    if L >= 2:
-        h.side("entrance-stair", S, [(-10.4, 0.0), (-11.9, 0.0)] + flight, 5.0, 7.0, "cream", "concrete", role="detail")
-        h.box("entrance-podium", S, (-10.4, -9.0), (0.0, 1.0), (5.0, 7.0), "cream", "concrete", role="detail")
-    else:
-        h.side("entrance-stair", S, [(-9.0, 0.0), (-11.9, 0.0)] + flight + [(-9.0, 1.0)], 5.0, 7.0, "cream", "concrete", role="detail")
+    steps = [q for k in range(n) for q in ((11.8 - k * 1.5 / n, (k + 1) * 0.98 / n), (11.8 - (k + 1) * 1.5 / n, (k + 1) * 0.98 / n))] if n else [(10.3, 0.98)]
+    h.cross("entrance-stair", S, [(8.9, 0.0), (11.8, 0.0)] + steps + [(8.9, 0.98)], -5.6, -3.62, "cream", "concrete", role="detail")
     if L >= 1:
-        h.box("heat-pump", S, (-9.55, -9.1), (0.08 if L == 3 else 0.0, 1.05), (-1.1, 0.0), "teal-flat", "unit-steel")
+        h.box("heat-pump", S, (-10.05, -9.6), (0.0, 1.05), (3.15, 4.25), dark, "unit-steel")
     if L == 3:
-        for i, z in enumerate((-1.0, -0.1)):
-            h.box(f"heat-pump-foot-{i + 1}", S, (-9.5, -9.15), (0.0, 0.08), (z - 0.06, z + 0.06), "brown-black", "unit-steel")
-        h.bead("heat-pump-fan", S, (-9.56, 0.56, -0.55), (0.02, 0.32, 0.32), "cream", "unit-steel", role="detail")
+        h.bead("heat-pump-fan", S, (-10.06, 0.56, 3.7), (0.02, 0.32, 0.32), "cream", "unit-steel", role="detail")
 
-    # ── print marks ──
+    # ── glints of the print ──
     if L >= 2:
-        h.mark("elevation", "glint-wing", HO, [(-6.9, 3.25), (-6.3, 3.25), (-7.35, 1.6), (-7.35, 2.5)], "cream", "window-wing-south")
-        h.mark("elevation", "glint-sliding", "slider", [(1.5, 3.25), (2.1, 3.25), (0.9, 1.5), (0.9, 2.4)], "cream", "glass-sliding")
-        h.mark("front", "glint-front", C, [(6.3, 3.5), (5.5, 3.5), (7.4, 1.4), (7.4, 2.4)], "cream", "glass-front-3")
+        h.mark("elevation", "glint-master", HO, [(-6.0, 3.25), (-5.4, 3.25), (-6.4, 1.6), (-6.4, 2.5)], "cream", "window-master")
+        h.mark("elevation", "glint-sliding", "slider", [(1.7, 3.25), (2.3, 3.25), (1.1, 1.5), (1.1, 2.4)], "cream", "glass-sliding")
+        h.mark("front", "glint-front", C, [(7.4, 3.55), (6.8, 3.55), (8.3, 2.25), (8.3, 2.95)], "cream", "glass-front-3")
 
     en = {3: "full print", 2: "poster", 1: "stencil", 0: "pictogram"}[L]
     de = {3: "Volldruck", 2: "Plakat", 1: "Schablone", 0: "Piktogramm"}[L]
     simplified = {
-        3: ("Walls are single cream plates with the panes pasted on in brown-black frames; the three wall layers, the floor build-up and the roof layers are one plate each; the veranda is one boomerang plate with ruled boards on eleven turned legs.", "Wände sind einzelne cremefarbene Platten mit aufgeklebten Scheiben in braunschwarzen Rahmen; die drei Wandschichten, der Bodenaufbau und die Dachschichten sind je eine Platte; die Veranda ist eine Bumerangplatte mit linierten Dielen auf elf gedrechselten Beinen."),
-        2: ("Against 1:50: seven legs instead of eleven, four risers instead of five, the board ruling, the paving joints and the fan of the heat pump are gone, the path runs to the plot edge.", "Gegenüber 1:50: sieben statt elf Beine, vier statt fünf Stufen, Dielenraster, Plattenfugen und Ventilator der Wärmepumpe entfallen, der Weg läuft bis zum Grundstücksrand."),
-        1: ("Against 1:100: frames merge into their panes, the three panes of the glass front are one, brown-black is replaced by solid teal (three inks), four legs drawn 100 mm thick at the foot, two risers, rail glass drawn 40 mm thick so it prints.", "Gegenüber 1:100: Rahmen gehen in den Scheiben auf, die drei Scheiben der Glasfront sind eine, Braunschwarz wird durch Petrol-Vollton ersetzt (drei Farben), vier Beine am Fuss 100 mm stark, zwei Stufen, Geländerglas 40 mm stark gezeichnet, damit es druckt."),
-        0: ("Against 1:200: steps and entrance stair are ramps, two legs drawn 120 mm thick at the foot, rail glass and panes drawn 80 mm thick, the pipe 220 mm thick with single-cut bends.", "Gegenüber 1:200: Treppen und Eingangstreppe sind Rampen, zwei Beine am Fuss 120 mm stark, Geländerglas und Scheiben 80 mm stark, das Rohr 220 mm stark mit einfach geschnittenen Bögen."),
+        3: ("Every wall is one cream cut with its parapet; the layers of the sandwich, of floor and of roof are one plate each; the pressed rhombi are petrol figures of 0.68 x 1.08 m pasted on, about twice their true size and whole everywhere; the panes stand back in brown-black frames in cut openings.", "Jede Wand ist ein cremefarbener Schnitt samt Brüstung; die Schichten von Sandwich, Boden und Dach sind je eine Platte; die eingedrückten Rauten sind aufgeklebte Figuren in Petrol von 0,68 x 1,08 m, etwa doppelt so gross wie wahr und überall ganz; die Scheiben stehen zurückgesetzt in braunschwarzen Rahmen in geschnittenen Öffnungen."),
+        2: ("Against 1:50: rhombi of 0.84 x 1.3 m in four rows instead of five, the roof stair with nine steps, four entrance steps; the board ruling, the paving joints, the dark base of the seating tier and the rail cap are gone.", "Gegenüber 1:50: Rauten von 0,84 x 1,3 m in vier statt fünf Reihen, die Dachtreppe mit neun Stufen, vier Eingangsstufen; Dielenraster, Plattenfugen, dunkler Fuss der Sitzstufe und Geländerkappe entfallen."),
+        1: ("Against 1:100: rhombi of 1.02 x 1.6 m in three rows, frames merge into their panes, brown-black is replaced by solid teal (three inks), veranda and seating tier are one block each, the roof stair has six steps, rail glass is drawn 50 mm thick.", "Gegenüber 1:100: Rauten von 1,02 x 1,6 m in drei Reihen, Rahmen gehen in den Scheiben auf, Braunschwarz wird durch Petrol-Vollton ersetzt (drei Farben), Veranda und Sitzstufe sind je ein Block, die Dachtreppe hat sechs Stufen, Geländerglas ist 50 mm stark gezeichnet."),
+        0: ("Against 1:200: smooth cream walls, stairs as ramps, rail glass and panes 80 mm thick, the small windows 0.9 m wide, the pipe 240 mm thick.", "Gegenüber 1:200: glatte cremefarbene Wände, Treppen als Rampen, Geländerglas und Scheiben 80 mm stark, die kleinen Fenster 0,9 m breit, das Rohr 240 mm stark."),
     }[L]
     omitted = {
-        3: ("Interior partitions, the roof stair below the hatch, joists and beams of the veranda, stringers, fin plate and footing of the pipe.", "Innenwände, die Dachtreppe unter dem Ausstieg, Balken und Träger der Veranda, Treppenwangen, Fahnenblech und Fundament des Rohrs."),
-        2: ("As 1:50, and the glints on the small panes.", "Wie 1:50, dazu die Glanzlichter der kleinen Scheiben."),
-        1: ("As 1:100, and the two smallest windows (technical room, hall), the foot plate of the pipe, all glints and hatches.", "Wie 1:100, dazu die zwei kleinsten Fenster (Technik, Diele), die Fussplatte des Rohrs, alle Glanzlichter und Raster."),
-        0: ("As 1:200, and the gravel bed, the path, the heat pump, the west and north windows of the house, the door, the south and west rail glass of the roof balcony.", "Wie 1:200, dazu das Kiesbett, der Weg, die Wärmepumpe, die West- und Nordfenster des Hauses, die Tür, das Süd- und Westglas des Dachbalkongeländers."),
+        3: ("The furnished interior (behind every opening lies an empty room that ends on a mustard, lamp-lit heart), layers of the walls, window linings, footing of the pipe, handrail of the roof stair, furniture of the veranda.", "Der möblierte Innenraum (hinter jeder Öffnung liegt ein leerer Raum, der auf einem senfgelben, erleuchteten Kern endet), Wandschichten, Fensterlaibungen, Fundament des Rohrs, Handlauf der Dachtreppe, Möbel der Veranda."),
+        2: ("As 1:50, and the fan of the heat pump.", "Wie 1:50, dazu der Ventilator der Wärmepumpe."),
+        1: ("As 1:100, and the three small west windows, the side light of the door, the loggia deck, the base plate of the pipe, all glints.", "Wie 1:100, dazu die drei kleinen Westfenster, das Seitenlicht der Tür, der Loggiabelag, die Fussplatte des Rohrs, alle Glanzlichter."),
+        0: ("As 1:200, and the rhombi, the gravel, the path, the heat pump, the division of the loggia glass, the west and study windows, the door with its canopy, the glazed door of the gallery, the seating tier, the glass under the terrace rail.", "Wie 1:200, dazu die Rauten, der Kies, der Weg, die Wärmepumpe, die Teilung des Loggiaglases, die West- und Arbeitszimmerfenster, die Tür mit Vordach, die Glastür der Galerie, die Sitzstufe, das Glas unter dem Terrassengeländer."),
     }[L]
     proportions = {
-        3: ("True sizes of the house within the 10 % envelope; the plot is cut with television-screen corners of 2.4 m, the veranda elbow is rounded into a boomerang, the legs taper from 220 mm at the deck to 90 mm at the ground, the pipe is drawn 200 mm thick.", "Wahre Masse des Hauses innerhalb der 10-%-Hülle; das Grundstück ist mit Fernsehschirm-Ecken von 2,4 m geschnitten, der Verandawinkel zum Bumerang gerundet, die Beine verjüngen sich von 220 mm am Deck auf 90 mm am Boden, das Rohr ist 200 mm stark gezeichnet."),
+        3: ("True sizes of the house; the plot has television-screen corners of 2.4 m, the inner corner of the veranda is rounded into a boomerang, the pipe is drawn 200 mm thick.", "Wahre Masse des Hauses; das Grundstück hat Fernsehschirm-Ecken von 2,4 m, die Innenecke der Veranda ist zum Bumerang gerundet, das Rohr ist 200 mm stark gezeichnet."),
         2: ("As 1:50.", "Wie 1:50."),
-        1: ("As 1:100; legs 240 mm at the deck and 100 mm at the ground, rail glass 40 mm thick so it prints.", "Wie 1:100; Beine 240 mm am Deck und 100 mm am Boden, Geländerglas 40 mm stark, damit es druckt."),
-        0: ("As 1:200; legs 300 mm at the deck and 120 mm at the ground, rail glass and panes 80 mm thick, the pipe 220 mm.", "Wie 1:200; Beine 300 mm am Deck und 120 mm am Boden, Geländerglas und Scheiben 80 mm stark, das Rohr 220 mm."),
+        1: ("As 1:100; the three windows of the cantilever 0.7 m wide, the pipe 220 mm.", "Wie 1:100; die drei Fenster der Auskragung 0,7 m breit, das Rohr 220 mm."),
+        0: ("As 1:200; every thin part at least 80 mm.", "Wie 1:200; jedes dünne Teil mindestens 80 mm."),
     }[L]
     d = decisions(
-        (f"Retro {en}: the white L bungalow floating on its dark recessed plinth, the bar cantilevering 5 m over the lawn between two wall beams with four tiny windows each, glazed loggia with glass railing, roof balcony, and the one mustard pipe that leans out of the lawn and runs on as the handrail.", f"Retro-{de}: der weisse L-Bungalow schwebt auf dunklem, zurückgesetztem Sockel, der Riegel kragt 5 m zwischen zwei Wandscheiben mit je vier winzigen Fenstern über den Rasen, verglaste Loggia mit Glasbrüstung, Dachbalkon und das eine senfgelbe Rohr, das sich aus dem Rasen lehnt und als Handlauf weiterläuft."),
-        proportions,
-        simplified, omitted)
+        (f"Retro {en}: the L bungalow of reed-green concrete as a cream cut-out{' under a petrol harlequin of rhombi' if L else ''}, its bar reaching 5 m over the lawn between two bridge walls with three windows, each placed for a seat, a glazed loggia at the tip, the larch veranda in the angle, and one mustard pipe that rises from the lawn, bends over the corner and runs round the roof terrace as its railing.", f"Retro-{de}: der L-Bungalow aus schilfgrünem Beton als cremefarbener Scherenschnitt{' unter einem Harlekin aus Petrol-Rauten' if L else ''}, sein Riegel ragt 5 m zwischen zwei Wandscheiben mit drei Fenstern, jedes für einen Sitzplatz gesetzt, über den Rasen, eine verglaste Loggia an der Spitze, die Lärchenveranda im Winkel und ein senfgelbes Rohr, das aus dem Rasen steigt, sich über die Ecke biegt und als Geländer um die Dachterrasse läuft."),
+        proportions, simplified, omitted)
     h.write(d, d, NOTES if s == 50 else None)
 
 

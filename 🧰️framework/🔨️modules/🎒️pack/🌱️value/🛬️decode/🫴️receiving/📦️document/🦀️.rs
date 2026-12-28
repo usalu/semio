@@ -2,6 +2,7 @@
 use super::*;
 use semio_framework_value::{RetainedAllocationEffect,RetainedWorkOutcome};
 use std::mem::MaybeUninit;
+#[path="🪟️window/🦀️.rs"] mod source_window;
 pub(super) struct DocumentOwner{storage:Option<Box<MaybeUninit<RetainedDocumentDriver>>>,initialized:bool,limits:PackLimits,length:usize,maximum:usize,closed:bool}
 impl DocumentOwner{
  pub(super) fn new(limits:PackLimits,length:usize,maximum:usize)->Self{Self{storage:None,initialized:false,limits,length,maximum,closed:false}}
@@ -51,10 +52,10 @@ impl RecordCursor{
  /// no byte. A Body moves its runs with [`Self::take_byte_run`].
  pub(super) fn replay_bytes<S:RetainedWireByteSource+?Sized>(&mut self,source:&S,range:(usize,usize),maximum:usize,effect:&mut RetainedAllocationEffect<'_>,sink:&mut dyn FnMut(u8)->Result<(),ValueError>)->Result<(usize,Option<Token>),PackRefusal>{
   let Self::Document(owner)=self else{return Ok((0,None))};let Some(driver)=owner.driver_mut()else{return Ok((0,None))};
-  let mut count=0;
+  let source=source_window::SourceWindow::new(source,range);let mut count=0;
   for _ in 0..maximum.saturating_mul(8).max(1024){
    if count==maximum||driver.normal_demands()?.capacity_bytes!=0{break}
-   match driver.one(source,range,0,effect)?{Some(Token::Byte(byte))=>{sink(byte).map_err(PackRefusal::from)?;count+=1},None=>{},Some(token)=>return Ok((count,Some(token)))}
+   match driver.one(&source,range,0,effect)?{Some(Token::Byte(byte))=>{sink(byte).map_err(PackRefusal::from)?;count+=1},None=>{},Some(token)=>return Ok((count,Some(token)))}
   }
   Ok((count,None))
  }

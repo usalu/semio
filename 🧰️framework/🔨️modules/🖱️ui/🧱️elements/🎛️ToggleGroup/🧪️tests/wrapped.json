@@ -1,0 +1,25 @@
+{
+  "layouts": [
+    { "width": 148, "height": 390, "language": "de" },
+    { "width": 246, "height": 430, "language": "en" },
+    { "width": 520, "height": 560, "language": "de" }
+  ],
+  "labels": {
+    "de": ["Ebenensichtbarkeitseinstellungen", "Kopie", "Messen", "Farbe", "Radierer", "Pinsel"],
+    "en": ["Layer visibility settings", "Copy", "Measure", "Colour", "Eraser", "Brush"]
+  },
+  "navigation": [
+    { "key": "ArrowDown", "start": "a", "target": "d", "loop": true },
+    { "key": "ArrowUp", "start": "d", "target": "a", "loop": true },
+    { "key": "ArrowDown", "start": "d", "target": "a", "loop": true },
+    { "key": "ArrowUp", "start": "a", "target": "a", "loop": false }
+  ],
+  "cells": [
+    { "value": "a", "left": 0, "top": 0, "width": 80 },
+    { "value": "b", "left": 80, "top": 0, "width": 60 },
+    { "value": "c", "left": 0, "top": 32, "width": 40, "disabled": true },
+    { "value": "d", "left": 40, "top": 32, "width": 40 },
+    { "value": "e", "left": 80, "top": 32, "width": 60 }
+  ],
+  "nested": { "source": "a", "target": "b" }
+}

@@ -191,6 +191,13 @@ export function browserFolderV1({ records, locks, channel, now, forget, reclaim 
       return browserDocumentListV1(await records.heads(), await records.events(), path);
     },
 
+    /** 🕰️ The durable saved timestamp, read without the archive or writer ownership. */
+    async changedAt(key: string): Promise<number | null> {
+      const head = await records.head(key);
+      if (!head || head.key !== key || head.format !== BROWSER_DOCUMENT_FORMAT) return null;
+      return Number.isSafeInteger(head.savedAtMs) && head.savedAtMs > 0 ? head.savedAtMs : null;
+    },
+
     read(key: string): Promise<Uint8Array | undefined> {
       return records.archive(key);
     },

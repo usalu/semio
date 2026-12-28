@@ -25,7 +25,7 @@ const owned = (instanceId: string, command: Record<string, any>) => ["pureComman
   ? { ownerPluginId: "note", ownerWindowId: command.context?.windowId ?? `note-${instanceId === "2" ? "a" : "b"}::editor`, ownerArtifactRef: `note:note:${instanceId}`, ...command }
   : command;
 
-const harness = (dispatch: (action: unknown, origin?: unknown, propagate?: boolean, lifecycle?: ActionDispatchLifecycleV1) => Promise<InputOutcomeV1>, timing?: { now: () => number; yieldTurn: (delayMs: number) => Promise<void> }) => {
+const harness = (dispatch: (action: unknown, origin?: unknown, propagate?: boolean, lifecycle?: ActionDispatchLifecycleV1) => Promise<InputOutcomeV1>, timing?: { now: () => number; yieldTurn: (delayMs: number) => Promise<void> }, viewStateOf?: Parameters<typeof createAgentArtifactRouteV1>[0]["viewStateOf"]) => {
   const app = { id: "note", controllerId: "note-controller", commands: [{ id: "refresh" }], modes: [{ id: "review", commands: [{ id: "accept" }] }], actions: [{ id: "appendParagraph" }, { id: "append.paragraph" }], windowKinds: [{ id: "editor", bodyKey: "editor" }, { id: "details", bodyKey: "details", actions: [{ id: "inspectRow" }] }] };
   const ownership = { current: (instance: string, plugin: string, window: string, _kind?: string) => plugin === "note" && window.startsWith(instance === "2" ? "note-a::" : "note-b::") };
   const ports = {
@@ -34,6 +34,7 @@ const harness = (dispatch: (action: unknown, origin?: unknown, propagate?: boole
     spawnedAppsRef: { current: [{ id: "note-a", pluginId: "note", appId: "note", instanceId: 2 }, { id: "note-b", pluginId: "note", appId: "note", instanceId: 3 }] },
     loadedPluginsRef: { current: [{ manifest: { apps: [app], commands: [{ id: "sync" }] }, handle: { pluginId: "note", readHistory: async () => ({ cursor: 8, upserts: [{ seq: 8, editId: "edit-8", actionId: "insert", applied: true }] }) } }] },
     onActionRef: { current: dispatch },
+    viewStateOf,
     activeWindowIdRef: { current: "note-b::editor" },
     ownsWindow: (instance: string, plugin: string, window: string, kind?: string) => ownership.current(instance, plugin, window, kind),
   };
@@ -42,6 +43,76 @@ const harness = (dispatch: (action: unknown, origin?: unknown, propagate?: boole
   const send = (instanceId: string, command: unknown) => raw(instanceId, owned(instanceId, command as Record<string, any>));
   return { send, raw, ports, ownership };
 };
+
+test("caller preferences preserve the retained tool and each pane's utility", () => {
+  const cases = JSON.parse(readFileSync(new URL("../🧪️fixtures/window-actions.json", import.meta.url), "utf8"));
+  const windowInstances = cases.windows.map((row: { id: string; kind: string }) => ({ id: row.id, windowKindId: row.kind }));
+  for (const { id, windowKindId } of windowInstances) {
+    const actual = { locale: "en", terminology: "native", windowId: id, activeWindowKindId: windowKindId, windowInstances,
+      activeToolId: cases.controls.tool, activeUtilityId: cases.controls.utilities[id], activeUtilityByWindowId: cases.controls.utilities } as const;
+    const caller = { locale: "de", terminology: "reuse", windowId: "note-a::" + id, activeToolId: "other", activeUtilityId: "sibling",
+      activeUtilityByWindowId: { ["note-a::" + id]: "sibling" } } as const;
+    const projected = ownedCallerViewContextV1(caller, actual, "note-a", ["note-a"]);
+    expect(projected).toEqual({ ...actual, locale: "de", terminology: "reuse" });
+    const cleared = ownedCallerViewContextV1(caller, { ...actual, activeToolId: undefined, activeUtilityId: undefined, activeUtilityByWindowId: {} }, "note-a", ["note-a"]);
+    expect(cleared?.activeToolId).toBeUndefined();
+    expect(cleared?.activeUtilityId).toBeUndefined();
+    expect(cleared?.activeUtilityByWindowId).toEqual({});
+  }
+});
+
+test("the mounted pane selects its own action declaration for preview and commit", async () => {
+  const cases = JSON.parse(readFileSync(new URL("../🧪️fixtures/window-actions.json", import.meta.url), "utf8"));
+  using db = new Database(":memory:");
+  const oracle = db.query<{ kind: string; destructive: number }, [string, string]>(
+    "select value ->> '$.kind' as kind, value ->> '$.destructive' as destructive from json_each(?1) where value ->> '$.kind' = ?2",
+  );
+  for (const reverse of [false, true]) {
+    const actions: ShellInputActionV1[] = [];
+    const previews: unknown[] = [];
+    const { send, ownership, ports } = harness(async action => { actions.push(action as ShellInputActionV1); return { kind: "applied", inputSeq: 1 }; }, undefined, () => ({
+      locale: "en", terminology: "native", activeToolId: cases.controls.tool, activeUtilityId: cases.controls.utilities.editor,
+      activeUtilityByWindowId: cases.controls.utilities, windowId: "editor", activeWindowKindId: "editor",
+      windowInstances: cases.windows.map((row: { id: string; kind: string }) => ({ id: row.id, windowKindId: row.kind })),
+    }));
+    const plugin = ports.loadedPluginsRef.current[0]!;
+    const app = plugin.manifest.apps[0]!;
+    for (const declaration of cases.declarations) {
+      const kind = app.windowKinds.find(entry => entry.id === declaration.kind)!;
+      Object.assign(kind, { actions: [{ id: declaration.action, semantics: { effects: { destructive: declaration.destructive } } }] });
+    }
+    if (reverse) app.windowKinds.reverse();
+    Object.assign(app.commands[0]!, { semantics: { effects: { destructive: true } } });
+    Object.assign(plugin.handle, { previewReplacement: async (_id: number, invocation: { action?: { address: object }; command?: { address: object } }, view: { windowId: string; activeWindowKindId: string; activeToolId: string; activeUtilityId: string }) => {
+      previews.push({ ...(invocation.action ?? invocation.command)!.address, viewWindow: view.windowId, viewKind: view.activeWindowKindId, tool: view.activeToolId, utility: view.activeUtilityId });
+      return false;
+    } });
+    for (const row of cases.windows) {
+      const ownerWindowId = "note-a::" + row.id;
+      const expected = oracle.get(JSON.stringify(cases.declarations), row.kind)!;
+      expect(Boolean(expected.destructive)).toBe(row.preview);
+      ownership.current = (instance, plugin, window, kind) => instance === "2" && plugin === "note" && window === ownerWindowId && (!kind || kind === row.kind);
+      ports.activeWindowIdRef.current = ownerWindowId;
+      const frame = (await send("2", { kind: "pureCommand", capabilityId: "note.note.apply", ownerWindowId, input: {}, context: { locale: "en", terminology: "native", windowId: ownerWindowId, activeToolId: "other", activeUtilityId: "sibling" } }))[0];
+      expect(frame?.kind).toBe("emit");
+      if (frame?.kind !== "emit") throw new Error("Missing action plan");
+      expect(previews.splice(0)).toEqual(row.preview ? [expect.objectContaining({ actionId: "apply", windowInstanceId: row.id, windowKindId: expected.kind, viewWindow: row.id, viewKind: expected.kind, tool: cases.controls.tool, utility: cases.controls.utilities[row.id] })] : []);
+      const txnId = row.id;
+      expect((await send("2", { kind: "transactionPrepare", txnId, ops: frame.ops }))[0]?.kind).toBe("transactionPrepared");
+      ports.activeWindowIdRef.current = "note-b::editor";
+      expect((await send("2", { kind: "transactionCommit", txnId }))[0]?.kind).toBe("transactionCommitted");
+      expect(actions.splice(0)).toEqual([expect.objectContaining({ action: "apply", provenance: expect.objectContaining({ windowId: ownerWindowId }) })]);
+      const command = (await send("2", { kind: "pureCommand", capabilityId: "note.note.cmd." + cases.command, ownerWindowId, input: {},
+        context: { locale: "en", terminology: "native", windowId: ownerWindowId } }))[0];
+      if (command?.kind !== "emit") throw new Error("Missing command plan");
+      const address = { commandId: cases.command, owner: { app: { pluginId: "note", appId: "note" } } };
+      expect(previews.splice(0)).toEqual([{ ...address, viewWindow: row.id, viewKind: expected.kind, tool: cases.controls.tool, utility: cases.controls.utilities[row.id] }]);
+      expect((await send("2", { kind: "transactionPrepare", txnId, ops: command.ops }))[0]?.kind).toBe("transactionPrepared");
+      expect((await send("2", { kind: "transactionCommit", txnId }))[0]?.kind).toBe("transactionCommitted");
+      expect(actions.splice(0)).toEqual([expect.objectContaining({ commandAddress: address })]);
+    }
+  }
+});
 
 describe("live artifact neutral contract", () => {
   test("matches AJV on refreshed public result envelopes including null and false", () => {
@@ -203,7 +274,7 @@ describe("live artifact neutral contract", () => {
     const handle = { ...loaded.handle, readStoreState: async () => ({ ops: config.ops, pack: Uint8Array.from(config.pack), spr: Uint8Array.from(config.spr) }), readWindowConfigPacks: async () => windowConfigs };
     const route = createAgentArtifactRouteV1({ ...ports, loadedPluginsRef: { current: [{ ...loaded, handle }] }, viewStateOf: () => view, changeMode: (_instanceId: number, modeId: string) => modeId === "review" } as unknown as Parameters<typeof createAgentArtifactRouteV1>[0]);
     for (const row of cases) {
-      const frame = (await route({ seq: 1n, instanceId: "2", command: decodeShellAppCommand(new TextEncoder().encode(JSON.stringify({ version: 1, ...row.command }))) } as Parameters<typeof route>[0]))[0]!;
+      const frame = (await route({ seq: 1n, instanceId: "2", command: decodeShellAppCommand(new TextEncoder().encode(JSON.stringify({ version: 1, ...row.command }))) } as Parameters<typeof route>[0], () => {}))[0]!;
       expect(shellAppFrameToJson(frame)).toEqual({ version: 1, kind: "state", state: row.state });
       expect(oracle.validate(`route#/$defs/${row.reply}`, row.state)).toBe(true);
     }
@@ -223,7 +294,7 @@ describe("live artifact neutral contract", () => {
     const loaded = ports.loadedPluginsRef.current[0]!;
     const handle = { ...loaded.handle, readDecodedState: async (_instanceId: number, query: unknown) => { asked.push(query); return { n: 1 }; }, conflicts: async (_instanceId: number, write?: unknown) => { asked.push(write ?? null); return []; } };
     const route = createAgentArtifactRouteV1({ ...ports, loadedPluginsRef: { current: [{ ...loaded, handle }] } } as unknown as Parameters<typeof createAgentArtifactRouteV1>[0]);
-    const send = async (value: Record<string, unknown>) => shellAppFrameToJson((await route({ seq: 1n, instanceId: "2", command: decodeShellAppCommand(new TextEncoder().encode(JSON.stringify({ version: 1, ...value }))) } as Parameters<typeof route>[0]))[0]!);
+    const send = async (value: Record<string, unknown>) => shellAppFrameToJson((await route({ seq: 1n, instanceId: "2", command: decodeShellAppCommand(new TextEncoder().encode(JSON.stringify({ version: 1, ...value }))) } as Parameters<typeof route>[0], () => {}))[0]!);
     expect(await send({ kind: "readDecodedState", query: { part: "config" } })).toEqual({ version: 1, kind: "state", state: { n: 1 } });
     expect(await send({ kind: "resolveConflict", conflictId: "c-1", resolution: 1 })).toEqual({ version: 1, kind: "state", state: [] });
     expect(await send({ kind: "readConflictState" })).toEqual({ version: 1, kind: "state", state: [] });

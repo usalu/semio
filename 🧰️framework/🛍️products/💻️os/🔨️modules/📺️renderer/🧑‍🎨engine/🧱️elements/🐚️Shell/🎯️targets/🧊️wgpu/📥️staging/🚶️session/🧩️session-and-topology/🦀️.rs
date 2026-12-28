@@ -19,12 +19,22 @@ impl<'ctx> SessionCtx<'ctx> {
                     self.settle.deferred_actions.extend(actions);
                 }
                 Some(ShellIoCompletion::Import(picked)) => {
+                    let sequence = self.opening.pick_schedule.has_owner(&picked.owner).then(|| picked.args.as_ref().and_then(|args| args.get(semio_framework::kernel::IMPORT_ARGUMENT_PICK_SEQUENCE)).and_then(semio_framework::DslValue::as_str).map(str::to_string)).flatten();
+                    if sequence.as_deref().is_some_and(|sequence| !self.opening.pick_schedule.accepts(&picked.owner, sequence)) { continue; }
+                    if let Some(sequence) = sequence.as_deref().filter(|_| picked.opened.is_empty() || picked.refusal.is_some()) {
+                        if self.opening.pick_schedule.retire(&picked.owner, sequence) {
+                            let abort = ActionDescriptor { controller_id: picked.controller_id.clone(), action: "importAbort".into(), args: Some(semio_renderer_wgpu_shell_doc_open::pick_sequence_args(None, sequence)) };
+                            self.settle.deferred_actions.push_owned(abort, picked.owner.clone());
+                        }
+                    }
                     let action = ActionDescriptor { controller_id: picked.controller_id.clone(), action: picked.import_action.clone(), args: None };
                     let owner = Some((picked.owner.0.as_str(), picked.owner.1));
                     if self.docs.action_session_for_owner(&action, self.plugins, owner).is_some() {
                         changed |= self.opening.begin_import_transfer(picked, &mut self.chrome, self.prefs.active_locale());
                     }
                 }
+                #[cfg(target_arch = "wasm32")]
+                Some(ShellIoCompletion::PickSelection(selection)) => { self.opening.pending_pick_selections.push(selection); changed = true; }
                 Some(ShellIoCompletion::MediaFrames { owner, controller_id, frames }) => changed |= self.opening.begin_media_frames_transfer(controller_id, frames, owner),
                 Some(ShellIoCompletion::Program(Err(refusal))) => {
                     self.prefs.note_refused_open(refusal, &mut self.chrome);

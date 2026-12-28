@@ -27,5 +27,5 @@
       {"name": "writing", "scope": "c", "format": "current", "bytes": 1000, "ageSeconds": 1200, "staging": true}],
       "holders": [{"scope": "c", "alive": true}]}
   ],
-  "writer": {"capacityBytes": 40000, "ownerBytes": 3000, "appends": 6}
+  "writer": {"capacityBytes": 40000, "ownerBytes": 3000, "appends": 6, "retained": 2, "oversizedOwnerBytes": 12000}
 }

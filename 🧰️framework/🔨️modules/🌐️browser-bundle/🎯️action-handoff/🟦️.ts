@@ -54,7 +54,11 @@ export type BrowserActorActionRequestV1 = BrowserActorActionOwnerV1 & {
   readonly commitWitness?: Readonly<{version:1}>;
   readonly windowSelectionReceipt?: Readonly<{version:1}>;
   readonly operationCompletion?: true;
+  readonly publicationReceipt?: true;
 };
+
+/** 🧾️ Renderer publication outcome for exactly one actor action owner. */
+export type BrowserActorPublicationReceiptV1 = BrowserActorActionOwnerV1 & Readonly<{ kind: "browser-actor-publication-receipt"; status: "applied" | "unavailable" }>;
 
 /** 🪪️ The original guest operation admitted for one authenticated action. */
 export type BrowserActorOperationStartV1 = Readonly<{ operationId: string; generation: string }>;
@@ -286,16 +290,24 @@ export function parseBrowserActorOperationCompletionV1(value: unknown): BrowserA
   return { kind: row.kind, ...owner(row), started, ...(row.fault === undefined ? {} : { fault: row.fault as string }) };
 }
 
+/** 🧾️ Decodes an exact renderer publication outcome without granting actor authority. */
+export function parseBrowserActorPublicationReceiptV1(value: unknown): BrowserActorPublicationReceiptV1 {
+  const row = object(value, "browserActorPublicationReceipt", ["kind", "scope", "verifiedSurfaceId", "appChannelVersion", "activationGeneration", "instanceId", "surfaceRevision", "actionSequence", "status"]);
+  if (row.kind !== "browser-actor-publication-receipt" || (row.status !== "applied" && row.status !== "unavailable")) throw new Error("browserActorPublicationReceipt: invalid");
+  return { kind: row.kind, ...owner(row), status: row.status };
+}
+
 /** 📥️ Decodes one exact, bounded action request without accepting actor or document authority bytes. */
 export function parseBrowserActorActionRequestV1(value: unknown): BrowserActorActionRequestV1 {
-  const record = object(value, "browserActorAction", ["actionSequence", "activationGeneration", "appChannelVersion", "instanceId", "kind", "payload", "scope", "surfaceRevision", "verifiedSurfaceId"], ["commitWitness", "windowSelectionReceipt", "operationCompletion"]);
+  const record = object(value, "browserActorAction", ["actionSequence", "activationGeneration", "appChannelVersion", "instanceId", "kind", "payload", "scope", "surfaceRevision", "verifiedSurfaceId"], ["commitWitness", "windowSelectionReceipt", "operationCompletion", "publicationReceipt"]);
   if (record.kind !== "browser-actor-action") throw new Error("browserActorAction.kind: invalid");
   const actionOwner=owner(record);
   const body=payload(record.payload,actionOwner.scope.documentId);
   if(record.commitWitness!==undefined){const witness=object(record.commitWitness,"browserActorAction.commitWitness",["version"]);if(witness.version!==1||body.kind!=="app-command")throw new Error("browserActorAction.commitWitness: invalid");}
   if(record.windowSelectionReceipt!==undefined){const receipt=object(record.windowSelectionReceipt,"browserActorAction.windowSelectionReceipt",["version"]);if(receipt.version!==1||(body.kind!=="ui-intent"&&body.kind!=="app-command"))throw new Error("browserActorAction.windowSelectionReceipt: invalid");}
   if (record.operationCompletion !== undefined && record.operationCompletion !== true) throw new Error("browserActorAction.operationCompletion: invalid");
-  return { kind: "browser-actor-action", ...actionOwner, payload: body, ...record.commitWitness===undefined?{}:{commitWitness:{version:1}}, ...record.windowSelectionReceipt===undefined?{}:{windowSelectionReceipt:{version:1}}, ...(record.operationCompletion === true ? {operationCompletion:true} : {}) };
+  if (record.publicationReceipt !== undefined && record.publicationReceipt !== true) throw new Error("browserActorAction.publicationReceipt: invalid");
+  return { kind: "browser-actor-action", ...actionOwner, payload: body, ...record.commitWitness===undefined?{}:{commitWitness:{version:1}}, ...record.windowSelectionReceipt===undefined?{}:{windowSelectionReceipt:{version:1}}, ...(record.operationCompletion === true ? {operationCompletion:true} : {}), ...(record.publicationReceipt === true ? {publicationReceipt:true} : {}) };
 
 }
 

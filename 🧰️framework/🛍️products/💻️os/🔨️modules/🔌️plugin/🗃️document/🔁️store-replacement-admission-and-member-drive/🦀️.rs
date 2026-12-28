@@ -76,6 +76,7 @@ where
             closure: None,
             committed: false,
             committed_frontier: None,
+            committed_incarnation: None,
             mounted_genesis: None,
             mounted_archive: None,
             refusal: None,

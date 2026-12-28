@@ -26,7 +26,7 @@ import { borderNormalClass } from "../../🔨️modules/📏️border-presentati
 import { chromeControlGroupShellClass, chromeControlGroupSiblingDividerClass, chromeControlItemBaseClass } from "../../🔨️modules/🎛️chrome-control-presentation/🟦️.ts";
 import { loadingBorderElementClass, waitingBorderElementClass } from "../../🔨️modules/🌀️status-border-presentation/🟦️.ts";
 import { useLevel, type Level } from "../🌈️Surface/🟦️.tsx";
-import { useControlAccessibleLabel, useControlInlineText, useControlTooltipText } from "../🏷️Label/🟦️.tsx";
+import { useControlLabels } from "../🏷️Label/🟦️.tsx";
 import { type ControlIcon, renderControlIcon, CheckIcon, isWideTextIcon } from "../🔣️Icons/🟦️.tsx";
 // #endregion 🔌️Adapters
 
@@ -86,11 +86,8 @@ function ActionGroupItem({
 }) {
   const context = reactHostPort.useContext(ActionGroupContext);
   const level = context.level ?? "base";
-  const inlineText = useControlInlineText(id, text);
+  const { inlineText, accessibleLabel, tooltipText } = useControlLabels(id, text);
   const hasText = Boolean(inlineText);
-
-  const accessibleLabel = useControlAccessibleLabel(id, text);
-  const tooltipText = useControlTooltipText(id, text);
   const ariaLabel = inlineText ? undefined : accessibleLabel;
 
   const actionGroupItemElement = (
@@ -213,9 +210,7 @@ function Action({ className, id, icon, text, pressed, as = "button", loading = f
   const borderRef = useSharedBorderFrameRef(ref);
   const level = useLevel();
   const Comp = as;
-  const inlineText = useControlInlineText(id, text);
-  const accessibleLabel = useControlAccessibleLabel(id, text);
-  const tooltipText = useControlTooltipText(id, text);
+  const { inlineText, accessibleLabel, tooltipText } = useControlLabels(id, text);
   const hasText = Boolean(inlineText);
   const ariaLabel = inlineText ? undefined : accessibleLabel;
 

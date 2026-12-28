@@ -48,9 +48,10 @@ fn object_kind_is_type_like_with_representations() {
         icon: "".into(),
         image: "".into(),
         unit: "m".into(),
+        variant: Some("High-detail".into()),
         is_abstract: false,
         base_kinds: vec!["Part".into()],
-        representations: vec![Puzzle3dRepresentation { id: "mesh".into(), name: "mesh".into(), url: "/mesh/capsule.glb".into(), mime: "model/gltf-binary".into(), tags: vec!["default".into()], lod: Some("high".into()), description: "".into() }],
+        representations: vec![Puzzle3dRepresentation { id: "mesh".into(), name: "mesh".into(), url: "/mesh/capsule.glb".into(), mime: "model/gltf-binary".into(), tags: vec!["default".into()], lod: Some("high".into()), description: "".into(), attributes: vec![Puzzle3dAttribute { id: String::new(), key: "finish".into(), value: "brushed".into(), definition: None }] }],
         vortices: vec![Puzzle3dCatalogVortexTemplate {
             id: "v0".into(),
             name: "v0".into(),
@@ -75,6 +76,8 @@ fn object_kind_is_type_like_with_representations() {
     let round: Puzzle3dCatalogObjectKind = serde_json::from_value(json).expect("round");
     assert_eq!(round.vortices[0].point, [0.0, 0.0, 3.0]);
     assert_eq!(round.representations[0].mime, "model/gltf-binary");
+    assert_eq!(round.representations[0].attributes, kind.representations[0].attributes);
+    assert_eq!(round.variant, kind.variant);
 }
 
 #[test]
@@ -82,6 +85,7 @@ fn vortex_kind_is_port_like() {
     let kind = Puzzle3dCatalogVortexKind {
         id: "c-t".into(),
         code: Some("CT".into()),
+        name: Some("ceiling inlet".into()),
         label: Some("ceiling top".into()),
         order: Some(2),
         compatible_with: vec!["c-b".into()],
@@ -93,13 +97,15 @@ fn vortex_kind_is_port_like() {
     let json = serde_json::to_value(&kind).expect("serialize");
     assert_eq!(json["compatibleWith"][0], "c-b");
     assert_eq!(json["defaultCableKind"], "cable.link");
+    assert_eq!(json["name"], "ceiling inlet");
 }
 
 #[test]
 fn kind_compatibility_uses_typed_specificity() {
-    let rule = Puzzle3dKindCompatibility { source: "c-t".into(), target: "c-b".into(), bidirectional: true, important: false, specificity: Puzzle3dCompatSpecificity::Vortex };
+    let rule = Puzzle3dKindCompatibility { source: "c-t".into(), target: "c-b".into(), bidirectional: true, important: false, specificity: Puzzle3dCompatSpecificity::Vortex, id: Some("rule-α".into()) };
     let json = serde_json::to_value(&rule).expect("serialize");
     assert_eq!(json["specificity"], "vortex");
+    assert_eq!(json["id"], "rule-α");
     let parsed: Puzzle3dKindCompatibility = serde_json::from_value(serde_json::json!({
         "source": "a",
         "target": "b"

@@ -1,5 +1,5 @@
 import * as React from "../../⚛️react-port/🟦️.ts";
-import { UIDialog } from "@semio-tech/ui-react";
+import { SharedBorderRow, UIDialog } from "@semio-tech/ui-react";
 import type { ActionArgDef } from "@semio-tech/framework";
 import { localizedLabelTextV1 } from "../📣️replay-refusal/🟦️.ts";
 import labels from "./🔣️.json" with { type: "json" };
@@ -78,14 +78,14 @@ export function OpenWithPrompt({ host, locale }: Readonly<{ host: OpenWithPrompt
       key={view.id}
       dialog={dialog}
       renderField={(def, value, onChange, field) => (
-        <div role="radiogroup" aria-labelledby={field.labelledBy} className="flex w-full min-w-0 flex-col gap-1">
+        <SharedBorderRow role="radiogroup" aria-labelledby={field.labelledBy} orientation="vertical" className="w-full">
           {view.options.map((option, index) => (
-            <label key={option.id} className="flex items-center gap-2">
+            <label key={option.id} data-shared-border-cell="" className="flex min-h-6 min-w-0 cursor-pointer items-center px-single py-1 pointer-coarse:min-h-11">
               <input type="radio" name={`${field.id}-${view.id}`} value={option.id} autoFocus={index === 0} checked={(typeof value === "string" ? value : fallback) === option.id} onChange={() => onChange(option.id)} />
-              <span>{option.label}</span>
+              <span className="min-w-0 ps-single [overflow-wrap:anywhere]">{option.label}</span>
             </label>
           ))}
-        </div>
+        </SharedBorderRow>
       )}
       onSubmit={(args) => host.choose(view.id, typeof args.app === "string" ? args.app : fallback)}
       onChoose={() => undefined}

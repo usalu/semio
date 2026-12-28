@@ -1,6 +1,6 @@
 import { localizedLabelTextV1 } from "../📣️replay-refusal/🟦️.ts";
 import * as React from "../../⚛️react-port/🟦️.ts";
-import { cn, sharedBorderlessBoxProps, useSharedBorderFrameRef } from "@semio-tech/ui-react";
+import { cn, SharedBorderRow } from "@semio-tech/ui-react";
 import { scheduleShellTransientNoticeDismissV1, TRANSIENT_NOTICE_TONE_CLASS } from "../🎚️shell-model/🟦️.tsx";
 import type { Severity } from "@semio-tech/framework";
 
@@ -26,7 +26,6 @@ export function TransientNotice(props: Readonly<{ notice: TransientNoticeViewV1;
 }
 
 function TransientNoticeFrame(props: Readonly<{ notice: TransientNoticeViewV1; closeLabel: string; onClose(): void }>): React.ReactElement | null {
-  const frameRef = useSharedBorderFrameRef<HTMLDivElement>();
   const urgent = props.notice.kind !== "info";
   const [pointed, setPointed] = React.useState(false);
   const [focused, setFocused] = React.useState(false);
@@ -45,10 +44,7 @@ function TransientNoticeFrame(props: Readonly<{ notice: TransientNoticeViewV1; c
   };
   if (props.notice.action?.available?.() === false) return null;
   return (
-    <div
-      ref={frameRef}
-      data-shared-border-frame=""
-      data-shared-border-edges="top right bottom left"
+    <SharedBorderRow orientation="vertical"
       role={urgent ? "alert" : "status"}
       aria-live={urgent ? "assertive" : "polite"}
       data-semio-transient-notice=""
@@ -60,27 +56,31 @@ function TransientNoticeFrame(props: Readonly<{ notice: TransientNoticeViewV1; c
         setFocused(true);
       }}
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}
-      className={cn("pointer-events-auto absolute top-[calc(var(--navbar-band-height)+var(--spacing-single))] left-1/2 z-50 w-max max-w-[min(90vw,40rem)] -translate-x-1/2 break-words border px-double py-single text-sm", TRANSIENT_NOTICE_TONE_CLASS[props.notice.kind])}
+      className={cn("pointer-events-auto absolute top-[var(--navbar-band-height)] left-1/2 z-50 max-h-[min(60vh,100%)] w-max max-w-[min(90vw,40rem)] -translate-x-1/2 text-sm", TRANSIENT_NOTICE_TONE_CLASS[props.notice.kind])}
     >
-      {props.notice.message}
-      {props.notice.action ? (
-        <button {...sharedBorderlessBoxProps} type="button" data-semio-transient-notice-action="" className="pointer-events-auto ml-single font-medium underline" onClick={() => { close(); props.notice.action?.run(); }}>
-          {props.notice.action.label}
+      <div data-shared-border-cell="" className="flex min-h-0 flex-col">
+        <SharedBorderRow orientation="vertical" framed={false} scrollable>
+          <div data-shared-border-cell="" className="px-double py-single">{props.notice.message}</div>
+          {props.notice.details ? (
+            <details data-shared-border-cell="" data-semio-transient-notice-details="">
+              <summary className="cursor-pointer px-double py-single font-medium underline">{props.notice.details.label}</summary>
+              <ul className="m-0 list-disc pl-double pr-single text-left">
+                {props.notice.details.items.map((item, index) => <li key={index}>{item}</li>)}
+              </ul>
+            </details>
+          ) : null}
+        </SharedBorderRow>
+      </div>
+      <SharedBorderRow framed={false} data-shared-border-cell="" className="shrink-0">
+        {props.notice.action ? (
+          <button data-shared-border-cell="" type="button" data-semio-transient-notice-action="" className="min-h-medium min-w-0 flex-1 px-double py-single font-medium underline pointer-coarse:min-h-11 [overflow-wrap:anywhere]" onClick={() => { close(); props.notice.action?.run(); }}>
+            {props.notice.action.label}
+          </button>
+        ) : null}
+        <button data-shared-border-cell="" type="button" className="min-h-medium flex-auto px-double py-single underline pointer-coarse:min-h-11" aria-label={`${props.closeLabel}: ${props.notice.message}`} onClick={close}>
+          {props.closeLabel}
         </button>
-      ) : null}
-      {props.notice.details ? (
-        <details data-semio-transient-notice-details="" className="pointer-events-auto">
-          <summary className="cursor-pointer font-medium underline">{props.notice.details.label}</summary>
-          <ul tabIndex={0} aria-label={props.notice.details.label} className="max-h-[40vh] list-disc overflow-y-auto pl-double text-left">
-            {props.notice.details.items.map((item, index) => (
-              <li key={index}>{item}</li>
-            ))}
-          </ul>
-        </details>
-      ) : null}
-      <button {...sharedBorderlessBoxProps} type="button" className="pointer-events-auto ml-single underline" aria-label={`${props.closeLabel}: ${props.notice.message}`} onClick={close}>
-        {props.closeLabel}
-      </button>
-    </div>
+      </SharedBorderRow>
+    </SharedBorderRow>
   );
 }

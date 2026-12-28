@@ -6,12 +6,13 @@ import { screenRectFromPoints } from "@semio-tech/ui-react";
 import { type InkCanvasEvent, type InkItem } from "../../🧾️ink-model/🟦️.ts";
 import { eraseInkStrokeEventsAtPoint, eraseInkStrokePointEventsNearPoint, findInkItem, inkItemsAtPoint, inkItemsIntersectingRect, inkResizeBounds, inkScaleItemWithinGroup, inkSnapWorldPoint, screenToWorld } from "../../📐️ink-geometry/🟦️.ts";
 import { INK_CAMERA_ZOOM_BOUNDS } from "../../🧲️ink-host-state/🟦️.ts";
-import type { useAbortGestureState } from "../🔶️abort-gesture/🟦️.ts";
+import type { InkCore2 } from "../../🎬️ink-gestures/🟦️.ts";
 
 /** 🔹 Builds handlePointerMove, releaseContact, handlePointerUp, handlePointerCancel of useInkPointer. */
-export function useHandlePointerMoveState({ rootRef, doc, presencePointerRef, publishInkPresenceView, gestureRecognizer, pinchCameraRef, setDraftDoc, dragState, interactive, publishInteractionHover, dispatch, liveGesture, setMarqueePoints, setDragState, commitGesture, takePendingLive, gestureActiveRef, marqueePoints, publishInteractionSelection, abortGesture }: Pick<ReturnType<typeof useAbortGestureState>, "rootRef" | "doc" | "presencePointerRef" | "publishInkPresenceView" | "gestureRecognizer" | "pinchCameraRef" | "setDraftDoc" | "dragState" | "interactive" | "publishInteractionHover" | "dispatch" | "liveGesture" | "setMarqueePoints" | "setDragState" | "commitGesture" | "takePendingLive" | "gestureActiveRef" | "marqueePoints" | "publishInteractionSelection" | "abortGesture">) {
+export function useHandlePointerMoveState({ rootRef, readGesture, presencePointerRef, publishInkPresenceView, gestureRecognizer, pinchCameraRef, setDraftDoc, interactive, publishInteractionHover, dispatch, liveGesture, setMarqueePoints, setDragState, commitGesture, takePendingLive, gestureActiveRef, publishInteractionSelection, abortGesture }: InkCore2) {
   const handlePointerMove = useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
+      const { doc, dragState } = readGesture();
       if (!rootRef.current || !doc) return;
       const camera = doc.camera;
       const rect = rootRef.current.getBoundingClientRect();
@@ -81,7 +82,7 @@ export function useHandlePointerMoveState({ rootRef, doc, presencePointerRef, pu
         if (events.length) liveGesture(events);
       }
     },
-    [dispatch, doc, dragState, gestureRecognizer, interactive, liveGesture, publishInteractionHover, publishInkPresenceView],
+    [dispatch, readGesture, gestureRecognizer, interactive, liveGesture, publishInteractionHover, publishInkPresenceView],
   );
 
   /** 🤏️ Routes a lifted/cancelled contact through the shared recognizer: the LAST finger of a pinch
@@ -100,6 +101,7 @@ export function useHandlePointerMoveState({ rootRef, doc, presencePointerRef, pu
   );
 
   const handlePointerUp = useCallback(() => {
+    const { doc, dragState, marqueePoints } = readGesture();
     if (!doc) {
       setDragState(null);
       setMarqueePoints([]);
@@ -140,7 +142,7 @@ export function useHandlePointerMoveState({ rootRef, doc, presencePointerRef, pu
     }
     setDragState(null);
     setMarqueePoints([]);
-  }, [commitGesture, doc, dragState, marqueePoints, publishInteractionSelection, takePendingLive]);
+  }, [commitGesture, readGesture, publishInteractionSelection, takePendingLive]);
 
   const handlePointerCancel = useCallback(() => {
     abortGesture();

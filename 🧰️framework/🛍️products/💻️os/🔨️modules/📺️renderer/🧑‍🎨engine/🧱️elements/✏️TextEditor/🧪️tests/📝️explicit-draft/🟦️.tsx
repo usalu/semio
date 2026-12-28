@@ -9,6 +9,8 @@ import * as sessionLoader from "../../../🪪️WasmSessionLoader/🟦️.tsx";
 import * as nodeGraph from "@semio-tech/framework-os-node-graph-rs/index";
 import fixture from "../🧫️fixtures/📝️explicit-draft/🔣️.json";
 import law from "../🧫️fixtures/📝️explicit-draft/⚖️lifecycle.json";
+import windows from "../🧫️fixtures/📝️explicit-draft/🪟️windows.json";
+import { WindowInstanceIdContext } from "../../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
 import retention from "../🧫️fixtures/📝️explicit-draft/🧭️retention.json";
 import { LocalDocumentOwnerContext, LocalDocumentOwnerRegistryV1, LocalDocumentWindowContext, type LocalDocumentOwnerV1 } from "../../../🗣️Interpreter/🧭️local-document-owner/🟦️.ts";
 import { TextEditorHost } from "../../🟦️.tsx";
@@ -282,4 +284,67 @@ for (const locale of ["en", "de"] as const) test(`oversized Source Apply preserv
     expect(control.value).toBe(law.base);
     expect(queryByRole(view.container, "alert")).toBeNull();
   } finally { disposeShellI18nInstance(instance); }
+});
+
+for (const context of [LocalDocumentWindowContext, WindowInstanceIdContext, null]) {
+  test(`one surface retains drafts and delayed Apply only in the issuing ${context === LocalDocumentWindowContext ? "document window" : context ? "scene window" : "document owner"}`, async () => {
+    const registry = new LocalDocumentOwnerRegistryV1();
+    const owner = registry.acquire(retention.owner);
+    const replacement = registry.acquire(retention.replacementOwner);
+    const settings = fixture.cases[0]!.settings;
+    let start = () => {};
+    let refuse = () => {};
+    const onAction = vi.fn((_action, lifecycle) => new Promise(resolve => {
+      start = () => lifecycle?.started({ operationId: law.operation, generation: law.operationGeneration, cancel: vi.fn() });
+      refuse = () => resolve({ kind: "refused", inputSeq: 1, reason: "dispatch-failed", retryable: true });
+    }));
+    const pane = (windowId: string) => createElement(LocalDocumentOwnerContext.Provider, { value: context || windowId === windows.left.window ? owner : replacement },
+      createElement((context ?? LocalDocumentWindowContext).Provider, { value: context ? windowId : retention.windowId },
+        createElement(TextEditorHost, { node: node(settings, law.base, law.baseRevision, windows.surface), onAction })));
+    const view = render(pane(windows.left.window));
+    const input = () => view.getByRole("textbox") as HTMLTextAreaElement;
+    typeDraft(input(), windows.left.draft);
+    fireEvent.click(view.getByRole("button", { name: settings.applyLabel, exact: true }));
+    view.rerender(pane(windows.right.window));
+    expect(input().value).toBe(law.base);
+    typeDraft(input(), windows.right.draft);
+    await act(async () => start());
+    expect(input().value).toBe(windows.right.draft);
+    expect(queryByRole(view.container, "button", { name: settings.cancelLabel })).toBeNull();
+    await act(async () => refuse());
+    expect(input().value).toBe(windows.right.draft);
+    expect(queryByRole(view.container, "alert")).toBeNull();
+    view.rerender(pane(windows.left.window));
+    expect(input().value).toBe(windows.left.draft);
+    expect(view.getByRole("alert").textContent).toBe(settings.failedLabel);
+    expect(onAction).toHaveBeenCalledTimes(1);
+  });
+}
+
+test("same-surface failures describe only their own window", async () => {
+  const settings = fixture.cases[0]!.settings;
+  const panes = [windows.left, windows.right].map(({ window, failure }) => render(
+    createElement(LocalDocumentWindowContext.Provider, { value: window },
+      createElement(TextEditorHost, { node: node({ ...settings, failedLabel: failure }, law.base, law.baseRevision, windows.surface),
+        onAction: async () => ({ kind: "refused", inputSeq: 1, reason: "dispatch-failed", retryable: true }) }))));
+  for (const pane of panes) {
+    typeDraft(getByRole(pane.container, "textbox") as HTMLTextAreaElement);
+    await act(async () => fireEvent.click(getByRole(pane.container, "button", { name: settings.applyLabel })));
+  }
+  const ids = panes.flatMap(pane => Array.from(pane.container.querySelectorAll("[id]"), el => el.id));
+  expect(new Set(ids).size).toBe(ids.length);
+  for (const [index, pane] of panes.entries()) {
+    expect(getByRole(pane.container, "textbox", { description: [windows.left, windows.right][index]!.failure })).toBeTruthy();
+  }
+});
+
+test("diagnostics follow each mounted editor language independently", () => {
+  const source = node(fixture.cases[0]!.settings);
+  const scene = { ...source, textEditor: { ...source.textEditor!, diagnosticsJson: JSON.stringify([{ start: 0, end: 1, message: "!" }]) } };
+  const instances = [createShellI18nInstance("en"), createShellI18nInstance("de")];
+  try {
+    const view = render(<>{instances.map((instance, index) =>
+      <UiI18nProvider key={index} instance={instance}><TextEditorHost node={scene} onAction={() => {}} /></UiI18nProvider>)}</>);
+    for (const name of Object.values(windows.diagnostics)) expect(getByRole(view.container, "list", { name })).toBeTruthy();
+  } finally { instances.forEach(instance => disposeShellI18nInstance(instance)); }
 });

@@ -1,0 +1,109 @@
+{
+ "version": 1,
+ "policy": {
+  "wait": {
+   "reachableHoldMilliseconds": 10000,
+   "unreachableMilliseconds": 180000
+  }
+ },
+ "least": 2304,
+ "reachable": 3000,
+ "unreachable": 1987,
+ "scenarios": [
+  {
+   "name": "one reachable sample does not restart the clock",
+   "samples": [
+    [
+     0,
+     false,
+     0
+    ],
+    [
+     1000,
+     true,
+     0
+    ],
+    [
+     2000,
+     false,
+     0
+    ],
+    [
+     180000,
+     false,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "a reachable state that holds restarts it",
+   "samples": [
+    [
+     0,
+     false,
+     0
+    ],
+    [
+     1000,
+     true,
+     0
+    ],
+    [
+     11000,
+     true,
+     null
+    ],
+    [
+     12000,
+     false,
+     12000
+    ]
+   ]
+  },
+  {
+   "name": "a flapping host keeps the first moment",
+   "samples": [
+    [
+     0,
+     false,
+     0
+    ],
+    [
+     5000,
+     true,
+     0
+    ],
+    [
+     9000,
+     false,
+     0
+    ],
+    [
+     14000,
+     true,
+     0
+    ],
+    [
+     20000,
+     false,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "a request that was never unreachable has no clock",
+   "samples": [
+    [
+     0,
+     true,
+     null
+    ],
+    [
+     20000,
+     true,
+     null
+    ]
+   ]
+  }
+ ]
+}

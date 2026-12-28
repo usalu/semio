@@ -26,14 +26,25 @@ async fn inference_default_law() {
 
 #[test]
 fn catalogue_example_owns_its_drawable_mesh() {
+    use semio_s_artifact_lowpoly_lowpoly_model::{
+        snapshot::managed_mesh_child_handle,
+        standards::v1::subsets::any::io::component::text::snapshot::{concrete_forest_left_owned_document, parse_dsl},
+    };
+
     let source = crate::source();
     let body = source.document_json();
     let dialect = semio_plugin::io::ArtifactDialect { artifact_kind: "s.lowpoly.lowpoly".into(), standard: "1".into(), subset: "*".into() };
     let registered = source.into_example_definition(dialect);
     assert!(registered.artifact_json.is_empty(), "deferred example resolves its body on selection");
-    let snapshot = semio_s_artifact_lowpoly_lowpoly_model::standards::v1::subsets::any::io::text::snapshot::parse_dsl(&body).expect("forest catalogue document");
-    let object = &snapshot.objects[0];
+    let snapshot = parse_dsl(&body).expect("forest catalogue document");
+    assert_eq!(snapshot, concrete_forest_left_owned_document().snapshot);
+    let [object] = snapshot.objects.as_slice() else { panic!("expected one authored forest object") };
     let state = object.mesh_state.as_ref().expect("catalogue mesh state");
-    assert_eq!(object.mesh.as_ref(), Some(&semio_s_artifact_lowpoly_lowpoly_model::snapshot::managed_mesh_child_handle(&object.id, state)));
-    assert_eq!((state.vertices.len(), state.faces.len()), (71, 57));
+    assert_eq!(object.mesh.as_ref(), Some(&managed_mesh_child_handle(&object.id, state)));
+    assert_eq!((state.vertices.len(), state.halfedges.len(), state.faces.len()), (71, 309, 57));
+    if std::env::var("EXPORT_LOWPOLY_FOREST_DSL").ok().as_deref() == Some("1") {
+        eprintln!("LOWPOLY_FOREST_DSL_START");
+        eprintln!("{body}");
+        eprintln!("LOWPOLY_FOREST_DSL_END");
+    }
 }

@@ -153,18 +153,23 @@ pub fn scalar_row(question: &FormQuestion, ids: &[String], field: &str, view: &s
         let on = if field == "required" { question.required.unwrap_or(false) } else { question.default.as_ref().is_some_and(|value| *value == semio_framework_value::DslValue::Bool(true)) };
         return row(&id, label, ui::toggle(on).text(ui_label(label)?), "patchQuestions", args);
     }
+    if field == "default" && matches!(question.kind.as_str(), "single" | "multi") || field == "score.correct" && question.kind == "single" {
+        let unaddressable = question.options.iter().flatten().any(|option| !fits(&option.value) || question.kind == "multi" && !fits(&format!("{id}.{}.control", option.value)));
+        if unaddressable { return tree_item_desc(id, label, Some(ui::UI_TEXT_CLIP_MARK.to_string())); }
+    }
     if field == "default" && question.kind == "multi" {
         let mut rows = Vec::new();
         for option in question.options.iter().flatten() {
             let selected = question.default.as_ref().is_some_and(|value| matches!(value, semio_framework_value::DslValue::Array(items) if items.contains(&semio_framework_value::DslValue::String(option.value.clone()))));
-            rows.push(row(&format!("{id}.{}", option.value), &option.label, ui::toggle(selected).text(ui_label(&option.label)?), "patchQuestionOptions", arguments(vec![("field", ui_value_text("default")?), ("optionValue", ui_value_text(&option.value)?), ("questionIds", question_ids(ids)?)])?)?);
+            let shown = ui::UiText::clipped(&option.label);
+            rows.push(row(&format!("{id}.{}", option.value), shown.as_str(), ui::toggle(selected).text(ui::Label(shown.clone())), "patchQuestionOptions", arguments(vec![("field", ui_value_text("default")?), ("optionValue", ui_value_text(&option.value)?), ("questionIds", question_ids(ids)?)])?)?);
         }
         return group(&id, label, rows);
     }
     if field == "default" && question.kind == "single" {
         let mut select = ui_admit(ui::select(ui_text_value(property_value(question, field))?).try_item(ui_text_value("")?, ui_label(labels.unset.as_str())?))?;
         for option in question.options.iter().flatten() {
-            select = ui_admit(select.try_item(ui_text_value(&option.value)?, ui_label(&option.label)?))?;
+            select = ui_admit(select.try_item(ui_text_value(&option.value)?, ui::Label(ui::UiText::clipped(&option.label))))?;
         }
         return row(&id, label, select, "patchQuestions", args);
     }
@@ -176,7 +181,7 @@ pub fn scalar_row(question: &FormQuestion, ids: &[String], field: &str, view: &s
             _ => String::new(),
         };
         let mut select = ui_admit(ui::select(ui_text_value(current)?).try_item(ui_text_value("")?, ui_label(labels.no_correct_answer.as_str())?))?;
-        for (value, label) in choices { select = ui_admit(select.try_item(ui_text_value(value)?, ui_label(label)?))?; }
+        for (value, label) in choices { select = ui_admit(select.try_item(ui_text_value(value)?, ui::Label(ui::UiText::clipped(label))))?; }
         return row(&id, label, select, "patchQuestions", args);
     }
     let kind = match field {
@@ -209,11 +214,29 @@ pub fn scalar_row(question: &FormQuestion, ids: &[String], field: &str, view: &s
 }
 
 pub fn option_row(question: &FormQuestion, option: &crate::FormQuestionOption, labels: &FormsLabels) -> UiAssemblyResult<BuiltNode> {
-    let id = format!("forms-play-inspector.option.{}", option.value);
+    let original_id = format!("forms-play-inspector.option.{}", option.value);
+    let id = if fits(&format!("{original_id}.label.control")) {
+        original_id
+    } else {
+        let index = question.options.iter().flatten().position(|candidate| std::ptr::eq(candidate, option))
+            .or_else(|| question.options.iter().flatten().position(|candidate| candidate.value == option.value))
+            .unwrap_or(0);
+        format!("forms-play-inspector.oversized-option.{index}")
+    };
+    if !fits(&option.value) {
+        return named_group(&id, Some(&option.label), &option.value, vec![
+            tree_item_desc(format!("{id}.value"), labels.value.as_str(), Some(ui::UI_TEXT_CLIP_MARK.to_string()))?,
+            tree_item_desc(format!("{id}.label"), labels.label.as_str(), Some(ui::UI_TEXT_CLIP_MARK.to_string()))?,
+        ]);
+    }
     let ids = || question_ids(&[question.id.clone()]);
     let mut rows = vec![
         text_row(&format!("{id}.value"), labels.value.as_str(), &option.value, "patchQuestionOptions", arguments(vec![("field", ui_value_text("value")?), ("optionValue", ui_value_text(&option.value)?), ("questionIds", ids()?)])?)?,
-        text_row(&format!("{id}.label"), labels.label.as_str(), &option.label, "patchQuestionOptions", arguments(vec![("field", ui_value_text("label")?), ("optionValue", ui_value_text(&option.value)?), ("questionIds", ids()?)])?)?,
+        if fits(&option.label) {
+            text_row(&format!("{id}.label"), labels.label.as_str(), &option.label, "patchQuestionOptions", arguments(vec![("field", ui_value_text("label")?), ("optionValue", ui_value_text(&option.value)?), ("questionIds", ids()?)])?)?
+        } else {
+            tree_item_desc(format!("{id}.label"), labels.label.as_str(), Some(ui::UI_TEXT_CLIP_MARK.to_string()))?
+        },
         text_row(&format!("{id}.src"), labels.option_image.as_str(), option.src.as_deref().filter(|src| fits(src)).unwrap_or(""), "patchQuestionOptions", arguments(vec![("field", ui_value_text("src")?), ("optionValue", ui_value_text(&option.value)?), ("questionIds", ids()?)])?)?,
     ];
     if option.src.as_deref().is_some_and(|src| !fits(src)) {

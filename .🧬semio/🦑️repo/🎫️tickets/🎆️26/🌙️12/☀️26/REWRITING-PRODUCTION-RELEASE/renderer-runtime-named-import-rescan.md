@@ -1,0 +1,7 @@
+# Renderer runtime named-import rescan
+
+After the refusal, compass, WGPU, shortcut and DocumentLibrary changes, the reusable ticket-local `🔬️renderer-engine-named-import-audit.ts` walked 1,164 current production renderer TS/TSX source files and examined 8,151 relative named bindings. The run `20261228T162738304Z-92541-h9r6o3` found zero missing relative targets and zero candidate missing names. Invoke through `repo tools exec --light bun -- <ticket>/🔬️renderer-engine-named-import-audit.ts`. The script parses files independently with TypeScript syntax APIs, skips test directories, test/spec filenames, declaration files, oracles and node_modules, resolves common TS/JS extensions, handles destructured exported variables and examines named re-exports. No whole-repository TypeScript program or build was started.
+
+The scan is bounded source evidence, not proof of bundling or captured-snapshot contents. Bare-package resolution, defaults, star exports from external packages, complex dynamic member access, semantic type erasure and complete transitive export validity are outside its proof. Source can change concurrently.
+
+A separate test-only observation was excluded from the production count: `🏛️ShellHost/🧰️tool-choice/🟦️.test.ts` imports absent `noteCanvasReleaseV1`; direct Bun loading reproduced the error in `20261228T162746602Z-93143-491gpc`. No source was changed or tooling promoted during this rescan. The DocumentLibrary cleanup and its independent verification are documented in `document-library-superseded-consumers.md`.

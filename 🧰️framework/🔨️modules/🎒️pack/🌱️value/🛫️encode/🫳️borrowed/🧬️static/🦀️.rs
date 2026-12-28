@@ -249,13 +249,23 @@ impl<T:FieldProjectionSource> BorrowedProjectedPackOperation<T>{
 
 /// 📦️ Keeps the original source borrowed while the typed capsule owns only its paid scratch.
 pub struct BorrowedPackSource<'a,T:FieldProjectionSource>{source:&'a T}
+impl<'a,T:FieldProjectionSource> BorrowedPackSource<'a,T>{
+ /// 🔗️ Borrows the same source while preserving its funded projection contract.
+ pub const fn new(source:&'a T)->Self{Self{source}}
+}
 impl<T:FieldProjectionSource> FieldProjectionSource for BorrowedPackSource<'_,T>{
+ fn projection_identity(&self)->usize{self.source.projection_identity()}
  fn projection_view(&self,path:&[usize])->Result<V<'_>,ValueError>{self.source.projection_view(path)}
  fn projection_key(&self,path:&[usize],index:usize)->Result<&str,ValueError>{self.source.projection_key(path,index)}
+ fn projection_key_view(&self,path:&[usize],index:usize)->Result<TextReadView<'_>,ValueError>{self.source.projection_key_view(path,index)}
+ fn projection_work_demand(&self,path:&[usize])->Result<u64,ValueError>{self.source.projection_work_demand(path)}
+ fn projection_key_work_demand(&self,path:&[usize],index:usize)->Result<u64,ValueError>{self.source.projection_key_work_demand(path,index)}
+ fn projection_view_funded<'a>(&'a self,path:&[usize],effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<Option<V<'a>>,ValueError>{self.source.projection_view_funded(path,effect)}
+ fn projection_key_view_funded<'a>(&'a self,path:&[usize],index:usize,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<Option<TextReadView<'a>>,ValueError>{self.source.projection_key_view_funded(path,index,effect)}
 }
 impl<'a,T:FieldProjectionSource> BorrowedProjectedPackOperation<BorrowedPackSource<'a,T>>{
  /// 🔗️ Binds the exact original immutable record without moving or copying its semantic owner.
- pub const fn from_source(source:&'a T,spec:S)->Self{Self::new(BorrowedPackSource{source},spec)}
+ pub const fn from_source(source:&'a T,spec:S)->Self{Self::new(BorrowedPackSource::new(source),spec)}
 }
 impl<'a,T:semio_framework_dsl_record::BorrowedDslVariants> BorrowedProjectedPackOperation<semio_framework_dsl_record::native_encoding::VariantProjection<'a,T>>{
  /// 🌿️ Binds the actual original variant and its authored static schema with no metadata factory.
@@ -267,6 +277,9 @@ pub struct OwnedVariantPackSource<T:semio_framework_dsl_record::BorrowedDslVaria
 impl<T:semio_framework_dsl_record::BorrowedDslVariants> FieldProjectionSource for OwnedVariantPackSource<T>{
  fn projection_view(&self,path:&[usize])->Result<V<'_>,ValueError>{self.source.projected_borrowed_variant_view(path)}
  fn projection_key(&self,path:&[usize],index:usize)->Result<&str,ValueError>{self.source.projected_borrowed_variant_key(path,index)}
+ fn projection_key_view(&self,path:&[usize],index:usize)->Result<semio_framework_dsl_record::native_encoding::TextReadView<'_>,ValueError>{self.source.projected_borrowed_variant_key_view(path,index)}
+ fn projection_work_demand(&self,path:&[usize])->Result<u64,ValueError>{T::projected_borrowed_variant_work_bound(path)}
+ fn projection_key_work_demand(&self,path:&[usize],index:usize)->Result<u64,ValueError>{T::projected_borrowed_variant_key_work_bound(path,index)}
 }
 impl<T:semio_framework_dsl_record::BorrowedDslVariants> BorrowedProjectedPackOperation<OwnedVariantPackSource<T>>{
  /// 📥️ Takes the actual decoded semantic owner before any canonical reencoding demand.

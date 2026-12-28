@@ -67,7 +67,11 @@
         "wavesRetained": 2,
         "wavesKept": 8,
         "wavesActive": 3,
-        "childMegabytesDefault": 800,
+        "childMegabytesDefault": 2100,
+        "priceFileName": "owner-pool-child-price.json",
+        "priceSamplesMinimum": 8,
+        "priceMaximumAgeMilliseconds": 604800000,
+        "priceRoomShareBasisPoints": 5000,
         "childRecycleShareBasisPoints": 600,
         "childRecycleMinimumMegabytes": 1200,
         "childRecycleMaximumMegabytes": 3000,
@@ -312,7 +316,9 @@
           "reasonOff": "switched off by SEMIO_OWNER_POOL=off or no fleet cache",
           "reasonYielding": "waiting: the machine's own work holds the capacity; the pool keeps one child and takes what is left",
           "reasonUnshareable": "paused: {count} records of this machine could not be shared with the fleet (they name the root in a spelling that cannot be neutralized), so it claims no further owners for {minutes} min and then tries again",
-          "reasonMemory": "waiting: the next child needs {need} MB but only {free} MB are free above the {floor} MB floor ({held} MB are held for the machine's own work, {children} children run)",
+          "priceMeasured": "measured",
+          "priceAssumed": "assumed",
+          "reasonMemory": "waiting: the next child needs {need} MB ({source}) but only {free} MB are free above the {floor} MB floor ({held} MB are held for the machine's own work, {children} children run)",
           "reasonCores": "waiting: no idle core for the next child ({idle} of {cores} cores idle, {booked} booked by the machine's own work, {children} children run)",
           "reasonStarting": "starting: {children} of {target} children run, the next one may start in {seconds} s",
           "reasonWaiting": "waiting: the machine's own work has waited {seconds} s for memory or cores, the children stop until it runs",
@@ -348,7 +354,9 @@
           "reasonOff": "abgeschaltet durch SEMIO_OWNER_POOL=off oder kein Flotten-Cache",
           "reasonYielding": "wartet: die eigene Arbeit der Maschine hält die Kapazität; der Pool behält einen Kindprozess und nimmt, was übrig ist",
           "reasonUnshareable": "pausiert: {count} Records dieser Maschine ließen sich nicht mit der Flotte teilen (sie nennen die Wurzel in einer Schreibweise, die sich nicht neutralisieren lässt), daher zieht sie {minutes} min lang keine weiteren Owner und versucht es danach erneut",
-          "reasonMemory": "wartet: der nächste Kindprozess braucht {need} MB, aber nur {free} MB sind über der Grenze von {floor} MB frei ({held} MB hält die eigene Arbeit der Maschine zurück, {children} Kindprozesse laufen)",
+          "priceMeasured": "gemessen",
+          "priceAssumed": "angenommen",
+          "reasonMemory": "wartet: der nächste Kindprozess braucht {need} MB ({source}), aber nur {free} MB sind über der Grenze von {floor} MB frei ({held} MB hält die eigene Arbeit der Maschine zurück, {children} Kindprozesse laufen)",
           "reasonCores": "wartet: kein freier Kern für den nächsten Kindprozess ({idle} von {cores} Kernen frei, {booked} von der eigenen Arbeit der Maschine gebucht, {children} Kindprozesse laufen)",
           "reasonStarting": "startet: {children} von {target} Kindprozessen laufen, der nächste darf in {seconds} s starten",
           "reasonWaiting": "wartet: die eigene Arbeit der Maschine wartet seit {seconds} s auf Speicher oder Kerne, die Kindprozesse enden, bis sie läuft",
@@ -370,6 +378,34 @@
           "exitRevision": "Kind {pid} endete: sein Record-Code weicht von der Welle ab, nach {age} s",
           "exitOpen": "Kind {pid} endete: es konnte die Welle nicht öffnen, nach {age} s",
           "exitUnexpected": "Kind {pid} endete unerwartet (Code {code}, Signal {signal}) nach {age} s und {owners} Owners"
+        }
+      }
+    },
+    "Price": {
+      "description": "The last measured price of one child on this machine, `<checkout>/.cache/f/owner-pool-child-price.json` (machine state, never shared): read once when a pool starts, ignored when unreadable, outside `childMegabytesDefault` to the hard limit of a child or older than `priceMaximumAgeMilliseconds`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "childMegabytes",
+        "samples",
+        "measuredMs"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "childMegabytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "samples": {
+          "type": "integer",
+          "minimum": 8
+        },
+        "measuredMs": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -594,6 +630,10 @@
         "childMegabytes": {
           "type": "integer",
           "minimum": 0
+        },
+        "childMeasured": {
+          "description": "Whether `childMegabytes` is measured by owners this pool finished (`priceSamplesMinimum` of them) or still assumed.",
+          "type": "boolean"
         },
         "waves": {
           "type": "integer",

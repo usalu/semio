@@ -1,6 +1,6 @@
 /** 🎁️ The first-screen offer of a distribution's samples over an untouched document: fetch with progress and cancel, then hand over to the normal import path. */
 import { localizedLabelTextV1, localizedTextsV1 } from "../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
-import { Button } from "@semio-tech/ui-react";
+import { Button, SharedBorderRow, SharedBorderRowCell } from "@semio-tech/ui-react";
 import { useEffect, useId, useRef, useState } from "../⚛️react-port/🟦️.ts";
 import { FloatingPane } from "../🏛️ShellHost/🧱️notice-bands/🟦️.tsx";
 import { fetchSampleFilesV1, readSampleManifestV1, type SampleV1, type ShellSamplesPortV1 } from "./🟦️.ts";
@@ -45,26 +45,31 @@ export function SampleOfferV1({ port, locale, hand }: Readonly<{ port: ShellSamp
   return (
     <>
       {open ? (
-        <FloatingPane data-semio-sample-offer="" data-semio-floating-pane="sample-offer" role="region" aria-labelledby={headingId} className="left-1/2 top-1/2 z-20 max-h-[80vh] w-[26rem] max-w-[92vw] -translate-x-1/2 -translate-y-1/2 text-sm" scrollClassName="flex flex-col gap-single px-double py-double">
-          <p id={headingId} className="m-0 text-base">{words.heading}</p>
-          {loading === null ? (
-            samples.map((sample) => (
-              <button key={sample.id} type="button" data-semio-sample={sample.id} className="flex min-h-11 flex-col items-start border px-3 py-2 text-left hover:bg-muted" onClick={() => void choose(sample)}>
-                <span>{localizedLabelTextV1(sample.title, locale)}</span>
-                <span className="text-xs opacity-70">{localizedLabelTextV1(sample.detail, locale)}</span>
-                {sample.minutes === undefined ? null : <span className="text-xs opacity-70">{words.minutes(sample.minutes)}</span>}
-              </button>
-            ))
-          ) : (
-            <div role="status" aria-live="polite" className="flex flex-col gap-2">
-              <span>{`${words.loading} ${percent} %`}</span>
-              <progress className="w-full" value={loading.received} max={loading.total} aria-label={words.loading} />
-              <Button icon="x" type="button" variant="outline" data-semio-sample-cancel="" onClick={() => { transfer.current?.abort(); setLoading(null); }}>{words.cancel}</Button>
-            </div>
-          )}
-          {failed ? <p role="alert" className="m-0">{words.failed}</p> : null}
-          <p className="m-0 text-xs opacity-70">{words.own}</p>
-          {loading === null ? <Button icon="x" type="button" variant="ghost" data-semio-sample-close="" onClick={() => setOpen(false)}>{words.close}</Button> : null}
+        <FloatingPane data-semio-sample-offer="" data-semio-floating-pane="sample-offer" role="region" aria-labelledby={headingId} className="left-1/2 top-1/2 z-20 max-h-[80vh] w-[26rem] max-w-[92vw] -translate-x-1/2 -translate-y-1/2 text-sm" scrollClassName="flex flex-col overflow-hidden">
+          <SharedBorderRow framed={false} orientation="vertical" className="min-h-0">
+            <SharedBorderRow framed={false} orientation="vertical" data-shared-border-cell="" className="min-h-0 overflow-y-auto [overflow-wrap:anywhere]">
+              <SharedBorderRowCell id={headingId} className="shrink-0 text-base">{words.heading}</SharedBorderRowCell>
+              {loading === null ? samples.map((sample) => (
+                <button key={sample.id} data-shared-border-cell="" type="button" data-semio-sample={sample.id} className="flex min-h-11 shrink-0 flex-col items-start px-single py-single text-left hover:bg-muted" onClick={() => void choose(sample)}>
+                  <span>{localizedLabelTextV1(sample.title, locale)}</span>
+                  <span className="text-xs opacity-70">{localizedLabelTextV1(sample.detail, locale)}</span>
+                  {sample.minutes === undefined ? null : <span className="text-xs opacity-70">{words.minutes(sample.minutes)}</span>}
+                </button>
+              )) : (
+                <SharedBorderRowCell role="status" aria-live="polite" className="shrink-0 flex-col items-stretch">
+                  <span>{`${words.loading} ${percent} %`}</span>
+                  <progress className="w-full" value={loading.received} max={loading.total} aria-label={words.loading} />
+                </SharedBorderRowCell>
+              )}
+              {failed ? <SharedBorderRowCell role="alert" className="shrink-0">{words.failed}</SharedBorderRowCell> : null}
+              <SharedBorderRowCell className="shrink-0 text-xs opacity-70">{words.own}</SharedBorderRowCell>
+            </SharedBorderRow>
+            {loading === null ? (
+              <Button icon="x" type="button" variant="ghost" className="shrink-0" data-semio-sample-close="" onClick={() => setOpen(false)}>{words.close}</Button>
+            ) : (
+              <Button icon="x" type="button" variant="ghost" className="shrink-0" data-semio-sample-cancel="" onClick={() => { transfer.current?.abort(); setLoading(null); }}>{words.cancel}</Button>
+            )}
+          </SharedBorderRow>
         </FloatingPane>
       ) : (
         <Button icon="arrow-right" type="button" variant="outline" className="fixed bottom-[calc(var(--footer-band-height)*2)] left-1/2 z-20 -translate-x-1/2" data-semio-sample-offer="" data-semio-sample-open="" onClick={() => setOpen(true)}>{words.open}</Button>

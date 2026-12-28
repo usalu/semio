@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "required": ["name", "target", "popup", "kind", "claimed"],
+    "properties": {
+      "name": { "type": "string" },
+      "target": { "enum": ["left", "right", "nested", "page"] },
+      "popup": { "enum": ["left", "right", "nested", "page"] },
+      "kind": { "enum": ["popover", "select", "menu"] },
+      "claimed": { "type": "boolean" }
+    },
+    "additionalProperties": false
+  }
+}

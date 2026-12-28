@@ -21,6 +21,7 @@ semio-framework-value = { path = "../../../🌱️value/📦️packages/🦀️r
 semio-framework-value-persistent = { path = "../../../🌱️value/📋️list/🔗️persistent/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+semio-framework-value = { path = "../../../🌱️value/📦️packages/🦀️rust", features = ["testkit"] }
 miniz_oxide = "0.8"
 zip = { version = "2.4", default-features = false, features = ["deflate"] }
 serde = { version = "1.0.219", features = ["derive"] }

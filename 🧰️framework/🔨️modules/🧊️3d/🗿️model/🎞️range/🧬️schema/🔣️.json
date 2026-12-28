@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Animation export range",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["startS", "endS", "fps"],
+  "properties": {
+    "startS": { "type": "number", "minimum": 0 },
+    "endS": { "type": "number", "exclusiveMinimum": 0 },
+    "fps": { "type": "number", "exclusiveMinimum": 0 }
+  }
+}

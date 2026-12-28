@@ -1,0 +1,5 @@
+[
+  { "input": {}, "expected": "🌳!" },
+  { "input": { "label": "" }, "expected": "" },
+  { "input": { "label": "explicit" }, "expected": "explicit" }
+]

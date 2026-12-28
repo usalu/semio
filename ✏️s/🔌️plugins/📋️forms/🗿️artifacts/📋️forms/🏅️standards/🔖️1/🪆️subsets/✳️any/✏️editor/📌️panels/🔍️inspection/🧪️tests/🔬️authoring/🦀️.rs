@@ -84,6 +84,38 @@ fn numeric_default_control_keeps_authored_integer_text() {
 }
 
 #[test]
+fn oversized_choice_text_is_safe_in_the_inspector() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../🧫️fixtures/🔣️choice-bounds.json")).unwrap();
+    let view = semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+    let labels = crate::editor::forms::terminology::forms_play_labels(&view);
+    for case in fixture["cases"].as_array().unwrap() {
+        let value = case["valueUnit"].as_str().unwrap().repeat(case["valueRepeat"].as_u64().unwrap() as usize);
+        let label = case["labelUnit"].as_str().unwrap().repeat(case["labelRepeat"].as_u64().unwrap() as usize);
+        let option = crate::playbook::PlaybookBlockOption { value: value.clone(), label: label.clone(), src: None };
+        let mut question: crate::FormQuestion = semio_framework_pack_json::from_json_str(r#"{"id":"q","label":"Q","kind":"single"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        question.options = Some(vec![option.clone()]);
+        let node = controls::option_row(&question, &option, labels).unwrap_or_else(|error| panic!("{}: {}", case["id"], error.message));
+        let output = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).unwrap();
+        let tree: serde_json::Value = serde_json::from_str(&output).unwrap();
+        let id = if case["overflowId"].as_bool().unwrap() { "forms-play-inspector.oversized-option.0".to_owned() } else { format!("forms-play-inspector.option.{value}") };
+        assert_eq!(output.contains(&format!("{id}.value.control")), case["valueEditable"].as_bool().unwrap(), "{}", case["id"]);
+        assert_eq!(output.contains(&format!("{id}.label.control")), case["labelEditable"].as_bool().unwrap(), "{}", case["id"]);
+        if case["valueEditable"].as_bool().unwrap() { assert!(assert_bound_commands(&tree) > 0); }
+        else { assert_eq!(assert_bound_commands(&tree), 0); }
+        assert_eq!(question.options.as_ref().unwrap()[0].value, value);
+        assert_eq!(question.options.as_ref().unwrap()[0].label, label);
+        for field in ["default", "score.correct"] {
+            let node = controls::scalar_row(&question, &["q".into()], field, &view, &Default::default()).unwrap();
+            semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).unwrap();
+        }
+        question.kind = "multi".into();
+        let node = controls::scalar_row(&question, &["q".into()], "default", &view, &Default::default()).unwrap();
+        semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).unwrap();
+    }
+}
+
+#[test]
 fn oversized_choice_image_can_be_replaced_or_removed() {
     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../🧫️fixtures/🔣️image-source.json")).unwrap();

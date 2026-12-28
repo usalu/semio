@@ -151,10 +151,6 @@ export function useUiDriver(): UiDriver {
 
 /** 🌳️ Supplies driver state to a subtree, overriding the ambient/stored driver. */
 export function UiDriverProvider({ driver, children }: { readonly driver: UiDriver; readonly children?: React.ReactNode }): React.ReactElement {
-  reactHostPort.useEffect(() => {
-    setUiDriverProvider(() => driver);
-    return () => setUiDriverProvider(() => readStoredUiDriver(createBrowserStoragePort()));
-  }, [driver]);
   return <UiDriverContext.Provider value={driver}>{children}</UiDriverContext.Provider>;
 }
 

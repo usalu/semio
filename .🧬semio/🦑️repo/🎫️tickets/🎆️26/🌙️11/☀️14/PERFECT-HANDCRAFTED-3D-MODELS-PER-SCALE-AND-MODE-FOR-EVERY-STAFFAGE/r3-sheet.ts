@@ -1,20 +1,24 @@
 /** 🗿️ Renders one PNG sheet of one list of one scale: six shaded views at the same zoom (front, right side, back, left side, top, three-quarter from above) with silhouette, seam and crease edges, the rig drawn over them (bones from joint to tip, joints as dots, bone ids as labels), the ground line and a scale bar.
  *
- * Usage: `bun r3-sheet.ts <category>/<slug> --scale N [--list body|thermal|structure] [--pose ID] [--clip ID --t S] [--file <asset document json>] [--only front|right|back|left|top|three-quarter] [--cut] [--no-rig] [--no-labels] [--labels all] [--turn DEG --tilt DEG]`
+ * Usage: `bun r3-sheet.ts <category>/<slug> --scale N [--list body|thermal|structure] [--pose ID] [--clip ID --t S] [--file <asset document json>] [--only front|right|back|left|top|three-quarter] [--cut] [--no-rig] [--no-labels] [--labels all] [--turn DEG --tilt DEG] [--paint role|material] [--style <style>|<rendition json>]`
+ * `--paint material` paints every solid with the `colour` and `opacity` of its material (role tone where a material states none). `--style` draws the styled body of the rendition (swatch colours) on the rig of the asset: a style id reads `<asset folder>/🎭️styles/<style>/🔣️.json`, a path reads that rendition file.
  * Output: `🗑️generated/r3-sheet/<category>/<slug>.s<N>.<list>[.<pose>|.<clip>-t<S>][.<view>][.cut][.turn<DEG>-tilt<DEG>][.no-rig][.no-labels][.labels-all].png` (every option that changes the picture is in the name, in the catalog form and in the `--file` form alike, so two renders never overwrite each other; an unknown `--pose` or `--clip` is refused with the ids the document has) `--file` renders a candidate asset document as it is (its own rig, poses, clips and `volumes`) instead of the catalog asset with the source merged over it; its sheets go to `🗑️generated/r3-sheet/file/<folder name of the file>.…`.
  * @see ./r3-tools.md
  * @see ./volumes-render.ts */
 import { Canvas, type RGB } from "./volumes-raster.ts";
 import { PART_COLOR, bodyItems, structureItems, thermalItems, thermalLegend } from "./volumes-render.ts";
-import { basename, dirname, resolve } from "node:path";
-import { extentOf, featureM, loadAsset, type CatalogEntry, type ListName, type SolidMesh } from "./volumes-lib.ts";
-import { Panel, cameraAt, cli, dot, listsIn, load, paperBox, placeLabels, pointsOf, queryOf, r3Out, rigAt, savePng, thickLine, toScreen, type Cam, type Item, type Placement, type Rig } from "./r3-lib.ts";
+import { existsSync, readFileSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { entryOf, extentOf, featureM, loadAsset, loadSource, merged, type CatalogEntry, type Json, type ListName, type SolidMesh } from "./volumes-lib.ts";
+import { Panel, cameraAt, cli, dot, listsIn, paperBox, placeLabels, pointsOf, queryOf, r3Out, rigAt, savePng, thickLine, toScreen, type Cam, type Item, type Placement, type Rig } from "./r3-lib.ts";
 
 type ViewSpec = { id: string; title: string; cam: Cam; ground: boolean };
 
 const BG: RGB = [247, 247, 244];
 const BONE: RGB = [225, 0, 95];
-const USAGE = "r3-sheet.ts <category>/<slug> --scale N [--list body|thermal|structure] [--pose ID] [--clip ID --t S] [--file <asset document json>] [--only front|right|back|left|top|three-quarter] [--cut] [--no-rig] [--no-labels] [--labels all] [--turn DEG --tilt DEG]";
+const USAGE = "r3-sheet.ts <category>/<slug> --scale N [--list body|thermal|structure] [--pose ID] [--clip ID --t S] [--file <asset document json>] [--only front|right|back|left|top|three-quarter] [--cut] [--no-rig] [--no-labels] [--labels all] [--turn DEG --tilt DEG] [--paint role|material] [--style <style>|<rendition json>]";
+const STYLES = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🎭️styles");
 
 function views(turn: number, tilt: number): ViewSpec[] {
   return [
@@ -54,10 +58,41 @@ function drawRig(c: Canvas, x: number, y: number, w: number, h: number, p: Place
 }
 
 if (import.meta.main) {
-  const { spec, flag, has } = cli(["--scale", "--list", "--pose", "--clip", "--t", "--only", "--turn", "--tilt", "--labels", "--file"]);
+  const { spec, flag, has } = cli(["--scale", "--list", "--pose", "--clip", "--t", "--only", "--turn", "--tilt", "--labels", "--file", "--paint", "--style"]);
+  const styleArg = flag("--style");
+  const renditionPath = styleArg !== undefined && existsSync(styleArg) ? resolve(styleArg) : undefined;
   const file = flag("--file");
-  const { entry, asset } = file === undefined ? load(spec, USAGE) : { entry: { category: "file", folder: "file", slug: basename(dirname(resolve(file))), path: resolve(file) } as CatalogEntry, asset: loadAsset(resolve(file)) };
+  const named: string | undefined = spec ?? (renditionPath === undefined || file !== undefined ? undefined : (JSON.parse(readFileSync(renditionPath, "utf8")) as Json).rendition.asset);
+  if (file === undefined && named === undefined) {
+    process.stderr.write(`usage: ${USAGE}\n`);
+    process.exit(2);
+  }
+  const found = (): { entry: CatalogEntry; asset: Json } => {
+    const hit = entryOf(named!);
+    const source = loadSource(hit.entry);
+    return source === null ? hit : { entry: hit.entry, asset: merged(hit.asset, source) };
+  };
+  const { entry, asset } = file === undefined ? found() : { entry: { category: "file", folder: "file", slug: basename(dirname(resolve(file))), path: resolve(file) } as CatalogEntry, asset: loadAsset(resolve(file)) };
   const scale = Number(flag("--scale"));
+  let style: { id: string; swatches: Record<string, { light: string }> } | undefined;
+  if (styleArg !== undefined) {
+    const path = renditionPath ?? join(dirname(entry.path), "🎭️styles", styleArg, "🔣️.json");
+    if (!existsSync(path)) {
+      process.stderr.write(`no rendition ${path}\n`);
+      process.exit(2);
+    }
+    const rendition = (JSON.parse(readFileSync(path, "utf8")) as Json).rendition;
+    const body = rendition.volumes?.[String(scale)]?.body;
+    if (body === undefined) {
+      process.stderr.write(`the rendition ${path} has no styled body at 1:${scale}\n`);
+      process.exit(2);
+    }
+    style = (JSON.parse(readFileSync(join(STYLES, rendition.style, "🔣️.json"), "utf8")) as Json).style;
+    asset.volumes[String(scale)] = { ...asset.volumes[String(scale)], status: "authored", body, thermal: [], structure: [] };
+    const styled = asset.representations[String(scale)] as Json;
+    styled.geometry = Object.fromEntries(Object.entries(styled.geometry as Record<string, Json[]>).map(([view, shapes]) => [view, shapes.filter((shape) => shape.kind !== "body")]));
+    delete styled.drawings;
+  }
   const list = (flag("--list") ?? "body") as ListName;
   if (asset.volumes[String(scale)]?.status !== "authored") {
     process.stderr.write(`scale ${flag("--scale")} is not authored in the source of ${file ?? spec} (usage: ${USAGE})\n`);
@@ -72,7 +107,21 @@ if (import.meta.main) {
   const sm = listsIn(asset, scale, rig.frames);
   for (const e of sm.errors) process.stderr.write(`NOT DRAWN ${e}\n`);
   for (const e of sm.unresolved) process.stderr.write(`UNRESOLVED ${e}\n`);
-  const body = bodyItems(asset, sm, scale).map(({ mesh, color }) => ({ mesh, color }));
+  const paint = flag("--paint") ?? (style === undefined ? "role" : "material");
+  if (!["role", "material"].includes(paint)) {
+    process.stderr.write(`unknown paint ${paint}\n`);
+    process.exit(2);
+  }
+  const rgb = (hex: string): RGB => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as unknown as RGB;
+  const materials = new Map(((asset.materials ?? []) as Json[]).map((m) => [m.id as string, m]));
+  const tones = bodyItems(asset, sm, scale);
+  const body: Item[] = tones.map(({ mesh, color }, i) => {
+    if (paint === "role") return { mesh, color };
+    const solid = sm.solids.body[i]!;
+    if (style !== undefined) return { mesh, color: rgb(style.swatches[solid.swatch]?.light ?? "#ff00ff"), key: solid.swatch };
+    const m = materials.get(solid.material);
+    return { mesh, color: m?.colour === undefined ? color : rgb(m.colour), key: solid.material, opacity: m?.opacity ?? 1 };
+  });
   const items: Item[] = list === "body" ? body : (list === "thermal" ? thermalItems(asset, sm, scale) : structureItems(asset, sm, scale)).map(({ mesh, color }) => ({ mesh, color }));
   const ghost: Item[] = list === "structure" || (list === "thermal" && has("--cut")) ? body : [];
   const everything: SolidMesh[] = [...sm.body, ...sm[list]];
@@ -112,8 +161,9 @@ if (import.meta.main) {
       panel.shade(place);
       panel.ghost(0.28);
     }
-    panel.draw(place, items, has("--cut") ? centre : Infinity);
+    panel.draw(place, items.filter((i) => (i.opacity ?? 1) >= 1), has("--cut") ? centre : Infinity);
     panel.shade(place);
+    panel.glaze(place, items.filter((i) => (i.opacity ?? 1) < 1), has("--cut") ? centre : Infinity);
     const c = panel.canvas();
     if (v.ground) {
       const gy = Math.round(toScreen(place, [0, 0, 0])[1]);
@@ -138,7 +188,7 @@ if (import.meta.main) {
   const what = query.kind === "pose" ? `POSE ${query.pose}` : `CLIP ${query.clip} T ${query.timeS} S`;
   sheet.text(10, fy, `${entry.category}/${entry.slug}  1:${scale}  ${list.toUpperCase()} ${sm[list].length} SOLIDS  ${what}  FEATURE ${(featureM(scale, asset) * 1000).toFixed(1)} MM  BAR ${barM} M${has("--cut") ? "  CUT: NEAR HALF REMOVED" : ""}`, [20, 20, 20], 2);
   sheet.text(10, fy + 20, `${withRig ? "RIG: MAGENTA LINE = BONE FROM JOINT (YELLOW DOT) TO TIP. LABEL = BONE ID AT MID BONE, IN FRONT AND RIGHT SIDE (--LABELS ALL: EVERY VIEW)." : ""}`, [70, 70, 70], 2);
-  sheet.text(10, fy + 40, `EDGES: BLACK = OUTLINE OR DEPTH STEP, GREY = SEAM OF TWO SOLIDS OR CREASE.${ghost.length > 0 ? "  PALE = BODY GHOST." : ""}`, [70, 70, 70], 2);
+  sheet.text(10, fy + 40, `${style === undefined ? "" : `STYLE ${style.id}. `}EDGES: BLACK = OUTLINE OR DEPTH STEP, GREY = SEAM OF TWO SOLIDS OR CREASE.${ghost.length > 0 ? "  PALE = BODY GHOST." : ""}`, [70, 70, 70], 2);
   legend.forEach((e, i) => {
     const lx = 10 + (i % legendCols) * Math.floor((W - 20) / legendCols);
     const ly = fy + 64 + Math.floor(i / legendCols) * 20;
@@ -147,6 +197,6 @@ if (import.meta.main) {
   });
   if (sm.errors.length > 0) sheet.text(10, sheet.height - 20, `NOT DRAWN (SEE STDERR): ${sm.errors.length} SOLIDS FAILED TO TESSELLATE`, [190, 20, 20], 2);
   const tag = query.kind === "pose" ? (flag("--pose") === undefined ? "" : `.${query.pose}`) : `.${query.clip}-t${query.timeS}`;
-  const path = savePng(r3Out("r3-sheet", entry, `${entry.slug}.s${scale}.${list}${tag}${flag("--only") === undefined ? "" : `.${flag("--only")}`}${has("--cut") ? ".cut" : ""}${flag("--turn") === undefined && flag("--tilt") === undefined ? "" : `.turn${Number(flag("--turn") ?? 50)}-tilt${Number(flag("--tilt") ?? 28)}`}${has("--no-rig") ? ".no-rig" : ""}${has("--no-labels") ? ".no-labels" : ""}${flag("--labels") === "all" ? ".labels-all" : ""}.png`), sheet);
+  const path = savePng(r3Out("r3-sheet", entry, `${entry.slug}.s${scale}.${list}${tag}${flag("--only") === undefined ? "" : `.${flag("--only")}`}${has("--cut") ? ".cut" : ""}${flag("--turn") === undefined && flag("--tilt") === undefined ? "" : `.turn${Number(flag("--turn") ?? 50)}-tilt${Number(flag("--tilt") ?? 28)}`}${has("--no-rig") ? ".no-rig" : ""}${has("--no-labels") ? ".no-labels" : ""}${flag("--labels") === "all" ? ".labels-all" : ""}${flag("--paint") === "material" ? ".material" : ""}${style === undefined ? "" : `.style-${style.id}`}.png`), sheet);
   process.stdout.write(`${path}\n`);
 }

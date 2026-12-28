@@ -127,6 +127,7 @@ export function parsePuzzle3dCatalogCableKind(value: unknown, at = "$"): Puzzle3
 
 export interface Puzzle3dCatalogVortexKind {
   readonly id: string;
+  readonly name?: string | null;
   readonly code?: string | null;
   readonly label?: string | null;
   readonly order?: number | null;
@@ -138,9 +139,10 @@ export interface Puzzle3dCatalogVortexKind {
 }
 
 export function parsePuzzle3dCatalogVortexKind(value: unknown, at = "$"): Puzzle3dCatalogVortexKind {
-  const row = puzzlePuzzle3dArtifactGuardClosed(puzzlePuzzle3dArtifactGuardObject(value, at), at, ["id", "code", "label", "order", "compatibleWith", "description", "icon", "color", "defaultCableKind"]);
+  const row = puzzlePuzzle3dArtifactGuardClosed(puzzlePuzzle3dArtifactGuardObject(value, at), at, ["id", "name", "code", "label", "order", "compatibleWith", "description", "icon", "color", "defaultCableKind"]);
   return {
     id: puzzlePuzzle3dArtifactGuardString(row["id"], `${at}.id`),
+    name: row["name"] === undefined ? undefined : (row["name"] === null ? null : puzzlePuzzle3dArtifactGuardString(row["name"], `${at}.name`)),
     code: row["code"] === undefined ? undefined : (row["code"] === null ? null : puzzlePuzzle3dArtifactGuardString(row["code"], `${at}.code`)),
     label: row["label"] === undefined ? undefined : (row["label"] === null ? null : puzzlePuzzle3dArtifactGuardString(row["label"], `${at}.label`)),
     order: row["order"] === undefined ? undefined : (row["order"] === null ? null : puzzlePuzzle3dArtifactGuardInteger(row["order"], `${at}.order`, {"minimum": -2147483648, "maximum": 2147483647})),
@@ -153,6 +155,7 @@ export function parsePuzzle3dCatalogVortexKind(value: unknown, at = "$"): Puzzle
 }
 
 export interface Puzzle3dKindCompatibility {
+  readonly id?: string | null;
   readonly source: string;
   readonly target: string;
   readonly bidirectional?: boolean;
@@ -161,8 +164,9 @@ export interface Puzzle3dKindCompatibility {
 }
 
 export function parsePuzzle3dKindCompatibility(value: unknown, at = "$"): Puzzle3dKindCompatibility {
-  const row = puzzlePuzzle3dArtifactGuardClosed(puzzlePuzzle3dArtifactGuardObject(value, at), at, ["source", "target", "bidirectional", "important", "specificity"]);
+  const row = puzzlePuzzle3dArtifactGuardClosed(puzzlePuzzle3dArtifactGuardObject(value, at), at, ["id", "source", "target", "bidirectional", "important", "specificity"]);
   return {
+    id: row["id"] === undefined ? undefined : (row["id"] === null ? null : puzzlePuzzle3dArtifactGuardString(row["id"], `${at}.id`)),
     source: puzzlePuzzle3dArtifactGuardString(row["source"], `${at}.source`),
     target: puzzlePuzzle3dArtifactGuardString(row["target"], `${at}.target`),
     bidirectional: row["bidirectional"] === undefined ? undefined : puzzlePuzzle3dArtifactGuardBoolean(row["bidirectional"], `${at}.bidirectional`),
@@ -192,10 +196,11 @@ export interface Puzzle3dRepresentation {
   readonly tags?: readonly string[];
   readonly lod?: string | null;
   readonly description?: string;
+  readonly attributes?: readonly Puzzle3dAttribute[];
 }
 
 export function parsePuzzle3dRepresentation(value: unknown, at = "$"): Puzzle3dRepresentation {
-  const row = puzzlePuzzle3dArtifactGuardClosed(puzzlePuzzle3dArtifactGuardObject(value, at), at, ["id", "name", "url", "mime", "tags", "lod", "description"]);
+  const row = puzzlePuzzle3dArtifactGuardClosed(puzzlePuzzle3dArtifactGuardObject(value, at), at, ["id", "name", "url", "mime", "tags", "lod", "description", "attributes"]);
   return {
     id: row["id"] === undefined ? undefined : puzzlePuzzle3dArtifactGuardString(row["id"], `${at}.id`),
     name: row["name"] === undefined ? undefined : puzzlePuzzle3dArtifactGuardString(row["name"], `${at}.name`),
@@ -204,5 +209,6 @@ export function parsePuzzle3dRepresentation(value: unknown, at = "$"): Puzzle3dR
     tags: row["tags"] === undefined ? undefined : puzzlePuzzle3dArtifactGuardArray(row["tags"], `${at}.tags`).map((item, index) => puzzlePuzzle3dArtifactGuardString(item, `${at}.tags[${index}]`)),
     lod: row["lod"] === undefined ? undefined : (row["lod"] === null ? null : puzzlePuzzle3dArtifactGuardString(row["lod"], `${at}.lod`)),
     description: row["description"] === undefined ? undefined : puzzlePuzzle3dArtifactGuardString(row["description"], `${at}.description`),
+    attributes: row["attributes"] === undefined ? undefined : puzzlePuzzle3dArtifactGuardArray(row["attributes"], `${at}.attributes`).map((attribute, index) => parsePuzzle3dAttribute(attribute, `${at}.attributes[${index}]`)),
   };
 }

@@ -1,0 +1,116 @@
+{
+  "views": [
+    {
+      "raw": null,
+      "expected": null,
+      "edges": true
+    },
+    {
+      "raw": {
+        "sun": {
+          "enabled": true
+        }
+      },
+      "expected": null,
+      "edges": true
+    },
+    {
+      "raw": {
+        "shading": "clay",
+        "lighting": "studio",
+        "toneMapping": "agx",
+        "exposure": 1.25
+      },
+      "expected": {
+        "shading": "clay",
+        "lighting": "studio",
+        "toneMapping": "agx",
+        "exposure": 1.25
+      },
+      "edges": false
+    },
+    {
+      "raw": {
+        "lighting": "invalid",
+        "shading": "unknown",
+        "exposure": -2
+      },
+      "expected": null,
+      "edges": true
+    },
+    {
+      "raw": {
+        "lighting": "scene",
+        "exposure": 0,
+        "toneMapping": "none"
+      },
+      "expected": {
+        "lighting": "scene",
+        "exposure": 0,
+        "toneMapping": "none"
+      },
+      "edges": false
+    },
+    {
+      "raw": {
+        "shading": "overlay"
+      },
+      "expected": {
+        "shading": "overlay"
+      },
+      "edges": false
+    }
+  ],
+  "pictures": [
+    {
+      "id": "initial",
+      "state": "idle"
+    },
+    {
+      "id": "one",
+      "state": "capturing",
+      "cancel": true
+    },
+    {
+      "id": "one",
+      "state": "idle"
+    },
+    {
+      "id": "two",
+      "state": "capturing",
+      "save": true
+    },
+    {
+      "id": "three",
+      "state": "capturing",
+      "replace": "four"
+    },
+    {
+      "id": "five",
+      "state": "capturing",
+      "reject": true
+    },
+    {
+      "id": "six",
+      "state": "capturing",
+      "unmount": true
+    }
+  ],
+  "layouts": [
+    {
+      "width": 164,
+      "height": 210,
+      "locale": "de"
+    },
+    {
+      "width": 322,
+      "height": 300,
+      "locale": "en"
+    },
+    {
+      "width": 930,
+      "height": 640,
+      "locale": "de"
+    }
+  ]
+}

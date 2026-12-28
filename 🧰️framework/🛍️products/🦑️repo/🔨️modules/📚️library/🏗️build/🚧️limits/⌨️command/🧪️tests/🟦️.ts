@@ -69,7 +69,7 @@ test.skipIf(!executable||!output)("source-only all reports use the same cap and 
  const root=mkdtempSync(join(output!,"limits-all-")),write=prepare(root),now=Date.now();
  write("🧰️framework/fixture.js","// [DEBUG]\n".repeat(fixture.truncated.findings));
  write("🧰️framework/🗑️generated/ignored.js","// [DEBUG]\n");
- const environment={...process.env,SEMIO_LANGUAGE:"de",SEMIO_WORKSPACE_ROOT:root,SEMIO_FLEET_STORE_ROOT:""};
+ const environment={...process.env,SEMIO_LANGUAGE:"de",SEMIO_WORKSPACE_ROOT:root,SEMIO_FLEET_STORE_ROOT:undefined};
  const args=["--all","--strict","--json"];
  const result=Bun.spawnSync([executable!,"--repo",root,"limits",...args],{cwd:root,env:environment,stdout:"pipe",stderr:"pipe"});
  const oracle:string[]=[];
@@ -87,7 +87,7 @@ test.skipIf(!executable||!output||process.platform==="win32")("cancelling native
  write("slow.ts","export const value = 2;\n");
  const row=JSON.stringify({key:"build@sample",peakRssBytes:16777216,atMs})+"\n";
  write(".cache/b/r/m/components/build-telemetry/units-cancel.jsonl",row.repeat(fixture.cancellation.telemetryRows));
- const env={...process.env,SEMIO_LANGUAGE:"en",SEMIO_WORKSPACE_ROOT:root,SEMIO_FLEET_STORE_ROOT:""};
+ const env={...process.env,SEMIO_LANGUAGE:"en",SEMIO_WORKSPACE_ROOT:root,SEMIO_FLEET_STORE_ROOT:undefined};
  const child=Bun.spawn([executable!,"--repo",root,"limits","slow.ts","--json"],{cwd:root,env,stdout:"pipe",stderr:"pipe"});
  const stderr=child.stderr.getReader(),text=new TextDecoder(),entered=messages.messages["inventory.native"].en;let diagnostic="";
  try {
@@ -105,7 +105,7 @@ test.skipIf(!executable||!output)("native Cargo reports match the TypeScript eva
  const root=mkdtempSync(join(output!,"limits-cargo-")),write=prepare(root),atMs=Date.now();
  for(const [path,value] of Object.entries(cargoFixture.files))write(path,value);
  write(".cache/b/r/m/components/build-telemetry/units-fixture.jsonl",cargoFixture.history.map(row=>JSON.stringify({...row,atMs})).join("\n")+"\n");
- const environment={...process.env,SEMIO_LANGUAGE:"en",SEMIO_WORKSPACE_ROOT:root,SEMIO_FLEET_STORE_ROOT:""};
+ const environment={...process.env,SEMIO_LANGUAGE:"en",SEMIO_WORKSPACE_ROOT:root,SEMIO_FLEET_STORE_ROOT:undefined};
  const ajv=new Ajv({strict:false});const valid=ajv.compile({...schema,$ref:"#/definitions/Report"});
  for(const scope of cargoFixture.scopes){
   const args=[...scope,"--json"];
@@ -185,7 +185,7 @@ test.skipIf(!executable||!output)("native Cargo resolves the shared lock and req
   for(const [path,data] of Object.entries({...lockFixture.base,...world.patch}))if(data!==null)write(path,data);
   const files=world.manifests.filter(path=>existsSync(join(root,path)));
   if(!files.length)continue;
-  const environment={...process.env,SEMIO_LANGUAGE:"en",SEMIO_WORKSPACE_ROOT:root,SEMIO_FLEET_STORE_ROOT:""};
+  const environment={...process.env,SEMIO_LANGUAGE:"en",SEMIO_WORKSPACE_ROOT:root,SEMIO_FLEET_STORE_ROOT:undefined};
   const native=Bun.spawnSync([executable!,"--repo",root,"limits",...files,"--json"],{cwd:root,env:environment,stdout:"pipe",stderr:"pipe"});
   expect(native.exitCode,native.stderr.toString()).toBe(world.expected.length?1:0);
   const rows=JSON.parse(native.stdout.toString()).rows.filter((row:{kind:string})=>row.kind==="lock");
@@ -207,7 +207,7 @@ test.skipIf(!executable||!output)("native Cargo pages are clamped and oversized 
    write(`${crate}/src/main.rs`,"fn main() {}\n".repeat(4));
   } else write(`${crate}/src/lib.rs`,"pub const VALUE:u8=1;\n");
  }
- const environment={...process.env,SEMIO_LANGUAGE:"en",SEMIO_WORKSPACE_ROOT:root,SEMIO_FLEET_STORE_ROOT:""};
+ const environment={...process.env,SEMIO_LANGUAGE:"en",SEMIO_WORKSPACE_ROOT:root,SEMIO_FLEET_STORE_ROOT:undefined};
  const args=["all","--page","500","--json"];
  const native=Bun.spawnSync([executable!,"--repo",root,"limits",...args],{cwd:root,env:environment,stdout:"pipe",stderr:"pipe"});
  const oracle:string[]=[];
@@ -221,7 +221,7 @@ test.skipIf(!executable||!output)("native Cargo pages are clamped and oversized 
 test.skipIf(!executable||!output)("Cargo TOML recognizes valid and invalid document shapes against Bun.TOML",()=>{
  const root=mkdtempSync(join(output!,"limits-toml-")),write=prepare(root);
  write("Cargo.lock",tomlFixture.lock);
- const env={...process.env,SEMIO_LANGUAGE:"en",SEMIO_WORKSPACE_ROOT:root,SEMIO_FLEET_STORE_ROOT:""};
+ const env={...process.env,SEMIO_LANGUAGE:"en",SEMIO_WORKSPACE_ROOT:root,SEMIO_FLEET_STORE_ROOT:undefined};
  for(const sample of tomlFixture.documents){
   const document=tomlFixture.base+sample.extension;
   let accepted=true;

@@ -1,0 +1,13 @@
+[
+  { "change": "panel", "input": "click" },
+  { "change": "dialog", "input": "Enter" },
+  { "change": "disabled", "input": "click" },
+  { "change": "disabled", "input": "Enter" },
+  { "change": "enabled", "input": "click" },
+  { "change": "enabled", "input": "Enter" },
+  { "change": "action", "input": "click" },
+  { "change": "action", "input": "Enter" },
+  { "change": "gesture-command", "input": "click" },
+  { "change": "semio-focus", "input": "Enter" },
+  { "change": "semio-action", "input": "click" }
+]

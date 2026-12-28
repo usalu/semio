@@ -1,0 +1,12 @@
+[
+  {
+    "producerExit": 0,
+    "expectedSite": true,
+    "expectedProof": true
+  },
+  {
+    "producerExit": 4,
+    "expectedSite": false,
+    "expectedProof": false
+  }
+]

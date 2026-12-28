@@ -1,0 +1,57 @@
+{
+  "link": {
+    "target": {
+      "artifactId": "station-zurich",
+      "dialect": {
+        "artifactKind": "s.stdio.epw",
+        "standard": "energyplus",
+        "subset": "*"
+      }
+    },
+    "pin": {
+      "kind": "checkpoint",
+      "id": "checkpoint-42"
+    },
+    "role": "weather"
+  },
+  "source": "LOCATION,Zürich,ZH,CHE,source,066700,47.38,8.56,1,426\n",
+  "station": [
+    "LOCATION",
+    "Zürich",
+    "ZH",
+    "CHE",
+    "source",
+    "066700",
+    "47.38",
+    "8.56",
+    "1",
+    "426"
+  ],
+  "utf8Bytes": 55,
+  "cases": [
+    {
+      "pin": {
+        "kind": "checkpoint",
+        "id": "checkpoint-42"
+      },
+      "eligible": true
+    },
+    {
+      "pin": {
+        "kind": "snapshot",
+        "blob": {
+          "hash": "abcd",
+          "size": 42,
+          "mediaType": "text/plain"
+        }
+      },
+      "eligible": true
+    },
+    {
+      "pin": {
+        "kind": "head"
+      },
+      "eligible": false
+    }
+  ]
+}

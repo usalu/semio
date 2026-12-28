@@ -1,0 +1,4 @@
+{"drainMilliseconds":200,"cases":[
+ {"name":"a child that closes its pipes","holdMilliseconds":0,"output":"done\n","exitCode":3},
+ {"name":"a grandchild keeps the pipes open after the exit","holdMilliseconds":4000,"output":"done\n","exitCode":0}
+],"boundMilliseconds":3000}

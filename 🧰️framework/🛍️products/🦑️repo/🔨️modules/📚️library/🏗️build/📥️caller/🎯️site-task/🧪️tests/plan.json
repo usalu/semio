@@ -1,0 +1,6 @@
+[
+ {"exists":true,"plannedArgs":[],"actualArgs":[],"plannedExecution":{"kind":"noop"},"actualExecution":{"kind":"noop"},"accepted":true},
+ {"exists":false,"plannedArgs":[],"actualArgs":[],"plannedExecution":{"kind":"noop"},"actualExecution":{"kind":"noop"},"accepted":false},
+ {"exists":true,"plannedArgs":[],"actualArgs":["injected"],"plannedExecution":{"kind":"noop"},"actualExecution":{"kind":"noop"},"accepted":false},
+ {"exists":true,"plannedArgs":[],"actualArgs":[],"plannedExecution":{"kind":"noop"},"actualExecution":{"kind":"command","command":"different"},"accepted":false}
+]

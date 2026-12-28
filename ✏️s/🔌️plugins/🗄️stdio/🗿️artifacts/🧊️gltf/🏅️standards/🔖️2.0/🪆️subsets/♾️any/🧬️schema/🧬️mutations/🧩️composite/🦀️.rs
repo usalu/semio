@@ -11,8 +11,14 @@ use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::sn
 use semio_ui_locale::LocalizedLabel;
 use std::collections::BTreeSet;
 
+#[path = "🎞️animation/🦀️.rs"]
+mod animation;
 #[path = "🔀️append/🦀️.rs"]
 mod append;
+#[path = "⏯️interpolation/🦀️.rs"]
+mod interpolation;
+#[path = "⌚️keyframes/🦀️.rs"]
+mod keyframes;
 #[path = "🎨️materials/🦀️.rs"]
 mod materials;
 #[path = "📐️matrix/🦀️.rs"]
@@ -26,7 +32,10 @@ mod unused;
 
 pub use crate::standards::v2_0::subsets::any::schema::mutations::change_material_texture::GltfMaterialTextureSlot;
 pub use crate::standards::v2_0::subsets::any::schema::mutations::change_node_transform::GltfNodeTransform;
+pub use animation::{add_transform_animation, append_transform_animation, GltfAnimationEndpoint};
 pub use append::append_snapshot;
+pub use interpolation::set_animation_interpolation;
+pub use keyframes::{animation_track_layout, change_animation_key_count, set_animation_keyframe, view_animation_keyframes, GltfAnimationKeyframeChange, GltfAnimationKeyframeField, GltfAnimationKeyframeView, GltfAnimationTrackLayout};
 pub use materials::{add_image, assign_material, create_material, duplicate_material, replace_image};
 pub use nodes::{created_roots, delete_nodes, duplicate_nodes, group_nodes, reparent_node, set_node_transform, ungroup_nodes};
 pub use shapes::{add_camera, add_light, add_shape, GltfLight, GltfLightKind, GltfShape};

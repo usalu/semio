@@ -318,15 +318,15 @@ impl FillCapture {
                 self.capture.kind_field = ArtifactKindCaptureField::Radius;
             }
             ArtifactKindCaptureField::Radius => {
-                self.ingress.as_mut().ok_or("puzzle2d-fill-capture-ingress")?.set_kind_radius(self.capture.kind_size * 0.5).map_err(capture_fault_code)?;
+                self.ingress.as_mut().ok_or("puzzle2d-fill-capture-ingress")?.set_kind_radius(Self::finite(kind.get("radius").and_then(Value::as_f64), self.capture.kind_size * 0.5)).map_err(capture_fault_code)?;
                 self.capture.kind_field = ArtifactKindCaptureField::Width;
             }
             ArtifactKindCaptureField::Width => {
-                self.ingress.as_mut().ok_or("puzzle2d-fill-capture-ingress")?.set_kind_width(self.capture.kind_size).map_err(capture_fault_code)?;
+                self.ingress.as_mut().ok_or("puzzle2d-fill-capture-ingress")?.set_kind_width(Self::finite(kind.get("width").and_then(Value::as_f64), self.capture.kind_size)).map_err(capture_fault_code)?;
                 self.capture.kind_field = ArtifactKindCaptureField::Height;
             }
             ArtifactKindCaptureField::Height => {
-                self.ingress.as_mut().ok_or("puzzle2d-fill-capture-ingress")?.set_kind_height(self.capture.kind_size).map_err(capture_fault_code)?;
+                self.ingress.as_mut().ok_or("puzzle2d-fill-capture-ingress")?.set_kind_height(Self::finite(kind.get("height").and_then(Value::as_f64), self.capture.kind_size)).map_err(capture_fault_code)?;
                 self.capture.kind_field = ArtifactKindCaptureField::IconBegin;
             }
             ArtifactKindCaptureField::IconBegin => {

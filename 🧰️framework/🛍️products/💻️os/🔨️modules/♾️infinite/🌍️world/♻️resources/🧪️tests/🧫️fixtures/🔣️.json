@@ -94,6 +94,8 @@
     "destinationAliveAfterAck": true,
     "geometryByteCeiling": 16777216,
     "maximumComponentsPerDomain": 600000,
-    "sameIdentityForeignLeaseReturnAllowed": false
+    "sameIdentityForeignLeaseReturnAllowed": false,
+    "detachedGpuReturnHoldTurns": 3,
+    "detachedGpuReturnMaxSteps": 5
   }
 }

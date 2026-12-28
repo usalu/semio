@@ -4,7 +4,7 @@
  */
 
 import type { ComponentKind, ComponentSceneHostProps } from "@semio-tech/framework";
-import { createContext, useContext, useSyncExternalStore, type ComponentType } from "../../⚛️react-port/🟦️.ts";
+import { createContext, useCallback, useContext, useSyncExternalStore, type ComponentType } from "../../⚛️react-port/🟦️.ts";
 import type { ComponentSceneHostResolverV1, ExtensionHostPropsV1, ExtensionHostResolverV1 } from "../🧩️host-contract/🟦️.ts";
 
 //#region ComponentSceneHostRegistry
@@ -51,8 +51,8 @@ export type LeftoverSelectionOverlayV1 = { readonly ids: readonly string[] };
 
 /** 🌲️ The document selection a tree row reads: its subscription, its current overlay and its row predicate. */
 export type LeftoverSelectionPortV1 = {
-  readonly subscribe: (listener: () => void) => () => void;
-  readonly overlay: () => LeftoverSelectionOverlayV1 | null;
+  readonly subscribe: (listener: () => void, root?: object, program?: string | null) => () => void;
+  readonly overlay: (root?: object, program?: string | null) => LeftoverSelectionOverlayV1 | null;
   readonly itemSelected: (itemId: string, leftoverIds: readonly string[] | undefined) => boolean;
 };
 
@@ -68,14 +68,22 @@ export function registerLeftoverSelectionPortV1(port: LeftoverSelectionPortV1): 
   };
 }
 
-/** 🌲️ Subscribes to the registered document selection; a stable function, so a store hook never resubscribes. */
-export function subscribeLeftoverSelectionV1(listener: () => void): () => void {
-  return leftoverSelectionPort.subscribe(listener);
+/** 🧭️ Observe one registered selection without importing the concrete scene host. */
+export function subscribeLeftoverSelectionV1(listener: () => void, root?: object, program?: string | null): () => void {
+  return leftoverSelectionPort.subscribe(listener, root, program);
 }
 
-/** 🌲️ The registered document selection's current overlay, `null` while none is published or registered. */
-export function leftoverSelectionOverlayV1(): LeftoverSelectionOverlayV1 | null {
-  return leftoverSelectionPort.overlay();
+/** 🌳️ Read the current program's selection through its registered port. */
+export function leftoverSelectionOverlayV1(root?: object, program?: string | null): LeftoverSelectionOverlayV1 | null {
+  return leftoverSelectionPort.overlay(root, program);
+}
+
+/** 🌲️ Subscribe each retained tree to its own shell and program. */
+export function useLeftoverSelectionV1(): LeftoverSelectionOverlayV1 | null {
+  const { root, program } = useContext(InteractionSelectionContextV1);
+  const subscribe = useCallback((listener: () => void) => subscribeLeftoverSelectionV1(listener, root, program), [root, program]);
+  const read = () => leftoverSelectionOverlayV1(root, program);
+  return useSyncExternalStore(subscribe, read, read);
 }
 
 /** 🌲️ Whether the registered document selection marks the tree row `itemId` selected. */
@@ -87,6 +95,8 @@ export function leftoverItemSelectedV1(itemId: string, leftoverIds: readonly str
 //#region InteractionSelectionPort
 /** 🕹️ The shell's own per domain interaction selection, as far as a retained pick tree reads it: its subscription and the ids one domain holds, `null` while nothing has been observed yet. */
 export type InteractionSelectionPortV1 = {
+  readonly root?: object;
+  readonly program?: string | null;
   readonly subscribe: (listener: () => void) => () => void;
   readonly selection: (domainId: string) => readonly string[] | null;
 };

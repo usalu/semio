@@ -39,7 +39,7 @@ test("duplicating an IFC wall places an independently editable occurrence in the
     expect(await search.inputValue()).toBe(vector.first.name);
     await page.waitForFunction(() => document.querySelector("#search-result")?.textContent?.endsWith(" / 2"));
     expect(await entity.locator("option").filter({ hasText: "IFCWALL" }).count()).toBe(2);
-    await writeFile(join(import.meta.dirname, "🗑️generated/ifc-duplication-browser.ifc"), copied);
+    await writeFile(join(process.env.IFC_CAPTURE_DIR ?? join(import.meta.dirname, "🗑️generated"), "ifc-duplication-browser.ifc"), copied);
     const inspect = page.locator("#inspect-geometry"), depth = page.locator("#extrusion-depth");
     await inspect.click();
     await depth.waitFor();

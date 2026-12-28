@@ -1,0 +1,41 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "documentId",
+    "clientInstanceId",
+    "receiptId",
+    "status"
+  ],
+  "properties": {
+    "kind": {
+      "const": "document-archive-application-receipt"
+    },
+    "documentId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "spaceId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "clientInstanceId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "receiptId": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "status": {
+      "enum": [
+        "applied",
+        "unavailable"
+      ]
+    }
+  }
+}

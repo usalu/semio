@@ -6,6 +6,8 @@
   "measuredStdioBudget": {"project":"semio-hub-stdio-component","target":"component","measured":1351,"limit":1450,"otherTarget":"prototype"},
   "flowSiteBudget": {"project":"semio-hub-flow-component","target":"build-site","observedAtRefusal":1291,"limit":1380,"otherTarget":"component"},
   "rewritingReleaseBudget": {"project":"@semio-tech/framework-os-dev","target":"build-trinity-rewriting-react","observedAtRefusal":1029,"limit":1450,"otherTarget":"build-trinity-rewriting-react-unconfigured"},
+  "shootingLocalSiteBudget": {"project":"@semio-tech/framework-os-dev","target":"build-local-site-shooting-react-release","observedAtRefusal":1132,"limit":1200,"otherTarget":"build-local-site-shooting-react-prototype"},
+  "processReleaseBudget": {"project":"@semio-tech/framework-os-dev","target":"build-process3d-react-release","observedAtRefusal":1141,"limit":1350,"otherTarget":"build-process3d-react-prototype"},
   "shootingReleaseBudget": {"project":"@semio-tech/framework-os-dev","target":"build-shooting-react-release","observedAtRefusal":1593,"limit":1700,"otherTarget":"build-shooting-react-unconfigured"},
   "reactBudget": {"project":"@semio-tech/framework-os-dev","target":"activate-layout-react-prototype","observedAtRefusal":1010,"limit":1200,"otherTarget":"activate-layout-react-release"},
   "measuredBudget": {"project":"@semio-tech/framework-os-dev","target":"activate-layout-wgpu-prototype","measured":1142,"limit":1200,"otherTarget":"activate-layout-wgpu-release"},

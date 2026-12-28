@@ -1,0 +1,6 @@
+[
+  {"name": "same program, different window", "owner": 0, "window": "side", "command": true, "tool": true, "mode": "edit"},
+  {"name": "change mode within the same app", "owner": 0, "window": "side", "command": true, "tool": false, "mode": "view"},
+  {"name": "another document in the same app", "owner": 1, "window": "main", "command": false, "tool": false, "mode": "edit"},
+  {"name": "return to the original document", "owner": 0, "window": "main", "command": false, "tool": false, "mode": "edit"}
+]

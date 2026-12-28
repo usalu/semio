@@ -1,4 +1,5 @@
 /** 🎞️ TiledMapHost render effects: the layout effect that creates the renderer and session, the scene-sync effects that feed the renderer, the popup placement effect and the wheel zoom handler. */
+import { placePaneOverlay } from "../../📍️PaneOverlay/🟦️.tsx";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "../../⚛️react-port/🟦️.ts";
 import { useCanvasAppearanceSync } from "@semio-tech/ui-react";
 import { createMapSession } from "../../🪪️WasmSessionLoader/🟦️.tsx";
@@ -90,7 +91,7 @@ export function useMapRenderEffects(core: MapCore1) {
       release();
       panningRef.current = false;
       setMarqueeOverlay(null);
-      setContextMenu((previous) => ({ ...previous, open: false }));
+      setContextMenu(null);
       setRendererFailure(failure);
     };
     const startupTimer = setTimeout(() => fail("startup-timeout"), MAP_STARTUP_TIMEOUT_MS);
@@ -333,11 +334,8 @@ export function useMapRenderEffects(core: MapCore1) {
       const view = session && popup ? `${session.cameraJson()}|${canvasRef.current?.width}x${canvasRef.current?.height}` : "";
       if (session && popup && view !== placed) {
         const parsed = parseMapScreenPoint(session.featureScreenJson(popupFeature.kind, popupFeature.id));
-        if (parsed) {
-          popup.style.left = `${parsed.x}px`;
-          popup.style.top = `${parsed.y}px`;
-          placed = view;
-        }
+        placePaneOverlay(popup, parsed);
+        if (parsed) placed = view;
       }
     };
     placePopup.current = place;

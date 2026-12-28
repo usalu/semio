@@ -166,6 +166,8 @@ impl RasterImage {
     pub fn clone_data(&self) -> Self {
         Self { width: self.width, height: self.height, data: SharedArc::clone(&self.data), id: self.id }
     }
+    #[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
+    pub(crate) fn texture_source(&self) -> (u64, &[u8]) { (self.id, self.data.as_slice()) }
     pub fn width(&self) -> u32 {
         self.width
     }

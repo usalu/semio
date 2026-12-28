@@ -1,5 +1,5 @@
 import { ifcCheckpoint, ifcNumber, ifcReal, parseIfc4x3Step, writeIfc4x3StepChunks, type IfcIoControl } from "../🚪️io/step.ts";
-import { runIfcIoSteps } from "../🚪️io/control.ts";
+import { IfcUtf8Error, readIfcUtf8, runIfcIoSteps } from "../🚪️io/control.ts";
 import { extractIfc4x3Triangles, type IfcExchangeDiagnostic, type IfcTriangleMesh } from "../🚪️io/geometry.ts";
 import { previewIfc4x3Type } from "../🚪️io/type-preview.ts";
 import { IfcEditHistory, type IfcEditEvent } from "../🧬️schema/🧬️mutations/🟦️.ts";
@@ -10,25 +10,29 @@ import type { SectionPlane } from "./section.ts";
 import { drawMeasurement, drawPreview, focusPreviewBounds, paintPreviewFaces, previewProjection, type Camera, type MeshBounds, type Point, type PreviewFace, type ViewTexture } from "./render.ts";
 import { prepareTextures, type PreviewTextures } from "./texture.ts";
 import { PreviewPickIndex } from "./pick-index.ts";
-import { IfcZipError, unwrapIfcFile, writeIfcZip } from "./ifc-zip.ts";
+import { IfcZipError, ifcZipEnglish, unwrapIfcFile, writeIfcZip, type IfcZipReason } from "./ifc-zip.ts";
 import { hostContinuations } from "@semio-tech/framework-async/continuation";
-import { createBlankIfc, detectIfcEdition, EditionSession, isIfcEdition, type EditionChange, type EarlierIfcEdition } from "./edition.ts";
-import { inspectExtrusionDepth, type ExtrusionDepth } from "./extrusion.ts";
+import { createBlankIfc, detectIfcEditionAsync, IfcEditionDetectError, IfcWorkerUnavailableError, EditionSession, isIfcEdition, type EditionChange, type EarlierIfcEdition } from "./edition.ts";
+import { beamDimensionsDiff, inspectExtrusionDepth, validRectangularExtrusionPreview, type BeamSection, type ExtrusionDepth } from "./extrusion.ts";
 import { inspectLocalPlacement, localPlacementMutation, placementCoordinates, type LocalPlacement } from "./local-placement.ts";
 import { rotateIfc4x3LocalPlacement } from "./local-rotation.ts";
-import { duplicateIfc4x3WallDiff } from "./duplicate-wall.ts";
-import { deleteIfc4x3OccurrenceDiff } from "./delete-occurrence.ts";
+import { duplicateIfc4x3WallDiff, duplicateIfc4x3BeamDiff, duplicateIfc4x3ColumnDiff, duplicateIfc4x3SlabDiff, inspectIfc4x3SlabDimensions, inspectIfc4x3WallDimensions } from "./duplicate-wall.ts";
+import { deleteIfc4x3OccurrenceDiff, removeWallOpeningDiff } from "./delete-occurrence.ts";
 import { inspectSpatialIndex, type SpatialIndex } from "./spatial-index.ts";
-import { createIfc4x3WallDiff, insertIfc4x3WallSteps, listIfc4x3PrismStoreysSteps } from "../🧬️schema/🏗️authoring/wall.ts";
+import { inspectIfc4x3SlabOpening, type SlabOpeningInspection } from "./slab-opening.ts";
+import { inspectIfc4x3RectangularSlabCutTarget, insertIfc4x3RectangularSlabCut, insertIfc4x3RectangularSlabRecess, removeIfc4x3RectangularSlabCut } from "./slab-cut.ts";
+import { createIfc4x3WallDiff, editIfc4x3WallOpeningSteps, inspectIfc4x3MovableOpeningSteps, moveIfc4x3FilledWallOpeningSteps, inspectIfc4x3FillingThicknessSteps, editIfc4x3FillingThicknessSteps, insertIfc4x3DoorFillingSteps, insertIfc4x3WindowFillingSteps, insertIfc4x3WallOpeningSteps, insertIfc4x3WallSteps, listIfc4x3PrismStoreysSteps } from "../🧬️schema/🏗️authoring/wall.ts";
 import { createIfc4x3PropertyDiffSteps } from "../🧬️schema/🏗️authoring/property.ts";
 import { newIfcGlobalId } from "./global-id.ts";
-import { loadIfcDraft, saveIfcDraft, type StoredIfcDraft } from "./draft-store.ts";
+import { captureIfcDraft, ifcDraftStorageEncoding, type StoredIfcDraft } from "./draft-store.ts";
+import { appendDraft, listDocuments, listDrafts, readDraft, DraftConflict, type Metadata, type DocumentCursor } from "./draft-history.ts";
 import { commandsFromIfcHistory, readEditionDraftCommands, replayIfcDraft } from "./draft-replay.ts";
 import { connectViewportInput, initialCamera, viewportDirection } from "./viewport-input.ts";
 import { authoredPropertyValue, editPropertyScalar, inspectScalarProperties, propertyScalar, type ScalarProperty } from "./properties.ts";
 import { inspectMaterials, type IfcMaterialInspection } from "./material-inspector.ts";
-import { createMaterialAssignmentDiff } from "./material-authoring.ts";
-import { createMaterialPanel, type MaterialChoice } from "./material-panel.ts";
+import { createMaterialAssignmentDiff, reassignMaterialDiff, removeMaterialAssignmentDiff } from "./material-authoring.ts";
+import type { IfcDiff } from "../🧬️schema/🔺️diff/🟦️.ts";
+import { createMaterialPanel, type MaterialEdit } from "./material-panel.ts";
 import { inspectIfc4x3Source, planIfc4x3SourceHistory, spliceIfc4x3SourceBlob } from "./source-edits.ts";
 
 const labels = {
@@ -36,7 +40,7 @@ const labels = {
     sample: "Open sample wall", file: "Open IFC file", export: "Export IFC", exportZip: "Download IFCZIP", cancel: "Cancel",
     newEdition: "IFC edition", newChoose: "Choose an edition", newDocument: "New document",
     edit: "Edit entity", entity: "Entity", field: "Field", name: "Name", description: "Description",
-    objectType: "Object type", tag: "Tag", apply: "Apply", unset: "Unset value", emptyField: "Not set",
+    objectType: "Object type", tag: "Tag", longName: "Long name", apply: "Apply", unset: "Unset value", emptyField: "Not set",
     undo: "Undo", redo: "Redo", undoing: "Undoing edit", redoing: "Redoing edit",
     note: "Select a surface to edit its entity. Drag to orbit, Shift-drag to pan, or use the camera controls.",
     view: "3D model preview", opening: "Reading IFC", preview: "Preparing preview", applying: "Applying edit",
@@ -46,17 +50,56 @@ const labels = {
     typeLimit: "Materials, textures and closed-solid verification are omitted",
     typeTexture: "Pixel texture · Stored colors · Solid verification omitted",
     textureTransform: "Texture transform unsupported", textureRefused: "Some textures could not be displayed",
-    search: "Find entity by ID, type or name", searching: "Searching entities", searchEmpty: "No matching entities",
+    search: "Find entity by STEP ID, GlobalId, type or name", searching: "Searching entities", searchEmpty: "No matching entities",
     searchPrevious: "Previous results", searchNext: "Next results", searchSelected: "Selected entity",
-    editionName: "Name editing", limited: "Geometry preview reached its limit",
+    editionName: "Name, Description, Object type and Tag editing", limited: "Geometry preview reached its limit",
     metadata: "Document metadata", documentName: "IFC file name", documentApply: "Apply file name",
     inspectGeometry: "Inspect geometry", inspecting: "Inspecting geometry", extrusionDepth: "Extrusion depth (model units)",
+    beamLength: "Beam length (model units)", beamProfileWidth: "Section width (model units)", beamProfileHeight: "Section height (model units)",
+    beamSectionUnrepresentable: "The edited beam section cannot be safely displayed.", columnSectionUnrepresentable: "The edited column section cannot be safely displayed.", beamDimensionsApply: "Apply dimensions", beamSectionUnavailable: "This profile does not have editable section dimensions.", beamSectionOrigin: "The section origin stays fixed when dimensions change.",
     extrusionApply: "Apply depth", extrusionUnavailable: "No independently editable extrusion",
     placementLabel: "Position relative to parent (model units)", placementApply: "Apply position",
     placementUnavailable: "No independently editable placement",
     rotationDegrees: "Rotation about parent Z (°)", rotationApply: "Rotate occurrence",
     rotationUnavailable: "The orientation of this placement cannot be edited.",
-    duplicateWall: "Duplicate wall", duplicateX: "Parent X offset (model units)", duplicateY: "Parent Y offset (model units)",
+    windowFill: "Fill opening with window", windowApply: "Create window", windowName: "Window name", windowDepth: "Glazing thickness (m)",
+    fillKind: "Filling type", fillDoor: "Door", fillWindow: "Window",
+    doorFill: "Fill opening with door", doorApply: "Create door", doorName: "Door name", doorDepth: "Panel thickness (m)",
+    doorThickness: "Use a positive panel thickness no greater than the opening depth.",
+    openingStale: "The selection changed while the edit was being prepared. Inspect the opening again.",
+    slabRemoveConfirm: "I want to remove this slab opening.", slabRemoveApply: "Remove slab opening",
+    slabRemoveUnavailable: "This opening cannot be removed without affecting other IFC data.",
+    slabOpeningInspect: "Inspect slab opening", slabOpeningUnsupported: "This slab opening has unsupported or ambiguous geometry.",
+    slabOpeningsTitle: "Slab openings", slabOpeningGo: "Inspect opening", slabHostGo: "Select slab", slabPrevious: "Previous openings", slabNext: "Next openings",
+    slabHost: "Slab", slabRelation: "Void relationship", slabProfile: "Profile", slabType: "Opening type",
+    slabCutTitle: "Cut slab opening", slabCutApply: "Create slab opening",
+    slabCutMode: "Cut type", slabCutThrough: "Through opening", slabCutRecess: "Top recess", slabCutDepth: "Recess depth (m)", slabCutDepthInvalid: "Use a positive recess depth smaller than the slab thickness.",
+    slabCutX: "Centre X (m)", slabCutY: "Centre Y (m)", slabCutLength: "Opening X size (m)", slabCutWidth: "Opening Y size (m)",
+    slabCutUnavailable: "The slab body or an existing opening is outside the supported rectangular scope.",
+    slabCutOutside: "Place the opening inside the slab.", slabCutInvalid: "Use finite centre coordinates and positive opening dimensions.",
+    slabCutOverlap: "Keep the new opening separate from existing slab openings.",
+    slabCutStale: "The slab changed. Reopen this panel to read its current dimensions.",
+    slabCircle: "Circular", slabRectangle: "Rectangular", slabRecess: "Recess", slabOpening: "Opening", slabUnspecified: "Unspecified",
+    slabPlacement: "Placement", slabIndependent: "Independently placed", slabHostRelative: "Relative to the slab",
+    slabRadius: "Radius (m)", slabProfileX: "Profile X (m)", slabHeight: "Profile Y (m)", slabDepth: "Extrusion depth (m)",
+    fillingDepthEdit: "Edit panel thickness", fillingDepthApply: "Apply panel thickness", fillingDepthOpening: "Opening",
+    fillingDepthUnavailable: "This filling does not have a supported, exclusively owned panel.",
+    fillingDepthStale: "The filling changed. Reopen this panel to read its current thickness.",
+    doorUnavailable: "This opening needs a supported wall and a single building storey before a filling can be added.",
+    filledOpeningMove: "Move filled opening", filledOpeningApply: "Move opening and filling",
+    includedFilling: "moves with the opening",
+    openingEdit: "Edit opening", openingEditApply: "Apply opening edit", openingEditHost: "Host wall",
+    openingEditUnsupported: "This opening cannot be resized or moved safely.", openingEditRetry: "Reopen this panel to inspect the opening.",
+    openingCreate: "Create opening", openingX: "Wall X (m)", openingY: "Wall Y (m)", openingZ: "Bottom height (m)",
+    openingLength: "Opening width (m)", openingThickness: "Cut depth (m)", openingHeight: "Opening height (m)",
+    openingInvalid: "Enter finite coordinates and positive opening dimensions.",
+    openingOutside: "Place the opening inside the wall and extend its cut through both wall faces.",
+    openingUnsupported: "Opening creation requires a supported rectangular wall and verifiable existing cuts.",
+    openingOverlap: "Openings cannot overlap or share an edge.",
+    openingLimit: "The editor supports up to 255 openings per wall.",
+    openingUnits: "The dimensions cannot be expressed in the model’s declared length unit.",
+    openingPreview: "The wall opening could not be previewed",
+    duplicateSlab: "Duplicate slab", slabDuplicateUnavailable: "This slab cannot be duplicated safely with its current geometry or relationships.", slabDuplicateStale: "The document or selection changed. Review the slab and retry.", slabSectionUnrepresentable: "The edited slab cannot be safely displayed.", slabDimensionsUnavailable: "These slab dimensions cannot be edited safely.", wallDimensionsUnavailable: "These wall dimensions cannot be edited safely.", wallSectionUnrepresentable: "The edited wall cannot be safely displayed.", duplicateColumn: "Duplicate column", columnDuplicateUnavailable: "This column cannot be duplicated safely with its current geometry or relationships.", columnDuplicateStale: "The document or selection changed. Review the column and retry.", duplicateWall: "Duplicate wall", duplicateBeam: "Duplicate beam", beamDuplicateUnavailable: "This beam cannot be duplicated safely with its current geometry or relationships.", duplicateX: "Parent X offset (model units)", duplicateY: "Parent Y offset (model units)",
     duplicatePlacement: "Duplicating this wall requires an independently editable placement.",
     duplicateAssociation: "The wall has relationships outside the supported copy scope.",
     duplicateRepresentation: "Duplicating this wall requires a supported direct extrusion.",
@@ -68,19 +111,20 @@ const labels = {
     spatialChildren: "Show contents", spatialPrevious: "Previous entries", spatialNext: "Next entries",
     spatialPreparing: "Reading model hierarchy", spatialEmpty: "No model entries",
     prismStorey: "Destination storey", prismChooseStorey: "Choose a storey",
-    prismTitle: "Create element", prismKind: "Element type", prismWall: "Wall", prismSlab: "Slab", prismColumn: "Column",
+    prismTitle: "Create element", prismKind: "Element type", prismWall: "Wall", prismSlab: "Slab", prismColumn: "Column", prismBeam: "Beam", beamCreate: "Create beam", beamDefault: "New beam", beamWidth: "Section width (m)", beamHeight: "Section height (m)", beamX: "Centre X (m)", beamY: "Centre Y (m)", beamNote: "The beam runs along storey X, with its bottom at the storey elevation.", beamStale: "The document or destination changed. Review the beam and retry.",
     wallCreate: "Create wall", wallDefault: "New wall", slabCreate: "Create slab", slabDefault: "New slab",
     columnCreate: "Create column", columnDefault: "New column", prismName: "Element name",
     wallLength: "Length (m)", wallThickness: "Thickness (m)", wallHeight: "Height (m)",
     slabWidth: "Width (m)", slabThickness: "Slab thickness (m)", columnWidth: "Section width (m)", columnDepth: "Section depth (m)",
     wallX: "Storey X (m)", wallY: "Storey Y (m)",
     projectDefault: "Project", siteDefault: "Site", buildingDefault: "Building", storeyDefault: "Storey",
+    draftPreviousDocuments: "Previous documents", draftPreviousRevisions: "Newer revisions", draftReplaceAccept: "Replace open model", draftReplaceCancel: "Keep open model", draftBrowsing: "Loading local drafts", draftCopy: "Save as separate local copy", draftChooser: "Local draft history", draftDocuments: "Documents", draftRevisions: "Revisions", draftNextDocuments: "Next documents", draftNextRevisions: "Older revisions", draftOpen: "Open selected revision", draftClose: "Close", draftEmpty: "No local drafts", draftSelect: "Choose a document and revision", draftLoading: "Loading local drafts", draftConflict: "Draft changed in another tab. Your edits remain open; reopen history or save a separate copy.", draftReplace: "Replace the current open model? Unsaved edits will be lost.", draftOrigin: "Restored revision", draftPending: "Save to create a new revision",
     draftSave: "Save local draft", draftResume: "Restore local draft", draftSaving: "Saving local draft",
     draftSaved: "Local draft saved", draftRestored: "Local draft restored", draftMissing: "No local draft saved",
     findingTitle: "Diagnostics", findingWarning: "Warning", findingError: "Error",
     findingPrevious: "Previous diagnostics", findingNext: "Next diagnostics",
     frame: "Drawing preview", frameStop: "Stop drawing",
-    diagnostics: "diagnostics", error: "Could not complete the IFC operation", encoding: "The IFC file contains invalid UTF-8",
+    diagnostics: "diagnostics", error: "Could not complete the IFC operation", encoding: "The IFC file contains invalid UTF-8", editionMalformed: "The IFC header is malformed", editionLimit: "The IFC header exceeds the parsing limit", editionUnsupported: "The IFC schema is unsupported or ambiguous", editionDetect: "Reading IFC header", editionHeader: "Checking IFC header",
     archive: "Could not open IFCZIP", archiveWrite: "Could not write IFCZIP",
     left: "Orbit left", right: "Orbit right", up: "Orbit up", down: "Orbit down", plus: "Zoom in", minus: "Zoom out",
     pan: "Pan", fit: "Fit view", focusSelection: "Fit selection",
@@ -113,7 +157,7 @@ const labels = {
     sample: "Beispielwand öffnen", file: "IFC-Datei öffnen", export: "IFC exportieren", exportZip: "IFCZIP herunterladen", cancel: "Abbrechen",
     newEdition: "IFC-Version", newChoose: "Version auswählen", newDocument: "Neues Dokument",
     edit: "Objekt bearbeiten", entity: "Objekt", field: "Feld", name: "Name", description: "Beschreibung",
-    objectType: "Objekttyp", tag: "Kennzeichen", apply: "Übernehmen", unset: "Wert entfernen", emptyField: "Nicht gesetzt",
+    objectType: "Objekttyp", tag: "Kennzeichen", longName: "Langname", apply: "Übernehmen", unset: "Wert entfernen", emptyField: "Nicht gesetzt",
     undo: "Rückgängig", redo: "Wiederholen", undoing: "Änderung wird rückgängig gemacht", redoing: "Änderung wird wiederholt",
     note: "Eine Fläche auswählen, um ihr Objekt zu bearbeiten. Ziehen zum Drehen, Umschalt-Ziehen zum Verschieben oder die Kameratasten verwenden.",
     view: "3D-Modellvorschau", opening: "IFC wird gelesen", preview: "Vorschau wird vorbereitet", applying: "Änderung wird übernommen",
@@ -123,17 +167,56 @@ const labels = {
     typeLimit: "Materialien, Texturen und die Prüfung auf geschlossene Volumenkörper fehlen",
     typeTexture: "Pixeltextur · Gespeicherte Farben · Volumenkörperprüfung fehlt",
     textureTransform: "Texturtransformation wird nicht unterstützt", textureRefused: "Einige Texturen konnten nicht angezeigt werden",
-    search: "Objekt nach ID, Typ oder Name suchen", searching: "Objekte werden gesucht", searchEmpty: "Keine passenden Objekte",
+    search: "Objekt nach STEP-ID, GlobalId, Typ oder Name suchen", searching: "Objekte werden gesucht", searchEmpty: "Keine passenden Objekte",
     searchPrevious: "Vorherige Ergebnisse", searchNext: "Nächste Ergebnisse", searchSelected: "Ausgewähltes Objekt",
-    editionName: "Namensbearbeitung", limited: "Die Geometrievorschau hat ihr Limit erreicht",
+    editionName: "Bearbeitung von Name, Beschreibung, Objekttyp und Kennzeichen", limited: "Die Geometrievorschau hat ihr Limit erreicht",
     metadata: "Dokumentmetadaten", documentName: "IFC-Dateiname", documentApply: "Dateinamen übernehmen",
     inspectGeometry: "Geometrie untersuchen", inspecting: "Geometrie wird untersucht", extrusionDepth: "Extrusionstiefe (Modelleinheiten)",
+    beamLength: "Trägerlänge (Modelleinheiten)", beamProfileWidth: "Querschnittsbreite (Modelleinheiten)", beamProfileHeight: "Querschnittshöhe (Modelleinheiten)",
+    beamSectionUnrepresentable: "Der geänderte Trägerquerschnitt kann nicht sicher dargestellt werden.", columnSectionUnrepresentable: "Der geänderte Stützenquerschnitt kann nicht sicher dargestellt werden.", beamDimensionsApply: "Abmessungen übernehmen", beamSectionUnavailable: "Bei diesem Profil sind die Querschnittsabmessungen nicht bearbeitbar.", beamSectionOrigin: "Beim Ändern der Abmessungen bleibt der Querschnittsursprung fest.",
     extrusionApply: "Tiefe übernehmen", extrusionUnavailable: "Keine einzeln bearbeitbare Extrusion",
     placementLabel: "Position relativ zur übergeordneten Platzierung (Modelleinheiten)", placementApply: "Position übernehmen",
     placementUnavailable: "Keine einzeln bearbeitbare Platzierung",
     rotationDegrees: "Drehung um die übergeordnete Z-Achse (°)", rotationApply: "Vorkommen drehen",
     rotationUnavailable: "Die Ausrichtung dieser Platzierung kann nicht bearbeitet werden.",
-    duplicateWall: "Wand duplizieren", duplicateX: "X-Versatz zur übergeordneten Platzierung (Modelleinheiten)",
+    windowFill: "Fenster in Öffnung einsetzen", windowApply: "Fenster erstellen", windowName: "Fenstername", windowDepth: "Glasdicke (m)",
+    fillKind: "Einbauteil", fillDoor: "Tür", fillWindow: "Fenster",
+    doorFill: "Tür in Öffnung einsetzen", doorApply: "Tür erstellen", doorName: "Türname", doorDepth: "Türblattdicke (m)",
+    doorThickness: "Die Paneeldicke muss positiv sein und darf die Öffnungstiefe nicht überschreiten.",
+    openingStale: "Die Auswahl hat sich während der Vorbereitung geändert. Prüfen Sie die Öffnung erneut.",
+    slabRemoveConfirm: "Ich möchte diese Deckenöffnung entfernen.", slabRemoveApply: "Deckenöffnung entfernen",
+    slabRemoveUnavailable: "Diese Öffnung kann nicht entfernt werden, ohne andere IFC-Daten zu verändern.",
+    slabOpeningInspect: "Deckenöffnung prüfen", slabOpeningUnsupported: "Die Geometrie dieser Deckenöffnung wird nicht unterstützt oder ist nicht eindeutig.",
+    slabOpeningsTitle: "Deckenöffnungen", slabOpeningGo: "Öffnung prüfen", slabHostGo: "Decke auswählen", slabPrevious: "Vorherige Öffnungen", slabNext: "Weitere Öffnungen",
+    slabHost: "Decke", slabRelation: "Öffnungsbeziehung", slabProfile: "Profil", slabType: "Öffnungstyp",
+    slabCutTitle: "Deckenöffnung ausschneiden", slabCutApply: "Deckenöffnung erstellen",
+    slabCutMode: "Ausschnittart", slabCutThrough: "Durchgehende Öffnung", slabCutRecess: "Vertiefung von oben", slabCutDepth: "Vertiefungstiefe (m)", slabCutDepthInvalid: "Geben Sie eine positive Vertiefungstiefe kleiner als die Deckendicke ein.",
+    slabCutX: "Mitte X (m)", slabCutY: "Mitte Y (m)", slabCutLength: "Öffnungsgrösse X (m)", slabCutWidth: "Öffnungsgrösse Y (m)",
+    slabCutUnavailable: "Der Deckenkörper oder eine vorhandene Öffnung liegt ausserhalb des unterstützten rechteckigen Bereichs.",
+    slabCutOutside: "Platzieren Sie die Öffnung innerhalb der Decke.", slabCutInvalid: "Geben Sie endliche Mittelpunktskoordinaten und positive Öffnungsabmessungen ein.",
+    slabCutOverlap: "Halten Sie Abstand zu den vorhandenen Deckenöffnungen.",
+    slabCutStale: "Die Decke wurde geändert. Öffnen Sie das Formular erneut, um die aktuellen Abmessungen zu lesen.",
+    slabCircle: "Kreisförmig", slabRectangle: "Rechteckig", slabRecess: "Aussparung", slabOpening: "Öffnung", slabUnspecified: "Nicht angegeben",
+    slabPlacement: "Platzierung", slabIndependent: "Unabhängig platziert", slabHostRelative: "Relativ zur Decke",
+    slabRadius: "Radius (m)", slabProfileX: "Profil X (m)", slabHeight: "Profil Y (m)", slabDepth: "Extrusionstiefe (m)",
+    fillingDepthEdit: "Paneeldicke bearbeiten", fillingDepthApply: "Paneeldicke übernehmen", fillingDepthOpening: "Öffnung",
+    fillingDepthUnavailable: "Für dieses Einbauteil ist kein unterstütztes, eindeutig zugeordnetes Paneel verfügbar.",
+    fillingDepthStale: "Das Einbauteil wurde geändert. Öffnen Sie das Formular erneut, um die aktuelle Dicke zu lesen.",
+    doorUnavailable: "Für ein Einbauteil muss die Öffnung zu einer unterstützten Wand in genau einem Geschoss gehören.",
+    filledOpeningMove: "Gefüllte Öffnung verschieben", filledOpeningApply: "Öffnung und Einbauteil verschieben",
+    includedFilling: "wird mit der Öffnung verschoben",
+    openingEdit: "Öffnung bearbeiten", openingEditApply: "Änderung der Öffnung übernehmen", openingEditHost: "Zugehörige Wand",
+    openingEditUnsupported: "Diese Öffnung kann nicht sicher verschoben oder in ihrer Größe geändert werden.", openingEditRetry: "Öffnen Sie diesen Bereich erneut, um die Öffnung zu prüfen.",
+    openingCreate: "Öffnung erstellen", openingX: "Wand-X (m)", openingY: "Wand-Y (m)", openingZ: "Unterkante (m)",
+    openingLength: "Öffnungsbreite (m)", openingThickness: "Schnitttiefe (m)", openingHeight: "Öffnungshöhe (m)",
+    openingInvalid: "Geben Sie endliche Koordinaten und positive Öffnungsmaße ein.",
+    openingOutside: "Platzieren Sie die Öffnung innerhalb der Wand. Der Schnitt muss beide Wandflächen durchdringen.",
+    openingUnsupported: "Für eine Öffnung sind eine unterstützte rechteckige Wand und überprüfbare bestehende Schnitte erforderlich.",
+    openingOverlap: "Öffnungen dürfen sich weder überlappen noch berühren.",
+    openingLimit: "Der Editor unterstützt bis zu 255 Öffnungen pro Wand.",
+    openingUnits: "Die Abmessungen lassen sich nicht in der Längeneinheit des Modells darstellen.",
+    openingPreview: "Die Wandöffnung konnte nicht dargestellt werden",
+    duplicateSlab: "Decke duplizieren", slabDuplicateUnavailable: "Diese Decke kann mit ihrer aktuellen Geometrie oder ihren Beziehungen nicht sicher dupliziert werden.", slabDuplicateStale: "Das Dokument oder die Auswahl wurde geändert. Prüfen Sie die Decke und versuchen Sie es erneut.", slabSectionUnrepresentable: "Die geänderte Decke kann nicht sicher dargestellt werden.", slabDimensionsUnavailable: "Diese Deckenabmessungen können nicht sicher bearbeitet werden.", wallDimensionsUnavailable: "Diese Wandabmessungen können nicht sicher bearbeitet werden.", wallSectionUnrepresentable: "Die geänderte Wand kann nicht sicher dargestellt werden.", duplicateColumn: "Stütze duplizieren", columnDuplicateUnavailable: "Diese Stütze kann mit ihrer aktuellen Geometrie oder ihren Beziehungen nicht sicher dupliziert werden.", columnDuplicateStale: "Das Dokument oder die Auswahl wurde geändert. Prüfen Sie die Stütze und versuchen Sie es erneut.", duplicateWall: "Wand duplizieren", duplicateBeam: "Träger duplizieren", beamDuplicateUnavailable: "Dieser Träger kann mit seiner aktuellen Geometrie oder seinen Beziehungen nicht sicher dupliziert werden.", duplicateX: "X-Versatz zur übergeordneten Platzierung (Modelleinheiten)",
     duplicateY: "Y-Versatz zur übergeordneten Platzierung (Modelleinheiten)",
     duplicatePlacement: "Zum Duplizieren braucht die Wand eine einzeln bearbeitbare Platzierung.",
     duplicateAssociation: "Die Wand hat Beziehungen außerhalb des unterstützten Kopierumfangs.",
@@ -146,19 +229,20 @@ const labels = {
     spatialChildren: "Inhalt anzeigen", spatialPrevious: "Vorherige Einträge", spatialNext: "Nächste Einträge",
     spatialPreparing: "Modellhierarchie wird gelesen", spatialEmpty: "Keine Modelleinträge",
     prismStorey: "Zielgeschoss", prismChooseStorey: "Geschoss auswählen",
-    prismTitle: "Element erstellen", prismKind: "Elementtyp", prismWall: "Wand", prismSlab: "Platte", prismColumn: "Stütze",
+    prismTitle: "Element erstellen", prismKind: "Elementtyp", prismWall: "Wand", prismSlab: "Platte", prismColumn: "Stütze", prismBeam: "Träger", beamCreate: "Träger erstellen", beamDefault: "Neuer Träger", beamWidth: "Querschnittsbreite (m)", beamHeight: "Querschnittshöhe (m)", beamX: "Mitte X (m)", beamY: "Mitte Y (m)", beamNote: "Der Träger verläuft entlang der Geschoss-X-Achse; seine Unterseite liegt auf Geschosshöhe.", beamStale: "Das Dokument oder Zielgeschoss wurde geändert. Prüfen Sie den Träger und versuchen Sie es erneut.",
     wallCreate: "Wand erstellen", wallDefault: "Neue Wand", slabCreate: "Platte erstellen", slabDefault: "Neue Platte",
     columnCreate: "Stütze erstellen", columnDefault: "Neue Stütze", prismName: "Elementname",
     wallLength: "Länge (m)", wallThickness: "Dicke (m)", wallHeight: "Höhe (m)",
     slabWidth: "Breite (m)", slabThickness: "Plattendicke (m)", columnWidth: "Querschnittsbreite (m)", columnDepth: "Querschnittstiefe (m)",
     wallX: "Geschoss-X (m)", wallY: "Geschoss-Y (m)",
     projectDefault: "Projekt", siteDefault: "Grundstück", buildingDefault: "Gebäude", storeyDefault: "Geschoss",
+    draftPreviousDocuments: "Vorherige Dokumente", draftPreviousRevisions: "Neuere Revisionen", draftReplaceAccept: "Geöffnetes Modell ersetzen", draftReplaceCancel: "Geöffnetes Modell behalten", draftBrowsing: "Lokale Entwürfe werden geladen", draftCopy: "Als separate lokale Kopie speichern", draftChooser: "Lokaler Entwurfsverlauf", draftDocuments: "Dokumente", draftRevisions: "Revisionen", draftNextDocuments: "Nächste Dokumente", draftNextRevisions: "Ältere Revisionen", draftOpen: "Gewählte Revision öffnen", draftClose: "Schließen", draftEmpty: "Keine lokalen Entwürfe", draftSelect: "Dokument und Revision auswählen", draftLoading: "Lokale Entwürfe werden geladen", draftConflict: "Der Entwurf wurde in einem anderen Tab geändert. Deine Änderungen bleiben geöffnet; öffne den Verlauf erneut oder speichere eine separate Kopie.", draftReplace: "Das geöffnete Modell ersetzen? Ungespeicherte Änderungen gehen verloren.", draftOrigin: "Wiederhergestellte Revision", draftPending: "Speichern erstellt eine neue Revision",
     draftSave: "Entwurf lokal speichern", draftResume: "Lokalen Entwurf wiederherstellen", draftSaving: "Lokaler Entwurf wird gespeichert",
     draftSaved: "Lokaler Entwurf gespeichert", draftRestored: "Lokaler Entwurf wiederhergestellt", draftMissing: "Kein lokaler Entwurf gespeichert",
     findingTitle: "Diagnosen", findingWarning: "Warnung", findingError: "Fehler",
     findingPrevious: "Vorherige Diagnosen", findingNext: "Nächste Diagnosen",
     frame: "Vorschau wird gezeichnet", frameStop: "Zeichnen abbrechen",
-    diagnostics: "Diagnosen", error: "IFC-Vorgang fehlgeschlagen", encoding: "Die IFC-Datei enthält ungültiges UTF-8",
+    diagnostics: "Diagnosen", error: "IFC-Vorgang fehlgeschlagen", encoding: "Die IFC-Datei enthält ungültiges UTF-8", editionMalformed: "Der IFC-Header ist fehlerhaft", editionLimit: "Der IFC-Header überschreitet das Verarbeitungslimit", editionUnsupported: "Das IFC-Schema wird nicht unterstützt oder ist mehrdeutig", editionDetect: "IFC-Header wird gelesen", editionHeader: "IFC-Header wird geprüft",
     archive: "IFCZIP konnte nicht geöffnet werden", archiveWrite: "IFCZIP konnte nicht geschrieben werden",
     left: "Nach links drehen", right: "Nach rechts drehen", up: "Nach oben drehen", down: "Nach unten drehen", plus: "Vergrößern", minus: "Verkleinern",
     pan: "Verschieben", fit: "Ansicht einpassen", focusSelection: "Auswahl einpassen",
@@ -191,14 +275,44 @@ const labels = {
 
 type Locale = keyof typeof labels;
 type Label = keyof (typeof labels)["en"];
-type OperationKind = "opening" | "previewing" | "isolating" | "changingVisibility" | "inspecting" | "inspectingProperties" | "inspectingMaterials" | "spatialPreparing" | "refiningOpenings" | "applying" | "saving" | "undoing" | "redoing" | "draftSaving";
+const ifcZipGerman: Record<IfcZipReason, string> = {
+  "filename_invalid": "Der Dateiname ist ungültig.",
+  "filename_bom": "Der Dateiname beginnt mit U+FEFF.",
+  "record_boundary": "Die Datensatzgrenze ist ungültig.",
+  "extra_incomplete": "Ein Zusatzfeld ist unvollständig.",
+  "extra_unsupported": "ZIP64 oder zusätzliche Daten werden nicht unterstützt.",
+  "unicode_ambiguous": "Der Unicode-Pfad ist mehrdeutig oder unvollständig.",
+  "root_required": "Das Archiv muss eine IFC-Datei im Hauptverzeichnis enthalten.",
+  "footer_ambiguous": "Das Verzeichnisende ist mehrdeutig.",
+  "single_model": "Das Archiv muss ein Modell auf einem Datenträger enthalten.",
+  "directory_boundary": "Die Verzeichnisgrenze ist ungültig.",
+  "root_member": "Das Archiv muss eine reguläre Datei im Hauptverzeichnis enthalten.",
+  "regular_file": "Das Archiv enthält keine reguläre Datei.",
+  "compression_flags": "Die Komprimierung oder die Kennzeichen werden nicht unterstützt.",
+  "member_directory": "Der Dateieintrag im Verzeichnis ist ungültig.",
+  "size_limit": "Das Modell überschreitet die zulässige Größe.",
+  "headers_mismatch": "Lokaler Header und Verzeichniseintrag stimmen nicht überein.",
+  "member_overlap": "Die Datei überschneidet das Verzeichnis.",
+  "names_mismatch": "Die Dateinamen im lokalen Header und im Verzeichnis stimmen nicht überein.",
+  "unicode_mismatch": "Die Unicode-Pfade im lokalen Header und im Verzeichnis stimmen nicht überein.",
+  "metadata_mismatch": "Die lokalen Größen oder die Prüfsumme stimmen nicht überein.",
+  "descriptor_invalid": "Der Datenbeschreiber ist ungültig.",
+  "descriptor_mismatch": "Der Datenbeschreiber stimmt nicht mit dem Verzeichnis überein.",
+  "unexpected_trailer": "Vor dem Verzeichnis stehen unerwartete Daten.",
+  "declared_size": "Das Modell überschreitet seine angegebene Größe.",
+  "payload_mismatch": "Die Modellgröße oder Prüfsumme stimmt nicht überein.",
+  "output_name": "Ein IFC-Dateiname im Hauptverzeichnis ist erforderlich.",
+  "source_size": "Die Größe der Quelldaten hat sich geändert.",
+  "unexpected": "Das Archiv konnte nicht verarbeitet werden."
+};
+type OperationKind = "opening" | "previewing" | "isolating" | "changingVisibility" | "inspecting" | "inspectingProperties" | "inspectingMaterials" | "spatialPreparing" | "refiningOpenings" | "applying" | "saving" | "undoing" | "redoing" | "draftSaving" | "draftBrowsing";
 type OperationControl = IfcIoControl & { signal: AbortSignal };
-type TextField = "name" | "description" | "objectType" | "tag";
+type TextField = "name" | "description" | "objectType" | "tag" | "longName";
 type TextSlot = { index: number; domain?: IfcTypeExpression; editable?: boolean; optional: boolean; value: string | undefined };
-type EntitySlot = { id: bigint; typeName: string; fields: Map<TextField, TextSlot>; typeProduct: boolean };
+type EntitySlot = { id: bigint; globalId?: string; typeName: string; fields: Map<TextField, TextSlot>; typeProduct: boolean };
 type ModelSource =
   | ({ edition: "IFC4X3_ADD2" } & ({ snapshot: IfcSnapshot; history?: never } | { snapshot?: never; history: IfcEditHistory }))
-  | { edition: EarlierIfcEdition; session: EditionSession; filename: string; history?: never };
+  | { edition: EarlierIfcEdition; session: EditionSession; filename: string; metresPerUnit?: number; history?: never };
 type Preview = { meshes: IfcTriangleMesh[]; center: Point; radius: number; work: number; bounds: MeshBounds; meshBounds: ReadonlyMap<IfcTriangleMesh, MeshBounds>; productBounds: ReadonlyMap<string, MeshBounds>; findings: IfcExchangeDiagnostic[]; limited?: boolean; textures?: ReadonlyMap<IfcTriangleMesh, ViewTexture>; texture?: PreviewTextures };
 type ModelVisibility = { hidden: ReadonlySet<string>; view: Preview };
 type Model = {
@@ -206,19 +320,21 @@ type Model = {
   isolation?: { id: string; view: Preview; camera: Camera };
   visibility?: ModelVisibility;
   entities: Map<string, EntitySlot>; entityOrder: string[]; hasTextureMaps: boolean; fileName?: IfcValue[]; prismStoreys?: readonly PrismStorey[];
+  openingHosts?: ReadonlyMap<string, string | null>;
+  slabOpenings?: ReadonlyMap<string, readonly string[]>;
   productMeshes: Map<string, IfcTriangleMesh | null>; extrusionByProduct: Map<string, ExtrusionDepth | null>; extrusionByItem: Map<bigint, ExtrusionDepth>;
   placementByProduct: Map<string, LocalPlacement | null>; placementByPoint: Map<bigint, LocalPlacement>;
   propertiesByProduct: Map<string, ScalarProperty[]>; propertyById: Map<bigint, ScalarProperty>;
   spatial?: SpatialIndex;
   openingWork?: number;
-  original: Blob; filename: string;
+  original: Blob; filename: string; binding: DraftBinding;
 };
-type OpenInput = { text: string; original?: Blob; filename?: string; draft?: StoredIfcDraft };
-type DraftStatus = "draftSaved" | "draftRestored" | "draftMissing";
-const textFields = new Map<string, TextField>([["NAME", "name"], ["DESCRIPTION", "description"], ["OBJECTTYPE", "objectType"], ["TAG", "tag"]]);
+type DraftBinding = { documentId: string; expectedHead: number | null; loadedRevision: number | null };
+type OpenInput = { text?: string; original?: Blob; filename?: string; draft?: StoredIfcDraft; binding?: DraftBinding };
+type DraftStatus = "draftSaved" | "draftRestored" | "draftMissing" | "draftConflict";
+const textFields = new Map<string, TextField>([["NAME", "name"], ["DESCRIPTION", "description"], ["OBJECTTYPE", "objectType"], ["TAG", "tag"], ["LONGNAME", "longName"]]);
 const entityPageSize = 256;
 
-class InvalidIfcEncoding extends Error {}
 
 function element<T extends HTMLElement>(id: string): T {
   const found = document.getElementById(id);
@@ -250,6 +366,9 @@ const geometryGroup = element("geometry-edit");
 const geometryResult = element("geometry-result");
 const extrusionForm = element<HTMLFormElement>("extrusion-form");
 const extrusionDepth = element<HTMLInputElement>("extrusion-depth");
+const beamSectionFields = element("beam-section-fields");
+const beamSectionWidth = element<HTMLInputElement>("beam-section-width");
+const beamSectionHeight = element<HTMLInputElement>("beam-section-height");
 const extrusionApply = element<HTMLButtonElement>("extrusion-apply");
 const placementForm = element<HTMLFormElement>("placement-form");
 const placementResult = element("placement-result");
@@ -258,6 +377,75 @@ const placementApply = element<HTMLButtonElement>("placement-apply");
 const rotationForm = element<HTMLFormElement>("rotation-form");
 const rotationDegrees = element<HTMLInputElement>("rotation-degrees");
 const rotationApply = element<HTMLButtonElement>("rotation-apply");
+const openingAuthoring = element<HTMLDetailsElement>("opening-authoring");
+const openingForm = element<HTMLFormElement>("opening-form");
+const openingFields = element<HTMLFieldSetElement>("opening-fields");
+const openingX = element<HTMLInputElement>("opening-x");
+const openingY = element<HTMLInputElement>("opening-y");
+const openingZ = element<HTMLInputElement>("opening-z");
+const openingLength = element<HTMLInputElement>("opening-length");
+const openingThickness = element<HTMLInputElement>("opening-thickness");
+const openingHeight = element<HTMLInputElement>("opening-height");
+const openingTitle = element("opening-title");
+const openingApply = element("opening-apply");
+const openingNote = element("opening-note");
+const openingFilling = element<HTMLDetailsElement>("opening-filling");
+const openingFillingForm = element<HTMLFormElement>("opening-filling-form");
+const openingFillingFields = element<HTMLFieldSetElement>("opening-filling-fields");
+const openingFillingDoor = element<HTMLInputElement>("opening-filling-door");
+const openingFillingWindow = element<HTMLInputElement>("opening-filling-window");
+const openingFillingName = element<HTMLInputElement>("opening-filling-name");
+const openingFillingThickness = element<HTMLInputElement>("opening-filling-thickness");
+type OpeningInspection = NonNullable<ReturnType<typeof inspectIfc4x3MovableOpeningSteps> extends Generator<unknown, infer Result, unknown> ? Result : never>;
+let openingOwner: string | undefined;
+let openingMode: "create" | "edit" | "slab" | undefined;
+let openingRevision: number | undefined;
+let openingRead: OpeningInspection | null | undefined;
+const slabOpeningPreview = element("slab-opening-preview");
+const slabRemoveForm = element<HTMLFormElement>("slab-remove-form");
+const slabRemoveConfirm = element<HTMLInputElement>("slab-remove-confirm");
+const slabRemoveButton = element<HTMLButtonElement>("slab-remove-apply");
+const slabCut = element<HTMLDetailsElement>("slab-cut-authoring");
+const slabCutTitle = element("slab-cut-title");
+const slabCutNote = element("slab-cut-note");
+const slabCutForm = element<HTMLFormElement>("slab-cut-form");
+const slabCutFields = element<HTMLFieldSetElement>("slab-cut-fields");
+const slabCutX = element<HTMLInputElement>("slab-cut-x");
+const slabCutY = element<HTMLInputElement>("slab-cut-y");
+const slabCutLength = element<HTMLInputElement>("slab-cut-length");
+const slabCutWidth = element<HTMLInputElement>("slab-cut-width");
+const slabCutMode = element<HTMLFieldSetElement>("slab-cut-mode");
+const slabCutRecess = element<HTMLInputElement>("slab-cut-recess");
+const slabCutDepth = element<HTMLInputElement>("slab-cut-depth");
+const slabCutDepthField = element("slab-cut-depth-field");
+type SlabCutTarget = NonNullable<Awaited<ReturnType<typeof inspectIfc4x3RectangularSlabCutTarget>>>;
+let slabCutOwner: string | undefined;
+let slabCutRevision: number | undefined;
+let slabCutRead: SlabCutTarget | null | undefined;
+const slabNavigation = element("slab-opening-navigation");
+const slabNavigationTitle = element("slab-opening-navigation-title");
+const slabNavigationRows = element<HTMLOListElement>("slab-opening-navigation-rows");
+const slabNavigationPrevious = element<HTMLButtonElement>("slab-opening-navigation-previous");
+const slabNavigationNext = element<HTMLButtonElement>("slab-opening-navigation-next");
+const slabNavigationPage = element("slab-opening-navigation-page");
+const slabNavigationSize = 32;
+let slabNavigationOwner = "", slabNavigationOffset = 0;
+let slabNavigationCache: { index: Model["slabOpenings"]; owner: string; locale: Locale; offset: number; disabled: boolean } | undefined;
+let slabOpeningRead: SlabOpeningInspection | null | undefined;
+let shownSlabOpening: SlabOpeningInspection | undefined;
+let shownSlabLocale: Locale | undefined;
+const fillingDepth = element<HTMLDetailsElement>("filling-depth-edit");
+const fillingDepthTitle = element("filling-depth-title");
+const fillingDepthNote = element("filling-depth-note");
+const fillingDepthForm = element<HTMLFormElement>("filling-depth-form");
+const fillingDepthFields = element<HTMLFieldSetElement>("filling-depth-fields");
+const fillingDepthLabel = element("filling-depth-label");
+const fillingDepthValue = element<HTMLInputElement>("filling-depth-value");
+const fillingDepthApply = element<HTMLButtonElement>("filling-depth-apply");
+type FillingDepthInspection = NonNullable<ReturnType<typeof inspectIfc4x3FillingThicknessSteps> extends Generator<unknown, infer Result, unknown> ? Result : never>;
+let fillingDepthOwner: string | undefined;
+let fillingDepthRevision: number | undefined;
+let fillingDepthRead: FillingDepthInspection | null | undefined;
 const duplicateWall = element<HTMLDetailsElement>("duplicate-wall");
 const duplicateWallForm = element<HTMLFormElement>("duplicate-wall-form");
 const duplicateX = element<HTMLInputElement>("duplicate-wall-x");
@@ -283,7 +471,7 @@ const prismKind = element<HTMLSelectElement>("prism-kind");
 const prismStorey = element<HTMLSelectElement>("prism-storey");
 const prismStoreyField = element("prism-storey-field");
 type PrismStorey = { id: bigint; name: string | undefined };
-const prismDefaults = { wall: ["4", "0.2", "3"], slab: ["5", "3", "0.25"], column: ["0.4", "0.4", "3"] } as const;
+const prismDefaults = { wall: ["4", "0.2", "3"], slab: ["5", "3", "0.25"], column: ["0.4", "0.4", "3"], beam: ["4", "0.3", "0.5"] } as const;
 type PrismKind = keyof typeof prismDefaults;
 let activePrism: PrismKind = "wall";
 const prismDrafts = new Map<PrismKind, { name: string; dimensions: string[] }>();
@@ -297,6 +485,20 @@ const wallCreate = element<HTMLButtonElement>("wall-create");
 const draftSave = element<HTMLButtonElement>("draft-save");
 const draftResume = element<HTMLButtonElement>("draft-resume");
 const draftStatus = element("draft-status");
+const draftCopy = element<HTMLButtonElement>("draft-copy");
+const draftChooser = element<HTMLDialogElement>("draft-chooser");
+const draftDocuments = element<HTMLSelectElement>("draft-documents");
+const draftRevisions = element<HTMLSelectElement>("draft-revisions");
+const draftDocumentsNext = element<HTMLButtonElement>("draft-documents-next");
+const draftRevisionsNext = element<HTMLButtonElement>("draft-revisions-next");
+const draftOpen = element<HTMLButtonElement>("draft-open");
+const draftClose = element<HTMLButtonElement>("draft-close");
+const draftChooserStatus = element("draft-chooser-status");
+const draftDocumentsPrevious = element<HTMLButtonElement>("draft-documents-previous");
+const draftRevisionsPrevious = element<HTMLButtonElement>("draft-revisions-previous");
+const draftReplaceConfirmation = element("draft-replace-confirmation");
+const draftReplaceAccept = element<HTMLButtonElement>("draft-replace-accept");
+const draftReplaceCancel = element<HTMLButtonElement>("draft-replace-cancel");
 const diagnostics = element<HTMLDetailsElement>("diagnostics");
 const refineOpenings = element<HTMLButtonElement>("refine-openings");
 const findingSummary = element("diagnostic-title");
@@ -347,7 +549,8 @@ const materials = createMaterialPanel({
   existingField: element("material-existing-field"), existing: element<HTMLSelectElement>("material-create-existing"), existingLabel: element("material-existing-label"),
   choices: element("material-choice-pages"), choiceStatus: element("material-choice-status"), choicePrevious: element<HTMLButtonElement>("material-choice-previous"),
   choiceNext: element<HTMLButtonElement>("material-choice-next"), apply: element<HTMLButtonElement>("material-create-apply"),
-}, assignMaterial);
+  remove: element<HTMLButtonElement>("material-remove"),
+}, editMaterial);
 const propertyGroup = element("property-edit");
 const inspectProperties = element<HTMLButtonElement>("inspect-properties");
 const propertyForm = element<HTMLFormElement>("property-form");
@@ -374,6 +577,8 @@ const camera = { ...initialCamera };
 
 let locale: Locale | undefined;
 let model: Model | undefined;
+let acceptedEdits = false;
+let editIdentity: object = {};
 let operation: { kind: OperationKind; controller: AbortController } | undefined;
 let frame = 0;
 let wireframe = false;
@@ -404,7 +609,8 @@ function setStatus(key: Label, details = ""): void {
 
 function showDraft(message?: DraftStatus): void {
   draftMessage = message;
-  draftStatus.textContent = locale && message ? labels[locale][message] : "";
+  draftCopy.hidden = message !== "draftConflict";
+  draftStatus.textContent = locale && message ? labels[locale][message] + (message === "draftRestored" && model?.binding.loadedRevision != null ? " · " + labels[locale].draftOrigin + " " + model.binding.loadedRevision + " · " + labels[locale].draftPending : "") : "";
 }
 
 function placedPreview(current: Model | undefined): Preview | undefined {
@@ -470,8 +676,16 @@ diagnostics.ontoggle = () => showDiagnostics();
 findingPrevious.onclick = () => { findingPage--; showDiagnostics(); };
 findingNext.onclick = () => { findingPage++; showDiagnostics(); };
 
+function measurementDistance(first: readonly number[], second: readonly number[], scale: number | undefined): number | undefined {
+ if (scale === undefined || !Number.isFinite(scale) || scale <= 0) return undefined;
+ const source = Math.hypot(second[0]! - first[0]!, second[1]! - first[1]!, second[2]! - first[2]!);
+ const distance = source * scale;
+ return Number.isFinite(distance) && (source === 0 || distance > 0) ? distance : undefined;
+}
+
 function measurementAvailable(): boolean {
-  return model?.source.edition === "IFC4X3_ADD2" && !model.typePreview && !!placedPreview(model)?.meshes.length;
+  const scale = model?.source.edition === "IFC4X3_ADD2" ? 1 : model?.source.metresPerUnit;
+  return scale !== undefined && Number.isFinite(scale) && scale > 0 && !model?.typePreview && !!placedPreview(model)?.meshes.length;
 }
 
 function updateMeasurement(miss = false): void {
@@ -489,8 +703,9 @@ function updateMeasurement(miss = false): void {
     measureStatus.textContent = miss ? text.measureMiss + " · " + next : next;
     return;
   }
-  const distance = Math.hypot(second[0] - first[0], second[1] - first[1], second[2] - first[2]);
-  measureStatus.textContent = Number.isFinite(distance)
+  const scale = model?.source.edition === "IFC4X3_ADD2" ? 1 : model?.source.metresPerUnit;
+  const distance = measurementDistance(first, second, scale);
+  measureStatus.textContent = distance !== undefined
     ? new Intl.NumberFormat(locale, { maximumSignificantDigits: 6, useGrouping: false }).format(distance) + " m"
     : text.measureRange;
 }
@@ -522,6 +737,8 @@ function updateControls(): void {
   searchPrevious.disabled = search.disabled || searchPending || entityPage === 0;
   searchNext.disabled = search.disabled || searchPending || (entityPage + 1) * entityPageSize >= matched.length;
   element("search-pages").hidden = matched.length <= entityPageSize;
+  showSlabNavigation();
+  updateSlabCut(selected?.typeName === "IFCSLAB" ? entity.value : undefined, locked || opening);
   field.disabled = locked || opening || !selected;
   name.disabled = !editable;
   apply.disabled = !editable;
@@ -561,13 +778,93 @@ function updateControls(): void {
   extrusionForm.hidden = !extrusion;
   extrusionDepth.disabled = locked || opening;
   extrusionApply.disabled = extrusionDepth.disabled;
-  geometryResult.textContent = locale && extrusion === null ? labels[locale].extrusionUnavailable : "";
+  beamSectionFields.hidden = !extrusion?.section;
+  beamSectionWidth.disabled = beamSectionHeight.disabled = extrusionDepth.disabled || beamSectionFields.hidden;
+  if (locale) {
+    const text = labels[locale];
+    const beam = selected?.typeName === "IFCBEAM", column = selected?.typeName === "IFCCOLUMN" && !!extrusion?.section, slab = selected?.typeName === "IFCSLAB" && !!extrusion?.section, wall = selected?.typeName === "IFCWALL" && !!extrusion?.section;
+    element("beam-section-width-label").textContent = slab || wall ? (locale === "de" ? "Länge (Modelleinheiten)" : "Length (model units)") : column ? (locale === "de" ? "Breite (Modelleinheiten)" : "Width (model units)") : text.beamProfileWidth;
+    element("beam-section-height-label").textContent = wall ? (locale === "de" ? "Dicke (Modelleinheiten)" : "Thickness (model units)") : slab ? (locale === "de" ? "Breite (Modelleinheiten)" : "Width (model units)") : column ? (locale === "de" ? "Tiefe (Modelleinheiten)" : "Depth (model units)") : text.beamProfileHeight;
+    element("extrusion-label").textContent = wall ? (locale === "de" ? "Höhe (Modelleinheiten)" : "Height (model units)") : slab ? (locale === "de" ? "Dicke (Modelleinheiten)" : "Thickness (model units)") : column ? (locale === "de" ? "Höhe (Modelleinheiten)" : "Height (model units)") : beam ? text.beamLength : text.extrusionDepth;
+    extrusionApply.textContent = extrusion?.section ? text.beamDimensionsApply : text.extrusionApply;
+    geometryResult.textContent = extrusion === null ? text.extrusionUnavailable :
+      (beam || selected?.typeName === "IFCCOLUMN") && extrusion && !extrusion.section ? text.beamSectionUnavailable : "";
+  }
   placementForm.hidden = !placement;
   for (const input of placementInput) input.disabled = extrusionDepth.disabled;
   placementApply.disabled = extrusionDepth.disabled;
   rotationForm.hidden = !placement;
   rotationDegrees.disabled = rotationApply.disabled = extrusionDepth.disabled;
-  duplicateWall.hidden = geometryGroup.hidden || selected?.typeName !== "IFCWALL";
+  const openingSelected = source?.edition === "IFC4X3_ADD2" && !model?.typePreview && selected?.typeName === "IFCOPENINGELEMENT";
+  const openingHostId = openingSelected ? model?.openingHosts?.get(entity.value) : undefined;
+  const slabOpeningSelected = !!openingHostId && model?.entities.get(openingHostId)?.typeName === "IFCSLAB";
+  const wallSelected = !geometryGroup.hidden && selected?.typeName === "IFCWALL";
+  const nextOpeningOwner = openingSelected || wallSelected ? entity.value : undefined;
+  const nextOpeningRevision = openingSelected ? source?.history?.revision ?? 0 : undefined;
+  openingMode = slabOpeningSelected ? "slab" : openingSelected ? "edit" : wallSelected ? "create" : undefined;
+  openingAuthoring.hidden = !openingMode;
+  if (nextOpeningOwner !== openingOwner || nextOpeningRevision !== openingRevision) {
+    openingOwner = nextOpeningOwner;
+    openingRevision = nextOpeningRevision;
+    openingRead = undefined;
+    slabOpeningRead = undefined;
+    slabRemoveForm.reset();
+    openingForm.reset();
+    openingFillingForm.reset();
+    openingFilling.open = false;
+    labelOpeningFilling();
+    openingAuthoring.open = false;
+  }
+  openingForm.hidden = slabOpeningSelected || (openingSelected && !openingRead);
+  showSlabOpening(slabOpeningSelected ? slabOpeningRead : undefined);
+  slabRemoveForm.hidden = !slabOpeningSelected || slabOpeningRead?.shape !== "rectangle" ||
+    (slabOpeningRead.predefinedType !== "OPENING" && slabOpeningRead.predefinedType !== "RECESS") || slabOpeningRead.placementKind !== "host-relative";
+  slabRemoveConfirm.disabled = locked || opening || slabRemoveForm.hidden;
+  slabRemoveButton.disabled = slabRemoveConfirm.disabled || !slabRemoveConfirm.checked;
+  if (locale) { element("slab-remove-confirm-label").textContent = labels[locale].slabRemoveConfirm; slabRemoveButton.textContent = labels[locale].slabRemoveApply; }
+  openingFields.disabled = locked || opening || !openingOwner || openingForm.hidden;
+  const filling = openingSelected ? openingRead?.filling : undefined;
+  openingLength.disabled = openingThickness.disabled = openingHeight.disabled = !!filling;
+  openingNote.hidden = !openingSelected;
+  openingFilling.hidden = !openingSelected || !openingRead || !!filling;
+  openingFillingFields.disabled = openingFields.disabled || openingFilling.hidden;
+  if (locale) {
+    const text = labels[locale];
+    openingTitle.textContent = slabOpeningSelected ? text.slabOpeningInspect : filling ? text.filledOpeningMove : openingSelected ? text.openingEdit : text.openingCreate;
+    openingApply.textContent = filling ? text.filledOpeningApply : openingSelected ? text.openingEditApply : text.openingCreate;
+    const fillingLabel = filling && (filling.kind === "door" ? text.fillDoor : text.fillWindow);
+    const note = openingRead ? text.openingEditHost + " #" + openingRead.hostId + (filling ? " · " + fillingLabel + " #" + filling.id + " " + text.includedFilling : "")
+      : openingRead === null ? text.openingEditUnsupported : operation?.kind === "inspecting" ? text.inspecting : text.openingEditRetry;
+    const status = slabOpeningSelected
+      ? slabOpeningRead ? "" : slabOpeningRead === null ? text.slabOpeningUnsupported : operation?.kind === "inspecting" ? text.inspecting : ""
+      : note;
+    if (openingNote.textContent !== status) openingNote.textContent = status;
+  }
+  const fillingSelected = source?.edition === "IFC4X3_ADD2" && !model?.typePreview &&
+    (selected?.typeName === "IFCWINDOW" || selected?.typeName === "IFCDOOR");
+  const nextFillingOwner = fillingSelected ? entity.value : undefined;
+  const nextFillingRevision = fillingSelected ? source.history?.revision ?? 0 : undefined;
+  if (fillingDepthOwner !== nextFillingOwner || fillingDepthRevision !== nextFillingRevision) {
+    fillingDepthOwner = nextFillingOwner;
+    fillingDepthRevision = nextFillingRevision;
+    fillingDepthRead = undefined;
+    fillingDepthForm.reset();
+    fillingDepth.open = false;
+  }
+  fillingDepth.hidden = !fillingSelected;
+  fillingDepthForm.hidden = !fillingDepthRead;
+  fillingDepthFields.disabled = locked || opening || !fillingDepthRead;
+  if (locale) {
+    const text = labels[locale];
+    fillingDepthTitle.textContent = text.fillingDepthEdit;
+    fillingDepthLabel.textContent = selected?.typeName === "IFCWINDOW" ? text.windowDepth : text.doorDepth;
+    fillingDepthApply.textContent = text.fillingDepthApply;
+    const note = fillingDepthRead ? text.fillingDepthOpening + " #" + fillingDepthRead.openingId
+      : fillingDepthRead === null ? text.fillingDepthUnavailable : operation?.kind === "inspecting" ? text.inspecting : "";
+    if (fillingDepthNote.textContent !== note) fillingDepthNote.textContent = note;
+  }
+  duplicateWall.hidden = geometryGroup.hidden || (selected?.typeName !== "IFCWALL" && selected?.typeName !== "IFCBEAM" && selected?.typeName !== "IFCCOLUMN" && selected?.typeName !== "IFCSLAB");
+  if (locale) { const label = selected?.typeName === "IFCSLAB" ? labels[locale].duplicateSlab : selected?.typeName === "IFCCOLUMN" ? labels[locale].duplicateColumn : selected?.typeName === "IFCBEAM" ? labels[locale].duplicateBeam : labels[locale].duplicateWall; element("duplicate-wall-title").textContent = label; duplicateApply.textContent = label; }
   duplicateX.disabled = duplicateY.disabled = duplicateApply.disabled = extrusionDepth.disabled;
   deleteOccurrence.hidden = source?.edition !== "IFC4X3_ADD2" || !selected || !ifcIsSubtype(selected.typeName, "IFCELEMENT");
   deleteApply.disabled = locked || opening || deleteOccurrence.hidden;
@@ -592,6 +889,7 @@ function updateControls(): void {
   wallCreate.disabled = wallAuthoring.hidden || prismKind.disabled || (hasStoreys && !prismStorey.value);
   draftSave.disabled = locked || opening || !model;
   draftResume.disabled = locked;
+  draftCopy.disabled = locked || opening || !model;
   const properties = model?.propertiesByProduct.get(entity.value);
   const property = selectedProperty();
   propertyGroup.hidden = source?.edition !== "IFC4X3_ADD2" || !selected;
@@ -650,6 +948,12 @@ function readProperty(): void {
   updateControls();
 }
 
+function propertyLabel(row: ScalarProperty): string {
+  const name = model?.entities.get(String(row.setId))?.fields.get("name");
+  const setName = name ? name.value ?? "#" + row.setId : row.setName;
+  return setName + " · " + row.name;
+}
+
 function showProperties(prefer?: string): void {
   const rows = model?.propertiesByProduct.get(entity.value) ?? [];
   const found = prefer === undefined ? -1 : rows.findIndex(row => String(row.id) === prefer);
@@ -657,7 +961,7 @@ function showProperties(prefer?: string): void {
   const start = propertyPage * entityPageSize;
   const options = rows.slice(start, start + entityPageSize).map(row => {
     model?.propertyById.set(row.id, row);
-    return new Option(row.setName + " · " + row.name, String(row.id));
+    return new Option(propertyLabel(row), String(row.id));
   });
   propertySelector.replaceChildren(...options);
   if (found >= 0) propertySelector.value = prefer!;
@@ -680,6 +984,24 @@ function readField(): void {
   updateControls();
 }
 
+let globalIdGeneration = 0;
+const globalIdValue = element<HTMLInputElement>("global-id-value");
+const globalIdCopy = element<HTMLButtonElement>("global-id-copy");
+const globalIdStatus = element("global-id-status");
+const globalIdText = () => locale === "de" ? { label: "GlobalId", copy: "GlobalId kopieren", copied: "GlobalId kopiert", fallback: "Kopieren fehlgeschlagen. GlobalId ist zum manuellen Kopieren ausgewählt.", absent: "Keine gültige GlobalId" } : { label: "GlobalId", copy: "Copy GlobalId", copied: "GlobalId copied", fallback: "Copy failed. GlobalId selected for manual copying.", absent: "No valid GlobalId" };
+globalIdCopy.onclick = async () => {
+  const value = globalIdValue.value, selected = entity.value, generation = ++globalIdGeneration;
+  if (!value) return;
+  try {
+    await navigator.clipboard.writeText(value);
+    if (generation === globalIdGeneration && entity.value === selected && globalIdValue.value === value) globalIdStatus.textContent = globalIdText().copied;
+  } catch {
+    if (generation !== globalIdGeneration || entity.value !== selected || globalIdValue.value !== value) return;
+    globalIdValue.focus(); globalIdValue.select();
+    globalIdStatus.textContent = globalIdText().fallback;
+  }
+};
+
 function readEntity(resetField = false, preferredProperty?: string): void {
   if (!locale) return;
   if (entity.value !== propertyCreateOwner) {
@@ -689,6 +1011,14 @@ function readEntity(resetField = false, preferredProperty?: string): void {
     propertyCreate.open = false;
   }
   const selected = model?.entities.get(entity.value);
+  globalIdGeneration++;
+  const idText = globalIdText();
+  element("global-id-label").textContent = idText.label;
+  globalIdCopy.textContent = idText.copy;
+  globalIdValue.value = selected?.globalId ?? "";
+  globalIdValue.placeholder = idText.absent;
+  globalIdCopy.disabled = !selected?.globalId;
+  globalIdStatus.textContent = "";
   const preferred = resetField ? "name" : field.value as TextField;
   const text = labels[locale];
   const options = [];
@@ -700,8 +1030,14 @@ function readEntity(resetField = false, preferredProperty?: string): void {
   showProperties(preferredProperty);
   const extrusion = model?.extrusionByProduct.get(entity.value);
   extrusionDepth.value = extrusion ? String(extrusion.value) : "";
+  reflectBeamSection(extrusion?.section);
   reflectPlacement(model?.placementByProduct.get(entity.value));
   rotationDegrees.value = "";
+}
+
+function reflectBeamSection(section: BeamSection | undefined): void {
+  beamSectionWidth.value = section ? String(section.width.value) : "";
+  beamSectionHeight.value = section ? String(section.height.value) : "";
 }
 
 function reflectPlacement(placement: LocalPlacement | null | undefined): void {
@@ -796,6 +1132,45 @@ spatialUp.onclick = () => visitSpatial(model?.spatial?.parentById.get(spatialPar
 spatialPrevious.onclick = () => { spatialPage--; showSpatialRows(); };
 spatialNext.onclick = () => { spatialPage++; showSpatialRows(); };
 
+function navigateSlabEntity(id: string): void {
+  if (!model || entity.disabled || !model.entities.has(id)) return;
+  showEntityPage(id);
+  entity.dispatchEvent(new Event("change"));
+  entity.focus();
+}
+function showSlabNavigation(): void {
+  const current = model, selected = entity.value;
+  const owner = current?.source.edition === "IFC4X3_ADD2" && !current.typePreview && current.entities.get(selected)?.typeName === "IFCSLAB" ? selected : "";
+  if (owner !== slabNavigationOwner) { slabNavigationOwner = owner; slabNavigationOffset = 0; }
+  const ids = owner ? current?.slabOpenings?.get(owner) ?? [] : [];
+  slabNavigationOffset = Math.min(slabNavigationOffset, Math.max(0, Math.ceil(ids.length / slabNavigationSize) - 1) * slabNavigationSize);
+  slabNavigation.hidden = !owner || ids.length === 0 || !locale;
+  if (slabNavigation.hidden || !locale) { slabNavigationCache = undefined; return; }
+  const disabled = entity.disabled;
+  const cached = slabNavigationCache;
+  if (cached && cached.index === current?.slabOpenings && cached.owner === owner && cached.locale === locale && cached.offset === slabNavigationOffset && cached.disabled === disabled) return;
+  slabNavigationCache = { index: current?.slabOpenings, owner, locale, offset: slabNavigationOffset, disabled };
+  const text = labels[locale];
+  slabNavigationTitle.textContent = text.slabOpeningsTitle;
+  slabNavigationPrevious.textContent = text.slabPrevious; slabNavigationNext.textContent = text.slabNext;
+  const page = ids.slice(slabNavigationOffset, slabNavigationOffset + slabNavigationSize);
+  const fragment = document.createDocumentFragment();
+  for (const id of page) {
+    const item = document.createElement("li"), button = document.createElement("button");
+    button.type = "button"; button.dataset.slabOpeningSelect = id; button.textContent = text.slabOpeningGo + " #" + id; button.disabled = disabled;
+    item.append(button); fragment.append(item);
+  }
+  slabNavigationRows.replaceChildren(fragment);
+  slabNavigationPage.textContent = (slabNavigationOffset + 1) + "–" + (slabNavigationOffset + page.length) + " / " + ids.length;
+  slabNavigationPrevious.disabled = disabled || slabNavigationOffset === 0;
+  slabNavigationNext.disabled = disabled || slabNavigationOffset + slabNavigationSize >= ids.length;
+}
+slabNavigationRows.onclick = event => {
+  if (event.target instanceof HTMLButtonElement && event.target.dataset.slabOpeningSelect) navigateSlabEntity(event.target.dataset.slabOpeningSelect);
+};
+slabNavigationPrevious.onclick = () => { slabNavigationOffset = Math.max(0, slabNavigationOffset - slabNavigationSize); showSlabNavigation(); (slabNavigationPrevious.disabled ? slabNavigationTitle : slabNavigationPrevious).focus(); };
+slabNavigationNext.onclick = () => { slabNavigationOffset += slabNavigationSize; showSlabNavigation(); (slabNavigationNext.disabled ? slabNavigationTitle : slabNavigationNext).focus(); };
+
 function showEntityPage(selected = entity.value): void {
   if (!locale || !model) return;
   const start = entityPage * entityPageSize;
@@ -822,10 +1197,25 @@ async function findEntities(): Promise<void> {
   const current = model;
   const language = locale;
   if (!current || !language) return;
-  const query = search.value.trim().normalize("NFC").toLocaleLowerCase(language);
+  const rawQuery = search.value.trim();
+  const query = rawQuery.normalize("NFC").toLocaleLowerCase(language);
+  const globalId = /^[0-3][0-9A-Za-z_$]{21}$/u.test(rawQuery);
   searchPending = false;
   if (!query) {
     matched = current.entityOrder;
+  } else if (globalId) {
+    searchPending = true;
+    updateControls();
+    const results: string[] = [];
+    let completed = 0;
+    for (const id of current.entityOrder) {
+      if (current.entities.get(id)?.globalId === rawQuery) results.push(id);
+      if (++completed % 1024 !== 0) continue;
+      searchResult.textContent = labels[language].searching + " · " + completed + " / " + current.entityOrder.length;
+      await hostContinuations.yieldContinuation();
+      if (generation !== searchGeneration || current !== model) return;
+    }
+    matched = results;
   } else if (/^#?[0-9]+$/u.test(query)) {
     const id = query.replace(/^#?0*(?=[0-9])/u, "");
     matched = current.entities.has(id) ? [id] : [];
@@ -868,6 +1258,7 @@ language.onchange = () => {
   const selected = language.value;
   if (selected !== "en" && selected !== "de") return;
   const draft = locale && model ? name.value : undefined;
+  const beamDraft = locale && model?.extrusionByProduct.get(entity.value)?.section ? [extrusionDepth.value, beamSectionWidth.value, beamSectionHeight.value] as const : undefined;
   locale = selected;
   document.documentElement.lang = selected;
   element("editor").hidden = false;
@@ -889,16 +1280,28 @@ language.onchange = () => {
   element("document-label").textContent = text.documentName;
   documentApply.textContent = text.documentApply;
   inspectGeometry.textContent = text.inspectGeometry;
-  element("extrusion-label").textContent = text.extrusionDepth;
+  element("beam-section-width-label").textContent = text.beamProfileWidth;
+  element("beam-section-height-label").textContent = text.beamProfileHeight;
+  element("beam-section-origin").textContent = text.beamSectionOrigin;
   extrusionApply.textContent = text.extrusionApply;
   element("placement-label").textContent = text.placementLabel;
   placementApply.textContent = text.placementApply;
   element("rotation-label").textContent = text.rotationDegrees;
   rotationApply.textContent = text.rotationApply;
-  element("duplicate-wall-title").textContent = text.duplicateWall;
+  element("opening-x-label").textContent = text.openingX;
+  element("opening-y-label").textContent = text.openingY;
+  element("opening-z-label").textContent = text.openingZ;
+  element("opening-length-label").textContent = text.openingLength;
+  element("opening-thickness-label").textContent = text.openingThickness;
+  element("opening-height-label").textContent = text.openingHeight;
+  element("opening-filling-kind-label").textContent = text.fillKind;
+  element("opening-filling-kind-door").textContent = text.fillDoor;
+  element("opening-filling-kind-window").textContent = text.fillWindow;
+  labelOpeningFilling();
+  element("duplicate-wall-title").textContent = model?.entities.get(entity.value)?.typeName === "IFCSLAB" ? text.duplicateSlab : model?.entities.get(entity.value)?.typeName === "IFCCOLUMN" ? text.duplicateColumn : model?.entities.get(entity.value)?.typeName === "IFCBEAM" ? text.duplicateBeam : text.duplicateWall;
   element("duplicate-wall-x-label").textContent = text.duplicateX;
   element("duplicate-wall-y-label").textContent = text.duplicateY;
-  duplicateApply.textContent = text.duplicateWall;
+  duplicateApply.textContent = model?.entities.get(entity.value)?.typeName === "IFCSLAB" ? text.duplicateSlab : model?.entities.get(entity.value)?.typeName === "IFCCOLUMN" ? text.duplicateColumn : model?.entities.get(entity.value)?.typeName === "IFCBEAM" ? text.duplicateBeam : text.duplicateWall;
   element("delete-occurrence-title").textContent = text.deleteOccurrence;
   element("delete-occurrence-description").textContent = text.confirmDeletion;
   deleteApply.textContent = text.deleteOccurrence;
@@ -916,12 +1319,30 @@ language.onchange = () => {
   element("prism-wall").textContent = text.prismWall;
   element("prism-slab").textContent = text.prismSlab;
   element("prism-column").textContent = text.prismColumn;
+  element("prism-beam").textContent = text.prismBeam;
   element("wall-name-label").textContent = text.prismName;
   element("wall-x-label").textContent = text.wallX;
   element("wall-y-label").textContent = text.wallY;
   showPrism();
   draftSave.textContent = text.draftSave;
   draftResume.textContent = text.draftResume;
+  draftCopy.textContent = text.draftCopy;
+  element("draft-chooser-title").textContent = text.draftChooser;
+  element("draft-documents-label").textContent = text.draftDocuments;
+  element("draft-revisions-label").textContent = text.draftRevisions;
+  draftDocumentsNext.textContent = text.draftNextDocuments;
+  draftRevisionsNext.textContent = text.draftNextRevisions;
+  draftOpen.textContent = text.draftOpen;
+  draftClose.textContent = text.draftClose;
+  draftDocumentsPrevious.textContent = text.draftPreviousDocuments;
+  draftRevisionsPrevious.textContent = text.draftPreviousRevisions;
+  element("draft-replace-message").textContent = text.draftReplace;
+  draftReplaceAccept.textContent = text.draftReplaceAccept;
+  draftReplaceCancel.textContent = text.draftReplaceCancel;
+  replaceTitle.textContent = text.draftReplaceAccept;
+  replaceMessage.textContent = text.draftReplace;
+  replaceKeep.textContent = text.draftReplaceCancel;
+  replaceConfirm.textContent = text.draftReplaceAccept;
   findingPrevious.textContent = text.findingPrevious;
   findingNext.textContent = text.findingNext;
   pan.textContent = text.pan;
@@ -979,6 +1400,7 @@ language.onchange = () => {
   else modelStatus();
   readEntity();
   if (draft !== undefined) name.value = draft;
+  if (beamDraft) [extrusionDepth.value, beamSectionWidth.value, beamSectionHeight.value] = beamDraft;
   if (model) void findEntities();
   scheduleDraw();
 };
@@ -1099,11 +1521,20 @@ function draw(): void {
   const target = buffer.getContext("2d");
   if (!target) return;
   const steps = render(target, true);
-  const job = { view, queued: false, cancel: () => { steps.return([]); } };
+  let cancelContinuation: (() => void) | undefined;
+  const job = { view, queued: false, cancel: () => {
+    cancelContinuation?.();
+    steps.return([]);
+  } };
   pendingFrame = job;
   showFrameProgress(0);
+  const schedulePreparation = () => {
+    if (document.hidden) frame = requestAnimationFrame(advance);
+    else cancelContinuation = hostContinuations.schedule(advance, 0);
+  };
   const advance = () => {
     frame = 0;
+    cancelContinuation = undefined;
     if (pendingFrame !== job) return;
     const until = performance.now() + 6;
     let result: IteratorResult<number, PreviewFace[]>;
@@ -1113,17 +1544,22 @@ function draw(): void {
     } catch (error) { failed(error); return; }
     if (!result.done) {
       showFrameProgress(result.value);
-      frame = requestAnimationFrame(advance);
+      schedulePreparation();
       return;
     }
-    context.clearRect(0, 0, width, height);
-    context.drawImage(buffer, 0, 0);
-    publish(result.value);
-    pendingFrame = undefined;
-    if (job.queued) frame = requestAnimationFrame(draw);
-    else showFrameProgress();
+    const faces = result.value;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      if (pendingFrame !== job) return;
+      context.clearRect(0, 0, width, height);
+      context.drawImage(buffer, 0, 0);
+      publish(faces);
+      pendingFrame = undefined;
+      if (job.queued) frame = requestAnimationFrame(draw);
+      else showFrameProgress();
+    });
   };
-  frame = requestAnimationFrame(advance);
+  schedulePreparation();
 }
 
 frameStop.onclick = () => {
@@ -1144,7 +1580,7 @@ async function operate(kind: OperationKind, task: (control: OperationControl) =>
   setStatus(kind);
   const progress: NonNullable<IfcIoControl["progress"]> = ({ phase, completed, total }) => {
     if (operation?.controller !== controller || signal.aborted) return;
-    setStatus(kind === "opening" && phase === "prototype-preview" ? "preview" : kind, total > 0 ? completed + " / " + total : "");
+    setStatus(kind === "opening" && phase === "prototype-preview" ? "preview" : kind === "opening" && phase === "edition-detect" ? "editionDetect" : kind === "opening" && phase === "edition-header" ? "editionHeader" : kind, total > 0 ? completed + " / " + total : "");
   };
   try {
     await task({ signal, progress, batchSize: 1024 });
@@ -1152,8 +1588,15 @@ async function operate(kind: OperationKind, task: (control: OperationControl) =>
   } catch (failure) {
     if (operation?.controller === controller) {
       if (signal.aborted) setStatus("cancelled");
-      else if (failure instanceof InvalidIfcEncoding) setStatus("encoding");
-      else if (failure instanceof IfcZipError) setStatus(kind === "saving" ? "archiveWrite" : "archive", failure.message.replace(/^IFCZIP /u, ""));
+      else if (failure instanceof IfcUtf8Error) setStatus("encoding");
+      else if (failure instanceof IfcWorkerUnavailableError) setStatus("error", locale === "de" ? "Der IFC-Worker ist nicht verfügbar." : "The IFC worker is unavailable.");
+      else if (failure instanceof IfcEditionDetectError) setStatus(failure.reason === "work-limit" ? "editionLimit" : failure.reason === "unsupported" ? "editionUnsupported" : failure.reason === "encoding" ? "encoding" : "editionMalformed");
+      else if (failure instanceof IfcZipError) setStatus(kind === "saving" ? "archiveWrite" : "archive", locale === "de" ? ifcZipGerman[failure.reason] : ifcZipEnglish[failure.reason]);
+      else if (failure instanceof Error && (failure.message === "ifc.name.exchange-length" || failure.message === "ifc.name.invalid")) setStatus("error", locale === "de" ? "Der Name ist ungültig oder zu lang." : "Name is invalid or too long.");
+      else if (failure instanceof Error && (failure.message === "ifc.long-name.exchange-length" || failure.message === "ifc.long-name.invalid")) setStatus("error", locale === "de" ? "Der Langname ist ungültig oder zu lang." : "Long name is invalid or too long.");
+      else if (failure instanceof Error && (failure.message === "ifc.tag.exchange-length" || failure.message === "ifc.tag.invalid")) setStatus("error", locale === "de" ? "Das Kennzeichen ist ungültig oder zu lang." : "Tag is invalid or too long.");
+      else if (failure instanceof Error && (failure.message === "ifc.object-type.exchange-length" || failure.message === "ifc.object-type.invalid")) setStatus("error", locale === "de" ? "Der Objekttyp ist ungültig oder zu lang." : "Object type is invalid or too long.");
+      else if (failure instanceof Error && failure.message === "ifc.description.exchange-length") setStatus("error", locale === "de" ? "Die Beschreibung überschreitet nach STEP-Kodierung 32.767 Byte." : "Description exceeds 32,767 bytes after STEP encoding.");
       else if (failure instanceof Error && failure.message === "property.duplicate") setStatus("propertyDuplicate");
       else if (failure instanceof Error && failure.message === "property.quantity-range") setStatus("quantityRange");
       else if (failure instanceof Error && failure.message === "material.assigned-or-ambiguous") setStatus("materialAssignmentUnavailable");
@@ -1161,11 +1604,34 @@ async function operate(kind: OperationKind, task: (control: OperationControl) =>
       else if (failure instanceof Error && failure.message === "property.reserved-set") setStatus("propertySetReserved");
       else if (failure instanceof Error && failure.message === "placement.rotation-unavailable") setStatus("rotationUnavailable");
       else if (failure instanceof Error && failure.message === "visibility.empty-selection") setStatus("emptyIsolation");
+      else if (failure instanceof Error && failure.message === "wall.dimensions-unavailable") setStatus("wallDimensionsUnavailable");
+      else if (failure instanceof Error && failure.message === "wall.section-unrepresentable") setStatus("wallSectionUnrepresentable");
+      else if (failure instanceof Error && failure.message === "slab.dimensions-unavailable") setStatus("slabDimensionsUnavailable");
+      else if (failure instanceof Error && failure.message === "slab-duplicate.unsupported") setStatus("slabDuplicateUnavailable");
+      else if (failure instanceof Error && failure.message === "slab-duplicate.stale") setStatus("slabDuplicateStale");
+      else if (failure instanceof Error && failure.message === "slab.section-unrepresentable") setStatus("slabSectionUnrepresentable");
+      else if (failure instanceof Error && failure.message === "column-duplicate.unsupported") setStatus("columnDuplicateUnavailable");
+      else if (failure instanceof Error && failure.message === "column-duplicate.stale") setStatus("columnDuplicateStale");
+      else if (failure instanceof Error && failure.message === "beam-duplicate.unsupported") setStatus("beamDuplicateUnavailable");
       else if (failure instanceof Error && failure.message === "duplicate.placement") setStatus("duplicatePlacement");
       else if (failure instanceof Error && failure.message === "duplicate.association") setStatus("duplicateAssociation");
       else if (failure instanceof Error && failure.message === "duplicate.representation") setStatus("duplicateRepresentation");
       else if (failure instanceof Error && failure.message === "duplicate.containment") setStatus("duplicateContainment");
-      else if (failure instanceof Error && ["delete.inbound", "delete.relation-inbound", "delete.membership", "delete.occurrence"].includes(failure.message)) setStatus("deleteBlocked");
+      else if (failure instanceof Error && failure.message === "door.stale") setStatus("openingStale");
+      else if (failure instanceof Error && failure.message === "filling.stale") setStatus("fillingDepthStale");
+      else if (failure instanceof Error && failure.message === "filling.thickness") setStatus("doorThickness");
+      else if (failure instanceof Error && failure.message === "slab-cut.stale") setStatus("slabCutStale");
+      else if (failure instanceof Error && failure.message === "beam.section-unrepresentable") setStatus("beamSectionUnrepresentable");
+      else if (failure instanceof Error && failure.message === "column.section-unrepresentable") setStatus("columnSectionUnrepresentable");
+      else if (failure instanceof Error && failure.message === "beam.stale") setStatus("beamStale");
+      else if (failure instanceof Error && failure.message === "slab-recess.depth") setStatus("slabCutDepthInvalid");
+      else if (failure instanceof Error && failure.message.startsWith("slab-removal.")) setStatus("slabRemoveUnavailable");
+      else if (failure instanceof Error && failure.message === "slab-cut.outside") setStatus("slabCutOutside");
+      else if (failure instanceof Error && failure.message === "slab-cut.overlap") setStatus("slabCutOverlap");
+      else if (failure instanceof Error && failure.message.startsWith("slab-cut.")) setStatus("slabCutUnavailable");
+      else if (failure instanceof Error && (failure.message.startsWith("door.") || failure.message.startsWith("window."))) setStatus("doorUnavailable");
+      else if (failure instanceof Error && (failure.message.startsWith("opening-remove.") ||
+        ["delete.fill", "delete.inbound", "delete.relation-inbound", "delete.membership", "delete.occurrence"].includes(failure.message))) setStatus("deleteBlocked");
       else if (failure instanceof Error && ["property.shared-set", "property.inherited-set", "property.ambiguous-set"].includes(failure.message)) setStatus("propertySetUnavailable");
       else setStatus("error", failure instanceof Error ? failure.message : String(failure));
     }
@@ -1212,72 +1678,51 @@ async function frameModel(meshes: IfcTriangleMesh[], control: IfcIoControl): Pro
   return { center: [midpoint(0), midpoint(1), midpoint(2)], radius: Math.max(halfSpan(0), halfSpan(1), halfSpan(2), 5e-10), work, bounds: { min: low as Point, max: high as Point }, meshBounds, productBounds };
 }
 
-async function prepareEntities(snapshot: IfcSnapshot, control: IfcIoControl): Promise<Pick<Model, "entities" | "entityOrder" | "hasTextureMaps">> {
+async function prepareEntities(snapshot: IfcSnapshot, control: IfcIoControl): Promise<Pick<Model, "entities" | "entityOrder" | "hasTextureMaps" | "openingHosts" | "slabOpenings">> {
   const entities = new Map<string, EntitySlot>();
   const entityOrder: string[] = [];
   let hasTextureMaps = false;
+  const openingHosts = new Map<string, string | null>();
   for (let ordinal = 0; ordinal < snapshot.entities.length; ordinal++) {
     if (ordinal > 0 && ordinal % 1024 === 0) await ifcCheckpoint(control, "prototype-preview", ordinal, snapshot.entities.length);
     const item = snapshot.entities[ordinal]!;
     if (item.name === "IFCINDEXEDTRIANGLETEXTUREMAP") hasTextureMaps = true;
+    if (item.name === "IFCRELVOIDSELEMENT" && item.args[5]?.kind === "reference") {
+      const opening = String(item.args[5].value);
+      const host = item.args[4];
+      openingHosts.set(opening, openingHosts.has(opening) || host?.kind !== "reference" ? null : String(host.value));
+    }
     if (!ifcIsSubtype(item.name, "IFCROOT")) continue;
     const fields = new Map<TextField, TextSlot>();
     const attributes = ifcAttributeDeclarations(item.name) ?? [];
+    const guidIndex = attributes.findIndex(attribute => attribute.name.toUpperCase() === "GLOBALID" && !attribute.derived);
+    const guid = item.args[guidIndex];
+    const globalId = guid?.kind === "string" && /^[0-3][0-9A-Za-z_$]{21}$/u.test(guid.value) ? guid.value : undefined;
     for (let index = 0; index < Math.min(item.args.length, attributes.length); index++) {
       const declaration = attributes[index]!;
       const key = textFields.get(declaration.name.toUpperCase());
       const value = item.args[index];
       if (!key || declaration.derived || !value || (value.kind !== "string" && !(declaration.optional && value.kind === "unset"))) continue;
+      if (key === "longName" && (item.complex?.length || (item.name !== "IFCPROJECT" && !ifcIsSubtype(item.name, "IFCSPATIALELEMENT")) ||
+          !declaration.optional || declaration.typeExpr.kind !== "named" || declaration.typeExpr.name !== "IFCLABEL" ||
+          attributes.some((candidate, other) => other !== index && candidate.name.toUpperCase() === "LONGNAME"))) continue;
       fields.set(key, { index, domain: declaration.typeExpr, optional: declaration.optional, value: value.kind === "string" ? value.value : undefined });
     }
     if (!fields.size) continue;
     const id = String(item.id);
     const typeProduct = ifcIsSubtype(item.name, "IFCTYPEPRODUCT");
-    entities.set(id, { id: item.id, typeName: item.name, fields, typeProduct });
+    entities.set(id, { id: item.id, globalId, typeName: item.name, fields, typeProduct });
     entityOrder.push(id);
   }
-  return { entities, entityOrder, hasTextureMaps };
-}
-
-async function readIfcUtf8(source: ReadableStream<Uint8Array>, total: number, control: OperationControl): Promise<string> {
-  const decoder = new TextDecoder("utf-8", { fatal: true });
-  const reader = source.getReader();
-  const cancelRead = () => { void reader.cancel().catch(() => undefined); };
-  const decode = (bytes?: Uint8Array) => {
-    try { return decoder.decode(bytes, { stream: bytes !== undefined }); }
-    catch (failure) {
-      if (failure instanceof TypeError) throw new InvalidIfcEncoding();
-      throw failure;
-    }
-  };
-  const text: string[] = [];
-  let completed = 0;
-  let checkpoint = 0;
-  let ended = false;
-  control.signal.addEventListener("abort", cancelRead, { once: true });
-  try {
-    await ifcCheckpoint(control, "read", 0, total);
-    for (;;) {
-      const { done, value } = await reader.read();
-      control.signal.throwIfAborted();
-      if (done) {
-        ended = true;
-        break;
-      }
-      text.push(decode(value));
-      completed += value.byteLength;
-      if (completed - checkpoint >= 256 * 1024) {
-        await ifcCheckpoint(control, "read", completed, total);
-        checkpoint = completed;
-      }
-    }
-    text.push(decode());
-    return text.join("");
-  } finally {
-    control.signal.removeEventListener("abort", cancelRead);
-    if (!ended && !control.signal.aborted) cancelRead();
-    reader.releaseLock();
+  const slabOpenings = new Map<string, string[]>();
+  let openingOrdinal = 0;
+  for (const [opening, host] of openingHosts) {
+    if (++openingOrdinal % 1024 === 0) await ifcCheckpoint(control, "prototype-openings", openingOrdinal, openingHosts.size);
+    if (!host || entities.get(host)?.typeName !== "IFCSLAB" || entities.get(opening)?.typeName !== "IFCOPENINGELEMENT") continue;
+    const group = slabOpenings.get(host) ?? [];
+    group.push(opening); slabOpenings.set(host, group);
   }
+  return { entities, entityOrder, hasTextureMaps, openingHosts, slabOpenings };
 }
 
 async function productMeshes(meshes: IfcTriangleMesh[], control: IfcIoControl): Promise<Model["productMeshes"]> {
@@ -1365,8 +1810,56 @@ refineOpenings.onclick = () => {
   });
 };
 
+const replaceModel = document.createElement("dialog");
+replaceModel.id = "replace-model";
+replaceModel.setAttribute("role", "alertdialog");
+replaceModel.setAttribute("aria-labelledby", "replace-model-title");
+replaceModel.setAttribute("aria-describedby", "replace-model-message");
+const replaceTitle = document.createElement("h2");
+replaceTitle.id = "replace-model-title";
+const replaceMessage = document.createElement("p");
+replaceMessage.id = "replace-model-message";
+const replaceKeep = document.createElement("button");
+replaceKeep.type = "button";
+replaceKeep.id = "replace-model-keep";
+replaceKeep.autofocus = true;
+const replaceConfirm = document.createElement("button");
+replaceConfirm.type = "button";
+replaceConfirm.id = "replace-model-confirm";
+replaceModel.append(replaceTitle, replaceMessage, replaceKeep, replaceConfirm);
+document.body.append(replaceModel);
+let pendingReplacement: { current: Model; edit: object; read: (control: OperationControl) => Promise<OpenInput | undefined>; origin: HTMLElement } | undefined;
+function keepReplacement(): void {
+ const pending = pendingReplacement;
+ pendingReplacement = undefined;
+ if (replaceModel.open) replaceModel.close();
+ const origin = pending?.origin;
+ if (origin?.isConnected && !("disabled" in origin && origin.disabled)) origin.focus();
+ else canvas.focus();
+}
+replaceKeep.onclick = keepReplacement;
+replaceModel.addEventListener("cancel", event => { event.preventDefault(); keepReplacement(); });
+replaceModel.addEventListener("close", () => { if (!replaceModel.open && pendingReplacement) keepReplacement(); });
+replaceConfirm.onclick = () => {
+ const pending = pendingReplacement;
+ pendingReplacement = undefined;
+ replaceModel.close("replace");
+ if (pending && model === pending.current && editIdentity === pending.edit && !draftChooser.open) void openSource(pending.read);
+};
+function requestReplacement(read: (control: OperationControl) => Promise<OpenInput | undefined>, origin: HTMLElement): void {
+ if (!locale || draftChooser.open || replaceModel.open || (operation && operation.kind !== "opening")) return;
+ if (operation?.kind === "opening") operation.controller.abort();
+ if (!model || !acceptedEdits) { void openSource(read); return; }
+ pendingReplacement = { current: model, edit: editIdentity, read, origin };
+ replaceModel.returnValue = "";
+ replaceModel.showModal();
+ replaceKeep.focus();
+}
+
 function publishOpen(next: Omit<Model, "extrusionByProduct" | "extrusionByItem" | "placementByProduct" | "placementByPoint" | "propertiesByProduct" | "propertyById">): void {
   if (model && model.source.edition !== "IFC4X3_ADD2") model.source.session.close();
+  acceptedEdits = false;
+  editIdentity = {};
   model = { ...next, extrusionByProduct: new Map(), extrusionByItem: new Map(), placementByProduct: new Map(), placementByPoint: new Map(), propertiesByProduct: new Map(), propertyById: new Map() };
   spatialParent = "";
   spatialPage = 0;
@@ -1388,6 +1881,24 @@ function publishOpen(next: Omit<Model, "extrusionByProduct" | "extrusionByItem" 
   activePrism = "wall";
   showPrism();
   wallAuthoring.open = false;
+  openingOwner = undefined;
+  openingRead = undefined;
+  slabOpeningRead = undefined;
+  openingRevision = undefined;
+  slabCutOwner = undefined;
+  slabCutRevision = undefined;
+  slabCutRead = undefined;
+  slabCutForm.reset();
+  slabCut.open = false;
+  fillingDepthOwner = undefined;
+  fillingDepthRevision = undefined;
+  fillingDepthRead = undefined;
+  fillingDepthForm.reset();
+  fillingDepth.open = false;
+  openingForm.reset();
+  openingFillingForm.reset();
+  openingFilling.open = false;
+  openingAuthoring.open = false;
   duplicateWallForm.reset();
   duplicateWall.open = false;
   deleteOccurrence.open = false;
@@ -1410,32 +1921,43 @@ async function openSource(read: (control: OperationControl) => Promise<OpenInput
     const input = await read(control);
     if (!input) return;
     control.signal.throwIfAborted();
-    const { text, draft } = input;
-    const edition = detectIfcEdition(text);
+    const { draft } = input;
+    if (input.text === undefined && input.original === undefined) throw new Error("Missing IFC source");
+    const original = input.original ?? new Blob([input.text!]);
+    let edition: Awaited<ReturnType<typeof detectIfcEditionAsync>>;
+    try { edition = await detectIfcEditionAsync(original, control); }
+    catch (failure) {
+      if (control.signal.aborted) throw failure;
+      if (failure instanceof IfcEditionDetectError && failure.reason === "encoding") throw new IfcUtf8Error();
+      if (input.text === undefined) await readIfcUtf8(original.stream(), original.size, control);
+      throw failure;
+    }
     if (draft && draft.edition !== edition) throw new Error("The draft edition does not match the retained IFC");
-    const original = input.original ?? new Blob([text]);
     const filename = input.filename ?? "model.ifc";
+    const binding = input.binding ?? { documentId: crypto.randomUUID(), expectedHead: null, loadedRevision: null };
     if (edition !== "IFC4X3_ADD2") {
       const session = new EditionSession(edition, original, draft ? readEditionDraftCommands(draft.commands) : []);
       try {
-        const outcome = await session.open(text, control);
+        const outcome = await session.open(control);
         const entities = new Map<string, EntitySlot>();
         const entityOrder: string[] = [];
         for (const [index, row] of outcome.entities.entries()) {
           if (index % 1024 === 0) await ifcCheckpoint(control, "prototype-preview", index, outcome.entities.length);
           const key = String(row.id);
-          entities.set(key, { id: row.id, typeName: row.typeName, typeProduct: false,
-            fields: new Map([["name", { index: -1, editable: row.editable, optional: row.optional, value: row.name }]]),
-          });
+          const fields = new Map<TextField, TextSlot>([["name", { index: -1, editable: row.editable, optional: row.optional, value: row.name }], ["description", { index: -1, editable: row.descriptionEditable, optional: row.descriptionOptional, value: row.description }]]);
+          if (row.objectTypeEditable) fields.set("objectType", { index: -1, editable: true, optional: false, value: row.objectType });
+          if (row.tagEditable) fields.set("tag", { index: -1, editable: true, optional: true, value: row.tag });
+          if (row.longNameEditable) fields.set("longName", { index: -1, editable: true, optional: true, value: row.longName });
+          entities.set(key, { id: row.id, globalId: row.globalId, typeName: row.typeName, typeProduct: false, fields });
           entityOrder.push(key);
         }
         const framing = await frameModel(outcome.meshes, control);
         const products = await productMeshes(outcome.meshes, control);
         control.signal.throwIfAborted();
-        const source = { edition, session, filename };
+        const source = { edition, session, filename, metresPerUnit: outcome.metresPerUnit };
         const placed = { meshes: outcome.meshes, findings: outcome.findings, limited: outcome.limited, ...framing };
         const fileName: IfcValue[] | undefined = outcome.fileName === undefined ? undefined : [{ kind: "string", value: outcome.fileName }];
-        publishOpen({ source, placed, entities, entityOrder, hasTextureMaps: false, fileName, productMeshes: products, original, filename });
+        publishOpen({ source, placed, entities, entityOrder, hasTextureMaps: false, fileName, productMeshes: products, original, filename, binding });
         showDraft(draft ? "draftRestored" : undefined);
       } catch (failure) {
         session.close();
@@ -1443,36 +1965,40 @@ async function openSource(read: (control: OperationControl) => Promise<OpenInput
       }
       return;
     }
+    const text = input.text ?? await readIfcUtf8(original.stream(), original.size, control);
     const initial = await parseIfc4x3Step(text, control);
     const history = draft ? await replayIfcDraft(initial, draft.commands, control) : undefined;
     const snapshot = history ? await history.readSnapshot(editControl(control)) : initial;
     control.signal.throwIfAborted();
     setStatus("preview");
-    const { entities, entityOrder, hasTextureMaps } = await prepareEntities(snapshot, control);
-    const prismStoreys = await preparePrismStoreys(snapshot, control);
-    const { view: placed, products } = await preparePlacedPreview(snapshot, hasTextureMaps, control);
+    const previewControl: OperationControl = {
+      ...control, progress: event => control.progress?.({ ...event, phase: "prototype-preview" }),
+    };
+    const { entities, entityOrder, hasTextureMaps, openingHosts, slabOpenings } = await prepareEntities(snapshot, previewControl);
+    const prismStoreys = await preparePrismStoreys(snapshot, previewControl);
+    const { view: placed, products } = await preparePlacedPreview(snapshot, hasTextureMaps, previewControl);
     const source: ModelSource = history ? { edition, history } : { edition, snapshot };
-    publishOpen({ source, placed, entities, entityOrder, hasTextureMaps, fileName: snapshot.header.fileName, productMeshes: products, prismStoreys, original, filename });
+    publishOpen({ source, placed, entities, entityOrder, hasTextureMaps, openingHosts, slabOpenings, fileName: snapshot.header.fileName, productMeshes: products, prismStoreys, original, filename, binding });
     showDraft(draft ? "draftRestored" : undefined);
   });
 }
 
-sample.onclick = () => void openSource(async control => {
+sample.onclick = () => requestReplacement(async control => {
   const response = await fetch("./wall.ifc", { signal: control.signal });
   if (!response.ok || !response.body) throw new Error("HTTP " + response.status);
   return { text: await readIfcUtf8(response.body, 0, control), filename: "wall.ifc" };
-});
+}, sample);
 newEdition.onchange = updateControls;
 newDocument.onclick = () => {
   const edition = newEdition.value;
-  if (isIfcEdition(edition)) void openSource(async () => ({ text: createBlankIfc(edition, new Date()) }));
+  const createdAt = new Date();
+  if (isIfcEdition(edition)) requestReplacement(async () => ({ text: createBlankIfc(edition, createdAt) }), newDocument);
 };
-function openFile(source: File): void {
-  void openSource(async control => {
+function openFile(source: File, origin: HTMLElement = file): void {
+  requestReplacement(async control => {
     const opened = await unwrapIfcFile(source, source.name, control);
-    const text = await readIfcUtf8(opened.source.stream(), opened.source.size, control);
-    return { text, original: opened.source, filename: opened.name };
-  });
+    return { original: opened.source, filename: opened.name };
+  }, origin);
 }
 
 file.onchange = () => {
@@ -1499,33 +2025,159 @@ window.addEventListener("drop", event => {
   if (!files?.length) return;
   event.preventDefault();
   if (!acceptsFileDrop()) return;
-  if (files.length === 1) openFile(files[0]!);
+  if (files.length === 1) openFile(files[0]!, document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : sample);
   else setStatus("dropSingle");
 });
-draftResume.onclick = () => void openSource(async control => {
-  showDraft();
-  const draft = await loadIfcDraft(control.signal);
-  if (!draft) {
-    showDraft("draftMissing");
-    return undefined;
+const draftPageSize = 20;
+let documentPage: Metadata[] = [];
+let documentNext: DocumentCursor | null = null;
+let selectedDocument: Metadata | undefined;
+let revisionPage: Metadata[] = [];
+let chooserBusy = false;
+let documentCursors: (DocumentCursor | null)[] = [null];
+let revisionCursors: (number | null)[] = [null];
+function chooserControls(): void {
+  const confirming = !draftReplaceConfirmation.hidden;
+  draftDocuments.disabled = chooserBusy || confirming;
+  draftDocumentsPrevious.disabled = chooserBusy || confirming || documentCursors.length === 1;
+  draftRevisionsPrevious.disabled = chooserBusy || confirming || revisionCursors.length === 1;
+  draftRevisions.disabled = chooserBusy || confirming || !selectedDocument;
+  draftDocumentsNext.disabled = chooserBusy || confirming || !documentNext;
+  draftRevisionsNext.disabled = chooserBusy || confirming || revisionPage.length < draftPageSize || revisionPage.at(-1)?.revision === 1;
+  draftOpen.disabled = chooserBusy || confirming || !selectedDocument || !draftRevisions.value;
+}
+function draftOptions(select: HTMLSelectElement, rows: Metadata[]): void {
+  select.replaceChildren();
+  for (const row of rows) {
+    const option = document.createElement("option");
+    option.value = select === draftDocuments ? row.documentId : String(row.revision);
+    option.textContent = row.filename + " · " + row.edition + " · #" + row.revision + " · " + new Date(row.createdAtMs).toLocaleString(locale);
+    select.append(option);
   }
-  const text = await readIfcUtf8(draft.source.stream(), draft.source.size, control);
-  return { text, original: draft.source, filename: draft.filename, draft };
+  select.selectedIndex = -1;
+}
+function browse(task: (control: OperationControl) => Promise<void>): void {
+  if (!locale || chooserBusy || operation) return;
+  chooserBusy = true;
+  chooserControls();
+  draftChooserStatus.textContent = labels[locale].draftLoading;
+  void operate("draftBrowsing", async control => {
+    try {
+      await task(control);
+      control.signal.throwIfAborted();
+      draftChooserStatus.textContent = labels[locale!][documentPage.length ? "draftSelect" : "draftEmpty"];
+    } catch (error) {
+      if (!control.signal.aborted) draftChooserStatus.textContent = error instanceof Error ? error.message : String(error);
+      throw error;
+    } finally {
+      chooserBusy = false;
+      chooserControls();
+    }
+  });
+}
+function documentsPage(cursors: (DocumentCursor | null)[]): void {
+  const before = cursors.at(-1)!;
+  browse(async control => {
+    const page = await listDocuments(draftPageSize, before, control.signal);
+    control.signal.throwIfAborted();
+    documentCursors = cursors;
+    revisionCursors = [null];
+    documentPage = page.documents;
+    documentNext = page.next;
+    selectedDocument = undefined;
+    revisionPage = [];
+    draftOptions(draftDocuments, documentPage);
+    draftOptions(draftRevisions, revisionPage);
+  });
+}
+function revisionsPage(cursors: (number | null)[]): void {
+  const before = cursors.at(-1)!;
+  const document = selectedDocument;
+  if (!document) return;
+  browse(async control => {
+    const rows = await listDrafts(document.documentId, draftPageSize, before, control.signal);
+    control.signal.throwIfAborted();
+    if (selectedDocument !== document) return;
+    revisionCursors = cursors;
+    revisionPage = rows;
+    draftOptions(draftRevisions, rows);
+  });
+}
+draftResume.onclick = () => {
+  if (!locale || replaceModel.open) return;
+  draftChooser.showModal();
+  draftReplaceConfirmation.hidden = true;
+  documentCursors = [null];
+  revisionCursors = [null];
+  documentsPage([null]);
+};
+draftDocuments.onchange = () => {
+  selectedDocument = documentPage.find(row => row.documentId === draftDocuments.value);
+  revisionPage = [];
+  draftOptions(draftRevisions, revisionPage);
+  chooserControls();
+  revisionCursors = [null];
+  revisionsPage([null]);
+};
+draftRevisions.onchange = chooserControls;
+draftDocumentsPrevious.onclick = () => documentsPage(documentCursors.slice(0, -1));
+draftDocumentsNext.onclick = () => { if (documentNext) documentsPage([...documentCursors, documentNext]); };
+draftRevisionsPrevious.onclick = () => revisionsPage(revisionCursors.slice(0, -1));
+draftRevisionsNext.onclick = () => { const last = revisionPage.at(-1); if (last) revisionsPage([...revisionCursors, last.revision]); };
+draftClose.onclick = () => draftChooser.close();
+draftChooser.addEventListener("close", () => {
+  if (operation?.kind === "draftBrowsing") operation.controller.abort();
+  draftResume.focus();
 });
-draftSave.onclick = () => {
+function openSelectedDraft(): void {
+  const document = selectedDocument;
+  const revision = Number(draftRevisions.value);
+  if (!document || !revision || !locale) return;
+
+  const binding: DraftBinding = { documentId: document.documentId, expectedHead: document.revision, loadedRevision: revision };
+  draftChooser.close();
+  void openSource(async control => {
+    const draft = await readDraft(binding.documentId, revision, captureIfcDraft, control.signal, ifcDraftStorageEncoding);
+    if (!draft) throw new Error("Missing local draft revision");
+    return { original: draft.source, filename: draft.filename, draft, binding };
+  });
+}
+draftOpen.onclick = () => {
+  if (!model) { openSelectedDraft(); return; }
+  draftReplaceConfirmation.hidden = false;
+  chooserControls();
+  draftReplaceAccept.focus();
+};
+draftReplaceCancel.onclick = () => { draftReplaceConfirmation.hidden = true; chooserControls(); draftOpen.focus(); };
+draftReplaceAccept.onclick = openSelectedDraft;
+function saveLocalDraft(copy: boolean): void {
   const current = model;
   if (!current) return;
+  const originalBinding = current.binding;
+  const savedEdit = editIdentity;
+  const binding = copy ? { documentId: crypto.randomUUID(), expectedHead: null, loadedRevision: null } : originalBinding;
   void operate("draftSaving", async control => {
     showDraft();
     const source = current.source;
     const commands = source.edition === "IFC4X3_ADD2"
       ? commandsFromIfcHistory(await source.history?.readEvents(editControl(control)) ?? [])
       : source.session.draftCommands();
-    await saveIfcDraft({ version: 1, edition: source.edition, source: current.original, filename: current.filename, commands }, control.signal,
-      (completed, total) => control.progress?.({ phase: "draft-storage", completed, total }));
-    showDraft("draftSaved");
+    try {
+      const saved = await appendDraft(binding.documentId, binding.expectedHead, { version: 1, edition: source.edition, source: current.original, filename: current.filename, commands }, captureIfcDraft, Date.now(), control.signal, ifcDraftStorageEncoding,
+        (completed, total) => control.progress?.({ phase: "draft-storage", completed, total }));
+      if (model === current && current.binding === originalBinding) {
+        current.binding = { documentId: saved.documentId, expectedHead: saved.revision, loadedRevision: saved.revision };
+        if (editIdentity === savedEdit) acceptedEdits = false;
+        showDraft("draftSaved");
+      }
+    } catch (error) {
+      if (error instanceof DraftConflict) { showDraft("draftConflict"); return; }
+      throw error;
+    }
   });
-};
+}
+draftSave.onclick = () => saveLocalDraft(false);
+draftCopy.onclick = () => saveLocalDraft(true);
 entity.onchange = () => {
   pickGeneration++;
   if (model?.isolation && model.isolation.id !== entity.value) {
@@ -1560,7 +2212,7 @@ materialButton.onclick = () => {
   });
 };
 
-function assignMaterial(material: MaterialChoice): void {
+function editMaterial(change: MaterialEdit): void {
   const current = model;
   const source = current?.source;
   const selected = current?.entities.get(entity.value);
@@ -1568,7 +2220,19 @@ function assignMaterial(material: MaterialChoice): void {
   void operate("applying", async control => {
     const options = editControl(control);
     const snapshot = source.history ? await source.history.readSnapshot(options) : source.snapshot;
-    const diff = await createMaterialAssignmentDiff(snapshot, { product: selected.id, guid: newIfcGlobalId(), material }, control);
+    const assignment = { product: selected.id };
+    let diff: IfcDiff;
+    switch (change.kind) {
+      case "assign":
+        diff = await createMaterialAssignmentDiff(snapshot, { ...assignment, guid: newIfcGlobalId(), material: change.material }, control);
+        break;
+      case "replace":
+        diff = await reassignMaterialDiff(snapshot, { ...assignment, ...change.replacement, material: change.material }, control);
+        break;
+      case "remove":
+        diff = await removeMaterialAssignmentDiff(snapshot, { ...assignment, ...change.replacement }, control);
+        break;
+    }
     const history = source.history ?? await IfcEditHistory.create(snapshot, "persistedLocal", options);
     const staged = stageEdit(current, control);
     let inspection: IfcMaterialInspection | undefined;
@@ -1656,27 +2320,66 @@ inspectGeometry.onclick = () => {
   const mesh = current?.productMeshes.get(id);
   if (!current || source?.edition !== "IFC4X3_ADD2" || !current.productMeshes.has(id)) return;
   const product = BigInt(id);
+  const retainedHistory = source.history, capturedSnapshot = source.snapshot, revision = retainedHistory?.revision;
+  const initiallyFocused = document.activeElement === inspectGeometry || document.activeElement === document.body;
+  let interrupted = false, completed = false;
+  const reveal = { signal: undefined as AbortSignal | undefined };
+  const interrupt = () => { interrupted = true; };
+  for (const event of ["focusin", "pointerdown", "keydown", "wheel", "touchstart"]) {
+    document.addEventListener(event, interrupt, true);
+  }
   void operate("inspecting", async control => {
+    reveal.signal = control.signal;
     const snapshot = source.history ? await source.history.readSnapshot(editControl(control)) : source.snapshot;
-    const extrusion = mesh && await inspectExtrusionDepth(snapshot, product, mesh.entityId, control);
+    let extrusion = mesh && await inspectExtrusionDepth(snapshot, product, mesh.entityId, control);
+    if(extrusion && current.entities.get(id)?.typeName === "IFCSLAB"){try{extrusion=await inspectIfc4x3SlabDimensions(snapshot,product,control);}catch(failure){if(control.signal.aborted || !(failure instanceof Error) || !(failure.message.startsWith("duplicate.") || failure.message.startsWith("geometry.") || failure.message === "slab.dimensions-unavailable"))throw failure;extrusion=undefined;}}
+    if(extrusion && current.entities.get(id)?.typeName === "IFCWALL"){try{extrusion=await inspectIfc4x3WallDimensions(snapshot,product,control);}catch(failure){if(control.signal.aborted || !(failure instanceof Error) || !(failure.message.startsWith("duplicate.") || failure.message.startsWith("geometry.") || failure.message.startsWith("exchange.") || failure.message === "slab.dimensions-unavailable" || failure.message === "wall.dimensions-unavailable"))throw failure;}}
     const placement = await inspectLocalPlacement(snapshot, product, control);
     control.signal.throwIfAborted();
     current.extrusionByProduct.set(id, extrusion ?? null);
-    if (extrusion) current.extrusionByItem.set(extrusion.item, extrusion);
+    if (extrusion) {
+      current.extrusionByItem.set(extrusion.item, extrusion);
+      if (extrusion.section) current.extrusionByItem.set(extrusion.section.profile, extrusion);
+    }
     current.placementByProduct.set(id, placement ?? null);
     if (placement && !placement.copy) current.placementByPoint.set(placement.point, placement);
     extrusionDepth.value = extrusion ? String(extrusion.value) : "";
+    reflectBeamSection(extrusion?.section);
     reflectPlacement(placement);
+    completed = !!extrusion;
+  }).finally(() => {
+    for (const event of ["focusin", "pointerdown", "keydown", "wheel", "touchstart"]) {
+      document.removeEventListener(event, interrupt, true);
+    }
+    if (!completed || !initiallyFocused || interrupted || !reveal.signal || reveal.signal.aborted ||
+        model !== current || current.source !== source || source.history !== retainedHistory ||
+        source.snapshot !== capturedSnapshot || retainedHistory?.revision !== revision ||
+        entity.value !== id || extrusionDepth.disabled || extrusionForm.hidden) return;
+    const pane = extrusionDepth.closest<HTMLElement>(".inspector");
+    if (!pane) return;
+    if (pane.scrollHeight > pane.clientHeight + 1) {
+      const box = pane.getBoundingClientRect();
+      const top = Math.max(0, box.top), bottom = Math.min(innerHeight, box.bottom);
+      const form = extrusionForm.getBoundingClientRect();
+      const target = form.height <= bottom - top ? form : extrusionDepth.getBoundingClientRect();
+      const margin = Math.min(8, Math.max(0, (bottom - top - target.height) / 2));
+      if (target.bottom > bottom) pane.scrollTop += target.bottom - bottom + margin;
+      else if (target.top < top) pane.scrollTop += target.top - top - margin;
+      extrusionDepth.focus({ preventScroll: true });
+    } else {
+      const target = extrusionForm.getBoundingClientRect().height <= innerHeight ? extrusionForm : extrusionDepth;
+      target.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "auto" });
+    }
   });
 };
 
 const propertyEntities = new Set(["IFCPROPERTYSINGLEVALUE", "IFCPROPERTYSET", "IFCRELDEFINESBYPROPERTIES"]);
 
-function stageEdit(current: Model, control: OperationControl, focus: { product?: string; property?: bigint } = {}) {
+function stageEdit(current: Model, control: OperationControl, focus: { product?: string; property?: bigint; openingRelation?: bigint; columnSection?: { product: bigint; item?: bigint; kind: "beam" | "column" | "slab" | "wall" } } = {}) {
   let staged: {
     preview?: { view: Preview; products: Model["productMeshes"] };
     visibility?: ModelVisibility;
-    structure?: Pick<Model, "entities" | "entityOrder" | "hasTextureMaps" | "prismStoreys" | "spatial">;
+    structure?: Pick<Model, "entities" | "entityOrder" | "hasTextureMaps" | "prismStoreys" | "spatial" | "openingHosts" | "slabOpenings">;
     preferred?: string;
     inspectedPlacement?: LocalPlacement | null;
     inspectedProperties?: ScalarProperty[];
@@ -1690,7 +2393,8 @@ function stageEdit(current: Model, control: OperationControl, focus: { product?:
       const target = current.extrusionByItem.get(change.id);
       const placement = current.placementByPoint.get(change.id);
       const argumentsChanged = change.diff.args?.modified;
-      if (target && argumentsChanged?.some(item => item.index === target.index)) affected.push(target);
+      if (target && argumentsChanged?.some(({ index }) => change.id === target.item ? index === target.index :
+        index === target.section?.width.index || index === target.section?.height.index)) affected.push(target);
       if (placement && argumentsChanged?.some(item => item.index === placement.index)) moved.push(placement);
       const type = current.entities.get(String(change.id))?.typeName;
       storeyChanged ||= type === "IFCBUILDINGSTOREY";
@@ -1702,23 +2406,44 @@ function stageEdit(current: Model, control: OperationControl, focus: { product?:
     const propertyOnly = structural && changedEntities.every(change => propertyEntities.has(change.entity.name)) &&
       (event.diff.entities?.modified ?? []).every(change => current.entities.get(String(change.id))?.typeName === "IFCPROPERTYSET");
     const materialOnly = structural && changedEntities.every(change => change.entity.name === "IFCMATERIAL" || change.entity.name === "IFCRELASSOCIATESMATERIAL") &&
-      !event.diff.entities?.modified?.length;
+      (event.diff.entities?.modified ?? []).every(change => current.entities.get(String(change.id))?.typeName === "IFCRELASSOCIATESMATERIAL");
     const metadataOnly = propertyOnly || materialOnly;
-    const needsPreview = affected.length > 0 || moved.length > 0 || geometryChange || (structural && !metadataOnly);
+    const needsPreview = focus.openingRelation !== undefined || affected.length > 0 || moved.length > 0 || geometryChange || (structural && !metadataOnly);
     if (!needsPreview && !structural && !storeyChanged) return;
     const source = await snapshot();
     const structure = structural || storeyChanged ? { ...await prepareEntities(source, control),
       prismStoreys: metadataOnly && !storeyChanged ? current.prismStoreys : await preparePrismStoreys(source, control),
       spatial: metadataOnly ? current.spatial : current.spatial && await inspectSpatialIndex(source, control),
     } : undefined;
-    const preview = needsPreview ? await preparePlacedPreview(source, structure?.hasTextureMaps ?? current.hasTextureMaps, control, current.openingWork) : undefined;
+    const voids = event.diff.entities?.added?.filter(row => row.entity.name === "IFCRELVOIDSELEMENT").map(row => row.entity) ?? [];
+    const cutters = new Set(voids.flatMap(relation => relation.args[5]?.kind === "reference" ? [relation.args[5].value] : []));
+    const openingWork = voids.length || focus.openingRelation !== undefined ? Math.max(current.openingWork ?? 0, 8_000_000) : current.openingWork;
+    const preview = needsPreview ? await preparePlacedPreview(source, structure?.hasTextureMaps ?? current.hasTextureMaps, control, openingWork) : undefined;
+    if (focus.columnSection) {
+      const { product, item, kind } = focus.columnSection;
+      const mesh = preview?.products.get(String(product));
+      if ((item !== undefined && mesh?.entityId !== item) || !validRectangularExtrusionPreview(mesh)) throw Error(kind === "wall" ? "wall.section-unrepresentable" : kind === "slab" ? "slab.section-unrepresentable" : kind === "beam" ? "beam.section-unrepresentable" : "column.section-unrepresentable");
+    }
     const visibility = preview && await applyModelVisibility(preview.view, preview.products, current.visibility?.hidden, control);
     const products = preview?.products ?? current.productMeshes;
     if (affected.some(target => products.get(String(target.product))?.entityId !== target.item)) throw new Error("The edited extrusion could not be previewed");
     if ((focus.product && !products.has(focus.product)) || moved.some(target => !products.has(String(target.product)))) throw new Error("The edited placement could not be previewed");
-    const newElement = event.diff.entities?.added?.find(row => ifcIsSubtype(row.entity.name, "IFCELEMENT"))?.entity.id;
+    if (focus.openingRelation !== undefined && (!preview || preview.view.findings.some(finding =>
+      finding.code.startsWith("geometry.opening-") && finding.entityIds.some(id => id === focus.openingRelation || String(id) === focus.product)))) {
+      throw new Error(locale ? labels[locale].openingPreview : "The wall opening could not be previewed");
+    }
+    for (const relation of voids) {
+      const host = relation.args[4];
+      const refused = preview?.view.findings.some(finding =>
+        finding.code.startsWith("geometry.opening-") && finding.entityIds.includes(relation.id));
+      if (host?.kind !== "reference" || !products.has(String(host.value)) || refused) {
+        throw new Error(locale ? labels[locale].openingPreview : "The wall opening could not be previewed");
+      }
+    }
+    const newElement = event.diff.entities?.added?.find(row => !cutters.has(row.entity.id) && ifcIsSubtype(row.entity.name, "IFCELEMENT"))?.entity.id;
     if (newElement !== undefined && event.kind !== "undo" && !products.has(String(newElement))) throw new Error("The authored element could not be previewed");
-    const preferred = newElement === undefined ? (structure?.entities.has(entity.value) ? entity.value : undefined) : String(newElement);
+    const preferredCandidate = newElement === undefined ? focus.product ?? entity.value : String(newElement);
+    const preferred = structure?.entities.has(preferredCandidate) ? preferredCandidate : undefined;
     const inspectedPlacement = structure && !metadataOnly && preferred && current.placementByProduct.has(preferred)
       ? await inspectLocalPlacement(source, BigInt(preferred), control) ?? null : undefined;
     const inspectedProperties = propertyOnly && preferred && (focus.property !== undefined || current.propertiesByProduct.has(preferred))
@@ -1739,6 +2464,8 @@ function stageEdit(current: Model, control: OperationControl, focus: { product?:
       current.entities = staged.structure.entities;
       current.entityOrder = staged.structure.entityOrder;
       current.hasTextureMaps = staged.structure.hasTextureMaps;
+      current.openingHosts = staged.structure.openingHosts;
+      current.slabOpenings = staged.structure.slabOpenings;
       if (current.prismStoreys !== staged.structure.prismStoreys) showPrismStoreys(staged.structure.prismStoreys);
       current.prismStoreys = staged.structure.prismStoreys;
       current.spatial = staged.structure.spatial;
@@ -1790,17 +2517,21 @@ prismStorey.onchange = updateControls;
 function showPrism(): void {
   if (!locale) return;
   const text = labels[locale];
-  const slab = activePrism === "slab", column = activePrism === "column";
+  const slab = activePrism === "slab", column = activePrism === "column", beam = activePrism === "beam";
   element("wall-length-label").textContent = column ? text.columnWidth : text.wallLength;
-  element("wall-thickness-label").textContent = column ? text.columnDepth : slab ? text.slabWidth : text.wallThickness;
-  element("wall-height-label").textContent = slab ? text.slabThickness : text.wallHeight;
-  wallName.placeholder = column ? text.columnDefault : slab ? text.slabDefault : text.wallDefault;
-  wallCreate.textContent = column ? text.columnCreate : slab ? text.slabCreate : text.wallCreate;
+  element("wall-x-label").textContent = beam ? text.beamX : text.wallX;
+  element("wall-y-label").textContent = beam ? text.beamY : text.wallY;
+  element("prism-beam-note").hidden = !beam;
+  element("prism-beam-note").textContent = text.beamNote;
+  element("wall-thickness-label").textContent = beam ? text.beamWidth : column ? text.columnDepth : slab ? text.slabWidth : text.wallThickness;
+  element("wall-height-label").textContent = beam ? text.beamHeight : slab ? text.slabThickness : text.wallHeight;
+  wallName.placeholder = beam ? text.beamDefault : column ? text.columnDefault : slab ? text.slabDefault : text.wallDefault;
+  wallCreate.textContent = beam ? text.beamCreate : column ? text.columnCreate : slab ? text.slabCreate : text.wallCreate;
 }
 
 prismKind.onchange = () => {
   const next = prismKind.value;
-  if (next !== "wall" && next !== "slab" && next !== "column") return;
+  if (next !== "wall" && next !== "slab" && next !== "column" && next !== "beam") return;
   const inputs = [wallLength, wallThickness, wallHeight];
   prismDrafts.set(activePrism, { name: wallName.value, dimensions: inputs.map(input => input.value) });
   activePrism = next;
@@ -1823,6 +2554,31 @@ wallForm.onsubmit = event => {
     thickness: wallThickness.valueAsNumber, height: wallHeight.valueAsNumber,
     position: { x: wallX.valueAsNumber, y: wallY.valueAsNumber },
   };
+  if (input.kind === "beam") {
+    const retainedHistory = source.history, capturedSnapshot = source.snapshot, revision = retainedHistory?.revision ?? 0, selectedStorey = prismStorey.value;
+    if (!retainedHistory && !capturedSnapshot) return;
+    const guid = newIfcGlobalId(), containmentGuid = newIfcGlobalId();
+    const guids = { project: newIfcGlobalId(), site: newIfcGlobalId(), building: newIfcGlobalId(), storey: newIfcGlobalId(), wall: newIfcGlobalId(), projectSite: newIfcGlobalId(), siteBuilding: newIfcGlobalId(), buildingStorey: newIfcGlobalId(), containment: newIfcGlobalId() };
+    const spatialNames = { project: text.projectDefault, site: text.siteDefault, building: text.buildingDefault, storey: text.storeyDefault };
+    void operate("applying", async control => {
+      const options = editControl(control);
+      const history = retainedHistory ?? await IfcEditHistory.create(capturedSnapshot!, "persistedLocal", options);
+      const original = await history.readSnapshot(options);
+      const diff = original.entities.length
+        ? await runIfcIoSteps(insertIfc4x3WallSteps(original, { ...input, ...(storeyId === undefined ? {} : { storeyId }), guid, containmentGuid }), control, "beam-authoring")
+        : createIfc4x3WallDiff(original, { ...input, firstId: 1n, guids, spatialNames });
+      const check = () => {
+        control.signal.throwIfAborted();
+        if (model !== current || current.source !== source || source.history !== retainedHistory || source.snapshot !== capturedSnapshot || prismStorey.value !== selectedStorey || history.revision !== revision) throw new Error("beam.stale");
+      };
+      check();
+      const staged = stageEdit(current, control);
+      const edit = await history.executeAsync({ mutation: "applyDiff", diff }, revision, options, async (event, snapshot) => { await staged.inspect(event, snapshot); check(); });
+      staged.publish();
+      showEdit(current, history, edit);
+    });
+    return;
+  }
   void operate("applying", async control => {
     const options = editControl(control);
     const original = source.history ? await source.history.readSnapshot(options) : source.snapshot;
@@ -1849,14 +2605,37 @@ extrusionForm.onsubmit = event => {
   const source = current?.source;
   const target = current?.extrusionByProduct.get(entity.value);
   const numeric = extrusionDepth.valueAsNumber;
+  const sectionSize = [beamSectionWidth.valueAsNumber, beamSectionHeight.valueAsNumber] as const;
   if (!current || source?.edition !== "IFC4X3_ADD2" || !target) return;
+  if (current.entities.get(entity.value)?.typeName === "IFCSLAB" && !target.section) return;
   void operate("applying", async control => {
     const value = ifcReal(numeric);
     await runIfcIoSteps(checkIfcValueDomainSteps(ifc4x3Catalog, target.domain, value), control, "validate-extrusion-depth");
     const options = editControl(control);
-    const history = source.history ?? await IfcEditHistory.create(source.snapshot, "persistedLocal", options);
-    const staged = stageEdit(current, control);
-    const edit = await history.executeAsync({ mutation: "setEntityValue", id: target.item, index: target.index, path: [], value }, history.revision, options, staged.inspect);
+    const retainedHistory=source.history, capturedSnapshot=source.snapshot;
+    const history = retainedHistory ?? (capturedSnapshot ? await IfcEditHistory.create(capturedSnapshot, "persistedLocal", options) : undefined);
+    if (!history) return;
+    const revision = history.revision;
+    const sectionKind = current.entities.get(entity.value)?.typeName;
+    const columnSection = target.section && (sectionKind === "IFCCOLUMN" || sectionKind === "IFCBEAM" || sectionKind === "IFCSLAB" || sectionKind === "IFCWALL")
+      ? { product: target.product, item: target.item, kind: sectionKind === "IFCWALL" ? "wall" as const : sectionKind === "IFCSLAB" ? "slab" as const : sectionKind === "IFCBEAM" ? "beam" as const : "column" as const } : undefined;
+    const staged = stageEdit(current, control, { columnSection });
+    let edit: IfcEditEvent | undefined;
+    if (target.section) {
+      const snapshot = await history.readSnapshot(options);
+      const fresh = sectionKind === "IFCWALL" ? await inspectIfc4x3WallDimensions(snapshot,target.product,control).catch(failure=>{if(control.signal.aborted || !(failure instanceof Error) || !(failure.message.startsWith("duplicate.") || failure.message.startsWith("geometry.") || failure.message.startsWith("exchange.") || failure.message === "wall.dimensions-unavailable"))throw failure;throw Error("wall.dimensions-unavailable");}) : sectionKind === "IFCSLAB" ? await inspectIfc4x3SlabDimensions(snapshot,target.product,control) : await inspectExtrusionDepth(snapshot, target.product, target.item, control);
+      if (model !== current || current.source !== source || entity.value !== String(target.product) ||
+        history.revision !== revision || fresh?.item !== target.item || fresh?.section?.profile !== target.section.profile) throw Error(sectionKind === "IFCWALL" ? "wall.dimensions-unavailable" : "beam.section-unavailable");
+      const width = ifcReal(sectionSize[0]), height = ifcReal(sectionSize[1]);
+      await runIfcIoSteps(checkIfcValueDomainSteps(ifc4x3Catalog, fresh.section.width.domain, width), control, "validate-beam-width");
+      await runIfcIoSteps(checkIfcValueDomainSteps(ifc4x3Catalog, fresh.section.height.domain, height), control, "validate-beam-height");
+      const diff = beamDimensionsDiff(fresh, value, width, height);
+      if (!diff.entities?.modified?.length) return;
+      const checkSlab=()=>{control.signal.throwIfAborted();if((sectionKind==="IFCSLAB"||sectionKind==="IFCWALL")&&(model!==current||current.source!==source||source.history!==retainedHistory||source.snapshot!==capturedSnapshot||entity.value!==String(target.product)||history.revision!==revision))throw Error(sectionKind==="IFCWALL" ? "wall.dimensions-unavailable" : "slab.dimensions-unavailable");};
+      edit = await history.executeAsync({ mutation: "applyDiff", diff }, revision, options, async(event,snapshot)=>{await staged.inspect(event,snapshot);checkSlab();});
+    } else {
+      edit = await history.executeAsync({ mutation: "setEntityValue", id: target.item, index: target.index, path: [], value }, revision, options, staged.inspect);
+    }
     staged.publish();
     showEdit(current, history, edit);
   });
@@ -1903,13 +2682,420 @@ rotationForm.onsubmit = event => {
   });
 };
 
+slabRemoveConfirm.onchange = () => { slabRemoveButton.disabled = slabRemoveConfirm.disabled || !slabRemoveConfirm.checked; };
+slabRemoveForm.onsubmit = event => {
+  event.preventDefault();
+  const current = model, source = current?.source, owner = openingOwner, revision = openingRevision;
+  const inspected = slabOpeningRead, host = owner && current?.openingHosts?.get(owner);
+  if (!current || source?.edition !== "IFC4X3_ADD2" || !owner || !host || !inspected || slabRemoveForm.hidden || !slabRemoveConfirm.checked || slabRemoveButton.disabled || entity.value !== owner || String(inspected.opening) !== owner || String(inspected.host) !== host) return;
+  const retainedHistory = source.history, expected = retainedHistory?.revision ?? 0;
+  if (revision !== expected) return;
+  void operate("applying", async control => {
+    const options = editControl(control);
+    const original = retainedHistory ? await retainedHistory.readSnapshot(options) : source.snapshot;
+    const diff = await removeIfc4x3RectangularSlabCut(original, { hostId: BigInt(host), openingId: BigInt(owner) }, control).catch(failure => {
+      if (!control.signal.aborted && failure instanceof Error && failure.message.startsWith("slab-cut.")) throw new Error("slab-removal.unsupported", { cause: failure });
+      throw failure;
+    });
+    const history = retainedHistory ?? await IfcEditHistory.create(original, "persistedLocal", options);
+    if (model !== current || current.source !== source || source.history !== retainedHistory || entity.value !== owner || openingOwner !== owner || openingRevision !== expected || current.openingHosts?.get(owner) !== host || history.revision !== expected) throw new Error("slab-cut.stale");
+    const staged = stageEdit(current, control, { product: host });
+    const edit = await history.executeAsync({ mutation: "applyDiff", diff }, expected, options, staged.inspect);
+    staged.publish();
+    showEdit(current, history, edit);
+  });
+};
+
+openingTitle.onclick = event => {
+  if (operation && !openingAuthoring.open) event.preventDefault();
+};
+
+openingAuthoring.ontoggle = () => {
+  const current = model;
+  const source = current?.source;
+  const owner = openingOwner;
+  const revision = openingRevision;
+  if (!openingAuthoring.open || !owner || !current || source?.edition !== "IFC4X3_ADD2") return;
+  if (openingMode === "slab") {
+    const host = current.openingHosts?.get(owner);
+    if (!host || slabOpeningRead !== undefined) return;
+    void operate("inspecting", async control => {
+      const snapshot = source.history ? await source.history.readSnapshot(editControl(control)) : source.snapshot;
+      let result: SlabOpeningInspection | null;
+      try {
+        result = await inspectIfc4x3SlabOpening(snapshot, { openingId: BigInt(owner), hostId: BigInt(host) }, control);
+      } catch (failure) {
+        if (!(failure instanceof Error) || !failure.message.startsWith("slab-opening.")) throw failure;
+        result = null;
+      }
+      if (current === model && current.source === source && owner === openingOwner && revision === openingRevision) slabOpeningRead = result;
+    });
+    return;
+  }
+  if (openingMode !== "edit" || openingRead !== undefined) return;
+  void operate("inspecting", async control => {
+    const snapshot = source.history ? await source.history.readSnapshot(editControl(control)) : source.snapshot;
+    const result = await runIfcIoSteps(inspectIfc4x3MovableOpeningSteps(snapshot, { openingId: BigInt(owner) }), control, "wall-opening-inspect");
+    if (current !== model || owner !== openingOwner || revision !== openingRevision) return;
+    openingRead = result ?? null;
+    if (!result) return;
+    setDefaultFillingThickness(result.thickness);
+    const { position: { x, y, z }, length, thickness, height } = result;
+    for (const [field, value] of [[openingX, x], [openingY, y], [openingZ, z], [openingLength, length], [openingThickness, thickness], [openingHeight, height]] as const) {
+      field.value = String(value);
+    }
+  });
+};
+
+/** 📋 Display declared slab opening geometry and retained STEP identities. */
+function showSlabOpening(inspection: SlabOpeningInspection | null | undefined): void {
+  slabOpeningPreview.hidden = !inspection;
+  if (!locale || !inspection || (inspection === shownSlabOpening && locale === shownSlabLocale)) return;
+  shownSlabOpening = inspection;
+  shownSlabLocale = locale;
+  const text = labels[locale];
+  const type = inspection.predefinedType === "RECESS" ? text.slabRecess
+    : inspection.predefinedType === "OPENING" ? text.slabOpening
+    : inspection.predefinedType === null || inspection.predefinedType === "NOTDEFINED" ? text.slabUnspecified : inspection.predefinedType;
+  const fields: [string, string, string | number][] = [
+    ["host", text.slabHost, "#" + inspection.host], ["relation", text.slabRelation, "#" + inspection.relation],
+    ["type", text.slabType, type], ["shape", text.slabProfile, inspection.shape === "circle" ? text.slabCircle : text.slabRectangle],
+    ["placement", text.slabPlacement, inspection.placementKind === "independent" ? text.slabIndependent : text.slabHostRelative],
+    ["depth", text.slabDepth, inspection.depth],
+  ];
+  if (inspection.shape === "circle") fields.push(["radius", text.slabRadius, inspection.radius]);
+  else fields.push(["width", text.slabProfileX, inspection.width], ["height", text.slabHeight, inspection.height]);
+  const fragment = document.createDocumentFragment();
+  for (const [field, label, value] of fields) {
+    const title = document.createElement("dt");
+    const detail = document.createElement("dd");
+    title.textContent = label;
+    if (field === "host") {
+      const button = document.createElement("button");
+      button.type = "button"; button.textContent = text.slabHostGo + " " + String(value);
+      button.onclick = () => { if (model?.openingHosts?.get(String(inspection.opening)) === String(inspection.host)) navigateSlabEntity(String(inspection.host)); };
+      detail.append(button);
+    } else detail.textContent = String(value);
+    detail.dataset.slabOpening = field;
+    fragment.append(title, detail);
+  }
+  slabOpeningPreview.replaceChildren(fragment);
+}
+
+function labelOpeningFilling(): void {
+  if (!locale) return;
+  const text = labels[locale];
+  const isWindow = openingFillingWindow.checked;
+  element("opening-filling-title").textContent = isWindow ? text.windowFill : text.doorFill;
+  element("opening-filling-apply").textContent = isWindow ? text.windowApply : text.doorApply;
+  element("opening-filling-name-label").textContent = isWindow ? text.windowName : text.doorName;
+  element("opening-filling-thickness-label").textContent = isWindow ? text.windowDepth : text.doorDepth;
+}
+
+function setDefaultFillingThickness(maximum: number): void {
+  openingFillingThickness.value = String(Math.min(openingFillingWindow.checked ? 0.03 : 0.05, maximum));
+}
+
+openingFillingDoor.onchange = openingFillingWindow.onchange = () => {
+  labelOpeningFilling();
+  if (openingRead) setDefaultFillingThickness(openingRead.thickness);
+};
+
+openingFillingForm.onsubmit = event => {
+  event.preventDefault();
+  const current = model;
+  const source = current?.source;
+  const owner = openingOwner;
+  const target = openingRead;
+  if (!current || source?.edition !== "IFC4X3_ADD2" || openingFillingFields.disabled || !owner || !target || entity.value !== owner) return;
+  const retainedHistory = source.history;
+  const revision = retainedHistory?.revision ?? 0;
+  if (openingRevision !== revision) return;
+  const thickness = openingFillingThickness.valueAsNumber;
+  const name = openingFillingName.value.trim();
+  if (!Number.isFinite(thickness) || thickness <= 0 || thickness > target.thickness) {
+    setStatus("doorThickness");
+    return;
+  }
+  if (!name) return;
+  const kind = openingFillingWindow.checked ? "window" : "door";
+  void operate("applying", async control => {
+    const options = editControl(control);
+    const original = retainedHistory ? await retainedHistory.readSnapshot(options) : source.snapshot;
+    const input = {
+      hostId: target.hostId, openingId: BigInt(owner), relationGuid: newIfcGlobalId(), name, thickness,
+    };
+    const steps = kind === "window"
+      ? insertIfc4x3WindowFillingSteps(original, { ...input, windowGuid: newIfcGlobalId() })
+      : insertIfc4x3DoorFillingSteps(original, { ...input, doorGuid: newIfcGlobalId() });
+    const diff = await runIfcIoSteps(steps, control, "opening-filling");
+    const history = retainedHistory ?? await IfcEditHistory.create(original, "persistedLocal", options);
+    if (model !== current || source.history !== retainedHistory || entity.value !== owner) throw new Error("door.stale");
+    const staged = stageEdit(current, control, { product: String(target.hostId), openingRelation: target.relationId });
+    const edit = await history.executeAsync({ mutation: "applyDiff", diff }, revision, options, staged.inspect);
+    staged.publish();
+    showEdit(current, history, edit);
+  });
+};
+
+openingForm.onsubmit = event => {
+  event.preventDefault();
+  const current = model;
+  const source = current?.source;
+  if (!locale || !current || source?.edition !== "IFC4X3_ADD2" || openingFields.disabled || !openingOwner || openingOwner !== entity.value) return;
+  const text = labels[locale];
+  const selectedId = BigInt(openingOwner);
+  const target = openingMode === "edit" ? openingRead : undefined;
+  const retainedHistory = source.history;
+  const revision = retainedHistory?.revision ?? 0;
+  if (openingMode === "edit" && (!target || openingRevision !== revision)) return;
+  const input = {
+    hostId: target?.hostId ?? selectedId,
+    position: { x: openingX.valueAsNumber, y: openingY.valueAsNumber, z: openingZ.valueAsNumber },
+    length: openingLength.valueAsNumber, thickness: openingThickness.valueAsNumber, height: openingHeight.valueAsNumber,
+  };
+  if (target && input.position.x === target.position.x && input.position.y === target.position.y && input.position.z === target.position.z &&
+    input.length === target.length && input.thickness === target.thickness && input.height === target.height) return;
+  void operate("applying", async control => {
+    const options = editControl(control);
+    const original = retainedHistory ? await retainedHistory.readSnapshot(options) : source.snapshot;
+    const filling = target?.filling;
+    let steps: ReturnType<typeof editIfc4x3WallOpeningSteps>;
+    if (filling) {
+      steps = moveIfc4x3FilledWallOpeningSteps(original, {
+        hostId: input.hostId, openingId: selectedId, fillingId: filling.id, relationId: filling.relationId, position: input.position,
+      });
+    } else if (target) {
+      steps = editIfc4x3WallOpeningSteps(original, { ...input, openingId: selectedId });
+    } else {
+      steps = insertIfc4x3WallOpeningSteps(original, { ...input, openingGuid: newIfcGlobalId(), relationGuid: newIfcGlobalId() });
+    }
+    const diff = await runIfcIoSteps(steps, control, "wall-opening").catch(error => {
+      const messages = new Map([
+        ["opening.input", text.openingInvalid],
+        ["opening.outside-host", text.openingOutside],
+        ["opening.overlap", text.openingOverlap],
+        ["opening.limit", text.openingLimit],
+        ["opening.unsupported-host", target ? text.openingEditUnsupported : text.openingUnsupported],
+        ["opening.unsupported-opening", text.openingEditUnsupported],
+        ["opening.shared", text.openingEditUnsupported],
+        ["opening.unit-conversion", text.openingUnits],
+      ]);
+      const message = error instanceof Error ? messages.get(error.message) : undefined;
+      if (message) throw new Error(message, { cause: error });
+      throw error;
+    });
+    if (target && !diff.entities?.modified?.length) return;
+    const history = retainedHistory ?? await IfcEditHistory.create(original, "persistedLocal", options);
+    if (model !== current || source.history !== retainedHistory || entity.value !== String(selectedId)) throw new Error("door.stale");
+    const staged = stageEdit(current, control, target ? { product: String(target.hostId), openingRelation: target.relationId } : {});
+    const edit = await history.executeAsync({ mutation: "applyDiff", diff }, revision, options, staged.inspect);
+    staged.publish();
+    if (target) {
+      openingRevision = history.revision;
+      openingRead = target.filling ? { ...target, position: input.position } : { ...target, ...input };
+      current.openingWork = Math.max(current.openingWork ?? 0, 8_000_000);
+    }
+    showEdit(current, history, edit);
+  });
+};
+
+fillingDepthTitle.onclick = event => {
+  if (operation && !fillingDepth.open) event.preventDefault();
+};
+
+fillingDepth.ontoggle = () => {
+  const current = model;
+  const source = current?.source;
+  const owner = fillingDepthOwner;
+  const revision = fillingDepthRevision;
+  if (!fillingDepth.open || fillingDepthRead !== undefined || !owner || !current || source?.edition !== "IFC4X3_ADD2") return;
+  void operate("inspecting", async control => {
+    const snapshot = source.history ? await source.history.readSnapshot(editControl(control)) : source.snapshot;
+    const result = await runIfcIoSteps(inspectIfc4x3FillingThicknessSteps(snapshot, { fillingId: BigInt(owner) }), control, "filling-depth-inspect");
+    if (current !== model || current.source !== source || owner !== fillingDepthOwner || revision !== fillingDepthRevision) return;
+    fillingDepthRead = result ?? null;
+    if (result) fillingDepthValue.value = String(result.thickness);
+  });
+};
+
+fillingDepthForm.onsubmit = event => {
+  event.preventDefault();
+  const current = model;
+  const source = current?.source;
+  const owner = fillingDepthOwner;
+  const target = fillingDepthRead;
+  if (!current || source?.edition !== "IFC4X3_ADD2" || fillingDepthFields.disabled || !owner || !target || entity.value !== owner) return;
+  const retainedHistory = source.history;
+  const revision = retainedHistory?.revision ?? 0;
+  if (fillingDepthRevision !== revision) return;
+  const thickness = fillingDepthValue.valueAsNumber;
+  if (!Number.isFinite(thickness) || thickness <= 0 || thickness > target.maximumThickness) {
+    setStatus("doorThickness");
+    return;
+  }
+  if (thickness === target.thickness) return;
+  void operate("applying", async control => {
+    const options = editControl(control);
+    const original = retainedHistory ? await retainedHistory.readSnapshot(options) : source.snapshot;
+    const { hostId, openingId, fillingId, relationId, thickness: expectedThickness } = target;
+    const diff = await runIfcIoSteps(editIfc4x3FillingThicknessSteps(original, {
+      hostId, openingId, fillingId, relationId, expectedThickness, thickness,
+    }), control, "filling-depth-edit");
+    if (!diff.entities?.modified?.length) return;
+    const history = retainedHistory ?? await IfcEditHistory.create(original, "persistedLocal", options);
+    if (model !== current || current.source !== source || entity.value !== owner) throw new Error("filling.stale");
+    const staged = stageEdit(current, control, { product: owner });
+    const edit = await history.executeAsync({ mutation: "applyDiff", diff }, revision, options, staged.inspect);
+    staged.publish();
+    fillingDepthRevision = history.revision;
+    fillingDepthRead = { ...target, thickness };
+    showEdit(current, history, edit);
+  });
+};
+
+/** 📐 Binds the active slab form to its retained revision. */
+function updateSlabCut(selection: string | undefined, locked: boolean): void {
+  const source = model?.source;
+  const owner = selection && source?.edition === "IFC4X3_ADD2" && !model?.typePreview ? selection : undefined;
+  const revision = owner && source?.edition === "IFC4X3_ADD2" ? source.history?.revision ?? 0 : undefined;
+  if (owner !== slabCutOwner || revision !== slabCutRevision) {
+    slabCutOwner = owner;
+    slabCutRevision = revision;
+    slabCutRead = undefined;
+    slabCutForm.reset();
+    slabCut.open = false;
+  }
+  slabCut.hidden = !owner;
+  slabCutForm.hidden = !slabCutRead;
+  slabCutFields.disabled = locked || !slabCutRead;
+  if (!locale) return;
+  const text = labels[locale];
+  slabCutTitle.textContent = text.slabCutTitle;
+  element("slab-cut-x-label").textContent = text.slabCutX;
+  element("slab-cut-y-label").textContent = text.slabCutY;
+  element("slab-cut-length-label").textContent = text.slabCutLength;
+  element("slab-cut-width-label").textContent = text.slabCutWidth;
+  element("slab-cut-mode-label").textContent = text.slabCutMode;
+  element("slab-cut-through-label").textContent = text.slabCutThrough;
+  element("slab-cut-recess-label").textContent = text.slabCutRecess;
+  element("slab-cut-depth-label").textContent = text.slabCutDepth;
+  slabCutDepthField.hidden = !slabCutRecess.checked;
+  slabCutDepth.disabled = !slabCutRecess.checked;
+  element("slab-cut-create").textContent = text.slabCutApply;
+  const note = slabCutRead === null ? text.slabCutUnavailable : !slabCutRead && operation?.kind === "inspecting" ? text.inspecting : "";
+  if (slabCutNote.textContent !== note) slabCutNote.textContent = note;
+}
+
+slabCutMode.onchange = () => {
+  slabCutDepthField.hidden = !slabCutRecess.checked;
+  slabCutDepth.disabled = !slabCutRecess.checked;
+};
+
+slabCutTitle.onclick = event => {
+  if (operation && !slabCut.open) event.preventDefault();
+};
+
+slabCut.ontoggle = () => {
+  const current = model;
+  const source = current?.source;
+  const owner = slabCutOwner, revision = slabCutRevision;
+  if (!slabCut.open || slabCutRead !== undefined || !owner || !current || source?.edition !== "IFC4X3_ADD2") return;
+  void operate("inspecting", async control => {
+    let target: SlabCutTarget | null;
+    try {
+      const snapshot = source.history ? await source.history.readSnapshot(editControl(control)) : source.snapshot;
+      target = await inspectIfc4x3RectangularSlabCutTarget(snapshot, { hostId: BigInt(owner) }, control) ?? null;
+      control.signal.throwIfAborted();
+    } catch (failure) {
+      if (control.signal.aborted || !(failure instanceof Error) || !failure.message.startsWith("slab-cut.")) {
+        if (model === current && current.source === source && owner === slabCutOwner && revision === slabCutRevision) {
+          slabCut.open = false;
+          if (control.signal.aborted) slabCutTitle.focus();
+        }
+        throw failure;
+      }
+      target = null;
+    }
+    if (model !== current || current.source !== source || owner !== slabCutOwner || revision !== slabCutRevision) return;
+    slabCutRead = target;
+    if (target) {
+      slabCutLength.value = String(target.length / 4);
+      slabCutWidth.value = String(target.width / 4);
+      slabCutDepth.value = String(target.depth / 2);
+    }
+  });
+};
+
+slabCutForm.onsubmit = event => {
+  event.preventDefault();
+  const current = model;
+  const source = current?.source;
+  const owner = slabCutOwner;
+  const target = slabCutRead;
+  if (!current || source?.edition !== "IFC4X3_ADD2" || slabCutFields.disabled || !owner || !target || entity.value !== owner) return;
+  const retainedHistory = source.history;
+  const revision = retainedHistory?.revision ?? 0;
+  if (slabCutRevision !== revision) return;
+  const position = { x: slabCutX.valueAsNumber, y: slabCutY.valueAsNumber };
+  const length = slabCutLength.valueAsNumber, width = slabCutWidth.valueAsNumber;
+  const recess = slabCutRecess.checked, depth = slabCutDepth.valueAsNumber;
+  if (recess && (!Number.isFinite(depth) || depth <= 0 || depth >= target.depth)) { setStatus("slabCutDepthInvalid"); return; }
+  if (![position.x, position.y, length, width].every(Number.isFinite) || length <= 0 || width <= 0) {
+    setStatus("slabCutInvalid");
+    return;
+  }
+  if (Math.abs(position.x) + length / 2 >= target.length / 2 || Math.abs(position.y) + width / 2 >= target.width / 2) {
+    setStatus("slabCutOutside");
+    return;
+  }
+  const capturedSnapshot = source.snapshot;
+  if (!retainedHistory && !capturedSnapshot) throw new Error("slab-cut.stale");
+  const command = { hostId: target.hostId, position, length, width, openingGuid: newIfcGlobalId(), relationGuid: newIfcGlobalId() };
+  void operate("applying", async control => {
+    const options = editControl(control);
+    const history = retainedHistory ?? await IfcEditHistory.create(capturedSnapshot!, "persistedLocal", options);
+    const original = await history.readSnapshot(options);
+    const diff = recess ? await insertIfc4x3RectangularSlabRecess(original, { ...command, depth }, control) : await insertIfc4x3RectangularSlabCut(original, command, control);
+    const check = () => {
+      control.signal.throwIfAborted();
+      if (model !== current || current.source !== source || source.history !== retainedHistory || source.snapshot !== capturedSnapshot || entity.value !== owner || slabCutOwner !== owner || slabCutRevision !== revision || history.revision !== revision) throw new Error("slab-cut.stale");
+    };
+    check();
+    const staged = stageEdit(current, control, { product: owner });
+    const edit = await history.executeAsync({ mutation: "applyDiff", diff }, revision, options, async (event, snapshot) => { await staged.inspect(event, snapshot); check(); });
+    staged.publish();
+    showEdit(current, history, edit);
+  });
+};
+
 duplicateWallForm.onsubmit = event => {
   event.preventDefault();
   const current = model;
   const source = current?.source;
   const selected = current?.entities.get(entity.value);
-  if (!current || source?.edition !== "IFC4X3_ADD2" || selected?.typeName !== "IFCWALL" || duplicateWall.hidden) return;
+  if (!current || source?.edition !== "IFC4X3_ADD2" || (selected?.typeName !== "IFCWALL" && selected?.typeName !== "IFCBEAM" && selected?.typeName !== "IFCCOLUMN" && selected?.typeName !== "IFCSLAB") || duplicateWall.hidden) return;
   const offset = { x: duplicateX.valueAsNumber, y: duplicateY.valueAsNumber };
+  if (selected.typeName === "IFCBEAM" || selected.typeName === "IFCCOLUMN" || selected.typeName === "IFCSLAB") {
+    const retainedHistory=source.history, capturedSnapshot=source.snapshot, revision=retainedHistory?.revision ?? 0, owner=entity.value, guid=newIfcGlobalId();
+    if (!retainedHistory && !capturedSnapshot) return;
+    void operate("applying", async control => {
+      const options=editControl(control), history=retainedHistory ?? await IfcEditHistory.create(capturedSnapshot!, "persistedLocal", options);
+      const snapshot=await history.readSnapshot(options);
+      const diff=await (selected.typeName === "IFCSLAB" ? duplicateIfc4x3SlabDiff(snapshot,{slabId:selected.id,offset,guid},control) : selected.typeName === "IFCCOLUMN" ? duplicateIfc4x3ColumnDiff(snapshot,{columnId:selected.id,offset,guid,materialGuid:newIfcGlobalId()},control) : duplicateIfc4x3BeamDiff(snapshot,{beamId:selected.id,offset,guid,materialGuid:newIfcGlobalId()},control)).catch(failure=>{
+        if(!control.signal.aborted && failure instanceof Error && failure.message.startsWith("duplicate.")) throw new Error(selected.typeName === "IFCSLAB" ? "slab-duplicate.unsupported" : selected.typeName === "IFCCOLUMN" ? "column-duplicate.unsupported" : "beam-duplicate.unsupported",{cause:failure});
+        throw failure;
+      });
+      const check=()=>{ control.signal.throwIfAborted(); if(model!==current || current.source!==source || source.history!==retainedHistory || source.snapshot!==capturedSnapshot || entity.value!==owner || history.revision!==revision) throw new Error(selected.typeName === "IFCSLAB" ? "slab-duplicate.stale" : selected.typeName === "IFCCOLUMN" ? "column-duplicate.stale" : "beam.stale"); };
+      check();
+      const copied = diff.entities?.added?.find(row => row.entity.name === selected.typeName)?.entity.id;
+      if (copied === undefined) throw Error(selected.typeName === "IFCSLAB" ? "slab-duplicate.unsupported" : selected.typeName === "IFCCOLUMN" ? "column-duplicate.unsupported" : "beam-duplicate.unsupported");
+      const staged = stageEdit(current, control, { columnSection: { product: copied, kind: selected.typeName === "IFCSLAB" ? "slab" : selected.typeName === "IFCBEAM" ? "beam" : "column" } });
+      const edit=await history.executeAsync({mutation:"applyDiff",diff},revision,options,async (event,snapshot)=>{await staged.inspect(event,snapshot);check();});
+      staged.publish(); showEdit(current,history,edit);
+    });
+    return;
+  }
   void operate("applying", async control => {
     const options = editControl(control);
     const snapshot = source.history ? await source.history.readSnapshot(options) : source.snapshot;
@@ -1931,9 +3117,12 @@ deleteApply.onclick = async () => {
   await operate("applying", async control => {
     const options = editControl(control);
     const snapshot = source.history ? await source.history.readSnapshot(options) : source.snapshot;
-    const diff = await deleteIfc4x3OccurrenceDiff(snapshot, selected.id, control);
+    const removedOpening = selected.typeName === "IFCOPENINGELEMENT"
+      ? await removeWallOpeningDiff(snapshot, selected.id, control)
+      : undefined;
+    const diff = removedOpening?.diff ?? await deleteIfc4x3OccurrenceDiff(snapshot, selected.id, control);
     const history = source.history ?? await IfcEditHistory.create(snapshot, "persistedLocal", options);
-    const staged = stageEdit(current, control);
+    const staged = stageEdit(current, control, removedOpening ? { product: String(removedOpening.hostId) } : {});
     const edit = await history.executeAsync({ mutation: "applyDiff", diff }, history.revision, options, staged.inspect);
     staged.publish();
     showEdit(current, history, edit);
@@ -1971,6 +3160,7 @@ typePreviewButton.onclick = () => {
 
 function showEdit(current: Model, history: IfcEditHistory, event: IfcEditEvent | undefined): void {
   if (event) {
+    if (model === current) { acceptedEdits = true; editIdentity = {}; }
     if (event.diff.entities) lastTextSearch = undefined;
     current.source = { edition: "IFC4X3_ADD2", history };
     if (event.diff.fileName) {
@@ -1978,6 +3168,7 @@ function showEdit(current: Model, history: IfcEditHistory, event: IfcEditEvent |
       const fileName = current.fileName[0];
       documentName.value = fileName?.kind === "string" ? fileName.value : "";
     }
+    const changedSetNames = new Set<bigint>();
     for (const { id, diff } of event.diff.entities?.modified ?? []) {
       const property = current.propertyById.get(id);
       const nominal = property && diff.args?.modified?.find(change => change.index === property.index)?.value;
@@ -1991,9 +3182,16 @@ function showEdit(current: Model, history: IfcEditHistory, event: IfcEditEvent |
       }
       const extrusion = current.extrusionByItem.get(id);
       const depth = extrusion && diff.args?.modified?.find(change => change.index === extrusion.index)?.value;
-      if (extrusion && depth?.kind === "real") {
+      if (extrusion?.item === id && depth?.kind === "real") {
         extrusion.value = ifcNumber(depth);
         if (String(extrusion.product) === entity.value) extrusionDepth.value = String(extrusion.value);
+      }
+      if (extrusion?.section?.profile === id) {
+        for (const dimension of [extrusion.section.width, extrusion.section.height]) {
+          const value = diff.args?.modified?.find(change => change.index === dimension.index)?.value;
+          if (value?.kind === "real") dimension.value = ifcNumber(value);
+        }
+        if (String(extrusion.product) === entity.value) reflectBeamSection(extrusion.section);
       }
       const placement = current.placementByPoint.get(id);
       const coordinates = placement && placementCoordinates(diff.args?.modified?.find(change => change.index === placement.index)?.value);
@@ -2001,9 +3199,18 @@ function showEdit(current: Model, history: IfcEditHistory, event: IfcEditEvent |
         placement.coordinates = coordinates;
         if (String(placement.product) === entity.value) reflectPlacement(placement);
       }
-      for (const slot of current.entities.get(String(id))?.fields.values() ?? []) {
+      const edited = current.entities.get(String(id));
+      for (const [key, slot] of edited?.fields ?? []) {
         const replacement = diff.args?.modified?.find(change => change.index === slot.index);
-        if (replacement) slot.value = replacement.value.kind === "string" ? replacement.value.value : undefined;
+        if (!replacement) continue;
+        slot.value = replacement.value.kind === "string" ? replacement.value.value : undefined;
+        if (key === "name" && (edited?.typeName === "IFCPROPERTYSET" || edited?.typeName === "IFCELEMENTQUANTITY")) changedSetNames.add(id);
+      }
+    }
+    if (changedSetNames.size) {
+      for (const option of propertySelector.options) {
+        const property = current.propertyById.get(BigInt(option.value));
+        if (property && changedSetNames.has(property.setId)) option.textContent = propertyLabel(property);
       }
     }
   }
@@ -2014,13 +3221,14 @@ function showEdit(current: Model, history: IfcEditHistory, event: IfcEditEvent |
 }
 
 function showEditionEdit(current: Model, change: EditionChange): void {
+  if (model === current) { acceptedEdits = true; editIdentity = {}; }
   if ("kind" in change) {
     current.fileName = [{ kind: "string", value: change.value }];
     documentName.value = change.value;
     updateControls();
     return;
   }
-  const slot = current.entities.get(String(change.id))?.fields.get("name");
+  const slot = current.entities.get(String(change.id))?.fields.get(change.field ?? "name");
   if (slot) slot.value = change.value ?? undefined;
   lastTextSearch = undefined;
   readField();
@@ -2031,13 +3239,14 @@ function showEditionEdit(current: Model, change: EditionChange): void {
 function editField(value: { kind: "string"; value: string } | { kind: "unset" }): void {
   const current = model;
   const selected = current?.entities.get(entity.value);
-  const slot = selected?.fields.get(field.value as TextField);
+  const key = field.value as TextField;
+  const slot = selected?.fields.get(key);
   if (!current || !selected || !slot || (value.kind === "unset" && !slot.optional)) return;
   const source = current.source;
   if (source.edition !== "IFC4X3_ADD2") {
     if (!slot.editable) return;
     void operate("applying", async control => {
-      const change = await source.session.edit({ kind: "set", id: selected.id, value: value.kind === "string" ? value.value : null }, control);
+      const change = await source.session.edit({ kind: key === "longName" ? "setLongName" : key === "tag" ? "setTag" : key === "objectType" ? "setObjectType" : key === "description" ? "setDescription" : "set", id: selected.id, value: value.kind === "string" ? value.value : null }, control);
       showEditionEdit(current, change);
     });
     return;
@@ -2045,7 +3254,13 @@ function editField(value: { kind: "string"; value: string } | { kind: "unset" })
   const domain = slot.domain;
   if (!domain) return;
   void operate("applying", async control => {
-    if (value.kind === "string") await runIfcIoSteps(checkIfcValueDomainSteps(ifc4x3Catalog, domain, value), control, "validate-field");
+    if (value.kind === "string") {
+      try { await runIfcIoSteps(checkIfcValueDomainSteps(ifc4x3Catalog, domain, value), control, "validate-field"); }
+      catch (failure) {
+        if (key === "longName" && failure instanceof Error && (failure.message === "ifc-domain-unicode" || failure.message === "ifc-domain-width")) throw new Error("ifc.long-name.invalid", { cause: failure });
+        throw failure;
+      }
+    }
     const options = editControl(control);
     const history = source.history ?? await IfcEditHistory.create(source.snapshot, "persistedLocal", options);
     const event = await history.executeAsync({

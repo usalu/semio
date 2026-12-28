@@ -3,6 +3,7 @@
  *
  * 🧱️ Child module of {@link ../🟦️.tsx | rig}.
  */
+import { surfaceControlProps } from "../../../🛠️ShellHelpers/🎛️surface-controls/🟦️.ts";
 import { useSyncExternalStore } from "../../../⚛️react-port/🟦️.ts";
 import { Button, SharedBorderRow, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Slider } from "@semio-tech/ui-react";
 import { rigProblemMessage, type RigCamera, type RigClip } from "../🧬️lane/🟦️.ts";
@@ -11,7 +12,6 @@ import { rigLabels, rigNumberText, rigTimeText } from "../🌐️labels/🟦️.
 
 const FREE_VIEW = "free";
 const TRIGGER = "h-medium w-auto max-w-[min(100%,12rem)] min-w-0";
-const stop = (event: { stopPropagation: () => void }) => event.stopPropagation();
 
 /** 🕰️ The scrubber and its readout; the one part that follows the clock. */
 function RigTimeline({ id, store, locale }: { readonly id: string; readonly store: RigTransportStore; readonly locale: string }) {
@@ -42,55 +42,52 @@ export function RigTransportBar({ id, store, clips, cameras, locale }: {
   const named = (item: { readonly name: string }, fallback: string, at: number) => item.name || `${fallback} ${at + 1}`;
   const held = clip === null;
   return (
-    <SharedBorderRow
-      wrap
-      role="group"
-      aria-label={labels.bar}
-      data-slot="rig-transport"
-      data-gesture-bar="bottom"
-      className="absolute inset-x-0 z-30 mx-auto max-h-[50%] max-w-3xl cursor-default select-none overflow-y-auto overscroll-contain bg-background text-xs [overflow-wrap:anywhere] pointer-coarse:[&_button]:min-h-[44px] pointer-coarse:[&_button]:min-w-[44px]"
-      style={{ bottom: "var(--window-frame-bottom-clearance, 0px)" }}
-      onPointerDown={stop}
-      onPointerMove={stop}
-      onPointerUp={stop}
-      onPointerCancel={stop}
-      onClick={stop}
-      onDoubleClick={stop}
-      onContextMenu={(event) => { event.preventDefault(); event.stopPropagation(); }}
-    >
-      {clips.length > 0 ? (
-        <>
-          <Select id={`${id}-clip`} value={clip ?? undefined} onValueChange={(value) => { const next = clips.find((item) => item.id === value); if (next) store.send({ type: "select", clip: next }); }}>
-            <SelectTrigger id={`${id}-clip`} aria-label={labels.clip} className={TRIGGER} size="sm"><SelectValue placeholder={labels.clip} /></SelectTrigger>
-            <SelectContent>{clips.map((item, at) => <SelectItem key={item.id} value={item.id} disabled={item.disabled !== null}>{named(item, labels.unnamedClip, at)}</SelectItem>)}</SelectContent>
+    <SharedBorderRow orientation="vertical" className="pointer-events-auto z-30 mx-auto min-h-0 max-h-[50%] w-full max-w-3xl shrink-0 bg-background">
+      <SharedBorderRow
+        framed={false}
+        wrap
+        role="group"
+        aria-label={labels.bar}
+        data-slot="rig-transport"
+        data-gesture-bar="bottom"
+        className="min-h-0 cursor-default select-none overflow-y-auto overscroll-contain bg-background text-xs [overflow-wrap:anywhere] pointer-coarse:[&_button]:min-h-[44px] pointer-coarse:[&_button]:min-w-[44px]"
+        {...surfaceControlProps}
+        onContextMenu={(event) => { event.preventDefault(); event.stopPropagation(); }}
+      >
+        {clips.length > 0 ? (
+          <>
+            <Select id={`${id}-clip`} value={clip ?? undefined} onValueChange={(value) => { const next = clips.find((item) => item.id === value); if (next) store.send({ type: "select", clip: next }); }}>
+              <SelectTrigger id={`${id}-clip`} aria-label={labels.clip} className={TRIGGER} size="sm"><SelectValue placeholder={labels.clip} /></SelectTrigger>
+              <SelectContent>{clips.map((item, at) => <SelectItem key={item.id} value={item.id} disabled={item.disabled !== null}>{named(item, labels.unnamedClip, at)}</SelectItem>)}</SelectContent>
+            </Select>
+            <Button type="button" variant="ghost" id={`${id}-back`} icon="skip-back" aria-label={labels.back} title={labels.back} disabled={held} onClick={() => store.send({ type: "step", frames: -1 })} />
+            <Button type="button" variant="ghost" id={`${id}-play`} icon={playing ? "pause" : "play"} aria-label={playing ? labels.pause : labels.play} title={playing ? labels.pause : labels.play} aria-keyshortcuts="Space" disabled={held} onClick={() => store.send({ type: "toggle" })} />
+            <Button type="button" variant="ghost" id={`${id}-forward`} icon="skip-forward" aria-label={labels.forward} title={labels.forward} disabled={held} onClick={() => store.send({ type: "step", frames: 1 })} />
+            <Button type="button" variant="ghost" id={`${id}-stop`} icon="square" aria-label={labels.stop} title={labels.stop} disabled={held} onClick={() => store.send({ type: "stop" })} />
+            <RigTimeline id={id} store={store} locale={locale} />
+            <Select id={`${id}-speed`} value={String(speed)} onValueChange={(value) => store.send({ type: "speed", speed: Number(value) })}>
+              <SelectTrigger id={`${id}-speed`} aria-label={labels.speed} className={TRIGGER} size="sm"><SelectValue /></SelectTrigger>
+              <SelectContent>{RIG_SPEEDS.map((value) => <SelectItem key={value} value={String(value)}>{`${rigNumberText(value, locale, 0)}×`}</SelectItem>)}</SelectContent>
+            </Select>
+            <Button type="button" variant={loop ? "outline" : "ghost"} id={`${id}-loop`} icon="rotate-cw" aria-label={labels.loop} title={labels.loop} aria-pressed={loop} onClick={() => store.send({ type: "loop", loop: !loop })} />
+          </>
+        ) : null}
+        {cameras.length > 0 ? (
+          <Select id={`${id}-camera`} value={camera ?? FREE_VIEW} onValueChange={(value) => store.send({ type: "camera", camera: value === FREE_VIEW ? null : value })}>
+            <SelectTrigger id={`${id}-camera`} aria-label={labels.camera} className={TRIGGER} size="sm"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value={FREE_VIEW}>{labels.freeView}</SelectItem>
+              {cameras.map((item, at) => <SelectItem key={`${item.id}:${item.node}`} value={item.id}>{named(item, labels.unnamedCamera, at)}</SelectItem>)}
+            </SelectContent>
           </Select>
-          <Button type="button" variant="ghost" id={`${id}-back`} icon="skip-back" aria-label={labels.back} title={labels.back} disabled={held} onClick={() => store.send({ type: "step", frames: -1 })} />
-          <Button type="button" variant="ghost" id={`${id}-play`} icon={playing ? "pause" : "play"} aria-label={playing ? labels.pause : labels.play} title={playing ? labels.pause : labels.play} aria-keyshortcuts="Space" disabled={held} onClick={() => store.send({ type: "toggle" })} />
-          <Button type="button" variant="ghost" id={`${id}-forward`} icon="skip-forward" aria-label={labels.forward} title={labels.forward} disabled={held} onClick={() => store.send({ type: "step", frames: 1 })} />
-          <Button type="button" variant="ghost" id={`${id}-stop`} icon="square" aria-label={labels.stop} title={labels.stop} disabled={held} onClick={() => store.send({ type: "stop" })} />
-          <RigTimeline id={id} store={store} locale={locale} />
-          <Select id={`${id}-speed`} value={String(speed)} onValueChange={(value) => store.send({ type: "speed", speed: Number(value) })}>
-            <SelectTrigger id={`${id}-speed`} aria-label={labels.speed} className={TRIGGER} size="sm"><SelectValue /></SelectTrigger>
-            <SelectContent>{RIG_SPEEDS.map((value) => <SelectItem key={value} value={String(value)}>{`${rigNumberText(value, locale, 0)}×`}</SelectItem>)}</SelectContent>
-          </Select>
-          <Button type="button" variant={loop ? "outline" : "ghost"} id={`${id}-loop`} icon="rotate-cw" aria-label={labels.loop} title={labels.loop} aria-pressed={loop} onClick={() => store.send({ type: "loop", loop: !loop })} />
-        </>
-      ) : null}
-      {cameras.length > 0 ? (
-        <Select id={`${id}-camera`} value={camera ?? FREE_VIEW} onValueChange={(value) => store.send({ type: "camera", camera: value === FREE_VIEW ? null : value })}>
-          <SelectTrigger id={`${id}-camera`} aria-label={labels.camera} className={TRIGGER} size="sm"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={FREE_VIEW}>{labels.freeView}</SelectItem>
-            {cameras.map((item, at) => <SelectItem key={`${item.id}:${item.node}`} value={item.id}>{named(item, labels.unnamedCamera, at)}</SelectItem>)}
-          </SelectContent>
-        </Select>
-      ) : null}
-      {camera !== null ? <Button type="button" variant="outline" id={`${id}-free`} icon="rotate-ccw" text={labels.freeView} onClick={() => store.send({ type: "camera", camera: null })} /> : null}
-      {faults.length > 0 ? (
-        <ul role="status" data-shared-border-cell="" data-slot="rig-faults" className="basis-full text-destructive-foreground">
-          {faults.map((item) => <li key={item.id}>{`${named(item, labels.unnamedClip, clips.indexOf(item))}: ${rigProblemMessage(item.disabled!, locale)}`}</li>)}
-        </ul>
-      ) : null}
+        ) : null}
+        {camera !== null ? <Button type="button" variant="outline" id={`${id}-free`} icon="rotate-ccw" text={labels.freeView} onClick={() => store.send({ type: "camera", camera: null })} /> : null}
+        {faults.length > 0 ? (
+          <ul role="status" data-shared-border-cell="" data-slot="rig-faults" className="basis-full text-destructive-foreground">
+            {faults.map((item) => <li key={item.id}>{`${named(item, labels.unnamedClip, clips.indexOf(item))}: ${rigProblemMessage(item.disabled!, locale)}`}</li>)}
+          </ul>
+        ) : null}
+      </SharedBorderRow>
     </SharedBorderRow>
   );
 }

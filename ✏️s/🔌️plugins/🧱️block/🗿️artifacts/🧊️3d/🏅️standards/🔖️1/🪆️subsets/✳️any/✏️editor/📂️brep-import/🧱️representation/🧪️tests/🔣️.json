@@ -1,0 +1,12 @@
+{
+  "name": "Panel 🧱",
+  "representationId": "representation-4",
+  "priorIds": [
+    "representation-1",
+    "representation-3",
+    "unrelated"
+  ],
+  "dataUrlPrefix": "data:model/gltf-binary;base64,",
+  "sourceId": "Panel 🧱",
+  "maximumTurns": 4096
+}

@@ -74,15 +74,34 @@ canonical_record!(GltfNode {
     extras => "extras" if Option::is_none;
 });
 
-canonical_record!(GltfPrimitive {
-    attributes => "attributes" if |_| false;
-    indices => "indices" if Option::is_none;
-    material => "material" if Option::is_none;
-    mode => "mode" if Option::is_none;
-    targets => "targets" if Vec::is_empty;
-    extensions => "extensions" if Option::is_none;
-    extras => "extras" if Option::is_none;
-});
+impl GltfPrimitive {
+    fn canonical_fields(&self) -> [Field<'_>; 7] {
+        [
+            Some(("attributes", OrderedAttributes::from_ref(&self.attributes) as &dyn Tree)),
+            self.indices.as_ref().map(|_| ("indices", &self.indices as &dyn Tree)),
+            self.material.as_ref().map(|_| ("material", &self.material as &dyn Tree)),
+            self.mode.as_ref().map(|_| ("mode", &self.mode as &dyn Tree)),
+            (!self.targets.is_empty()).then_some(("targets", &self.targets as &dyn Tree)),
+            self.extensions.as_ref().map(|_| ("extensions", &self.extensions as &dyn Tree)),
+            self.extras.as_ref().map(|_| ("extras", &self.extras as &dyn Tree)),
+        ]
+    }
+}
+
+impl Tree for GltfPrimitive {
+    fn canonical_tree_node(&self) -> Result<Node<'_>, ValueError> {
+        node(&self.canonical_fields())
+    }
+
+    fn canonical_tree_child(&self, ordinal: usize) -> Result<&dyn Tree, ValueError> {
+        child(&self.canonical_fields(), ordinal)
+    }
+
+    fn canonical_tree_key(&self, ordinal: usize) -> Result<Text<'_>, ValueError> {
+        key(&self.canonical_fields(), ordinal)
+    }
+}
+
 
 canonical_record!(GltfMesh {
     primitives => "primitives" if Vec::is_empty;
@@ -313,5 +332,44 @@ impl Tree for GltfJson {
             Self::Object(members) => members.get(ordinal).map(|(name, _)| name.as_str().into()).ok_or_else(absent),
             _ => Err(absent()),
         }
+    }
+}
+
+
+#[repr(transparent)]
+struct OrderedAttributes(Vec<(String, usize)>);
+
+impl OrderedAttributes {
+    /// 🫴️ Borrows the identical transparent representation without moving its backing vector.
+    fn from_ref(value: &Vec<(String, usize)>) -> &Self {
+        unsafe { &*(value as *const Vec<(String, usize)>).cast::<Self>() }
+    }
+}
+
+impl Tree for OrderedAttributes {
+    fn canonical_tree_node(&self) -> Result<Node<'_>, ValueError> {
+        Ok(Node::Object(self.0.len()))
+    }
+
+    fn canonical_tree_child(&self, ordinal: usize) -> Result<&dyn Tree, ValueError> {
+        self.0.get(ordinal).map(|(_, value)| value as &dyn Tree).ok_or_else(absent)
+    }
+
+    fn canonical_tree_key(&self, ordinal: usize) -> Result<Text<'_>, ValueError> {
+        self.0.get(ordinal).map(|(key, _)| key.as_str().into()).ok_or_else(absent)
+    }
+}
+
+impl Tree for GltfMorphTarget {
+    fn canonical_tree_node(&self) -> Result<Node<'_>, ValueError> {
+        OrderedAttributes::from_ref(&self.0).canonical_tree_node()
+    }
+
+    fn canonical_tree_child(&self, ordinal: usize) -> Result<&dyn Tree, ValueError> {
+        OrderedAttributes::from_ref(&self.0).canonical_tree_child(ordinal)
+    }
+
+    fn canonical_tree_key(&self, ordinal: usize) -> Result<Text<'_>, ValueError> {
+        OrderedAttributes::from_ref(&self.0).canonical_tree_key(ordinal)
     }
 }

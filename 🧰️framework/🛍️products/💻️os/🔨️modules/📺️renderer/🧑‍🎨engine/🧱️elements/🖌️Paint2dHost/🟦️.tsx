@@ -1,3 +1,4 @@
+import { surfaceActionArgs } from "../🗣️Interpreter/🌉️scene-host-contract/surface-action.ts";
 import { Surface } from "@semio-tech/ui-react";
 // #region 🧲️Header
 // 🎨️ framework/products/os/modules/renderer/engine/elements/Paint2dHost/component.tsx
@@ -8,8 +9,7 @@ import { Surface } from "@semio-tech/ui-react";
 
 // #region 🔌️Adapters
 import { paint2dFrameV1, paint2dNeedsFitV1, type Paint2dFrameV1 } from "./🖼️canvas-fit/🟦️.ts";
-import { Paint2dPendingImports } from "./🫥️pending-import/🟦️.tsx";
-import { useCallback, useContext, useEffect, useEffectEvent, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from "../⚛️react-port/🟦️.ts";
+import { useCallback, useContext, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from "../⚛️react-port/🟦️.ts";
 import {
   ContextMenuController,
   registerIntroductionSurfaceResolver,
@@ -27,12 +27,15 @@ import {
   type SelectionMarqueeMethod,
   SelectionMarquee,
   CanvasPickMenu,
-  type ContextMenuItem, SharedBorderRow, SharedBorderRowCell } from "@semio-tech/ui-react";
+  type ContextMenuItem,
+} from "@semio-tech/ui-react";
+import { PaintFeedback, type PaintProgress } from "./🚦️render-feedback/🟦️.tsx";
 import { syncSessionCanvasTheme } from "@semio-tech/ui-styling";
 import { createDemandFrameScheduler, frameDemandingSessionV1 } from "@semio-tech/framework/canvas/react-renderer";
 import { GestureRecognizer, type ComponentSceneHostProps, type Paint2dScene, type ActionDispatchLifecycleV1, type MergeMode, type UiComponentSceneNode, type PluginContextMenuRequest, type ContextMenuItemSpec } from "@semio-tech/framework";
 import { type RasterWasmSession, createRasterSession } from "../🪪️WasmSessionLoader/🟦️.tsx";
 import { Paint2dImageLedger, paint2dAssetAwaited, paint2dImageSlots, parsePaint2dAssets, retainPaint2dAssetCacheV1, type Paint2dAssetRecord } from "./🖼️images/🟦️.ts";
+import { Paint2dPendingImports } from "./🫥️pending-import/🟦️.tsx";
 import { Paint2dImagePlaceholders } from "./⏳️image-loading/🟦️.tsx";
 import { pixelLayers } from "./✍️editing/🟦️.ts";
 import { PixelEditingOverlay } from "./✍️editing/🟦️.tsx";
@@ -45,13 +48,14 @@ import { keyboardCameraStep } from "./✍️editing/⌨️keyboard/🟦️.ts";
 import { useViewSnap, ViewAidsOverlay } from "./📏️view-aids/🟦️.tsx";
 // 🐢️ Direct element-to-element imports — `Canvas2dHost`/`🟦️Interpreter` already landed in a prior batch.
 import { type CanvasCamera, canvasPinchCamera, screenToWorldLogical, worldToScreenLogical, wheelCameraAtScreen, observedCameraRefV1 } from "../📐️Canvas2dHost/📷️camera-math/🟦️.ts";
-import { resizeCanvasBackingStore } from "../📐️Canvas2dHost/📏️backing-store/🟦️.ts";
+import { resizeCanvasBackingStore, watchCanvasPixelRatio } from "../📐️Canvas2dHost/📏️backing-store/🟦️.ts";
 import { canvasSpaceHeldV1, trackCanvasSpaceV1 } from "../📐️Canvas2dHost/🧭️navigation/🟦️.ts";
 import { world3dHoverActionArgs, world3dSelectionActionArgs } from "../🌐️World3dHost/🖱️interaction-domain-args/🟦️.ts";
-import { useMapContextMenuSpecs, useShellContextMenuFallback, openSurfaceContextMenu, type SurfaceContextMenuResult } from "../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
-import { WindowActiveUtilityContext, WindowInstanceIdContext } from "../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
+import { useMapContextMenuSpecs, useShellContextMenuFallback, useWindowSurfaceMenuV1, type SurfaceContextMenuResult } from "../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
+import { useWindowInputRegisterV1, WindowInstanceIdContext } from "../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
 import { TransientNoticePortContext } from "../🏛️ShellHost/🍞️transient-notice/📣️port/🟦️.ts";
 import { heldEventCopyV1 } from "../🚦️input-order/🟦️.ts";
+import { captureEditorSurfaceOwner } from "../⌨️editor-input/🟦️.ts";
 import { createHeldPressV1 } from "./🚦️held-press/🟦️.ts";
 
 /** ⏳️ How much of one frame the retained compositing may use before it yields to input and paint. */
@@ -129,30 +133,20 @@ export function paint2dAssetExtent(asset: Partial<Paint2dAssetRecord> | null | u
  * compositor draws, `assetsJson` maps every image key to its {@link Paint2dAssetExtent}. The raw payload
  * never reaches the DOM — only its extent — so a real texture adds a few dozen bytes, not megabytes.
  * Unparseable input publishes `[]`/`{}`, the same verdict the compositor reaches. */
-export function paint2dDocumentIdV1(documentSyncJson: string | undefined): string {
-  try {
-    return String((JSON.parse(documentSyncJson || "null") as { readonly id?: unknown } | null)?.id ?? "");
-  } catch {
-    return "";
-  }
-}
-
-/** 🎨️ The layers that show pixels the surface already has. */
-export function paint2dPixelLayerIdsV1(documentSyncJson: string | undefined, assetExtentsJson: string): readonly string[] {
-  return pixelLayers(documentSyncJson, assetExtentsJson).filter((layer) => layer.imageKey !== null).map((layer) => layer.id);
-}
-
-export function paint2dPaintWitnessDom(documentSyncJson: string | undefined, assetsJson: string | undefined): { readonly layersJson: string; readonly assetsJson: string } {
+export function paint2dPaintWitnessDom(documentSyncJson: string | undefined, assetsJson: string | undefined) {
+  let documentId = "";
   const layers = (() => {
     try {
-      const parsed = JSON.parse(documentSyncJson || "null") as { readonly layers?: unknown } | null;
+      const parsed = JSON.parse(documentSyncJson || "null") as { readonly id?: unknown; readonly layers?: unknown } | null;
+      if (typeof parsed?.id === "string") documentId = parsed.id;
       return Array.isArray(parsed?.layers) ? parsed.layers : [];
     } catch {
       return [];
     }
   })();
   const extents = Object.fromEntries(Object.entries(parsePaint2dAssets(assetsJson || "{}")).map(([key, asset]) => [key, paint2dAssetExtent(asset)]));
-  return { layersJson: JSON.stringify(layers), assetsJson: JSON.stringify(extents) };
+  const layerIds = layers.flatMap(layer => layer && typeof layer.id === "string" ? [layer.id] : []);
+  return { layersJson: JSON.stringify(layers), assetsJson: JSON.stringify(extents), documentId, layerIds };
 }
 //#endregion Paint2dPaintWitness
 
@@ -231,48 +225,79 @@ function Paint2dCanvasSurface({
   readonly requestContextMenu?: (request: PluginContextMenuRequest) => Promise<readonly ContextMenuItemSpec[]>;
 }) {
   const windowInstanceId = useContext(WindowInstanceIdContext);
-  const utilityRegister = useContext(WindowActiveUtilityContext);
-  const readUtility = utilityRegister?.surfaceId === node.surfaceId ? utilityRegister.read : undefined;
-  const readTool = utilityRegister?.surfaceId === node.surfaceId ? utilityRegister.readTool : undefined;
+  const utilityRegister = useWindowInputRegisterV1(node.surfaceId);
+  const readUtility = utilityRegister?.read;
+  const readTool = published.viewMode === "navigator" || published.viewMode === "viewer" ? undefined : utilityRegister?.readTool;
   /** 🤝️ The tool this surface took from the register itself, because the program kept publishing another one. */
-  const [followed, setFollowed] = useState<Readonly<{ against: string; tool: string }> | null>(null);
+  const [followed, setFollowed] = useState<Readonly<{ against: string; tool: string; current: () => boolean }> | null>(null);
   const chosenToolOf = () => {
     const utility = readUtility?.();
-    return utility?.value ?? (published.viewMode === "navigator" || published.viewMode === "viewer" ? undefined : readTool?.()?.value) ?? "selectLayers";
+    return utility?.value ?? readTool?.().value ?? "selectLayers";
   };
-  const following = followed !== null && followed.against === published.activeUtility && followed.tool === chosenToolOf();
+  const following = followed !== null && followed.current() && followed.against === published.activeUtility && followed.tool === chosenToolOf();
   if (followed !== null && !following) setFollowed(null);
   const scene = useMemo(() => following ? { ...published, activeUtility: followed.tool } : published, [published, following, followed]);
   const gestureGeneration = useRef<string | null>(null);
   const isViewer = scene.viewMode === "viewer";
-  const utilityVersion = () => { const current = readUtility?.(), tool = scene.viewMode !== "navigator" && !isViewer && current?.value == null ? readTool?.() : undefined; return current || tool ? `${current?.generation ?? ""}:${current?.revision ?? 0}:${tool?.generation ?? ""}:${tool?.revision ?? 0}` : null; };
+  const utilityVersion = () => { const current = readUtility?.(), tool = current?.value == null ? readTool?.() : undefined; return current || tool ? `${current?.generation ?? ""}:${current?.revision ?? 0}:${tool?.generation ?? ""}:${tool?.revision ?? 0}` : null; };
   const isNavigator = scene.viewMode === "navigator";
   const readInput = () => {
     const utility = readUtility?.();
-    const tool = !isNavigator && !isViewer && utility?.value == null ? readTool?.() : undefined;
-    const blocked = !following && (!!utility && (utility.pending || (utility.value === "panCanvas") !== (scene.activeUtility === "panCanvas"))
-      || !!tool && (tool.pending || (tool.value !== null || tool.generation > 0) && (tool.value ?? "selectLayers") !== scene.activeUtility));
+    const tool = utility?.value == null ? readTool?.() : undefined;
+    const utilityMismatch = !!utility && (utility.value === "panCanvas") !== (scene.activeUtility === "panCanvas");
+    const toolMismatch = !!tool && (tool.value !== null || tool.generation > 0) && (tool.value ?? "selectLayers") !== scene.activeUtility;
+    const blocked = !!utility?.pending || !!tool?.pending || utilityMismatch || toolMismatch;
     return { utility, tool, blocked };
   };
-  const inputPending = readInput().blocked;
+  const subscribeInput = useCallback((notify: () => void) => {
+    const stopUtility = readUtility?.subscribe?.(notify);
+    const stopTool = readTool?.subscribe?.(notify);
+    return () => { stopUtility?.(); stopTool?.(); };
+  }, [readUtility, readTool]);
+  const pending = () => readInput().blocked;
+  const inputPending = useSyncExternalStore(subscribeInput, pending, pending);
   const readInputRef = useRef(readInput);
   readInputRef.current = readInput;
   const notify = useContext(TransientNoticePortContext);
   const resyncRef = useRef(() => {});
   const overflowRef = useRef(() => {});
+  const [heldLinks] = useState(() => new WeakMap<Event, Paint2dScene["compositeWindowId"]>());
+  const heldPointers = useRef(new Map<number, object>());
+  const heldOwner = useRef<(() => boolean) | null>(null);
   const [heldPress] = useState(() => createHeldPressV1({ blocked: () => readInputRef.current().blocked, overdue: () => resyncRef.current(), overflowed: () => overflowRef.current() }));
   useEffect(() => () => heldPress.dispose(), [heldPress]);
   /** ✋️ Keeps an input that the chosen tool has to answer until that tool is on screen. */
   const holdInput = (event: ReactPointerEvent<HTMLElement> | ReactKeyboardEvent<HTMLElement>, press: boolean) => {
     const native = event.nativeEvent, surface = event.currentTarget, target = event.target as Element, pointerId = "pointerId" in native ? (native as PointerEvent).pointerId : undefined;
+    if (target.closest("[data-surface-control]")) return;
+    if (heldPress.size() && !heldOwner.current?.()) {
+      heldPointers.current.clear();
+      heldPress.dispose();
+    }
+    if (!heldPress.size() && (!press || !readInput().blocked)) return;
+    const pointer = pointerId === undefined ? undefined : press ? {} : heldPointers.current.get(pointerId);
+    if (pointerId !== undefined && !pointer) return;
+    const current = captureEditorSurfaceOwner(surface, target);
     const copy = heldEventCopyV1(native);
     const held = heldPress.offer(() => {
-      if (pointerId !== undefined && surface.hasPointerCapture?.(pointerId)) surface.releasePointerCapture(pointerId);
-      const under = "clientX" in copy && typeof document.elementFromPoint === "function" ? document.elementFromPoint((copy as PointerEvent).clientX, (copy as PointerEvent).clientY) : null;
-      (under && surface.contains(under) ? under : target.isConnected ? target : surface).dispatchEvent(copy);
-    }, press);
+      if (press && pointerId !== undefined && heldPointers.current.get(pointerId) === pointer) {
+        heldPointers.current.delete(pointerId);
+        if (surface.hasPointerCapture?.(pointerId)) surface.releasePointerCapture(pointerId);
+      }
+      if (!current()) return;
+      const under = "clientX" in copy ? surface.ownerDocument.elementFromPoint?.((copy as PointerEvent).clientX, (copy as PointerEvent).clientY) : null;
+      (under && !under.closest("[data-surface-control]") && current(under) ? under : target).dispatchEvent(copy);
+    }, press, pointer);
+    if (pointerId !== undefined && (native.type === "pointerup" || native.type === "pointercancel")) heldPointers.current.delete(pointerId);
     if (!held) return;
-    if (press && pointerId !== undefined) surface.setPointerCapture?.(pointerId);
+    if (press) {
+      heldOwner.current = current;
+      if (isNavigator) heldLinks.set(copy, scene.compositeWindowId);
+    }
+    if (press && pointerId !== undefined && pointer) {
+      heldPointers.current.set(pointerId, pointer);
+      surface.setPointerCapture?.(pointerId);
+    }
     event.preventDefault();
     event.stopPropagation();
   };
@@ -282,13 +307,15 @@ function Paint2dCanvasSurface({
     if (navigatorLanguage === "en" || navigatorLanguage === "de") notify?.(words[navigatorLanguage], "warning", code);
   };
   resyncRef.current = () => {
+    const current = heldOwner.current;
+    if (!current?.()) return heldPress.dispose();
     const chosen = chosenToolOf();
-    if (chosen === scene.activeUtility) return say({ en: "Still switching tools; your input is kept.", de: "Das Werkzeug wird noch gewechselt; deine Eingaben bleiben erhalten." }, "paint.tool-switching");
-    setFollowed({ against: published.activeUtility, tool: chosen });
+    const { utility, tool } = readInput();
+    if (utility?.pending || tool?.pending || chosen === scene.activeUtility) return say({ en: "Still switching tools; your input is kept.", de: "Das Werkzeug wird noch gewechselt; deine Eingaben bleiben erhalten." }, "paint.tool-switching");
+    setFollowed({ against: published.activeUtility, tool: chosen, current });
     say({ en: "The canvas had not switched to your tool yet; it uses it now.", de: "Die Zeichenfläche hatte dein Werkzeug noch nicht übernommen; jetzt verwendet sie es." }, "paint.tool-resynced");
   };
   overflowRef.current = () => say({ en: "Too much input while switching tools; part of it was not used.", de: "Zu viele Eingaben während des Werkzeugwechsels; ein Teil wurde nicht verwendet." }, "paint.input-overflow");
-  const switchingTool = navigatorLanguage === "de" ? "Werkzeug wird gewechselt …" : navigatorLanguage === "en" ? "Switching tools…" : undefined;
   const navigatorLabel = navigatorLanguage === "de" ? "Rasternavigator" : navigatorLanguage === "en" ? "Raster navigator" : undefined;
   const viewerLabel = navigatorLanguage === "de" ? "Rasterbild" : navigatorLanguage === "en" ? "Raster image" : undefined;
   const viewerInstructions = navigatorLanguage === "de" ? "Pfeiltasten verschieben die Ansicht; Plus und Minus ändern den Zoom." : navigatorLanguage === "en" ? "Arrow keys move the view; plus and minus change zoom." : undefined;
@@ -302,6 +329,7 @@ function Paint2dCanvasSurface({
   const [blankImages, setBlankImages] = useState("");
   const cameraHeldRef = useRef(false);
   const cameraFrameRef = useRef<number | null>(null);
+  const queuedWheelCameraRef = useRef<CanvasCamera | null>(null);
   const marqueeRef = useRef<{ tracking: boolean; active: boolean; start: { x: number; y: number }; points: { x: number; y: number }[] }>({
     tracking: false,
     active: false,
@@ -338,7 +366,7 @@ function Paint2dCanvasSurface({
 
   const dispatch = useCallback(
     (action: string, args?: Record<string, unknown>, lifecycle?: ActionDispatchLifecycleV1) => {
-      return onAction({ controllerId: node.controllerId, action, args: { surfaceId: node.surfaceId, ...args } }, lifecycle);
+      return onAction({ controllerId: node.controllerId, action, args: surfaceActionArgs(node.surfaceId, args) }, lifecycle);
     },
     [node.controllerId, node.surfaceId, onAction],
   );
@@ -363,21 +391,25 @@ function Paint2dCanvasSurface({
     if (isNavigator) updateNavigatorOverlay(camera);
   }, [isNavigator, updateNavigatorOverlay]);
 
-  const dispatchCamera = useCallback(() => {
-    cameraHeldRef.current = false;
-    dispatch("setCamera", { camera: cameraRef.current });
+  const dispatchCamera = useCallback((camera = cameraRef.current) => {
+    queuedWheelCameraRef.current = null;
+    if (camera === cameraRef.current) cameraHeldRef.current = false;
+    dispatch("setCamera", { camera });
   }, [dispatch]);
   const dispatchCameraRef = useRef(dispatchCamera);
   dispatchCameraRef.current = dispatchCamera;
   /** 🎡️ Commits the first wheel step at once and the later ones at most once per animation frame. */
   const dispatchWheelCamera = useCallback(() => {
     cameraHeldRef.current = true;
+    queuedWheelCameraRef.current = cameraRef.current;
     if (cameraFrameRef.current !== null) return;
     const commit = () => {
-      dispatchCameraRef.current();
+      const camera = queuedWheelCameraRef.current;
+      if (!camera) return;
+      dispatchCameraRef.current(camera);
       cameraFrameRef.current = requestAnimationFrame(() => {
         cameraFrameRef.current = null;
-        if (cameraHeldRef.current) commit();
+        commit();
       });
     };
     commit();
@@ -386,11 +418,17 @@ function Paint2dCanvasSurface({
     if (cameraFrameRef.current === null) return;
     cancelAnimationFrame(cameraFrameRef.current);
     cameraFrameRef.current = null;
-    if (cameraHeldRef.current) dispatchCameraRef.current();
+    const camera = queuedWheelCameraRef.current;
+    if (camera) dispatchCameraRef.current(camera);
   }, []);
 
   const onNavigatorKeyDown = useCallback((event: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.nativeEvent.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (isNavigator && recenterPointerRef.current && (event.key === "Enter" || keyboardCameraStep(cameraRef.current, event.key))) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
     if (isNavigator && event.key === "Enter" && scene.compositeWindowId) {
       event.preventDefault();
       event.stopPropagation();
@@ -409,6 +447,7 @@ function Paint2dCanvasSurface({
   }, [dispatch, dispatchCamera, isNavigator, previewCamera, scene.compositeWindowId]);
 
   const mapContextMenu = useMapContextMenuSpecs(dispatch);
+  const startMenu = useWindowSurfaceMenuV1(node.controllerId, node.surfaceId, !isNavigator && !isViewer && !!requestContextMenu, setContextMenu);
   const shellContextMenuFallback = useShellContextMenuFallback();
 
   useEffect(() => {
@@ -435,6 +474,8 @@ function Paint2dCanvasSurface({
       }
       createdSession = session;
       setWasmSession(session);
+    }, error => {
+      if (!cancelled) setAttachError(String(error));
     });
     return () => {
       cancelled = true;
@@ -446,7 +487,7 @@ function Paint2dCanvasSurface({
     if (!wasmSession) return;
     let cancelled = false;
     const timer = setTimeout(() => {
-      if (!cancelled && !wasmSession.gpuReady()) setAttachError("WebGPU did not initialize");
+      if (!cancelled && !wasmSession.gpuReady()) setAttachError(previous => previous ?? "WebGPU");
     }, 4000);
     return () => {
       cancelled = true;
@@ -514,7 +555,7 @@ function Paint2dCanvasSurface({
   useCanvasAppearanceSync(
     () => {
       if (!sessionRef.current) return;
-      syncSessionCanvasTheme(sessionRef.current);
+      syncSessionCanvasTheme(sessionRef.current, paint2dCanvasSurfaceShellScope?.rootRef.current ?? undefined);
       sessionRef.current.renderFrame();
     },
     true,
@@ -529,10 +570,10 @@ function Paint2dCanvasSurface({
       images.reset();
       cameraHeldRef.current = false;
       cameraRef.current = { x: 0, y: 0, zoom: 1 };
-      syncSessionCanvasTheme(session);
+      syncSessionCanvasTheme(session, paint2dCanvasSurfaceShellScope?.rootRef.current ?? undefined);
       syncAllRef.current();
     },
-    [],
+    [paint2dCanvasSurfaceShellScope],
   );
 
   const onCancelRender = useCallback(() => {
@@ -687,8 +728,9 @@ function Paint2dCanvasSurface({
         return;
       }
       if (isNavigator) {
-        if (event.button === 0 && scene.compositeWindowId) {
-          recenterPointerRef.current = { pointerId: event.pointerId, targetWindowId: scene.compositeWindowId };
+        const targetWindowId = heldLinks.has(event.nativeEvent) ? heldLinks.get(event.nativeEvent) : scene.compositeWindowId;
+        if (event.button === 0 && targetWindowId) {
+          recenterPointerRef.current = { pointerId: event.pointerId, targetWindowId };
           event.currentTarget.setPointerCapture(event.pointerId);
         }
         return;
@@ -702,13 +744,14 @@ function Paint2dCanvasSurface({
       session.pointerDownScreen(point.x, point.y, event.button);
       session.renderFrame();
     },
-    [clientPoint, gestureRecognizer, isNavigator, isViewer, pickInteraction, readUtility, readTool, scene.activeUtility, scene.compositeWindowId, selectionMethod],
+    [clientPoint, gestureRecognizer, heldLinks, isNavigator, isViewer, pickInteraction, readUtility, readTool, scene.activeUtility, scene.compositeWindowId, selectionMethod],
   );
 
   const staleGesture = () => gestureGeneration.current !== null && utilityVersion() !== gestureGeneration.current;
   const cancelStaleGesture = () => {
     for (const tracked of [...gestureRecognizer.pointers]) gestureRecognizer.up(tracked.pointerId);
     gestureGeneration.current = null;
+    sessionPanRef.current = false;
     panRef.current = null;
     recenterPointerRef.current = null;
     marqueeRef.current = { tracking: false, active: false, start: { x: 0, y: 0 }, points: [] };
@@ -775,8 +818,8 @@ function Paint2dCanvasSurface({
       gestureGeneration.current = null;
       const point = clientPoint(event);
       const session = sessionRef.current;
-      if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
       const verdict = gestureRecognizer.up(event.pointerId);
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
       if (verdict.kind === "pinchEnd") dispatchCamera();
       if (verdict.kind !== "single") return;
       if (panRef.current) {
@@ -824,11 +867,12 @@ function Paint2dCanvasSurface({
 
   const onPointerCancel = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
+      if (!gestureRecognizer.pointers.some(pointer => pointer.pointerId === event.pointerId)) return;
       gestureGeneration.current = null;
       sessionPanRef.current = false;
       const session = sessionRef.current;
-      if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
       const verdict = gestureRecognizer.up(event.pointerId);
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
       if (verdict.kind === "pinchEnd") dispatchCamera();
       if (verdict.kind !== "single") return;
       if (cameraHeldRef.current && !isNavigator && !isViewer) dispatchCamera();
@@ -870,7 +914,8 @@ function Paint2dCanvasSurface({
   const onContextMenu = useCallback(
     (event: MouseEvent<HTMLDivElement>): void => {
       event.preventDefault();
-      if (isNavigator || isViewer || !requestContextMenu) return;
+      const host = containerRef.current;
+      if (isNavigator || isViewer || !requestContextMenu || !host) return;
       event.stopPropagation();
       const session = sessionRef.current;
       const point = clientPoint(event);
@@ -884,8 +929,9 @@ function Paint2dCanvasSurface({
       }
       const hits = targets.map((target) => ({ domain: target.domain, id: target.id }));
       const selectionIds = parsePaint2dSelection(scene.selectionJson);
-      void (async () => {
-        const menu = await openSurfaceContextMenu(
+      const pointOnScreen = { x: event.clientX, y: event.clientY };
+      void startMenu(host, async openMenu => {
+        const menu = await openMenu(
           requestContextMenu,
           {
             menu: { id: "paint2d", args: null },
@@ -895,16 +941,15 @@ function Paint2dCanvasSurface({
               hits,
               selection: selectionIds.length > 0 ? [{ domain: "layer", ids: selectionIds }] : [],
             },
-            windowInstanceId: windowInstanceId ?? undefined,
-            point: { x: event.clientX, y: event.clientY },
+            point: pointOnScreen,
           },
           mapContextMenu,
           shellContextMenuFallback,
         );
-        setContextMenu({ x: event.clientX, y: event.clientY, ...menu });
-      })();
+        if (menu) setContextMenu({ ...pointOnScreen, ...menu });
+      });
     },
-    [clientPoint, isNavigator, isViewer, mapContextMenu, node.surfaceId, requestContextMenu, scene.selectionJson, shellContextMenuFallback, windowInstanceId],
+    [startMenu, clientPoint, isNavigator, isViewer, mapContextMenu, node.surfaceId, requestContextMenu, scene.selectionJson, shellContextMenuFallback],
   );
   //#endregion Pointer
 
@@ -913,17 +958,21 @@ function Paint2dCanvasSurface({
       const { utility, tool, blocked } = readInput();
       event.currentTarget.dataset.utilityInput = JSON.stringify({ value: utility?.value, generation: utility?.generation, pending: utility?.pending, tool: tool?.value, toolGeneration: tool?.generation, toolPending: tool?.pending, blocked });
       holdInput(event, true);
-    }} onPointerMoveCapture={event => holdInput(event, false)} onPointerUpCapture={event => holdInput(event, false)} onPointerCancelCapture={event => holdInput(event, false)} onKeyDownCapture={event => {
+    }} onPointerMoveCapture={event => holdInput(event, false)} onPointerUpCapture={event => holdInput(event, false)} onPointerCancelCapture={event => holdInput(event, false)} onLostPointerCaptureCapture={event => {
+      if (event.target !== event.currentTarget) return;
+      const owner = heldPointers.current.get(event.pointerId);
+      if (!owner) return;
+      heldPointers.current.delete(event.pointerId);
+      heldPress.cancel(owner);
+    }} onKeyDownCapture={event => {
       if (event.target instanceof HTMLElement && event.target.hasAttribute("data-pixel-editing") && (event.key === "Enter" || event.key === " ") && !event.ctrlKey && !event.metaKey && !event.altKey) holdInput(event, true);
+    }} onKeyUpCapture={event => {
+      if (event.target instanceof HTMLElement && event.target.hasAttribute("data-pixel-editing") && event.code === "Space") holdInput(event, false);
     }} className={PAINT_2D_HOST_CLASS} data-controller-id={node.controllerId} data-surface-id={node.surfaceId} data-view-mode={scene.viewMode} data-layers-json={paintWitness.layersJson} data-assets-json={paintWitness.assetsJson}>
-      <Paint2dWasmCanvas sessionFactory={sessionFactory} onSessionReady={onSessionReady} onCancel={onCancelRender} />
-      {inputPending && switchingTool && <p role="status" className="pointer-events-none absolute bottom-0 left-0 z-40 text-xs">{switchingTool}</p>}
-      {attachError ? (
-        <div className="absolute inset-0 flex items-center justify-center text-xs text-muted-foreground">
-          {canvasUnavailableLabel}: {attachError}
-        </div>
-      ) : null}
+      <Paint2dWasmCanvas sessionFactory={sessionFactory} onSessionReady={onSessionReady} onCancel={onCancelRender}
+        switching={inputPending} language={navigatorLanguage} failure={attachError ? `${canvasUnavailableLabel}: ${attachError}` : undefined} onFailure={setAttachError} />
       <Paint2dImagePlaceholders layers={placeholderLayers} camera={cameraRef} />
+      {!isNavigator && !isViewer && <Paint2dPendingImports documentId={paintWitness.documentId} locale={i18n.language ?? ""} camera={cameraRef} />}
       {marqueeOverlay?.shape === "rect" ? <SelectionMarquee coverage={marqueeOverlay.coverage} shape="rect" rect={marqueeOverlay.rect} /> : null}
       {marqueeOverlay?.shape === "polygon" ? <SelectionMarquee coverage={marqueeOverlay.coverage} shape="polygon" points={marqueeOverlay.points} /> : null}
       {isNavigator && overlayRect ? <div className="pointer-events-none absolute z-20 border-2 border-accent" style={{ left: overlayRect.x, top: overlayRect.y, width: overlayRect.width, height: overlayRect.height }} /> : null}
@@ -939,6 +988,7 @@ function Paint2dCanvasSurface({
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerCancel}
+        onLostPointerCapture={onPointerCancel}
         onPointerLeave={isNavigator || isViewer ? undefined : () => pickInteraction.onCanvasPointerLeave()}
         onWheel={onWheel}
         onContextMenu={onContextMenu}
@@ -946,8 +996,7 @@ function Paint2dCanvasSurface({
       {!isNavigator && !isViewer ? (
         <CanvasPickMenu request={pickInteraction.pickMenu} hoveredKey={pickInteraction.menuHoveredKey} onHoverKey={pickInteraction.onMenuHoverKey} onPick={pickInteraction.onMenuPick} onDismiss={pickInteraction.dismissPickMenu} />
       ) : null}
-      {!isNavigator && !isViewer && <PixelEditingOverlay sampleComposite={sampleComposite} suspended={contentTools.has(scene.activeUtility) || scene.activeUtility === "zoomCanvas"} documentJson={scene.documentSyncJson} assetsJson={scene.assetsJson} assetExtentsJson={paintWitness.assetsJson} selectionJson={scene.selectionJson} pixelSelectionJson={scene.pixelSelectionJson} activeUtility={scene.activeUtility} readUtility={readUtility} readTool={readTool} brushSize={scene.brushSize} brushOpacity={scene.brushOpacity} brushColor={scene.brushColor} paintTarget={scene.paintTarget} maskValue={scene.maskValue} selectionMerge={scene.selectionMerge} brushHardness={scene.brushHardness} paintTools={scene.editingOptions.paintTools} camera={cameraRef} container={containerRef} dispatch={dispatch} onWheel={onWheel} onCameraChange={(next,ended)=>{previewCamera(next);if(ended)dispatchCamera();}} onPreview={showRetouchPreview} composited={composited} />}
-      {!isNavigator && <Paint2dPendingImports controllerId={node.controllerId} documentId={paint2dDocumentIdV1(scene.documentSyncJson)} layerIds={paint2dPixelLayerIdsV1(scene.documentSyncJson, paintWitness.assetsJson)} camera={cameraRef} />}
+      {!isNavigator && !isViewer && <PixelEditingOverlay sampleComposite={sampleComposite} suspended={contentTools.has(scene.activeUtility) || scene.activeUtility === "zoomCanvas"} documentJson={scene.documentSyncJson} assetsJson={scene.assetsJson} assetExtentsJson={paintWitness.assetsJson} selectionJson={scene.selectionJson} pixelSelectionJson={scene.pixelSelectionJson} activeUtility={scene.activeUtility} readUtility={readUtility} readTool={readTool} brushSize={scene.brushSize} brushOpacity={scene.brushOpacity} brushColor={scene.brushColor} paintTarget={scene.paintTarget} maskValue={scene.maskValue} selectionMerge={scene.selectionMerge} brushHardness={scene.brushHardness} paintTools={scene.editingOptions.paintTools} fillTolerance={scene.fillTolerance} camera={cameraRef} container={containerRef} dispatch={dispatch} onWheel={onWheel} onCameraChange={(next,ended)=>{previewCamera(next);if(ended)dispatchCamera();}} onPreview={showRetouchPreview} composited={composited} />}
       {!isNavigator && !isViewer && <ContentEditingOverlay documentJson={scene.documentSyncJson} assetExtentsJson={paintWitness.assetsJson} activeUtility={scene.activeUtility} shapeKind={scene.editingOptions.paintTools?.shapeKind ?? "rectangle"} shapeSides={scene.editingOptions.paintTools?.shapeSides ?? 3} textEdit={scene.textEdit} camera={cameraRef} container={containerRef} dispatch={dispatch} />}
       {!isNavigator && !isViewer && isTransformTool(scene.activeUtility) && <TransformOverlay tool={scene.activeUtility} documentJson={scene.documentSyncJson} assetsJson={scene.assetsJson} assetExtentsJson={paintWitness.assetsJson} selectionJson={scene.selectionJson} pixelSelectionJson={scene.pixelSelectionJson} paintTarget={scene.paintTarget} camera={cameraRef} container={containerRef} dispatch={dispatch} onWheel={onWheel} onPreview={showPreview} snap={viewSnap} autoSelect={scene.editingOptions.viewAids?.autoSelect ?? true} pick={at => JSON.parse(sessionRef.current?.pickLayerAtScreenJson(at[0], at[1]) ?? "null")} />}
       {!isNavigator && !isViewer && scene.activeUtility === "zoomCanvas" && <ZoomOverlay camera={cameraRef} container={containerRef} onCameraChange={(next, ended) => { previewCamera(next); if (ended) dispatchCamera(); }} onWheel={onWheel} />}
@@ -971,11 +1020,17 @@ function Paint2dCanvasSurface({
  * demand through the one shared scheduler: the owner's handle ({@link frameDemandingSessionV1}) invalidates on every call
  * and paints at once on `renderFrame`, so an idle raster canvas paints nothing (ticket 26/09/23 F1: it repainted every
  * animation frame — 60 frames/s and 120 rAF/s for the composite + navigator windows of one idle raster editor). */
-function Paint2dWasmCanvas({ sessionFactory, onSessionReady, onCancel }: { readonly sessionFactory: () => RasterWasmSession; readonly onSessionReady: (session: RasterWasmSession) => void; readonly onCancel: () => void }) {
-  const {i18n}=useTranslation();
-  const language=i18n.resolvedLanguage?.split("-")[0];
-  const text=language==="en"?{rendering:"Rendering image",cancel:"Cancel rendering",failed:"Image rendering failed"}:language==="de"?{rendering:"Bild wird gerendert",cancel:"Rendern abbrechen",failed:"Bild konnte nicht gerendert werden"}:null;
-  const [progress,setProgress]=useState<{pending:boolean;completed:number;total:number;error:string|null}>({pending:false,completed:0,total:0,error:null});
+function Paint2dWasmCanvas({ sessionFactory, onSessionReady, onCancel, switching, language, failure, onFailure }: {
+  readonly sessionFactory: () => RasterWasmSession;
+  readonly onSessionReady: (session: RasterWasmSession) => void;
+  readonly onCancel: () => void;
+  readonly switching: boolean;
+  readonly language?: string;
+  readonly failure?: string;
+  readonly onFailure: (message: string | null) => void;
+}) {
+  const scope = useShellScopeOptional();
+  const [progress, setProgress] = useState<PaintProgress>({ pending: false, completed: 0, total: 0, error: null });
   const cancelRef=useRef<()=>void>(()=>{});
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -985,25 +1040,35 @@ function Paint2dWasmCanvas({ sessionFactory, onSessionReady, onCancel }: { reado
     const container = containerRef.current;
     if (!canvas || !container) return;
     const session = sessionFactory();
+    let lastProgress: string | undefined;
     const scheduler = createDemandFrameScheduler(() => {
       try {
         const started=performance.now();
         let pending=session.renderFrame();
         while(pending&&performance.now()-started<PAINT2D_RENDER_BUDGET_MILLISECONDS)pending=session.renderFrame();
-        setProgress(JSON.parse(session.renderProgressJson()));
+        const next = session.renderProgressJson();
+        if (next !== lastProgress) {
+          setProgress(JSON.parse(next));
+          lastProgress = next;
+        }
         if(pending)scheduler.invalidate();
-      }catch(error){setProgress({pending:false,completed:0,total:0,error:String(error)});}
+      } catch (error) {
+        lastProgress = undefined;
+        setProgress({ pending: false, completed: 0, total: 0, error: String(error) });
+      }
     });
     cancelRef.current=()=>{session.cancelRender();scheduler.paintNow();};
     onSessionReady(frameDemandingSessionV1(session, scheduler));
+    const view = canvas.ownerDocument.defaultView;
     const measure = () => {
       const { width, height } = container.getBoundingClientRect();
-      return { width: Math.max(1, Math.round(width)), height: Math.max(1, Math.round(height)), dpr: Math.max(1, globalThis.devicePixelRatio || 1) };
+      return { width: Math.max(1, Math.round(width)), height: Math.max(1, Math.round(height)), dpr: Math.max(1, view?.devicePixelRatio || 1) };
     };
     let size = measure();
     resizeCanvasBackingStore(canvas, size.width, size.height, size.dpr);
     let disposed = false;
     let observer: ResizeObserver | undefined;
+    let stopPixelRatioWatch: (() => void) | undefined;
     const resize = () => {
       if (disposed) return false;
       const next = measure();
@@ -1017,31 +1082,28 @@ function Paint2dWasmCanvas({ sessionFactory, onSessionReady, onCancel }: { reado
       .attachCanvas(canvas, size.width, size.height, size.dpr)
       .then(() => {
         if (disposed) return;
-        syncSessionCanvasTheme(session);
+        if (session.gpuReady()) onFailure(null);
+        syncSessionCanvasTheme(session, scope?.rootRef.current ?? undefined);
         resize();
         scheduler.paintNow();
-        observer = new ResizeObserver(() => { if (resize()) scheduler.paintNow(); });
+        const refreshBackingStore = () => { if (resize()) scheduler.paintNow(); };
+        stopPixelRatioWatch = watchCanvasPixelRatio(view, refreshBackingStore);
+        observer = new ResizeObserver(refreshBackingStore);
         observer.observe(container);
       })
-      .catch(() => {});
+      .catch(error => { if (!disposed) onFailure(String(error)); });
     return () => {
       disposed = true;
       scheduler.dispose();
+      stopPixelRatioWatch?.();
       observer?.disconnect();
     };
-  }, [onSessionReady, sessionFactory]);
+  }, [onFailure, onSessionReady, scope, sessionFactory]);
 
   return (
     <div ref={containerRef} className="absolute inset-0">
       <canvas ref={canvasRef} className="block h-full w-full touch-none" />
-      {text && progress.pending && (
-        <SharedBorderRow overlay="chip" className="absolute left-1/2 top-10 z-50 max-w-[calc(100%-1rem)] -translate-x-1/2 flex-wrap text-sm" role="status">
-          <SharedBorderRowCell>{text.rendering}</SharedBorderRowCell>
-          <SharedBorderRowCell><progress aria-label={text.rendering} max={Math.max(1, progress.total)} value={progress.completed} /></SharedBorderRowCell>
-          <button data-shared-border-cell="" type="button" className="px-single" onClick={() => { onCancel(); cancelRef.current(); }}>{text.cancel}</button>
-        </SharedBorderRow>
-      )}
-      {text&&progress.error&&<SharedBorderRow overlay="chip" className="absolute left-1/2 top-10 z-50 max-w-[calc(100%-1rem)] -translate-x-1/2 p-2 text-sm" role="alert">{text.failed}: {progress.error}</SharedBorderRow>}
+      <PaintFeedback language={language} switching={switching} failure={failure} progress={progress} onCancel={() => { onCancel(); cancelRef.current(); }} />
     </div>
   );
 }
@@ -1049,11 +1111,13 @@ function Paint2dWasmCanvas({ sessionFactory, onSessionReady, onCancel }: { reado
 
 //#region Paint2dHost
 export function Paint2dHost({ node, onAction, requestContextMenu }: ComponentSceneHostProps) {
+  const instance = useContext(WindowInstanceIdContext);
   const scene = node.paint2d;
   useEffect(() => scene ? retainPaint2dAssetCacheV1() : undefined, [!!scene]);
   const emptySceneLabel = useLabel("ui.host.emptyScene");
   if (!scene) return <div className="semio-paint-2d-empty">{emptySceneLabel}</div>;
-  return <Paint2dCanvasSurface node={node} scene={scene} onAction={onAction} requestContextMenu={requestContextMenu} />;
+  const recipient = JSON.stringify([instance, node.surfaceId, node.controllerId, scene.viewMode]);
+  return <Paint2dCanvasSurface key={recipient} node={node} scene={scene} onAction={onAction} requestContextMenu={requestContextMenu} />;
 }
 //#endregion Paint2dHost
 //#endregion 🔖️Paint2dHost

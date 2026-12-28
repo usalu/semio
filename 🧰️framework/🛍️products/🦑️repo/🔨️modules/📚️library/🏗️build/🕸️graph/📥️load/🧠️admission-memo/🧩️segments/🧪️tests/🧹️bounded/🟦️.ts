@@ -1,6 +1,7 @@
 /** 🧹️ Contract: the partial segments of unfinished reads stay below the declared share of their volume, segments of another format and abandoned staging files go, the oldest first, and nothing of a scope a living read holds; the survivors equal an independent model.
  * @see ../../🟦️.ts */
 import {expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
 import {randomUUID} from "node:crypto";
 import {existsSync,mkdtempSync,readdirSync,rmSync,statSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -37,21 +38,35 @@ test.skipIf(!python)("the files that survive a read equal the independent model 
  for(const [index,scenario] of vectors.scenarios.entries())expect(await survivors(scenario),scenario.id).toEqual(expected.kept[index]!);
 });
 
-test("a writing read keeps every segment it published, stops at the bound, and its segments become prunable once it lets go",async()=>{
- const directory=mkdtempSync(join(tmpdir(),"segment-writer-")),{capacityBytes,ownerBytes,appends}=vectors.writer,limit=capacityBytes/4;
+test("publishing rolls forward its own partial segments while a peer hold preserves them",async()=>{
+ const directory=mkdtempSync(join(tmpdir(),"segment-writer-")),db=new Database(":memory:"),{capacityBytes,ownerBytes,appends,retained}=vectors.writer,limit=capacityBytes/4,scope="a".repeat(64);
  const segments=()=>readdirSync(directory).filter(name=>name.includes(".partial.")).sort(),total=()=>segments().reduce((sum,name)=>sum+statSync(join(directory,name)).size,0);
+ const owner=(index:number)=>({suffix:"owner"+index,facts:{closure:"x".repeat(ownerBytes)},rows:[]});
+ const writer=createPartialSegmentWriterV1({directory,scope,format:formats.current!,maximumBytes:1<<20,capacityBytes});
  try{
-  const writer=createPartialSegmentWriterV1({directory,scope:"a".repeat(64),format:formats.current!,maximumBytes:1<<20,capacityBytes}),published:(boolean|undefined)[]=[],seen:string[]=[];
+  db.exec("create table owners (position integer primary key)");
   for(let index=0;index<appends;index++){
-   published.push((await writer.append([{suffix:"owner"+index,facts:{closure:"x".repeat(ownerBytes)},rows:[]}])).published);
-   await seed(directory,capacityBytes);
-   expect(seen.every(name=>segments().includes(name))).toBe(true);expect(total()).toBeLessThanOrEqual(limit);
-   seen.splice(0,seen.length,...segments());
+   db.query("insert into owners values (?)").run(index);
+   expect((await writer.append([owner(index)])).published).toBe(true);
+   expect(total()).toBeLessThanOrEqual(limit);
   }
-  expect(published[0]).toBe(true);expect(published.at(-1)).toBe(false);
-  await writer.release();
-  expect(readdirSync(directory).filter(name=>name.includes(".holder."))).toEqual([]);
-  await seed(directory,capacityBytes/2);
-  expect(total()).toBeLessThanOrEqual(limit/2);expect(segments().length).toBeLessThan(seen.length);
- }finally{rmSync(directory,{recursive:true,force:true});}
+  const survivors=(db.query("select position from owners order by position desc limit ?").all(retained) as {position:number}[]).map(row=>"owner"+row.position).sort();
+  const seeded:string[]=[];
+  await seedPartialSegmentsV1({directory,format:formats.current!,capacityBytes,known:new Set(),seed:suffix=>seeded.push(suffix)});
+  expect(seeded.sort()).toEqual(survivors);
+  const existing=segments();
+  const oversized={suffix:"oversized",facts:{closure:"x".repeat(vectors.writer.oversizedOwnerBytes)},rows:[]};
+  expect((await writer.append([oversized])).published).toBe(false);
+  expect(segments()).toEqual(existing);
+  const marker=join(directory,scope+".holder."+process.pid+"."+randomUUID());
+  writeFileSync(marker,"");
+  expect((await writer.append([owner(0)])).published).toBe(false);
+  expect(segments()).toEqual(existing);
+  rmSync(marker);
+  expect((await writer.append([owner(0)])).published).toBe(true);
+  expect(total()).toBeLessThanOrEqual(limit);
+  expect(segments()).toHaveLength(retained);
+  expect((await writer.append([owner(0)])).fresh).toBe(0);
+  expect((await writer.append([owner(appends-1)])).fresh).toBe(0);
+ }finally{await writer.release();db.close();rmSync(directory,{recursive:true,force:true});}
 });

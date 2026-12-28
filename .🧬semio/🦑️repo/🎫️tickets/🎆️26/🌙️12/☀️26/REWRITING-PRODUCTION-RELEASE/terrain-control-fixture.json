@@ -1,0 +1,79 @@
+[
+  {
+    "code": "Digit5",
+    "key": "%",
+    "shiftKey": true,
+    "expected": "east"
+  },
+  {
+    "code": "KeyN",
+    "key": "N",
+    "shiftKey": true,
+    "expected": "north-up"
+  },
+  {
+    "code": "Digit3",
+    "key": "3",
+    "shiftKey": false,
+    "expected": null
+  },
+  {
+    "code": "Digit5",
+    "key": "%",
+    "shiftKey": true,
+    "ctrlKey": true,
+    "expected": null
+  },
+  {
+    "code": "Digit5",
+    "key": "%",
+    "shiftKey": true,
+    "repeat": true,
+    "expected": null
+  },
+  {
+    "code": "Digit6",
+    "key": "^",
+    "shiftKey": true,
+    "outside": true,
+    "expected": null
+  },
+  {
+    "code": "Digit3",
+    "key": "#",
+    "shiftKey": true,
+    "expected": "top"
+  },
+  {
+    "code": "Digit4",
+    "key": "$",
+    "shiftKey": true,
+    "expected": "north"
+  },
+  {
+    "code": "Digit6",
+    "key": "^",
+    "shiftKey": true,
+    "expected": "south"
+  },
+  {
+    "code": "Digit7",
+    "key": "&",
+    "shiftKey": true,
+    "expected": "west"
+  },
+  {
+    "code": "Digit5",
+    "key": "%",
+    "shiftKey": true,
+    "editable": true,
+    "expected": null
+  },
+  {
+    "code": "Digit5",
+    "key": "%",
+    "shiftKey": true,
+    "prevented": true,
+    "expected": null
+  }
+]

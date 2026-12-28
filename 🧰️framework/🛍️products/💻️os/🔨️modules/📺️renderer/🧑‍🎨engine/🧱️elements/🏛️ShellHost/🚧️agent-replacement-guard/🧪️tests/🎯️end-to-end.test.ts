@@ -18,7 +18,7 @@ function shell(options: { readonly operation: bigint; readonly immediate?: boole
   const notices: string[] = [];
   const previews: unknown[] = [];
   const app = { id: "note", label: "Note", controllerId: "note-controller", modes: [], windowKinds: [{ id: "editor", bodyKey: "editor", actions: [{ id: "loadExample", semantics: { effects: { destructive: true } } }] }] };
-  const session = { pluginId: "note", instanceId: 2, app, viewState: { windowId: "editor", activeWindowKindId: "editor" } };
+  const session = { pluginId: "note", instanceId: 2, app, viewState: { locale: "en", terminology: "native", windowId: "editor", activeWindowKindId: "editor" } };
   const plugin = {
     pluginId: "note",
     loadAppDocumentArchive() {},
@@ -70,7 +70,7 @@ function shell(options: { readonly operation: bigint; readonly immediate?: boole
     ownsWindow: (instanceId: string, pluginId: string, windowId: string) => instanceId === "2" && pluginId === "note" && windowId === "editor",
   } as unknown as Parameters<typeof createAgentArtifactRouteV1>[0]);
   let seq = 0n;
-  const send = async (command: unknown): Promise<any> => (await route({ seq: ++seq, instanceId: "2", command } as Parameters<typeof route>[0]))[0];
+  const send = async (command: unknown): Promise<any> => (await route({ seq: ++seq, instanceId: "2", command } as Parameters<typeof route>[0], () => {}))[0];
   const prepare = async (txnId: string) => {
     const preview = await send({ kind: "pureCommand", capabilityId: "note.note.loadExample", input: {}, ownerPluginId: "note", ownerWindowId: "editor", ownerArtifactRef: "note:note:2" });
     expect(preview.kind).toBe("emit");

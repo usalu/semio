@@ -57,4 +57,22 @@ Two view folders and the plain checkout, each with Cargo's `--remap-path-prefix=
 
 ## Not checked
 
-Whether a view build uses the same local unit store (assumed: the launcher exports one root). The fleet's index itself.
+The fleet's index itself. The local unit store of a view build is answered below (by reading).
+
+## Which unit store a build from `.cache/w/<id>` uses (by reading, not run)
+
+**The checkout's own store. Not an empty one per session.** Paths below are under `🧰️framework/🛍️products/🦑️repo/🔨️modules`.
+
+| Step | Where |
+|---|---|
+| `.cache/w/<id>` is only the generated closed workspace Cargo reads: default folder `<checkout>/.cache/w` | `📚️library/🏗️build/🦀️cargo-closure/🔌️invocation/🟦️.ts:127`, policy `directory` in its schema |
+| The relay closes it with `root: workspace`, the checkout | `📚️library/🏃️process/🟦️.ts:151` |
+| The MCP dev server builds with `repo cargo --store=shared ... build` | `📚️library/🎛️commands/🛠️dev/mcp-identity.ts:41`; `mcp-native-preparation.ts:41` builds with the checkout as `workspace` |
+| Native `repo cargo` places the compiler store from the checkout `root`, not from Cargo's folder | `📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🦀️.rs:463`, `:660` |
+| Unit store = `<compiler store>/u`, workspace root = `root` | same file `:743`, `:745` |
+| `SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT` is not set by these builds. It is private to snapshot lanes, and ordinary ingress removes it | `📚️library/🏗️build/⌨️command/🛂️admission/🦀️.rs:40`-`:43` |
+| Inside a snapshot lane it names the live checkout, so the lane uses the same store | `📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📂️paths/🏠️short-root.ts:10` |
+
+One other store exists: the MCP release fallback (`💻️client/🔌️mcp/🔨️build/📦️release/🛟️native-fallback/🟦️.ts:40`, `:107`) uses `~/.cache/semio/native-fallback/u`. It is one per machine and kept across source digests, so it is not empty each time either, but it does not share units with the checkout's store.
+
+So an empty local store does not explain tonight's load, and no repair is proposed. Not checked: that the lookups recorded on a worker really lie in one store; `repo cargo` started by hand from inside `.cache/w/<id>`.

@@ -117,7 +117,7 @@ fn input_row(id: &str, label: &str, value: &str, feature: &str, action: &str, ar
 }
 
 /// ✂️ How many characters of a text too long for a field are shown.
-const LONG_TEXT_SHOWN: usize = 80;
+const LONG_TEXT_SHOWN: usize = 24;
 
 /// ✂️ The start of a text that is too long to be edited here, and how long it is.
 fn long_text_start(value: &str) -> String {

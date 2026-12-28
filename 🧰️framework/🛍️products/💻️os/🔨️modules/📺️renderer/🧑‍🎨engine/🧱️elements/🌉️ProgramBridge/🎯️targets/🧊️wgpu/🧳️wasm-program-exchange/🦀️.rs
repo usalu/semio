@@ -37,10 +37,6 @@ pub struct ProgramEphemeralSnapshot {
 const DOCUMENT_LOAD_CANCELLED: &str = "document.load-cancelled: the load was cancelled; the previous document is unchanged";
 
 #[cfg(not(target_arch = "wasm32"))]
-#[path = "📄️command-pages/🦀️.rs"]
-pub mod command_page_source;
-
-#[cfg(not(target_arch = "wasm32"))]
 #[path = "💾️save/🦀️.rs"]
 pub mod native_save;
 
@@ -51,6 +47,10 @@ pub mod native_handle_doors;
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "🎫️transaction.rs"]
 pub mod native_transaction;
+
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "🧾️settlements/🦀️.rs"]
+pub mod native_settlements;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub mod wasm_program_exchange {
@@ -130,6 +130,7 @@ use semio_framework_value::ToValue;
     pub(super) async fn exchange(client: &KernelClient, instance_id: u32, commands: Vec<AppCommand>) -> Result<ExchangeOutcome, ProgramFault> {
         let mut outcome = client.exchange_commands(instance_id, commands).await?;
         settle_guest_blobs(client, instance_id, &mut outcome).await?;
+        native_settlements::observe(instance_id, &outcome.typed_results);
         observe_ephemeral(instance_id, &outcome.frames).await;
         Ok(outcome)
     }
@@ -415,6 +416,7 @@ use semio_framework_value::ToValue;
     /// 🛰️ One thing a background operation of an instance published: its completion, a progress frame or a fault.
     pub struct PublishedOperation {
         pub completed: bool,
+        pub operation: Option<u64>,
         pub ui_scope: semio_framework::kernel::UiDirtyScope,
         pub history_patch: Option<semio_framework::kernel::HistoryPatch>,
         pub fault: Option<String>,
@@ -425,17 +427,22 @@ use semio_framework_value::ToValue;
     fn published(completed: bool, ui_scope: &[u8], history_patch: &[u8]) -> PublishedOperation {
         let ui_scope = if ui_scope.is_empty() { semio_framework::kernel::UiDirtyScope::None } else { decode_wire(ui_scope).unwrap_or_default() };
         let history_patch = (!history_patch.is_empty()).then(|| decode_wire(history_patch).ok()).flatten();
-        PublishedOperation { completed, ui_scope, history_patch, fault: None, resync: false, requested_effects: Vec::new() }
+        PublishedOperation { completed, operation: None, ui_scope, history_patch, fault: None, resync: false, requested_effects: Vec::new() }
     }
 
     /// 📬️ What the background operations of `instance_id` published since the last take, oldest first.
     pub fn take_published_operations(client: &KernelClient, instance_id: u32) -> Vec<PublishedOperation> {
         let Some(publication) = client.take_background_publication(instance_id) else { return Vec::new() };
+        if publication.resync {
+            native_settlements::resync(instance_id);
+        } else {
+            native_settlements::observe(instance_id, &publication.typed_results);
+        }
         let mut operations: Vec<PublishedOperation> = publication
             .frames
             .iter()
             .filter_map(|frame| match frame {
-                AppFrame::OperationCompleted { ui_scope, history_patch, .. } => Some(published(true, ui_scope, history_patch)),
+                AppFrame::OperationCompleted { operation, ui_scope, history_patch, .. } => Some(PublishedOperation { operation: Some(*operation), ..published(true, ui_scope, history_patch) }),
                 AppFrame::Invocation { ui_scope, history_patch, .. } => Some(published(false, ui_scope, history_patch)),
                 AppFrame::Error { fault, report, .. } => Some(PublishedOperation { fault: Some(app_frame_error_message(fault, report)), ..published(false, &[], &[]) }),
                 _ => None,

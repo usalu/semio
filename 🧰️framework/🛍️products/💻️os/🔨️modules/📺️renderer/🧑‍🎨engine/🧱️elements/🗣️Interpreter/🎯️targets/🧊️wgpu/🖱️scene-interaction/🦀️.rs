@@ -485,9 +485,14 @@ fn process_scene_interaction(intent: &mut SceneInteractionIntent, input: &mut se
                 let pointer_id = intent.pointer_id.ok_or(semio_ui_action::BoundedActionFault::ItemCredits)?;
                 semio_renderer_wgpu_scene_render::passive_scene_pointer_move(scene, rect, pointer_id, x, y, window_id, intent.surface_generation, intent.driver_drag);
             }
-            SceneIntentEvent::Scroll { x, y, delta_y, .. } => {
-                if delta_y.abs() >= 0.01 {
-                    semio_renderer_wgpu_scene_render::passive_scene_wheel(scene, rect, x, y, delta_y);
+            SceneIntentEvent::Scroll { x, y, delta_x, delta_y, modifiers } => {
+                let (dx, dy) = if kind == semio_ui_declaration::ui::SurfaceKind::GraphTimeline && modifiers.shift && delta_x.abs() < 0.01 {
+                    (delta_y, 0.0)
+                } else {
+                    (delta_x, delta_y)
+                };
+                if dy.abs() >= 0.01 || dx.abs() >= 0.01 {
+                    semio_renderer_wgpu_scene_render::passive_scene_wheel(scene, rect, x, y, dx, dy);
                 }
             }
             SceneIntentEvent::PointerLeave => {}

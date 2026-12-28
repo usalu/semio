@@ -1,5 +1,5 @@
 import{createHash,randomBytes}from"node:crypto";
-import{chmodSync,closeSync,constants,copyFileSync,existsSync,fsyncSync,lstatSync,utimesSync,mkdirSync,openSync,readdirSync,readFileSync,renameSync,rmSync,statSync,writeFileSync,writeSync}from"node:fs";
+import{chmodSync,closeSync,constants,copyFileSync,existsSync,fsyncSync,lstatSync,utimesSync,mkdirSync,openSync,readdirSync,readFileSync,readSync,renameSync,rmSync,statSync,writeFileSync,writeSync}from"node:fs";
 import{dirname,join,resolve}from"node:path";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 
@@ -109,6 +109,27 @@ export function collectContentsV1(store:ContentStoreV1,named:ReadonlySet<string>
 export function manifestContentsV1(text:string):readonly string[]{
  const manifest=JSON.parse(text) as ManifestV1;
  return manifest.files.map(file=>file.sha256);
+}
+/** 🪙️ Adds to `into` every content a manifest file names (`sha256` of a file, `proven` of a held one), reading it through the one `buffer` of the caller: a collection over every manifest of a store holds that buffer and the names, never the texts (a text per manifest, kept alive by the substrings cut out of it, is what made a promotion hold gigabytes). Each name is decoded on its own.
+ * @see ./🧪️tests/🟦️.py the oracle */
+export function namedContentsOfFileV1(file:string,buffer:Buffer,into:Set<string>):void{
+ const needles=['"sha256":"','"proven":"'].map(text=>Buffer.from(text,"latin1")),longest=Math.max(...needles.map(needle=>needle.length))+65;
+ if(buffer.length<=longest)throw Error("Manifest scan buffer too small");
+ const handle=openSync(file,"r");
+ try{
+  let held=0;
+  for(let read=readSync(handle,buffer,held,buffer.length-held,null);read>0;read=readSync(handle,buffer,held,buffer.length-held,null)){
+   const view=buffer.subarray(0,held+read);
+   for(const needle of needles)for(let at=view.indexOf(needle);at>=0;at=view.indexOf(needle,at+needle.length)){
+    const start=at+needle.length;
+    if(view[start+64]!==34)continue;
+    const name=view.toString("latin1",start,start+64);
+    if(/^[0-9a-f]{64}$/u.test(name))into.add(name);
+   }
+   held=Math.min(view.length,longest);
+   buffer.copyWithin(0,view.length-held,view.length);
+  }
+ }finally{closeSync(handle);}
 }
 /** 📍️ Where the bytes of one content live below a store directory. */
 export const contentPathV1=(directory:string,sha:string):string=>join(directory,policy.contents,sha.slice(0,policy.fanout),sha);

@@ -28,6 +28,11 @@ impl FieldProjectionSource for PrefixSource<'_>{
     fn projection_identity(&self)->usize{self.source.projection_identity()}
     fn projection_view(&self,path:&[usize])->Result<V<'_>,ValueError>{let(full,length)=self.full_path(path)?;self.source.projection_view(&full[..length])}
     fn projection_key(&self,path:&[usize],index:usize)->Result<&str,ValueError>{let(full,length)=self.full_path(path)?;self.source.projection_key(&full[..length],index)}
+    fn projection_key_view(&self,path:&[usize],index:usize)->Result<semio_framework_dsl_record_emission::native_encoding::TextReadView<'_>,ValueError>{let(full,length)=self.full_path(path)?;self.source.projection_key_view(&full[..length],index)}
+    fn projection_work_demand(&self,path:&[usize])->Result<u64,ValueError>{let(full,length)=self.full_path(path)?;self.source.projection_work_demand(&full[..length])}
+    fn projection_key_work_demand(&self,path:&[usize],index:usize)->Result<u64,ValueError>{let(full,length)=self.full_path(path)?;self.source.projection_key_work_demand(&full[..length],index)}
+    fn projection_view_funded<'a>(&'a self,path:&[usize],effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<Option<V<'a>>,ValueError>{let(full,length)=self.full_path(path)?;self.source.projection_view_funded(&full[..length],effect)}
+    fn projection_key_view_funded<'a>(&'a self,path:&[usize],index:usize,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<Option<semio_framework_dsl_record_emission::native_encoding::TextReadView<'a>>,ValueError>{let(full,length)=self.full_path(path)?;self.source.projection_key_view_funded(&full[..length],index,effect)}
 }
 impl Default for BorrowedRecordTree{
     fn default()->Self{Self{identity:None,frame_base:None,root:None,depth:0,started:false,closed:false,written:0}}

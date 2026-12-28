@@ -1,5 +1,7 @@
 {
   "mutation": "disconnectKindCompatibility",
   "source": "handle-kind-b",
-  "target": "handle-kind-c"
+  "target": "handle-kind-c",
+  "catalogId": "catalog-b",
+  "ruleId": "rule-1"
 }

@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "maximumEntryBytes": 524288,
+  "maximumTotalBytes": 4194304,
+  "entry": {
+    "pluginId": "process-wood",
+    "topicContribution": {
+      "topic": "process.machines",
+      "payload": {
+        "appId": "process3d-play",
+        "moduleId": "wood",
+        "label": {
+          "en": "Wood 🪚️",
+          "de": "Holz"
+        },
+        "iconId": "beam",
+        "machinesJson": "[\\\"wood\\\"]"
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "empty",
+      "count": 0,
+      "paddingBytes": 0,
+      "expected": "accept"
+    },
+    {
+      "name": "unicode-one",
+      "count": 1,
+      "paddingBytes": 0,
+      "expected": "accept"
+    },
+    {
+      "name": "ninety-one-segmented",
+      "count": 91,
+      "paddingBytes": 22000,
+      "expected": "accept"
+    },
+    {
+      "name": "oversized-single-entry",
+      "count": 1,
+      "paddingBytes": 524288,
+      "expected": "refuse"
+    },
+    {
+      "name": "aggregate-overflow",
+      "count": 91,
+      "paddingBytes": 50000,
+      "expected": "refuse"
+    }
+  ],
+  "extent": {
+    "maxDepth": 32,
+    "maxItems": 65536,
+    "deepContainers": 35,
+    "tightItems": 100
+  }
+}

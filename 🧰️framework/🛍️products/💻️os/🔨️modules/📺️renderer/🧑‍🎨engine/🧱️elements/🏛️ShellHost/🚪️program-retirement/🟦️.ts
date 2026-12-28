@@ -5,6 +5,7 @@ import type { PluginWasmHandle } from "../../🔌️PluginRuntime/🟦️.tsx";
 import type { ActiveSession } from "../../🐚️Shell/📦️program-sessions/🟦️.ts";
 
 export type ProgramRetirementOwnerV1 = Readonly<{ handle: PluginWasmHandle; session: ActiveSession; name: string }>;
+export type AttachmentPersistenceProofV1 = Readonly<{ runtimeKey: string; clientInstanceId: string; current: () => boolean }>;
 export type ProgramRetirementAdmissionV1 = Readonly<{ current: () => boolean; release: () => void }>;
 /** 🔏️ Commits a synchronous replacement under the retirement admission before detaching its previous owners. */
 export type ProgramRetirementLeaseV1 = ProgramRetirementAdmissionV1 & Readonly<{ retire: (commit?: () => void) => Promise<boolean> }>;
@@ -88,6 +89,13 @@ export function sameProgramRetirementOwnersV1(captured: readonly ProgramRetireme
 /** 💾️ Whether retiring a program must first keep its document: only a document with an identity can be kept, and only a shell with a data folder can keep anything, so a folderless shell retires the program without a save it could never acknowledge; an example nobody changed (`touched` is false) holds nothing of the person's and is not kept, or every start would leave a copy of it behind ({@link admitProgramRetirementV1}). */
 export function programRetirementKeepsDocumentV1(localDataDir: string | undefined, parentDocumentId: string | null, touched: boolean): boolean {
   return touched && Boolean(localDataDir) && parentDocumentId !== null;
+}
+
+/** 💾️ An unavailable writer can be skipped only when it holds no reported pending changes. */
+export function retirementSkipPersistenceV1<T>(entries:readonly Readonly<{persistence:Readonly<{awaiting:boolean}>;persistenceBindings:readonly T[];status?:Readonly<{pendingMutations:number}>|null}>[],gone:(binding:T)=>boolean):boolean {
+  if(!entries.every(entry=>entry.persistence.awaiting||entry.persistenceBindings.every(gone)))return false;
+  if(entries.some(entry=>(entry.status?.pendingMutations??0)>0))throw new Error("document-switch.unsaved");
+  return true;
 }
 
 /** 🪦️ Resolves once no program retirement is running: a document open must not start while the previous program of the same document is still retiring, or it re-focuses or races the retiring instance. Bounded so a stuck retirement cannot hold an open forever. */

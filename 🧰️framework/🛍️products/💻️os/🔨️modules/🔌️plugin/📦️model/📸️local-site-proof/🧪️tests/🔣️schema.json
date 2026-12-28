@@ -1,0 +1,62 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Local site source proof vectors",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "snapshot",
+          "lock",
+          "other",
+          "expected"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "snapshot": {
+            "enum": [
+              "none",
+              "matching",
+              "wrong",
+              "missing"
+            ]
+          },
+          "lock": {
+            "enum": [
+              "equal",
+              "unrelated",
+              "selected",
+              "forged"
+            ]
+          },
+          "other": {
+            "enum": [
+              "same",
+              "changed"
+            ]
+          },
+          "expected": {
+            "type": "boolean"
+          },
+          "model": {
+            "enum": [
+              "reference",
+              "live"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

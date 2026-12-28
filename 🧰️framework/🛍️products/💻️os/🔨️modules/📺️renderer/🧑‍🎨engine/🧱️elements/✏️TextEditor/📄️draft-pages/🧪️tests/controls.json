@@ -1,0 +1,9 @@
+{
+  "layouts": [
+    { "width": 172, "height": 220, "language": "de" },
+    { "width": 320, "height": 460, "language": "en" },
+    { "width": 780, "height": 560, "language": "de" }
+  ],
+  "pages": ["first", "last"],
+  "sampleCount": 8
+}

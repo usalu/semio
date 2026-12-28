@@ -14,6 +14,7 @@ use serde::{Deserialize, Serialize};
 #[cfg_attr(any(test, feature = "testing"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
 #[derive(semio_framework_dsl_record_derive::DslRecord)]
+#[derive(semio_framework_value::NativeReceive)]
 pub struct GltfSparseIndices {
     pub buffer_view: usize,
     #[cfg_attr(any(test, feature = "testing"), serde(default = "default_zero_usize", skip_serializing_if = "is_zero_usize"))]
@@ -28,6 +29,7 @@ pub struct GltfSparseIndices {
 #[cfg_attr(any(test, feature = "testing"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
 #[derive(semio_framework_dsl_record_derive::DslRecord)]
+#[derive(semio_framework_value::NativeReceive)]
 pub struct GltfSparseValues {
     pub buffer_view: usize,
     #[cfg_attr(any(test, feature = "testing"), serde(default = "default_zero_usize", skip_serializing_if = "is_zero_usize"))]
@@ -43,6 +45,7 @@ pub struct GltfSparseValues {
 #[value(rename_all = "camelCase")]
 #[derive(semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
+#[derive(semio_framework_value::NativeReceive)]
 pub struct GltfSparseAccessor {
     pub count: usize,
     pub indices: GltfSparseIndices,
@@ -55,6 +58,7 @@ pub struct GltfSparseAccessor {
 #[cfg_attr(any(test, feature = "testing"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
 #[derive(semio_framework_dsl_record_derive::DslRecord)]
+#[derive(semio_framework_value::NativeReceive)]
 pub struct GltfAccessor {
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
     #[value(default, skip_serializing_if = "Option::is_none")]
@@ -83,10 +87,10 @@ pub struct GltfAccessor {
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled", native_receive_with = "super::presence::GltfJsonPresence")]
     pub extensions: Option<GltfJson>,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled", native_receive_with = "super::presence::GltfJsonPresence")]
     pub extras: Option<GltfJson>,
 }
 //#endregion 🔖️Accessor
@@ -98,6 +102,7 @@ pub struct GltfAccessor {
 #[cfg_attr(any(test, feature = "testing"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
 #[derive(semio_framework_dsl_record_derive::DslRecord)]
+#[derive(semio_framework_value::NativeReceive)]
 pub struct GltfBufferView {
     pub buffer: usize,
     #[cfg_attr(any(test, feature = "testing"), serde(default = "default_zero_usize", skip_serializing_if = "is_zero_usize"))]
@@ -114,10 +119,10 @@ pub struct GltfBufferView {
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled", native_receive_with = "super::presence::GltfJsonPresence")]
     pub extensions: Option<GltfJson>,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled", native_receive_with = "super::presence::GltfJsonPresence")]
     pub extras: Option<GltfJson>,
 }
 //#endregion 🔖️BufferView
@@ -130,6 +135,7 @@ pub struct GltfBufferView {
 #[cfg_attr(any(test, feature = "testing"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
 #[derive(semio_framework_dsl_record_derive::DslRecord)]
+#[derive(semio_framework_value::NativeReceive)]
 pub struct GltfBuffer {
     pub byte_length: usize,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
@@ -139,10 +145,10 @@ pub struct GltfBuffer {
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled", native_receive_with = "super::presence::GltfJsonPresence")]
     pub extensions: Option<GltfJson>,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled", native_receive_with = "super::presence::GltfJsonPresence")]
     pub extras: Option<GltfJson>,
 }
 //#endregion 🔖️Buffer

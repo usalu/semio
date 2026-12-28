@@ -91,6 +91,8 @@ pub struct RetainedSprVerification {
     sequence: u64,
     commit_offset: u64,
     chain: [u8; 32],
+    #[cfg(test)]
+    batched_body_chunks: usize,
 }
 
 impl RetainedSprVerification {
@@ -105,6 +107,8 @@ impl RetainedSprVerification {
             crc: Crc32cCursor::new(), frame_hash: Hasher::new(), pending_hash: Hasher::new(),
             pending_bytes: 0, pending_records: 0, frames: 0, verified_frames: 0, verified_end: 32,
             sequence: 0, commit_offset: 0, chain: [0; 32],
+            #[cfg(test)]
+            batched_body_chunks: 0,
         })
     }
 
@@ -119,9 +123,29 @@ impl RetainedSprVerification {
         if self.stage == Stage::Done { return Err(RetainedSprDiagnostic::State); }
         if input.len() as u64 > self.total - self.consumed { return self.reject(RetainedSprDiagnostic::State); }
         let count = input.len().min(*fuel);
-        for &byte in &input[..count] {
+        let mut read = 0;
+        while read < count {
+            if self.stage == Stage::Body && self.body_read >= 2 && !self.raw_len_pending && self.kind != semio_framework_replication_wire_core::REC_COMMIT {
+                let remaining = usize::try_from(self.body_len - self.body_read).unwrap_or(usize::MAX);
+                let length = remaining.min(count - read);
+                if length > 1 {
+                    let bytes = &input[read..read + length];
+                    self.crc.update_page(bytes);
+                    self.frame_hash.update(bytes);
+                    self.body_read += length as u64;
+                    self.consumed += length as u64;
+                    *fuel -= length;
+                    read += length;
+                    #[cfg(test)]
+                    { self.batched_body_chunks += 1; }
+                    if self.body_read == self.body_len { self.stage = Stage::Trailer; }
+                    continue;
+                }
+            }
+            let byte = input[read];
             *fuel -= 1;
             self.consumed += 1;
+            read += 1;
             if let Err(error) = self.byte(byte) { return self.reject(error); }
         }
         Ok(count)

@@ -87,7 +87,7 @@ pub struct Paint2dGradientStop {
     pub color:String,
 }
 
-/// 🖌️ The settings of the gradient, retouch and shape tools both paint hosts read; absent on the wire means the defaults. The
+/// 🖌️ The settings of the gradient, eraser, retouch and shape tools both paint hosts read; absent on the wire means the defaults. The
 /// stops are resolved by the editor (custom ones, else foreground to background; grey levels on a mask).
 #[derive(Clone,Debug,PartialEq,Serialize,Deserialize)]
 #[serde(rename_all="camelCase",deny_unknown_fields)]
@@ -98,12 +98,13 @@ pub struct Paint2dPaintTools {
     pub tonal_range:String,
     pub shape_kind:String,
     pub shape_sides:u32,
+    pub magic_contiguous:bool,
     pub eyedropper_sample_all:bool,
     pub eyedropper_sample_size:u32,
 }
 
 impl Default for Paint2dPaintTools {
-    fn default()->Self{Self{gradient_shape:"linear".into(),gradient_dither:false,gradient_stops:Vec::new(),tonal_range:"midtones".into(),shape_kind:"rectangle".into(),shape_sides:3,eyedropper_sample_all:false,eyedropper_sample_size:1}}
+    fn default()->Self{Self{gradient_shape:"linear".into(),gradient_dither:false,gradient_stops:Vec::new(),tonal_range:"midtones".into(),shape_kind:"rectangle".into(),shape_sides:3,magic_contiguous:true,eyedropper_sample_all:false,eyedropper_sample_size:1}}
 }
 
 impl Paint2dPaintTools {
@@ -134,13 +135,13 @@ impl FromValue for Paint2dGradientStop {
 }
 impl ToValue for Paint2dPaintTools {
     fn to_value(&self)->DslValue{
-        let mut entries=Vec::new();value_push(&mut entries,"gradientShape",&self.gradient_shape);value_push(&mut entries,"gradientDither",&self.gradient_dither);value_push(&mut entries,"gradientStops",&self.gradient_stops);value_push(&mut entries,"tonalRange",&self.tonal_range);value_push(&mut entries,"shapeKind",&self.shape_kind);value_push(&mut entries,"shapeSides",&self.shape_sides);value_push(&mut entries,"eyedropperSampleAll",&self.eyedropper_sample_all);value_push(&mut entries,"eyedropperSampleSize",&self.eyedropper_sample_size);DslValue::Object(entries)
+        let mut entries=Vec::new();value_push(&mut entries,"gradientShape",&self.gradient_shape);value_push(&mut entries,"gradientDither",&self.gradient_dither);value_push(&mut entries,"gradientStops",&self.gradient_stops);value_push(&mut entries,"tonalRange",&self.tonal_range);value_push(&mut entries,"shapeKind",&self.shape_kind);value_push(&mut entries,"shapeSides",&self.shape_sides);value_push(&mut entries,"magicContiguous",&self.magic_contiguous);value_push(&mut entries,"eyedropperSampleAll",&self.eyedropper_sample_all);value_push(&mut entries,"eyedropperSampleSize",&self.eyedropper_sample_size);DslValue::Object(entries)
     }
 }
 impl FromValue for Paint2dPaintTools {
     fn from_value(value:DslValue)->Result<Self,ValueError>{
-        let entries=value.into_object()?;editing_fields(&entries,&["gradientShape","gradientDither","gradientStops","tonalRange","shapeKind","shapeSides","eyedropperSampleAll","eyedropperSampleSize"])?;
-        let tools=Self{gradient_shape:value_decode(&entries,"gradientShape")?,gradient_dither:value_decode(&entries,"gradientDither")?,gradient_stops:value_decode(&entries,"gradientStops")?,tonal_range:value_decode(&entries,"tonalRange")?,shape_kind:value_decode(&entries,"shapeKind")?,shape_sides:value_decode(&entries,"shapeSides")?,eyedropper_sample_all:value_decode(&entries,"eyedropperSampleAll")?,eyedropper_sample_size:value_decode(&entries,"eyedropperSampleSize")?};
+        let entries=value.into_object()?;editing_fields(&entries,&["gradientShape","gradientDither","gradientStops","tonalRange","shapeKind","shapeSides","magicContiguous","eyedropperSampleAll","eyedropperSampleSize"])?;
+        let tools=Self{gradient_shape:value_decode(&entries,"gradientShape")?,gradient_dither:value_decode(&entries,"gradientDither")?,gradient_stops:value_decode(&entries,"gradientStops")?,tonal_range:value_decode(&entries,"tonalRange")?,shape_kind:value_decode(&entries,"shapeKind")?,shape_sides:value_decode(&entries,"shapeSides")?,magic_contiguous:value_decode(&entries,"magicContiguous")?,eyedropper_sample_all:value_decode(&entries,"eyedropperSampleAll")?,eyedropper_sample_size:value_decode(&entries,"eyedropperSampleSize")?};
         if !tools.valid(){return Err(editing_error("invalid paint tool options"));}
         Ok(tools)
     }

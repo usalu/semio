@@ -42,7 +42,8 @@ export function TerrainBrushRing({ geometry, dimensions, sample, radius }: { rea
   return <lineSegments geometry={ring} material={material} raycast={ignoreRaycast} />;
 }
 
-export function TerrainTileVisual({ tileKey, geometry, material, renderer, overlaysJson, regionSource, selectedIds, onFeatureHover, onFeatureSelect, picks, stroke, radius, onBrushHover, onElevationStroke, previewStroke, positionDrag, onPositionMoved, measurePress, measure }: {
+export function TerrainTileVisual({ locale, tileKey, geometry, material, renderer, overlaysJson, regionSource, selectedIds, onFeatureHover, onFeatureSelect, picks, stroke, radius, onBrushHover, onElevationStroke, previewStroke, positionDrag, onPositionMoved, measurePress, measure }: {
+  readonly locale: string;
   readonly tileKey: string;
   readonly geometry: BufferGeometry;
   readonly material: MeshStandardMaterial | MeshBasicMaterial;
@@ -134,6 +135,7 @@ export function TerrainTileVisual({ tileKey, geometry, material, renderer, overl
         }}
       />
       {overlays && width > 0 ? <TerrainMapFeatures
+        locale={locale}
         tile={overlays}
         tileWidth={width}
         geometry={geometry}

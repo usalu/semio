@@ -67,6 +67,9 @@ struct OrdinalVariant<M>(M);
 impl<M:semio_framework_dsl_record::BorrowedDslVariants> FieldProjectionSource for OrdinalVariant<M>{
  fn projection_view(&self,path:&[usize])->Result<semio_framework_dsl_record::native_encoding::FieldProjectionView<'_>,ValueError>{self.0.projected_borrowed_variant_view(path)}
  fn projection_key(&self,path:&[usize],index:usize)->Result<&str,ValueError>{self.0.projected_borrowed_variant_key(path,index)}
+ fn projection_key_view(&self,path:&[usize],index:usize)->Result<semio_framework_dsl_record::native_encoding::TextReadView<'_>,ValueError>{self.0.projected_borrowed_variant_key_view(path,index)}
+ fn projection_work_demand(&self,path:&[usize])->Result<u64,ValueError>{M::projected_borrowed_variant_work_bound(path)}
+ fn projection_key_work_demand(&self,path:&[usize],index:usize)->Result<u64,ValueError>{M::projected_borrowed_variant_key_work_bound(path,index)}
 }
 fn variant_pack_source<M: semio_framework_dsl_record::BorrowedDslVariants>(
     mutation: &M,

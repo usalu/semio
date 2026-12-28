@@ -70,11 +70,11 @@ test("the glTF playground variant mounts the declared format catalog and app", a
   assert.deepEqual(catalogRows.initializer.arguments.map(value => value.getText(entry)), ["plugins", "variants", "PLAYGROUND_SESSION", "variant", "window.location.href"]);
   assert.ok(entrySource.includes(`if (variant !== "${fixture.variant}") throw`));
 
-  const viteSource = readFileSync(resolve(workspace, dev, "🏗️builder/🌐️vite/📦️release.ts"), "utf8");
+  const viteSource = readFileSync(resolve(workspace, dev, "🏗️builder/🌐️vite/🟦️.ts"), "utf8");
   const sessionProtocol = JSON.parse(readFileSync(resolve(workspace, plugin, "📇️registry/🎮️playground/🧭️session/🧬️schema/🔣️.json"), "utf8"));
   for (const [virtual, file] of [["virtual:semio-playground-plugins","🔌️plugins.json"],["virtual:semio-playground-variants","🎠️playgrounds.json"]]) {
     assert.ok(sessionProtocol.definitions.Protocol.const.files.includes(file));
-    assert.ok(viteSource.includes(`find: \"${virtual}\", replacement: path.join(sessionRoot, plugin, \"${file}\")`));
+    assert.ok(viteSource.includes(`find: \"${virtual}\", replacement: path.join(localSessionRoot ?? path.join(sessionRoot, plugin), \"${file}\")`));
   }
 
   for (const name of [declaration.browserEntry, declaration.viteConfig]) {
@@ -86,17 +86,13 @@ test("the glTF playground variant mounts the declared format catalog and app", a
   }
 });
 
-/** 📇️ The generated and freshly projected plugin catalogs serve the glTF variant with exactly its declared component closure.
+/** 📇️ The registry projection serves the glTF variant with exactly its declared component closure.
  * @see ../../../🧬️schema/🔣️.json */
 test("the plugin catalogs serve the glTF playground variant with its declared closure", async () => {
   const text = manifestSource();
   const repo = "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library";
   const { runtimeComponentClosure } = await import(resolve(workspace, repo, "🕸️dependencies/🧩️runtime/🟨️.mjs"));
-  const catalog = JSON.parse(readFileSync(resolve(workspace, "✏️s/🧑‍💻dev/🧩️catalog/🤖️generated/🔌️plugins.json"), "utf8"));
   const roots = [{id: fixture.plugin, appScoped: true}];
-  assert.deepEqual(runtimeComponentClosure(catalog, roots), [...fixture.dependsOn, fixture.plugin].sort());
-  const candidate = catalog.filter((row: {pluginId: string}) => row.pluginId === fixture.plugin);
-  assert.throws(() => runtimeComponentClosure(candidate, roots), {componentId: fixture.dependsOn[0]});
 
   const { registryCatalogInputView } = await import(resolve(workspace, repo, "📦️packages/🟦️typescript/📇️inventory/🟦️.ts"));
   const { TAXONOMY } = await import(resolve(workspace, plugin, "📇️registry/🔎️discovery/🟦️.ts"));
@@ -112,4 +108,6 @@ test("the plugin catalogs serve the glTF playground variant with its declared cl
   assert.equal(projected?.devContribution, fixture.contribution);
   assert.equal(projected?.app, fixture.app);
   assert.deepEqual(runtimeComponentClosure(projection.entries, roots), [...fixture.dependsOn, fixture.plugin].sort());
+  const withoutDependencies = projection.entries.filter(row => row.pluginId === fixture.plugin);
+  assert.throws(() => runtimeComponentClosure(withoutDependencies, roots), {componentId: fixture.dependsOn[0]});
 });

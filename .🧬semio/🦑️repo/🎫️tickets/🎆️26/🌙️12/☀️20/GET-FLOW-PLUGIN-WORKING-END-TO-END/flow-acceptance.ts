@@ -3,6 +3,7 @@
  * `repo tools exec --light bun -- <ticket>/flow-acceptance.ts <origin> [--only=a,b,…] [--locale=en,de]`
  * `repo tools exec --light bun -- <ticket>/flow-acceptance.ts --candidate=<published-folder> [--browser-channel=chrome]`
  * `repo tools exec --light bun -- <ticket>/flow-acceptance.ts --mobile-candidate=<published-folder> [--browser-channel=chrome]`
+ * `repo tools exec --light bun -- <ticket>/flow-acceptance.ts --note-candidate=<published-folder> [--browser-channel=chrome]`
  * `repo tools exec --light bun -- <ticket>/flow-acceptance.ts --dry-run`
  *
  * Every case starts from an empty browser profile and creates everything it needs.
@@ -14,12 +15,14 @@ import { join, resolve } from "node:path";
 import type { BrowserContext, Locator, Page } from "playwright";
 import { contentHostsDe, contentHostsEn } from "../../../../../../../🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🧩️content-hosts/🟦️.ts";
 import fixture from "../../../../../../../🏢️semio-tech/🎡️play/🧪️tests/🎭️acceptance/🧫️fixtures/🌊️flow/🔣️.json" with { type: "json" };
+import graphEmptyLabels from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🫥️empty-hint/🗣️labels/🔣️.json" with { type: "json" };
 import localDocuments from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗂️local-documents/🧫️fixtures/🔣️.json" with { type: "json" };
 import newDocument from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🆕️new-document/🧫️fixtures/🔣️.json" with { type: "json" };
 import { serveFlowSiteV1 } from "./site/serve.ts";
-import { admitCandidateComponents } from "./candidate-components.ts";
+import { checkPagesSizeV1 } from "./site/pages-size.ts";
+import { admitCandidateComponents, watchCandidateNoteRequestsV1 } from "./candidate-components.ts";
 import { mobileCandidateCasesV1, mobileCandidateLimitV1 } from "./mobile-candidate.ts";
-import { matchesEvaluatedScalarV1, writeRunnableProofV1, type CandidateProofBindingV1 } from "./runnable-proof.ts";
+import { capturedCaseFailureV1, matchesEvaluatedScalarV1, writeRunnableProofV1, type CandidateProofBindingV1 } from "./runnable-proof.ts";
 
 const repository = resolve(import.meta.dir, "../../../../../../..");
 const flags = new Map<string, string>(process.argv.slice(2).filter((entry) => entry.startsWith("--")).map((entry) => {
@@ -61,6 +64,7 @@ function texts(language: Language) {
     exportGraph: de ? "Graph exportieren" : "Export Graph",
     importGraph: de ? "Graph importieren" : "Import Graph",
     slider: de ? "Schieberegler" : "Slider",
+    searchNodes: graphEmptyLabels.search[language],
     each: de ? "Je Element" : "Each item",
     once: de ? "Einmal" : "Once",
     filter: de ? "Filtern" : "Filter",
@@ -90,7 +94,7 @@ const previewNodeTarget = (id: string) => `${fixture.preview.nodeTargetPrefix}${
 /** 🕹️ One Flow window, driven the way a person drives it. */
 class Flow {
   readonly graph: Locator;
-  constructor(readonly page: Page, readonly text: Texts) {
+  constructor(readonly page: Page, readonly text: Texts, readonly inputMode: "keyboard" | "touch" = "keyboard") {
     this.graph = page.locator(`[data-surface-id="${fixture.surface}"][data-host-snapshot-json]`);
   }
   async open(origin: URL, waitForWidgets = true): Promise<void> {
@@ -111,12 +115,20 @@ class Flow {
   /** 🔎️ Inserts through the canvas search: an operator by its id, the number slider by its name. */
   async insert(query: string): Promise<string> {
     const before = await this.snapshot();
-    await this.graph.focus();
-    await this.graph.press("f");
+    if (this.inputMode === "touch") {
+      const search = before.widgets.length ? this.graph.getByTestId("flow-touch-search")
+        : this.graph.getByRole("button", { name: this.text.searchNodes, exact: true });
+      await search.tap();
+    } else {
+      await this.graph.focus();
+      await this.graph.press("f");
+    }
     const slider = query === "slider";
     await this.graph.getByRole("textbox").fill(slider ? this.text.slider : query);
     const options = this.graph.getByRole("option");
-    await (slider ? options.filter({ hasText: /Slider|Schieberegler/ }) : options.filter({ has: this.page.getByText(query, { exact: true }) })).first().click();
+    const option = (slider ? options.filter({ hasText: /Slider|Schieberegler/ }) : options.filter({ has: this.page.getByText(query, { exact: true }) })).first();
+    if (this.inputMode === "touch") await option.tap();
+    else await option.click();
     await expect.poll(async () => (await this.added(before)).length).toBe(1);
     return (await this.added(before))[0]!.id;
   }
@@ -195,16 +207,23 @@ class Flow {
   async set(id: string, label: string, value: number | string, measureCommit = false): Promise<void> {
     await this.inspect(id);
     const name = this.text.ui("editInput").replace("{{name}}", label);
-    await this.graph.getByRole("button", { name: new RegExp(`^${escaped(name)}(: .*)?$`) }).first().press("Enter");
+    const editor = this.graph.getByRole("button", { name: new RegExp(`^${escaped(name)}(: .*)?$`) }).first();
+    if (this.inputMode === "touch") await editor.tap();
+    else await editor.press("Enter");
     const control = this.graph.getByRole("textbox", { name }).or(this.graph.getByRole("spinbutton", { name }));
     await control.fill(String(value));
-    if (measureCommit) await this.page.evaluate(() => {
+    if (measureCommit) await this.page.evaluate(mode => {
       const state = window as unknown as { flowFirstVisitCommitMs?: number };
       delete state.flowFirstVisitCommitMs;
-      const record = (event: KeyboardEvent) => { if (event.key === "Enter") { state.flowFirstVisitCommitMs = performance.now(); window.removeEventListener("keydown", record, true); } };
-      window.addEventListener("keydown", record, true);
-    }).catch(() => {});
-    await control.press("Enter");
+      const record = () => { state.flowFirstVisitCommitMs = performance.now(); };
+      if (mode === "touch") window.addEventListener("pointerdown", record, { capture: true, once: true });
+      else {
+        const onKey = (event: KeyboardEvent) => { if (event.key === "Enter") { record(); window.removeEventListener("keydown", onKey, true); } };
+        window.addEventListener("keydown", onKey, true);
+      }
+    }, this.inputMode).catch(() => {});
+    if (this.inputMode === "touch") await this.graph.getByRole("form", { name, exact: true }).locator("button[type=submit]").tap();
+    else await control.press("Enter");
   }
   /** 🗿️ Presses one row of the selected node in the Inspection panel. */
   async panel(id: string, row: string): Promise<void> {
@@ -397,6 +416,19 @@ function acceptanceEntry(origin: URL, id: string): URL {
   const entry = new URL(origin);
   entry.searchParams.delete("example");
   return entry;
+}
+
+async function expectCopiedFlow(flow: Flow, nodes: readonly string[], edgeCount: number) {
+  await expect.poll(() => flow.page.evaluate(async ({ expected, edgeCount }) => {
+    try {
+      const content = JSON.parse(await navigator.clipboard.readText()) as { schema?: string; nodes?: { id: string }[]; edges?: unknown[] };
+      if (content.schema !== "s.flow.clipboard" || !Array.isArray(content.nodes) || !Array.isArray(content.edges)) return false;
+      const ids = content.nodes.map(({ id }) => id).sort();
+      return content.edges.length === edgeCount && ids.length === expected.length && ids.every((id, index) => id === expected[index]);
+    } catch {
+      return false;
+    }
+  }, { expected: [...nodes].sort(), edgeCount }), { message: "one complete copied Flow fragment was published" }).toBe(true);
 }
 
 const cases: Record<string, Case> = {
@@ -655,6 +687,46 @@ const cases: Record<string, Case> = {
     await expect.poll(async () => ids(await flow.snapshot())).toEqual(ids(before));
     await expect.poll(() => evaluates(original)).toBe(true);
   },
+  async "clipboard-subgraph"(flow) {
+    const source = await flow.insert("slider");
+    const target = await flow.insert("text.fromNumber");
+    await flow.connect(source, "number", target, "number");
+    const before = await flow.snapshot();
+    const modifier = process.platform === "darwin" ? "Meta" : "Control";
+    const snapshotIds = (snapshot: Snapshot) => snapshot.widgets.map(({ id }) => id).sort();
+    const kinds = (snapshot: Snapshot, id: string) => {
+      const widget = snapshot.widgets.find((item) => item.id === id);
+      return [widget?.kind, widget?.neuronKind];
+    };
+    const paste = async () => {
+      await flow.graph.press(`${modifier}+v`);
+      await expect.poll(async () => (await flow.added(before)).length).toBe(2);
+      const pasted = await flow.added(before);
+      const ids = new Set(pasted.map(({ id }) => id));
+      const after = await flow.snapshot();
+      expect(snapshotIds(after)).toEqual([...snapshotIds(before), ...ids].sort());
+      const wire = after.synapses.filter(({ from, to }) => ids.has(from) && ids.has(to));
+      expect(wire).toHaveLength(1);
+      expect(wire[0]!.toPort).toBe("number");
+      expect(kinds(after, wire[0]!.from)).toEqual(kinds(before, source));
+      expect(kinds(after, wire[0]!.to)).toEqual(kinds(before, target));
+      expect(after.synapses).toHaveLength(before.synapses.length + 1);
+      expect(after.synapses).toEqual(expect.arrayContaining(before.synapses));
+      return [...ids];
+    };
+
+    await flow.select([source, target]);
+    await flow.graph.press(`${modifier}+c`);
+    await expectCopiedFlow(flow, [source, target], 1);
+    const firstPaste = await paste();
+    await flow.select(firstPaste);
+    await flow.graph.press(`${modifier}+x`);
+    await expect.poll(async () => snapshotIds(await flow.snapshot())).toEqual(snapshotIds(before));
+    const wireKeys = (snapshot: Snapshot) => snapshot.synapses.map((wire) => JSON.stringify(wire)).sort();
+    await expect.poll(async () => wireKeys(await flow.snapshot())).toEqual(wireKeys(before));
+    await expectCopiedFlow(flow, firstPaste, 1);
+    await paste();
+  },
   async "delete-connected-node"(flow) {
     const program = await build(flow);
     const before = await flow.snapshot();
@@ -682,21 +754,35 @@ const cases: Record<string, Case> = {
     await expect.poll(async () => canonical(await flow.snapshot())).toEqual(canonical(removed));
     await flow.shows(program.written, 5);
   },
-  f: async (flow, origin) => {
-    const initial = await flow.snapshot();
+  f: async (flow, origin, _, release) => {
+    const language = flow.text.language;
+    await flow.command(newDocument.label[language], newDocument.commandId);
+    await expect.poll(async () => (await flow.snapshot()).widgets.length).toBe(0);
     await build(flow);
-    const own = await flow.added(initial);
+    const saved = await flow.snapshot();
     await flow.graph.focus();
     await flow.graph.press("ControlOrMeta+a");
     await flow.graph.press("ControlOrMeta+c");
-    const second = new Flow(await flow.page.context().newPage(), flow.text);
-    await second.open(origin);
-    const before = await second.snapshot();
-    await second.graph.focus();
-    await second.graph.press("ControlOrMeta+v");
-    await expect.poll(async () => (await second.added(before)).length).toBeGreaterThanOrEqual(own.length);
-    const total = (await second.added(before)).find((widget) => widget.neuronKind === "math.sum")!.id;
-    await second.shows(total, 34);
+    await expectCopiedFlow(flow, saved.widgets.map(({ id }) => id), saved.synapses.length);
+    const firstVisit = new URL(origin);
+    firstVisit.searchParams.delete("example");
+    const recipient = await flow.page.context().browser()!.newContext(flowBrowserContextOptions(language));
+    try {
+      const second = new Flow(await recipient.newPage(), flow.text);
+      const requestFailures = watchSiteRequests(second.page, origin, release);
+      const errors = watchPageErrors(second.page);
+      await second.open(firstVisit, false);
+      expect((await second.snapshot()).widgets).toHaveLength(0);
+      await second.graph.focus();
+      await second.graph.press("ControlOrMeta+v");
+      await expect.poll(async () => (await second.snapshot()).widgets.length).toBe(saved.widgets.length);
+      const pasted = await second.snapshot();
+      expect(pasted.synapses).toHaveLength(saved.synapses.length);
+      const total = pasted.widgets.find((widget) => widget.neuronKind === "math.sum")!.id;
+      await second.shows(total, 34);
+      expect(errors).toEqual([]);
+      expect(requestFailures).toEqual([]);
+    } finally { await recipient.close(); }
   },
   g: async (flow, origin, _, release) => {
     const language = flow.text.language;
@@ -708,25 +794,16 @@ const cases: Record<string, Case> = {
     await flow.command(flow.text.labels.exportDocument, fixture.archive.exportCommand);
     const buffer = await readFile(await (await download).path());
     const browser = flow.page.context().browser()!;
-    const recipient = await browser.newContext(flowBrowserContextOptions(flow.text.language));
-    try {
-      const imported = new Flow(await recipient.newPage(), flow.text);
-      const requestFailures = watchSiteRequests(imported.page, origin, release);
-      const errors = watchPageErrors(imported.page);
-      await imported.open(origin);
-      expect((await imported.snapshot()).widgets.some(({ id }) => id === program.total)).toBe(false);
-      const file = `flow${fixture.archive.extension}`;
-      const chooser = imported.page.waitForEvent("filechooser", { timeout: 20_000 });
-      await imported.command(flow.text.labels.importDocument, fixture.archive.importCommand);
-      await (await chooser).setFiles({ name: file, mimeType: "application/octet-stream", buffer });
-      await expect(imported.page.getByText(flow.text.labels.opened.replace("{file}", file), { exact: true })).toBeVisible({ timeout: 60_000 });
-      const checkArchive = async (total = 34) => {
-        await expect.poll(async () => (await imported.snapshot()).widgets.map(({ id, kind }) => `${id}:${kind}`)).toEqual(saved.widgets.map(({ id, kind }) => `${id}:${kind}`));
-        expect((await imported.snapshot()).synapses).toEqual(saved.synapses);
-        await imported.shows(program.total, total);
-        await imported.shows(program.written, total);
-      };
-      await checkArchive();
+    const firstVisit = new URL(origin);
+    firstVisit.searchParams.delete("example");
+    const file = `flow${fixture.archive.extension}`;
+    const checkArchive = async (imported: Flow, total = 34) => {
+      await expect.poll(async () => (await imported.snapshot()).widgets.map(({ id, kind }) => `${id}:${kind}`)).toEqual(saved.widgets.map(({ id, kind }) => `${id}:${kind}`));
+      expect((await imported.snapshot()).synapses).toEqual(saved.synapses);
+      await imported.shows(program.total, total);
+      await imported.shows(program.written, total);
+    };
+    const reopenArchive = async (imported: Flow) => {
       const { rename, recent } = localDocuments.commands;
       const name = "Transferred Flow";
       const documents = imported.page.getByRole("dialog", { name: localDocuments.texts.title[language], exact: true });
@@ -738,23 +815,58 @@ const cases: Record<string, Case> = {
       await expect(kept).toBeVisible();
       const documentId = await kept.getAttribute("data-document-open");
       expect(documentId).toBeTruthy();
-      const local = new URL(imported.page.url());
-      local.searchParams.delete("example");
-      await imported.open(local, false);
+      await imported.open(firstVisit, false);
       await imported.command(recent.label[language], recent.id);
       await expect(kept).toHaveAttribute("data-document-open", documentId!);
       await kept.press("Enter");
-      await checkArchive();
+    };
+    const opened = flow.text.labels.opened.replace("{file}", file);
+    const recipient = await browser.newContext(flowBrowserContextOptions(flow.text.language));
+    try {
+      const imported = new Flow(await recipient.newPage(), flow.text);
+      const requestFailures = watchSiteRequests(imported.page, origin, release);
+      const errors = watchPageErrors(imported.page);
+      await imported.open(firstVisit, false);
+      expect((await imported.snapshot()).widgets).toHaveLength(0);
+      const chooser = imported.page.waitForEvent("filechooser", { timeout: 20_000 });
+      await imported.command(flow.text.labels.importDocument, fixture.archive.importCommand);
+      await (await chooser).setFiles({ name: file, mimeType: "application/octet-stream", buffer });
+      await expect(imported.page.getByText(opened, { exact: true })).toBeVisible({ timeout: 60_000 });
+      await checkArchive(imported);
+      await reopenArchive(imported);
+      await checkArchive(imported);
       try {
         for (const edit of fixture.archive.connectionEdits) {
           await setFlowNetwork(imported.page, edit.online);
           await imported.slide(program.b, edit.value);
-          await checkArchive(edit.total);
+          await checkArchive(imported, edit.total);
         }
       } finally { await recipient.setOffline(false); }
       expect(errors).toEqual([]);
       expect(requestFailures).toEqual([]);
     } finally { await recipient.close(); }
+    const dropRecipient = await browser.newContext(flowBrowserContextOptions(language));
+    try {
+      const dropped = new Flow(await dropRecipient.newPage(), flow.text);
+      const requestFailures = watchSiteRequests(dropped.page, origin, release);
+      const errors = watchPageErrors(dropped.page);
+      await dropped.open(firstVisit, false);
+      expect((await dropped.snapshot()).widgets).toHaveLength(0);
+      const accepted = await dropped.page.evaluate(({ name, base64 }) => {
+        const bytes = Uint8Array.from(atob(base64), character => character.charCodeAt(0));
+        const transfer = new DataTransfer();
+        transfer.items.add(new File([bytes], name, { type: "application/octet-stream" }));
+        const drag = (kind: string) => !document.body.dispatchEvent(new DragEvent(kind, { bubbles: true, cancelable: true, dataTransfer: transfer }));
+        return { over: drag("dragover"), drop: drag("drop") };
+      }, { name: file, base64: buffer.toString("base64") });
+      expect(accepted).toEqual({ over: true, drop: true });
+      await expect(dropped.page.getByText(opened, { exact: true })).toBeVisible({ timeout: 60_000 });
+      await checkArchive(dropped);
+      await reopenArchive(dropped);
+      await checkArchive(dropped);
+      expect(errors).toEqual([]);
+      expect(requestFailures).toEqual([]);
+    } finally { await dropRecipient.close(); }
   },
   h: async (flow, _, note) => {
     const range = await flow.insert("list.range");
@@ -821,6 +933,7 @@ async function run(origin: URL, reportRoot = output, release?: string, proofBind
       for (const id of only) {
         const context: BrowserContext = await browser.newContext(flowBrowserContextOptions(language));
         await context.addInitScript(() => performance.setResourceTimingBufferSize(2000));
+        const noteRequests = release !== undefined && (id === fixture.firstVisit.case || id === "d") ? watchCandidateNoteRequestsV1(context, origin, release) : undefined;
         const page = await context.newPage();
         const requestFailures = watchSiteRequests(page, origin, release);
         const errors = watchPageErrors(page);
@@ -830,6 +943,7 @@ async function run(origin: URL, reportRoot = output, release?: string, proofBind
           const flow = new Flow(page, texts(language));
           await flow.open(acceptanceEntry(origin, id), id !== fixture.firstVisit.case);
           entry.opening = await openingMetrics(page);
+          if (noteRequests) entry.noteRequestsAtGraphReady = await noteRequests();
           await cases[id]!(flow, origin, (key, value) => (entry[key] = value), release);
           if (errors.length || requestFailures.length) throw new Error(`the page reported ${errors.length} application error(s) and ${requestFailures.length} site request failure(s)`);
           entry.status = "passed";
@@ -839,9 +953,16 @@ async function run(origin: URL, reportRoot = output, release?: string, proofBind
           entry.accessibility = (await page.locator("body").ariaSnapshot().catch(() => "")).slice(0, 6000);
         }
         entry.ms = Date.now() - started;
+        if (noteRequests) entry.noteRequestsAtCaseEnd = await noteRequests();
         entry.screenshot = `${id}-${language}.png`;
         const screenshotPath = join(reportRoot, String(entry.screenshot));
         const screenshotCaptured = await page.screenshot({ path: screenshotPath }).then(() => true, () => false);
+        entry.screenshotCaptured = screenshotCaptured;
+        const captureFailure = capturedCaseFailureV1(screenshotCaptured, errors, requestFailures);
+        if (captureFailure) {
+          entry.status = "failed";
+          entry.error ??= captureFailure;
+        }
         await context.close();
         report.push(entry);
         console.log(`${id} ${language}: ${entry.status}${entry.inputToValueMs === undefined ? "" : `, input to value ${Math.round(entry.inputToValueMs as number)} ms`}${entry.error ? ` — ${String(entry.error).split("\n")[0]}` : ""}`);
@@ -860,7 +981,62 @@ async function run(origin: URL, reportRoot = output, release?: string, proofBind
 }
 
 
-/** 📱️ Runs only the first-visit diagnostic against a receipt-verified candidate. */
+async function diagnoseNoteCandidate(folder: string): Promise<boolean> {
+  const { SITE_MANIFEST, readSitePromotionCandidateV1 } = await import("../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🌐️site/📤️publication/🟦️.ts");
+  const candidate = await realpath(folder), manifestPath = join(candidate, SITE_MANIFEST);
+  const receiptHash = async () => createHash("sha256").update(await readFile(manifestPath)).digest("hex");
+  const receiptSha256 = await receiptHash(), checked = await readSitePromotionCandidateV1(candidate, receiptSha256);
+  await mkdir(output, { recursive: true });
+  const reportRoot = await mkdtemp(join(output, `note-${checked.release}-`));
+  const files = new Map(checked.files.map(({ path, sha256 }) => [path, sha256]));
+  const server = await serveFlowSiteV1(candidate, 0, files), casesRun: Record<string, unknown>[] = [];
+  let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
+  try {
+    const descriptors = await admitCandidateComponents(server.origin, checked.release, files);
+    browser = await chromium.launch({ channel: browserChannel, args: ["--enable-unsafe-webgpu", "--enable-gpu", ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])] });
+    for (const language of ["en", "de"] as const) {
+      const context = await browser.newContext(flowBrowserContextOptions(language));
+      const page = await context.newPage(), errors = watchPageErrors(page), requestFailures = watchSiteRequests(page, server.origin, checked.release);
+      const entry: Record<string, unknown> = { language, errors, requestFailures };
+      try {
+        await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: server.origin.origin });
+        const flow = new Flow(page, texts(language)), name = `Editor note ${Date.now()}`, text = `Note editor witness ${language}`;
+        await flow.open(acceptanceEntry(server.origin, fixture.firstVisit.case), false);
+        const create = await flow.insert("artifact.create");
+        await flow.panel(create, flow.text.load); await flow.panel(create, flow.text.newKind("s.note.note"));
+        await flow.select([create]); await page.getByRole("textbox", { name: "Name", exact: true }).fill(name); await page.keyboard.press("Enter");
+        await flow.panel(create, flow.text.renameNote); await flow.set(create, flow.text.title, "1");
+        await flow.panel(create, flow.text.run);
+        const file = () => page.getByRole("region", { name: flow.text.localFiles }).getByRole("button", { name, exact: true });
+        await expect(file()).toHaveAttribute("data-semio-local-persisted", "true");
+        await file().click();
+        const canvas = () => page.locator("[data-surface-id=\"note.play.composite\"]").first();
+        await expect(canvas()).toBeVisible(); await canvas().click(); await canvas().focus();
+        await page.evaluate(value => navigator.clipboard.writeText(value), text);
+        await page.keyboard.press(process.platform === "darwin" ? "Meta+V" : "Control+V");
+        await expect(canvas().getByText(text, { exact: true })).toBeVisible();
+        await page.reload({ waitUntil: "domcontentloaded" });
+        await expect(file()).toBeVisible({ timeout: 90_000 }); await file().click();
+        await expect(canvas()).toBeVisible(); await expect(canvas().getByText(text, { exact: true })).toBeVisible();
+        if (errors.length || requestFailures.length) throw new Error("candidate reported page or request failures");
+        entry.status = "passed";
+      } catch (error) { entry.status = "failed"; entry.error = String(error); }
+      entry.screenshot = `${language}.png`;
+      const captured = await page.screenshot({ path: join(reportRoot, String(entry.screenshot)) }).then(() => true, () => false);
+      if (capturedCaseFailureV1(captured, errors, requestFailures)) entry.status = "failed";
+      await context.close(); casesRun.push(entry);
+    }
+    const unchanged = await receiptHash() === receiptSha256;
+    const passed = unchanged && casesRun.length === 2 && casesRun.every(row => row.status === "passed");
+    const reportPath = join(reportRoot, "note-diagnostic.json");
+    await writeFile(reportPath + ".new", JSON.stringify({ kind: "note-editor-diagnostic", candidate, release: checked.release, receiptSha256, receiptUnchanged: unchanged, descriptors, cases: casesRun, passed, limitation: "Reload closes the editor session; this does not exercise a close button." }, null, 2) + "\n");
+    await rename(reportPath + ".new", reportPath);
+    console.log(`Note diagnostic ${passed ? "passed" : "failed"}: ${reportPath}`);
+    return passed;
+  } finally { await browser?.close(); await server.close(); }
+}
+
+/** 📱️ Exercises first visit and populated-graph touch insertion against a receipt-verified candidate. */
 async function diagnoseMobileCandidate(folder: string): Promise<boolean> {
   const { SITE_MANIFEST, readSitePromotionCandidateV1 } = await import("../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🌐️site/📤️publication/🟦️.ts");
   const candidate = await realpath(folder), manifestPath = join(candidate, SITE_MANIFEST);
@@ -879,12 +1055,13 @@ async function diagnoseMobileCandidate(folder: string): Promise<boolean> {
       const language = profile.language as Language;
       const context = await browser.newContext({ ...flowBrowserContextOptions(language), viewport: { width: profile.width, height: profile.height }, hasTouch: true, isMobile: true });
       const page = await context.newPage(), errors = watchPageErrors(page), requestFailures = watchSiteRequests(page, server.origin, checked.release);
-      const entry: Record<string, unknown> = { profile: profile.id, viewport: { width: profile.width, height: profile.height }, language, hasTouch: true, interaction: "keyboard-and-pointer", errors, requestFailures };
+      const entry: Record<string, unknown> = { profile: profile.id, viewport: { width: profile.width, height: profile.height }, language, hasTouch: true, interaction: "touch-with-keyboard-zoom", errors, requestFailures };
       try {
-        const flow = new Flow(page, texts(language));
+        const flow = new Flow(page, texts(language), "touch");
         await flow.open(acceptanceEntry(server.origin, fixture.firstVisit.case), false);
         entry.opening = await openingMetrics(page);
         await cases[fixture.firstVisit.case]!(flow, server.origin, (key, value) => (entry[key] = value), checked.release);
+        entry.touchPopulatedInsertion = await flow.insert(fixture.firstVisit.operator);
         if (errors.length || requestFailures.length) throw new Error(`the page reported ${errors.length} application error(s) and ${requestFailures.length} site request failure(s)`);
         entry.status = "passed";
       } catch (error) {
@@ -892,21 +1069,23 @@ async function diagnoseMobileCandidate(folder: string): Promise<boolean> {
         entry.error = String(error instanceof Error ? error.message : error).slice(0, 2000);
       }
       entry.screenshot = `${profile.id}-${language}.png`;
-      entry.screenshotCaptured = await page.screenshot({ path: join(reportRoot, String(entry.screenshot)) }).then(() => true, () => false);
-      if (!entry.screenshotCaptured || errors.length || requestFailures.length) {
+      const screenshotCaptured = await page.screenshot({ path: join(reportRoot, String(entry.screenshot)) }).then(() => true, () => false);
+      entry.screenshotCaptured = screenshotCaptured;
+      const captureFailure = capturedCaseFailureV1(screenshotCaptured, errors, requestFailures);
+      if (captureFailure) {
         entry.status = "failed";
-        entry.error ??= !entry.screenshotCaptured ? "diagnostic screenshot unavailable" : "page or site request error after interaction";
+        entry.error ??= captureFailure;
       }
       await context.close();
       casesRun.push(entry);
       const report = { kind: "mobile-diagnostic", candidate, release: checked.release, receiptSha256, componentDescriptors, browserChannel: browserChannel ?? "bundled-chromium", limitations: mobileCandidateLimitV1, cases: casesRun, completed: false };
-      await writeFile(reportPath + ".new", JSON.stringify(report, null, 2) + "\\n");
+      await writeFile(reportPath + ".new", JSON.stringify(report, null, 2) + "\n");
       await rename(reportPath + ".new", reportPath);
     }
     const unchanged = await receiptHash() === receiptSha256;
     const passed = unchanged && casesRun.length === mobileCandidateCasesV1().length && casesRun.every(entry => entry.status === "passed");
     const report = { kind: "mobile-diagnostic", candidate, release: checked.release, receiptSha256, receiptUnchanged: unchanged, componentDescriptors, browserChannel: browserChannel ?? "bundled-chromium", limitations: mobileCandidateLimitV1, cases: casesRun, completed: true, passed, completedAt: new Date().toISOString() };
-    await writeFile(reportPath + ".new", JSON.stringify(report, null, 2) + "\\n");
+    await writeFile(reportPath + ".new", JSON.stringify(report, null, 2) + "\n");
     await rename(reportPath + ".new", reportPath);
     console.log(`Mobile diagnostic ${passed ? "passed" : "failed"}: ${reportPath}`);
     return passed;
@@ -925,6 +1104,9 @@ async function acceptCandidate(folder: string): Promise<boolean> {
   const receiptHash = async () => createHash("sha256").update(await readFile(receiptPath)).digest("hex");
   const receiptSha256 = await receiptHash();
   const checked = await readSitePromotionCandidateV1(candidate, receiptSha256);
+  const pagesSize = checkPagesSizeV1(checked.files, (await readFile(receiptPath)).byteLength);
+  console.log("GitHub Pages candidate size:", JSON.stringify(pagesSize));
+  if (!pagesSize.ok) throw new Error("Candidate exceeds GitHub Pages or Git size limits");
   await mkdir(output, { recursive: true });
   const reportRoot = await mkdtemp(join(output, `release-${checked.release}-`));
   const acceptedFile = join(reportRoot, "accepted-candidate.json");
@@ -1091,13 +1273,15 @@ async function dryRun(): Promise<boolean> {
   return failures.length === 0;
 }
 
+const noteFolder = flags.get("note-candidate");
+if (flags.has("note-candidate") && (!noteFolder || address || flags.has("candidate") || flags.has("mobile-candidate") || flags.has("dry-run") || flags.has("locale") || flags.has("only"))) throw new Error("Give --note-candidate=<folder> for the separate diagnostic");
 const mobileFolder = flags.get("mobile-candidate");
 if (flags.has("mobile-candidate") && (!mobileFolder || address || flags.has("candidate") || flags.has("dry-run") || flags.has("locale") || flags.has("only"))) throw new Error("Give --mobile-candidate=<folder> for the separate diagnostic");
 const candidateFolder = flags.get("candidate");
 if (flags.has("candidate") && (!candidateFolder || address || flags.has("dry-run") || flags.has("locale") || flags.has("only"))) {
   throw new Error("Give --candidate=<folder> for the full acceptance run in English and German");
 }
-if (!flags.has("dry-run") && !address && !candidateFolder && !mobileFolder) throw new Error("Give the app origin, --candidate=<folder>, or --dry-run");
+if (!flags.has("dry-run") && !address && !candidateFolder && !mobileFolder && !noteFolder) throw new Error("Give the app origin, --candidate=<folder>, or --dry-run");
 const origin = address ? new URL(address) : null;
 origin?.searchParams.set("example", "demo");
-process.exit((await (mobileFolder ? diagnoseMobileCandidate(mobileFolder) : candidateFolder ? acceptCandidate(candidateFolder) : flags.has("dry-run") ? dryRun() : run(origin!))) ? 0 : 1);
+process.exit((await (noteFolder ? diagnoseNoteCandidate(noteFolder) : mobileFolder ? diagnoseMobileCandidate(mobileFolder) : candidateFolder ? acceptCandidate(candidateFolder) : flags.has("dry-run") ? dryRun() : run(origin!))) ? 0 : 1);

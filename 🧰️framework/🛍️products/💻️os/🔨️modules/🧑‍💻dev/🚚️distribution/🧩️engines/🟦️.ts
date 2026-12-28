@@ -18,9 +18,10 @@ export function siteEngineEnvironmentV1(site: unknown, environment: Readonly<Rec
 }
 
 /** 🎯️ Freezes a source-owned engine roster for graph prerequisites and the matching target environment. */
-export function distributionGraphEngineSelectionV1(site:unknown,fallback?:readonly string[]):Readonly<{selected:readonly string[]|undefined;environment:Readonly<Record<string,string>>}>{
- const selected=declaredEnginesV1(siteEngineEnvironmentV1(site,{},fallback));
- return Object.freeze({selected,environment:Object.freeze(selected===undefined?{}:{SEMIO_SITE_ENGINES:selected.join(",")})});
+export function distributionGraphEngineSelectionV1(site: unknown, fallback?: readonly string[]): Readonly<{ selected: readonly string[] | undefined; environment: Readonly<Record<string, string>>; includeFlow: boolean }> {
+  const selected = declaredEnginesV1(siteEngineEnvironmentV1(site, {}, fallback));
+  const environment: Record<string, string> = selected === undefined ? {} : { SEMIO_SITE_ENGINES: selected.join(",") };
+  return Object.freeze({ selected, environment: Object.freeze(environment), includeFlow: !omittedEnginesV1(selected).includes("flow") });
 }
 
 /** 🧱️ Where each engine package specifier stands in a distribution: the file its chunk rule names, whether the engine ships or a refusing module takes its place. */
@@ -33,10 +34,10 @@ export function distributionEngineModulesV1(productsRoot: string, mode: "prototy
   });
 }
 
-export function distributionArtifactInputsV1(productsRoot: string, mode: "prototype" | "release", environment: Readonly<Record<string, string | undefined>>, browserSessionFactories?: unknown) {
+export function distributionArtifactInputsV1(productsRoot: string, mode: "prototype" | "release", environment: Readonly<Record<string, string | undefined>>, browserSessionFactories?: unknown, omitUndeclaredGraph = false) {
   const facet = browserSessionFactories === undefined ? "distribution" : frameworkOsEngineFacetV1(browserSessionFactories);
   const selected = declaredEnginesV1(environment);
-  const omitted: readonly string[] = omittedEnginesV1(selected);
+  const omitted: readonly string[] = omittedEnginesV1(selected, omitUndeclaredGraph);
   const absent = new Set([
     ...frameworkOsEngineDeliveriesV1(productsRoot, { version: 1, mode, facet }).filter(row => omitted.includes(row.id)).map(row => row.request.path),
     ...(omitted.includes("flow") ? [frameworkOsViteArtifactPathsV1(productsRoot, mode).flow] : []),

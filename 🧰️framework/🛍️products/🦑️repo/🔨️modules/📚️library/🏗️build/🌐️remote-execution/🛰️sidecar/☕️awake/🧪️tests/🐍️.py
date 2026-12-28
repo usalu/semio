@@ -18,9 +18,11 @@ policy = schema["definitions"]["Policy"]["const"]
 def processes(text):
     rows = []
     for line in text.splitlines():
-        pid, _, command = line.strip().partition(" ")
-        if pid.isdigit() and command.strip():
-            rows.append({"pid": int(pid), "command": command.strip()})
+        words = line.split(None, 2)
+        if len(words) == 3 and words[0].isdigit() and ":" in words[1]:
+            days, _, clock = words[1].rpartition("-")
+            seconds = sum(int(part) * 60**power for power, part in enumerate(reversed(clock.split(":"))))
+            rows.append({"pid": int(words[0]), "ageSeconds": int(days or 0) * 86400 + seconds, "command": words[2].strip()})
     return rows
 
 
@@ -38,13 +40,12 @@ def screen(text):
 
 
 def plan(row):
-    table = {process["pid"]: process["command"] for process in row["processes"]}
-    if policy["serviceWord"] not in table.get(row["service"], ""):
-        return {"service": None, "keep": None, "end": [], "start": False}
-    holders = sorted(pid for pid, command in table.items() if command == cases["holder"])
+    holders = sorted((process["ageSeconds"], process["pid"]) for process in row["processes"] if process["command"] == cases["holder"])
+    pids = [pid for _, pid in holders]
     if not row["enabled"]:
-        return {"service": row["service"], "keep": None, "end": holders, "start": False}
-    return {"service": row["service"], "keep": holders[0] if holders else None, "end": holders[1:], "start": not holders}
+        return {"keep": None, "end": pids, "start": False}
+    due = not holders or holders[0][0] >= policy["renewSeconds"]
+    return {"keep": pids[0] if pids else None, "end": pids[1:], "start": due}
 
 
 def judge(holder, held, required):
@@ -72,7 +73,8 @@ class Awake(unittest.TestCase):
     def test_schema(self):
         Draft7Validator.check_schema(schema)
         self.assertEqual(policy["platforms"]["darwin"]["required"], cases["required"])
-        self.assertEqual(" ".join(policy["platforms"]["darwin"]["holder"]).replace("{service}", "50"), cases["holder"])
+        self.assertEqual(" ".join(policy["platforms"]["darwin"]["holder"]), cases["holder"])
+        self.assertLess(policy["renewSeconds"] * 1000 + policy["intervalMilliseconds"], int(policy["platforms"]["darwin"]["holder"][-1]) * 1000)
         self.assertEqual(sorted(policy["platforms"]), ["darwin", "linux", "win32"])
         validator = Draft7Validator({"$ref": "#/definitions/Record", "definitions": schema["definitions"]})
         for row in cases["records"]:

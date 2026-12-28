@@ -1,0 +1,12 @@
+[
+  {"name":"a landed picture changes the archive extent","before":[97],"after":[97,44,98],"landed":[true],"outcome":"changed"},
+  {"name":"a landed action changing no bytes could not be opened","before":[0,255,1],"after":[0,255,1],"landed":[true],"outcome":"unchanged"},
+  {"name":"a failed operation has already told its reason","before":[97],"after":[97],"landed":[false],"outcome":"reported"},
+  {"name":"a localized app notice owns the unchanged import feedback","before":[97],"after":[97],"landed":[true],"ownedFeedback":true,"outcome":"reported"},
+  {"name":"a loaded document takes care of its own terminal feedback","before":[97],"after":[97],"landed":[true],"ownedFeedback":true,"outcome":"reported"},
+  {"name":"explicit feedback keeps a real archive change","before":[97],"after":[98],"landed":[true],"ownedFeedback":true,"outcome":"changed"},
+  {"name":"one failed file beside a landed file keeps the change","before":[97],"after":[97,44,98],"landed":[true,false],"outcome":"changed"},
+  {"name":"a program without a readable archive is taken at its word","landed":[true],"outcome":"changed"},
+  {"name":"an equal-length archive can change late bytes","before":[0,255,1],"after":[0,255,2],"landed":[true],"outcome":"changed"},
+  {"name":"empty byte ranges compare exactly","before":[],"after":[],"landed":[true],"outcome":"unchanged"}
+]

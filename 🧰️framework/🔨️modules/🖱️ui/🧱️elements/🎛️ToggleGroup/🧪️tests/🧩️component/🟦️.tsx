@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ToggleGroup } from "../../🟦️.tsx";
 import cases from "../🔣️.json";
+import wrapped from "../wrapped.json";
 import { ButtonGroup, ButtonGroupItem } from "../../../🔳️ButtonGroup/🟦️.tsx";
 import { Toggle } from "../../../🔀️Toggle/🟦️.tsx";
 import { Action, ActionGroup, ActionGroupItem } from "../../../⚡️ActionGroup/🟦️.tsx";
@@ -28,6 +29,49 @@ const items = [
 
 // #region 🎛️ToggleGroupMatrix
 describe("ToggleGroup", () => {
+  it.each(wrapped.navigation)("moves from $start using $key with loop=$loop", ({ key, start, target, loop }) => {
+    const changes = vi.fn();
+    const items = wrapped.cells.map(({ value, disabled }) => ({ value, disabled, text: value, icon: "check" as const }));
+    const view = render(<ToggleGroup kind="multiple" wrap id="tools" items={items} loop={loop} onValueChange={changes} />);
+    const button = (value: string) => view.container.querySelector<HTMLButtonElement>("#tools-" + value)!;
+    for (const { value, left, top, width } of wrapped.cells) {
+      button(value).getBoundingClientRect = () => new DOMRect(left, top, width, 32);
+    }
+    act(() => button(start).focus());
+    fireEvent.keyDown(button(start), { key });
+    expect(document.activeElement).toBe(button(target));
+    expect(changes).not.toHaveBeenCalled();
+    view.unmount();
+  });
+
+  it("selects only the radio on the adjacent line and respects the last line when looping is off", () => {
+    const changes = vi.fn();
+    const items = wrapped.cells.map(({ value, disabled }) => ({ value, disabled, text: value, icon: "check" as const }));
+    const view = render(<ToggleGroup semantics="radio" wrap id="radio" items={items} loop={false} onValueChange={changes} />);
+    const button = (value: string) => view.container.querySelector<HTMLButtonElement>("#radio-" + value)!;
+    for (const { value, left, top, width } of wrapped.cells) {
+      button(value).getBoundingClientRect = () => new DOMRect(left, top, width, 32);
+    }
+    const { start, target } = wrapped.navigation[0]!;
+    fireEvent.keyDown(button(start), { key: "ArrowDown" });
+    fireEvent.keyDown(button(target), { key: "ArrowDown" });
+    expect(document.activeElement).toBe(button(target));
+    expect(button(target).getAttribute("aria-checked")).toBe("true");
+    expect(changes.mock.calls).toEqual([[target]]);
+    view.unmount();
+  });
+
+  it("keeps arrow focus in the owning group when a split action contains a second group", () => {
+    const { source, target } = wrapped.nested;
+    const second = { value: target, icon: "check" as const, text: "Second" };
+    const nested = <ToggleGroup id="nested" items={[second]} />;
+    const view = render(<ToggleGroup wrap id="owner" items={[{ value: source, icon: "check", text: "First", action: nested }, second]} />);
+    const first = view.container.querySelector<HTMLButtonElement>("#owner-" + source)!;
+    act(() => first.focus());
+    fireEvent.keyDown(first, { key: "ArrowRight" });
+    expect(document.activeElement?.id).toBe("owner-" + target);
+  });
+
   it("owns uncontrolled single selection and exact pressed state", () => {
     const changes = vi.fn();
     const { getByRole } = render(<ToggleGroup defaultValue="alpha" onValueChange={changes} items={items} />);

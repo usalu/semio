@@ -4,7 +4,8 @@ import { useLabelFormatter } from "../../🏷️Label/🟦️.tsx";
 /** ✏️ The inline name field of a tree row: Enter or leaving it commits, Escape cancels, and no key reaches the tree. */
 export function TreeRenameInput({ value, label, onDone }: { readonly value: string; readonly label: string; readonly onDone: (name: string | null, refocus: boolean) => void }) {
   const renameLabel = useLabelFormatter("ui.host.treeRename");
-  const [draft, setDraft] = React.useState(value);
+  const [draft, setDraft] = React.useState<string | null>(null);
+  const shown = draft ?? value;
   const done = React.useRef(false);
   const finish = (next: string | null, refocus: boolean): void => {
     if (done.current) return;
@@ -17,11 +18,11 @@ export function TreeRenameInput({ value, label, onDone }: { readonly value: stri
       data-slot="tree-rename"
       aria-label={renameLabel({ name: label })}
       placeholder={label}
-      value={draft}
+      value={shown}
       className="w-full min-w-0 border bg-transparent px-single"
       onFocus={(event) => event.target.select()}
-      onChange={(event) => setDraft(event.target.value)}
-      onBlur={() => finish(draft, false)}
+      onChange={(event) => setDraft(event.target.value === value ? null : event.target.value)}
+      onBlur={() => finish(shown, false)}
       onClick={(event) => event.stopPropagation()}
       onDoubleClick={(event) => event.stopPropagation()}
       onPointerDown={(event) => event.stopPropagation()}
@@ -34,7 +35,7 @@ export function TreeRenameInput({ value, label, onDone }: { readonly value: stri
         if (event.nativeEvent.isComposing) return;
         if (event.key === "Enter") {
           event.preventDefault();
-          finish(draft, true);
+          finish(shown, true);
         } else if (event.key === "Escape") {
           event.preventDefault();
           finish(null, true);

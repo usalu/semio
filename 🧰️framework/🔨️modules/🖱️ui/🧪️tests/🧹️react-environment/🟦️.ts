@@ -36,11 +36,13 @@ if (typeof Element !== "undefined") {
     class PointerEventPolyfill extends MouseEvent {
       readonly pointerId: number;
       readonly pointerType: string;
+      readonly pressure: number;
       readonly isPrimary: boolean;
       constructor(type: string, params: PointerEventInit = {}) {
         super(type, params);
         this.pointerId = params.pointerId ?? 0;
         this.pointerType = params.pointerType ?? "mouse";
+        this.pressure = params.pressure ?? (this.buttons ? 0.5 : 0);
         this.isPrimary = params.isPrimary ?? true;
       }
     }

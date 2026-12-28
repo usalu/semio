@@ -1,4 +1,4 @@
-/** 🚀 Load the matching editor edition only after the user chooses a language. */
+/** 🚀 Load the editor with the language explicitly chosen for this browser. */
 declare const IFC_APP_VERSION: string;
 
 const language = document.getElementById("language") as HTMLSelectElement;
@@ -8,12 +8,30 @@ const labels = {
   en: { loading: "Loading IFC editor", failed: "The IFC editor could not load", retry: "Try again" },
   de: { loading: "IFC-Editor wird geladen", failed: "Der IFC-Editor konnte nicht geladen werden", retry: "Erneut versuchen" },
 };
+const languagePreference = "ifc.editor.language";
 let pending = false;
 let attempts = 0;
 
+function isEditorLanguage(value: string | null): value is "en" | "de" {
+  return value === "en" || value === "de";
+}
+
+function retainedLanguage(): "en" | "de" | undefined {
+  try {
+    const saved = localStorage.getItem(languagePreference);
+    if (isEditorLanguage(saved)) return saved;
+  } catch { }
+}
+
+function rememberLanguage(): void {
+  if (!isEditorLanguage(language.value)) return;
+  try { localStorage.setItem(languagePreference, language.value); }
+  catch { }
+}
+
 function selectedLabels() {
   const selected = language.value;
-  if (selected !== "en" && selected !== "de") return;
+  if (!isEditorLanguage(selected)) return;
   document.documentElement.lang = selected;
   return labels[selected];
 }
@@ -45,6 +63,9 @@ async function start(): Promise<void> {
   } finally { pending = false; }
 }
 
+const retained = retainedLanguage();
+if (retained) language.value = retained;
+language.addEventListener("change", rememberLanguage);
 language.addEventListener("change", start);
 retry.addEventListener("click", start);
 if (language.value) void start();

@@ -1,5 +1,5 @@
 #!/bin/sh
-# 🏠 Looks at goofy houses inside ONE capacity grant, one house and one scale per process (a house site is large, so no process holds more than one picture; each process prints its peak memory, `maximum resident set size` in bytes): `repo capacity run --memory=1500 --cpu=1 -- sh houses-look.sh "<look flags>" <slug>…`; `--scale 50,100` in the flags limits the scales.
+# 🏠 Looks at goofy houses, one house and one scale per process (a house site is large, so no process holds more than one picture; each process prints its peak memory, `maximum resident set size` in bytes): `sh houses-look.sh "<look flags>" <slug>…`; `--scale 50,100` in the flags limits the scales.
 here="$(cd "$(dirname "$0")" && pwd)"
 flags="$1"
 shift

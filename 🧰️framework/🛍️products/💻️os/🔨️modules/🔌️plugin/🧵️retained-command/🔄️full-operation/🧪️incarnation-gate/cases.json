@@ -1,0 +1,150 @@
+[
+  {
+    "name": "ordinary same epoch",
+    "captured": 6,
+    "live": 6,
+    "step": "ordinary",
+    "allow": true
+  },
+  {
+    "name": "stale ordinary same revision",
+    "captured": 6,
+    "live": 7,
+    "step": "ordinary",
+    "allow": false
+  },
+  {
+    "name": "stale child config",
+    "captured": 6,
+    "live": 7,
+    "step": "child",
+    "allow": false
+  },
+  {
+    "name": "stale new replacement",
+    "captured": 6,
+    "live": 7,
+    "step": "start",
+    "allow": false
+  },
+  {
+    "name": "owned replacement drains while stale",
+    "captured": 6,
+    "live": 7,
+    "step": "drain",
+    "allow": true
+  },
+  {
+    "name": "retirement always drains",
+    "captured": 6,
+    "live": 9,
+    "step": "retire",
+    "allow": true
+  },
+  {
+    "name": "owned exact receipt advances",
+    "captured": 6,
+    "live": 7,
+    "step": "receipt",
+    "owner": 31,
+    "handle": 31,
+    "previous": 6,
+    "committed": 7,
+    "allow": true,
+    "adopt": 7,
+    "owner_generation": 4,
+    "handle_generation": 4,
+    "mounted_owner": 91,
+    "receipt_owner": 91
+  },
+  {
+    "name": "foreign receipt cannot advance",
+    "captured": 6,
+    "live": 7,
+    "step": "receipt",
+    "owner": 31,
+    "handle": 32,
+    "previous": 6,
+    "committed": 7,
+    "allow": true,
+    "owner_generation": 4,
+    "handle_generation": 4,
+    "mounted_owner": 91,
+    "receipt_owner": 91
+  },
+  {
+    "name": "later replacement cannot be adopted",
+    "captured": 6,
+    "live": 8,
+    "step": "receipt",
+    "owner": 31,
+    "handle": 31,
+    "previous": 6,
+    "committed": 7,
+    "allow": true,
+    "owner_generation": 4,
+    "handle_generation": 4,
+    "mounted_owner": 91,
+    "receipt_owner": 91
+  },
+  {
+    "name": "wrong prior cannot be adopted",
+    "captured": 6,
+    "live": 7,
+    "step": "receipt",
+    "owner": 31,
+    "handle": 31,
+    "previous": 5,
+    "committed": 7,
+    "allow": true,
+    "owner_generation": 4,
+    "handle_generation": 4,
+    "mounted_owner": 91,
+    "receipt_owner": 91
+  },
+  {
+    "name": "overflow cannot be adopted",
+    "captured": "18446744073709551615",
+    "live": 0,
+    "step": "receipt",
+    "owner": 31,
+    "handle": 31,
+    "previous": "18446744073709551615",
+    "committed": 0,
+    "allow": true,
+    "owner_generation": 4,
+    "handle_generation": 4,
+    "mounted_owner": 91,
+    "receipt_owner": 91
+  },
+  {
+    "name": "foreign generation cannot advance",
+    "captured": 6,
+    "live": 7,
+    "step": "receipt",
+    "owner": 31,
+    "handle": 31,
+    "owner_generation": 4,
+    "handle_generation": 5,
+    "previous": 6,
+    "committed": 7,
+    "allow": true,
+    "mounted_owner": 91,
+    "receipt_owner": 91
+  },
+  {
+    "name": "other mounted owner cannot advance",
+    "captured": 6,
+    "live": 7,
+    "step": "receipt",
+    "owner": 31,
+    "handle": 31,
+    "owner_generation": 4,
+    "handle_generation": 4,
+    "mounted_owner": 91,
+    "receipt_owner": 92,
+    "previous": 6,
+    "committed": 7,
+    "allow": true
+  }
+]

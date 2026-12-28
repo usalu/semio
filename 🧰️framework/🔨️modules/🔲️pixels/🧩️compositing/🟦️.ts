@@ -2,7 +2,7 @@
 import {UnitRetirement,type WorkRetirement} from "@semio-tech/framework-2d-js/retire";
 import {validateExtent,validateImage,type PixelImage,type PixelProgress} from "../✍️editing/🟦️.ts";
 import {effectWriter,type Effect} from "../🎛️adjust/🟦️.ts";
-import {EffectFilterJob,effectSpread,type CompositeEffect} from "./✨️effect/🟦️.ts";
+import {EffectFilterJob,effectFilterWork,effectSpread,type CompositeEffect} from "./✨️effect/🟦️.ts";
 export {EffectFilterJob,effectSpread,MAX_EFFECT_DEVIATION,type CompositeEffect,type CompositeShadow} from "./✨️effect/🟦️.ts";
 
 export type {Effect};
@@ -211,7 +211,7 @@ export class CompositeJob {
     if(width*height>MAX_EFFECT_PIXELS)invalid("Effect region exceeds compositor budget");
     const scope=new CompositeJob({width,height,origin:[ox+left,oy+top],images:input.images,layers:[{kind:"group",children,opacity:1,blend:"normal",visible:true,transform:world,mask:null}]});
     const command:Extract<Command,{kind:"draw"}>={kind:"draw",depth,style,image:{width,height,pixels:new Uint8Array(0)},inverse:[1,0,0,1,-(ox+left),-(oy+top)]};
-    const work=scope.total+new EffectFilterJob({width,height,pixels:new Uint8Array(0)},effect).total;
+    const work=scope.total+effectFilterWork(width,height,effect);
     this.commands.push(command);this.effects.push({command,scope,effect,filter:null,work});this.effectWork+=work;
   }
 

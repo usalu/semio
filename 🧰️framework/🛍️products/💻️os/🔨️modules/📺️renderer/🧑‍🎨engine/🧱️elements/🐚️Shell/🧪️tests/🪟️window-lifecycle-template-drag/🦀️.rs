@@ -238,7 +238,7 @@ fn closed_world3d_retires_every_input_and_scene_owner_before_id_reuse() {
         if shell.surfaces.retired_world3d_states.is_empty() {
             break;
         }
-        caller.turn_funded(1 << 20, |cx| shell.surfaces.advance_world3d_retirement_step_in(cx).expect("funded world retirement"));
+        caller.turn_funded(1 << 20, |cx| shell.surfaces.advance_world3d_retirement_step_in(cx, |scene, grant| infinite_world::world::world3d_return_native_mesh_gpu_step(scene, grant, |_, _| panic!("fixture has no GPU-owned native mesh"))).expect("funded world retirement"));
     }
     assert!(shell.surfaces.retired_world3d_states.is_empty(), "the test drives the retired owner to terminal empty before teardown");
     caller.finish();

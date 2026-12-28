@@ -1,0 +1,37 @@
+[
+  {
+    "site": true,
+    "frozen": true,
+    "mode": "release",
+    "holder": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "accepted": true
+  },
+  {
+    "site": false,
+    "frozen": true,
+    "mode": "release",
+    "holder": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "accepted": false
+  },
+  {
+    "site": true,
+    "frozen": false,
+    "mode": "release",
+    "holder": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "accepted": false
+  },
+  {
+    "site": true,
+    "frozen": true,
+    "mode": "prototype",
+    "holder": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "accepted": false
+  },
+  {
+    "site": true,
+    "frozen": true,
+    "mode": "release",
+    "holder": "malformed",
+    "accepted": false
+  }
+]

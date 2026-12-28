@@ -71,10 +71,12 @@ type Puzzle2dKindCompatibility {
   bidirectional: Boolean!
   important: Boolean!
   specificity: Puzzle2dCompatSpecificity!
+  id: String
+  catalogId: String
 }
 
 type Puzzle2dAttribute { id: String! key: String! value: String! definition: String }
-type Puzzle2dAuthor { id: String! name: String! email: String! role: String rank: Int }
+type Puzzle2dAuthor { id: String! name: String! email: String role: String rank: Int }
 type Puzzle2dRepresentation { id: String! name: String! url: String! mime: String! tags: [String!]! lod: String description: String! }
 type Puzzle2dHandleTemplate {
   id: String!
@@ -88,22 +90,33 @@ type Puzzle2dHandleTemplate {
   mandatory: Boolean
   radius: Float
 }
+type Puzzle2dNodeKindPresentation {
+  shape: String
+  radius: Float
+  width: Float
+  height: Float
+  color: String
+  iconKind: String
+}
 type Puzzle2dCatalogNodeKind {
   id: String!
   name: String!
   label: String!
   description: String!
-  icon: String!
+  icon: String
   image: String!
-  unit: String!
+  unit: String
   abstract: Boolean!
   baseKinds: [String!]!
   representations: [Puzzle2dRepresentation!]!
   handles: [Puzzle2dHandleTemplate!]!
   attributes: [Puzzle2dAttribute!]!
   authors: [Puzzle2dAuthor!]!
+  presentation: Puzzle2dNodeKindPresentation
+  variant: String
 }
 type Puzzle2dCatalogHandleKind {
+  catalogId: String
   id: String!
   code: String
   label: String
@@ -113,6 +126,7 @@ type Puzzle2dCatalogHandleKind {
   icon: String!
   color: String!
   defaultWireKind: String!
+  name: String
 }
 type Puzzle2dCatalogEdgeKind { id: String! name: String! label: String! description: String! icon: String! color: String! }
 type Puzzle2dCatalogWireKind { id: String! name: String! label: String! description: String! icon: String! color: String! defaultEdgeKind: String! }

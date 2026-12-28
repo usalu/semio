@@ -10,7 +10,7 @@ const root = resolve(workspace);
 const owner = join(root, '✏️s/🧑‍💻dev/🎭️variants/🌍️gis');
 const contributionName = variant === 'gis2d' ? '🗺️map.json' : '🏔️terrain.json';
 const contribution = JSON.parse(await readFile(join(owner, '🧬️schema', contributionName), 'utf8'));
-Object.assign(process.env, { SEMIO_WORKSPACE_ROOT: root, SEMIO_MACHINE_STATE_DIRECTORY: resolve(state), SEMIO_PLUGIN_CATALOG: process.env.SEMIO_PLUGIN_CATALOG ?? join(root, '✏️s/🧑‍💻dev/🧩️catalog/🤖️generated'), SEMIO_VITE_CACHE_DIRECTORY: join(resolve(state), 'b/p/m/vite-static'), SEMIO_RENDERER: 'react', SEMIO_STATIC_SITE: '1', SEMIO_ASSET_SERVE_MODE: 'bundle', SEMIO_BUILD_MODE: 'release', SEMIO_PLUGIN: variant, SEMIO_LANGUAGE: 'en', BUN_RUNTIME_TRANSPILER_CACHE_PATH: '0' });
+Object.assign(process.env, { SEMIO_WORKSPACE_ROOT: root, SEMIO_MACHINE_STATE_DIRECTORY: resolve(state), SEMIO_PLUGIN_CATALOG: process.env.SEMIO_PLUGIN_CATALOG ?? join(root, '✏️s/🧑‍💻dev/🧩️catalog/🤖️generated'), SEMIO_VITE_CACHE_DIRECTORY: join(resolve(state), 'b/p/m/vite-static'), SEMIO_RENDERER: 'react', SEMIO_STATIC_SITE: '1', S_DATA_DIR: process.env.S_DATA_DIR ?? '/@browser', SEMIO_ASSET_SERVE_MODE: 'bundle', SEMIO_BUILD_MODE: 'release', SEMIO_PLUGIN: variant, SEMIO_LANGUAGE: 'en', BUN_RUNTIME_TRANSPILER_CACHE_PATH: '0' });
 const fromWorkspace = (path) => import(pathToFileURL(join(root, path)).href);
 const [{ distributionArtifactInputsV1, siteEngineEnvironmentV1 }, { frameworkOsViteArtifactPathsV1 }, { repositoryCachePartitionRootDataV1 }] = await Promise.all([
   fromWorkspace('🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🧩️engines/🟦️.ts'),

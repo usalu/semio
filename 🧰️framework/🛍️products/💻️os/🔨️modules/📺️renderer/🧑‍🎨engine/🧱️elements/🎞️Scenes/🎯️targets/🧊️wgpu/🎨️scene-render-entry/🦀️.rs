@@ -174,23 +174,10 @@ fn vfs_context_menu_target(scene: &UiComponentSceneNode, inner: Rect, y: f32, th
 /// 📜️ `{domain:"entry"}` for the log row under `y`, no selection — an `EventFeedScene` tracks none
 /// (`📡️EventFeedHost/🟦️.tsx:89`).
 fn event_feed_context_menu_target(scene: &UiComponentSceneNode, bounds: Rect, x: f32, y: f32, theme: &Theme) -> SceneContextMenuTarget {
-    let Some(feed) = scene.event_feed.as_ref() else {
+    let Some(id) = event_feed_entry_at(scene, bounds, x, y, theme) else {
         return SceneContextMenuTarget::default();
     };
-    let entries: Vec<EventFeedEntryJson> = serde_json::from_str(&feed.entries_json).unwrap_or_default();
-    let layout = event_feed_layout(bounds, theme);
-    if !layout.inner.contains(x, y) {
-        return SceneContextMenuTarget::default();
-    }
-    let mut top = layout.inner.y - scroll_offset(&scene.host_id, "feed");
-    for entry in &entries {
-        let entry_h = event_feed_row_height(entry, &layout);
-        if Rect::new(layout.inner.x, top, layout.inner.w, entry_h).contains(x, y) {
-            return SceneContextMenuTarget { hits: vec![semio_ui_declaration::ui::ContextMenuHit { domain: "entry".into(), id: entry.id.clone(), label: None }], selection: Vec::new(), text: None };
-        }
-        top += entry_h + layout.card_gap;
-    }
-    SceneContextMenuTarget::default()
+    SceneContextMenuTarget { hits: vec![semio_ui_declaration::ui::ContextMenuHit { domain: "entry".into(), id, label: None }], selection: Vec::new(), text: None }
 }
 
 /** 🖋️ Every ink block under the pointer as `{domain:"block"}`, topmost first, plus the

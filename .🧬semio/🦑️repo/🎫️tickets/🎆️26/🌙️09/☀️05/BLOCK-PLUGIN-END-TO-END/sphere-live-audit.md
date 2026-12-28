@@ -1,0 +1,7 @@
+# Sphere live admission audit
+
+The drop import advances the original carrier decoder and then InlineBrepPreview from ✏️s/🔌️plugins/🧱️block/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📂️brep-import/🦀️.rs:115–121,169–189. Non-tetrahedral sources select PlanarPlan in 🌉️hubs/🧊️brep/🖼️inline-preview/🦀️.rs:38,61–73. Its single-curved-face branch calls bounded_axial_sheet in 📐️inline-planar/🦀️.rs:95–101, as does synchronous admit in 🧊️brep/🦀️.rs:193–201.
+
+LabelWork and RingCensus apply only to the tetrahedral path; the latter specifically requires four planar faces and disallows pcurves (🔁️ring-census/🦀️.rs:28–30,44–45). Sphere validation instead uses validate_body_labels and topology::check_coedges in 🪟️axial-sheet/🦀️.rs:64,123. The complete-sphere fixture authors two zero-direction degenerate pole edges and a twice-used seam (🧪️tests/🦀️.rs:496–516), matching the helper’s explicit pole and closed-shell gates (🪟️axial-sheet/🦀️.rs:75–87,117–123).
+
+The lazy path has additional bounded-source and f32 precision limits in 📐️inline-planar/🦀️.rs:34–38,57–60. Both spherical sheet and complete sphere exercise inline preview in 🧪️tests/🦀️.rs:492,552. The actual picker test uses the standard solid fixture and verifies receiving, not a spherical picker-to-preview flow (✏️editor/📂️brep-import/🧪️tests/🦀️.rs:12–15,70–84). Native execution was not performed; PLAN_WORK is a proposed 4096 ceiling requiring native measurement (🔺️direct-glb/🦀️.rs:7–8).

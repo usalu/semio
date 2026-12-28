@@ -1,6 +1,12 @@
 {
   "cases": [
     {
+      "args": ["draw", "react", "release"],
+      "actual": "release",
+      "workspace": true,
+      "accepted": true
+    },
+    {
       "args": [
         "bim",
         "react",

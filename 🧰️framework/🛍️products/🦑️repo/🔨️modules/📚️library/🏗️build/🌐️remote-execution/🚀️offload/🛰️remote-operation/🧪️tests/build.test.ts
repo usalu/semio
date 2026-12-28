@@ -1,14 +1,14 @@
 /** 🏗️ Contract: the fleet operation `cargo build` is declared by the catalogue (a subcommand next to `cargo check`), refuses what it does not declare, builds the command line of `repo cargo build` from typed arguments, keeps the output folder on the requester, pins the manifest and lock of the workspace, and a worker answers the `.wasm` files of the named packages as digests of the content store.
  * @see ../📦️artifacts/🟦️.ts */
 import{createHash}from"node:crypto";
-import{mkdirSync,mkdtempSync,rmSync,writeFileSync}from"node:fs";
+import{mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{expect,test}from"bun:test";
 import type{RemoteExecutionContentV1}from"../../../🗄️content/🟦️.ts";
 import{remoteRunArgumentsV1,runFleetRunCliV1}from"../⌨️command/🟦️.ts";
 import{remoteOperationProblemV1,remoteOperationTableV1,resolveRemoteOperationV1}from"../📐️policy/🟦️.ts";
-import{createRemoteOperationsV1}from"../👷️worker/🟦️.ts";
+import{createRemoteOperationsV1,standaloneCarriedCutV1}from"../👷️worker/🟦️.ts";
 
 import { remoteClosureWorkspaceV1 } from "../📌️pins/🧮️closure/🟦️.ts";
 
@@ -47,7 +47,31 @@ test("a worker refuses a request that carries an output folder and runs `repo ca
  if(run.kind==="run")expect(run.argv).toEqual(["/bin/repo","cargo","build","--configuration=release","--target=wasm32-wasip2","--packages=semio-a-component,semio-b-component","--","ws/leaf"]);
 });
 
+test("only a validated standalone carried Cargo request may skip an empty live checkout cut",async()=>{
+ const cases=JSON.parse(readFileSync(new URL("./🪆️fixtures/standalone-carried-admission.json",import.meta.url),"utf8")) as readonly Readonly<{id:string;carriedSource:boolean;cut:Record<string,unknown>;overlay?:unknown;pins?:unknown;closure?:unknown;expected:boolean}>[];
+ const carried={version:1 as const,manifest:"a".repeat(64),bytes:1,files:1};
+ for(const row of cases){
+  const candidate={operation:{id:row.id,arguments:{}},carriedSource:row.carriedSource?carried:undefined,cut:row.cut,...row.overlay===undefined?{}:{overlay:row.overlay},...row.pins===undefined?{}:{pins:row.pins},...row.closure===undefined?{}:{closure:row.closure}};
+  expect(standaloneCarriedCutV1(candidate as never),JSON.stringify(row)).toBe(row.expected);
+ }
+ const replica={origin:"g1-m04",cut:async()=>undefined,ready:async()=>({ready:true,detail:"ready"}),namedSetup:async()=>({ready:true,detail:"ready"}),digest:()=>undefined};
+ let artifactChecks=0;
+ const noStore=createRemoteOperationsV1({root:"/checkout",replica,repo:"/bin/repo",environment:{PATH:"/bin"},capabilities:["cargo"],available:async()=>20000,waitMilliseconds:0,pollMilliseconds:1,sleep:async()=>{},directory:"/nonexistent-remote-operations",artifacts:async()=>{artifactChecks++;return undefined;}});
+ const detached=await noStore.begin({...request({id:"cargo carried",arguments:{action:"build",configuration:"prototype",target:"wasm32-wasip2",packages:"semio-a-component",workspace:["."]}}),cut:{},carriedSource:carried} as never,signal);
+ expect(detached).toMatchObject({kind:"refuse",reason:"not-ready"});
+ expect(artifactChecks).toBe(1);
+ const liveCut=await noStore.begin({...request({id:"cargo carried",arguments:{action:"build",configuration:"prototype",target:"wasm32-wasip2",packages:"semio-a-component",workspace:["."]}}),cut,carriedSource:carried} as never,signal);
+ expect(liveCut).toMatchObject({kind:"refuse",reason:"replica-behind"});
+ const ordinary=await noStore.begin({...request({id:"cargo build"}),cut:{}} as never,signal);
+ expect(ordinary).toMatchObject({kind:"refuse",reason:"replica-behind"});
+});
+
 const report=(files:Record<string,string[]>)=>Object.entries(files).map(([name,filenames])=>JSON.stringify({reason:"compiler-artifact",package_id:`path+file:///r/${name}#${name}@0.1.0`,filenames})).join("\n");
+
+test("a fleet operation's run says that it is on a worker, so the test ban list holds there",async()=>{
+ const run=await worker().begin(request() as never,signal);
+ expect(run.kind==="run"?run.env.SEMIO_TEST_PLACE:undefined).toBe("worker");
+});
 
 test("a finished build answers the wasm files of the named packages as digests of the content store, a build without one fails with the artifact fault",async()=>{
  const staging=mkdtempSync(join(tmpdir(),"semio-build-"));

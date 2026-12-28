@@ -1,0 +1,74 @@
+{
+  "pageItems": 4,
+  "values": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "cases": [
+    {
+      "index": 0,
+      "maximum": 9,
+      "expected": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "index": 3,
+      "maximum": 9,
+      "expected": [
+        3
+      ]
+    },
+    {
+      "index": 4,
+      "maximum": 2,
+      "expected": [
+        4,
+        5
+      ]
+    },
+    {
+      "index": 7,
+      "maximum": 9,
+      "expected": [
+        7
+      ]
+    },
+    {
+      "index": 8,
+      "maximum": 9,
+      "expected": [
+        8,
+        9
+      ]
+    },
+    {
+      "index": 9,
+      "maximum": 9,
+      "expected": [
+        9
+      ]
+    },
+    {
+      "index": 10,
+      "maximum": 9,
+      "expected": []
+    },
+    {
+      "index": 2,
+      "maximum": 0,
+      "expected": []
+    }
+  ]
+}

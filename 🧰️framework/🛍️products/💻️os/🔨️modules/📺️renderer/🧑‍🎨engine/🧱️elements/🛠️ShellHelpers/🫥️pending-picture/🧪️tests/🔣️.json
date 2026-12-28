@@ -1,0 +1,43 @@
+{
+  "cases": [
+    {
+      "name": "a stale cancel removes its preview without cancelling the new owner",
+      "steps": [["see", "d1"], ["begin", "a"], ["retire", "a"], ["begin", "b"], ["cancel", "a"], ["shown", "d1", ["b"]]],
+      "cancelled": []
+    },
+    {
+      "name": "a hidden document cannot be cancelled by a detached button",
+      "steps": [["see", "d1"], ["begin", "a"], ["see", "d2"], ["cancel", "a"], ["shown", "d1", ["a"]]],
+      "cancelled": []
+    },
+    {
+      "name": "the import stays visible until its own operation settles",
+      "steps": [["begin", "a"], ["see", "d1"], ["shown", "d1", ["a"]], ["finish", "a"], ["shown", "d1", []]]
+    },
+    {
+      "name": "cancelling an import notifies it once and removes the picture",
+      "steps": [["begin", "a"], ["see", "d1"], ["cancel", "a"], ["finish", "a"], ["shown", "d1", []]],
+      "cancelled": ["a"]
+    },
+    {
+      "name": "a failed import drops its own preview",
+      "steps": [["begin", "a"], ["see", "d1"], ["drop", "a"], ["shown", "d1", []]]
+    },
+    {
+      "name": "imports may complete in reverse order",
+      "steps": [["see", "d1"], ["begin", "a"], ["begin", "b"], ["shown", "d1", ["a", "b"]], ["finish", "b"], ["shown", "d1", ["a"]], ["finish", "a"], ["shown", "d1", []]]
+    },
+    {
+      "name": "changing documents before the next paint does not retarget an import",
+      "steps": [["see", "d1"], ["begin", "a"], ["see", "d2"], ["shown", "d2", []], ["shown", "d1", ["a"]]]
+    },
+    {
+      "name": "a stale completion cannot affect a later document",
+      "steps": [["see", "d1"], ["begin", "a"], ["see", "d2"], ["begin", "b"], ["finish", "a"], ["shown", "d2", ["b"]], ["finish", "b"], ["shown", "d2", []]]
+    },
+    {
+      "name": "an import whose owner is gone disappears",
+      "steps": [["begin", "a"], ["see", "d1"], ["retire", "a"], ["see", "d1"], ["shown", "d1", []]]
+    }
+  ]
+}

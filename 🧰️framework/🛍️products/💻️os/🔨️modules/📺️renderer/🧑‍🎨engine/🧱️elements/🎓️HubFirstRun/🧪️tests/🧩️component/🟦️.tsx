@@ -451,6 +451,9 @@ describe("hub first-run inside the hub workspace", () => {
     mount(memoryStorage(HUB_FIRST_RUN_SEEN_VALUE_V1));
     const replay = document.querySelector('[id="os.hub.firstRun.replay"]') as HTMLElement;
     expect(replay.tagName).toBe("BUTTON");
+    const row = replay.closest("[data-shared-border-wrap]");
+    expect(row).toBeTruthy();
+    expect(row?.querySelector('[id="os.hub.signIn.cancel"]')).toBeTruthy();
     expect(replay.getAttribute("disabled")).toBeNull();
   });
 });

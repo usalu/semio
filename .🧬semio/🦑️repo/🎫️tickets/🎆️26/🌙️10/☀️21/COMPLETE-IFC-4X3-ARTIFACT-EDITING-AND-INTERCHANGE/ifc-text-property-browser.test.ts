@@ -39,8 +39,8 @@ test("the IFC property editor changes a typed single value and preserves shared 
     await page.locator("#property-apply").click();
     const changed = await download();
     expect(changed.toString()).toContain("IFCIDENTIFIER('" + vector.edited + "')");
-    await writeFile(join(import.meta.dirname, "🗑️generated/prototype-property-original.ifc"), original);
-    await writeFile(join(import.meta.dirname, "🗑️generated/prototype-property-edited.ifc"), changed);
+    await writeFile(join(process.env.IFC_CAPTURE_DIR ?? join(import.meta.dirname, "🗑️generated"), "prototype-property-original.ifc"), original);
+    await writeFile(join(process.env.IFC_CAPTURE_DIR ?? join(import.meta.dirname, "🗑️generated"), "prototype-property-edited.ifc"), changed);
     await page.locator("#undo").click();
     expect(await download()).toEqual(before);
     expect(await value.inputValue()).toBe(vector.original);

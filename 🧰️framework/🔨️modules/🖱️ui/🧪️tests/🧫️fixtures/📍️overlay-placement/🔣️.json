@@ -19,7 +19,7 @@
       },
       "side": "bottom",
       "align": "center",
-      "sideOffset": 4,
+      "sideOffset": 0,
       "alignOffset": 0,
       "collisionPadding": 8,
       "rtl": false,
@@ -27,8 +27,9 @@
       "expected": {
         "side": "bottom",
         "left": 90,
-        "top": 224
-      }
+        "top": 220
+      },
+      "usePopoverDefaults": true
     },
     {
       "name": "tooltip above anchor",

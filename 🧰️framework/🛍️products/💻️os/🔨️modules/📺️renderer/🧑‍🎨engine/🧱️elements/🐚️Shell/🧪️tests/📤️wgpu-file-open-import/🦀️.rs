@@ -175,8 +175,8 @@ fn sync_backbone_selection_opens_matching_path_pickers() {
 fn both_dispatch_paths_answer_through_the_one_host_effect_funnel() {
     assert_eq!(WGPU_SHELL_SOURCE().matches("for effect in core::mem::take(&mut result.requested_effects) {").count(), 2, "the action and the command path must share one fold shape");
     assert!(!WGPU_SHELL_SOURCE().contains("for effect in &result.requested_effects {\n            match effect {"), "a second, partial effect fold drops every effect it does not name");
-    assert!(WGPU_SHELL_SOURCE().contains("self.as_window_actions().queue_host_effects(&action.controller_id.clone(), queued);"), "the action path must feed the funnel");
-    assert!(WGPU_SHELL_SOURCE().contains("self.as_window_actions().queue_host_effects(&session.app.controller_id.clone(), queued);"), "the command path must feed the funnel");
+    assert_eq!(WGPU_SHELL_SOURCE().matches("self.as_window_actions().queue_session_effects(&session, queued);").count(), 2, "both dispatch paths must carry the emitting program");
+    assert!(WGPU_SHELL_SOURCE().contains("self.queue_owned_host_effects(&session.app.controller_id, effects, Some((session.plugin_id.clone(), session.instance_id)));"), "deferred effects must keep their owner");
 }
 
 #[test]

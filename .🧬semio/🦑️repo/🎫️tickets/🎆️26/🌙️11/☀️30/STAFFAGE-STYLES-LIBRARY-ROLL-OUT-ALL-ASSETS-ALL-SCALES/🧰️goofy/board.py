@@ -8,7 +8,10 @@ See ../🎚️goofy-scale-rules.md
 import json
 import math
 import os
-import subprocess
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import engine
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "../../../../../../../.."))
@@ -103,10 +106,7 @@ def lumpy(cx, cy, rx, ry, bumps, phase, dent=0.1):
 
 
 def frames_of(slug):
-    path = os.path.join(GENERATED, "frames", slug.split("/")[-1] + ".json")
-    if not os.path.exists(path):
-        subprocess.run(["repo", "capacity", "run", "--memory=1500", "--cpu=1", "--", "repo", "tools", "exec", "--light", "bun", "--", os.path.join(HERE, "frames.ts"), slug], check=True)
-    with open(path, encoding="utf8") as file:
+    with open(engine.facts("goofy", slug), encoding="utf8") as file:
         return json.load(file)
 
 
@@ -297,10 +297,9 @@ class Figure:
         drawn = real["status"] == "authored"
         if not drawn and any(self.geometry.values()):
             raise SystemExit("%s draws nothing at 1:%s (2D unavailable): model the body only, paint no view" % (self.asset, self.scale))
-        folder = os.path.join(CATALOG, self.slug, "🎭️styles", "goofy")
-        path = os.path.join(folder, "🔣️.json")
-        if os.path.exists(path):
-            with open(path, encoding="utf8") as file:
+        source, path = engine.rendition(self.slug, "goofy")
+        if os.path.exists(source):
+            with open(source, encoding="utf8") as file:
                 document = json.load(file)
         else:
             document = {"$schema": "../../../../../🧬️schema/🎭️style/🔣️.json", "version": "semio.staffage-style/v1", "rendition": {"asset": self.asset, "style": "goofy", "provenance": {"author": "Semio staffage content (goofy)", "method": "handcrafted", "created": created, "notes": notes}, "representations": {}, "volumes": {}}}
@@ -312,7 +311,7 @@ class Figure:
         rendition["volumes"][self.scale] = {"status": "authored", "denominator": int(self.scale), "body": self.solids, **({} if self.pen is None else {"outlineMm": round(self.pen * 2.5, 4)}), "decisions": body_decisions}
         for key in ("representations", "volumes"):
             rendition[key] = {scale: rendition[key][scale] for scale in SCALES if scale in rendition[key]}
-        os.makedirs(folder, exist_ok=True)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf8") as file:
             file.write(dump(document))
         print(self.asset, "1:" + self.scale, {view: len(shapes) for view, shapes in self.geometry.items()}, len(self.solids), "solids")

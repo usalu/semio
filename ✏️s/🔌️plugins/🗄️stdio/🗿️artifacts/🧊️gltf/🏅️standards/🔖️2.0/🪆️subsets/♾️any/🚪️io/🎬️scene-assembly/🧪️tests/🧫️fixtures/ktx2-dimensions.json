@@ -1,0 +1,45 @@
+{
+  "cases": [
+    {
+      "name": "one texel",
+      "width": 1,
+      "height": 1,
+      "extent": 80,
+      "expected": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "little endian rectangular image",
+      "width": 260,
+      "height": 132,
+      "extent": 80,
+      "expected": [
+        260,
+        132
+      ]
+    },
+    {
+      "name": "header stops after dimensions",
+      "width": 260,
+      "height": 132,
+      "extent": 28,
+      "expected": null
+    },
+    {
+      "name": "missing width",
+      "width": 0,
+      "height": 20,
+      "extent": 80,
+      "expected": null
+    },
+    {
+      "name": "one dimensional texture",
+      "width": 32,
+      "height": 0,
+      "extent": 80,
+      "expected": null
+    }
+  ]
+}

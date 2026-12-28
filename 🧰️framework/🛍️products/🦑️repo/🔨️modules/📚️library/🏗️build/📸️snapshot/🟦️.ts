@@ -738,8 +738,8 @@ async function snapshotPrepareRunV1(asked:SnapshotRunRequestV1,ports:SnapshotRun
   if(required)throw error;
   return {kind:"inline"};
  }
- let handedOff=false,terminalPublished=false,terminalCompleted=false,goGrant:Awaited<ReturnType<typeof import("./🪪️go-grant/🟦️.ts").issueSnapshotGoGrantV1>>,reference:ReturnType<typeof import("./🧊️frozen/🟦️.ts").snapshotHoldCutV1>|undefined;
- const discard=async()=>{try{if(terminalRequest){await discardSnapshotChildV1(terminalRequest,terminalDirectory!);if(!terminalCompleted)await discardSnapshotProvisionalV1(terminalRequest,terminalDirectory!,terminalPublished);}}finally{try{goGrant?.close();}finally{try{reference?.close();}finally{taken.release();}}}};
+ let handedOff=false,terminalPublished=false,terminalCompleted=false,goGrant:Awaited<ReturnType<typeof import("./🪪️go-grant/🟦️.ts").issueSnapshotGoGrantV1>>,siteGrant:Awaited<ReturnType<typeof import("./🪪️site-grant/🟦️.ts").issueSnapshotSiteGrantV1>>,flowGrant:Awaited<ReturnType<typeof import("./🪪️flow-grant/🟦️.ts").issueSnapshotFlowGrantV1>>,reference:ReturnType<typeof import("./🧊️frozen/🟦️.ts").snapshotHoldCutV1>|undefined;
+ const discard=async()=>{try{if(terminalRequest){await discardSnapshotChildV1(terminalRequest,terminalDirectory!);if(!terminalCompleted)await discardSnapshotProvisionalV1(terminalRequest,terminalDirectory!,terminalPublished);}}finally{try{flowGrant?.close();}finally{try{siteGrant?.close();}finally{try{goGrant?.close();}finally{try{reference?.close();}finally{taken.release();}}}}}};
  try{
  const receiptFile=snapshotReceiptFileOfLaneV1(base,taken.lane),usedFile=join(base,".used",taken.lane);
  const bound:NodeJS.ProcessEnv={[names.marker]:receipt.digest,[names.liveRoot]:receipt.liveRoot,[names.receipt]:receiptFile};
@@ -858,6 +858,19 @@ async function snapshotPrepareRunV1(asked:SnapshotRunRequestV1,ports:SnapshotRun
  const startedMs=Date.now();
  const childArguments=request.operation[0]==="cargo"?(await import("./⏩️advance/🟦️.ts")).snapshotCargoChildArgumentsV1(request.root,receipt.snapshotRoot,request.arguments):request.arguments;
  const childEnvironment={...snapshotViewEnvironmentV1({digest:receipt.digest,liveRoot:receipt.liveRoot,snapshotRoot:receipt.snapshotRoot,receiptFile},{...snapshotPreparationChildEnvironmentV1(environment),...bound}),[names.used]:usedFile};
+  delete childEnvironment.SEMIO_SITE_SOURCE_LANE_GRANT;
+   delete childEnvironment.SEMIO_FLOW_GENERATION_GRANT;
+  if(request.operation[0]==="run"&&request.operation[1]?.startsWith("@semio-tech/framework-os-dev:build-local-site-")){
+   const {issueSnapshotSiteGrantV1,snapshotSiteSelectionV1,SNAPSHOT_SITE_GRANT_ENVIRONMENT_V1}=await import("./🪪️site-grant/🟦️.ts");
+   if(snapshotSiteSelectionV1(childArguments)){
+    const signal=ports.signal??new AbortController().signal;
+    siteGrant=await issueSnapshotSiteGrantV1({base,lane:taken.lane,release:taken.release,receipt:receiptFile,held:reference,args:childArguments,sourceDigest:sealed.digest,origin:sealed.liveRoot,signal});
+    if(siteGrant)childEnvironment[SNAPSHOT_SITE_GRANT_ENVIRONMENT_V1]=siteGrant.holder;
+     const {issueSnapshotFlowGrantV1,SNAPSHOT_FLOW_GRANT_ENVIRONMENT_V1}=await import("./🪪️flow-grant/🟦️.ts");
+     flowGrant=await issueSnapshotFlowGrantV1({base,lane:taken.lane,release:taken.release,receipt:receiptFile,held:reference,args:childArguments,sourceDigest:sealed.digest,origin:sealed.liveRoot,signal});
+     if(flowGrant)childEnvironment[SNAPSHOT_FLOW_GRANT_ENVIRONMENT_V1]=flowGrant.holder;
+   }
+  }
  if(request.operation[0]==="run"&&request.operation[1]==="@semio-tech/repo-launcher-go:test"){
   const {issueSnapshotGoGrantV1,snapshotGoGrantEnvironmentV1,snapshotGoGrantSelectionV1}=await import("./🪪️go-grant/🟦️.ts");
   delete childEnvironment[snapshotGoGrantEnvironmentV1];

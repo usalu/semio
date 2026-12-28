@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { TurnScheduler } from "../../../../../../../../../🔨️modules/🎭️actor/🧵️turn-scheduler/🟦️.ts";
 import { drainPollLaneV1 } from "../🟦️.ts";
 import stallPolicy from "../../../../../../🔌️plugin/🪜️maintenance-ladder/📥️staging/🚦️archive-stall-policy/🔣️.json" with { type: "json" };
-import { COMMAND_STALL_CONTRACT_V1, commandNoProgressMessageV1, createNoProgressWatchV1, commandStalledMessageV1, commandStalledTextV1, createCommandStallWatchV1, isCommandStalledFaultV1 } from "../🟦️.ts";
+import { COMMAND_STALL_CONTRACT_V1, commandNoProgressMessageV1, createNoProgressWatchV1, commandStallBandTextV1, commandStalledMessageV1, commandStalledTextV1, createCommandStallWatchV1, isCommandStalledFaultV1 } from "../🟦️.ts";
 
 const clock = () => {
   const timers: Array<() => void> = [];
@@ -32,18 +32,23 @@ test("a held lane names the operation and the stage the turn is waiting in", asy
   const fake = clock();
   const watch = createCommandStallWatchV1(fake, 5000);
   const warnings: string[] = [];
-  const warn = console.warn;
-  console.warn = (message: string) => { warnings.push(message); };
+  const info = console.info;
+  console.info = (message: string) => { warnings.push(message); };
   let stage = "queued";
   let release: () => void = () => undefined;
   const held = watch.watch({ actorId: "stdio-pdf#2", programId: "stdio-pdf", commandId: null, operation: "media-in", stage: () => stage }, () => new Promise<void>((resolve) => { release = resolve; }));
   stage = "continuation 3/64 (guest status more-work, ingress backpressure, 0 acknowledgements pending)";
   fake.timers[0]!();
-  console.warn = warn;
+  console.info = info;
   expect(warnings).toHaveLength(1);
   expect(warnings[0]).toContain("held stdio-pdf#2's lane for 5000 ms");
   expect(warnings[0]).toContain("operation: media-in");
   expect(warnings[0]).toContain("stage: continuation 3/64");
+  expect(warnings[0]).toContain("slow operation");
+  expect(watch.stalls()).toHaveLength(1);
+  expect(commandStallBandTextV1("Raster", "Load", 5, "en-US")).toContain("5 s");
+  expect(commandStallBandTextV1("Raster", "Load", 5, "en-US")).not.toContain("has not answered");
+  expect(commandStallBandTextV1("Raster", "Load", 5, "de-DE")).not.toContain("antwortet seit");
   release();
   await held;
 });
@@ -52,12 +57,12 @@ test("a declared command is named by its own id and an unreported stage says so"
   const fake = clock();
   const watch = createCommandStallWatchV1(fake, 5000);
   const warnings: string[] = [];
-  const warn = console.warn;
-  console.warn = (message: string) => { warnings.push(message); };
+  const info = console.info;
+  console.info = (message: string) => { warnings.push(message); };
   let release: () => void = () => undefined;
   const held = watch.watch({ actorId: "a#1", programId: "p", commandId: "insert-text" }, () => new Promise<void>((resolve) => { release = resolve; }));
   fake.timers[0]!();
-  console.warn = warn;
+  console.info = info;
   expect(warnings[0]).toContain("operation: insert-text, stage: unreported");
   release();
   await held;
@@ -70,6 +75,20 @@ test("the stalled-command fault is named and reads in both languages", () => {
   expect(commandStalledTextV1("stdio-pdf", "media-in", "en-US")).toContain("made no progress");
   expect(commandStalledTextV1("stdio-pdf", "media-in", "de-DE")).toContain("keinen Fortschritt");
   expect(isCommandStalledFaultV1("plugin.command-page-invalid")).toBe(false);
+});
+
+test("the slow status stays cancellable without treating the first warning as a fault", async () => {
+  const fake = clock(), watch = createCommandStallWatchV1(fake, 5000);
+  const info = console.info;
+  console.info = () => undefined;
+  try {
+    const outcome = watch.watch({ actorId: "raster#1", programId: "raster", commandId: null, operation: "LoadDocumentArchive" }, () => new Promise<void>(() => {})).then(() => "ran", (error: Error) => error.message);
+    fake.timers[0]!();
+    expect(watch.stalls()).toHaveLength(1);
+    expect(watch.cancel(watch.stalls()[0]!.id)).toBe(true);
+    expect(await outcome).toContain("plugin.command-cancelled");
+    expect(watch.stalls()).toHaveLength(0);
+  } finally { console.info = info; }
 });
 
 test("no turn holds its lane for ever: a chrome note, a standing turn and a retired document are refused", async () => {

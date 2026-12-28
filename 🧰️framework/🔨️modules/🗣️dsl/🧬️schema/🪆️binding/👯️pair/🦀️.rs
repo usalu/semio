@@ -6,6 +6,9 @@ impl<T:BorrowedDslField> BorrowedDslField for (T,T){const SHAPE:BorrowedShape=Bo
 
 /// 🔧️ Fixed-arity `Shape::Tuple(_, Some(2))` for a pair whose items share one field type.
 impl<T:DslField> DslField for (T,T){
+ fn projection_key_view(&self,path:&[usize],index:usize)->Result<native_encoding::TextReadView<'_>,ValueError>{match path.split_first(){Some((0,rest))=>DslField::projection_key_view(&self.0,rest,index),Some((1,rest))=>DslField::projection_key_view(&self.1,rest,index),_=>Err(projection_path_error())}}
+ fn projection_work_bound(path:&[usize])->Result<u64,ValueError>{match path{[]=>Ok(1),[0..=1,rest @ ..]=>native_encoding::add_projection_work_bound(1,T::projection_work_bound(rest)),_=>Err(projection_path_error())}}
+ fn projection_key_work_bound(path:&[usize],index:usize)->Result<u64,ValueError>{match path{[0..=1,rest @ ..]=>native_encoding::add_projection_work_bound(1,T::projection_key_work_bound(rest,index)),_=>Err(projection_path_error())}}
  fn projection_view(&self,path:&[usize])->Result<View<'_>,ValueError>{match path.split_first(){None=>Ok(View::Tuple(2)),Some((0,rest))=>self.0.projection_view(rest),Some((1,rest))=>self.1.projection_view(rest),_=>Err(projection_path_error())}}
  fn projection_key(&self,path:&[usize],index:usize)->Result<&str,ValueError>{match path.split_first(){Some((0,rest))=>self.0.projection_key(rest,index),Some((1,rest))=>self.1.projection_key(rest,index),_=>Err(projection_path_error())}}
  fn retire_decoded(self){T::retire_decoded(self.0);T::retire_decoded(self.1);}

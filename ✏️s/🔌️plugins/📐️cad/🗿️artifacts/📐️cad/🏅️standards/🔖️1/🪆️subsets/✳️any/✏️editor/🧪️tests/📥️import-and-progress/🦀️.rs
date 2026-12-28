@@ -435,7 +435,7 @@ fn a_model_space_never_replaces_the_document() {
     let history = HistoryView::empty();
     let doc = ArtifactView::new(&snapshot, &history);
     let payload = semio_framework_value::DslValue::String(include_str!("../../../🚪️io/🗺️spatial/🧪️tests/🧫️fixtures/🔣️.json").into());
-    let fault = import_cad_file::import_value_emit(CadImportFormat::Scene, &payload, semio_s_artifact_cad_cad_model::snapshot::CadPaneId::Shape, &doc, None).err().expect("a view without composed children takes no object");
+    let fault = import_cad_file::import_value_emit(CadImportFormat::Scene, &payload, semio_s_artifact_cad_cad_model::snapshot::CadPaneId::Shape, &doc, "[]", None).err().expect("a view without composed children takes no object");
     assert_eq!(fault.code.0, "cad.import.object-refused");
 }
 
@@ -450,7 +450,7 @@ fn dwg_import_is_typed_for_unreadable_drawings_and_reads_a_real_exported_drawing
         }
     }
     use semio_framework_3d_brep_engine::BrepKernel as _;
-    let mut kernel = semio_s_artifact_cad_cad_inferences::cad_brep_kernel();
+    let mut kernel = Brep::new();
     let solid = kernel.box_prim(1.0, 1.0, 1.0).expect("box");
     let export = export_solids_as(&mut kernel, std::slice::from_ref(&solid), "dwg", "box").expect("dwg export");
     let semio_framework_value::DslValue::String(encoded) = export.data else { panic!("base64 text") };
@@ -800,4 +800,65 @@ async fn a_file_of_many_objects_imports_in_one_commit_and_reopens() {
     assert_eq!(pane_objects(&reopened, CadPaneId::Shape).await.len(), before + OBJECTS, "the reopened document keeps every imported object");
     close(&mut app);
     close(&mut reopened);
+}
+
+
+#[semio_framework_async_macros::async_test]
+async fn imported_step_solids_reach_direct_and_sliced_union() {
+    use semio_s_artifact_cad_cad_interaction::{self as interaction, CommitOutcome, CommitScene, SceneIndex};
+    use semio_s_artifact_cad_cad_model::geometry::{CadGeometry, CadObject, CadObjectName};
+    use semio_framework_value::retirement::arc_custody::ArcLease;
+    use std::sync::Arc;
+    let payloads = [
+        include_str!("../../../🚪️io/🧪️tests/🧫️fixtures/step-union/union-cube-a.step"),
+        include_str!("../../../🚪️io/🧪️tests/🧫️fixtures/step-union/union-cube-b.step"),
+    ];
+    let mut geometry = CadGeometry::default();
+    let mut objects = Vec::new();
+    for (id, payload) in ["a", "b"].into_iter().zip(payloads) {
+        let imported = decode_cad_import_objects(CadImportFormat::Step, &semio_framework_value::DslValue::String(payload.to_owned())).expect("the authored STEP solid imports");
+        assert_eq!(imported.len(), 1, "one closed STEP solid per operand");
+        assert!(!imported[0].open_mesh, "STEP solid is closed");
+        geometry.owned_breps.insert(id.into(), ArcLease::new(Arc::new(imported[0].geometry.clone())));
+        objects.push(CadObject { id: id.into(), label: CadObjectName::literal(id), typology: "spatial.shape.imported".into(), visible: true, locked: false, origin: [0.0; 3], orientation: Some([0.0, 0.0, 0.0, 1.0]), scale: None, mesh_url: None, extent: None, solid_handle: Some(id.into()), primitives: Vec::new(), styling: Default::default() });
+    }
+    let scene = CommitScene::new(objects, Some(geometry));
+    let ids = ["a".to_string(), "b".to_string()];
+    let mut direct_kernel = Brep::new();
+    let operands = scene.solid_operands(&mut direct_kernel, &ids).expect("CAD scene consolidates each imported STEP object to one solid");
+    assert_eq!(operands.len(), 2);
+    for operand in &operands { assert!((direct_kernel.volume(operand).expect("volume") - 8.0).abs() < 1e-7); }
+    let direct = direct_kernel.fuse(&operands[0], &operands[1]).expect("direct STEP union");
+    assert!((direct_kernel.volume(&direct).expect("direct volume") - 15.0).abs() < 1e-6);
+    let window = "imported-step-union-result";
+    let index = Arc::new(SceneIndex::build(&scene));
+    let retained_scene = Arc::new(scene.clone());
+    let mut session = interaction::start_session("solid.booleanUnion", CadPaneId::Shape).expect("union session");
+    interaction::attach_scene(&mut session, index);
+    assert!(interaction::apply_event(&mut session, "start", None));
+    interaction::pick_for_tool(&mut session, &scene, "a", None);
+    interaction::pick_for_tool(&mut session, &scene, "b", None);
+    interaction::result::attach(&mut session, window);
+    interaction::result::want(window, Some(&session));
+    let mut settled = false;
+    for _ in 0..200_000 {
+        if !interaction::result::take_hop(window) { break; }
+        interaction::result::landed(window);
+        let slice = interaction::result::run_slice(window, &|| retained_scene.clone(), &|prefix| format!("{prefix}-preview"));
+        if slice != interaction::result::Slice::Working { settled = slice == interaction::result::Slice::Settled { armed: false }; break; }
+    }
+    assert!(settled, "the imported STEP union preview settles");
+    interaction::result::attach(&mut session, window);
+    let result_volume = session.result.record().and_then(|record| record.get("volume")).and_then(semio_framework_value::DslValue::as_f64).expect("ready result has volume");
+    assert!((result_volume - 15.0).abs() < 1e-6);
+    let viewport = interaction::preview_viewport(&session, Terminology::Native);
+    assert!(viewport.items.iter().any(|item| item.get("kind").and_then(semio_framework_value::DslValue::as_str) == Some("segment") && item.get("role").and_then(semio_framework_value::DslValue::as_str) == Some("result")), "ready imported result emits result-role world segments");
+    assert!(interaction::apply_event(&mut session, "confirm", None));
+    interaction::result::attach(&mut session, window);
+    let mut commit_kernel = Brep::new();
+    let Some(CommitOutcome::Replace(committed)) = interaction::commit_session(&mut commit_kernel, &session, &scene, 2, |prefix| format!("{prefix}-commit")) else { panic!("confirmed imported union replaces its operands") };
+    assert_eq!(committed.consumed, ids);
+    assert_eq!(committed.created.len(), 1);
+    assert!(committed.created[0].geometry.is_some(), "previewed B-rep is committed");
+    interaction::result::forget(window);
 }

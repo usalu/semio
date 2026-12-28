@@ -1,0 +1,43 @@
+{
+  "entries": [
+    [
+      "unrelated",
+      "ignored"
+    ],
+    [
+      "index",
+      1
+    ],
+    [
+      "total",
+      2
+    ],
+    [
+      "name",
+      "scene.bin"
+    ],
+    [
+      "payload",
+      "data:application/octet-stream;base64,AAE="
+    ],
+    [
+      "pickSequence",
+      "42"
+    ],
+    [
+      "mode",
+      "open"
+    ],
+    [
+      "index",
+      9
+    ]
+  ],
+  "expected": {
+    "index": 1,
+    "total": 2,
+    "name": "scene.bin",
+    "sequence": "42",
+    "mode": "open"
+  }
+}

@@ -91,7 +91,7 @@ reconnectDelayMs: number;
   /** 🧷️ Whether this tab followed and has not stored an archive since, so another stored archive is a tab's, not a conflict. */
   followedPeer: boolean;
   /** 🤝️ Ids of edits other tabs relayed that no stored archive is announced to hold yet. */
-  peerEdits: string[];
+  readonly peerEdits: Set<string>;
   /** 🪢️ Exact causal bytes retained beside bound-port mutations until their terminal Ack. */
   exactLocalEnvelopes: WeakMap<MutationEnvelope, Readonly<{ envelope: ExactWireMutationEnvelope; bytes: number; messages: number }>>;
   pendingDocumentBackboneBytes: number;
@@ -170,7 +170,7 @@ export function artifactScope(state: ArtifactState): DocumentScope | undefined {
   return binding === null ? undefined : { spaceId: binding.spaceId, documentId: state.config.documentId };
 }
 
-export function emitEvent(state: ArtifactState, event: ArtifactEvent): void {
+export function emitEvent(state: ArtifactState, event: ArtifactEvent, archiveReceiptId?: number): void {
   const scope = artifactScope(state);
   if (event.kind === "presence") {
     const authority = state.presenceAuthority;
@@ -185,7 +185,7 @@ export function emitEvent(state: ArtifactState, event: ArtifactEvent): void {
     });
     return;
   }
-  post({ kind: "event", documentId: state.config.documentId, clientInstanceId: state.openClientInstanceId, event, ...(scope === undefined ? {} : { scope }) });
+  post({ kind: "event", documentId: state.config.documentId, clientInstanceId: state.openClientInstanceId, event, ...(scope === undefined ? {} : { scope }), ...(archiveReceiptId === undefined ? {} : { archiveReceiptId }) });
 }
 export function dropVerifiedColdDocumentPair(state: ArtifactState): void {
   const owner = state.verifiedColdPair;

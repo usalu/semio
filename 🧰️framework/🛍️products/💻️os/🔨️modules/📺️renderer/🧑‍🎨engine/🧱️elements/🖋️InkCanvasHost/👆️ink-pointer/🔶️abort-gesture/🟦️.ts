@@ -10,9 +10,9 @@ function isInkEditorTarget(target: EventTarget): boolean {
   return target instanceof Element && target.closest("[data-ink-editor-overlay]") !== null;
 }
 
-/** 🔷 Builds abortGesture, atomicGesture, beginGesture, commitGesture of useInkPointer. */
+/** 👆️ Routes a first contact through the current window utility and cancels drawing when a pinch begins. */
 export function useAbortGestureState({ core }: { readonly core: InkCore2 }) {
-  const { abortGesture, atomicGesture, beginGesture, commitGesture, dispatch, doc, dragState, gestureActiveRef, gestureRecognizer, interactive, isNavigator, liveGesture, marqueePoints, pinchCameraRef, presencePointerRef, publishInkPresenceView, publishInteractionHover, publishInteractionSelection, rootRef, sceneDoc, selectedIds, selectedSet, selectionBounds, setDraftDoc, setDragState, setMarqueePoints, setTableEdit, setTextEdit, takePendingLive, utility } = core;
+  const { abortGesture, atomicGesture, beginGesture, doc, gestureRecognizer, interactive, isNavigator, pinchCameraRef, publishInteractionSelection, rootRef, sceneDoc, selectedIds, selectedSet, selectionBounds, setDraftDoc, setDragState, setMarqueePoints, setTextEdit, readUtility } = core;
   const beginMove = useCallback(
     (event: React.PointerEvent, blockId: string) => {
       if (!rootRef.current || !doc) return;
@@ -47,7 +47,7 @@ export function useAbortGestureState({ core }: { readonly core: InkCore2 }) {
    * cancels whatever the first finger began (its live stroke/move preview is dropped, never committed). */
   const handlePointerDownCapture = useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
-      if (!rootRef.current || !doc || isInkEditorTarget(event.target)) return;
+      if (event.button > 1 || !rootRef.current || !doc || isInkEditorTarget(event.target)) return;
       const rect = rootRef.current.getBoundingClientRect();
       const verdict = gestureRecognizer.down({ pointerId: event.pointerId, x: event.clientX - rect.left, y: event.clientY - rect.top });
       if (verdict.kind === "single") return;
@@ -64,7 +64,8 @@ export function useAbortGestureState({ core }: { readonly core: InkCore2 }) {
 
   const handlePointerDown = useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
-      if (!rootRef.current || !doc || isNavigator || !interactive || isInkEditorTarget(event.target)) return;
+      if (event.button > 1 || !rootRef.current || !doc || isNavigator || !interactive || isInkEditorTarget(event.target)) return;
+      const utility = readUtility();
       rootRef.current.focus();
       const camera = doc.camera;
       const rect = rootRef.current.getBoundingClientRect();
@@ -107,30 +108,33 @@ export function useAbortGestureState({ core }: { readonly core: InkCore2 }) {
       }
       if (utility === "selectDirect") pickAndBeginMove(event, top);
     },
-    [atomicGesture, beginGesture, doc, interactive, isNavigator, pickAndBeginMove, publishInteractionSelection, utility],
+    [atomicGesture, beginGesture, doc, interactive, isNavigator, pickAndBeginMove, publishInteractionSelection, readUtility],
   );
 
   const handleBlockPointerDown = useCallback(
     (event: React.PointerEvent, blockId: string) => {
-      if (!rootRef.current || !doc || !interactive || isNavigator) return;
-      if ((utility !== "selectDirect" && utility !== "selectMarquee") || event.button === 1 || (utility === "selectDirect" && event.altKey)) return;
+      if (event.button !== 0 || !rootRef.current || !doc || !interactive || isNavigator) return;
+      const utility = readUtility();
+      if ((utility !== "selectDirect" && utility !== "selectMarquee") || (utility === "selectDirect" && event.altKey)) return;
       event.stopPropagation();
       rootRef.current.focus();
       const block = findInkItem(doc, blockId);
       if (block && !block.locked) pickAndBeginMove(event, block);
     },
-    [doc, interactive, isNavigator, pickAndBeginMove, utility],
+    [doc, interactive, isNavigator, pickAndBeginMove, readUtility],
   );
 
   const handleResizePointerDown = useCallback(
     (handle: InkResizeHandle, event: React.PointerEvent) => {
+      if (event.button !== 0 || !interactive || isNavigator || !rootRef.current || !doc || !selectionBounds) return;
+      const utility = readUtility();
+      if (utility !== "selectDirect" && utility !== "selectMarquee") return;
       event.stopPropagation();
-      if (!rootRef.current || !doc || !selectionBounds) return;
       const rect = rootRef.current.getBoundingClientRect();
       const origins = selectedIds.map((id) => findInkItem(doc, id)).filter((block) => block !== null);
       setDragState({ kind: "resize", handle, fromBounds: selectionBounds, startX: event.clientX - rect.left, startY: event.clientY - rect.top, origins });
     },
-    [doc, selectedIds, selectionBounds],
+    [doc, interactive, isNavigator, readUtility, selectedIds, selectionBounds],
   );
-  return { rootRef, doc, presencePointerRef, publishInkPresenceView, gestureRecognizer, pinchCameraRef, setDraftDoc, dragState, interactive, publishInteractionHover, dispatch, liveGesture, setMarqueePoints, setDragState, commitGesture, takePendingLive, gestureActiveRef, marqueePoints, publishInteractionSelection, abortGesture, isNavigator, setTableEdit, setTextEdit, atomicGesture, handleBlockPointerDown, handlePointerDown, handlePointerDownCapture, handleResizePointerDown };
+  return { handleBlockPointerDown, handlePointerDown, handlePointerDownCapture, handleResizePointerDown };
 }

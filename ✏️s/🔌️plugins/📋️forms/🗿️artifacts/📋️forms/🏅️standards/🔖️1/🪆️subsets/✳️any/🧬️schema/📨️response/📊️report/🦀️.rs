@@ -430,7 +430,7 @@ impl ReportBuilder {
 
     pub fn finish(mut self) -> ResponseReport {
         let descending = self.query.descending;
-        self.order.sort_by(|left, right| left.0.compare(&right.0, descending).then(left.1.cmp(&right.1)));
+        self.order.sort_unstable_by(|left, right| left.0.compare(&right.0, descending).then(left.1.cmp(&right.1)));
         ResponseReport { total: self.cursor as u32, matched: self.order.into_iter().map(|(_, position)| position).collect(), questions: self.tallies.into_iter().zip(&self.columns).map(|(tally, column)| tally.summary(column)).collect() }
     }
 }

@@ -1,6 +1,6 @@
 {
   "extent": { "width": 64, "height": 64 },
-  "tools": { "gradientShape": "linear", "gradientDither": true, "gradientStops": [{ "at": 0, "color": "#000000ff" }, { "at": 65536, "color": "#ffffffff" }], "tonalRange": "midtones" },
+  "tools": { "magicContiguous": true, "gradientShape": "linear", "gradientDither": true, "gradientStops": [{ "at": 0, "color": "#000000ff" }, { "at": 65536, "color": "#ffffffff" }], "tonalRange": "midtones" },
   "keyboard": [
     { "name": "arrows move the start, Enter fixes it, Shift moves the end by ten, Enter commits", "keys": [["ArrowLeft", false], ["Enter", false], ["ArrowRight", true], ["ArrowDown", false], ["Enter", false]], "outcomes": ["start", "end", "end", "end", "commit"], "args": { "layerId": "p", "shape": "linear", "startX": 31, "startY": 32, "endX": 41, "endY": 33, "dither": true } },
     { "name": "Enter without a moved end is degenerate", "keys": [["Enter", false], ["Enter", false], ["Enter", false]], "outcomes": ["start", "end", "degenerate"], "args": null },

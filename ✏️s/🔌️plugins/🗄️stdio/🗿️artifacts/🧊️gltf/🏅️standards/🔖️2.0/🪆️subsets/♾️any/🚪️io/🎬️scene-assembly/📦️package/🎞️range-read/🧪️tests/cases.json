@@ -1,0 +1,59 @@
+{
+  "seed": "abcdef",
+  "repeat": 700,
+  "length": 4200,
+  "cases": [
+    {
+      "name": "cross-page",
+      "start": 4094,
+      "end": 4100,
+      "maxSpan": 4096,
+      "expected": "cdefab",
+      "spans": [
+        2,
+        4
+      ]
+    },
+    {
+      "name": "limited-spans",
+      "start": 100,
+      "end": 108,
+      "maxSpan": 3,
+      "expected": "efabcdef",
+      "spans": [
+        3,
+        3,
+        2
+      ]
+    },
+    {
+      "name": "empty",
+      "start": 4200,
+      "end": 4200,
+      "maxSpan": 4096,
+      "expected": "",
+      "spans": []
+    },
+    {
+      "name": "outside",
+      "start": 4199,
+      "end": 4201,
+      "maxSpan": 4096,
+      "error": "invalid-range"
+    }
+  ],
+  "partial": {
+    "start": 100,
+    "end": 108,
+    "maxSpan": 3,
+    "consume": 2,
+    "first": "efa",
+    "replay": "abc"
+  },
+  "cancel": {
+    "start": 0,
+    "end": 4200,
+    "maxSpan": 4096,
+    "reopenPrefix": "abcdefab"
+  }
+}

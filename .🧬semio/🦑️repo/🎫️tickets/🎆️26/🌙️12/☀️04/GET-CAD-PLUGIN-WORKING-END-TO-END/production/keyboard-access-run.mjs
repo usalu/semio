@@ -50,15 +50,20 @@ try {
   await check("Select All and Escape work from keyboard", async () => {
     const had = await s.count();
     await page.keyboard.press(`${modifier}+a`);
+    const selection = () => s.selected({allowUnmounted: true});
     await page.waitForFunction(count => {
       const host = document.querySelector("#cad-play-shape .semio-world-3d-host");
       return JSON.parse(host?.dataset.selectionJson ?? "{}").selectedIds?.length === count;
-    }, had, { timeout: 5000 });
+    }, had, { timeout: 12000 }).catch(async () => {
+      throw new Error("Select All expected " + had + " selected objects, received " + JSON.stringify(await selection()));
+    });
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => {
       const host = document.querySelector("#cad-play-shape .semio-world-3d-host");
       return (JSON.parse(host?.dataset.selectionJson ?? "{}").selectedIds?.length ?? 0) === 0;
-    }, undefined, { timeout: 5000 });
+    }, undefined, { timeout: 12000 }).catch(async () => {
+      throw new Error("Escape left selection " + JSON.stringify(await selection()));
+    });
   });
 
   await check("Box opens from keyboard and Escape preserves the model", async () => {

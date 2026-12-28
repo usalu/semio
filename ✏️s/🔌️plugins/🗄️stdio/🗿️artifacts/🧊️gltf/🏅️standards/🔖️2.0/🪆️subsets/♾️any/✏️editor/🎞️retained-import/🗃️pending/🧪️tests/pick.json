@@ -1,0 +1,22 @@
+{
+  "sequence": "7",
+  "mode": "open",
+  "files": [
+    {
+      "name": "scene.gltf",
+      "bytes": [
+        123,
+        125
+      ]
+    },
+    {
+      "name": "scene.bin",
+      "bytes": [
+        0,
+        1,
+        2,
+        255
+      ]
+    }
+  ]
+}

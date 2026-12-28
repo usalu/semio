@@ -1,0 +1,31 @@
+{
+  "cases": [
+    {
+      "name": "scene.gltf",
+      "payload": "{\"asset\":{\"version\":\"2.0\"}}",
+      "kind": "json",
+      "bin": null
+    },
+    {
+      "name": "scene.gltf",
+      "payload": "﻿{\"asset\":{\"version\":\"2.0\"}}",
+      "kind": "json",
+      "bin": null
+    },
+    {
+      "name": "scene.glb",
+      "payload": "data:model/gltf-binary;base64,Z2xURgIAAAA8AAAAHAAAAEpTT057ImFzc2V0Ijp7InZlcnNpb24iOiIyLjAifX0gBAAAAEJJTgABAgMA",
+      "kind": "glb",
+      "bin": [
+        56,
+        60
+      ]
+    }
+  ],
+  "cancelAfterTurns": [
+    0,
+    1,
+    7,
+    30
+  ]
+}

@@ -6,6 +6,7 @@ import { dismissIntroduction } from "../../../../../../../../🧰️framework/�
 import { serveStaticSite } from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🗄️host/🟦️.ts";
 import { browserArgs } from "../🔬️raster-check-driver.ts";
 import fixture from "./device-smoke-fixture.json" with { type: "json" };
+import { waitForDocumentOpening } from "./raster-opening-gate.ts";
 
 const composite = '[data-surface-id$=":raster-composite"]';
 
@@ -38,24 +39,26 @@ export async function verifyRasterDevices(folder: string, signal?: AbortSignal):
           await editor.waitFor({ state: "visible", timeout: fixture.timeoutMs });
           const canvas = surface.locator("canvas").first();
           await canvas.waitFor({ state: "visible", timeout: fixture.timeoutMs });
-          const picker = page.getByRole("combobox", { name: fixture.exampleControl, exact: true }).filter({ visible: true }).first();
-          await picker.waitFor({ state: "visible", timeout: fixture.timeoutMs });
-          await picker.tap();
-          await page.getByRole("listbox").getByRole("option", { name: fixture.emptyExample, exact: true }).tap();
-          const changed = await page.waitForFunction(({ selector, layer }) => {
-            const rows = JSON.parse(document.querySelector(selector)?.getAttribute("data-layers-json") ?? "[]") as { name: string }[];
-            return rows.length === 1 && rows[0]?.name === layer;
-          }, { selector: composite, layer: fixture.emptyLayer }, { timeout: fixture.timeoutMs });
+          await waitForDocumentOpening(page, fixture.timeoutMs);
+          await page.getByRole("button", { name: fixture.addLayer, exact: true }).filter({ visible: true }).first().tap({ timeout: fixture.timeoutMs });
+          const changed = await page.waitForFunction(({ selector, kind }) => {
+            const rows = JSON.parse(document.querySelector(selector)?.getAttribute("data-layers-json") ?? "[]") as { kind: string }[];
+            return rows.length === 1 && rows[0]?.kind === kind;
+          }, { selector: composite, kind: fixture.layerKind }, { timeout: fixture.timeoutMs });
           await changed.dispose();
           const box = await canvas.boundingBox();
           assert.ok(box && box.width > 40 && box.height > 40, "The editor canvas must be usable");
           const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
           assert.ok(point.x >= 0 && point.x < device.viewport.width && point.y >= 0 && point.y < device.viewport.height, "The editor center must be in the viewport");
-          assert.ok(await editor.evaluate((element, p) => element.contains(document.elementFromPoint(p.x, p.y)), point), "The canvas must receive touch at its center");
+          assert.ok(await surface.evaluate((element, p) => {
+            const receiver = document.elementFromPoint(p.x, p.y);
+            return receiver !== null && element.contains(receiver) && receiver.closest("canvas,[data-pixel-editing]") !== null;
+          }, point), "The canvas or its editing overlay must receive touch at its center");
           await page.evaluate(() => {
             (window as any).__deviceTouch = false;
             document.addEventListener("touchstart", event => {
-              if ((event.target as Element).closest('[role="application"][data-pixel-editing]')) (window as any).__deviceTouch = true;
+              const target = event.target as Element;
+              if (event.isTrusted && target.closest('[data-surface-id$=":raster-composite"]') && target.closest("canvas,[data-pixel-editing]")) (window as any).__deviceTouch = true;
             }, { once: true, capture: true });
           });
           await page.touchscreen.tap(point.x, point.y);

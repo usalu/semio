@@ -3,7 +3,17 @@
 
 use semio_framework::{ActionArgDef, AppDefinition, DslValue};
 
-const EXTENSIONS: [(&str, &[&str]); 6] = [("image/png", &[".png"]), ("image/jpeg", &[".jpg", ".jpeg"]), ("image/gif", &[".gif"]), ("image/webp", &[".webp"]), ("image/svg+xml", &[".svg"]), ("application/pdf", &[".pdf"])];
+const EXTENSIONS: &[(&str, &[&str])] = &[
+    ("image/png", &[".png"]),
+    ("image/jpeg", &[".jpg", ".jpeg"]),
+    ("image/gif", &[".gif"]),
+    ("image/webp", &[".webp"]),
+    ("image/bmp", &[".bmp"]),
+    ("image/tiff", &[".tiff", ".tif"]),
+    ("image/svg+xml", &[".svg"]),
+    ("application/pdf", &[".pdf"]),
+    ("application/json", &[".json"]),
+];
 
 /// 📎️ One declared file route; with `maximum_count` one operation takes several files and `maximum_bytes` bounds their total.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -70,7 +80,11 @@ pub fn plan_natural_files<H>(spec: &NaturalFileAction, args: Option<&DslValue>, 
     let mut total = 0;
     for file in files {
         let named = file.name.rfind('.').map(|at| file.name[at..].to_ascii_lowercase());
-        let extension = named.filter(|named| spec.accept.contains(named)).or_else(|| EXTENSIONS.iter().find(|(mime, _)| *mime == file.media_type).and_then(|(_, known)| known.iter().find(|entry| spec.accept.iter().any(|accept| accept == *entry)).map(|entry| (*entry).to_string())));
+        let extension = named.filter(|named| spec.accept.contains(named)).or_else(|| {
+            let media_type = file.media_type.split(';').next().unwrap_or("").trim();
+            let (_, known) = EXTENSIONS.iter().find(|(mime, _)| mime.eq_ignore_ascii_case(media_type))?;
+            known.iter().find(|entry| spec.accept.iter().any(|accept| accept == *entry)).map(|entry| (*entry).to_string())
+        });
         let too_large = file.size + if spec.maximum_count.is_some() { total } else { 0 } > spec.maximum_bytes;
         let full = spec.maximum_count.is_some_and(|count| admitted.len() >= count as usize);
         match extension {

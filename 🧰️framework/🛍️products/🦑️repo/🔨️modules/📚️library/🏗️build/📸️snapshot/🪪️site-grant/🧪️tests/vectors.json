@@ -1,0 +1,10 @@
+[
+ {"args":["repo","run","@semio-tech/framework-os-dev:build-local-site-shooting-react-release"],"variant":"shooting"},
+ {"args":["repo","run","@semio-tech/framework-os-dev:build-local-site-flow-react-release","--output=stream"],"variant":"flow"},
+ {"args":["repo","run","@semio-tech/framework-os-dev:build-local-site-shooting-react-release","--snapshot=sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],"variant":"shooting"},
+ {"args":["repo","run","@semio-tech/framework-os-dev:build-local-site-shooting-react-release","--snapshot=sha256:bad"],"variant":null},
+ {"args":["repo","run","@semio-tech/framework-os-dev:build-local-bundle-shooting-react-release"],"variant":null},
+ {"args":["repo","run","@semio-tech/framework-os-dev:build-local-site-shooting-wgpu-release"],"variant":null},
+ {"args":["repo","run","@semio-tech/framework-os-dev:build-local-site-shooting-react-release","another:task"],"variant":null},
+ {"args":["repo","run","@semio-tech/framework-os-dev:build-local-site-shooting-react-release","--"],"variant":null}
+]

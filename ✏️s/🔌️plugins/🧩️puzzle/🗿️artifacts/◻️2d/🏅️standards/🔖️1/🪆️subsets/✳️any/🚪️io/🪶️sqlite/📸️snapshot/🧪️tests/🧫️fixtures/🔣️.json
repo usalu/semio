@@ -1,4 +1,133 @@
 {
+  "blockPresentation": {
+    "shape": "rectangle",
+    "radius": 17.125,
+    "width": 73.875,
+    "height": 42.375,
+    "color": "#2758bc",
+    "iconKind": "kit.α"
+  },
+  "catalogTransfer": {
+    "catalog": {
+      "schema": "manifest",
+      "id": "stair.α",
+      "name": "Stair",
+      "axes": {
+        "portModel": "ported",
+        "directedness": "directed"
+      },
+      "nodeKinds": [
+        {
+          "id": "stair.α",
+          "name": "Stair",
+          "label": "Authored stair",
+          "presentation": {
+            "shape": "rectangle",
+            "width": 73.875,
+            "height": 42.375,
+            "color": "#2758bc",
+            "iconKind": "kit.α",
+            "handles": [
+              {
+                "id": "east.α",
+                "handleKind": "joint.α",
+                "angle": -1.25,
+                "radius": 31.0
+              }
+            ]
+          },
+          "variant": "winter.α",
+          "unit": "",
+          "attributes": [
+            {
+              "id": "attribute-0",
+              "key": "finish",
+              "value": "dark"
+            },
+            {
+              "id": "attribute-1",
+              "key": "finish",
+              "value": "gloss",
+              "definition": "finish.spec"
+            }
+          ],
+          "authors": [
+            {
+              "id": "author.α",
+              "name": "Zoë"
+            },
+            {
+              "id": "author.β",
+              "name": "李",
+              "email": ""
+            }
+          ]
+        }
+      ],
+      "portKinds": [
+        {
+          "id": "joint.α",
+          "name": "Socket at the east face",
+          "presentation": {
+            "color": "#b27344",
+            "defaultWireKind": "link"
+          },
+          "label": "Joint"
+        }
+      ],
+      "edgeKinds": [],
+      "wireKinds": [],
+      "kindCompatibility": [
+        {
+          "bidirectional": true,
+          "important": false,
+          "specificity": "handle",
+          "source": "joint.α",
+          "target": "joint.α",
+          "id": "rule-door-α"
+        }
+      ]
+    },
+    "payload": "data:application/json;base64,eyJzY2hlbWEiOiJtYW5pZmVzdCIsImlkIjoic3RhaXIuzrEiLCJuYW1lIjoiU3RhaXIiLCJheGVzIjp7InBvcnRNb2RlbCI6InBvcnRlZCIsImRpcmVjdGVkbmVzcyI6ImRpcmVjdGVkIn0sIm5vZGVLaW5kcyI6W3siaWQiOiJzdGFpci7OsSIsIm5hbWUiOiJTdGFpciIsImxhYmVsIjoiQXV0aG9yZWQgc3RhaXIiLCJwcmVzZW50YXRpb24iOnsic2hhcGUiOiJyZWN0YW5nbGUiLCJ3aWR0aCI6NzMuODc1LCJoZWlnaHQiOjQyLjM3NSwiY29sb3IiOiIjMjc1OGJjIiwiaWNvbktpbmQiOiJraXQuzrEiLCJoYW5kbGVzIjpbeyJpZCI6ImVhc3QuzrEiLCJoYW5kbGVLaW5kIjoiam9pbnQuzrEiLCJhbmdsZSI6LTEuMjUsInJhZGl1cyI6MzEuMH1dfSwidmFyaWFudCI6IndpbnRlci7OsSIsInVuaXQiOiIiLCJhdHRyaWJ1dGVzIjpbeyJpZCI6ImF0dHJpYnV0ZS0wIiwia2V5IjoiZmluaXNoIiwidmFsdWUiOiJkYXJrIn0seyJpZCI6ImF0dHJpYnV0ZS0xIiwia2V5IjoiZmluaXNoIiwidmFsdWUiOiJnbG9zcyIsImRlZmluaXRpb24iOiJmaW5pc2guc3BlYyJ9XSwiYXV0aG9ycyI6W3siaWQiOiJhdXRob3IuzrEiLCJuYW1lIjoiWm/DqyJ9LHsiaWQiOiJhdXRob3IuzrIiLCJuYW1lIjoi5p2OIiwiZW1haWwiOiIifV19XSwicG9ydEtpbmRzIjpbeyJpZCI6ImpvaW50Ls6xIiwibmFtZSI6IlNvY2tldCBhdCB0aGUgZWFzdCBmYWNlIiwicHJlc2VudGF0aW9uIjp7ImNvbG9yIjoiI2IyNzM0NCIsImRlZmF1bHRXaXJlS2luZCI6ImxpbmsifSwibGFiZWwiOiJKb2ludCJ9XSwiZWRnZUtpbmRzIjpbXSwid2lyZUtpbmRzIjpbXSwia2luZENvbXBhdGliaWxpdHkiOlt7ImJpZGlyZWN0aW9uYWwiOnRydWUsImltcG9ydGFudCI6ZmFsc2UsInNwZWNpZmljaXR5IjoiaGFuZGxlIiwic291cmNlIjoiam9pbnQuzrEiLCJ0YXJnZXQiOiJqb2ludC7OsSIsImlkIjoicnVsZS1kb29yLc6xIn1dfQ==",
+    "filename": "stair.puzzle2d-catalog.json",
+    "width": 73.875,
+    "height": 42.375,
+    "handleId": "east.α",
+    "definitionId": "stair.α"
+  },
+  "catalogMetadata": {
+    "variant": "winter.α",
+    "handleName": "Socket at the east face",
+    "attributes": [
+      {
+        "id": "attribute-0",
+        "key": "finish",
+        "value": "dark"
+      },
+      {
+        "id": "attribute-1",
+        "key": "finish",
+        "value": "gloss",
+        "definition": "finish.spec"
+      }
+    ],
+    "authors": [
+      {
+        "id": "author.α",
+        "name": "Zoë"
+      },
+      {
+        "id": "author.β",
+        "name": "李",
+        "email": ""
+      }
+    ]
+  },
+  "compatibilityIdentity": {
+    "id": "rule-door-α",
+    "renamed": "rule-glass-β",
+    "catalogId": "catalog-door-γ"
+  },
   "snapshot": {
     "schema": "board.ports.directed.v1",
     "camera": {
@@ -107,6 +236,8 @@
       "manifestId": "",
       "kindCompatibility": [
         {
+          "id": "rule-door-α",
+          "catalogId": "catalog-door-γ",
           "source": "",
           "target": "unresolved",
           "bidirectional": true,
@@ -262,7 +393,7 @@
         ],
         "handles": [
           {
-            "id": "",
+            "id": "shared-port",
             "code": "",
             "label": "",
             "order": -2147483648,
@@ -274,16 +405,18 @@
             "description": "",
             "icon": "",
             "color": "",
-            "defaultWireKind": "unresolved"
+            "defaultWireKind": "unresolved",
+            "catalogId": "catalog-a"
           },
           {
-            "id": "",
+            "id": "shared-port",
             "order": 2147483647,
             "compatibleWith": [],
             "description": "",
             "icon": "",
             "color": "",
-            "defaultWireKind": ""
+            "defaultWireKind": "",
+            "catalogId": "catalog-b"
           }
         ],
         "edges": [
@@ -339,7 +472,8 @@
     "UPDATE puzzle2d_author SET rank=2147483648 WHERE ordinal=0",
     "UPDATE puzzle2d_catalog_handle_kind SET order_value=-2147483649 WHERE ordinal=0",
     "UPDATE puzzle2d_compatible_kind SET ordinal=9 WHERE ordinal=0",
-    "DELETE FROM puzzle2d_document"
+    "DELETE FROM puzzle2d_document",
+    "UPDATE puzzle2d_catalog_handle_kind SET catalog_id='' WHERE ordinal=0"
   ],
   "control": {
     "collectionLength": 2048,
@@ -371,11 +505,11 @@
       ],
       [
         "puzzle2d_catalog_handle_kind",
-        11
+        13
       ],
       [
         "puzzle2d_catalog_node_kind",
-        11
+        25
       ],
       [
         "puzzle2d_catalog_wire_kind",
@@ -407,7 +541,7 @@
       ],
       [
         "puzzle2d_kind_compatibility",
-        8
+        10
       ],
       [
         "puzzle2d_meta",
@@ -862,6 +996,370 @@
             "bits": "semantic-text",
             "angle": 0.25
           }
+        }
+      }
+    ]
+  },
+  "catalogOwnership": {
+    "first": {
+      "schema": "manifest",
+      "id": "Block-A.α",
+      "name": "Block-A.α",
+      "blockCatalog": true,
+      "nodeKinds": [
+        {
+          "id": "Block-A.α",
+          "name": "Block-A.α"
+        }
+      ],
+      "kindCompatibility": [
+        {
+          "id": "shared.ω",
+          "catalogId": "Block-A.α",
+          "source": "port.x",
+          "target": "port.y",
+          "bidirectional": false,
+          "important": false,
+          "specificity": "handle"
+        },
+        {
+          "id": "widen.α",
+          "catalogId": "Block-A.α",
+          "source": "port.x",
+          "target": "port.y",
+          "bidirectional": true,
+          "important": false,
+          "specificity": "handle"
+        }
+      ],
+      "portKinds": [
+        {
+          "id": "port.x",
+          "catalogId": "Block-A.α",
+          "name": "Left socket α",
+          "label": "Left socket α label",
+          "presentation": {
+            "color": "#2477ee",
+            "defaultWireKind": "link.blue"
+          }
+        },
+        {
+          "id": "port.y",
+          "catalogId": "Block-A.α",
+          "name": "Right socket α",
+          "label": "Right socket α label",
+          "presentation": {
+            "color": "#229933",
+            "defaultWireKind": "link.aligned"
+          }
+        },
+        {
+          "id": "port.spare",
+          "catalogId": "Block-A.α",
+          "name": "Spare α",
+          "label": "Spare α label",
+          "presentation": {
+            "color": "#2c2d2e",
+            "defaultWireKind": "link.spare"
+          }
+        }
+      ]
+    },
+    "second": {
+      "schema": "manifest",
+      "id": "Block-B.β",
+      "name": "Block-B.β",
+      "blockCatalog": true,
+      "nodeKinds": [
+        {
+          "id": "Block-B.β",
+          "name": "Block-B.β"
+        }
+      ],
+      "kindCompatibility": [
+        {
+          "id": "shared.ω",
+          "catalogId": "Block-B.β",
+          "source": "port.x",
+          "target": "port.y",
+          "bidirectional": true,
+          "important": false,
+          "specificity": "handle"
+        }
+      ],
+      "portKinds": [
+        {
+          "id": "port.x",
+          "catalogId": "Block-B.β",
+          "name": "Left socket β",
+          "label": "Left socket β label",
+          "presentation": {
+            "color": "#cc7722",
+            "defaultWireKind": "link.gold"
+          }
+        },
+        {
+          "id": "port.y",
+          "catalogId": "Block-B.β",
+          "name": "Right socket β",
+          "label": "Right socket β label",
+          "presentation": {
+            "color": "#ee4422",
+            "defaultWireKind": "link.flush"
+          }
+        }
+      ]
+    },
+    "reviseFirst": {
+      "schema": "manifest",
+      "id": "Block-A.α",
+      "name": "Block-A.α",
+      "blockCatalog": true,
+      "nodeKinds": [
+        {
+          "id": "Block-A.α",
+          "name": "Block-A.α"
+        }
+      ],
+      "kindCompatibility": [
+        {
+          "id": "widen.α",
+          "catalogId": "Block-A.α",
+          "source": "port.y",
+          "target": "port.x",
+          "bidirectional": false,
+          "important": false,
+          "specificity": "handle"
+        },
+        {
+          "id": "shared.ω",
+          "catalogId": "Block-A.α",
+          "source": "port.x",
+          "target": "port.y",
+          "bidirectional": false,
+          "important": false,
+          "specificity": "handle"
+        }
+      ],
+      "portKinds": [
+        {
+          "id": "port.y",
+          "catalogId": "Block-A.α",
+          "name": "Right socket α",
+          "label": "Right socket α label",
+          "presentation": {
+            "color": "#229933",
+            "defaultWireKind": "link.aligned"
+          }
+        },
+        {
+          "id": "port.x",
+          "catalogId": "Block-A.α",
+          "name": "Revised socket α",
+          "label": "Revised socket α label",
+          "presentation": {
+            "color": "#aa37d0",
+            "defaultWireKind": "link.purple"
+          }
+        }
+      ]
+    },
+    "clearFirst": {
+      "schema": "manifest",
+      "id": "Block-A.α",
+      "name": "Block-A.α",
+      "blockCatalog": true,
+      "nodeKinds": [
+        {
+          "id": "Block-A.α",
+          "name": "Block-A.α"
+        }
+      ],
+      "kindCompatibility": [],
+      "portKinds": []
+    },
+    "beforeRevision": [
+      {
+        "id": "shared.ω",
+        "catalogId": "Block-A.α",
+        "source": "port.x",
+        "target": "port.y",
+        "bidirectional": false,
+        "important": false,
+        "specificity": "handle"
+      },
+      {
+        "id": "widen.α",
+        "catalogId": "Block-A.α",
+        "source": "port.x",
+        "target": "port.y",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "handle"
+      },
+      {
+        "id": "shared.ω",
+        "catalogId": "Block-B.β",
+        "source": "port.x",
+        "target": "port.y",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "handle"
+      }
+    ],
+    "afterRevision": [
+      {
+        "id": "widen.α",
+        "catalogId": "Block-A.α",
+        "source": "port.y",
+        "target": "port.x",
+        "bidirectional": false,
+        "important": false,
+        "specificity": "handle"
+      },
+      {
+        "id": "shared.ω",
+        "catalogId": "Block-A.α",
+        "source": "port.x",
+        "target": "port.y",
+        "bidirectional": false,
+        "important": false,
+        "specificity": "handle"
+      },
+      {
+        "id": "shared.ω",
+        "catalogId": "Block-B.β",
+        "source": "port.x",
+        "target": "port.y",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "handle"
+      }
+    ],
+    "afterClear": [
+      {
+        "id": "shared.ω",
+        "catalogId": "Block-B.β",
+        "source": "port.x",
+        "target": "port.y",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "handle"
+      }
+    ],
+    "beforeRevisionHandles": [
+      {
+        "id": "port.x",
+        "catalogId": "Block-A.α",
+        "name": "Left socket α",
+        "label": "Left socket α label",
+        "presentation": {
+          "color": "#2477ee",
+          "defaultWireKind": "link.blue"
+        }
+      },
+      {
+        "id": "port.y",
+        "catalogId": "Block-A.α",
+        "name": "Right socket α",
+        "label": "Right socket α label",
+        "presentation": {
+          "color": "#229933",
+          "defaultWireKind": "link.aligned"
+        }
+      },
+      {
+        "id": "port.spare",
+        "catalogId": "Block-A.α",
+        "name": "Spare α",
+        "label": "Spare α label",
+        "presentation": {
+          "color": "#2c2d2e",
+          "defaultWireKind": "link.spare"
+        }
+      },
+      {
+        "id": "port.x",
+        "catalogId": "Block-B.β",
+        "name": "Left socket β",
+        "label": "Left socket β label",
+        "presentation": {
+          "color": "#cc7722",
+          "defaultWireKind": "link.gold"
+        }
+      },
+      {
+        "id": "port.y",
+        "catalogId": "Block-B.β",
+        "name": "Right socket β",
+        "label": "Right socket β label",
+        "presentation": {
+          "color": "#ee4422",
+          "defaultWireKind": "link.flush"
+        }
+      }
+    ],
+    "afterRevisionHandles": [
+      {
+        "id": "port.y",
+        "catalogId": "Block-A.α",
+        "name": "Right socket α",
+        "label": "Right socket α label",
+        "presentation": {
+          "color": "#229933",
+          "defaultWireKind": "link.aligned"
+        }
+      },
+      {
+        "id": "port.x",
+        "catalogId": "Block-A.α",
+        "name": "Revised socket α",
+        "label": "Revised socket α label",
+        "presentation": {
+          "color": "#aa37d0",
+          "defaultWireKind": "link.purple"
+        }
+      },
+      {
+        "id": "port.x",
+        "catalogId": "Block-B.β",
+        "name": "Left socket β",
+        "label": "Left socket β label",
+        "presentation": {
+          "color": "#cc7722",
+          "defaultWireKind": "link.gold"
+        }
+      },
+      {
+        "id": "port.y",
+        "catalogId": "Block-B.β",
+        "name": "Right socket β",
+        "label": "Right socket β label",
+        "presentation": {
+          "color": "#ee4422",
+          "defaultWireKind": "link.flush"
+        }
+      }
+    ],
+    "afterClearHandles": [
+      {
+        "id": "port.x",
+        "catalogId": "Block-B.β",
+        "name": "Left socket β",
+        "label": "Left socket β label",
+        "presentation": {
+          "color": "#cc7722",
+          "defaultWireKind": "link.gold"
+        }
+      },
+      {
+        "id": "port.y",
+        "catalogId": "Block-B.β",
+        "name": "Right socket β",
+        "label": "Right socket β label",
+        "presentation": {
+          "color": "#ee4422",
+          "defaultWireKind": "link.flush"
         }
       }
     ]

@@ -1,5 +1,5 @@
 /** 🔶️ The scope phase of useCommandBar. */
-import { useCallback, useLayoutEffect, useMemo, useRef } from "../../../⚛️react-port/🟦️.ts";
+import { useCallback, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "../../../⚛️react-port/🟦️.ts";
 import { type AppDefinition, type AppRole, documentActivationLabel, examplesForApp, type LocalizedLabel, openExampleAfterActivation, resolveWindowActions } from "@semio-tech/framework";
 import { inputRefusalNoticeTextV1 } from "../../🎯️input-ledger/🟦️.ts";
 import { MODE_STEP_CONTROL_IDS, SURFACE_ROLE_CONTROL_IDS, SURFACE_ROLE_ORDER, roleButtonDisabledV1, surfaceRoleAppsV1 } from "../../🔀️surface-switch/🟦️.ts";
@@ -24,18 +24,19 @@ import { settledFaultNoticeV1 } from "../../../🛠️ShellHelpers/🛣️route-
 export function useScopeState({ core }: { readonly core: ShellCoreAfterCheckInAndSync }) {
   const {
     resolveSyncTargetSession, uiKeybindingOverrides, documentTransferRef, scope, hostMode, mobile, locks, dispatch, historyStore, exampleOptionsRef, loadedPlugins,
-    session, localPrograms, uiLocale, uiTerminology, applyHistoryPatch, applyLeftoverInteractionView, landingAppId,
+    session, localPrograms, uiLocale, uiTerminology, landingAppId,
     appLabelsOverlay, actionPaneStagedArgsByKey, commandStagedArgsByCommandId, activeExampleId, extraWindowInstances,
-    surfaceSwitchBusy, uiTerminologyRef, replayShellOwnedCommandRef, openDocumentSessionsRef, captureDialogOrigin,
-    isCurrentDialogOrigin, captureEffectOwner, isCurrentEffectOwner, sharedSpaceAccessRef, sharedSpaceAccessVersion,
+    surfaceSwitchBusy, replayShellOwnedCommandRef, openDocumentSessionsRef,
+    sharedSpaceAccessRef, sharedSpaceAccessVersion,
     navigateHistory, dockLayoutStore, dockUiStateStore, panel, focusedProgram, focusedApp, focusedModeId,
     toolMeasuresByToolIdRef, startTutorialRef, toggleTutorialRecordingRef, tutorialDrivenRef, tutorialRecordingRef,
     tutorialRecorderRef, expandedCommandIdRef, commandStagedArgsByCommandIdRef,
-    directBrowserActorForSession, dispatchDirectBrowserActorCommand, applyHostEffects, onAction, noteShellCommand,
-    onActionStable, applyModeChange, switchToSessionRole, showTransientNotice, holdTransientNotice, isViewerReadOnlyFault,
-    isMutationRejectedFault, showMutationRejectedNotice, controlKeybindings, osCommands, commitUiPreference,
+    directBrowserActorForSession, onAction, noteShellCommand,
+    onActionStable, applyModeChange, switchToSessionRole, showTransientNotice, holdTransientNotice,
+    controlKeybindings, osCommands, commitUiPreference,
     selectedSpaceArtifactCreationCatalog, selectedSpaceArtifactKinds, artifactCreationChoiceRevisionRef, activateOnDemand, localDataDir
   } = core;
+  const documentOpening = useSyncExternalStore(core.documents.openingStateV1.subscribe, core.documents.openingStateV1.active, core.documents.openingStateV1.active);
   const activeModeId = session?.viewState.activeModeId ?? session?.app.modes[0]?.id ?? session?.app.id ?? "";
 
   const focusedPluginManifest = useMemo(() => loadedPlugins.find((entry) => entry.handle.pluginId === focusedProgram?.pluginId)?.manifest, [loadedPlugins, focusedProgram?.pluginId]);
@@ -233,5 +234,5 @@ export function useScopeState({ core }: { readonly core: ShellCoreAfterCheckInAn
   }, [actionPaneStagedArgsByKey, commandStagedArgsByCommandId, extraWindowInstances, loadedPlugins, panel?.spawnedApps, resolvedCommands, selectedSpaceArtifactCreationCatalog?.choiceRevision, session]);
 
   const commandCategoryList = useMemo(() => commandCategories(resolvedCommands), [resolvedCommands, uiLocale]);
-  return { resolveSyncTargetSession, uiKeybindingOverrides, documentTransferRef, resolvedCommands, expandedCommandIdRef, dispatch, commandStagedArgsByCommandIdRef, startTutorialRef, toggleTutorialRecordingRef, scope, navigateHistory, commitUiPreference, dockLayoutStore, dockUiStateStore, locks, noteShellCommand, uiTerminology, session, tutorialRecordingRef, tutorialDrivenRef, tutorialRecorderRef, loadedPlugins, showTransientNotice, uiLocale, captureDialogOrigin, isCurrentDialogOrigin, directBrowserActorForSession, dispatchDirectBrowserActorCommand, captureEffectOwner, isCurrentEffectOwner, applyHistoryPatch, applyLeftoverInteractionView, applyHostEffects, isViewerReadOnlyFault, isMutationRejectedFault, showMutationRejectedNotice, historyStore, uiTerminologyRef, replayShellOwnedCommandRef, mobile, commandCategoryList, focusedApp, focusedProgram, focusedModeId, toolMeasuresByToolIdRef, onActionStable, focusedPluginManifest, exampleOptions, dispatchActiveExample, exampleSelectElement, modeSwitcherElement, mobileModeMenuElement, roleSwitcherElement };
+  return { documentOpening, resolveSyncTargetSession, uiKeybindingOverrides, documentTransferRef, resolvedCommands, expandedCommandIdRef, dispatch, commandStagedArgsByCommandIdRef, startTutorialRef, toggleTutorialRecordingRef, scope, navigateHistory, commitUiPreference, dockLayoutStore, dockUiStateStore, locks, noteShellCommand, uiTerminology, session, tutorialRecordingRef, tutorialDrivenRef, tutorialRecorderRef, showTransientNotice, uiLocale, directBrowserActorForSession, historyStore, replayShellOwnedCommandRef, mobile, commandCategoryList, focusedApp, focusedProgram, focusedModeId, toolMeasuresByToolIdRef, onActionStable, focusedPluginManifest, exampleOptions, dispatchActiveExample, exampleSelectElement, modeSwitcherElement, mobileModeMenuElement, roleSwitcherElement };
 }

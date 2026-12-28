@@ -37,7 +37,7 @@ where
 {
     fn tool_id(&self) -> &'static str { "create-array-formula" }
 
-    fn reports_progress(&self) -> bool { false }
+    fn publishes_checkpoints(&self) -> bool { false }
 
     fn extent(
         &self,
@@ -79,8 +79,8 @@ where
         let before = cx.retained_progress();
         let step = self.creation.advance(&input.snapshot_read, snapshot, &mut output, cx)?;
         Ok(match step {
-            ArrayCreationStep::Pending if cx.retained_progress() == before => ArtifactCommandWorkStep::Pending { stage: STAGE, preview: b"" },
-            ArrayCreationStep::Pending => ArtifactCommandWorkStep::Progress { stage: STAGE, preview: b"" },
+            ArrayCreationStep::Pending if cx.retained_progress() == before => ArtifactCommandWorkStep::Pending { stage: STAGE, preview: self.creation.progress_preview() },
+            ArrayCreationStep::Pending => ArtifactCommandWorkStep::Progress { stage: STAGE, preview: self.creation.progress_preview() },
             ArrayCreationStep::Emitted => ArtifactCommandWorkStep::Complete(output.ok_or_else(|| ValueError::invariant("array creation emitted no mutation pages"))?),
             ArrayCreationStep::InvalidRange => return Err(xlsx_array_fault(None, edit_rules::ARRAY_CREATE_RANGE).into()),
             ArrayCreationStep::InvalidFormula => return Err(xlsx_array_fault(None, edit_rules::ARRAY_CREATE_FORMULA).into()),

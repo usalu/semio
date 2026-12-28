@@ -12,6 +12,7 @@ import "../🧰️engine-contract-helpers/🟦️.ts";
 describe("Display Windows tab — projection drag templates", () => {
   function windowsTreeSections(windowKinds: DisplayHostApi["windowKinds"]) {
     const host: DisplayHostApi = {
+      dragOwner: {},
       windowKinds,
       namedLayouts: [],
       userLayouts: [],

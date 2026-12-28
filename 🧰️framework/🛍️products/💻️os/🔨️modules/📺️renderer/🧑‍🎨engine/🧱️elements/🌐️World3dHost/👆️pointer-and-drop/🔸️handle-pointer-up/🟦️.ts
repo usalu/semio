@@ -1,18 +1,22 @@
 /** 🔸️ The handle pointer up phase of useWorldPointerAndDrop. */
 import * as React from "../../../⚛️react-port/🟦️.ts";
+import { usePreviewChannel } from "../../../🛠️ShellHelpers/👻️preview-peers/🟦️.ts";
 import { useCallback, useEffect, useRef } from "../../../⚛️react-port/🟦️.ts";
-import { getActiveCatalogueDragPayload } from "@semio-tech/ui-react";
-import { celebrateWorldInstances } from "../../🎨️mesh-render/🎊️instance-celebration/🟦️.ts";
+import { useCatalogueDrag } from "@semio-tech/ui-react";
+import { useWorldDropCelebrations } from "../../🎨️mesh-render/🎊️instance-celebration/🟦️.ts";
 import { clientPointOverHost, hoveredInteractionTargetV1, world3dClickRepeatsPaddedPick, world3dLeftReleaseIsDrag, world3dMissedClickBelongsToPickRelease, worldInstancePickBlocked } from "../../🔗️instance-selection/🟦️.ts";
 import { paneSuffixFromSurfaceId, resolveClickInstanceId, resolveWorldMergeMode } from "../../🎯️marquee-and-bridges/🟦️.tsx";
-import { clearWorldCatalogueDropPreview, parsePuzzle3dCatalogueDragPayload, resolveCatalogueDropOrigin, setWorldCatalogueDropPreview, worldCatalogueDropHostContainsPoint } from "../../🗂️catalogue-drop/🟦️.tsx";
+import { catalogueHostOwnsPoint, clearWorldCatalogueDropPreview, parsePuzzle3dCatalogueDragPayload, resolveCatalogueDropOrigin, setWorldCatalogueDropPreview, worldCatalogueDropHostContainsPoint } from "../../🗂️catalogue-drop/🟦️.tsx";
 import { axisDragParam } from "../../🪟️window-view-store/🟦️.tsx";
 import { world3dSelectionActionArgs, world3dSelectionTargetsActionArgs } from "../../🖱️interaction-domain-args/🟦️.ts";
 import { world3dEngagedEverywhere } from "../../📐️working-plane/🟦️.ts";
 import type { useActiveUtilityState } from "../🔶️active-utility/🟦️.ts";
 
 /** 🔹 Builds handlePointerUp, handleEmptyClick, handleInstanceClick, clearCatalogueDrop, readCatalogueDragEncoded of useWorldPointerAndDrop. */
-export function useHandlePointerUpState({ releaseEngagement, engagementDragged, gestureRecognizer, setMarqueePath, marqueeStartRef, endHandleDrag, endRelocateDrag, faceDragSession, setFaceDragSession, hostRef, cameraRef, dispatch, node, finalizeMarqueeSelection, cancelMarqueeSelection, marqueeDragActiveRef, paintMode, selection, activeUtility, toLocalPoint, instancesRef, meshesRef, handleInstancePointerDown, setVortexPointerArm, connectDropConsumedRef, handleConnectDragCancel, interactionDomainId, interactionGranularity, persistentSelectionMode, selectionMode, marqueeDown, wasMarqueeDragRef, contextMenu, dismissContextMenu, interaction, handleSuggestionClose, hoveredInstanceInteractionTargetRef, catalogueDragEncodedRef, catalogueDragDepthRef, gridSnapEnabled, gridFactor, pendingCelebrateCatalogueDropIdsRef, instances, modellingOptions }: Pick<ReturnType<typeof useActiveUtilityState>, "releaseEngagement" | "engagementDragged" | "gestureRecognizer" | "setMarqueePath" | "marqueeStartRef" | "endHandleDrag" | "endRelocateDrag" | "faceDragSession" | "setFaceDragSession" | "hostRef" | "cameraRef" | "dispatch" | "node" | "finalizeMarqueeSelection" | "cancelMarqueeSelection" | "marqueeDragActiveRef" | "paintMode" | "selection" | "activeUtility" | "toLocalPoint" | "instancesRef" | "meshesRef" | "handleInstancePointerDown" | "setVortexPointerArm" | "connectDropConsumedRef" | "handleConnectDragCancel" | "interactionDomainId" | "interactionGranularity" | "persistentSelectionMode" | "selectionMode" | "marqueeDown" | "wasMarqueeDragRef" | "contextMenu" | "dismissContextMenu" | "interaction" | "handleSuggestionClose" | "hoveredInstanceInteractionTargetRef" | "catalogueDragEncodedRef" | "catalogueDragDepthRef" | "gridSnapEnabled" | "gridFactor" | "pendingCelebrateCatalogueDropIdsRef" | "instances" | "modellingOptions">) {
+export function useHandlePointerUpState({ releaseEngagement, engagementDragged, gestureRecognizer, setMarqueePath, marqueeStartRef, endHandleDrag, endRelocateDrag, faceDragSession, setFaceDragSession, hostRef, cameraRef, dispatch, node, finalizeMarqueeSelection, cancelMarqueeSelection, marqueeDragActiveRef, paintMode, selection, activeUtility, toLocalPoint, instancesRef, meshesRef, handleInstancePointerDown, setVortexPointerArm, connectDropConsumedRef, handleConnectDragCancel, interactionDomainId, interactionGranularity, persistentSelectionMode, selectionMode, marqueeDown, wasMarqueeDragRef, contextMenu, dismissContextMenu, interaction, handleSuggestionClose, hoveredInstanceInteractionTargetRef, catalogueDragEncodedRef, catalogueDragDepthRef, gridSnapEnabled, gridFactor, instances, modellingOptions }: Pick<ReturnType<typeof useActiveUtilityState>, "releaseEngagement" | "engagementDragged" | "gestureRecognizer" | "setMarqueePath" | "marqueeStartRef" | "endHandleDrag" | "endRelocateDrag" | "faceDragSession" | "setFaceDragSession" | "hostRef" | "cameraRef" | "dispatch" | "node" | "finalizeMarqueeSelection" | "cancelMarqueeSelection" | "marqueeDragActiveRef" | "paintMode" | "selection" | "activeUtility" | "toLocalPoint" | "instancesRef" | "meshesRef" | "handleInstancePointerDown" | "setVortexPointerArm" | "connectDropConsumedRef" | "handleConnectDragCancel" | "interactionDomainId" | "interactionGranularity" | "persistentSelectionMode" | "selectionMode" | "marqueeDown" | "wasMarqueeDragRef" | "contextMenu" | "dismissContextMenu" | "interaction" | "handleSuggestionClose" | "hoveredInstanceInteractionTargetRef" | "catalogueDragEncodedRef" | "catalogueDragDepthRef" | "gridSnapEnabled" | "gridFactor" | "instances" | "modellingOptions">) {
+  const transfer = useCatalogueDrag();
+  const celebrations = useWorldDropCelebrations(node.controllerId, node.surfaceId);
+  const previewChannel = usePreviewChannel(node.controllerId);
   const paddedPickRef = useRef<{ readonly id: string; readonly timeStamp: number } | null>(null);
   const wholePickEnabled = !selection.targets?.exclusive || selection.targets.mesh === true;
   const handlePointerUp = useCallback(
@@ -142,12 +146,12 @@ export function useHandlePointerUpState({ releaseEngagement, engagementDragged, 
   const clearCatalogueDrop = useCallback(() => {
     catalogueDragEncodedRef.current = null;
     catalogueDragDepthRef.current = 0;
-    clearWorldCatalogueDropPreview(node.controllerId);
-  }, [node.controllerId]);
+    clearWorldCatalogueDropPreview(previewChannel);
+  }, [previewChannel]);
 
   const readCatalogueDragEncoded = useCallback((): string | null => {
-    return getActiveCatalogueDragPayload() ?? catalogueDragEncodedRef.current;
-  }, []);
+    return transfer.payload() ?? catalogueDragEncodedRef.current;
+  }, [transfer]);
 
   const updateCatalogueDropPreviewAt = useCallback(
     (clientX: number, clientY: number) => {
@@ -155,38 +159,35 @@ export function useHandlePointerUpState({ releaseEngagement, engagementDragged, 
       const payload = parsePuzzle3dCatalogueDragPayload(encoded);
       if (!payload || !hostRef.current || !cameraRef.current) return;
       const rect = hostRef.current.getBoundingClientRect();
-      if (!clientPointOverHost(clientX, clientY, rect)) {
-        if (!worldCatalogueDropHostContainsPoint(node.controllerId, clientX, clientY)) clearWorldCatalogueDropPreview(node.controllerId);
+      if (!clientPointOverHost(clientX, clientY, rect) || !catalogueHostOwnsPoint(hostRef.current, clientX, clientY)) {
+        if (!worldCatalogueDropHostContainsPoint(previewChannel, clientX, clientY)) clearWorldCatalogueDropPreview(previewChannel);
         return;
       }
       const origin = resolveCatalogueDropOrigin(clientX, clientY, rect, cameraRef.current, gridSnapEnabled, gridFactor);
       if (!origin) return;
       if (encoded) catalogueDragEncodedRef.current = encoded;
-      setWorldCatalogueDropPreview(node.controllerId, { ...payload, origin });
+      setWorldCatalogueDropPreview(previewChannel, { ...payload, origin });
     },
-    [gridFactor, gridSnapEnabled, node.controllerId, readCatalogueDragEncoded],
+    [gridFactor, gridSnapEnabled, previewChannel, readCatalogueDragEncoded],
   );
 
   const commitCatalogueDropAt = useCallback(
     (clientX: number, clientY: number, encoded?: string | null) => {
       const payload = parsePuzzle3dCatalogueDragPayload(encoded ?? readCatalogueDragEncoded());
       if (!payload || !hostRef.current || !cameraRef.current) return;
+      if (!catalogueHostOwnsPoint(hostRef.current, clientX, clientY)) return;
       const rect = hostRef.current.getBoundingClientRect();
       const origin = resolveCatalogueDropOrigin(clientX, clientY, rect, cameraRef.current, gridSnapEnabled, gridFactor);
       if (!origin) return;
-      pendingCelebrateCatalogueDropIdsRef.current = new Set(instancesRef.current.map((instance) => instance.id));
-      dispatch("addObjectKind", { objectKind: payload.objectKind, origin });
+      const placementId = crypto.randomUUID();
+      celebrations.begin(placementId);
+      dispatch("addObjectKind", { objectKind: payload.objectKind, origin, placementId });
     },
-    [dispatch, gridFactor, gridSnapEnabled, readCatalogueDragEncoded],
+    [celebrations, dispatch, gridFactor, gridSnapEnabled, readCatalogueDragEncoded],
   );
 
   useEffect(() => {
-    const baseline = pendingCelebrateCatalogueDropIdsRef.current;
-    if (!baseline) return;
-    const added = instances.filter((instance) => !baseline.has(instance.id)).map((instance) => instance.id);
-    if (added.length === 0) return;
-    pendingCelebrateCatalogueDropIdsRef.current = null;
-    celebrateWorldInstances(added);
-  }, [instances]);
-  return { updateCatalogueDropPreviewAt, commitCatalogueDropAt, clearCatalogueDrop, handleEmptyClick, handleInstanceClick, handlePointerUp };
+    celebrations.observe(instances);
+  }, [celebrations, instances]);
+  return { celebrations, updateCatalogueDropPreviewAt, commitCatalogueDropAt, clearCatalogueDrop, handleEmptyClick, handleInstanceClick, handlePointerUp };
 }

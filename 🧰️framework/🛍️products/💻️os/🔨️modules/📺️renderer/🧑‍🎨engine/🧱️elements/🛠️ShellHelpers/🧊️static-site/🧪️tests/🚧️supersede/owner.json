@@ -1,0 +1,8 @@
+[
+  {"instance": 1, "document": "drawing", "revision": 2, "alive": true, "cancel": false, "deliver": true},
+  {"instance": 2, "document": "drawing", "revision": 2, "alive": true, "cancel": false, "deliver": false},
+  {"instance": 1, "document": "other", "revision": 2, "alive": true, "cancel": false, "deliver": false},
+  {"instance": 1, "document": "drawing", "revision": 3, "alive": true, "cancel": false, "deliver": false},
+  {"instance": 1, "document": "drawing", "revision": 2, "alive": false, "cancel": false, "deliver": false},
+  {"instance": 1, "document": "drawing", "revision": 2, "alive": true, "cancel": true, "deliver": false}
+]

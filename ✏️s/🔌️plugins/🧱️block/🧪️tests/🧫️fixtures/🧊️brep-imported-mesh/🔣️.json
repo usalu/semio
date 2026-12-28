@@ -1,0 +1,6 @@
+{
+  "sourceId": "ImportedMesh",
+  "positions": [[0, 0, 0], [1, 0, 0], [0, 1, 0]],
+  "indices": [0, 1, 2],
+  "attachmentOffset": 16384
+}

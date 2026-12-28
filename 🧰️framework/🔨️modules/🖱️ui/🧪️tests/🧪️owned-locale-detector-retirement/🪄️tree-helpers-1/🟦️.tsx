@@ -327,7 +327,7 @@ describe("tree helpers", () => {
       });
   
       it.each(["released-outside", "window-blur"])("GhostProvider ends an automatic canvas drag session whose pointer release was missed (%s)", async (how) => {
-        const { fireEvent, render } = await import("@testing-library/react");
+        const { fireEvent, render, waitFor } = await import("@testing-library/react");
         render(
           <GhostProvider>
             <GhostRegionShell>
@@ -340,14 +340,14 @@ describe("tree helpers", () => {
         const region = canvas.closest("[data-ghost-region]")!;
         fireEvent.pointerDown(canvas, { button: 0, buttons: 1, clientX: 10, clientY: 10 });
         fireEvent.pointerMove(document, { buttons: 1, clientX: 30, clientY: 10 });
-        expect(region.getAttribute("data-ghost")).toBe("true");
+        await waitFor(() => expect(region.getAttribute("data-ghost")).toBe("true"));
         if (how === "window-blur") fireEvent.blur(window);
         else fireEvent.pointerMove(document, { buttons: 0, clientX: 40, clientY: 10 });
-        expect(region.hasAttribute("data-ghost")).toBe(false);
+        await waitFor(() => expect(region.hasAttribute("data-ghost")).toBe(false));
       });
   
       it("GhostProvider dims navbar/footer PanelChromeTabBar toggles and open panels including borders on interaction", async () => {
-        const { fireEvent, render } = await import("@testing-library/react");
+        const { fireEvent, render, waitFor } = await import("@testing-library/react");
         const StubIcon = (): null => null;
         const tabs: PanelTabNode[] = [singleTreeLeaf({ id: "tab-a", icon: StubIcon, name: "Tab A", tree: { sections: [] } })];
         const { container } = render(
@@ -373,9 +373,9 @@ describe("tree helpers", () => {
         expect(panel.querySelector("[data-window-frame-border]")?.hasAttribute("data-dim")).toBe(true);
   
         fireEvent.pointerDown(canvas, { button: 0, clientX: 10, clientY: 10 });
-        fireEvent.pointerMove(document, { clientX: 40, clientY: 10 });
+        fireEvent.pointerMove(document, { buttons: 1, clientX: 40, clientY: 10 });
   
-        expect(panel.getAttribute("data-ghost")).toBe("true");
+        await waitFor(() => expect(panel.getAttribute("data-ghost")).toBe("true"));
         expect(foldedChromeBar.hasAttribute("data-ghost")).toBe(false);
         expect(foldedChromeBar.querySelector('[data-slot="panel-tabs"]')?.hasAttribute("data-dim")).toBe(true);
         fireEvent.pointerUp(document);
@@ -413,7 +413,7 @@ describe("tree helpers", () => {
       });
   
       it("GhostProvider dims open and folded pane toggles, borders, chrome, and body on interaction", async () => {
-        const { fireEvent, render } = await import("@testing-library/react");
+        const { fireEvent, render, waitFor } = await import("@testing-library/react");
         const { container } = render(
           <GhostProvider>
             <GhostRegionShell>
@@ -437,8 +437,8 @@ describe("tree helpers", () => {
   
         const canvas = container.querySelector("#canvas") as HTMLElement;
         fireEvent.pointerDown(canvas, { button: 0, clientX: 10, clientY: 10 });
-        fireEvent.pointerMove(document, { clientX: 40, clientY: 10 });
-        expect(open.closest("[data-ghost-region]")?.getAttribute("data-ghost")).toBe("true");
+        fireEvent.pointerMove(document, { buttons: 1, clientX: 40, clientY: 10 });
+        await waitFor(() => expect(open.closest("[data-ghost-region]")?.getAttribute("data-ghost")).toBe("true"));
         expect(folded.querySelector('[data-slot="window-pane-chrome-toggle"]')).toBeTruthy();
         fireEvent.pointerUp(document);
       });

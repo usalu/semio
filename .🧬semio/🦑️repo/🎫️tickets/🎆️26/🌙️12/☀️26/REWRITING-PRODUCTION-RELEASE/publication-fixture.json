@@ -1,0 +1,52 @@
+[
+  {
+    "id": "applied",
+    "outcome": "guest-applied",
+    "publish": "applied",
+    "expected": {
+      "events": [
+        "publish",
+        "ack:applied"
+      ],
+      "error": null
+    }
+  },
+  {
+    "id": "unavailable",
+    "outcome": "guest-applied",
+    "publish": "unavailable",
+    "expected": {
+      "events": [
+        "publish",
+        "release",
+        "ack:unavailable"
+      ],
+      "error": "browser-actor-action: completion unconfirmed"
+    }
+  },
+  {
+    "id": "rejected",
+    "outcome": "rejected",
+    "publish": "unavailable",
+    "expected": {
+      "events": [
+        "publish",
+        "ack:unavailable"
+      ],
+      "error": null
+    }
+  },
+  {
+    "id": "failure",
+    "outcome": "guest-applied",
+    "publish": "throw",
+    "expected": {
+      "events": [
+        "publish",
+        "release",
+        "ack:unavailable"
+      ],
+      "error": "browser-actor-action: completion unconfirmed"
+    }
+  }
+]

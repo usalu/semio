@@ -280,7 +280,8 @@
 #[cfg(test)]
     #[test]
     fn board_host_nonopaque_close_is_interruptible_and_terminal_witnessed() {
-        let host = deletion_fixture("node-a");
+        let mut host = deletion_fixture("node-a");
+        host.style.set_board_kind_catalogs_from_json(r##"{"handleKinds":[{"id":"port","nodeKind":"alpha","color":"#112233","defaultWireKind":"wire-a"},{"id":"port","nodeKind":"beta","color":"#445566"}]}"##).unwrap();
         let mut retirement = BoardHostRetirement::new(host);
         let live = semio_framework_job::root_cancel_token();
         assert!(!with_board_step_context(0, live.clone(), |context| retirement.close_step(context)));

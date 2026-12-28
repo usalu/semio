@@ -1,0 +1,7 @@
+[
+  { "name": "manifest chords run an untouched command", "command": "draw.run", "keybindings": [{ "chord": "Ctrl+R" }, { "chord": "F5" }], "platform": "linux", "overrides": {}, "expected": ["ctrl+r", "f5"] },
+  { "name": "only the chords of this platform count", "command": "draw.run", "keybindings": [{ "chord": "meta+r", "platform": "mac" }, { "chord": "ctrl+r", "platform": "linux" }], "platform": "mac", "overrides": {}, "expected": ["meta+r"] },
+  { "name": "the person's chords replace the manifest's", "command": "draw.run", "keybindings": [{ "chord": "ctrl+r" }], "platform": "linux", "overrides": { "draw.run": "Ctrl+Shift+R, F9" }, "expected": ["ctrl+shift+r", "f9"] },
+  { "name": "an empty override unbinds the command", "command": "draw.run", "keybindings": [{ "chord": "ctrl+r" }], "platform": "linux", "overrides": { "draw.run": "" }, "expected": [] },
+  { "name": "another command's override changes nothing", "command": "draw.run", "keybindings": [{ "chord": "ctrl+r" }], "platform": "linux", "overrides": { "draw.stop": "f9" }, "expected": ["ctrl+r"] }
+]

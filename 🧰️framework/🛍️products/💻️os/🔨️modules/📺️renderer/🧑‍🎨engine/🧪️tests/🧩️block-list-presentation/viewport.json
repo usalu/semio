@@ -1,0 +1,18 @@
+{
+  "sizes": [[160, 240], [240, 320], [320, 420], [390, 540], [680, 420], [1024, 600]],
+  "minimumTouch": 44,
+  "entries": 18,
+  "gutter": 0,
+  "delivery": [
+    { "input": "click", "start": "left", "end": "left", "delivered": true },
+    { "input": "click", "start": "left", "end": "right", "delivered": false },
+    { "input": "Enter", "start": "right", "end": "left", "delivered": false },
+    { "input": "Enter", "start": "right", "end": "right", "delivered": true }
+  ],
+  "shortcuts": [
+    { "key": "Enter", "ctrlKey": true },
+    { "key": "Enter", "metaKey": true },
+    { "key": " ", "altKey": true },
+    { "key": " ", "shiftKey": true }
+  ]
+}

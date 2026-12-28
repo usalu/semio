@@ -142,11 +142,50 @@ export type LeftoverWorldSelectionOverlayV1 = {
 const LEFTOVER_WORLD_WINDOW_FIELDS = ["hoveredId", "hoveredDomain", "activeUtility"] as const;
 
 /** 🪟️ An overlay publication can address one window, shared app fields, or every window in a full replacement. */
-export type LeftoverWorldOverlayScopeV1 = { readonly kind: "window"; readonly windowId: string } | { readonly kind: "document" } | { readonly kind: "allWindows" };
+export type LeftoverWorldOverlayScopeV1 = { readonly kind: "window"; readonly windowId: string } | { readonly kind: "document" | "allWindows"; readonly program?: string | null };
 
-const leftoverWorldOverlayByWindow = new Map<string, LeftoverWorldSelectionOverlayV1>();
-let leftoverWorldDocumentOverlay: LeftoverWorldSelectionOverlayV1 | null = null;
-const leftoverWorldSelectionListeners = new Set<() => void>();
+type OverlayStore = {
+  readonly windows: Map<string, LeftoverWorldSelectionOverlayV1>;
+  readonly listeners: Set<() => void>;
+  document: LeftoverWorldSelectionOverlayV1 | null;
+};
+
+const standaloneRoot = {};
+const overlays = new WeakMap<object, Map<string | null, OverlayStore>>();
+
+const overlayOwners = new WeakMap<object, (windowId: string) => string | null>();
+
+/** 🪪️ Resolve window ownership against the live roster, including names with separators. */
+export function bindWorldOverlayProgramsV1(root: object, resolve: (windowId: string) => string | null): void {
+  overlayOwners.set(root, resolve);
+}
+
+export function worldOverlayProgramV1(windowId?: string | null, root?: object): string | null {
+  return root && windowId ? overlayOwners.get(root)?.(windowId) ?? null : null;
+}
+
+function overlayStore(root: object = standaloneRoot, program: string | null = null): OverlayStore {
+  let programs = overlays.get(root);
+  if (!programs) overlays.set(root, programs = new Map());
+  let store = programs.get(program);
+  if (!store) programs.set(program, store = { windows: new Map(), listeners: new Set(), document: null });
+  return store;
+}
+
+/** 🧹️ Clear retired state while keeping mounted subscriptions valid until React detaches them. */
+export function retireWorldOverlaysV1(root: object, program?: string | null): void {
+  const programs = overlays.get(root);
+  if (!programs) return;
+  for (const [id, store] of programs) {
+    if (program !== undefined && id !== program) continue;
+    const changed = store.document !== null || store.windows.size > 0;
+    store.windows.clear();
+    store.document = null;
+    if (changed) for (const listener of store.listeners) listener();
+    if (!store.listeners.size) programs.delete(id);
+  }
+}
+
 /** 🈳️ The window fields of a document slot that no document-wide publication has spoken for: no hover, no armed utility. */
 const LEFTOVER_WORLD_NO_WINDOW_FIELDS: LeftoverWorldSelectionOverlayV1 = { ids: [], hoveredId: null, hoveredDomain: null, gumballActive: false, gumballAnchorId: null, activeUtility: null };
 const leftoverWorldWindowOverlayMemo = new WeakMap<LeftoverWorldSelectionOverlayV1, { readonly document: LeftoverWorldSelectionOverlayV1 | null; readonly merged: LeftoverWorldSelectionOverlayV1 }>();
@@ -182,41 +221,43 @@ function leftoverWorldOverlaySameV1(left: LeftoverWorldSelectionOverlayV1 | null
  * first publication of all: a pane's hover never seeds the document slot, where every sibling pane without
  * an overlay of its own would paint it and keep it (ticket 26/09/23 F3, puzzle3d MainTop). A slot whose
  * value does not change keeps its object, and a publication that changes no slot notifies nobody. */
-export function publishLeftoverWorldSelectionV1(overlay: LeftoverWorldSelectionOverlayV1 | null, scope: LeftoverWorldOverlayScopeV1): void {
-  let changed = scope.kind === "allWindows" && leftoverWorldOverlayByWindow.size > 0;
-  if (scope.kind === "allWindows") leftoverWorldOverlayByWindow.clear();
+export function publishLeftoverWorldSelectionV1(overlay: LeftoverWorldSelectionOverlayV1 | null, scope: LeftoverWorldOverlayScopeV1, root?: object): void {
+  const store = overlayStore(root, scope.kind === "window" ? worldOverlayProgramV1(scope.windowId, root) : scope.program);
+  let changed = false;
+  if (scope.kind === "allWindows") {
+    changed = store.windows.size > 0;
+    store.windows.clear();
+  }
   if (scope.kind === "window") {
-    if (!overlay) changed = leftoverWorldOverlayByWindow.delete(scope.windowId);
-    else if (!leftoverWorldOverlaySameV1(leftoverWorldOverlayByWindow.get(scope.windowId), overlay)) {
-      leftoverWorldOverlayByWindow.set(scope.windowId, overlay);
+    if (!overlay) changed = store.windows.delete(scope.windowId);
+    else if (!leftoverWorldOverlaySameV1(store.windows.get(scope.windowId), overlay)) {
+      store.windows.set(scope.windowId, overlay);
       changed = true;
     }
   }
-  const nextDocument = !overlay
-    ? null
-    : scope.kind === "allWindows" || (scope.kind === "document" && !leftoverWorldDocumentOverlay)
-      ? overlay
-      : leftoverWorldOverlayForWindowFieldsV1(overlay, leftoverWorldDocumentOverlay ?? LEFTOVER_WORLD_NO_WINDOW_FIELDS);
-  if (!leftoverWorldOverlaySameV1(leftoverWorldDocumentOverlay, nextDocument)) {
-    leftoverWorldDocumentOverlay = nextDocument;
+  const next = !overlay
+    ? scope.kind === "window" ? store.document : null
+    : scope.kind === "allWindows" ? overlay : leftoverWorldOverlayForWindowFieldsV1(overlay, store.document ?? LEFTOVER_WORLD_NO_WINDOW_FIELDS);
+  if (!leftoverWorldOverlaySameV1(store.document, next)) {
+    store.document = next;
     changed = true;
   }
-  if (!changed) return;
-  for (const listener of leftoverWorldSelectionListeners) listener();
+  if (changed) for (const listener of store.listeners) listener();
 }
 
 /** 🗂️ The document-scoped overlay: the shared selection plus the window fields of the last
  * document-wide publication. Readers that are about the DOCUMENT (the Outliner/Inspection tree, the
  * armed mode-level tool) read this; a pane reads {@link leftoverWorldWindowOverlayV1}. */
-export function leftoverWorldSelectionOverlayV1(): LeftoverWorldSelectionOverlayV1 | null {
-  return leftoverWorldDocumentOverlay;
+export function leftoverWorldSelectionOverlayV1(root?: object, program?: string | null): LeftoverWorldSelectionOverlayV1 | null {
+  return overlayStore(root, program).document;
 }
 
 /** 🪟️ What ONE pane's record must be overlaid with: the document's shared fields under this pane's
  * own window fields, falling back to the document-wide ones for a pane that has published none. The
  * answer keeps its object while its value holds, so a pane can subscribe to exactly its own overlay. */
-export function leftoverWorldWindowOverlayV1(windowId: string | null | undefined): LeftoverWorldSelectionOverlayV1 | null {
-  const own = windowId ? leftoverWorldOverlayByWindow.get(windowId) : undefined;
+export function leftoverWorldWindowOverlayV1(windowId: string | null | undefined, root?: object): LeftoverWorldSelectionOverlayV1 | null {
+  const { windows, document: leftoverWorldDocumentOverlay } = overlayStore(root, worldOverlayProgramV1(windowId, root));
+  const own = windowId ? windows.get(windowId) : undefined;
   if (!own) return leftoverWorldDocumentOverlay;
   const memo = leftoverWorldWindowOverlayMemo.get(own);
   if (memo?.document === leftoverWorldDocumentOverlay) return memo.merged;
@@ -228,16 +269,14 @@ export function leftoverWorldWindowOverlayV1(windowId: string | null | undefined
 
 /** 🖌️ The pane whose own overlay is armed with a brush, for the host's brush-preview refresh lane —
  * an arm lives in exactly one pane now, so "is anything armed" is a search, not a global read. */
-export function leftoverWorldArmedWindowOverlayV1(): LeftoverWorldSelectionOverlayV1 | null {
-  for (const [windowId, overlay] of leftoverWorldOverlayByWindow) {
-    if (leftoverOverlayArmedBrushUtilityV1(overlay.activeUtility)) return leftoverWorldWindowOverlayV1(windowId);
-  }
-  return leftoverWorldDocumentOverlay;
+export function leftoverWorldArmedWindowOverlayV1(root?: object, program?: string | null): LeftoverWorldSelectionOverlayV1 | null {
+  const id = leftoverWorldArmedWindowIdV1(root, program);
+  return id === undefined ? leftoverWorldSelectionOverlayV1(root, program) : leftoverWorldWindowOverlayV1(id, root);
 }
 
-/** 🖌️ The window instance id whose own overlay is armed with a brush, or `undefined`. */
-export function leftoverWorldArmedWindowIdV1(): string | undefined {
-  for (const [windowId, overlay] of leftoverWorldOverlayByWindow) {
+/** 🖌️ The first pane with a brush in this program. */
+export function leftoverWorldArmedWindowIdV1(root?: object, program?: string | null): string | undefined {
+  for (const [windowId, overlay] of overlayStore(root, program).windows) {
     if (leftoverOverlayArmedBrushUtilityV1(overlay.activeUtility)) return windowId;
   }
   return undefined;
@@ -289,9 +328,10 @@ export function leftoverSelectIdsMustNameHoverPickV1(selectedIds: readonly strin
   return hoverId !== null && hoverId !== undefined && (selectedIds ?? []).includes(hoverId);
 }
 
-export function subscribeLeftoverWorldSelectionV1(listener: () => void): () => void {
-  leftoverWorldSelectionListeners.add(listener);
-  return () => leftoverWorldSelectionListeners.delete(listener);
+export function subscribeLeftoverWorldSelectionV1(listener: () => void, root?: object, program?: string | null): () => void {
+  const { listeners } = overlayStore(root, program);
+  listeners.add(listener);
+  return () => listeners.delete(listener);
 }
 
 /** 🗺️ Hover-only leftover still overlays — selectedIds empty is the interactionHover leftover shape.
@@ -391,7 +431,7 @@ export type WorldOverlayCoverV1 = { readonly overlay: LeftoverWorldSelectionOver
  * another id set, or the cover `expired`, its selection half stays retired, also when the lane returns to the old ids. */
 export function advanceWorldOverlayCoverV1(cover: WorldOverlayCoverV1 | null, overlay: LeftoverWorldSelectionOverlayV1 | null, guestIds: readonly string[], expired = false, guestComponentIds?: readonly string[]): { readonly cover: WorldOverlayCoverV1; readonly covering: LeftoverWorldSelectionOverlayV1 | null } {
   const held = cover && cover.overlay === overlay ? cover : { overlay, guestIds, guestComponentIds, retired: false };
-  const retired = held.retired || expired || !worldSameIdsV1(held.guestIds, guestIds) || (held.guestComponentIds !== guestComponentIds && (held.guestComponentIds === undefined || guestComponentIds === undefined || !worldSameIdsV1(held.guestComponentIds, guestComponentIds))); 
+  const retired = held.retired || expired || !worldSameIdsV1(held.guestIds, guestIds) || (held.guestComponentIds !== guestComponentIds && (held.guestComponentIds === undefined || guestComponentIds === undefined || !worldSameIdsV1(held.guestComponentIds, guestComponentIds)));
   const next = retired === held.retired ? held : { ...held, retired };
   return { cover: next, covering: retired ? leftoverWorldOverlayWithoutSelectionV1(overlay) : overlay };
 }
@@ -409,10 +449,10 @@ function worldSameIdsV1(left: readonly string[], right: readonly string[]): bool
 
 /** 🗑️ Once the guest has held a picked object and dropped its selection, the stored pick forgets the ids, or the next
  * hover publication would carry them back over the emptied lane. */
-export function forgetDroppedWorldPickV1(windowId: string, previousGuestIds: readonly string[], guestIds: readonly string[]): void {
-  const overlay = leftoverWorldWindowOverlayV1(windowId);
+export function forgetDroppedWorldPickV1(windowId: string, previousGuestIds: readonly string[], guestIds: readonly string[], root?: object): void {
+  const overlay = leftoverWorldWindowOverlayV1(windowId, root);
   if (!overlay || guestIds.length > 0 || !previousGuestIds.some((id) => overlay.ids.includes(id))) return;
-  publishLeftoverWorldSelectionV1({ ...overlay, ids: [], gumballActive: false, gumballAnchorId: null }, { kind: "window", windowId });
+  publishLeftoverWorldSelectionV1({ ...overlay, ids: [], gumballActive: false, gumballAnchorId: null }, { kind: "window", windowId }, root);
 }
 
 export function mergeWorldSelectionWithLeftoverV1(base: WorldSelectionRecord, leftover: LeftoverWorldSelectionOverlayV1 | null, instances: readonly WorldInstanceRecord[] = [], meshes: readonly WorldMeshRecord[] = []): WorldSelectionRecord {
@@ -1005,10 +1045,7 @@ export function world3dMarkerInteractionTarget(layer: World3dMarkerLayer, id: st
 //#endregion 🔖️World3dHost
 
 /** ⌨️ Whether a key chord is the keyboard route to the suggestions menu: the context-menu key or Shift+F10. */
-export function world3dSuggestionsKeyChord(event: Readonly<{ key: string; shiftKey: boolean; ctrlKey: boolean; metaKey: boolean; altKey: boolean }>): boolean {
-  if (event.ctrlKey || event.metaKey) return false;
-  return (event.key === "ContextMenu" && !event.altKey) || (event.key === "F10" && event.shiftKey && !event.altKey);
-}
+export { editorMenuKey as world3dSuggestionsKeyChord } from "../../⌨️editor-input/menu.ts";
 
 /** 👆️ The hold that asks a marker for suggestions; one value with the Rust `WORLD3D_SUGGESTIONS_HOLD_MS`, both checked against `🌪️vortex-suggestions.json`. */
 export const WORLD3D_SUGGESTIONS_LONG_PRESS_V1 = { holdMs: 500, slopPx: 10 } as const;

@@ -7,6 +7,10 @@ pub use semio_s_artifact_stdio_xlsx_base_workbook_source::{workbook_source, Orig
 mod scope_owner;
 #[path = "sheet-target.rs"]
 pub mod sheet_target;
+#[path = "worksheet-path-owner.rs"]
+pub mod worksheet_path_owner;
+#[path = "worksheet-detached-target.rs"]
+pub mod worksheet_detached_target;
 #[path = "sheet-groups.rs"]
 pub mod sheet_groups;
 #[path = "workbook-continuation.rs"]
@@ -35,8 +39,12 @@ pub mod cache_invalidation;
 pub mod cache_inverse_alignment;
 #[path = "sheet-inert-gate.rs"]
 pub mod sheet_inert_gate;
+#[path = "sheet-inert-owner.rs"]
+pub mod sheet_inert_owner;
 #[path = "workbook-inert-gate.rs"]
 pub mod workbook_inert_gate;
+#[path = "workbook-inert-owner.rs"]
+pub mod workbook_inert_owner;
 #[path = "owned-workbook.rs"]
 pub mod owned_workbook;
 #[path = "owned-worksheet.rs"]

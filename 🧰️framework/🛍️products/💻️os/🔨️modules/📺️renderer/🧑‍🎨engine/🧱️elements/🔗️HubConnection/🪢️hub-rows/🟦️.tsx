@@ -12,8 +12,8 @@ export function HubFieldRow({ htmlFor, label, children }: { readonly htmlFor: st
 }
 
 /** 🪢️ A list of rows sharing one frame: `ul` column whose items ({@link HubRowItem}) are cells separated by single hairlines, never a gap or a border per row. */
-export function HubRowList(props: Omit<SharedBorderRowProps, "orientation" | "as">): ReactElement {
-  return <SharedBorderRow as="ul" orientation="vertical" {...props} />;
+export function HubRowList(props: Omit<SharedBorderRowProps, "orientation" | "as" | "scrollable"> & { readonly "aria-label": string }): ReactElement {
+  return <SharedBorderRow as="ul" orientation="vertical" scrollable className="max-h-[var(--hub-list-max-height,min(24rem,40dvh))]" {...props} />;
 }
 
 /** 🪢️ An item of a {@link HubRowList}: a nested horizontal row (itself a cell of the list) whose direct children, buttons and plain cells, are its cells. */

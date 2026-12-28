@@ -1,0 +1,59 @@
+[
+  {
+    "name": "newer partition without the requested task cannot win",
+    "sets": [
+      {
+        "kernels": [
+          "task"
+        ],
+        "stamp": "a"
+      },
+      {
+        "kernels": [
+          "runtime"
+        ],
+        "stamp": "b"
+      }
+    ],
+    "required": "task",
+    "selected": [
+      "task"
+    ]
+  },
+  {
+    "name": "a partition containing every kernel wins among executable groups",
+    "sets": [
+      {
+        "kernels": [
+          "task",
+          "runtime"
+        ],
+        "stamp": "a"
+      },
+      {
+        "kernels": [
+          "task"
+        ],
+        "stamp": "b"
+      }
+    ],
+    "required": "task",
+    "selected": [
+      "runtime",
+      "task"
+    ]
+  },
+  {
+    "name": "a partition without the requested task cannot launch the door",
+    "sets": [
+      {
+        "kernels": [
+          "runtime"
+        ],
+        "stamp": "a"
+      }
+    ],
+    "required": "task",
+    "selected": null
+  }
+]

@@ -12,7 +12,7 @@ import { type Board2dWasmSession } from "@semio-tech/framework/canvas/react-rend
 // #region Board2dHost
 /** 👆️ Wires the canvas pointer gestures, presence and keyboard of the board. */
 export function useBoardPointerAndKeyboard(core: BoardCore3) {
-  const { applyPendingSelectionIfReady, applyPendingSnapshotIfReady, beginCameraInteraction, boardStatusRef, canvasRef, containerRef, dispatchBufferedEvents, drainAndMaybeFlush, drainIntoBuffer, flushBoardEvents, gestureRecognizer, hoverActiveRef, node, peerRef, peerScope, pendingCameraDispatchRef, pendingEventRowsRef, publishBoardVitals, readContainerSize, scene, sceneRef, scheduleRender, sessionRef, setLocalSelectionJson, settleGestureEnd, suggestionMenuOwnsThisWindow, windowInstanceId } = core;
+  const { applyPendingSelectionIfReady, applyPendingSnapshotIfReady, beginCameraInteraction, boardStatusRef, canvasRef, containerRef, readUtility, syncUtility, dispatchBufferedEvents, drainAndMaybeFlush, drainIntoBuffer, flushBoardEvents, gestureRecognizer, hoverActiveRef, node, peerRef, peerScope, pendingCameraDispatchRef, pendingEventRowsRef, publishBoardVitals, readContainerSize, scene, sceneRef, scheduleRender, sessionRef, setLocalSelectionJson, settleGestureEnd, suggestionMenuOwnsThisWindow, windowInstanceId } = core;
   //#region Pointer
 
   const presencePublishAtRef = useRef(0);
@@ -80,7 +80,8 @@ export function useBoardPointerAndKeyboard(core: BoardCore3) {
         return;
       }
       if (verdict.kind !== "single") return;
-      canvas.setPointerCapture?.(event.pointerId);
+      syncUtility(session);
+      if (event.isTrusted) canvas.setPointerCapture?.(event.pointerId);
       beginBoardPeerGesture(peerScope, node.controllerId, node.surfaceId, peerRef.current);
       session.pointerDownScreen(point.x, point.y, event.button, event.shiftKey, event.metaKey || event.ctrlKey);
       scheduleRender();
@@ -202,17 +203,16 @@ export function useBoardPointerAndKeyboard(core: BoardCore3) {
       window.removeEventListener("pointercancel", onPointerCancel);
       container.removeEventListener("wheel", onWheel);
     };
-  }, [peerScope, applyPendingSnapshotIfReady, applyPendingSelectionIfReady, beginCameraInteraction, dispatchBufferedEvents, drainAndMaybeFlush, drainIntoBuffer, node.controllerId, node.surfaceId, publishBoardVitals, readContainerSize, scheduleRender, scene?.interactive, settleGestureEnd, publishBoardPresenceView]);
+  }, [peerScope, applyPendingSnapshotIfReady, applyPendingSelectionIfReady, beginCameraInteraction, dispatchBufferedEvents, drainAndMaybeFlush, drainIntoBuffer, node.controllerId, node.surfaceId, publishBoardVitals, readContainerSize, scheduleRender, scene?.interactive, settleGestureEnd, publishBoardPresenceView, syncUtility]);
   //#endregion Pointer
 
   //#region Keyboard
   useEffect(() => {
     if (!scene?.interactive) return undefined;
-    const armed = scene.activeUtility === "brush";
     const onKeyDown = (event: KeyboardEvent): void => {
       const session = sessionRef.current;
       if (!session) return;
-      const result = applyBoardKey(canvasRef.current, event, session, hoverActiveRef.current, armed, suggestionMenuOwnsThisWindow);
+      const result = applyBoardKey(canvasRef.current, event, session, hoverActiveRef.current, readUtility() === "brush", suggestionMenuOwnsThisWindow);
       if (result === "pass") return;
       if (result === "cancel") {
         endBoardPeerGesture(peerScope, node.controllerId, node.surfaceId, peerRef.current);
@@ -231,7 +231,7 @@ export function useBoardPointerAndKeyboard(core: BoardCore3) {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [canvasRef, dispatchBufferedEvents, flushBoardEvents, hoverActiveRef, node.controllerId, node.surfaceId, peerRef, peerScope, scene?.activeUtility, scene?.interactive, sessionRef, settleGestureEnd, suggestionMenuOwnsThisWindow]);
+  }, [canvasRef, dispatchBufferedEvents, flushBoardEvents, hoverActiveRef, node.controllerId, node.surfaceId, peerRef, peerScope, readUtility, scene?.interactive, sessionRef, settleGestureEnd, suggestionMenuOwnsThisWindow]);
   //#endregion Keyboard
   return { localPresenceActor, presenceWindowId , presenceRuntimeKey };
 }

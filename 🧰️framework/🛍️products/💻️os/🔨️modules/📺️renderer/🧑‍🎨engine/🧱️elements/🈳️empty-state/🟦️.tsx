@@ -1,6 +1,6 @@
 /** 🈳️ The message and starts a surface with nothing to show draws over itself ({@link ./🧬️schema/🔣️.json}). */
-import { SharedBorderRow } from "@semio-tech/ui-react";
-import { createContext, useContext, useId, useState } from "../⚛️react-port/🟦️.ts";
+import { cn, registerEscapeKeeperV1, SharedBorderPrompt, SharedBorderRow } from "@semio-tech/ui-react";
+import { createContext, useContext, useEffect, useId, useRef, useState } from "../⚛️react-port/🟦️.ts";
 
 export type SurfaceEmptyActionV1 = Readonly<{ action: string; label: string; args?: Readonly<Record<string, unknown>> }>;
 export type SurfaceEmptyStateV1 = Readonly<{ message: string; actions: readonly SurfaceEmptyActionV1[] }>;
@@ -10,57 +10,85 @@ export type SurfaceStartsV1 = Readonly<{ examples: readonly Readonly<{ id: strin
 
 export const SurfaceStartsContextV1 = createContext<SurfaceStartsV1 | undefined>(undefined);
 
-/** 📥️ The empty state a scene states, `null` when it states none or one without a message. */
-export function surfaceEmptyStateV1(value: unknown): SurfaceEmptyStateV1 | null {
-  const state = value as { readonly message?: unknown; readonly actions?: unknown } | null | undefined;
-  if (typeof state?.message !== "string" || state.message === "") return null;
-  const actions = (Array.isArray(state.actions) ? (state.actions as readonly SurfaceEmptyActionV1[]) : []).filter((entry) => typeof entry?.action === "string" && typeof entry.label === "string" && entry.action !== "" && entry.label !== "");
-  return { message: state.message, actions };
+function record(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-const CELL = { type: "button", "data-slot": "shared-border-row-cell", "data-shared-border-cell": "", className: "flex min-h-11 min-w-11 items-center px-3 py-1 text-sm" } as const;
+function surfaceAction(value: unknown): value is SurfaceEmptyActionV1 {
+  return record(value) && typeof value.action === "string" && value.action.length > 0
+    && typeof value.label === "string" && value.label.length > 0
+    && (value.args === undefined || record(value.args))
+    && Object.keys(value).every(key => key === "action" || key === "label" || key === "args");
+}
 
-/** 🈳️ The centred, wrapping message with one button per start; keys and presses on it stay off the surface below. */
-export function SurfaceEmptyStateOverlayV1({ state, run }: Readonly<{ state: SurfaceEmptyStateV1; run: (action: string, args?: Record<string, unknown>) => void }>) {
+/** 📥️ Decode the complete surface contract before exposing any of its actions. */
+export function surfaceEmptyStateV1(value: unknown): SurfaceEmptyStateV1 | null {
+  if (!record(value) || typeof value.message !== "string" || !value.message.length) return null;
+  if (Object.keys(value).some(key => key !== "message" && key !== "actions")) return null;
+  const actions = value.actions === undefined ? [] : value.actions;
+  if (!Array.isArray(actions) || !actions.every(surfaceAction)) return null;
+  return { message: value.message, actions };
+}
+
+const CELL = { type: "button", "data-slot": "shared-border-row-cell", "data-shared-border-cell": "", className: "flex min-h-11 min-w-11 max-w-full flex-auto items-center justify-center px-3 py-1 text-sm leading-5 [overflow-wrap:anywhere]" } as const;
+
+/** 🈳️ One set of localized starts for canvas, world and graph surfaces. */
+export function SurfaceEmptyStateOverlayV1({ state, run, className, ...attributes }: Readonly<{ state: SurfaceEmptyStateV1; run: (action: string, args?: Record<string, unknown>) => void; className?: string }>) {
   const starts = useContext(SurfaceStartsContextV1);
   const [picking, setPicking] = useState(false);
-  const messageId = useId();
+  const overlay = useRef<HTMLDivElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const pickerId = useId();
   const examples = starts?.examples ?? [];
-  const actions = state.actions.filter((entry) => entry.action !== "loadExample" || examples.length > 0);
+  const actions = state.actions.filter(entry => entry.action !== "loadExample" || examples.length > 0);
+  const expanded = picking && examples.length > 1 && actions.some(entry => entry.action === "loadExample");
+  useEffect(() => {
+    if (!expanded) {
+      if (picking) setPicking(false);
+      return;
+    }
+    return registerEscapeKeeperV1(event => event.target instanceof Node && !!overlay.current?.contains(event.target));
+  }, [expanded, picking]);
+  const collapse = () => {
+    setPicking(false);
+    toggle.current?.focus();
+  };
   const press = (entry: SurfaceEmptyActionV1): void => {
     if (entry.action !== "loadExample") run(entry.action, { ...entry.args });
     else if (examples.length === 1) starts!.loadExample(examples[0]!.id);
-    else setPicking((open) => !open);
+    else setPicking(open => !open);
   };
-  const stop = (event: Readonly<{ stopPropagation: () => void }>): void => event.stopPropagation();
   return (
-    <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center overflow-auto p-4" data-surface-empty-state="">
-      <div role="group" aria-labelledby={messageId} className="pointer-events-auto flex max-w-prose flex-col items-center gap-3 text-center" onPointerDown={stop} onDoubleClick={stop} onContextMenu={stop} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") event.stopPropagation(); }}>
-        <p id={messageId} role="status" className="m-0 break-words text-sm">{state.message}</p>
+    <div {...attributes} ref={overlay} className={cn("pointer-events-none absolute inset-0 z-40 flex p-2", className)} data-surface-empty-state=""
+      onKeyDown={event => {
+        if (event.key !== "Escape" || !expanded || event.nativeEvent.isComposing || event.defaultPrevented) return;
+        event.preventDefault();
+        event.stopPropagation();
+        collapse();
+      }}>
+      <SharedBorderPrompt message={state.message}>
         {(actions.length > 0 || starts?.openRecent) && (
-          <SharedBorderRow overlay="chip" className="max-w-full flex-wrap justify-center select-none">
-            {actions.map((entry) => (
-              <button key={`${entry.action} ${entry.label}`} {...CELL} data-empty-action={entry.action} aria-expanded={entry.action === "loadExample" && examples.length > 1 ? picking : undefined} onClick={() => press(entry)}>
+          <SharedBorderRow wrap framed={false} data-shared-border-cell="" className="select-none">
+            {actions.map(entry => {
+              const picker = entry.action === "loadExample" && examples.length > 1;
+              return <button key={`${entry.action} ${entry.label}`} {...CELL} data-empty-action={entry.action} ref={picker ? toggle : undefined}
+                aria-expanded={picker ? expanded : undefined} aria-controls={picker && expanded ? pickerId : undefined} onClick={() => press(entry)}>
                 {entry.label}
-              </button>
-            ))}
-            {starts?.openRecent && (
-              <button {...CELL} data-empty-recent="" onClick={starts.openRecent.run}>
-                {starts.openRecent.label}
-              </button>
-            )}
+              </button>;
+            })}
+            {starts?.openRecent && <button {...CELL} data-empty-recent="" onClick={starts.openRecent.run}>{starts.openRecent.label}</button>}
           </SharedBorderRow>
         )}
-        {picking && (
-          <SharedBorderRow overlay="chip" className="max-w-full flex-wrap justify-center select-none">
-            {examples.map((example) => (
-              <button key={example.id} {...CELL} data-empty-example={example.id} onClick={() => starts!.loadExample(example.id)}>
+        {expanded && (
+          <SharedBorderRow id={pickerId} wrap framed={false} data-shared-border-cell="" className="select-none">
+            {examples.map(example => (
+              <button key={example.id} {...CELL} data-empty-example={example.id} onClick={() => { collapse(); starts!.loadExample(example.id); }}>
                 {example.label}
               </button>
             ))}
           </SharedBorderRow>
         )}
-      </div>
+      </SharedBorderPrompt>
     </div>
   );
 }

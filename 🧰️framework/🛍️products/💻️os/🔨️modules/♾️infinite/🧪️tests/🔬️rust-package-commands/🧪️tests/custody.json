@@ -1,0 +1,5 @@
+[
+  {"case":"valid","toolStatus":0,"validAsset":true,"events":["products","scratch","tool","validate","publish","release"]},
+  {"case":"invalid asset","toolStatus":0,"validAsset":false,"error":"invalid font","events":["products","scratch","tool","validate","release"]},
+  {"case":"tool failure","toolStatus":1,"validAsset":true,"error":"Font asset tool failed","events":["products","scratch","tool","release"]}
+]

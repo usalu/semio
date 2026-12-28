@@ -45,8 +45,8 @@ test("rotating the selected wall changes its real IFC orientation without changi
     await footprint("y");
     expect(await page.locator("#entity").inputValue()).toBe("16");
     expect(first).not.toEqual(original);
-    await writeFile(join(import.meta.dirname, "🗑️generated/ifc-rotation-original.ifc"), original);
-    await writeFile(join(import.meta.dirname, "🗑️generated/ifc-rotation-wall.ifc"), first);
+    await writeFile(join(process.env.IFC_CAPTURE_DIR ?? join(import.meta.dirname, "🗑️generated"), "ifc-rotation-original.ifc"), original);
+    await writeFile(join(process.env.IFC_CAPTURE_DIR ?? join(import.meta.dirname, "🗑️generated"), "ifc-rotation-wall.ifc"), first);
     const second = await rotate();
     await footprint("x");
     expect(second.toString().match(/IFCDIRECTION/g)?.length).toBe(first.toString().match(/IFCDIRECTION/g)?.length);

@@ -11,7 +11,8 @@ import { PRINT_PROFILES, featureWidthMm, measureSuitability, visibleFeatureWidth
 import { fixture } from "../🧰️support/🧰️.ts";
 
 type Case = { name: string; rings: Ring[]; covers: { penMm: number; rings: Ring[] }[]; widthMm: number | null };
-type Vectors = { minFeatureMm: number; relativeTolerance: number; absoluteToleranceMm: number; cases: Case[]; monotone: string[] };
+type Placed = { id: string; z: number; penMm: number; rect: [number, number, number, number] };
+type Vectors = { minFeatureMm: number; relativeTolerance: number; absoluteToleranceMm: number; cases: Case[]; monotone: string[]; covered: { scale: 100; strip: Placed; covers: Placed[] } };
 
 const vectors = fixture<Vectors>("🙈️visible-feature");
 const tolerance = (expected: number): number => Math.max(vectors.relativeTolerance * expected, vectors.absoluteToleranceMm);
@@ -28,6 +29,13 @@ const withBar = (bar: Record<string, unknown>): ReturnType<typeof measureSuitabi
   return measureSuitability(asset, representation, 100, profile);
 };
 const flagged = (result: ReturnType<typeof measureSuitability>): boolean => result.violations.some((violation) => violation.check === "feature" && violation.shapes.includes("bar"));
+
+const placed = (copy: Asset, shapes: readonly Placed[]): ReturnType<typeof measureSuitability> => {
+  const representation = copy.representations[`${vectors.covered.scale}`] as AuthoredRepresentation;
+  for (const { id, z, penMm, rect: [x, y, w, h] } of shapes) (representation.geometry.elevation as unknown as unknown[]).push({ id, bone: "torso", role: "body", z, filled: true, tone: 0.5, kind: "rect", penMm, region: "torso", material: "cotton-clothing", x, y, w, h });
+  return measureSuitability(copy, representation, vectors.covered.scale, profile);
+};
+const strip = (shapes: readonly Placed[]) => placed(structuredClone(sample), shapes).violations.find((violation) => violation.check === "feature" && violation.shapes.includes(vectors.covered.strip.id));
 
 export default defineTestAdapter({
   implementation: "typescript",
@@ -50,6 +58,12 @@ export default defineTestAdapter({
       subject: () => {
         const c = byName("a thin bar completely behind a body");
         return { projection: { belowMinimum: featureWidthMm(c.rings, vectors.minFeatureMm) < vectors.minFeatureMm } };
+      },
+    },
+    "covering-shape": {
+      subject: () => {
+        const found = strip([vectors.covered.strip, ...vectors.covered.covers])!;
+        return { projection: { alone: strip([vectors.covered.strip]) !== undefined, coveredBy: found.coveredBy, measuredUm: Math.round(found.measuredMm * 100) * 10 } };
       },
     },
     "suitability-depth-order": {

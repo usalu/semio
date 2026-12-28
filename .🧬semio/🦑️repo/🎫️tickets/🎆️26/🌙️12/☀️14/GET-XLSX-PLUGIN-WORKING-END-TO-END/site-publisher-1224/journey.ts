@@ -1,6 +1,7 @@
 /** 🧭️ The published site keeps work: open a workbook, edit, undo, Save File (checked by openpyxl), reload and find the last edit again, load the second time from cache, then start a new document and go back to the first one, both kept over a reload. `journey.ts <en|de> <server-log> <out> <receipt-sha256>` */
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync } from "node:fs";
+import type { Locator } from "playwright";
 import { inBrowser, target } from "../xlsx-user-grid.ts";
 import { rowCells, workbook } from "../xlsx-user-workbook.ts";
 import { verifyServedReceipt } from "../xlsx-release-receipt.ts";
@@ -12,9 +13,14 @@ target.url = "http://127.0.0.1:6290/";
 await verifyServedReceipt(target.url, receipt);
 mkdirSync(out, { recursive: true });
 const sent = (): number => readFileSync(log, "utf8").split("\n").reduce((sum, line) => sum + Number(line.split(" ")[1] ?? 0), 0);
+const touch = Boolean(process.env.XLSX_TOUCH);
+const activate = (element: Locator) => touch ? element.tap({ timeout: 30_000 }) : element.click({ timeout: 30_000 });
 const step = (text: string) => console.log(`[${locale}] ${text} ${new Date().toTimeString().slice(0, 8)}`);
 
 await inBrowser(async (j) => {
+  if (touch) {
+    assert(await j.page.evaluate(() => navigator.maxTouchPoints > 0 && screen.width <= 420), "the mobile browser must expose a narrow touch screen");
+  }
   const start = sent();
   await j.open(workbook([{ name: "Data", cells: rowCells([["name", "qty"], ["apple", 3]]) }]), "Site.xlsx", "Data", { A2: "apple" });
   const first = sent() - start;
@@ -33,7 +39,7 @@ await inBrowser(async (j) => {
   if (came === "no") {
     await j.shot("after-reload-without-grid");
     console.log("page after reload", JSON.stringify((await j.page.locator("body").innerText()).slice(0, 1500)));
-    await j.page.getByText("Site.xlsx", { exact: false }).first().click({ timeout: 30_000 });
+    await activate(j.page.getByText("Site.xlsx", { exact: false }).first());
     await j.grid("Data").waitFor({ timeout: 180_000 });
   }
   await j.expectCells("Data", { A2: "apple", A3: "pear", B2: "3" }, "after the reload", 180_000);
@@ -45,17 +51,19 @@ await inBrowser(async (j) => {
   const band = (action: string) => j.page.locator(`[data-semio-browser-document-action="${action}"]`);
   const stored = () => j.page.locator('[data-semio-browser-documents="saved"]').waitFor({ timeout: 60_000 });
   const openOther = async (name?: string) => {
-    await band("list").click();
+    await activate(band("list"));
     const dialog = j.page.locator("[data-semio-documents]");
     await dialog.waitFor();
     const other = dialog.locator('[data-document-open]:not([aria-current="true"])');
-    await (name === undefined ? other : other.filter({ hasText: name })).click();
+    await activate(name === undefined ? other : other.filter({ hasText: name }));
     await dialog.waitFor({ state: "hidden" });
   };
   await j.page.evaluate(() => void ((window as unknown as { stayed: boolean }).stayed = true));
-  await band("new").click();
-  await j.grid("Data").waitFor({ state: "detached", timeout: 60_000 });
-  const fresh = (await j.page.getByRole("grid").first().getAttribute("aria-label"))!;
+  await activate(band("new"));
+  const freshGrid = j.page.getByRole("grid", { name: /^(?!Data$).+/u }).first();
+  await freshGrid.waitFor({ state: "visible", timeout: 60_000 });
+  const fresh = await freshGrid.getAttribute("aria-label");
+  assert(fresh && fresh !== "Data", "New opens a distinct workbook grid");
   await j.expectCells(fresh, { A1: "" }, "the new workbook starts blank");
   await j.type(fresh, "A1", "second");
   await j.expectCells(fresh, { A1: "second" }, "the new document takes typing");

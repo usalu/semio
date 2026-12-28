@@ -3,7 +3,7 @@
  * placement record fills its kind's footprint path once. */
 import { describe, expect, it } from "vitest";
 import { board2dSceneLanesFixture as contract } from "@semio-tech/ui/testing/fixtures";
-import { ToolRunTraceRecordStore } from "../../../../🌐️World3dHost/⏯️tool-run-trace/🟦️.tsx";
+import { ToolRunTraceRecordStore } from "../../../../⏯️tool-run-trace/🟦️.tsx";
 import { paintToolRunTrace2d, type ToolRunTrace2dContext } from "../../../../📐️Canvas2dHost/⏯️tool-run-trace/🟦️.tsx";
 import { BOARD2D_TOOL_RUN_TRACE_KIND_SIZE, board2dToolRunTracePathForShape, board2dToolRunTraceShapes } from "../../🟦️.tsx";
 
@@ -30,6 +30,14 @@ describe("board-2d tool run trace footprints", () => {
     expect(calls).toEqual([{ op: "arc", args: [0, 0, 48, 0, Math.PI * 2] }]);
     pathForShape(1);
     expect(calls[1]).toEqual({ op: "rect", args: [-24, -24, 48, 48] });
+    pathForShape(4);
+    pathForShape(5);
+    pathForShape(6);
+    expect(calls.slice(2)).toEqual([
+      { op: "rect", args: [-18.5, -7, 37, 14] },
+      { op: "arc", args: [0, 0, 7, 0, Math.PI * 2] },
+      { op: "rect", args: [-48, -11, 96, 22] },
+    ]);
     const store = new ToolRunTraceRecordStore();
     store.applyLane(shapes.placementLane);
     expect({ run: Number(store.cursor?.run), generation: store.cursor?.generation, page: store.cursor?.page }).toEqual({ run: shapes.placementLaneRecords.run, generation: shapes.placementLaneRecords.generation, page: shapes.placementLaneRecords.page });

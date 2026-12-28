@@ -1,0 +1,10 @@
+{
+  "base": "https://assets.example/shell",
+  "assetBytes": [
+    17,
+    41,
+    97
+  ],
+  "required": 7,
+  "optional": 1
+}

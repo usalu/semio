@@ -15,6 +15,7 @@
     "minimumAgeMilliseconds",
     "maximumRetiredPerRun",
     "removeRetries",
+    "collectingOperation",
     "collectingAreas",
     "messages"
    ],
@@ -35,6 +36,7 @@
     "removeRetries": {
      "const": 3
     },
+    "collectingOperation": {"const": "gc"},
     "collectingAreas": {"$comment": "EN: The collector areas whose collection also retires the products of dead source cuts; a whole collection does too. DE: Die Sammelbereiche, deren Sammlung auch die Produkte toter Quellschnitte entfernt; eine ganze Sammlung ebenso.", "const": ["products", "source-snapshots"]},
     "messages": {
      "type": "object",

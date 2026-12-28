@@ -1,0 +1,47 @@
+[
+  {
+    "task": {
+      "project": "@semio-tech/framework-surface-rs",
+      "target": "wasm",
+      "configuration": "release"
+    },
+    "expected": true,
+    "root": "owned"
+  },
+  {
+    "task": {
+      "project": "@semio-tech/framework-editor-rs",
+      "target": "wasm",
+      "configuration": "release"
+    },
+    "expected": true,
+    "root": "owned"
+  },
+  {
+    "task": {
+      "project": "@semio-tech/framework-os-node-graph-rs",
+      "target": "wasm",
+      "configuration": "release"
+    },
+    "expected": true,
+    "root": "owned"
+  },
+  {
+    "task": {
+      "project": "semio-os-infinite",
+      "target": "fonts",
+      "configuration": "release"
+    },
+    "expected": true,
+    "root": "ordinary"
+  },
+  {
+    "task": {
+      "project": "semio-framework-canvas",
+      "target": "stage-runtime-assets",
+      "configuration": "release"
+    },
+    "expected": true,
+    "root": "ordinary"
+  }
+]

@@ -1,0 +1,102 @@
+{
+  "title": {
+    "en": "Document library",
+    "de": "Dokumentbibliothek"
+  },
+  "close": {
+    "en": "Close",
+    "de": "Schließen"
+  },
+  "empty": {
+    "en": "No documents saved in this library.",
+    "de": "In dieser Bibliothek sind keine Dokumente gespeichert."
+  },
+  "loading": {
+    "en": "Loading saved documents…",
+    "de": "Gespeicherte Dokumente werden geladen…"
+  },
+  "readFailed": {
+    "en": "The browser could not read the document library.",
+    "de": "Der Browser konnte die Dokumentbibliothek nicht lesen."
+  },
+  "openFailed": {
+    "en": "The saved document could not be opened.",
+    "de": "Das gespeicherte Dokument konnte nicht geöffnet werden."
+  },
+  "saved": {
+    "en": "Saved in browser",
+    "de": "Im Browser gespeichert"
+  },
+  "saving": {
+    "en": "Saving in browser…",
+    "de": "Wird im Browser gespeichert…"
+  },
+  "unsaved": {
+    "en": "Changes not saved",
+    "de": "Änderungen nicht gespeichert"
+  },
+  "fresh": {
+    "en": "Start a fresh history",
+    "de": "Neuen Verlauf beginnen"
+  },
+  "freshName": {
+    "en": "Fresh history copy",
+    "de": "Kopie mit neuem Verlauf"
+  },
+  "freshSaved": {
+    "en": "The copy was saved in the document library.",
+    "de": "Die Kopie wurde in der Dokumentbibliothek gespeichert."
+  },
+  "freshFailed": {
+    "en": "The fresh copy could not be created.",
+    "de": "Die Kopie mit neuem Verlauf konnte nicht erstellt werden."
+  },
+  "recoveryName": {
+    "en": "Recovered document",
+    "de": "Wiederhergestelltes Dokument"
+  },
+  "recovered": {
+    "en": "Your previous work was saved as a recovery copy in the document library.",
+    "de": "Ihre bisherige Arbeit wurde als Sicherungskopie in der Dokumentbibliothek gespeichert."
+  },
+  "recoveryFailed": {
+    "en": "The browser could not save a recovery copy. Your current document is still open.",
+    "de": "Der Browser konnte keine Sicherungskopie speichern. Ihr aktuelles Dokument ist noch geöffnet."
+  },
+  "name": {
+    "en": "Document name",
+    "de": "Dokumentname"
+  },
+  "rename": {
+    "en": "Rename",
+    "de": "Umbenennen"
+  },
+  "remove": {
+    "en": "Delete",
+    "de": "Löschen"
+  },
+  "cancel": {
+    "en": "Cancel",
+    "de": "Abbrechen"
+  },
+  "renameNamed": {
+    "en": "Rename {name}",
+    "de": "{name} umbenennen"
+  },
+  "removeNamed": {
+    "en": "Delete {name}",
+    "de": "{name} löschen"
+  },
+  "confirmRemove": {
+    "en": "Permanently delete “{name}” from this browser?",
+    "de": "„{name}“ dauerhaft aus diesem Browser löschen?"
+  },
+  "held": {
+    "en": "Close this document in the tab where it is being saved and try again.",
+    "de": "Schließen Sie das Dokument in dem Tab, in dem es gespeichert wird, und versuchen Sie es erneut."
+  },
+  "manageFailed": {
+    "en": "The browser could not update this library entry.",
+    "de": "Der Browser konnte diesen Bibliothekseintrag nicht ändern."
+  }
+}

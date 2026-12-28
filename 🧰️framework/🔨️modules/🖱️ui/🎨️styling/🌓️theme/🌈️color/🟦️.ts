@@ -135,21 +135,24 @@ function cssProbeAvailable(): boolean {
   }
 }
 
-function probeCssComputed(property: "color" | "backgroundColor", value: string): string {
-  const host = stylingAppearanceRootElement();
-  if (!host) {
-    return "";
+function probeCssPaints(values: readonly string[], host = stylingAppearanceRootElement()): string[] {
+  if (!host || values.length === 0) return [];
+  const fragment = host.ownerDocument.createDocumentFragment();
+  const dark = host.classList.contains("dark");
+  const elements = values.map(value => {
+    const element = host.ownerDocument.createElement("span");
+    element.style.cssText = "position:absolute;left:0;top:0;visibility:hidden;pointer-events:none";
+    element.style.backgroundColor = value;
+    if (dark) element.classList.add("dark");
+    fragment.appendChild(element);
+    return element;
+  });
+  host.appendChild(fragment);
+  try {
+    return elements.map(element => getComputedStyle(element).backgroundColor);
+  } finally {
+    for (const element of elements) element.remove();
   }
-  const el = document.createElement("span");
-  const key = property === "color" ? "color" : "background-color";
-  el.setAttribute("style", `${key}:${value};position:absolute;left:0;top:0;visibility:hidden;pointer-events:none`);
-  if (host.classList.contains("dark")) {
-    el.classList.add("dark");
-  }
-  host.appendChild(el);
-  const out = getComputedStyle(el)[property];
-  el.remove();
-  return out;
 }
 
 /** 🖌️ Any computed CSS colour as `#rrggbb`. */
@@ -201,29 +204,15 @@ function paintedPixelHex(ctx: CanvasRenderingContext2D, css: string): string | u
   return a ? rgbToHex(r!, g!, b!) : undefined;
 }
 
-function resolvePaintExpressionHex(trimmed: string, fallback: string, onResolved?: (hex: string) => void): string {
-  if (isHexColor(trimmed)) {
-    const hex = normalizeHex(trimmed);
-    onResolved?.(hex);
-    return hex;
-  }
-  if (cssProbeAvailable()) {
-    const raw = probeCssComputed("backgroundColor", trimmed);
-    if (raw && raw !== "rgba(0, 0, 0, 0)") {
-      const hex = cssPaintToHex(raw, "");
-      if (isHexColor(hex)) {
-        onResolved?.(hex);
-        return hex;
-      }
-    }
-  }
-  const palette = headlessTokenFromVarRef(trimmed) ?? headlessSemanticFromVarRef(trimmed);
-  if (palette) {
-    onResolved?.(palette);
-    return palette;
-  }
-  onResolved?.(fallback);
-  return fallback;
+function resolvedPaintHex(ref: string, raw: string | undefined, fallback: string): string {
+  const hex = raw ? cssPaintToHex(raw, "") : "";
+  return isHexColor(hex) ? hex : headlessTokenFromVarRef(ref) ?? headlessSemanticFromVarRef(ref) ?? fallback;
+}
+
+function resolvePaintExpressionHex(trimmed: string, fallback: string): string {
+  if (isHexColor(trimmed)) return normalizeHex(trimmed);
+  const raw = cssProbeAvailable() ? probeCssPaints([trimmed])[0] : undefined;
+  return resolvedPaintHex(trimmed, raw, fallback);
 }
 
 /** 🔎️ Resolves a CSS color expression or hex literal to `#rrggbb`, using palette fallback in headless mode. */
@@ -233,10 +222,27 @@ export function resolveColorHex(ref: string, fallbackKey: StylingTokenKey | stri
   if (cached !== undefined) {
     return cached;
   }
+  const hex = resolvePaintExpressionHex(ref.trim(), tokenHex(fallbackKey));
+  _resolveCache.set(cacheKey, hex);
+  return hex;
+}
+
+/** 🎨️ Resolves distinct CSS paints in one DOM pass. Explicit roots have independent custom properties, so their results live only for this batch. */
+export function resolveColorHexes(refs: readonly string[], fallbackKey: StylingTokenKey | string = "gray", root?: HTMLElement): string[] {
+  const cache = root ? new Map<string, string>() : _resolveCache;
+  const appearance = root ? "" : currentStylingAppearanceName();
   const fallback = tokenHex(fallbackKey);
-  return resolvePaintExpressionHex(ref.trim(), fallback, (hex) => {
-    _resolveCache.set(cacheKey, hex);
-  });
+  const keyOf = (ref: string) => `${appearance}|${ref}|${fallbackKey}`;
+  const missing = [...new Set(refs)].filter(ref => cache.get(keyOf(ref)) === undefined);
+  const expressions = missing.map(ref => ref.trim());
+  const css = expressions.filter(ref => !isHexColor(ref));
+  const measured = css.length > 0 && cssProbeAvailable() ? probeCssPaints(css, root) : [];
+  let index = 0;
+  for (const [offset, expression] of expressions.entries()) {
+    const hex = isHexColor(expression) ? normalizeHex(expression) : resolvedPaintHex(expression, measured[index++], fallback);
+    cache.set(keyOf(missing[offset]!), hex);
+  }
+  return refs.map(ref => cache.get(keyOf(ref)) ?? fallback);
 }
 
 /** 🏷️ Resolves a semantic CSS custom property (e.g. `--foreground`) to `#rrggbb`. */
@@ -252,10 +258,9 @@ export function resolveBackgroundColorHex(ref: string, fallbackKey: StylingToken
   if (cached !== undefined) {
     return cached;
   }
-  const fallback = tokenHex(fallbackKey);
-  return resolvePaintExpressionHex(ref.trim(), fallback, (hex) => {
-    _resolveCache.set(cacheKey, hex);
-  });
+  const hex = resolvePaintExpressionHex(ref.trim(), tokenHex(fallbackKey));
+  _resolveCache.set(cacheKey, hex);
+  return hex;
 }
 
 /** 📦️ Resolves a CSS color expression to RGBA8888 for canvas WASM theme payloads. */

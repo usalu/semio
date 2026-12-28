@@ -170,6 +170,8 @@ pub struct Puzzle3dKindCompatibilityPatch {
     pub important: Option<bool>,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub specificity: Option<Puzzle3dCompatSpecificity>,
+    #[value(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_double_option")]
+    pub id: Option<Option<String>>,
 }
 
 /// 🩹 Sparse per-field patch over one `Puzzle3dMeta` — only the named fields change.
@@ -572,6 +574,9 @@ impl RowPatch<Puzzle3dKindCompatibility> for Puzzle3dKindCompatibilityPatch {
         if let Some(value) = &self.specificity {
             item.specificity = *value;
         }
+        if let Some(value) = &self.id {
+            item.id = value.clone();
+        }
         Ok(())
     }
     fn absorb(&mut self, later: Self) {
@@ -584,16 +589,20 @@ impl RowPatch<Puzzle3dKindCompatibility> for Puzzle3dKindCompatibilityPatch {
         if later.specificity.is_some() {
             self.specificity = later.specificity;
         }
+        if later.id.is_some() {
+            self.id = later.id;
+        }
     }
     fn inverse(&self, base: &Puzzle3dKindCompatibility) -> Self {
         Self {
             bidirectional: self.bidirectional.as_ref().map(|_| base.bidirectional),
             important: self.important.as_ref().map(|_| base.important),
             specificity: self.specificity.as_ref().map(|_| base.specificity),
+            id: self.id.as_ref().map(|_| base.id.clone()),
         }
     }
     fn is_empty(&self) -> bool {
-        self.bidirectional.is_none() && self.important.is_none() && self.specificity.is_none()
+        self.bidirectional.is_none() && self.important.is_none() && self.specificity.is_none() && self.id.is_none()
     }
 }
 

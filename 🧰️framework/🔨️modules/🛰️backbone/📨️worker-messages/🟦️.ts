@@ -9,7 +9,7 @@ import { type InferencePortClosedV1, type InferencePortOpeningResultV1 } from ".
 import type { DirectoryCommandErrorCodeV1, DirectoryCommandOutcomeV1, DirectoryCommandReceiptV1 } from "../../📇️directory/🧬️schema/🎫️command/🟦️.ts";
 import type { DocumentExecutionTargetProgressV1, DocumentExecutionTargetStatusCodeV1 } from "../../📇️directory/🧬️schema/🎯️execution-target/🟦️.ts";
 import { type BrowserActorUiPatchOfferV1, type BrowserActorUiPatchResultV1 } from "../../🌐️browser-bundle/🩹️patch-handoff/🟦️.ts";
-import { type BrowserActorActionRequestV1, type BrowserActorActionResultV1, type BrowserActorClaimedDownloadOfferV1, type BrowserActorOperationCompletionV1 } from "../../🌐️browser-bundle/🎯️action-handoff/🟦️.ts";
+import { type BrowserActorActionRequestV1, type BrowserActorActionResultV1, type BrowserActorClaimedDownloadOfferV1, type BrowserActorOperationCompletionV1, type BrowserActorPublicationReceiptV1 } from "../../🌐️browser-bundle/🎯️action-handoff/🟦️.ts";
 import { type BrowserActorViewStateRequest } from "../../🌐️browser-bundle/🪟️view-context/🟦️.ts";
 import { type DirectoryEventPageAckV1 } from "../../📞️directory-client/🟦️.ts";
 import type { SignedOriginalMediaWorkerRequest, SignedOriginalMediaWorkerReply } from "../🧱️worker-wire/📥️signed-original-media/🟦️.ts";
@@ -103,6 +103,7 @@ export type SpaceArtifactCreationCatalogStatusV1 = Readonly<{
  * — plugin surfaces never talk to the network, and the shell never opens a directory socket on the
  * UI thread; see `🏪️store/👷️worker/🟦️.ts`'s `🔖️Directory` region. */
 export type BackboneWorkerRequest =
+  | { readonly kind: "document-archive-application-receipt"; readonly documentId: string; readonly spaceId?: string; readonly clientInstanceId: string; readonly receiptId: number; readonly status: "applied" | "unavailable" }
   | ClosePreparationV1
   | BrowserDocumentQueryRequest
   | BrowserDocumentQueryCancel
@@ -116,6 +117,7 @@ export type BackboneWorkerRequest =
   | { readonly kind: "canvas-original-read"; readonly documentId: string; readonly spaceId: string; readonly clientInstanceId: string; readonly operationId: string; readonly offset: number; readonly length: number }
   | { readonly kind: "canvas-original-cancel"; readonly documentId: string; readonly spaceId: string; readonly clientInstanceId: string; readonly operationId: string }
   | (BrowserActorActionRequestV1 & { readonly clientInstanceId: string })
+  | (BrowserActorPublicationReceiptV1 & { readonly clientInstanceId: string })
   | BrowserActorViewStateRequest
   | ({ readonly kind: "open"; readonly clientInstanceId?: string } & ArtifactActorConfig)
   | { readonly kind: "close"; readonly documentId: string; readonly spaceId?: string; readonly clientInstanceId?: string }
@@ -145,7 +147,7 @@ export type BackboneWorkerRequest =
   | { readonly kind: "space-artifact-create-cancel"; readonly requestId: string; readonly spaceId: string }
   /** 📌️ Hub Check In of one mounted hub document at the head its socket had acknowledged once every
    * local edit is acknowledged; the worker names the head, the host never does. */
-  | { readonly kind: "document-archive-read"; readonly requestId: string; readonly clientInstanceId: string; readonly scope: DocumentScope }
+  | { readonly kind: "document-archive-read"; readonly requestId: string; readonly clientInstanceId: string; readonly scope: DocumentScope; readonly snapshot?: true }
   | { readonly kind: "document-archive-read-cancel"; readonly requestId: string; readonly clientInstanceId: string; readonly scope: DocumentScope }
   | { readonly kind: "document-settle"; readonly requestId: string; readonly clientInstanceId: string; readonly scope: DocumentScope }
   | { readonly kind: "document-check-in"; readonly requestId: string; readonly clientInstanceId: string; readonly scope: DocumentScope }
@@ -207,7 +209,7 @@ export type BackboneWorkerResponse =
     ))
   | { readonly kind: "canvas-original-reply"; readonly documentId: string; readonly clientInstanceId: string; readonly operationId: string; readonly status: "opened" | "page" | "closed" | "failed" | "progress"; readonly hash?: string; readonly length?: number; readonly offset?: number; readonly bytes?: readonly number[]; readonly verified?: number; readonly total?: number }
   | ((BrowserActorActionResultV1 | BrowserActorClaimedDownloadOfferV1 | BrowserActorOperationCompletionV1) & { readonly clientInstanceId: string })
-  | { readonly kind: "event"; readonly documentId: string; readonly clientInstanceId: string; readonly event: ArtifactEvent; readonly scope?: DocumentScope; readonly verifiedSurfaceId?: string }
+  | { readonly kind: "event"; readonly documentId: string; readonly clientInstanceId: string; readonly event: ArtifactEvent; readonly scope?: DocumentScope; readonly verifiedSurfaceId?: string; readonly archiveReceiptId?: number }
   | ArtifactBootstrapWorkerEvent
   | { readonly kind: "ready" }
   | { readonly kind: "directory-message"; readonly message: DirectoryStreamMessage }
@@ -229,7 +231,7 @@ export type BackboneWorkerResponse =
   | { readonly kind: "socket-actor"; readonly documentId: string; readonly clientInstanceId: string; readonly scope?: DocumentScope; readonly actorId: string }
   /** 📌️ One hub Check In status, exactly as the hub answered it (or a local `failed` when the
    * document had no acknowledged head to name). */
-  | { readonly kind: "document-archive-page"; readonly requestId: string; readonly clientInstanceId: string; readonly scope: DocumentScope; readonly offset: number; readonly total: number; readonly bytes: Uint8Array }
+  | { readonly kind: "document-archive-page"; readonly requestId: string; readonly clientInstanceId: string; readonly scope: DocumentScope; readonly offset: number; readonly total: number; readonly bytes: Uint8Array; readonly revision?: string | null }
   | { readonly kind: "document-settled"; readonly requestId: string; readonly clientInstanceId: string; readonly scope: DocumentScope; readonly settled: boolean }
   | { readonly kind: "document-check-in-status"; readonly clientInstanceId: string; readonly scope: DocumentScope; readonly status: DocumentCheckInStatusV1 }
   | { readonly kind: "socket-actor-failed"; readonly documentId: string; readonly clientInstanceId: string; readonly scope?: DocumentScope; readonly code: "installed-target-unavailable" | "session-mismatch" }

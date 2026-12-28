@@ -84,7 +84,7 @@ fn parse_compact(name: &str, items: &[Value], notices: &mut Vec<Notice>) -> Vec<
             }
             if selector == "allotherdays" {
                 period.other = Some(*profile);
-            } else if slots.is_empty() && period.week.iter().flatten().all(|day| day != profile) {
+            } else if slots.is_empty() {
                 approximated.push(format!("the {selector} profile is not kept"));
             }
         }
@@ -224,5 +224,20 @@ fn next_day((month, day): (u8, u8)) -> (u8, u8) {
         (month % 12 + 1, 1)
     } else {
         (month, day + 1)
+    }
+}
+
+#[cfg(test)]
+mod holiday_notice_tests {
+    use super::*;
+    #[test]
+    fn omitted_holiday_profiles_are_not_silent() {
+        let fixture: Value = semio_framework_pack_json::parse(include_str!("🧪️tests/holiday-notice.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        for case in fixture["cases"].as_array().unwrap() {
+            let items: Vec<Value> = case["entries"].as_array().unwrap().iter().map(|entry| { let mut row = Object::new(); row.insert("field".into(), entry.clone()); Value::Object(row) }).collect();
+            let mut notices = Vec::new();
+            parse_compact(case["name"].as_str().unwrap(), &items, &mut notices);
+            assert_eq!(notices.len(), case["notices"].as_u64().unwrap() as usize);
+        }
     }
 }

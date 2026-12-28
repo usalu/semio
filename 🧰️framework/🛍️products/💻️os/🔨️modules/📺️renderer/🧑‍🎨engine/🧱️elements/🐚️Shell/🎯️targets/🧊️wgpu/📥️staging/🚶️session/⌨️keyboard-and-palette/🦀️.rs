@@ -189,6 +189,8 @@ impl<'ctx> SessionCtx<'ctx> {
         self.windows.action_panel_folded.remove(window_id);
         self.windows.search_panel_folded.remove(window_id);
         self.windows.utility_bar_folded.remove(window_id);
+        self.windows.utility_page_start.remove(window_id);
+        self.windows.utility_generations.remove(window_id);
         self.windows.projection_pane_folded.remove(window_id);
         self.windows.world_projection_template.remove(window_id);
         self.windows.window_icon_overrides.remove(window_id);

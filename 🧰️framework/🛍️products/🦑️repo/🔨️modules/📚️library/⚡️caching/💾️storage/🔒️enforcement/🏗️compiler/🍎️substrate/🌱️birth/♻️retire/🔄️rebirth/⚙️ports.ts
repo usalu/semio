@@ -15,7 +15,8 @@ import {repositoryCommittedDarwinCompilerLaneV1,repositoryFundedDarwinCompilerPl
 import {compilerLeftoverHoldersV1} from "../🫳️holders.ts";
 import {attachCompilerImageV1,compilerImageMountedV1} from "../🩻️image.ts";
 import {selectDarwinCompilerChildAllocationV1} from "./🧾️allocation.ts";
-import {compilerChildRebirthRoomV1,type CompilerChildRebirthPortsV1} from "./🟦️.ts";
+import {compilerChildRebirthRoomV1,compilerChildContentKindV1,type CompilerChildRebirthPortsV1} from "./🟦️.ts";
+import {removeUnknownEmptyDirectoriesV1} from "./🧹️empty.ts";
 import {requireNoCompilerRestartHoldsV1} from "./restart-holds.ts";
 
 type PlacementV1=ReturnType<typeof repositoryFundedDarwinCompilerPlacementV1>;
@@ -34,6 +35,7 @@ export function createDarwinCompilerChildRebirthPortsV1(input:Readonly<{workspac
    if(!compilerImageMountedV1(child.directory)&&!await attachCompilerImageV1(child.directory,control))throw Error("Attachable compiler child required to judge its content");
    return readdirSync(placement.root);
   },
+  cleanupEmpty:async()=>{const names=readdirSync(placement.root);removeUnknownEmptyDirectoriesV1(placement.root,new Set(names.filter(name=>compilerChildContentKindV1(name)!=="unknown")),()=>{control.signal.throwIfAborted();requireNoCompilerRestartHoldsV1(placement.root)});},
   room:()=>{
    const floor=sampleRepositoryHostFloorV1(fence),quoted=repositorySizedDarwinCompilerChildGeometryV1(workspace),stat=statfsSync(fence),backing=statSync(join(child.directory,"fixed.dmg"),{throwIfNoEntry:false});
    if(!floor||!quoted)return {fits:false,floorBytes:floor?.floorBytes??0};

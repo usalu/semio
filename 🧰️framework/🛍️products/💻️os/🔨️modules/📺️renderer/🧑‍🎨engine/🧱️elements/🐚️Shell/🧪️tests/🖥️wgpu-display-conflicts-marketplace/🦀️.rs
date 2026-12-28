@@ -446,7 +446,7 @@ fn marketplace_accessibility_nodes(mut shell: &mut ShellState) -> Vec<ui_contrac
     assert!(engine.publish_document(FRAMEWORK_MARKETPLACE_TAB_ID, document));
     let mut atlas = semio_ui_text::FontAtlas::builtin();
     settle_tree_surface(&mut engine, &mut atlas, FRAMEWORK_MARKETPLACE_TAB_ID, 1);
-    semio_ui_wgpu_hosting::accessibility::accessibility_projection(engine.tree(FRAMEWORK_MARKETPLACE_TAB_ID).expect("the mounted Marketplace"))
+    semio_ui_wgpu_hosting::accessibility::accessibility_projection(engine.tree(FRAMEWORK_MARKETPLACE_TAB_ID).expect("the mounted Marketplace"), None)
 }
 
 /// 🪟️ **The windowed roster law** (P5 × U6): the roster is ONE windowed Tree section — whatever its length it projects inside
@@ -474,6 +474,49 @@ fn the_marketplace_streams_its_roster_as_one_windowed_section() {
     let (window, rows) = section(&records);
     assert_eq!((window.offset as usize, rows), (roster.len() - 1, 1), "🪟️ the reported window is the slice the leaf republishes");
     marketplace_row(&records, &format!("framework.marketplace.plugin.{last}"));
+}
+
+#[test]
+fn marketplace_groups_window_keeps_terminal_retries_actionable() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let mut shell = display_shell();
+    let tags: Vec<_> = (0..256).map(|index| format!("zz-group-{index:03}")).collect();
+    shell.plugins.retained_plugin_groups.insert("fixture".into(), semio_renderer_wgpu_shell_plugins::PluginGroupMetadata {
+        tags,
+        dependencies: Vec::new(),
+    });
+    let key = format!("{FRAMEWORK_MARKETPLACE_TAB_ID}/framework.marketplace.groups");
+    let section = |records: &[ui_contract::UiNodeRecord]| {
+        let record = records.iter().find(|row| row.key.as_str() == key).expect("group section");
+        let ui_contract::Component::TreeSection(props) = &record.component else { panic!("group tree section") };
+        (*props.window.as_ref().expect("group viewport"), record.children.len())
+    };
+    let records = panel_ui_records(FRAMEWORK_MARKETPLACE_TAB_ID, &SessionCtx::of(&mut shell).build_marketplace_ui()).expect("first group window");
+    let (window, rows) = section(&records);
+    assert!(window.total >= 256 && rows <= MARKETPLACE_WINDOW_NODE_BUDGET);
+    assert_eq!(window.offset, 0);
+
+    shell.dock.tree_windows.report(FRAMEWORK_MARKETPLACE_TAB_ID, &[semio_ui_wgpu_light::tree_window::TreeWindowRequest {
+        key: key.clone(), offset: window.total - 1, rows: 1,
+    }], 20, 0);
+    for (phase, enabled) in [
+        (semio_renderer_wgpu_shell_plugins::ShellPluginInstallPhase::Loading, false),
+        (semio_renderer_wgpu_shell_plugins::ShellPluginInstallPhase::Cancelled, true),
+        (semio_renderer_wgpu_shell_plugins::ShellPluginInstallPhase::Failed("fixture".into()), true),
+    ] {
+        shell.plugins.plugin_install = Some(semio_renderer_wgpu_shell_plugins::ShellPluginInstall::new(
+            "zz-group-255".into(), phase, None, semio_framework_async::CancelToken::root_now(),
+        ));
+        let records = panel_ui_records(FRAMEWORK_MARKETPLACE_TAB_ID, &SessionCtx::of(&mut shell).build_marketplace_ui()).expect("final group window");
+        let (last, rows) = section(&records);
+        assert_eq!((last.offset, rows), (window.total - 1, 1));
+        let (_, group) = marketplace_row(&records, "framework.marketplace.group.zz-group-255");
+        assert_eq!(marketplace_verbs(group), vec![
+            ("loadPluginGroup".into(), !enabled),
+            ("reloadPluginGroup".into(), true),
+            ("unloadPluginGroup".into(), !enabled),
+        ]);
+    }
 }
 
 #[test]

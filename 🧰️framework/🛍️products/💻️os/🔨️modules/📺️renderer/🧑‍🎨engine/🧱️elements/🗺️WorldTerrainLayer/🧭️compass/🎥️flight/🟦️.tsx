@@ -3,7 +3,7 @@ import { useEffect, useRef } from "../../../⚛️react-port/🟦️.ts";
 import type { Vector3 } from "@semio-tech/ui-react";
 import type { WorldCameraState } from "@semio-tech/framework/infinite/world/r3f";
 import { useFrame, useThree } from "../../../🌐️World3dHost/🎨️mesh-render/🟦️.tsx";
-import { usePrefersReducedMotion } from "../../../🌐️World3dHost/⏯️tool-run-trace/🟦️.tsx";
+import { usePrefersReducedMotion } from "../../../⏯️tool-run-trace/🟦️.tsx";
 import { worldViewFitShareV1 } from "../../../🌐️World3dHost/🔍️view-fit/🟦️.ts";
 import { terrainFlightPose, terrainHeadingDegrees, terrainPose, terrainPosePosition, terrainViewPose, type TerrainCompassStore, type TerrainPose } from "../🟦️.ts";
 

@@ -1,5 +1,6 @@
 /** 🎛️ The 3D host shows the gesture bar from what the scene selection publishes. */
 // #region 🔌️Adapters
+import "../🧊️scene-refs/🟦️.ts";
 import { act, cleanup, render } from "@semio-tech/ui-react/test";
 import { createElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -13,7 +14,7 @@ vi.mock("@react-three/fiber", async (importOriginal) => {
   camera.position.set(10, -10, 10);
   camera.lookAt(0, 0, 0);
   camera.updateMatrixWorld(true);
-  const state = { camera, gl: { domElement: { clientWidth: 800, clientHeight: 800 } }, scene: new three.Scene(), size: { width: 800, height: 800 }, raycaster: new three.Raycaster(), invalidate: () => {}, clock: { elapsedTime: 0 } };
+  const state = { events: { connected: document.createElement("canvas") }, camera, gl: { domElement: { clientWidth: 800, clientHeight: 800 } }, scene: new three.Scene(), size: { width: 800, height: 800 }, raycaster: new three.Raycaster(), invalidate: () => {}, clock: { elapsedTime: 0 } };
   return { ...actual, useFrame: () => {}, useThree: (selector?: (value: typeof state) => unknown) => (selector ? selector(state) : state), useLoader: () => null };
 });
 
@@ -42,5 +43,14 @@ it.each([[{ engagementGesture: true }, "wall", true], [{ engagementCycle: true }
   const node = { type: "componentScene", surfaceId: "w", controllerId: "app", componentKind: "world-3d", world3d: { cameraJson: JSON.stringify({ position: [10, -10, 10], target: [0, 0, 0], zoom: 1, fov: 45 }), meshesJson: "{}", instancesJson: "[]", selectionJson: JSON.stringify(selection), vorticesJson: "[]", attractionsJson: "[]", interactionJson: JSON.stringify({ activeUtility: utility }) } };
   const { container } = render(createElement(WindowInstanceIdContext.Provider, { value: "model:1" }, createElement(World3dHost as never, { node, onAction: () => Promise.resolve() })));
   act(() => void window.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch" })));
+  expect(container.querySelector("[data-gesture-bar]")).toBeNull();
+  const surface = container.querySelector(".semio-world-3d-host")!;
+  const control = document.createElement("button");
+  control.dataset.surfaceControl = "";
+  surface.appendChild(control);
+  const touch = () => new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch" });
+  act(() => void control.dispatchEvent(touch()));
+  expect(container.querySelector("[data-gesture-bar]")).toBeNull();
+  act(() => void surface.dispatchEvent(touch()));
   expect(container.querySelector("[data-gesture-bar]") !== null).toBe(shown);
 });

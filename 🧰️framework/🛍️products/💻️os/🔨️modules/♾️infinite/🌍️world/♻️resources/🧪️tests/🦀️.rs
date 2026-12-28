@@ -73,7 +73,18 @@ fn native_receiving_policy_binds_actual_geometry_and_component_capacity_constant
 #[cfg(not(target_arch="wasm32"))]
 #[test]
 fn actual_native_world_gpu_residency_uses_same_loan_and_exact_cache_handback(){
- use semio_os_infinite::world::{World3dState,world3d_admit_native_mesh_step,world3d_close_native_mesh_step};
+    native_world_gpu_handoff(false);
+}
+
+#[cfg(not(target_arch="wasm32"))]
+#[test]
+fn detached_native_world_retains_the_original_lease_until_the_gpu_returns_it() {
+    native_world_gpu_handoff(true);
+}
+
+#[cfg(not(target_arch="wasm32"))]
+fn native_world_gpu_handoff(detached: bool) {
+ use semio_os_infinite::world::{World3dState,begin_world3d_dynamic_retirement,step_world3d_dynamic_retirement,world3d_admit_native_mesh_step,world3d_close_native_mesh_step,world3d_dynamic_retirement_terminal_is_empty,world3d_return_native_mesh_gpu_step};
  let mut gpu=semio_framework_async::block_on(ui_gpu::GpuContext::headless(1,1)).expect("actual Native GPU adapter/device required; unavailable is an unqualified failure");
  let law:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();let row=&law["nativeSource"];let id=&row["identity"];let identity=ui_scene::math::Mesh3dResourceIdentity{operation:id["operation"].as_u64().unwrap(),generation:id["generation"].as_u64().unwrap(),revision:id["revision"].as_u64().unwrap(),cache_epoch:id["cacheEpoch"].as_u64().unwrap(),source_slot:id["sourceSlot"].as_u64().unwrap()as usize};let stock=RetainedCloneGrant{maximum_items:65536,maximum_copy_bytes:16777216,maximum_capacity_bytes:16777216,maximum_release_bytes:16777216,maximum_depth:256};let mut caller=semio_framework_job::OriginalJobFixtureCaller::admit(OperationId(identity.operation),Generation(identity.generation),stock,native_clock,2000,65536);
  let owner=native_triangle_owner(&mut caller,identity);let lease=owner.lease().unwrap();let original_page=lease.with_original_page(0,|page|page.as_ptr()as usize).unwrap();let surface=row["surface"].as_str().unwrap();let key=row["meshKey"].as_str().unwrap();let mut donor=Some(semio_ui_runtime::UiNativeMeshResource{surface:native_text(&mut caller,surface),mesh_key:native_text(&mut caller,key),owner});let mut world=World3dState::request_owned(surface.to_owned(),String::new(),1);let receipt=semio_framework::kernel::ActorUiPatchReceipt{lifetime:semio_framework::kernel::ActorInstanceLifetime{activation_generation:17,instance_id:3,guest_lifetime:11},patch_sequence:19};let revision=semio_ui_contract::UiRevision(29);let ordinal=2;
@@ -82,7 +93,48 @@ fn actual_native_world_gpu_residency_uses_same_loan_and_exact_cache_handback(){
  for step in 0..128{let complete=caller.turn(NATIVE_TURN,|cx|{assert!(!cx.should_yield());let done=gpu.ensure_mesh_step(key,cache_version,world.mesh_lease(key).unwrap()).unwrap();cx.consume_fuel(1);Ok(done)}).unwrap();if complete{break}assert!(step<127)}
  let resident=gpu.mesh_observation(key,cache_version).unwrap();assert_eq!(resident.source,lease);assert_eq!(resident.index_count,3);assert_eq!(resident.index_bytes,12);assert!(resident.vertex_bytes>0);assert_eq!(lease.with_original_page(0,|page|page.as_ptr()as usize).unwrap(),original_page);
  let wrong_owner=native_triangle_owner(&mut caller,identity);let mut wrong_donor=Some(semio_ui_runtime::UiNativeMeshResource{surface:native_text(&mut caller,surface),mesh_key:native_text(&mut caller,key),owner:wrong_owner});let before=caller.cumulative_receipt();native_paid(&mut caller,|grant|{assert!(world3d_admit_native_mesh_step(&mut world.session, &mut world.interaction, &mut world.scene,&mut wrong_donor,receipt,revision,ordinal,grant).is_err());((),Default::default())});assert_eq!(caller.cumulative_receipt(),before);let mut wrong=wrong_donor.take().unwrap().owner;let mut wrong_loan=native_paid(&mut caller,|grant|wrong.loan(grant).unwrap().unwrap());let wrong_witness=(0..4096).find_map(|_|gpu.retire_original_mesh_source_step(key,&wrong_loan).unwrap()).expect("absent foreign GPU lease returns only its own witness");assert!(wrong_witness.validates(key,&wrong_loan).unwrap());assert!(gpu.mesh_observation(key,cache_version).is_some());
- for step in 0..4096{let complete=caller.turn(NATIVE_TURN,|cx|{assert!(!cx.should_yield());let(done,progress)=world3d_close_native_mesh_step(&mut world.scene,key,receipt,revision,ordinal,cx.retained_grant(),|key,source|{let witness=gpu.retire_original_mesh_source_step(key,source)?;if let Some(witness)=witness.as_ref(){assert!(witness.validates(key,source)?);assert!(!wrong_witness.validates(key,source)?);assert_eq!(witness.validates(key,&wrong_loan)?,row["sameIdentityForeignLeaseReturnAllowed"].as_bool().unwrap());}Ok(witness)}).unwrap();cx.consume_retained(progress)?;if progress.copied_items!=0{cx.consume_fuel(progress.copied_items as u64);}Ok(done)}).unwrap();if complete{break}assert!(step<4095)}assert!(gpu.mesh_index_count(key,cache_version).is_none());assert!(gpu.mesh_upload_terminal_is_empty());assert!(world.mesh_lease(key).is_none());assert_eq!(lease.with_original_page(0,|page|page.as_ptr()as usize).unwrap(),original_page);
+
+    if detached {
+        begin_world3d_dynamic_retirement(&mut world.session, &mut world.camera, &mut world.retirement, &mut world.scene, &mut world.assets);
+        let mut denied = row["detachedGpuReturnHoldTurns"].as_u64().unwrap();
+        let mut accepted = false;
+        let mut gpu_steps = 0;
+        for turn in 0..4096 {
+            caller.turn(NATIVE_TURN, |cx| {
+                let progress = world3d_return_native_mesh_gpu_step(&mut world.scene, cx.retained_grant(), |original, source| {
+                    assert_eq!(original, key);
+                    if denied != 0 {
+                        assert!(gpu.mesh_observation(key, cache_version).is_some());
+                        assert_eq!(lease.with_original_page(0, |page| page.as_ptr() as usize).unwrap(), original_page);
+                        denied -= 1;
+                        return Ok(None);
+                    }
+                    gpu_steps += 1;
+                    let returned = gpu.retire_original_mesh_source_step(original, source)?;
+                    if let Some(ref witness) = returned {
+                        assert!(witness.validates(original, source)?);
+                        assert!(!witness.validates(original, &wrong_loan)?);
+                        accepted = true;
+                    }
+                    Ok(returned)
+                }).unwrap();
+                cx.consume_retained(progress)?;
+                if progress.copied_items != 0 {
+                    cx.consume_fuel(1);
+                } else {
+                    step_world3d_dynamic_retirement(&mut world, cx)?;
+                }
+                Ok(())
+            }).unwrap();
+            if world3d_dynamic_retirement_terminal_is_empty(&world) { break; }
+            assert!(turn < 4095);
+        }
+        assert!(accepted && denied == 0);
+        assert!(gpu_steps <= row["detachedGpuReturnMaxSteps"].as_u64().unwrap());
+    } else {
+ for step in 0..4096{let complete=caller.turn(NATIVE_TURN,|cx|{assert!(!cx.should_yield());let(done,progress)=world3d_close_native_mesh_step(&mut world.scene,key,receipt,revision,ordinal,cx.retained_grant(),|key,source|{let witness=gpu.retire_original_mesh_source_step(key,source)?;if let Some(witness)=witness.as_ref(){assert!(witness.validates(key,source)?);assert!(!wrong_witness.validates(key,source)?);assert_eq!(witness.validates(key,&wrong_loan)?,row["sameIdentityForeignLeaseReturnAllowed"].as_bool().unwrap());}Ok(witness)}).unwrap();cx.consume_retained(progress)?;if progress.copied_items!=0{cx.consume_fuel(progress.copied_items as u64);}Ok(done)}).unwrap();if complete{break}assert!(step<4095)}
+    }
+    assert!(gpu.mesh_index_count(key,cache_version).is_none());assert!(gpu.mesh_upload_terminal_is_empty());assert!(world.mesh_lease(key).is_none());assert_eq!(lease.with_original_page(0,|page|page.as_ptr()as usize).unwrap(),original_page);
  native_paid(&mut caller,|grant|{let step=wrong_loan.return_step(grant).unwrap();((),step.progress)});for step in 0..4096{if native_paid(&mut caller,|grant|{let step=wrong.close_step(grant).unwrap();(step.complete,step.progress)}){break}assert!(step<4095)}assert!(wrong.terminal_is_empty());
  for step in 0..4096{if native_paid(&mut caller,|grant|{let step=donor.as_mut().unwrap().owner.close_step(grant).unwrap();(step.complete,step.progress)}){break}assert!(step<4095)}assert!(donor.as_ref().unwrap().owner.terminal_is_empty());assert!(ui_scene::math::mesh3d_terminal_is_empty(lease));assert_eq!(observed(||drop(donor.take())).1.released_bytes,0);retire_all(&mut caller);assert_eq!(observed(||drop((wrong_loan,wrong,caller))).1.released_bytes,0);for step in 0..4096{if gpu.close_mesh_table_step(){break}assert!(step<4095)}assert!(gpu.mesh_table_terminal_is_empty());
 }

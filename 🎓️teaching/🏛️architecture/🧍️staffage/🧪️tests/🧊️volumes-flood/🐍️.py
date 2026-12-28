@@ -264,6 +264,21 @@ def independent_flood(ctx):
     return Outcome(rows)
 
 
+def open_in_another_pose(ctx):
+    document = json.loads(ctx.subject_raw_bytes("typescript").decode("utf-8"))
+    pitch, eps = document["pitch"], document["eps"]
+    shown = []
+    for pose in document["poses"]:
+        meshes = [solid(e) for e in pose["solids"]]
+        lo = np.min([m.bounds[0] for m in meshes], axis=0) - 4 * pitch
+        hi = np.max([m.bounds[1] for m in meshes], axis=0) + 4 * pitch
+        reached = flood(meshes, lo, tuple(np.ceil((hi - lo) / pitch).astype(int) + 1), pitch)
+        target = next(m for m, e in zip(meshes, pose["solids"]) if e["region"] == document["target"])
+        points, normals = samples(target, 4000, np.random.default_rng(31))
+        shown.append(bool(reached(points + normals * eps, normals).mean() >= 0.05))
+    return Outcome({"reportedWithoutThePose": not shown[0], "reportedWithThePose": not any(shown)})
+
+
 def hollow_arm(ctx):
     sample = VECTORS["sample"]
     bore = 2 * math.pi * 0.037 * 0.585 - 2 * math.pi * 0.04 * 0.005
@@ -349,6 +364,7 @@ def adapter() -> Adapter:
         .oracle("glazed-cavities", hand_scenario(GLAZED))
         .oracle("independent-flood", independent_flood)
         .oracle("hollow-arm", hollow_arm)
+        .oracle("open-in-another-pose", open_in_another_pose)
         .oracle("flood-budget", flood_budget)
         .oracle("narrow-lid", narrow_lid)
         .oracle("air-passage", air_passage)

@@ -12,6 +12,11 @@ import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 import type { PackedFileV1, PackedPartV1 } from "./📥️loader/🟦️.ts";
 
 export const PACKED_SITE_POLICY_V1 = schema.$defs.PackedSitePolicyV1.const;
+/** 📜️ Serializes the declared packed files using the canonical site manifest schema. */
+export function packedSiteManifestTextV1(files: readonly PackedFileV1[]): string {
+  return JSON.stringify({ schema: PACKED_SITE_POLICY_V1.manifestSchema, files }, null, 1) + "\n";
+}
+
 const coreName = /\.core\d*\.wasm$/u;
 
 export type PackedSiteFile = { readonly path: string; readonly bytes: number };
@@ -70,7 +75,7 @@ async function packFile(root: string, file: PackedSiteFile, partBytes: number, w
 
 /** 📦️ Replaces every large component core below `outputRoot` with gzip parts, writes the packed manifest and returns every file of the finished site; refuses files or a site above the host limits. An already packed site is answered unchanged. */
 export async function packStaticSite(outputRoot: string, options: PackStaticSiteOptions = {}): Promise<PackedSiteFile[]> {
-  const { manifestFile, manifestSchema } = PACKED_SITE_POLICY_V1;
+  const { manifestFile } = PACKED_SITE_POLICY_V1;
   const partBytes = options.partBytes ?? PACKED_SITE_POLICY_V1.partBytes, minimum = options.minimumPackedBytes ?? PACKED_SITE_POLICY_V1.minimumPackedBytes;
   const hostFileBytes = options.hostFileBytes ?? PACKED_SITE_POLICY_V1.hostFileBytes, hostSiteBytes = options.hostSiteBytes ?? PACKED_SITE_POLICY_V1.hostSiteBytes;
   if (!Number.isSafeInteger(partBytes) || partBytes < 1 || partBytes > hostFileBytes) throw new Error("packed-site.part-bytes-invalid: " + partBytes);
@@ -86,7 +91,7 @@ export async function packStaticSite(outputRoot: string, options: PackStaticSite
   const written: string[] = [], files: PackedFileV1[] = [];
   try {
     for (const file of large) files.push(await packFile(outputRoot, file, partBytes, written, options));
-    await writeFile(join(outputRoot, manifestFile), JSON.stringify({ schema: manifestSchema, files }, null, 1) + "\n", { flag: "wx", signal: options.signal });
+    await writeFile(join(outputRoot, manifestFile), packedSiteManifestTextV1(files), { flag: "wx", signal: options.signal });
     written.push(manifestFile);
   } catch (error) {
     for (const path of written) await rm(join(outputRoot, path), { force: true });

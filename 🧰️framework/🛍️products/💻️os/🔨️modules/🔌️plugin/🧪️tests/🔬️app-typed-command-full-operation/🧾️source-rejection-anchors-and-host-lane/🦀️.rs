@@ -67,6 +67,14 @@
         assert!(dispatch.contains("PendingLatestWinsCommand{"));
         assert!(dispatch.contains("admission:source.admission.take()"));
         assert!(dispatch.contains("source_identity:binding"));
+        assert!(dispatch.contains("let document_incarnation=self.child_composition.document_incarnation;"));
+        assert!(dispatch.contains("document_incarnation:CapturedDocumentIncarnation::capture(document_incarnation)"));
+        assert!(source.contains("document_incarnation: Some(pending.document_incarnation)"));
+        assert!(source.contains("active.committed_incarnation = Some(committed_incarnation)"));
+        assert!(source.contains("artifact_store_genesis_replacement_frontier(handle,mounted.operation.operation)"));
+        assert!(source.contains("mounted.genesis_committed_incarnation=Some(incarnation)"));
+        assert!(source.contains("artifact_store_archive_replacement_incarnation"));
+        assert!(source.contains("mounted.archive_committed_incarnation = Some(incarnation)"));
 
         let publisher_start = source.rfind("fn publish_mounted_typed_operation_unit").expect("production one-page publisher");
         let publisher_end = source[publisher_start..].find("fn cancel_stale_publication").map(|offset| publisher_start + offset).expect("publisher end");

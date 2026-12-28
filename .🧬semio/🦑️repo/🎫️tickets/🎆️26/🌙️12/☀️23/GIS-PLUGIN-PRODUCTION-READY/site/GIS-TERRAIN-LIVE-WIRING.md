@@ -1,0 +1,7 @@
+# GIS terrain live wiring
+
+The live terrain editor root mounts the contour source as a retained `Work` adapter. That adapter imports `semio-s-artifact-gis-gisterrain-contour-commands`; the editor root also reexports `semio-s-artifact-gis-gisterrain-overlay-commands`. Both direct dependencies were missing from its Cargo manifest. Added their existing local path packages without changing the root mount, adapter, or command test targets.
+
+The terrain workspace lock was missing both package rows and editor dependency edges. Added both, including the contour workspace member’s dev dependencies. The Hub lock already contained both package rows and editor edges and was left untouched. The top-level lock contains no GIS package. The editor’s five configured test target paths and both dependency paths exist; a TOML graph check matched each new terrain lock row to its package manifest, including dev dependencies. `repo limits` reported zero over-limit items, with terrain editor test host near the source limit (3,981 of 4,000 active lines).
+
+The held managed release capture `/Users/ueli/.l/3f08/c/7e7621d872d1` predates the manifest repair; its editor manifest and root matched the broken live inputs before this change. A new source capture is required to include the fix. No source was changed in the held capture. Offline Cargo lock generation was cancelled while waiting for machine capacity; no compilation or runtime test was run as part of this repair. The lock was reconciled against the Hub package rows and checked against both manifests.

@@ -62,6 +62,33 @@ export async function proveMountedWgpuPluginGroupsV1(
       assert.equal(await page.evaluate(() => Reflect.get(window, "__semioSmokeDocument") === document), true);
       assert.deepEqual(errors, []);
     };
+    const controlKey = "shell.plugin-install.cancel";
+    const stagedAction = async (title: string, trigger: () => Promise<void>) => {
+      await page.evaluate(({ controlKey, cancel }) => {
+        const selector = `[data-node-key=${JSON.stringify(controlKey)}]`;
+        const state = { seen: false, outcome: "", observer: new MutationObserver(update) };
+        function update() {
+          const label = document.querySelector(selector)?.getAttribute("aria-label");
+          if (label === cancel) state.seen = true;
+          else if (label) state.outcome = label;
+        }
+        if (document.querySelector(selector)) throw Error("Previous plugin operation has not cleared");
+        Reflect.set(window, "__semioSmokeProgress", state);
+        state.observer.observe(document.documentElement, { subtree: true, childList: true, attributes: true });
+      }, { controlKey, cancel: names.cancel });
+      try {
+        await trigger();
+        await page.waitForFunction(() => Reflect.get(window, "__semioSmokeProgress")?.seen === true || Boolean(Reflect.get(window, "__semioSmokeProgress")?.outcome), null, { timeout: 90_000 });
+        await page.waitForFunction(({ controlKey, cancel }) => document.querySelector(`[data-node-key=${JSON.stringify(controlKey)}]`)?.getAttribute("aria-label") !== cancel, { controlKey, cancel: names.cancel }, { timeout: 90_000 });
+        const observed = await page.evaluate(() => {
+          const { seen, outcome } = Reflect.get(window, "__semioSmokeProgress");
+          return { seen, outcome };
+        });
+        assert.deepEqual(observed, { seen: true, outcome: "" }, `${title} must report progress and settle successfully`);
+      } finally {
+        if (!page.isClosed()) await page.evaluate(() => Reflect.get(window, "__semioSmokeProgress")?.observer.disconnect());
+      }
+    };
     await page.goto(url.href, { waitUntil: "domcontentloaded" });
     await page.waitForSelector("[data-semio-os-ready],[data-semio-os-error]", { state: "attached", timeout: 90_000 });
     assert.equal(await page.locator("[data-semio-os-error]").count(), 0);
@@ -69,9 +96,8 @@ export async function proveMountedWgpuPluginGroupsV1(
     const skip = page.getByRole("button", { name: names.skip, exact: true });
     if (await skip.count()) await activate(skip, names.skip);
     await activate(page.getByRole("tab", { name: names.market, exact: true }), names.market);
-    await activate(page.getByRole("treeitem", { name: names.refresh, exact: true }), names.refresh);
-    const controlKey = "shell.plugin-install.cancel";
-    await key(controlKey).waitFor({ state: "detached", timeout: 90_000 });
+    await stagedAction(names.refresh, () => activate(page.getByRole("treeitem", { name: names.refresh, exact: true }), names.refresh));
+    await continuity();
 
     for (const { tag, members } of groups) {
       const base = `framework.marketplace/framework.marketplace.hub.groups.${tag}`;
@@ -92,32 +118,9 @@ export async function proveMountedWgpuPluginGroupsV1(
         }
       };
       const staged = async (index: number, title: string, loaded: boolean) => {
-        await page.evaluate(({ controlKey, cancel }) => {
-          const selector = `[data-node-key=${JSON.stringify(controlKey)}]`;
-          const state = { seen: false, outcome: "", observer: new MutationObserver(update) };
-          function update() {
-            const label = document.querySelector(selector)?.getAttribute("aria-label");
-            if (label === cancel) state.seen = true;
-            else if (label) state.outcome = label;
-          }
-          if (document.querySelector(selector)) throw Error("Previous plugin operation has not cleared");
-          Reflect.set(window, "__semioSmokeProgress", state);
-          state.observer.observe(document.documentElement, { subtree: true, childList: true, attributes: true });
-        }, { controlKey, cancel: names.cancel });
-        try {
-          await activate(action(index), title);
-          await page.waitForFunction(() => Reflect.get(window, "__semioSmokeProgress")?.seen === true || Boolean(Reflect.get(window, "__semioSmokeProgress")?.outcome), null, { timeout: 90_000 });
-          await page.waitForFunction(({ controlKey, cancel }) => document.querySelector(`[data-node-key=${JSON.stringify(controlKey)}]`)?.getAttribute("aria-label") !== cancel, { controlKey, cancel: names.cancel }, { timeout: 90_000 });
-          const observed = await page.evaluate(() => {
-            const { seen, outcome } = Reflect.get(window, "__semioSmokeProgress");
-            return { seen, outcome };
-          });
-          assert.deepEqual(observed, { seen: true, outcome: "" }, `${tag} ${title} must report progress and settle successfully`);
-          await statuses(loaded);
-          await continuity();
-        } finally {
-          if (!page.isClosed()) await page.evaluate(() => Reflect.get(window, "__semioSmokeProgress")?.observer.disconnect());
-        }
+        await stagedAction(tag + " " + title, () => activate(action(index), title));
+        await statuses(loaded);
+        await continuity();
       };
       await reveal(action(0));
       await action(0).waitFor({ state: "attached", timeout: 90_000 });

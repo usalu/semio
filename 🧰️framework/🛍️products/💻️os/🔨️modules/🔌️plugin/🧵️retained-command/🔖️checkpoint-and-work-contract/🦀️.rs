@@ -81,11 +81,23 @@ pub type ArtifactCommandReducer<A> = fn(
 
 pub type ArtifactCommandExtent<A> = fn(&<A as ArtifactApp>::Command, &<A as ArtifactApp>::Snapshot, &protocol::InteractionState) -> Option<usize>;
 
+/// 🌱️ Restricted per-turn access to the mounted original genesis completion.
+pub struct ArtifactGenesisPublication<'a,A:ArtifactApp>{completion:&'a semio_plugin_decl_app::tool_contract::ArtifactToolCompletion<A>,published:bool}
+impl<'a,A:ArtifactApp> ArtifactGenesisPublication<'a,A>{
+ #[doc(hidden)]
+ pub fn for_mounted(completion:&'a semio_plugin_decl_app::tool_contract::ArtifactToolCompletion<A>)->Self{Self{completion,published:false}}
+ /// 📤️ Transfers a previously admitted genesis under its original operation and generation.
+ pub fn publish(&mut self,source:&mut Option<store::os_vcs::io::binary::genesis::AdmittedArtifactGenesis<A::Snapshot>>,cx:&mut StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{if cx.fuel_remaining()==0{return Ok(false)}self.completion.complete_genesis_original(source,&mut self.published,cx)}
+ #[doc(hidden)]
+ pub fn published(&self)->bool{self.published}
+}
+
 pub enum ArtifactCommandWorkStep<A: ArtifactApp> {
     Pending { stage: &'static str, preview: &'static [u8] },
     Replay { stage: &'static str, preview: &'static [u8] },
     Progress { stage: &'static str, preview: &'static [u8] },
     Complete(Emit<A::Mutation, A::ConfigMutation, A::DraftMutation>),
+    CompleteGenesis,
     CompleteDownload {download:ArtifactDownloadOutput,ephemeral:EphemeralEmit<A>},
     CompleteWithEphemeral { emit: Emit<A::Mutation, A::ConfigMutation, A::DraftMutation>, ephemeral: EphemeralEmit<A> },
 }
@@ -195,6 +207,8 @@ pub trait ArtifactCommandWork<A: ArtifactApp>: Send {
     ) -> Result<ArtifactCommandWorkStep<A>, semio_framework_job::OriginalTurnFailure> {
         self.step(input, cx)
     }
+    /// 🌱️ Lends the exact mounted genesis publication lane for this original work turn.
+    fn step_with_publication(&mut self,input:&ArtifactCommandInputs<'_,A>,owner:Option<&semio_plugin_decl_tool_contract::ArtifactInstanceOperationOwnerHandle>,_publication:Option<&mut ArtifactGenesisPublication<'_,A>>,cx:&mut StepContext<'_>)->Result<ArtifactCommandWorkStep<A>,semio_framework_job::OriginalTurnFailure>{self.step_with_instance_owner(input,owner,cx)}
     fn checkpoint_byte(&self, _index: usize) -> Option<u8> { None }
     fn restore(&mut self, checkpoint: &[u8]) -> Result<(), Fault> {
         if checkpoint.is_empty() {
@@ -205,10 +219,12 @@ pub trait ArtifactCommandWork<A: ArtifactApp>: Send {
     }
     /// 📐️ The bytes of the finished work's own frame, which closing the command releases.
     fn terminal_frame_release_bytes(&self)->Option<usize>{Some(std::mem::size_of_val(self))}
-    /// 📣️ Whether this work reports phase previews and resumable checkpoints; a one-shot reducer finishes inside its first step, has no mid-work state to resume and owns no progress worth a host round trip.
+    /// 📣️ Whether this work reports phase previews to the host.
     fn reports_progress(&self) -> bool {
         true
     }
+    /// 📸️ Whether the driver's periodic checkpoints can publish this work's state.
+    fn publishes_checkpoints(&self) -> bool { self.reports_progress() }
     fn begin_close(&mut self) {}
     fn close_step(&mut self, _cx:&mut StepContext<'_>) -> Result<InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure> {
         Ok(InteractiveJobCloseStep::Complete{progress:RetainedCloneProgress::default()})
@@ -239,10 +255,12 @@ impl<A: ArtifactApp> ArtifactCommandWork<A> for Box<dyn ArtifactCommandWork<A>> 
     fn step_with_instance_owner(&mut self, input: &ArtifactCommandInputs<'_, A>, owner: Option<&semio_plugin_decl_tool_contract::ArtifactInstanceOperationOwnerHandle>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<A>, semio_framework_job::OriginalTurnFailure> {
         (**self).step_with_instance_owner(input, owner, cx)
     }
+    fn step_with_publication(&mut self,input:&ArtifactCommandInputs<'_,A>,owner:Option<&semio_plugin_decl_tool_contract::ArtifactInstanceOperationOwnerHandle>,publication:Option<&mut ArtifactGenesisPublication<'_,A>>,cx:&mut StepContext<'_>)->Result<ArtifactCommandWorkStep<A>,semio_framework_job::OriginalTurnFailure>{(**self).step_with_publication(input,owner,publication,cx)}
     fn checkpoint_byte(&self, index: usize) -> Option<u8> { (**self).checkpoint_byte(index) }
     fn restore(&mut self, checkpoint: &[u8]) -> Result<(), Fault> { (**self).restore(checkpoint) }
     fn terminal_frame_release_bytes(&self)->Option<usize>{(**self).terminal_frame_release_bytes()}
     fn reports_progress(&self) -> bool { (**self).reports_progress() }
+    fn publishes_checkpoints(&self) -> bool { (**self).publishes_checkpoints() }
     fn begin_close(&mut self) { (**self).begin_close() }
     fn close_step(&mut self, cx:&mut StepContext<'_>) -> Result<InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure> { (**self).close_step(cx) }
     fn next_close_copy_byte_demand(&self)->Result<usize,ValueError>{(**self).next_close_copy_byte_demand()}

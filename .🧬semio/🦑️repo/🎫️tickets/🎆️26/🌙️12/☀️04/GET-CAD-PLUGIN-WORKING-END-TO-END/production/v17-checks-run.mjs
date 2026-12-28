@@ -118,9 +118,9 @@ for (const word of ["group", "gruppieren", "Group"]) await check(url, `search "$
   const got = await selected(s);
   return got === 2 ? "ok (grouped)" : `FAILS: a click on one then selects ${got}; said: ${(await s.said()).slice(-160)}`;
 });
-for (const word of ["box", "sphere", "cylinder", "circle", "line", "polyline", "rectangle", "move", "rotate", "scale", "fillet", "chamfer", "polar", "grid", "mirror", "copy", "difference"]) await check(url, `search tool "${word}"`, async s => {
+for (const word of ["box", "sphere", "cylinder", "circle", "line", "polyline", "rectangle", "move", "rotate", "scale", "fillet", "chamfer", "polar", "grid", "mirror", "copy", "difference"]) await check(url, `catalogue tool "${word}"`, async s => {
   await s.open(); await s.said();
-  await s.search(word); await sleep(1500);
+  await s.interaction(word); await sleep(1500);
   const step = await s.step();
   return step !== "-" ? `ok (${step.slice(6, 60)})` : `FAILS: no step; said: ${(await s.said()).slice(-160)}`;
 });

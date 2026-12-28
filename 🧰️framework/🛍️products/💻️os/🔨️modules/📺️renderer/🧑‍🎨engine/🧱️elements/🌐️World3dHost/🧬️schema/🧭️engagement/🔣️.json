@@ -9,6 +9,7 @@
     "engagementPlane": { "$ref": "#/$defs/plane" },
     "engagementSurface": { "type": "boolean" },
     "engagementDrag": { "type": "boolean" },
+    "engagementTouchPreview": { "type": "boolean", "description": "On touch, preview while moving and commit the final point on release; cancellation aborts the engagement." },
     "engagementOnSelection": { "type": "boolean" },
     "engagementGesture": { "type": "boolean", "description": "A gesture is in progress: Escape, Backspace and Tab belong to it." },
     "engagementCycle": { "type": "boolean", "description": "Tab has a target, so the focused drawing surface sends it as gestureNext." },

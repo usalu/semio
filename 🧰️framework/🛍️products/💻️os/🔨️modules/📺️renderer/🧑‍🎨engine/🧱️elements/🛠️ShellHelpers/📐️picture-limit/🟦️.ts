@@ -4,10 +4,11 @@
  * its size and offered a scaled copy.
  *
  * @see {@link https://html.spec.whatwg.org/multipage/imagebitmap-and-animations.html#dom-createimagebitmap createImageBitmap} */
+import { readStatedPictureSizeV1 } from "./📄️header/🟦️.ts";
 import { localizedLabelTextV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import type { AppDefinition } from "@semio-tech/framework";
 import { GUEST_MEMORY_GRANT_V1, guestMemoryGrantBytesV1, type GuestMemoryDeviceClassV1 } from "../../../../../../../../🔨️modules/⏱️trace/🧮️memory/🎚️grant/🟦️.ts";
-import type { PictureCodecV1 } from "../📷️picture-import/🟦️.ts";
+import { pictureTypeV1, type PictureCodecV1 } from "../📷️picture-import/🟦️.ts";
 
 export const PICTURE_MAXIMUM_PIXELS_ARG = "pictureMaximumPixels";
 export const PICTURE_PEAK_BYTES_PER_PIXEL_ARG = "picturePeakBytesPerPixel";
@@ -35,37 +36,64 @@ export function pictureMaximumPixelsV1(app: AppDefinition | undefined, action: s
 /** 🔢️ The largest size of the same shape within `maximumPixels`, never above the given one: each side is scaled and cut off,
  * exactly as a program that fits a picture itself does (`fitted_extent`), so an offer names the size that arrives. */
 export function fittedPictureSizeV1(width: number, height: number, maximumPixels: number): Readonly<{ width: number; height: number }> {
-  if (width * height <= maximumPixels) return { width, height };
-  const scale = Math.sqrt(maximumPixels / (width * height));
-  return { width: Math.max(1, Math.floor(width * scale)), height: Math.max(1, Math.floor(height * scale)) };
+  const budget = Math.max(1, Math.floor(maximumPixels));
+  if (width * height <= budget) return { width, height };
+  const scale = Math.sqrt(budget / (width * height));
+  const fittedWidth = Math.max(1, Math.floor(width * scale));
+  const fittedHeight = Math.max(1, Math.floor(height * scale));
+  if (fittedWidth * fittedHeight <= budget) return { width: fittedWidth, height: fittedHeight };
+  return fittedWidth >= fittedHeight
+    ? { width: Math.floor(budget / fittedHeight), height: fittedHeight }
+    : { width: fittedWidth, height: Math.floor(budget / fittedWidth) };
 }
 
-export type OversizedPictureV1 = Readonly<{ file: File; width: number; height: number; fitted: Readonly<{ width: number; height: number }>; scaled: (signal: AbortSignal) => Promise<File> }>;
+export type OversizedPictureV1 = Readonly<{ file: File; width: number; height: number; fitted: Readonly<{ width: number; height: number }>; scaled: (signal: AbortSignal) => Promise<File | undefined> }>;
 
 /** ⚖️ Whether `file` is a picture above either limit, with the scaled copy a person may ask for. A file this page cannot
  * decode is left to the command. */
-export async function oversizedPictureV1(file: File, limits: Readonly<{ maximumPixels: number; maximumBytes: number }>, codec: PictureCodecV1): Promise<OversizedPictureV1 | undefined> {
-  if (!file.type.startsWith("image/")) return undefined;
-  let raster;
-  try { raster = await codec(file); } catch { return undefined; }
-  const { width, height } = raster;
-  raster.close();
+export async function oversizedPictureV1(file: File, limits: Readonly<{ maximumPixels: number; maximumBytes: number }>, codec: PictureCodecV1, signal?: AbortSignal): Promise<OversizedPictureV1 | undefined> {
+  if (signal?.aborted) return undefined;
+  const detected = await pictureTypeV1(file).catch(() => undefined);
+  const sourceType = detected ?? file.type;
+  if (signal?.aborted || !sourceType.startsWith("image/")) return undefined;
+  const source = detected && detected !== file.type ? new Blob([file], { type: detected }) : file;
+  const supportsHeader = sourceType === "image/png" || sourceType === "image/jpeg" || sourceType === "image/webp";
+  const header = supportsHeader ? await readStatedPictureSizeV1(file).catch(() => undefined) : undefined;
+  const stated = header && header.width > 0 && header.height > 0 ? header : undefined;
+  if (signal?.aborted || (stated && stated.width * stated.height <= limits.maximumPixels && file.size <= limits.maximumBytes)) return undefined;
+  let extent: Readonly<{ width: number; height: number }> | undefined;
+  try {
+    extent = stated && await codec.inspectExtent?.(source, stated);
+    if (signal?.aborted) return undefined;
+    if (extent === undefined) {
+      const raster = await codec(source);
+      try { extent = { width: raster.width, height: raster.height }; }
+      finally { raster.close(); }
+    }
+  } catch { return undefined; }
+  if (signal?.aborted) return undefined;
+  const { width, height } = extent;
   if (width * height <= limits.maximumPixels && file.size <= limits.maximumBytes) return undefined;
-  const mediaType = file.type === ENCODED_AS_JPEG ? ENCODED_AS_JPEG : "image/png";
+  const mediaType = sourceType === ENCODED_AS_JPEG ? ENCODED_AS_JPEG : "image/png";
+  const extension = mediaType === ENCODED_AS_JPEG ? /\.jpe?g$/iu : /\.png$/iu;
+  const name = extension.test(file.name) ? file.name : `${file.name.replace(/\.[^.]*$/u, "")}.${mediaType === ENCODED_AS_JPEG ? "jpg" : "png"}`;
   const bytesScale = Math.min(1, limits.maximumBytes / file.size);
   const fitted = fittedPictureSizeV1(width, height, Math.min(limits.maximumPixels, Math.floor(width * height * bytesScale)));
   return {
     file, width, height, fitted,
     scaled: async (signal) => {
-      const source = await codec(file);
+      signal.throwIfAborted();
+      const raster = await codec(source);
       try {
         for (let size = fitted; ; size = fittedPictureSizeV1(size.width, size.height, Math.floor(size.width * size.height * SHRINK_PER_ATTEMPT))) {
           signal.throwIfAborted();
-          const bytes = await source.encode(size.width, size.height, mediaType, JPEG_QUALITY);
-          if (bytes.length <= limits.maximumBytes || size.width * size.height <= 1) return new File([bytes as Uint8Array<ArrayBuffer>], mediaType === file.type ? file.name : `${file.name.replace(/\.[^.]*$/u, "")}.png`, { type: mediaType });
+          const bytes = await raster.encode(size.width, size.height, mediaType, JPEG_QUALITY);
+          signal.throwIfAborted();
+          if (bytes.length <= limits.maximumBytes) return new File([bytes as Uint8Array<ArrayBuffer>], name, { type: mediaType });
+          if (size.width === 1 && size.height === 1) return undefined;
         }
       } finally {
-        source.close();
+        raster.close();
       }
     },
   };
@@ -79,12 +107,21 @@ const WORDS = {
 /** 🗣️ The notice and the offer of one oversized picture, in the person's language. */
 export function oversizedPictureWordsV1(picture: OversizedPictureV1, limits: Readonly<{ maximumPixels: number; maximumBytes: number }>, locale: string): Readonly<{ told: string; offer: string }> {
   const written = (language: "en" | "de") => {
-    const number = (value: number) => new Intl.NumberFormat(language).format(value);
-    const bytes = (value: number) => `${new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(value / (1024 * 1024))} MiB`;
-    const words = WORDS[language];
+    const number = new Intl.NumberFormat(language);
+    const rounded = new Intl.NumberFormat(language, { maximumFractionDigits: 1 });
+    const exact = new Intl.NumberFormat(language, { style: "unit", unit: "byte", unitDisplay: "long" });
+    const mebibyte = 1024 * 1024;
+    const mib = (value: number) => `${rounded.format(value / mebibyte)} MiB`;
+    const needExact = picture.file.size > limits.maximumBytes && mib(picture.file.size) === mib(limits.maximumBytes);
+    const bytes = (value: number) => needExact || value < mebibyte ? exact.format(value) : mib(value);
+    const expand = (pattern: string, values: Readonly<Record<string, string>>) =>
+      pattern.replace(/\{([a-z]+)\}/gu, (token, key: string) => values[key] ?? token);
     return {
-      told: words.told.replace("{file}", picture.file.name).replace("{width}", number(picture.width)).replace("{height}", number(picture.height)).replace("{bytes}", bytes(picture.file.size)).replace("{pixels}", number(limits.maximumPixels)).replace("{limit}", bytes(limits.maximumBytes)),
-      offer: words.offer.replace("{width}", number(picture.fitted.width)).replace("{height}", number(picture.fitted.height)),
+      told: expand(WORDS[language].told, {
+        file: picture.file.name, width: number.format(picture.width), height: number.format(picture.height),
+        bytes: bytes(picture.file.size), pixels: number.format(limits.maximumPixels), limit: bytes(limits.maximumBytes),
+      }),
+      offer: expand(WORDS[language].offer, { width: number.format(picture.fitted.width), height: number.format(picture.fitted.height) }),
     };
   };
   const en = written("en"), de = written("de");

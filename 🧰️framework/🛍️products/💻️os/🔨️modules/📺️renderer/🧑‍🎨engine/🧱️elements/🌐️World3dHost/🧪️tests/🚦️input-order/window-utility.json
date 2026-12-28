@@ -1,0 +1,12 @@
+{
+  "surface": "touch-window",
+  "scene": "brush",
+  "initial": ["transform", "volumeBrush"],
+  "events": [
+    { "target": "app", "value": "inspect", "generation": 0, "expected": ["transform", "volumeBrush"] },
+    { "target": "right", "value": "terrainMeasure", "generation": 0, "expected": ["transform", "terrainMeasure"] },
+    { "target": "left", "value": null, "generation": 0, "expected": ["select", "terrainMeasure"] },
+    { "target": "right", "value": "brush", "generation": 0, "expected": ["select", "terrainMeasure"] },
+    { "target": "right", "value": null, "generation": 1, "expected": ["select", "select"] }
+  ]
+}

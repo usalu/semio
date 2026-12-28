@@ -90,13 +90,17 @@ export function createOwnerFactsPagesV1(options:{residentCharacters:number;maxim
       if(typeof text!=="string")return;
       let page=pages.get(entry);
       if(page===undefined){page=write(text,slots);if(page!==undefined)pages.set(entry,page);}
-      resident.set(entry,text.length+slots);residentCharacters+=text.length+slots;
+      const characters=text.length+slots;
+      if(page!==undefined&&characters>options.residentCharacters){entry.facts=undefined;return;}
+      resident.set(entry,characters);residentCharacters+=characters;
       evict(entry);
     },
     facts(entry){
       if(entry.facts!==undefined){const size=resident.get(entry);if(size!==undefined){resident.delete(entry);resident.set(entry,size);}return entry.facts;}
       const page=pages.get(entry);if(page===undefined)return undefined;
-      const value=read(page);entry.facts=value;resident.set(entry,page.characters);residentCharacters+=page.characters;evict(entry);return value;
+      const value=read(page);
+      if(page.characters>options.residentCharacters)return value;
+      entry.facts=value;resident.set(entry,page.characters);residentCharacters+=page.characters;evict(entry);return value;
     },
     text(entry){
       const page=pages.get(entry);if(page!==undefined)try{return readText(page);}catch{}

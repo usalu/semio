@@ -1,5 +1,9 @@
 {
   "valid": [
+    {"kind":"cancelClose","documentId":"d","clientInstanceId":"c","requestId":"r"},
+    {"kind":"commitClose","documentId":"d","clientInstanceId":"c","requestId":"r","spaceId":"s"},
+    {"kind":"closeReceipt","documentId":"d","clientInstanceId":"c","requestId":"r","status":"cancelled"},
+    {"kind":"closeReceipt","documentId":"d","clientInstanceId":"c","requestId":"r","status":"closed"},
     {
       "kind": "prepareClose",
       "documentId": "d",

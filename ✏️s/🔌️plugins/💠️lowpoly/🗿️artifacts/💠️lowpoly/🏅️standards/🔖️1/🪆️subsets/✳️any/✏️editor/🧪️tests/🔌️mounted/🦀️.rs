@@ -166,6 +166,31 @@ async fn face_pick_extrude_undo_and_extrude_again() {
     assert_eq!(again.mesh, extruded.mesh, "the repeated extrude lands the identical geometry again");
 }
 
+
+#[semio_framework_async_macros::async_test]
+async fn artifact_face_action_edits_its_captured_mesh_and_undoes_in_one_step() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🪞️face-row-target/🔣️.json")).unwrap();
+    let mut app = mounted();
+    act(&mut app, "addPrimitive", serde_json::json!({ "kind": "plane" })).await;
+    let snapshot = app.0.snapshot().expect("two mesh owners");
+    let active_id = snapshot.objects[0].id.clone();
+    let row_id = snapshot.objects[1].id.clone();
+    let active_before = object(&app, &active_id);
+    let row_before = object(&app, &row_id);
+    let revision = row_before.mesh.as_ref().unwrap().child_id.clone();
+    let picked_id = semio_s_artifact_lowpoly_lowpoly_view::document_object_row_id(&active_id);
+    act(&mut app, "interactionSelect", select(&[("object", &picked_id)])).await;
+    let mut args = law["authored"].clone();
+    args["objectId"] = serde_json::json!(row_id);
+    args["meshRevision"] = serde_json::json!(revision);
+    act(&mut app, "flipFaces", args).await;
+    assert_eq!(object(&app, &active_id), active_before);
+    assert_ne!(object(&app, &row_id).mesh, row_before.mesh);
+    act(&mut app, "undo", serde_json::json!({})).await;
+    assert_eq!(object(&app, &row_id), row_before);
+    assert_eq!(object(&app, &active_id), active_before);
+}
+
 /// ➕️ A catalogue `addPrimitive`, an object pick on it and a gumball translate in the World3d host's own
 /// argument shape (`mode` + string `ids`), then a host `setCamera` — none may be refused by the bridge.
 #[semio_framework_async_macros::async_test]

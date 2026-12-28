@@ -1,4 +1,4 @@
-"""🎫️ Independent model of what `repo fleet run --on any` does after two named workers refused: a refusal passes by itself when its sender states no reason, when the waiting lists name its predicate for its stage (`open` always), and an absent worker is no candidate; the job waits when something passes and no worker refused after accepting for a permanent reason. Prints per case of 🔣️.json, in the order stage, predicate, stated, partner, whether it waits, and whether the closed predicate list covers the waiting lists."""
+"""🎫️ Independent model of what `repo fleet run --on any` does after two named workers refused: a refusal passes by itself when its sender states no reason, when the waiting lists name its predicate for its stage (`open` always), an absent worker is no candidate and a drained one says nothing about the others; the job waits when something passes and no worker refused after accepting for a permanent reason. Prints per case of 🔣️.json, in the order stage, predicate, stated, partner, whether it waits, and whether the closed predicate list covers the waiting lists."""
 import json, sys
 
 fixture = json.load(open(sys.argv[1], encoding="utf-8"))
@@ -10,7 +10,7 @@ def judged(stage, predicate, stated):
     if not stated:
         return True, False
     momentary = predicate == "open" or predicate in waiting[stage]
-    return momentary or predicate == "absent", not momentary and stage == "refused"
+    return momentary or predicate in ("absent", "drained"), not momentary and stage == "refused"
 
 
 def waits(stage, predicate, stated, partner):

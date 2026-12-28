@@ -1,0 +1,43 @@
+[
+  {
+    "mode": "applied",
+    "expected": {
+      "outcome": "applied",
+      "reason": null,
+      "events": [
+        "dispatch",
+        "end-session-work",
+        "publish",
+        "ack:applied"
+      ]
+    }
+  },
+  {
+    "mode": "unavailable",
+    "expected": {
+      "outcome": "refused",
+      "reason": "completion-unconfirmed",
+      "events": [
+        "dispatch",
+        "end-session-work",
+        "publish",
+        "release-completion",
+        "ack:unavailable"
+      ]
+    }
+  },
+  {
+    "mode": "throws",
+    "expected": {
+      "outcome": "refused",
+      "reason": "completion-unconfirmed",
+      "events": [
+        "dispatch",
+        "end-session-work",
+        "publish",
+        "release-completion",
+        "ack:unavailable"
+      ]
+    }
+  }
+]

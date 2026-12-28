@@ -675,7 +675,7 @@ export function world3dSectionOutline(solids: readonly Mesh[], plane: ThreePlane
 
 /** ✂️ Clips every material of the instances group by the section plane, keeps the cut-away side out of hover and picking and, with a cap, closes the cut with a stencilled plane of `capHex`.
  * Mounted inside the canvas; `groupRef` is the instances root. */
-export function World3dSectionClip({ section, groupRef, capHex, extent }: { readonly section: World3dSection; readonly groupRef: { readonly current: Object3D | null }; readonly capHex?: string; readonly extent: number }): ReactElement | null {
+export function World3dSectionClip({ section, groupRef, capHex, outlineHex, extent }: { readonly outlineHex: string; readonly section: World3dSection; readonly groupRef: { readonly current: Object3D | null }; readonly capHex?: string; readonly extent: number }): ReactElement | null {
   const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
   const get = useThree((state) => state.get);
@@ -729,7 +729,7 @@ export function World3dSectionClip({ section, groupRef, capHex, extent }: { read
       <meshBasicMaterial color={capHex ?? "#808080"} side={DoubleSide} stencilWrite stencilRef={0} stencilFunc={NotEqualStencilFunc} stencilFail={ReplaceStencilOp} stencilZFail={ReplaceStencilOp} stencilZPass={ReplaceStencilOp} />
     </mesh>
     <lineSegments ref={outlineRef} renderOrder={3} raycast={() => null} userData={{ world3dSectionExempt: true }}>
-      <lineBasicMaterial color={resolveWorld3dToneHex("neutral")} />
+      <lineBasicMaterial color={outlineHex} />
     </lineSegments>
     </>
   );

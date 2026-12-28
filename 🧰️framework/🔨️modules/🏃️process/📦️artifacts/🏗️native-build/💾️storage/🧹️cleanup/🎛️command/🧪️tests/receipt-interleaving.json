@@ -1,0 +1,7 @@
+[
+ {"name":"stage-rewritten-while-the-receipt-is-flushed","operation":"publish","interleave":"flush","refused":true,"remaining":["fixed.dmg","image.json","stage.json"]},
+ {"name":"stage-rewritten-before-settled-removal-decides","operation":"remove","interleave":"inventory","refused":true,"remaining":["fixed.dmg","image.json","m","stage.json"]},
+ {"name":"stage-rewritten-after-settled-removal-began","operation":"remove","interleave":"first-unlink","refused":false,"remaining":[]},
+ {"name":"stage-rewritten-before-retirement-decides","operation":"retire","interleave":"first-check","refused":true,"remaining":["fixed.dmg","image.json","m","stage.json"]},
+ {"name":"stage-rewritten-after-retirement-began","operation":"retire","interleave":"first-unlink","refused":false,"remaining":[]}
+]

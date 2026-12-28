@@ -6,7 +6,7 @@
  * @see ../🟦️.ts — the request, the level of detail and the key
  * @see ../../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts — the kernel
  */
-import { ModelRequestError, EDGE_ANGLE_RAD, authoredScales, edgeMaterialOf, modelOfAsset, qualityOf, resolveScenes } from "@teaching/staffage";
+import { ModelRequestError, EDGE_ANGLE_RAD, authoredScales, edgeMaterialOf, modelOfAsset, qualityOf, resolveScenes, seamsOf } from "@teaching/staffage";
 import type { Asset, AssetModelOptions } from "@teaching/staffage";
 import { CancelledError, featureEdges, type ModelDocument, type Operation } from "../../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
 import { exportQuality } from "../../../../../🔨️modules/📤️export/🗿️model/🎚️quality/🟦️.ts";
@@ -82,7 +82,7 @@ export async function prepareModel(asset: Asset, request: SpatialRequest, contro
     if (scoped) await ensureAssetVolumes(asset, request.scales ?? [request.scale], { signal: control.signal, progress: (fraction) => control.progress?.(fraction * 0.15, "model") });
     const procedural = await modelOfAsset(asset, modelOptionsOf(asset, request), operationOf(next, "model"));
     const resolved = await resolveScenes(procedural, (scale) => exportQuality(qualityOf(asset, scale), request.geometryQuality), operationOf(next, "tessellate"));
-    const edged = withoutGlyphEdges(await featureEdges(resolved, EDGE_ANGLE_RAD, { material: edgeMaterialOf(procedural) }, operationOf(next, "edges")));
+    const edged = withoutGlyphEdges(await featureEdges(resolved, EDGE_ANGLE_RAD, { material: edgeMaterialOf(procedural), seams: seamsOf(procedural) }, operationOf(next, "edges")));
     let cache = prepared.get(asset);
     if (cache === undefined) prepared.set(asset, (cache = new Map()));
     cache.set(key, edged);

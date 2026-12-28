@@ -1,0 +1,116 @@
+{
+  "manifest": {
+    "id": "fixture.manifest",
+    "nodeKinds": [
+      {
+        "id": "base",
+        "name": "Base",
+        "presentation": {
+          "shape": "circle",
+          "color": "#121212",
+          "handles": []
+        }
+      },
+      {
+        "id": "shared",
+        "name": "Shipped shared",
+        "presentation": {
+          "shape": "rectangle",
+          "handles": []
+        }
+      }
+    ],
+    "portKinds": [
+      {
+        "id": "port",
+        "name": "Shipped port",
+        "presentation": {
+          "color": "#202020",
+          "defaultWireKind": "wire"
+        }
+      },
+      {
+        "id": "no-style",
+        "name": "No style"
+      }
+    ],
+    "wireKinds": [
+      {
+        "id": "wire",
+        "name": "Shipped wire",
+        "presentation": {
+          "defaultEdgeKind": "edge"
+        }
+      }
+    ],
+    "edgeKinds": [
+      {
+        "id": "edge",
+        "name": "Shipped edge",
+        "presentation": {
+          "color": "#242424"
+        }
+      }
+    ]
+  },
+  "snapshot": {
+    "meta": {
+      "manifestId": "fixture.manifest",
+      "kindCatalogs": {
+        "nodes": [
+          {
+            "id": "shared",
+            "name": "Authored shared",
+            "label": "Edited shared",
+            "handles": []
+          },
+          {
+            "id": "new.α",
+            "name": "Imported block",
+            "label": "Artisan block",
+            "handles": []
+          }
+        ],
+        "handles": [
+          {
+            "id": "import.port",
+            "name": "Imported port",
+            "color": "#304050"
+          }
+        ],
+        "wires": [],
+        "edges": []
+      }
+    },
+    "nodes": [
+      {
+        "id": "one",
+        "nodeKind": "base",
+        "shape": "circle",
+        "radius": 28,
+        "handles": [
+          {
+            "id": "one.port",
+            "handleKind": "port",
+            "angle": 0.5,
+            "radius": 27
+          }
+        ]
+      },
+      {
+        "id": "two",
+        "nodeKind": "implicit",
+        "shape": "rectangle",
+        "width": 63,
+        "height": 41,
+        "handles": [
+          {
+            "id": "two.port",
+            "handleKind": "port",
+            "angle": 1.0
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -22,6 +22,7 @@
   "quietMilliseconds": 600000,
   "stageLeaseMilliseconds": 7200000,
   "maximumBytes": 2147483648,
+  "scanBytes": 1048576,
   "maximumTextCharacters": 256,
   "maximumPathCharacters": 256,
   "maximumCommandLineCharacters": 32767,
@@ -44,6 +45,15 @@
     "rule": "explicit",
     "agedMilliseconds": 14400000,
     "verdictKeep": 256,
+    "spreadMilliseconds": 600000,
+    "ownLimit": {
+      "marginMegabytes": 1024,
+      "floorMegabytes": 2048,
+      "sampleMilliseconds": 2000,
+      "retryAfterMilliseconds": 900000,
+      "maximumStops": 3,
+      "forgetMilliseconds": 21600000
+    },
     "settleMilliseconds": 120000,
     "deferMaximumMilliseconds": 1800000,
     "noticeMilliseconds": 300000,

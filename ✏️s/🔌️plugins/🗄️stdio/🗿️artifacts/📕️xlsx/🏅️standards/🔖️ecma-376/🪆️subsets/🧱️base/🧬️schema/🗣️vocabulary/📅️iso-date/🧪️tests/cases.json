@@ -1,0 +1,98 @@
+{
+  "cases": [
+    {
+      "text": "2025-03-04",
+      "kind": "date",
+      "serial1900": 45720,
+      "serial1904": 44258
+    },
+    {
+      "text": "2025-03-04T15:06:07.123",
+      "kind": "datetime",
+      "serial1900": 45720.629249108795,
+      "serial1904": 44258.629249108795
+    },
+    {
+      "text": "15:06:07.123",
+      "kind": "time",
+      "serial1900": 0.6292491087962963,
+      "serial1904": 0.6292491087962963
+    },
+    {
+      "text": "1900-02-28",
+      "kind": "date",
+      "serial1900": 59,
+      "serial1904": -1402
+    },
+    {
+      "text": "1900-03-01",
+      "kind": "date",
+      "serial1900": 61,
+      "serial1904": -1401
+    },
+    {
+      "text": "1904-01-01",
+      "kind": "date",
+      "serial1900": 1462,
+      "serial1904": 0
+    },
+    {
+      "text": "1899-12-29",
+      "kind": "date",
+      "serial1900": -1,
+      "serial1904": -1463
+    },
+    {
+      "text": "2024-02-29",
+      "kind": "date",
+      "serial1900": 45351,
+      "serial1904": 43889
+    },
+    {
+      "text": "1900-02-29",
+      "error": "invalid"
+    },
+    {
+      "text": "2025-13-01",
+      "error": "invalid"
+    },
+    {
+      "text": "0000-01-01",
+      "error": "invalid"
+    },
+    {
+      "text": "24:00:00",
+      "error": "invalid"
+    },
+    {
+      "text": "2025-03-04T15:06:07Z",
+      "error": "unsupported"
+    },
+    {
+      "text": "2025-03-04T15:06:07+02:00",
+      "error": "unsupported"
+    },
+    {
+      "text": "15:06:07-01:00",
+      "error": "unsupported"
+    },
+    {
+      "text": "2025-03-04T15:06:07.1234567890",
+      "error": "unsupported"
+    },
+    {
+      "text": "2025-03-04 15:06:07",
+      "error": "invalid"
+    },
+    {
+      "text": "2025-03-04T15:06",
+      "error": "invalid"
+    },
+    {
+      "text": "12:34:56.1",
+      "kind": "time",
+      "serial1900": 0.5242604166666667,
+      "serial1904": 0.5242604166666667
+    }
+  ]
+}

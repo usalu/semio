@@ -1,0 +1,1 @@
+{"cases":[{"actors":["alpha","beta"],"release":[0,1],"sent":["alpha","beta"]},{"actors":["alpha","beta"],"release":[1,0],"sent":["beta","alpha"]}]}

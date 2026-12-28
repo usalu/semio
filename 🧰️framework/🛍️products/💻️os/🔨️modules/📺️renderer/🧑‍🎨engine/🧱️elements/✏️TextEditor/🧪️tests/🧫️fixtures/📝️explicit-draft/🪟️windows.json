@@ -1,0 +1,8 @@
+{
+  "diagnostics": { "en": "Diagnostics", "de": "Diagnosen" },
+  "surface": "shared-source",
+  "left": { "window": "source-left", "draft": "edited on left", "failure": "Left change refused" },
+  "right": { "window": "source-right", "draft": "edited on right", "failure": "Right change refused" },
+  "switch": ["editLeft", "applyLeft", "mountRight", "editRight", "startLeft", "refuseLeft", "restoreLeft"],
+  "expected": { "rightStartsClean": true, "rightOwnsLeftOperation": false, "leftRestoresFailure": true, "independentDescriptions": true }
+}

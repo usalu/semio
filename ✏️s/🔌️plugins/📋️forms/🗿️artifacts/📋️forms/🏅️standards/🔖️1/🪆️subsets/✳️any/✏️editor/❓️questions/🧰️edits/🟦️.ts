@@ -1,5 +1,6 @@
 /** 🧰️ Selection-wide authoring edits, the twin of the Rust planner: each gesture yields one batch of neighbour-addressed events. */
 import type { FormExpr, FormQuestion, FormQuestionOption, FormStep } from "../../../🧬️schema/🧱️form-model/🟦️.ts";
+import { renamePlaceholders } from "../../../🧬️schema/📨️response/📊️report/🪈️piping/🟦️.ts";
 
 export const MAXIMUM_BULK_OPTIONS = 200;
 export type FormsSelection = { readonly step: string | null; readonly questions: readonly string[] };
@@ -13,32 +14,62 @@ export function resolveSelection(steps: readonly FormStep[], ids: readonly strin
   return step ? { step: step.id, questions: [] } : { step: null, questions: steps.flatMap(candidate => candidate.blocks).filter(question => selected.has(question.id)).map(question => question.id) };
 }
 
-function locate(steps: readonly FormStep[], questionId: string): [number, number] | undefined {
-  for (const [at, step] of steps.entries()) {
-    const index = step.blocks.findIndex(question => question.id === questionId);
-    if (index >= 0) return [at, index];
-  }
-  return undefined;
-}
-
 /** 📍️ Where a new question lands: after the selection, otherwise at the end of the given or last step. */
 export function insertionPoint(steps: readonly FormStep[], selection: FormsSelection, stepId?: string): { stepId: string | null; index: number | null } {
-  const last = [...selection.questions].reverse().map(id => locate(steps, id)).find(found => found && (stepId === undefined || steps[found[0]]!.id === stepId));
-  if (last) return { stepId: steps[last[0]]!.id, index: last[1] + 1 };
-  return { stepId: stepId ?? selection.step ?? steps.at(-1)?.id ?? null, index: null };
+  const ranks = new Map<string, number>();
+  for (const [rank, id] of selection.questions.entries()) ranks.set(id, rank);
+  let bestRank = -1;
+  let bestStep: string | undefined;
+  let bestIndex: number | null = null;
+  if (ranks.size) {
+    for (const step of steps) {
+      if (stepId !== undefined && stepId !== step.id) continue;
+      for (const [index, question] of step.blocks.entries()) {
+        const rank = ranks.get(question.id);
+        if (rank === undefined) continue;
+        if (rank + 1 === selection.questions.length) return { stepId: step.id, index: index + 1 };
+        if (rank > bestRank) {
+          bestRank = rank;
+          bestStep = step.id;
+          bestIndex = index + 1;
+        }
+      }
+    }
+  }
+  return { stepId: bestStep ?? stepId ?? selection.step ?? steps.at(-1)?.id ?? null, index: bestIndex };
 }
 
 /** 📍️ Where a new step lands: after the selected step or the step of the selection, otherwise at the end. */
 export function stepInsertIndex(steps: readonly FormStep[], selection: FormsSelection): number | null {
-  if (selection.step !== null) { const at = steps.findIndex(step => step.id === selection.step); if (at >= 0) return at + 1; }
-  const found = selection.questions.flatMap(id => { const at = locate(steps, id); return at ? [at[0]] : []; });
-  return found.length ? Math.max(...found) + 1 : null;
+  if (selection.step !== null) {
+    const at = steps.findIndex(step => step.id === selection.step);
+    if (at >= 0) return at + 1;
+  }
+  const selected = new Set(selection.questions);
+  if (!selected.size) return null;
+  const at = steps.findLastIndex(step => step.blocks.some(question => selected.has(question.id)));
+  return at < 0 ? null : at + 1;
 }
 
 /** 🗑️ Removes the selected step with its questions, or every selected question. */
 export function removal(steps: readonly FormStep[], selection: FormsSelection): FormsEditEvent[] {
   if (selection.step !== null) return [{ mutation: "deleteStep", id: selection.step }];
-  return selection.questions.flatMap(id => { const found = locate(steps, id); return found ? [{ mutation: "deleteBlock", stepId: steps[found[0]]!.id, id }] : []; });
+  const remaining = new Set(selection.questions);
+  if (!remaining.size) return [];
+  const owners = new Map<string, string>();
+  pages: for (const step of steps) {
+    for (const question of step.blocks) {
+      const id = question.id;
+      if (remaining.delete(id)) {
+        owners.set(id, step.id);
+        if (!remaining.size) break pages;
+      }
+    }
+  }
+  return selection.questions.flatMap(id => {
+    const stepId = owners.get(id);
+    return stepId === undefined ? [] : [{ mutation: "deleteBlock", stepId, id }];
+  });
 }
 
 function remap(expression: FormExpr, names: ReadonlyMap<string, string>): FormExpr {
@@ -51,13 +82,37 @@ function remap(expression: FormExpr, names: ReadonlyMap<string, string>): FormEx
 }
 
 function freshQuestions(questions: readonly FormQuestion[], names: Map<string, string>, nextId: NextId): FormQuestion[] {
-  const ids = questions.map(question => { const id = nextId("q"); names.set(question.id, id); return id; });
-  return questions.map((question, at) => ({ ...structuredClone(question), id: ids[at]!, ...(question.condition ? { condition: remap(question.condition, names) } : {}), ...(question.expression ? { expression: remap(question.expression, names) } : {}) }));
+  return questions.map(question => {
+    const id = nextId("q");
+    names.set(question.id, id);
+    return { ...structuredClone(question), id };
+  });
 }
 
 function freshStep(step: FormStep, names: Map<string, string>, nextId: NextId): FormStep {
-  const id = nextId("step"), blocks = freshQuestions(step.blocks, names, nextId);
-  return { ...structuredClone(step), id, blocks, ...(step.condition ? { condition: remap(step.condition, names) } : {}) };
+  const id = nextId("step");
+  return { ...step, id, blocks: freshQuestions(step.blocks, names, nextId) };
+}
+
+function remapQuestion(question: FormQuestion, names: ReadonlyMap<string, string>): FormQuestion {
+  return {
+    ...question,
+    label: renamePlaceholders(question.label, names),
+    ...(question.description !== undefined ? { description: renamePlaceholders(question.description, names) } : {}),
+    ...(question.text !== undefined ? { text: renamePlaceholders(question.text, names) } : {}),
+    ...(question.condition ? { condition: remap(question.condition, names) } : {}),
+    ...(question.expression ? { expression: remap(question.expression, names) } : {}),
+  };
+}
+
+function remapStep(step: FormStep, names: ReadonlyMap<string, string>): FormStep {
+  return {
+    ...step,
+    title: renamePlaceholders(step.title, names),
+    ...(step.description !== undefined ? { description: renamePlaceholders(step.description, names) } : {}),
+    ...(step.condition ? { condition: remap(step.condition, names) } : {}),
+    blocks: step.blocks.map(question => remapQuestion(question, names)),
+  };
 }
 
 const createQuestions = (stepId: string, index: number, blocks: readonly FormQuestion[]): FormsEditEvent[] => blocks.map((block, offset) => ({ mutation: "createBlock", stepId, block, index: index + offset }));
@@ -67,13 +122,16 @@ export function duplication(steps: readonly FormStep[], selection: FormsSelectio
   const names = new Map<string, string>();
   if (selection.step !== null) {
     const at = steps.findIndex(step => step.id === selection.step);
-    return at < 0 ? [] : [{ mutation: "createStep", step: freshStep(steps[at]!, names, nextId), index: at + 1 }];
+    return at < 0 ? [] : [{ mutation: "createStep", step: remapStep(freshStep(steps[at]!, names, nextId), names), index: at + 1 }];
   }
   const selected = new Set(selection.questions);
-  return steps.flatMap(step => {
+  const groups = steps.flatMap(step => {
     const last = step.blocks.reduce((found, question, index) => (selected.has(question.id) ? index : found), -1);
-    return last < 0 ? [] : createQuestions(step.id, last + 1, freshQuestions(step.blocks.filter(question => selected.has(question.id)), names, nextId));
+    if (last < 0) return [];
+    const copies = freshQuestions(step.blocks.filter(question => selected.has(question.id)), names, nextId);
+    return [{ stepId: step.id, index: last + 1, copies }];
   });
+  return groups.flatMap(({ stepId, index, copies }) => createQuestions(stepId, index, copies.map(question => remapQuestion(question, names))));
 }
 
 type Outline = { id: string; questions: string[] }[];
@@ -136,9 +194,12 @@ export function copying(steps: readonly FormStep[], selection: FormsSelection): 
 /** 📥️ Inserts clipboard content after the selection under new identities. */
 export function pasting(steps: readonly FormStep[], selection: FormsSelection, clipboard: FormsClipboard, nextId: NextId): FormsEditEvent[] {
   const names = new Map<string, string>(), start = stepInsertIndex(steps, selection);
-  const events: FormsEditEvent[] = (clipboard.steps ?? []).map((step, offset) => ({ mutation: "createStep", step: freshStep(step, names, nextId), index: start === null ? null : start + offset }));
-  if (!clipboard.questions?.length) return events;
-  const copies = freshQuestions(clipboard.questions, names, nextId), point = insertionPoint(steps, selection), step = steps.find(candidate => candidate.id === point.stepId);
+  const pages = (clipboard.steps ?? []).map(step => freshStep(step, names, nextId));
+  const questions = freshQuestions(clipboard.questions ?? [], names, nextId);
+  const events: FormsEditEvent[] = pages.map((step, offset) => ({ mutation: "createStep", step: remapStep(step, names), index: start === null ? null : start + offset }));
+  if (!questions.length) return events;
+  const copies = questions.map(question => remapQuestion(question, names));
+  const point = insertionPoint(steps, selection), step = steps.find(candidate => candidate.id === point.stepId);
   if (step) events.push(...createQuestions(step.id, point.index ?? step.blocks.length, copies));
   else events.push({ mutation: "createStep", step: { id: nextId("step"), title: "", blocks: copies }, index: null });
   return events;

@@ -1,0 +1,22 @@
+[
+  {
+    "fulfilled": 0,
+    "refused": 0,
+    "outcome": "success"
+  },
+  {
+    "fulfilled": 1,
+    "refused": 0,
+    "outcome": "success"
+  },
+  {
+    "fulfilled": 0,
+    "refused": 2,
+    "outcome": "failed"
+  },
+  {
+    "fulfilled": 2,
+    "refused": 1,
+    "outcome": "partial"
+  }
+]

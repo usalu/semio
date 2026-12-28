@@ -1,0 +1,5 @@
+{
+ "entry": "../🟦️.ts",
+ "reaches": ["🔬️measure/🟦️.ts", "🏗️native-build/📥️source/🟦️.ts"],
+ "never": ["🏗️native-build/🎟️admission/🟦️.ts", "🏗️native-build/💾️storage/🟦️.ts", "🗃️unit-cache/🚪️launch/🟦️.ts"]
+}

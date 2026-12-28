@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "title": {
+    "en": "semio · draw",
+    "de": "semio · draw"
+  },
+  "purpose": {
+    "en": "Vector drawing in the browser.",
+    "de": "Vektorzeichnen im Browser."
+  },
+  "icon": "emblem.svg",
+  "budgetBytes": 300000000,
+  "editors": [
+    {
+      "variant": "draw",
+      "name": {
+        "en": "Draw",
+        "de": "Zeichnen"
+      },
+      "purpose": {
+        "en": "Draw and edit vectors in your browser.",
+        "de": "Vektoren im Browser zeichnen und bearbeiten."
+      },
+      "picture": "emblem.svg"
+    }
+  ],
+  "engines": ["surface", "editor", "graph"],
+  "staticLocalStorage": true
+}

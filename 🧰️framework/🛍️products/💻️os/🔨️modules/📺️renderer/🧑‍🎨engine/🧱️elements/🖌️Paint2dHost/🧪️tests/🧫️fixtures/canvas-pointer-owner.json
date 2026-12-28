@@ -1,0 +1,21 @@
+{
+  "panButton": 1,
+  "heldLoss": {"owner": 9, "foreign": 4, "point": [16, 20], "blockedMilliseconds": 1200},
+  "cases": [
+    {
+      "name": "a foreign cancel leaves a captured pan active",
+      "events": [["pointerdown", 7, 15, 20], ["pointercancel", 8, 17, 21], ["pointermove", 7, 40, 35], ["pointerup", 7, 40, 35]],
+      "moves": 1, "releases": 1, "cancels": 0, "placements": 1
+    },
+    {
+      "name": "lost capture retires a pan once before its late release",
+      "events": [["pointerdown", 7, 15, 20], ["lostpointercapture", 7, 16, 21], ["pointerup", 7, 17, 22]],
+      "moves": 0, "releases": 0, "cancels": 1, "placements": 0
+    },
+    {
+      "name": "release relinquishes capture without recursively cancelling the pan",
+      "events": [["pointerdown", 7, 15, 20], ["pointermove", 7, 30, 42], ["pointerup", 7, 30, 42]],
+      "moves": 1, "releases": 1, "cancels": 0, "placements": 1
+    }
+  ]
+}

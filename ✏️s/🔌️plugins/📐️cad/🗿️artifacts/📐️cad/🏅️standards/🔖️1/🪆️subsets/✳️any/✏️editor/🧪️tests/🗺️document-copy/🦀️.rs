@@ -188,7 +188,7 @@ async fn what_cannot_be_taken_over_ends_in_one_notice_with_counts() {
     for (locale, words) in [(Locale::En, ["1 layer(s)", "1 annotation point(s)", "1 reference(s)"]), (Locale::De, ["1 Ebene(n)", "1 Anmerkungspunkt(e)", "1 Verweis(e)"])] {
         let doc = ArtifactView::with_children(&snapshot, &history, app.test_child_content_view());
         let payload = semio_framework_value::DslValue::String(file.to_string());
-        let (emit, _) = import_cad_file::import_value_emit(CadImportFormat::Scene, &payload, CadPaneId::Shape, &doc, Some((locale, Terminology::Native))).expect("the file imports");
+        let (emit, _) = import_cad_file::import_value_emit(CadImportFormat::Scene, &payload, CadPaneId::Shape, &doc, "[]", Some((locale, Terminology::Native))).expect("the file imports");
         let [semio_framework::kernel::Effect::Notify { message }] = emit.effects.as_slice() else { panic!("one notice: {:?}", emit.effects.len()) };
         for word in words {
             assert!(message.contains(word), "{message}");
@@ -206,7 +206,7 @@ async fn a_file_of_another_version_is_refused_by_name_and_changes_nothing() {
         let mut file = copy_file();
         file["revision"] = revision.clone();
         let doc = ArtifactView::with_children(&snapshot, &history, app.test_child_content_view());
-        let fault = import_cad_file::import_value_emit(CadImportFormat::Scene, &semio_framework_value::DslValue::String(file.to_string()), CadPaneId::Shape, &doc, None).err().expect("another version is refused");
+        let fault = import_cad_file::import_value_emit(CadImportFormat::Scene, &semio_framework_value::DslValue::String(file.to_string()), CadPaneId::Shape, &doc, "[]", None).err().expect("another version is refused");
         assert_eq!(fault.code.0, "cad.import.unknown-version", "{revision}");
     }
     close(&mut app);

@@ -1,0 +1,5 @@
+# Replica cut readiness
+
+repo replica status --local --json reported native daemon phase run, ready, PID 82358, heartbeat age 293 ms at 1798354675110; this is daemon liveness, not proof of fresh cut. Direct live stat found .cache/f/replica-cut.json size 977 and mtime 1798354569960, more than 30 seconds before that status. The live policy at 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/✂️live-cut/🟦️.ts:21 specifies 30 seconds freshness and 2 seconds heartbeat. Native replica daemon publishes the cut at 🔁️replica/🏃️daemon/🩺️report/🦀️.rs:125-142; investigate daemon publication/schema refusal and supported service restart/staging rather than editing receipt. Exact refresh command not established.
+
+Official fleet listing now shows m07 🔁️replica/🩹️pending-restores/🟦️.ts present (2661 bytes); local live file exists but is 1476 bytes. Listing is not content verification; the mismatch means prior missing-file readiness observation may be stale and source consistency is unproven. No restart, receipt edit or fleet dispatch performed.

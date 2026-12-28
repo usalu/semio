@@ -195,20 +195,26 @@ export function remoteBudgetV1(row:RemoteOperationRowV1,declared:Readonly<{secon
 /** 🧮️ Usable operation memory above the physical reserve shared by concurrent actions. */
 export const remoteOperationUsableMegabytesV1=(available:number):number=>Math.max(0,available-REMOTE_OPERATION_POLICY_V1.headroom.reserveMegabytes);
 
-/** 📈️ A follower of the progress an operation prints: the last `<done> of|von|/ <total>` of the text it was given, with the rate per minute and the seconds left derived from the clock of the first and the last sample. Pure apart from the injected clock. */
+/** 📈️ Reads item counts from complete operation output lines and estimates the rate within the current phase. */
 export function createRemoteProgressV1(now:()=>number):Readonly<{push(text:string):RemoteProgressV1|undefined;current():RemoteProgressV1|undefined}>{
  let first:{done:number;at:number}|undefined,last:RemoteProgressV1|undefined;
+  let pending="";
  const pattern=/(\d[\d.]*)\s*(?:of|von|\/)\s*(\d[\d.]*)/gu;
+  const diagnostic=/^\[(?:cargo-provenance|repo cargo|capacity|tools)\]/u;
  return Object.freeze({
   push(text:string):RemoteProgressV1|undefined{
-   let found:RegExpExecArray|null=null;
-   for(const match of text.matchAll(pattern))found=match;
-   if(found===null)return last;
-   const done=Number(found[1]!.replace(/\./gu,"")),total=Number(found[2]!.replace(/\./gu,"")),at=now();
-   if(!Number.isSafeInteger(done)||!Number.isSafeInteger(total)||done>total)return last;
-   first??={done,at};
-   const minutes=(at-first.at)/60000,rate=minutes>0&&done>first.done?Math.round((done-first.done)/minutes*10)/10:null;
-   last={done,total,ratePerMinute:rate,etaSeconds:rate===null||rate===0?null:Math.ceil((total-done)/rate*60)};
+    const lines=(pending+text).split(/[\r\n]/u);
+    pending=(lines.pop()??"").slice(-REMOTE_OPERATION_POLICY_V1.limits.maximumTailCharacters);
+    for(const line of lines){
+     if(diagnostic.test(line))continue;
+     const found=[...line.matchAll(pattern)].at(-1);
+     if(found===undefined)continue;
+     const done=Number(found[1]!.replace(/\./gu,"")),total=Number(found[2]!.replace(/\./gu,"")),at=now();
+     if(!Number.isSafeInteger(done)||!Number.isSafeInteger(total)||total<1||done>total)continue;
+     if(first===undefined||last===undefined||last.total!==total||done<last.done)first={done,at};
+     const minutes=(at-first.at)/60000,rate=minutes>0&&done>first.done?Math.round((done-first.done)/minutes*10)/10:null;
+     last={done,total,ratePerMinute:rate,etaSeconds:rate===null||rate===0?null:Math.ceil((total-done)/rate*60)};
+    }
    return last;
   },
   current:()=>last,

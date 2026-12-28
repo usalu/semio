@@ -1,4 +1,5 @@
 /** 🎛️ World3dHost marquee and gumball: the marquee preview and its commit hold, the selection preview, the gumball gesture and handlers and the relocate drag. */
+import { usePreviewChannel } from "../../🛠️ShellHelpers/👻️preview-peers/🟦️.ts";
 import { editorOwnsEscape } from "../../⌨️editor-input/🟦️.ts";
 import * as React from "../../⚛️react-port/🟦️.ts";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "../../⚛️react-port/🟦️.ts";
@@ -20,6 +21,7 @@ import { world3dMarqueeAnsweredV1 } from "../🖱️interaction-domain-args/🟦
  * 🧯️ Host aborts of a live gesture whose ticks opened the app's tool transaction: window blur and unmount.
  */
 export function useWorldMarqueeAndGumball(core: WorldCore5) {
+  const previewChannel = usePreviewChannel(core.node.controllerId);
   const { cameraRef, dispatchSettled, gestureRecognizer, gridFactor, gridSnapEnabled, gumballDragChainRef, gumballGestureRef, gumballLiveDispatch, hostRef, instances, instancesGroupRef, instancesRef, marqueeCommitHold, marqueeCoverage, marqueeDragActive, marqueeMergeMode, marqueePath, marqueeStartRef, meshes, meshesRef, method, modellingOptions, node, relocateMode, relocateSessionRef, selection, selectionArgs, selectionMode, setFaceDragSession, setMarqueeCommitHold, setMarqueePath, sharedSelectionPreview, wasMarqueeDragRef, windowInstanceId } = core;
   const [terrainPicks] = useState(createTerrainPicksV1);
   const projectMarqueeSelection = useCallback((path: readonly SelectionMarqueePoint[], mergeMode: typeof marqueeMergeMode, coverage: typeof marqueeCoverage) => {
@@ -71,21 +73,21 @@ export function useWorldMarqueeAndGumball(core: WorldCore5) {
   }, [marqueeCommitHold, selection.componentIds, selection.ids]);
   useLayoutEffect(() => {
     if (localSelectionPreviewActive) {
-      setWorldSelectionPreview(node.controllerId, { sourceId: selectionPreviewSourceId, ...marqueePreview });
+      setWorldSelectionPreview(previewChannel, { sourceId: selectionPreviewSourceId, ...marqueePreview });
     } else if (heldSelectionPreviewActive && marqueeCommitHold) {
-      setWorldSelectionPreview(node.controllerId, { sourceId: selectionPreviewSourceId, ...marqueeCommitHold });
+      setWorldSelectionPreview(previewChannel, { sourceId: selectionPreviewSourceId, ...marqueeCommitHold });
     } else {
-      clearWorldSelectionPreview(node.controllerId, selectionPreviewSourceId);
+      clearWorldSelectionPreview(previewChannel, selectionPreviewSourceId);
     }
-  }, [heldSelectionPreviewActive, localSelectionPreviewActive, marqueeCommitHold, marqueePreview, node.controllerId, selectionPreviewSourceId]);
+  }, [heldSelectionPreviewActive, localSelectionPreviewActive, marqueeCommitHold, marqueePreview, previewChannel, selectionPreviewSourceId]);
   const marqueeDragActiveRef = useRef(marqueeDragActive);
   marqueeDragActiveRef.current = marqueeDragActive;
   const marqueeFinalizeOnceRef = useRef(false);
   useEffect(
     () => () => {
-      clearWorldSelectionPreview(node.controllerId, selectionPreviewSourceId);
+      clearWorldSelectionPreview(previewChannel, selectionPreviewSourceId);
     },
-    [node.controllerId, selectionPreviewSourceId],
+    [previewChannel, selectionPreviewSourceId],
   );
   const visibleSelectionPreview = localSelectionPreviewActive
     ? marqueePreview
@@ -191,10 +193,10 @@ export function useWorldMarqueeAndGumball(core: WorldCore5) {
       relocatePreviewOwner.current = owner;
       setRelocateDragActive(true);
       event.currentTarget.setPointerCapture?.(event.pointerId);
-      setWorldCatalogueDropPreview(node.controllerId, session);
+      setWorldCatalogueDropPreview(previewChannel, session);
       return true;
     },
-    [node.controllerId, planeAxis, selection.ids, modellingOptions?.section],
+    [previewChannel, planeAxis, selection.ids, modellingOptions?.section],
   );
 
   const relocateArgsAt = useCallback((session: World3dRelocateSession, event: React.PointerEvent<HTMLDivElement>) => {
@@ -210,16 +212,16 @@ export function useWorldMarqueeAndGumball(core: WorldCore5) {
       const session = relocateSessionRef.current;
       if (!session || session.pointerId !== event.pointerId) return false;
       const args = relocateArgsAt(session, event);
-      setWorldCatalogueDropPreview(node.controllerId, { ...session, origin: args?.position ?? session.origin });
+      setWorldCatalogueDropPreview(previewChannel, { ...session, origin: args?.position ?? session.origin });
       return true;
     },
-    [node.controllerId, relocateArgsAt],
+    [previewChannel, relocateArgsAt],
   );
 
   const clearRelocatePreview = useCallback((owner: symbol) => {
     if (relocatePreviewOwner.current === owner) relocatePreviewOwner.current = undefined;
-    clearWorldCatalogueDropPreview(node.controllerId, owner);
-  }, [node.controllerId]);
+    clearWorldCatalogueDropPreview(previewChannel, owner);
+  }, [previewChannel]);
 
   const leaveRelocateDrag = useCallback((pointerId?: number) => {
     const session = relocateSessionRef.current;
@@ -247,12 +249,12 @@ export function useWorldMarqueeAndGumball(core: WorldCore5) {
         clearRelocatePreview(session.owner);
         return true;
       }
-      setWorldCatalogueDropPreview(node.controllerId, { ...session, origin: args.position });
+      setWorldCatalogueDropPreview(previewChannel, { ...session, origin: args.position });
       const clear = () => clearRelocatePreview(session.owner);
       void dispatchSettled("worldRelocate", args).then(clear, clear);
       return true;
     },
-    [clearRelocatePreview, dispatchSettled, leaveRelocateDrag, node.controllerId, relocateArgsAt],
+    [clearRelocatePreview, dispatchSettled, leaveRelocateDrag, previewChannel, relocateArgsAt],
   );
 
   useEffect(() => {

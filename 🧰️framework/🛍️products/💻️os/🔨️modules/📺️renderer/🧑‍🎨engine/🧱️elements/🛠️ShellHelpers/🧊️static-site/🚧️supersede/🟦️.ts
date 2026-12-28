@@ -10,14 +10,17 @@ export type SupersedeSaveV1 = "saved" | "failed" | "too-large";
 /** 🙋️ The question on screen: `failed` says why the last attempt to save did not succeed. */
 export type SupersedePromptV1 = Readonly<{ name: string | null; failed: Exclude<SupersedeSaveV1, "saved"> | null; answer(choice: SupersedeChoiceV1): void }>;
 
-/** 🔌️ What the shell lends: the document at risk (`null` when nothing would be lost; a rejection counts as at risk) and the lossless save, `saved` once the file was handed to the browser. */
-export type SupersedePortsV1 = Readonly<{ document(): Promise<Readonly<{ name: string | null }> | null>; save(): Promise<SupersedeSaveV1> }>;
+/** 🎯️ The exact owner offered by the shell for one replacement decision. */
+export type SupersedeTargetV1 = Readonly<{ name: string | null; alive(): boolean; current(): boolean | Promise<boolean>; atRisk(): Promise<boolean>; save(signal?: AbortSignal): Promise<SupersedeSaveV1> }>;
+
+/** 🔌️ Captures the owner once; no target means there is no document to protect. */
+export type SupersedePortsV1 = Readonly<{ capture(): SupersedeTargetV1 | null | Promise<SupersedeTargetV1 | null> }>;
 
 /** 🚦️ One gate per shell: every way to another document asks it first. */
 export class SupersedeGateV1 {
   private ports: SupersedePortsV1 | null = null;
   private prompt: SupersedePromptV1 | null = null;
-  private asking = false;
+  private asking: { signal: AbortSignal; cancel(): void; saving: boolean } | null = null;
   private readonly listeners = new Set<() => void>();
 
   connect(ports: SupersedePortsV1): void {
@@ -31,26 +34,67 @@ export class SupersedeGateV1 {
 
   current = (): SupersedePromptV1 | null => this.prompt;
 
-  /** 🚪️ `true` to go on. A second request while the question is open is refused. */
-  async allow(): Promise<boolean> {
-    if (this.asking) return false;
+  /** 🛑 Cancels the current replacement when its shell retires. */
+  cancel(): void {
+    this.asking?.cancel();
+  }
+
+  /** 🚪️ Allows the current request once its exact document owner permits replacement. */
+  async allow(externalSignal?: AbortSignal): Promise<boolean> {
+    const previous = this.asking;
+    if (externalSignal?.aborted || (previous !== null && (previous.saving || !previous.signal.aborted))) return false;
     const ports = this.ports;
     if (ports === null) return true;
-    this.asking = true;
+    const controller = new AbortController(), { signal } = controller;
+    const cancelRequest = () => controller.abort(externalSignal?.reason);
+    const request = { signal, cancel: cancelRequest, saving: false };
+    this.asking = request;
+    externalSignal?.addEventListener("abort", cancelRequest, { once: true });
+    if (previous !== null) this.show(null);
+    const active = () => this.asking === request && !signal.aborted;
     try {
-      const document = await ports.document().catch(() => ({ name: null }));
-      if (document === null) return true;
+      let target: SupersedeTargetV1 | null;
+      try { target = await ports.capture(); } catch { return false; }
+      if (!active()) return false;
+      if (target === null) return true;
+      const alive = (): boolean => { try { return active() && target!.alive(); } catch { return false; } };
+      const current = async (): Promise<boolean> => { try { return alive() && await target!.current() && alive(); } catch { return false; } };
+      if (!await current() || !alive()) return false;
+      let atRisk = true;
+      try { atRisk = await target.atRisk(); } catch {}
+      if (!await current() || !alive()) return false;
+      if (!atRisk) return true;
       let failed: SupersedePromptV1["failed"] = null;
       for (;;) {
-        const choice = await new Promise<SupersedeChoiceV1>((answer) => this.show({ name: document.name, failed, answer }));
-        this.show(null);
-        if (choice !== "save") return choice === "continue";
-        const saved = await ports.save().catch(() => "failed" as const);
-        if (saved === "saved") return true;
-        failed = saved;
+        const choice = await new Promise<SupersedeChoiceV1>(resolve => {
+          const answer = (choice: SupersedeChoiceV1) => {
+            signal.removeEventListener("abort", cancel);
+            resolve(choice);
+          };
+          const cancel = () => answer("cancel");
+          signal.addEventListener("abort", cancel, { once: true });
+          if (active()) this.show({ name: target!.name, failed, answer });
+          else cancel();
+        });
+        if (this.asking === request) this.show(null);
+        if (choice === "cancel" || !await current() || !alive()) return false;
+        if (choice === "continue") return true;
+        request.saving = true;
+        try {
+          const saved = await target.save(signal);
+          if (!await current() || !alive()) return false;
+          if (saved === "saved") return true;
+          failed = saved;
+        } catch {
+          if (!await current() || !alive()) return false;
+          failed = "failed";
+        } finally {
+          request.saving = false;
+        }
       }
     } finally {
-      this.asking = false;
+      externalSignal?.removeEventListener("abort", cancelRequest);
+      if (this.asking === request) this.asking = null;
     }
   }
 
@@ -76,7 +120,7 @@ export async function supersededForNewDocumentV1(gate: SupersedeGateV1, shown: (
 
 export const SUPERSEDE_LABELS_V1 = {
   title: { en: "Save this document first?", de: "Dieses Dokument zuerst speichern?" },
-  body: { en: "“{name}” will no longer be reachable after a reload. Save it as a file first?", de: "„{name}“ ist nach dem Neuladen nicht mehr erreichbar. Zuerst als Datei speichern?" },
+  body: { en: "Save a file copy of “{name}” to open it again later.", de: "Speichere eine Dateikopie von „{name}“, um das Dokument später wieder zu öffnen." },
   unnamed: { en: "This drawing", de: "Diese Zeichnung" },
   failed: { en: "Saving did not succeed.", de: "Das Speichern ist nicht gelungen." },
   tooLarge: { en: "This document is too large to be saved as a file that can be opened again.", de: "Dieses Dokument ist zu groß, um als Datei gespeichert zu werden, die sich wieder öffnen lässt." },

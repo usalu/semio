@@ -1,4 +1,5 @@
 import * as React from "../../⚛️react-port/🟦️.ts";
+import { isControlActivationClick, isPlainActivationKey } from "@semio-tech/ui/modules/dom-event-binding";
 import type { BlockListPaletteEntry } from "@semio-tech/framework";
 import { cn, Collapsible, CollapsibleContent, CollapsibleTrigger, DragHandle, Icon, type IconName, SharedBorderRow, useNativeDragArm, useUiDriverDragSurface } from "@semio-tech/ui-react";
 
@@ -49,25 +50,32 @@ function PaletteEntryRow({ entry, targetStepId, onAdd }: { readonly entry: Block
       className={cn("min-w-0 shrink-0 items-stretch text-xs", TOUCH_TARGET, enabled && surfaceDrag && "cursor-grab active:cursor-grabbing")}
     >
       {!surfaceDrag && enabled ? <DragHandle labelId="ui.tree.drag.transfer" className={TOUCH_TARGET} iconKind="move" onPointerDown={arm} onClick={(event) => event.stopPropagation()} /> : null}
-      <button
-        type="button"
-        disabled={!enabled}
+      <div
+        role="button"
+        tabIndex={enabled ? 0 : -1}
+        aria-disabled={!enabled || undefined}
         data-shared-border-cell=""
-        className={cn("flex min-w-0 flex-1 items-center px-2 py-1 text-start", TOUCH_TARGET)}
+        className={cn("flex min-w-0 flex-1 items-center px-2 py-1 text-start focus-visible:outline focus-visible:-outline-offset-2 aria-disabled:opacity-50", TOUCH_TARGET)}
         data-block-kind={entry.blockKind}
+        data-semio-action="addBlock"
+        data-semio-focus={JSON.stringify([targetStepId, entry.blockKind])}
         aria-label={entry.label}
-        onClick={() => {
-          if (targetStepId) onAdd(targetStepId, entry.blockKind);
+        onClick={(event) => {
+          if (targetStepId && isControlActivationClick(event)) onAdd(targetStepId, entry.blockKind);
+        }}
+        onKeyUp={(event) => {
+          if (event.key === " " && isPlainActivationKey(event)) event.preventDefault();
         }}
         onKeyDown={(event) => {
-          if (event.nativeEvent.isComposing || event.repeat || !targetStepId || (event.key !== "Enter" && event.key !== " ")) return;
+          if (event.defaultPrevented || event.nativeEvent.isComposing || !targetStepId || !isPlainActivationKey(event)) return;
           event.preventDefault();
+          if (event.repeat) return;
           onAdd(targetStepId, entry.blockKind);
         }}
       >
         <Icon icon={entry.iconId as IconName} size="small" />
         <span className="min-w-0 [overflow-wrap:anywhere]">{entry.label}</span>
-      </button>
+      </div>
     </SharedBorderRow>
   );
 }

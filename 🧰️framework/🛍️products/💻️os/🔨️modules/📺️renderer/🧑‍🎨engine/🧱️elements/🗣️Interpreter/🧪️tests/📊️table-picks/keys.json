@@ -1,0 +1,16 @@
+[
+  { "tag": "div", "key": "ArrowDown", "move": true },
+  { "tag": "input", "key": "ArrowDown", "move": true },
+  { "tag": "input", "key": "ArrowDown", "dirty": true, "move": false },
+  { "tag": "input", "key": "ArrowDown", "selected": true, "move": false },
+  { "tag": "input", "key": "ArrowRight", "dirty": true, "move": false },
+  { "tag": "input", "key": "ArrowDown", "composing": true, "move": false },
+  { "tag": "div", "key": "ArrowDown", "handled": true, "move": false },
+  { "tag": "textarea", "key": "ArrowDown", "move": false },
+  { "tag": "select", "key": "ArrowDown", "move": false },
+  { "tag": "input", "type": "number", "key": "ArrowDown", "move": false },
+  { "tag": "button", "key": "ArrowRight", "move": false },
+  { "tag": "div", "role": "slider", "key": "ArrowRight", "move": false },
+  { "tag": "div", "role": "combobox", "key": "ArrowDown", "move": false },
+  { "tag": "div", "role": "textbox", "key": "ArrowDown", "move": false }
+]

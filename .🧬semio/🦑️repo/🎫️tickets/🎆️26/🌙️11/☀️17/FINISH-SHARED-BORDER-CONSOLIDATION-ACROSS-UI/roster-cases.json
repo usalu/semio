@@ -1,0 +1,6 @@
+[
+  {"read":"readScopedPluginRosterV1","source":"readPlaygroundSessionV1","invocation":1,"profile":"prototype"},
+  {"read":"readCutScopedPluginRosterV1","source":"readCutPlaygroundSessionV1","invocation":0,"profile":"release"},
+  {"read":"readReceivedCutScopedPluginRosterV1","source":"readReceivedCutPlaygroundSessionV1","invocation":0,"profile":"prototype"},
+  {"read":"readReceivedCutScopedPluginRosterV1","source":"readReceivedCutPlaygroundSessionV1","invocation":0,"profile":"release","rejected":true}
+]

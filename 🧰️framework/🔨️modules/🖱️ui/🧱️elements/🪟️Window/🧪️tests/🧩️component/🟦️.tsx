@@ -101,13 +101,13 @@ it("leaves a letter alone that a shortcut takes, although the shortcut subscribe
 
 it("retains the Search draft only for the same engagement input identity", () => {
   for (const entry of windowActionsSearchPanes.draftIdentity) {
-    const window = (id: string | null) => <Window id="draft-window" active search={{ input: { id: id ?? undefined, placeholder: uiDataLabel("Search") } }}>Body</Window>;
-    const view = render(window(entry.before));
+    const window = (id: string | null, sessionActive = false) => <Window id="draft-window" active search={{ sessionActive, input: { id: id ?? undefined, placeholder: uiDataLabel("Search") } }}>Body</Window>;
+    const view = render(window(entry.before, entry.wasRunning));
     try {
       fireEvent.click(view.container.querySelector('[id="framework.window.draftWindow.search.toggle"]')!);
       fireEvent.change(view.getByPlaceholderText("Search"), { target: { value: "draft" } });
       expect((view.getByPlaceholderText("Search") as HTMLInputElement).value).toBe("draft");
-      view.rerender(window(entry.after));
+      view.rerender(window(entry.after, entry.running));
       expect((view.getByPlaceholderText("Search") as HTMLInputElement).value, `${entry.before}:${entry.after}`).toBe(entry.keepsDraft ? "draft" : "");
     } finally { view.unmount(); }
   }

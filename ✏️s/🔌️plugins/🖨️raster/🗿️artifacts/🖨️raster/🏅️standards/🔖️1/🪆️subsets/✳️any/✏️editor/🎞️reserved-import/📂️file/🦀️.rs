@@ -107,8 +107,8 @@ impl RasterPngFileWork {
             if self.import.ingress.failure.is_some() {
                 return Err(refused().into());
             }
-            let Some(bytes) = self.import.ingress.bytes.take() else {
-                self.import.ingress.step(cx)?;
+            let Some(bytes) = self.import.ingress.output_mut().and_then(Option::take) else {
+                self.import.ingress.step(cx,base64_ingress::MAXIMUM_ENCODED_BYTES,base64_ingress::base64_refusal)?;
                 return Ok(ArtifactCommandWorkStep::Progress { stage: "raster-import-decode", preview: IMPORTING.as_bytes() });
             };
             let imported = formats::import::deserializers::artifacts::json::v_rfc8259::any::deserialize_bytes(&bytes).map_err(|_| refused())?;
@@ -177,7 +177,7 @@ impl ArtifactCommandWork<App> for RasterPngFileWork {
             base64_ingress::image_storage::admit_encoded_extent(input.snapshot, width, height, locale)?;
         }
         if !self.import.png.started() {
-            if let Some(bytes) = self.import.ingress.bytes.as_deref() {
+            if let Some(bytes) = self.import.ingress.output() {
                 let locale = input.context.and_then(|context| context.view_state.as_deref()).map_or("en", |view| view.locale.as_str());
                 base64_ingress::image_storage::admit_header(input.snapshot, bytes, locale)?;
             }

@@ -48,3 +48,11 @@ Feature: The print check measures the visible geometry
     Given the sample figure with a hairline bar added behind the torso, sticking out of it, or in front of it
     When the suitability at 1:100 is measured
     Then only the visible hairline is a feature violation: the bar behind the torso is not, the one sticking out and the one in front are
+
+  @id-covering-shape
+  @level-quick
+  @mode-differential
+  Scenario: The finding names the shape whose outline eats the feature
+    Given a strip that passes alone, a slab with a heavy pen painted over it along one edge and a shape that stands clear of it
+    When the suitability at 1:100 is measured
+    Then the strip is a feature violation that names the slab alone as its cover, and shapely finds the same width and the same cover

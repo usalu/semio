@@ -523,8 +523,7 @@ export function createHostServiceV1(options){
 
  function handleConnection(socket){
   if(connections.size>=policy.maximumClients){socket.end(encodeFrameV1({t:"refused",code:"busy",message:renderBothV1("busy",{inFlight:governor.inFlight,queued:governor.queued}),retry:"later"}));return;}
-  touch();
-  const connection={socket,languages:undefined,cap:undefined,requests:new Map(),helloDone:false,implementation:undefined,sentAt:undefined,waitingForDrain:undefined};
+  const connection={socket,languages:undefined,cap:undefined,requests:new Map(),helloDone:false,implementation:undefined,sentAt:undefined,waitingForDrain:undefined,statusOnly:false,planned:false};
   connections.add(connection);
   const decoder=createFrameDecoderV1({maximumFrameBytes:policy.maximumFrameBytes,
    onFrame:frame=>{
@@ -540,8 +539,9 @@ export function createHostServiceV1(options){
     if(!connection.helloDone){void refuse(connection,undefined,"invalid","invalid",{reason:"hello first"},"never").then(()=>hangUp(socket));return;}
     if(frame.t==="ping"){void send(connection,{t:"pong",n:frame.n});return;}
     if(frame.t==="cancel"){connection.requests.get(frame.id)?.abort(Object.assign(new Error("cancelled"),{code:"cancelled"}));return;}
-    if(frame.t==="host-status"){touch();void send(connection,status(frame.id));return;}
+    if(frame.t==="host-status"){if(!connection.planned)connection.statusOnly=true;void send(connection,status(frame.id));return;}
     if(frame.t==="plan"){
+     connection.planned=true;connection.statusOnly=false;
      if(connection.requests.has(frame.id)){void refuse(connection,frame.id,"invalid","invalid",{reason:"request id in use"},"never");return;}
      void runPlan(connection,frame);return;
     }
@@ -552,7 +552,7 @@ export function createHostServiceV1(options){
   socket.on("data",chunk=>decoder.push(chunk));
   socket.on("end",()=>{if(connection.requests.size===0)socket.end();});
   socket.on("error",()=>{});
-  socket.on("close",()=>{connections.delete(connection);for(const controller of connection.requests.values())controller.abort(Object.assign(new Error("disconnected"),{code:"disconnected"}));touch();});
+  socket.on("close",()=>{connections.delete(connection);for(const controller of connection.requests.values())controller.abort(Object.assign(new Error("disconnected"),{code:"disconnected"}));if(!connection.statusOnly)touch();});
  }
 
  let listening=false;
@@ -680,7 +680,7 @@ export function createHostServiceV1(options){
    if(ports.serviceCapacity!==undefined)void startServiceCapacityV1(ports.serviceCapacity);
    standing=ports.standingClaim===false?undefined:standingServiceClaimV1({pids:[process.pid,process.ppid],...ports.standingClaim??{}});standing?.tick();standingTimer=setInterval(()=>standing?.tick(),Math.max(50,policy.serviceStandingGrant.refreshMilliseconds));standingTimer.unref?.();
    sweepPlans();sweepTimer=setInterval(sweepPlans,Math.max(50,policy.planSweepMilliseconds));sweepTimer.unref?.();
-   idleTimer=setInterval(()=>{if(connections.size===0&&governor.inFlight===0&&now()-lastActivity>idleLimit)void (ports.runInFlight??(()=>runInFlightV1(options.access?.root??process.cwd())))().then(running=>{if(running)lastActivity=now();else if(connections.size===0&&governor.inFlight===0)void drainAndExit("idle");});},Math.max(250,Math.min(idleLimit/4,30000)));idleTimer.unref?.();
+   idleTimer=setInterval(()=>{if(connections.size===0&&governor.inFlight===0&&now()-lastActivity>idleLimit)void (ports.runInFlight??(()=>runInFlightV1(options.access?.root??process.cwd())))().then(running=>{if(running)lastActivity=now();else if(connections.size===0&&governor.inFlight===0&&now()-lastActivity>idleLimit)void drainAndExit("idle");});},Math.max(250,Math.min(idleLimit/4,30000)));idleTimer.unref?.();
    residentTimer=setInterval(sweep,Math.max(50,policy.residentCheckMilliseconds));residentTimer.unref?.();
    if(reload){reloadTimer=setInterval(()=>{void reload.tick(cacheStop.signal);},Math.max(50,policy.reload.checkMilliseconds));reloadTimer.unref?.();}
    if(ports.cache?.tick){cacheTimer=setInterval(cacheTick,Math.max(50,policy.cacheTickMilliseconds));cacheTimer.unref?.();cacheTick();}

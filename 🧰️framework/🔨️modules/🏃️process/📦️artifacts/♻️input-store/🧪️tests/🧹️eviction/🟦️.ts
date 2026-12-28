@@ -12,7 +12,7 @@ const BYTES=200_000;
 test("the declared area funds the store from the run records without raising the native root",()=>{
  const budget=(id:string)=>(policy.areas.find(area=>area.id===id) as {budget:{bytes:number}}).budget.bytes;
  expect(budget("input-products")+budget("run-records")).toBe(8*1024**3);
- expect(policy.roots.native.maximumBytes).toBe(9563013120);
+ expect(policy.roots.native.maximumBytes).toBe(9579790336);
 });
 
 test("the collector evicts the oldest whole entry when the store is over its budget",async()=>{

@@ -7,6 +7,9 @@ Feature: A part that moves behind another is hidden by it in every view
   forward in the front, and on the right of the asset (smaller lateral z) in the elevation. Shapes of one bone, ground shapes and pairs whose order did not
   reverse keep their authored order, so a static drawing is unchanged.
 
+  A bone whose view direction, seen in its rest frame, differs by more than 30 degrees from that of the rest and of the default pose is turned: every pair with a
+  shape of it is painted by the depth of the pose where the two cover each other, shapes of one bone included, so what lies on the face turned away is hidden.
+
   THE REFERENCE is shapely: it places the rectangle profiles by the hand-computed world angle of their bones, reads the depth and rebuilds the paint order with
   its own topological sort.
 
@@ -41,3 +44,19 @@ Feature: A part that moves behind another is hidden by it in every view
     Given the hand-computed world angles of the bones
     When shapely places the profiles and sorts them for every pose of the table
     Then its paint orders equal those of the preparation in the front and the plan
+
+  @id-turned-group
+  @level-quick
+  @mode-differential
+  Scenario: A turned rigid group is painted from the side it now shows
+    Given a plate with a mount under it, a knob on it and a strap above on a second bone, and a face before a back in the front
+    When the root moves the figure, or turns it by 20, 60, 120 and 180 degrees about the lateral axis
+    Then up to 60 degrees and after a move the authored order stands, turned over the plan and the front reverse, the elevation never changes and shapely derives the same
+
+  @id-strokes-on-a-pane
+  @level-quick
+  @mode-differential
+  Scenario: A stroke of a turned pane stays visible and lies on it
+    Given a pane with strokes swept through it, one of them without any projected area in the front and the plan, and one on the face turned to the viewer
+    When the root moves the figure, or turns it by 20, 60, 120 and 180 degrees about the lateral axis
+    Then every stroke of a turned view is drawn as at least a line, views that are not turned keep their drawing, the strokes are painted over the pane, turned over the pane hides the mark of the other face and shapely derives the same

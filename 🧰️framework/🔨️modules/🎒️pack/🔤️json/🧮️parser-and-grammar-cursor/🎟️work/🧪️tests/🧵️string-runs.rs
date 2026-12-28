@@ -98,3 +98,47 @@ fn owned_ascii_string_turns_match_the_scalar_grammar_and_serde_json() {
         }
     }
 }
+
+#[test]
+fn bounded_bulk_byte_turns_yield_without_changing_the_json_document() {
+    use semio_framework_value::retained_clone::AuthoringWallet;
+    use semio_framework_value_native_owned::native_decoding::NativeDecodeControl;
+
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧵️string-runs.json")).unwrap();
+    let slice = &fixture["turnSlice"];
+    let maximum = slice["maximumBytes"].as_u64().unwrap() as usize;
+    let work = slice["maximumWork"].as_u64().unwrap();
+    let want = slice["sample"].as_str().unwrap().repeat(slice["repeat"].as_u64().unwrap() as usize);
+    let source = serde_json::to_string(&want).unwrap();
+    let bytes = source.as_bytes();
+    let mut parser = JsonGrammarCursor::<DslValue>::new(JsonMemberPolicy::Reject);
+    parser.bound_bulk_bytes(maximum);
+    let mut accepted = |_| true;
+    let mut control = NativeDecodeControl::new_retained(&mut accepted);
+    let total = RetainedCloneGrant {
+        maximum_items: 16384, maximum_copy_bytes: 16384, maximum_capacity_bytes: 16384,
+        maximum_release_bytes: 16384, maximum_depth: 16,
+    };
+    let grant = RetainedCloneGrant { maximum_items: work as usize, ..total };
+    let mut wallet = AuthoringWallet::new(total, 16384);
+    let mut observed_bulk = false;
+    for _ in 0..1024 {
+        let start = parser.position();
+        let validated = parser.validated_position();
+        let turn = wallet.run(grant, work, |effect| parser.step_source(bytes, work as usize, &mut control, effect, false))
+            .unwrap().unwrap();
+        let receipt = parser.normal_step_progress();
+        wallet.post(receipt).unwrap();
+        assert!(turn.performed <= u128::from(work));
+        assert!(parser.validated_position() - validated <= maximum + work as usize * 4);
+        assert!(parser.position() - start <= maximum + work as usize * 4);
+        assert!(receipt.copied_bytes <= maximum + work as usize * 4);
+        observed_bulk |= parser.validated_position() - validated == maximum;
+        if let Some(value) = turn.output.unwrap() {
+            assert!(observed_bulk);
+            assert_eq!(value, DslValue::String(serde_json::from_str::<String>(&source).unwrap()));
+            return;
+        }
+    }
+    panic!("bounded grammar did not finish");
+}

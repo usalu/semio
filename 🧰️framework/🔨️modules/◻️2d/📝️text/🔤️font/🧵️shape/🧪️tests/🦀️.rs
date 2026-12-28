@@ -35,3 +35,6 @@ fn font_shape_shared_repeated_gap_edits(){use crate::face::{FontClusterMapping,F
 fn fixture_work()->semio_framework_2d_text_font::work::RetainedWorkLedger{semio_framework_2d_text_font::work::RetainedWorkLedger::new(semio_framework_2d_text_font_testing::work_grant(4096))}
 
 #[path="🎟️work/🦀️.rs"]mod original_work;
+
+#[test]
+fn substitution_flags_accept_direction_and_reject_unimplemented_filters(){for flags in 0..=u16::MAX{let lookup=FontLookup{index:0,kind:6,flags,offset:0,subtables:0};assert_eq!(lookup.supports_substitution_flags(),flags==0||flags==1||flags==8||flags==9);}}

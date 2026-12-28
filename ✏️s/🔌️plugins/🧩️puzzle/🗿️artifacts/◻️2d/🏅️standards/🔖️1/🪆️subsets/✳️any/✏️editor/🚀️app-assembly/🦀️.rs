@@ -25,8 +25,10 @@ fn puzzle2d_internal_command(id: &str, label: impl Into<LocalizedLabel>, categor
 
 /// 📢️ The localized notice of every refusal code the puzzle2d guest names (design §20.12): a set-verb's missing flag value.
 pub(super) fn puzzle2d_fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
-    static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 1]> = std::sync::LazyLock::new(|| {
+    static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 3]> = std::sync::LazyLock::new(|| {
         [
+            ("puzzle2d.catalog.invalid", LocalizedLabel::native("Choose a valid Puzzle 2D catalog file.", "Wählen Sie eine gültige Puzzle-2D-Katalogdatei.")),
+            ("puzzle2d.catalog.capacity", LocalizedLabel::native("This Puzzle 2D catalog exceeds the import limit.", "Dieser Puzzle-2D-Katalog überschreitet die Importgrenze.")),
             ("puzzle2d.action.flag-value-required", LocalizedLabel::native("Choose on or off for this setting.", "Für diese Einstellung Ein oder Aus wählen.")),
         ]
     });
@@ -90,6 +92,8 @@ pub fn create_puzzle2d_app() -> semio_plugin::AppDefinition {
             .keybinding("mod+d", "duplicateSelection")
             .command(CommandDefinition::bounded_catalog("exportSnapshot", puzzle2d_localized(|l| l.export), "transfer", ActionKind::Shell))
             .command(CommandDefinition::bounded_catalog("openImportSnapshot", puzzle2d_localized(|l| l.import), "transfer", ActionKind::Shell))
+            .command(CommandDefinition::bounded_catalog("openImportCatalog", LocalizedLabel::native("Import Puzzle 2D Catalog", "Puzzle-2D-Katalog importieren"), "transfer", ActionKind::Shell))
+            .command(puzzle2d_internal_command("importCatalog", LocalizedLabel::native("Read Puzzle 2D Catalog", "Puzzle-2D-Katalog lesen"), "transfer", ActionKind::Mutation))
             .command(puzzle2d_internal_command("importSnapshot", LocalizedLabel::native("Import Fixture", "Fixture importieren"), "transfer", ActionKind::Mutation))
             .command(CommandDefinition::bounded_catalog("createEdge", puzzle2d_localized(|l| l.connect), "document", ActionKind::Mutation))
             .command(CommandDefinition::bounded_catalog("deleteEdge", puzzle2d_localized(|l| l.disconnect), "document", ActionKind::Mutation))
@@ -155,6 +159,7 @@ pub fn create_puzzle2d_app() -> semio_plugin::AppDefinition {
                     ActionArgOption::new("dwg", LocalizedLabel::native("DWG: the picture only; no handles, kinds, locks or hidden items", "DWG: nur das Bild; keine Anschlüsse, Arten, Sperren oder ausgeblendeten Elemente")),
                     ActionArgOption::new("png", LocalizedLabel::native("PNG: a raster picture, it cannot be imported again", "PNG: ein Rasterbild, es kann nicht wieder importiert werden")),
                 ]).required().default_value(&"json")])
+            .action_args("importCatalog", ActionArgDef::file_drop(&[".puzzle2d-catalog.json"], super::session::PUZZLE2D_CATALOG_FILE_BYTES as u32))
             .action_args("importSnapshot", ActionArgDef::file_drop(&[".json", ".svg", ".dxf", ".dwg", ".pdf", ".txt"], crate::retained_command::PUZZLE_IMPORT_TOTAL_BYTES as u32 / 4 * 3))
             .action_args("translateSelection", vec![
                 ActionArgDef::number("dx", LocalizedLabel::native("Δx", "Δx")).default_value(&0.0),
@@ -213,6 +218,8 @@ pub fn create_puzzle2d_app() -> semio_plugin::AppDefinition {
             .action_interactive_job("scaleSelection", InteractiveJobClassification::Migrated)
             .action_interactive_job("exportSnapshot", InteractiveJobClassification::Migrated)
             .action_destructive("exportSnapshot")
+            .action_interactive_job("openImportCatalog", InteractiveJobClassification::Migrated)
+            .action_interactive_job("importCatalog", InteractiveJobClassification::Migrated)
             .action_interactive_job("importSnapshot", InteractiveJobClassification::Migrated)
             .action_interactive_job("openImportSnapshot", InteractiveJobClassification::Migrated)
             .action_interactive_job("setSelectionFlag", InteractiveJobClassification::Migrated)
@@ -253,6 +260,7 @@ pub fn create_puzzle2d_app() -> semio_plugin::AppDefinition {
             .action_describe("scaleSelection", LocalizedLabel::native("Scales the selected nodes by the given factor.", "Skaliert die ausgewählten Knoten um den angegebenen Faktor."))
             .action_describe("exportSnapshot", LocalizedLabel::native("Writes the 2D puzzle in the chosen format (JSON, text, SVG, PDF, DXF, DWG or PNG) to a downloaded file named after the active example.", "Schreibt das 2D-Puzzle im gewählten Format (JSON, Text, SVG, PDF, DXF, DWG oder PNG) in eine heruntergeladene, nach dem aktiven Beispiel benannte Datei."))
             .action_describe("openImportSnapshot", LocalizedLabel::native("Opens the host's file picker for a JSON, text, SVG, PDF, DXF or DWG file; the chosen file then replaces the whole puzzle.", "Öffnet die Dateiauswahl des Hosts für eine JSON-, Text-, SVG-, PDF-, DXF- oder DWG-Datei; die gewählte Datei ersetzt dann das gesamte Puzzle."))
+            .action_describe("openImportCatalog", LocalizedLabel::native("Opens a Puzzle 2D catalog file and merges its kinds into the current board.", "Öffnet eine Puzzle-2D-Katalogdatei und fügt deren Arten zur aktuellen Anordnung hinzu."))
             .action_describe("importSnapshot", LocalizedLabel::native("Replaces the whole 2D puzzle with one read from an imported file; the previous puzzle is discarded.", "Ersetzt das gesamte 2D-Puzzle durch eines aus einer importierten Datei; das bisherige Puzzle wird verworfen."))
             .action_describe("setSelectionFlag", LocalizedLabel::native("Sets one flag (such as hidden or locked) on the given or selected nodes.", "Setzt eine Markierung (etwa verborgen oder gesperrt) auf den angegebenen oder ausgewählten Knoten."))
             .action_describe("setSelectionHidden", LocalizedLabel::native("Sets the given or selected nodes hidden or shown, to exactly the value passed; repeating it changes nothing.", "Verbirgt die angegebenen oder ausgewählten Knoten oder zeigt sie, genau nach dem übergebenen Wert; eine Wiederholung ändert nichts."))

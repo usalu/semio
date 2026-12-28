@@ -1,0 +1,1 @@
+{"cases":[{"kind":"scene","input":{"nodes":[3,1],"name":"Main","extras":null}},{"kind":"node","input":{"children":[4,2],"translation":[1.0,2.0,3.0],"name":"Node","extras":null}},{"kind":"node","input":{"scale":[1.0,1.0,1.0]}}]}

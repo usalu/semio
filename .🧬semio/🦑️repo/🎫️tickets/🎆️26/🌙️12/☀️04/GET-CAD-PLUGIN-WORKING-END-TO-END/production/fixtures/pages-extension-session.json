@@ -1,0 +1,44 @@
+{
+  "entries": [
+    {
+      "pluginId": "cad",
+      "directoryName": "cad",
+      "role": "plugin",
+      "built": true
+    },
+    {
+      "pluginId": "cad.ready",
+      "directoryName": "ready",
+      "role": "extension",
+      "extends": "cad",
+      "built": true,
+      "installed": true
+    },
+    {
+      "pluginId": "cad.stage",
+      "directoryName": "stage-only",
+      "role": "extension",
+      "extends": "cad",
+      "built": true
+    },
+    {
+      "pluginId": "cad.installed",
+      "directoryName": "installed-only",
+      "role": "extension",
+      "extends": "cad",
+      "installed": true
+    },
+    {
+      "pluginId": "other",
+      "directoryName": "not-for-cad",
+      "role": "extension",
+      "extends": "different",
+      "installed": true
+    }
+  ],
+  "expected": [
+    "/🔌️plugin-modules/cad/🌉️bridge.js",
+    "/🧩️extension-modules/ready/🌉️bridge.js",
+    "/🧩️extension-modules/installed-only/🌉️bridge.js"
+  ]
+}

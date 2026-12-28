@@ -412,3 +412,24 @@ fn cancelled_dispatch_future_preserves_original_interaction_event_and_paid_sourc
     assert!(!caller.turn(|cx|cursor.close_inflight_step(cx)).unwrap());assert!(cursor.inflight.is_none());while !caller.turn(|cx|cursor.close_step(cx)).unwrap(){}assert!(cursor.terminal_is_empty());
     runtime.try_lock().unwrap().return_interaction(interaction.take().unwrap());let mut complete=false;for _ in 0..65536{complete=caller.turn(|cx|runtime.close_input_step(cx)).unwrap();if complete{break}}assert!(complete,"original interaction input reaches paid terminal closure");caller.finish();
 }
+
+#[test]
+fn detached_world_retires_at_the_presenters_drained_frame_boundary() {
+    use semio_renderer_wgpu_frame_job::frame_demand::detached_world_retirement_ready;
+    let law: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🧵️world-detach-frame-fence/🔣️.json")).unwrap();
+    for row in law["frameAdmission"].as_array().unwrap() {
+        let admitted = detached_world_retirement_ready(row["frameBuild"].as_bool().unwrap(), row["presentation"].as_bool().unwrap(), row["componentClose"].as_bool().unwrap(), row["gpuReturnPending"].as_bool().unwrap());
+        assert_eq!(admitted, row["safe"].as_bool().unwrap(), "{row}");
+    }
+    let input = WINT_APP_SOURCE().split("fn pump_frame_inputs(").nth(1).unwrap();
+    let admit = input.find("detached_world_retirement_ready(").unwrap();
+    let retire = input.find("advance_retired_world3d_step(").unwrap();
+    let close = input.find("self.advance_component_surface_close(cx)?").unwrap();
+    let frame = input.find("self.presenter.admit_next_frame").unwrap();
+    assert!(admit < retire && retire < close && close < frame);
+    assert!(input[admit..retire].contains("self.frame_build.has_live_session()"));
+    assert!(input[admit..retire].contains("self.presenter.has_pending_presentation()"));
+    assert!(input[admit..retire].contains("crate::os_host::component_surface_close_pending()"));
+    assert!(input[retire..close].contains("!self.presenter.detached_world_gpu_return_pending()"));
+    assert!(input[close..frame].contains("if self.presenter.detached_world_gpu_return_pending()"));
+}

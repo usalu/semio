@@ -124,6 +124,22 @@
           ],
           "properties": {
             "kind": {
+              "const": "isoDate"
+            },
+            "value": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "value"
+          ],
+          "properties": {
+            "kind": {
               "const": "boolean"
             },
             "value": {

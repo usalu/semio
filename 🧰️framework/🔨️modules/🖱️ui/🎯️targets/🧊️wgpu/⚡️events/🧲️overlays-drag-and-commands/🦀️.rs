@@ -559,7 +559,6 @@ pub struct EventRouter {
     /// 🖱️ The click chain of the latest press, for every double and triple click rule.
     pub(super) click_chain: Option<ClickChain>,
     /// ✋️ The text field whose selection a held primary press is dragging.
-    pub(super) table_drag: Option<super::table_pointer_route::TablePointerDrag>,
     pub(super) text_drag: Option<TextDrag>,
     /// ⏳️ The text press waiting for its field's first layout.
     pub(super) text_pending: Option<PendingTextPress>,

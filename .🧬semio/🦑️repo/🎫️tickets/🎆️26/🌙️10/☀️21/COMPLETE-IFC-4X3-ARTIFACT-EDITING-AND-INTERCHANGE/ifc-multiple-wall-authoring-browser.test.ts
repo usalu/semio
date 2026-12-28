@@ -31,7 +31,7 @@ test("two authored IFC walls share the storey and independently undo and reopen"
       return bytes;
     };
     const one = await add(vector.first);
-    await writeFile(join(import.meta.dirname, "🗑️generated/prototype-authored-first-wall.ifc"), one);
+    await writeFile(join(process.env.IFC_CAPTURE_DIR ?? join(import.meta.dirname, "🗑️generated"), "prototype-authored-first-wall.ifc"), one);
     const two = await add(vector.second);
     expect(two).not.toEqual(one);
     expect(await entity.locator("option").filter({ hasText: "IFCWALL" }).count()).toBe(2);
@@ -41,7 +41,7 @@ test("two authored IFC walls share the storey and independently undo and reopen"
     await page.locator("#redo").click();
     expect(await download()).toEqual(two);
     expect(await name.inputValue()).toBe(vector.second.name);
-    await writeFile(join(import.meta.dirname, "🗑️generated/prototype-authored-two-walls.ifc"), two);
+    await writeFile(join(process.env.IFC_CAPTURE_DIR ?? join(import.meta.dirname, "🗑️generated"), "prototype-authored-two-walls.ifc"), two);
     await page.locator("#file").setInputFiles({ name: "two-walls.ifc", mimeType: "application/x-ifc", buffer: two });
     await entity.locator("option").filter({ hasText: "IFCWALL" }).last().waitFor({ state: "attached" });
     for (const [index, wall] of [vector.first, vector.second].entries()) {

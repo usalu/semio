@@ -1,0 +1,24 @@
+{
+ "version": 1,
+ "protected": ["b", "f/claims", "f/sidecars", "f/land-baseline"],
+ "custody": {"parts": ["b/l", "b/c"], "module": "/🔨️modules/🏃️process/🔒️leases/"},
+ "mounts": ["Volumes", "mnt", "media", "net"],
+ "storeArgument": "^--(?:fleet-)?store(?:-root)?(?:=(.*))?$",
+ "testSegments": [".cache", ".🧬semio", "🧪️tests", "🧪️testing", "🧫️fixtures"],
+ "store": {
+  "en": "A test process may not write below the fleet store of this machine ({operation}): {path}. Use an invented store below your temporary folder.",
+  "de": "Ein Testprozess darf nicht in den Flottenspeicher dieses Rechners schreiben ({operation}): {path}. Nutze einen erfundenen Speicher in deinem temporären Ordner."
+ },
+ "handed": {
+  "en": "A test may not hand the fleet store of this machine to a program it starts ({operation}): {path}. Name an invented store below your temporary folder, or leave the variable unset; an empty value counts as the fleet store.",
+  "de": "Ein Test darf den Flottenspeicher dieses Rechners nicht an ein gestartetes Programm übergeben ({operation}): {path}. Nenne einen erfundenen Speicher in deinem temporären Ordner oder setze die Variable nicht; ein leerer Wert gilt als der Flottenspeicher."
+ },
+ "home": {
+  "en": "A test process may not remove or rename anything below the cache roots in the home folder of the account, nor a folder that holds them ({operation}): {path}. Only its own checkout and temporary folder are open; give the collection an invented home.",
+  "de": "Ein Testprozess darf unter den Cache-Wurzeln im Benutzerordner des Kontos nichts entfernen oder umbenennen, auch keinen Ordner, der sie enthält ({operation}): {path}. Offen sind nur sein eigener Checkout und sein temporärer Ordner; gib der Sammlung ein erfundenes Zuhause."
+ },
+ "refused": {
+  "en": "A test process may not write below the live repository state ({operation}): {path}. Set the state variables of this process aside for your temporary folder (setAsideMachineStateV1) or use a private repository workspace.",
+  "de": "Ein Testprozess darf nicht unter den aktiven Repository-Zustand schreiben ({operation}): {path}. Lege die Zustandsvariablen dieses Prozesses für deinen temporären Ordner beiseite (setAsideMachineStateV1) oder nutze einen privaten Repository-Arbeitsbereich."
+ }
+}

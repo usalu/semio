@@ -94,3 +94,22 @@ At 06:48 UTC the isolated diagnostic `probe-component.py` verified identical SHA
 Current build and test outputs are under the ticket root’s `🗑️generated/site`. The last verified Pages comparison source is `🗑️generated/site/p-lang`. Authored one-off diagnostic inputs were moved to `site/diagnostic-inputs` for retention after cleanup. The Vite-only fallback now honors an explicitly selected `SEMIO_PLUGIN_CATALOG` directory.
 
 At 08:49 UTC the updated scoped catalog command loaded the live registry and rejected both stored protocol 25 descriptors against the protocol 28 host, as expected before managed publication. It issued no writes. At 08:51 UTC all 10 assembly regressions and all 3 Bun output-confinement checks passed after relocating generated outputs. A full digest comparison then found zero mismatches across all 1,231 managed files in the local Pages checkout.
+
+On December 28 the ticket catalog helper was restored to render both required plugins and preserve the canonical catalog receipt. Read-only checks passed in both the live checkout and the frozen Pages build workspace, with GIS and Stdio in both sessions. The Vite fallback declares the same local `S_DATA_DIR=/@browser` used by the staged editor. These checks do not materialize the missing Stdio Wasm.
+
+The ordinary distribution command derives `SEMIO_STATIC_SITE` from the dev contribution and replaces the caller's value. The current GIS map and terrain contributions each omit `site`, so merely exporting `SEMIO_STATIC_SITE=1` for `dev browser-build` does not prove a static artifact. The dedicated local-site distribution owns its own catalog/session custody and compression admission. Its applicability to the two Pages variants is under review before publishing.
+
+The two GIS contributions now declare separate schema-valid static sites with one editor each. A new read-only catalog check against both declarations passed and rendered GIS and Stdio in both sessions. The live canonical entry point remains `S_DATA_DIR=/@browser repo ./📜️script.ts dev browser-build gis2d release` and the matching `gis3d` command, with the verified catalog selected for managed release. See [static distribution](MANAGED-STATIC-GIS.md) for custody and test details.
+
+## Current managed release handoff
+
+The production catalog helper writes the catalog and its validated receipt to the scoped output. It renders both GIS sessions in memory. The normal `dev browser-build` command owns session publication, including the artifact manifest. A direct session-file write can invalidate an existing manifest before the browser-build reader can refresh it. The two current session folders were inspected and contain three files each without manifests. The normal publisher stages them as managed artifacts and can replace these existing directories through the owned publication path.
+
+Run `20261228T131621010Z-1047-0srav3` published the scoped GIS and Stdio catalog and independently checked that all six existing session files retained their SHA-256, inode and modification time. The scoped destination guard still passed its eight assertions in `20261228T131638894Z-2056-tx4ymd`. Earlier direct Vite experiments in this report depended on ad hoc session staging. The managed route below owns that stage.
+
+```sh
+SEMIO_LANGUAGE=en SEMIO_BUILD_MODE=release SEMIO_PLUGIN_CATALOG=<absolute-scoped-catalog> S_DATA_DIR=/@browser SEMIO_ASSET_SERVE_MODE=bundle repo ./📜️script.ts dev browser-build gis2d release
+SEMIO_LANGUAGE=en SEMIO_BUILD_MODE=release SEMIO_PLUGIN_CATALOG=<absolute-scoped-catalog> S_DATA_DIR=/@browser SEMIO_ASSET_SERVE_MODE=bundle repo ./📜️script.ts dev browser-build gis3d release
+```
+
+This route uses normal live release module and session roots. The corresponding Vite output owners remain `06e6c8faa05eda93` and `edb8fff139377e1d`. Both release component receipts and the site bundle receipts remain required before Pages assembly.

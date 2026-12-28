@@ -1,12 +1,12 @@
 //! 🔀️ puzzle2d to and from the hub dialects and block2d. Board coordinates are y-down like a `drawing` page; in `kit` and `graph` they are the x and y of a flat piece at z 0.
 use super::{Snapshot, NATIVE};
 use crate::standards::v1::subsets::any::io::puzzle2d_board_drawing;
-use crate::standards::v1::subsets::any::schema::records::{Puzzle2dCatalogHandleKind, Puzzle2dCatalogNodeKind, Puzzle2dEdge, Puzzle2dHandle, Puzzle2dHandleTemplate, Puzzle2dKindCatalogs, Puzzle2dKindCompatibility, Puzzle2dNode, Puzzle2dNodeAnchor};
+use crate::standards::v1::subsets::any::schema::records::{Puzzle2dAttribute, Puzzle2dAuthor, Puzzle2dCatalogHandleKind, Puzzle2dCatalogNodeKind, Puzzle2dCompatSpecificity, Puzzle2dNodeKindPresentation, Puzzle2dEdge, Puzzle2dHandle, Puzzle2dHandleTemplate, Puzzle2dKindCatalogs, Puzzle2dKindCompatibility, Puzzle2dNode, Puzzle2dNodeAnchor};
 use semio_os_kernel::io::io_mechanism::{deserializer_entry, serializer_entry, IoEntry};
 use semio_framework_value::{paged::PagedUtf8, ValueError, ValueRefusalKind};
 use semio_s_plugin_puzzle_hub_conversions::{self as hubs, hub_export, hub_import, warning, Assembly, HubDiagnostic, Kind, Link, Piece, Port, SemioDrawingSnapshot, SemioGraphSnapshot, SemioKitSnapshot, SemioTableSnapshot};
 use semio_s_artifact_block_2d_model::{Block2dHandleKind, Block2dHandleTemplate, Block2dSnapshot};
-use semio_s_plugin_block::BlockCompatibilityRule;
+use semio_s_plugin_block::{BlockAttribute, BlockAuthor, BlockCompatibilityRule};
 
 type Text = PagedUtf8<{ usize::MAX }>;
 
@@ -112,9 +112,29 @@ pub fn block(snapshot: &Snapshot) -> Result<(Block2dSnapshot, Vec<HubDiagnostic>
     block.node_kind.name = catalog_kind.map_or_else(|| id.clone(), |kind| kind.name.to_string_owner());
     block.node_kind.label = catalog_kind.map_or_else(|| id.clone(), |kind| kind.label.to_string_owner());
     block.node_kind.description = catalog_kind.map_or_else(String::new, |kind| kind.description.to_string_owner());
-    block.node_kind.icon = catalog_kind.map(|kind| kind.icon.to_string_owner()).filter(|icon| !icon.is_empty());
-    block.node_kind.unit = catalog_kind.map(|kind| kind.unit.to_string_owner()).filter(|unit| !unit.is_empty());
-    if let Some(node) = node {
+    block.node_kind.icon = catalog_kind.and_then(|kind| kind.icon.as_ref()).map(Text::to_string_owner);
+    block.node_kind.unit = catalog_kind.and_then(|kind| kind.unit.as_ref()).map(Text::to_string_owner);
+    if let Some(kind) = catalog_kind {
+        block.node_kind.variant = kind.variant.as_ref().map(Text::to_string_owner);
+        block.attributes = kind.attributes.iter().map(|row| BlockAttribute {
+            key: row.key.to_string_owner(),
+            value: row.value.to_string_owner(),
+            definition: row.definition.as_ref().map(Text::to_string_owner),
+        }).collect();
+        block.authors = kind.authors.iter().map(|row| BlockAuthor {
+            id: row.id.to_string_owner(),
+            name: row.name.to_string_owner(),
+            email: row.email.as_ref().map(Text::to_string_owner),
+        }).collect();
+    }
+    if let Some(presentation) = catalog_kind.and_then(|kind| kind.presentation.as_ref()) {
+        block.presentation.shape = presentation.shape.as_ref().map(Text::to_string_owner);
+        block.presentation.radius = presentation.radius;
+        block.presentation.width = presentation.width;
+        block.presentation.height = presentation.height;
+        block.presentation.color = presentation.color.as_ref().map(Text::to_string_owner);
+        block.presentation.icon_kind = presentation.icon_kind.as_ref().map(Text::to_string_owner);
+    } else if let Some(node) = node.filter(|_| catalog_kind.is_none()) {
         block.presentation.shape = node.shape.as_ref().map(|shape| shape.to_string_owner());
         block.presentation.radius = node.radius;
         block.presentation.width = node.width;
@@ -122,14 +142,42 @@ pub fn block(snapshot: &Snapshot) -> Result<(Block2dSnapshot, Vec<HubDiagnostic>
         block.presentation.icon_kind = node.icon_kind.as_ref().map(|icon| icon.to_string_owner());
     }
     block.handles = catalog_kind.map(|kind| kind.handles.iter().map(|handle| Block2dHandleTemplate { id: handle.id.to_string_owner(), handle_kind: owned(&handle.handle_kind), angle: handle.angle, radius: handle.radius.unwrap_or_default() }).collect()).unwrap_or_default();
-    if block.handles.is_empty() {
+    if catalog_kind.is_none() {
         block.handles = node.map(|node| node.handles.iter().map(|handle| Block2dHandleTemplate { id: handle.id.to_string_owner(), handle_kind: owned(&handle.handle_kind), angle: handle.angle, radius: handle.radius.unwrap_or_default() }).collect()).unwrap_or_default();
     }
-    block.handle_kinds = catalogs.map(|catalogs| catalogs.handles.iter().filter(|row| block.handles.iter().any(|handle| row.id.eq_str(&handle.handle_kind))).map(|row| {
-        let label = row.label.as_ref().map_or_else(|| row.id.to_string_owner(), |label| label.to_string_owner());
-        Block2dHandleKind { id: row.id.to_string_owner(), name: label.clone(), label, color: row.color.to_string_owner(), default_wire_kind: row.default_wire_kind.to_string_owner() }
-    }).collect()).unwrap_or_default();
-    block.compatibility = snapshot.meta.kind_compatibility.iter().enumerate().map(|(index, rule)| BlockCompatibilityRule { id: format!("compatibility-{index}"), source: rule.source.to_string_owner(), target: rule.target.to_string_owner(), bidirectional: rule.bidirectional }).collect();
+    block.handle_kinds = catalogs.map(|catalogs| {
+        let owned_ids: std::collections::BTreeSet<_> = catalogs.handles.iter().filter(|row| row.catalog_id.as_ref().is_some_and(|owner| owner.eq_str(&id))).map(|row| row.id.to_string_owner()).collect();
+        catalogs.handles.iter().filter(|row| match &row.catalog_id {
+            Some(owner) => owner.eq_str(&id),
+            None => !owned_ids.contains(&row.id.to_string_owner()) && block.handles.iter().any(|handle| row.id.eq_str(&handle.handle_kind)),
+        }).map(|row| {
+            let name = row.name.as_ref().or(row.label.as_ref()).map_or_else(|| row.id.to_string_owner(), Text::to_string_owner);
+            let label = row.label.as_ref().map_or_else(|| name.clone(), Text::to_string_owner);
+            Block2dHandleKind { id: row.id.to_string_owner(), name, label, color: row.color.to_string_owner(), default_wire_kind: row.default_wire_kind.to_string_owner() }
+        }).collect()
+    }).unwrap_or_default();
+    let handle_kinds: std::collections::BTreeSet<&str> = block.handle_kinds.iter().map(|kind| kind.id.as_str()).collect();
+    let rules: Vec<_> = snapshot.meta.kind_compatibility.iter()
+        .filter(|rule| rule.catalog_id.as_ref().is_none_or(|owner| owner.eq_str(&id)))
+        .filter(|rule| matches!(rule.specificity, Puzzle2dCompatSpecificity::General | Puzzle2dCompatSpecificity::Handle))
+        .filter_map(|rule| {
+            let source = rule.source.to_string_owner();
+            let target = rule.target.to_string_owner();
+            (handle_kinds.contains(source.as_str()) && handle_kinds.contains(target.as_str())).then_some((rule.id.as_ref().map(Text::to_string_owner), source, target, rule.bidirectional))
+        }).collect();
+    let mut reserved: std::collections::BTreeSet<_> = rules.iter().filter_map(|(id, ..)| id.clone()).collect();
+    let mut emitted = std::collections::BTreeSet::new();
+    let mut next = 0;
+    block.compatibility = rules.into_iter().map(|(id, source, target, bidirectional)| {
+        let id = id.filter(|id| emitted.insert(id.clone())).unwrap_or_else(|| loop {
+            let id = format!("compatibility-{next}");
+            next += 1;
+            if reserved.insert(id.clone()) {
+                break id;
+            }
+        });
+        BlockCompatibilityRule { id, source, target, bidirectional }
+    }).collect();
     let others = snapshot.nodes.len() > usize::from(node.is_some()) || !snapshot.edges.is_empty() || !snapshot.target_regions.is_empty() || catalogs.is_some_and(|catalogs| catalogs.nodes.len() > 1);
     let diagnostics = others.then(|| warning("puzzle2d.block2d.single-kind", format!("a block2d holds one node kind; only {id:?} was exported, without placed nodes or other kinds"))).into_iter().collect();
     Ok((block, diagnostics))
@@ -139,23 +187,42 @@ pub fn block(snapshot: &Snapshot) -> Result<(Block2dSnapshot, Vec<HubDiagnostic>
 pub fn from_block(block: &Block2dSnapshot) -> (Snapshot, Vec<HubDiagnostic>) {
     let mut snapshot = Snapshot::default();
     let identity = &block.node_kind;
+    let presentation = &block.presentation;
     let kind = Puzzle2dCatalogNodeKind {
         id: paged(&identity.id),
         name: paged(&identity.name),
         label: paged(&identity.label),
         description: paged(&identity.description),
-        icon: paged(identity.icon.as_deref().unwrap_or_default()),
-        unit: paged(identity.unit.as_deref().unwrap_or_default()),
+        variant: identity.variant.as_deref().map(paged),
+        attributes: block.attributes.iter().enumerate().map(|(index, row)| Puzzle2dAttribute {
+            id: paged(&format!("attribute-{index}")),
+            key: paged(&row.key),
+            value: paged(&row.value),
+            definition: row.definition.as_deref().map(paged),
+        }).collect(),
+        authors: block.authors.iter().map(|row| Puzzle2dAuthor {
+            id: paged(&row.id),
+            name: paged(&row.name),
+            email: row.email.as_deref().map(paged),
+            ..Default::default()
+        }).collect(),
+        icon: identity.icon.as_deref().map(paged),
+        unit: identity.unit.as_deref().map(paged),
+        presentation: (presentation != &Default::default()).then(|| Puzzle2dNodeKindPresentation {
+            shape: presentation.shape.as_deref().map(paged),
+            radius: presentation.radius,
+            width: presentation.width,
+            height: presentation.height,
+            color: presentation.color.as_deref().map(paged),
+            icon_kind: presentation.icon_kind.as_deref().map(paged),
+        }),
         handles: block.handles.iter().map(|handle| Puzzle2dHandleTemplate { id: paged(&handle.id), name: paged(&handle.id), label: paged(""), description: paged(""), icon: paged(""), handle_kind: some(&handle.handle_kind), angle: handle.angle, t: None, mandatory: None, radius: Some(handle.radius) }).collect(),
         ..Puzzle2dCatalogNodeKind::default()
     };
-    let handles = block.handle_kinds.iter().map(|row| Puzzle2dCatalogHandleKind { id: paged(&row.id), label: some(&row.label), color: paged(&row.color), default_wire_kind: paged(&row.default_wire_kind), ..Puzzle2dCatalogHandleKind::default() }).collect();
+    let handles = block.handle_kinds.iter().map(|row| Puzzle2dCatalogHandleKind { id: paged(&row.id), catalog_id: Some(paged(&identity.id)), label: Some(paged(&row.label)), name: Some(paged(&row.name)), color: paged(&row.color), default_wire_kind: paged(&row.default_wire_kind), ..Puzzle2dCatalogHandleKind::default() }).collect();
     snapshot.meta.kind_catalogs = Some(Puzzle2dKindCatalogs { nodes: std::iter::once(kind).collect(), handles, ..Puzzle2dKindCatalogs::default() });
-    snapshot.meta.kind_compatibility = block.compatibility.iter().map(|rule| Puzzle2dKindCompatibility { source: paged(&rule.source), target: paged(&rule.target), bidirectional: rule.bidirectional, important: false, specificity: Default::default() }).collect();
-    let presented = block.presentation != Default::default();
-    let lost = presented || !block.attributes.is_empty() || !block.authors.is_empty() || identity.variant.is_some();
-    let diagnostics = lost.then(|| warning("puzzle2d.block2d.detail-dropped", "block presentation, variant, attributes and authors were not imported")).into_iter().collect();
-    (snapshot, diagnostics)
+    snapshot.meta.kind_compatibility = block.compatibility.iter().map(|rule| Puzzle2dKindCompatibility { source: paged(&rule.source), target: paged(&rule.target), bidirectional: rule.bidirectional, important: false, specificity: Puzzle2dCompatSpecificity::Handle, id: Some(paged(&rule.id)), catalog_id: Some(paged(&identity.id)) }).collect();
+    (snapshot, Vec::new())
 }
 
 hub_export!(DrawingHub, Snapshot => SemioDrawingSnapshot, ("s.stdio.semio", "v1", "drawing"), |from, _| {

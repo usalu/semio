@@ -3,6 +3,7 @@ import {buildBackendDefaultIdV1} from "../🔌️backends/🟦️.ts";
 import {requireBuildBackendIdV1} from "../🔌️backends/🟦️.ts";
 import { canonicalBuildTargetV1 } from "../🎯️targets/🟦️.ts";
 import {buildOperationArgumentsV1} from "../⚙️operations/🔤️options/🟦️.ts";
+import placementSchema from "../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📍️placement/🧬️schema/🔣️.json" with {type:"json"};
 import {extractOffloadFlagV1} from "../🌐️remote-execution/🚀️offload/📐️policy/🟦️.ts";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import{extractGraphPolicyV1}from"../🕸️graph/🕰️generations/🚦️policy/🟨️.mjs";
@@ -176,7 +177,7 @@ export function resolveBuildModeV1(selection: Selection, environment: NodeJS.Pro
 }
 
 /** 🛠️ Selects a configured implementation without consuming task arguments after the separator. */
-export function parseBuildInvocationV1(args:readonly string[],environment:NodeJS.ProcessEnv=process.env):{tool:string;args:string[];workers?:"on"|"off";graphPolicy?:"fresh"|"current"} {
+export function parseBuildInvocationV1(args:readonly string[],environment:NodeJS.ProcessEnv=process.env):{tool:string;args:string[];launchArgs?:string[];workers?:"on"|"off";graphPolicy?:"fresh"|"current"} {
   let tool=environment.SEMIO_BUILD_TOOL??buildBackendDefaultIdV1(),workers=environment.SEMIO_BUILD_WORKERS;
   if(args[0]==="fleet"&&args[1]==="run"){
     requireBuildBackendIdV1(tool);readWorkerSwitchV1(workers);
@@ -195,7 +196,10 @@ export function parseBuildInvocationV1(args:readonly string[],environment:NodeJS
   }
   requireBuildBackendIdV1(tool);
   readWorkerSwitchV1(workers);
-  return {tool,args:buildOperationArgumentsV1(selected),...(graph.explicit?{graphPolicy:graph.policy}:{}),...(workers?{workers:workers as "on"|"off"}:{})};
+  const request=buildOperationArgumentsV1(selected),boundary=request.indexOf("--"),head=request.slice(0,boundary<0?undefined:boundary),placement=head.map((word,index)=>({word,index})).filter(row=>row.word==="--compiler-placement"||row.word.startsWith(placementSchema.definitions.Protocol.const.prefix));
+  if(placement.length&&(request[0]!=="run"||placement.length!==1||placement[0]!.index<2||placement[0]!.word!==placementSchema.definitions.Protocol.const.flag))throw refuseBuildV1("invalid","selection.unsupported-build-option",{argument:placement[0]!.word});
+  const planned=placement.length?request.filter((_,index)=>index!==placement[0]!.index):request;
+  return {tool,args:planned,...(placement.length?{launchArgs:request}:{}),...(graph.explicit?{graphPolicy:graph.policy}:{}),...(workers?{workers:workers as "on"|"off"}:{})};
 }
 
 /** 🔌️ Translates portable CLI and environment options only at the Nx implementation boundary; `--graph` is the portable alias of `--dry-run` and always names stdout or a file. */

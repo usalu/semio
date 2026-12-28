@@ -289,7 +289,7 @@ pub(super) fn lowpoly_command_admitted(command: &LowpolyCommand, snapshot: &Lowp
             | LowpolyCommand::ScaleSelection(_)
             | LowpolyCommand::CanvasPointerUp(_) => true,
             LowpolyCommand::Mirror(payload) => payload.axis.as_deref().is_none_or(field),
-            LowpolyCommand::FlipFaces(_) => true,
+            LowpolyCommand::FlipFaces(payload) => payload.object_id.as_deref().is_none_or(field) && payload.mesh_revision.as_deref().is_none_or(field),
             LowpolyCommand::MarkUvSeam(_) => true,
             LowpolyCommand::ProjectUv(payload) => payload.kind.as_deref().is_none_or(field),
             LowpolyCommand::TransformUv(payload) => payload.mirror.as_deref().is_none_or(field),

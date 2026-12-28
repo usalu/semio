@@ -266,3 +266,17 @@
             assert_eq!(failure.reason.kind,ValueRefusalKind::OwnershipLimit);assert_eq!(failure.written_bytes,0);assert!(failure.settlement.is_none());assert!(!control.has_live_work());Ok::<_,ValueError>(())
         }).unwrap();
     }
+
+#[test]
+fn nested_prefix_preserves_original_projection_quotes_and_paths(){
+ struct Quoted;
+ impl FieldProjectionSource for Quoted{
+  fn projection_identity(&self)->usize{91}
+  fn projection_view(&self,path:&[usize])->Result<V<'_>,ValueError>{assert_eq!(path,&[4,2,3]);Ok(V::UInt(9))}
+  fn projection_key(&self,path:&[usize],index:usize)->Result<&str,ValueError>{assert_eq!(path,&[4,2,3]);assert_eq!(index,6);Ok("key")}
+  fn projection_work_demand(&self,path:&[usize])->Result<u64,ValueError>{assert_eq!(path,&[4,2,3]);Ok(7)}
+  fn projection_key_work_demand(&self,path:&[usize],index:usize)->Result<u64,ValueError>{assert_eq!(path,&[4,2,3]);assert_eq!(index,6);Ok(11)}
+ }
+ let source=Quoted;let prefix=PrefixSource{source:&source,parents:&[],segment:[4,2,0,0,0],segment_len:2,prefix_len:2};
+ assert_eq!(prefix.projection_identity(),91);assert_eq!(prefix.projection_work_demand(&[3]).unwrap(),7);assert_eq!(prefix.projection_key_work_demand(&[3],6).unwrap(),11);assert!(matches!(prefix.projection_view(&[3]).unwrap(),V::UInt(9)));assert_eq!(prefix.projection_key(&[3],6).unwrap(),"key");assert!(prefix.projection_key_view(&[3],6).is_ok());
+}

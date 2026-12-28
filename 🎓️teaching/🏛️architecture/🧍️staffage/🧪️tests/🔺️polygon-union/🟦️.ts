@@ -6,10 +6,10 @@
 import { readFileSync } from "node:fs";
 import polygonClipping from "polygon-clipping";
 import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
-import { ringArea, unionPolygons } from "../../🔨️modules/🔺️polygon/🟦️.ts";
+import { coveredArea, ringArea, unionPolygons } from "../../🔨️modules/🔺️polygon/🟦️.ts";
 
 type Ring = [number, number][];
-type Vectors = { tolerance: { relativeArea: number }; cases: { name: string; polygons: Ring[] }[]; slivers: { name: string; rings: number; polygons: Ring[] }[] };
+type Vectors = { tolerance: { relativeArea: number }; cases: { name: string; polygons: Ring[] }[]; slivers: { name: string; rings: number; polygons: Ring[] }[]; unclosed: { name: string; polygons: Ring[] }[]; strokes: { name: string; polygons: Ring[] }[] };
 type Item = { name: string; polygons: Ring[]; rings?: number; clipping: "none" | "relative" | "sliver" };
 
 const vectors = JSON.parse(readFileSync(new URL("../../🧫️fixtures/🔺️polygon-union/🔣️.json", import.meta.url), "utf8")) as Vectors;
@@ -27,6 +27,7 @@ const GROUPS: Record<string, { items: Item[] }> = {
   "nanometre-coincident-edges": { items: sliverItems([3, 4, 5, 6]) },
   "non-parallel-overlaps": { items: sliverItems([7, 8, 9, 10]) },
   "micrometre-resolution": { items: sliverItems([11, 12, 13, 14, 15, 16]) },
+  "fine-detail": { items: caseItems([9, 10, 11]) },
   "near-vertical-prisms": { items: [...caseItems([4, 5]), ...sliverItems([17])] },
 };
 
@@ -81,6 +82,33 @@ function beadMass(step: number, seed: number, ellipsoids: number): Ring[] {
 
 const masses = [4, 2, 13].flatMap((step) => [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => ({ name: `${step} degrees, seed ${seed}`, step, polygons: beadMass(step, seed * 7919, 2 + (seed % 6)) })));
 
+/** 🎲️ Seeded degenerate unions: rectangles of one turned strip with shared, overlapping and nearly collinear edges, fans of hair-thin triangles whose apexes nearly meet, and triangles of a coarse lattice (shared corners, corners on edges, repeated edges). Every coordinate may be off by up to half a micrometre. */
+function degenerate(seed: number): Ring[] {
+  let state = seed * 7919;
+  const random = (): number => (state = (state * 1664525 + 1013904223) % 4294967296) / 4294967296;
+  const below = (count: number): number => Math.floor(random() * count);
+  const off = (): number => [0, 0, 0, 1e-9, -1e-8, 7e-8, -2e-7, 2.9e-7, -5e-7][below(9)]!;
+  const angle = random() * Math.PI;
+  const [c, s] = [Math.cos(angle), Math.sin(angle)];
+  const turned = (x: number, y: number): [number, number] => [c * x - s * y + off(), s * x + c * y + off()];
+  const count = 4 + below(24);
+  if (seed % 3 === 0)
+    return Array.from({ length: count }, (): Ring => {
+      const [x, y] = [below(8) / 10, below(3) / 10];
+      const [w, h] = [(1 + below(4)) / 10, (1 + below(2)) / 10];
+      return [turned(x, y), turned(x + w, y), turned(x + w, y + h), turned(x, y + h)];
+    });
+  if (seed % 3 === 1)
+    return Array.from({ length: count }, (_, i): Ring => [turned(0.3, 0), turned(Math.cos(i / 9) / 7, Math.sin(i / 9) / 7), turned(Math.cos((i + 1 + below(3)) / 9) / 7, Math.sin((i + 1) / 9) / 7)]);
+  const lattice: Ring[] = [];
+  while (lattice.length < count) {
+    const [a, b, d] = [0, 1, 2].map(() => [below(5), below(5)] as const);
+    if ((b![0] - a![0]) * (d![1] - a![1]) === (b![1] - a![1]) * (d![0] - a![0])) continue;
+    lattice.push([turned(a![0] / 4, a![1] / 4), turned(b![0] / 4, b![1] / 4), turned(d![0] / 4, d![1] / 4)]);
+  }
+  return lattice;
+}
+
 const square = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }, { x: 0, y: 0 }];
 
 export default defineTestAdapter({
@@ -93,6 +121,28 @@ export default defineTestAdapter({
     "non-parallel-overlaps": group("non-parallel-overlaps"),
     "micrometre-resolution": group("micrometre-resolution"),
     "near-vertical-prisms": group("near-vertical-prisms"),
+    "fine-detail": group("fine-detail"),
+    "unclosed-states": {
+      subject: () => ({ projection: vectors.unclosed.map((item) => ({ area: judge({ ...item, clipping: "relative" }).area })) }),
+    },
+    "seeded-degeneracies": {
+      subject: () => ({ projection: Array.from({ length: 600 }, (_, seed) => {
+        const polygons = degenerate(seed);
+        judge({ name: `seed ${seed}`, polygons, clipping: "relative" });
+        return { area: significant(areaOf(unionPolygons(points(polygons))), 3) };
+      }) }),
+    },
+    "dangling-outline": {
+      subject: () => ({ projection: vectors.strokes.map((item) => {
+        const union = unionPolygons(points(item.polygons));
+        const flat = union.flat();
+        const bounds = [Math.min(...flat.map((p) => p.x)), Math.min(...flat.map((p) => p.y)), Math.max(...flat.map((p) => p.x)), Math.max(...flat.map((p) => p.y))].map((value) => Number(value.toFixed(8)));
+        return { area: significant(areaOf(union), 7), bounds };
+      }) }),
+    },
+    "independent-area": {
+      subject: () => ({ projection: [...vectors.cases, ...vectors.unclosed, ...vectors.strokes].map((item) => significant(coveredArea(points(item.polygons)), 5)) }),
+    },
     "duplicate-points": {
       subject: () => {
         const union = unionPolygons([square]);

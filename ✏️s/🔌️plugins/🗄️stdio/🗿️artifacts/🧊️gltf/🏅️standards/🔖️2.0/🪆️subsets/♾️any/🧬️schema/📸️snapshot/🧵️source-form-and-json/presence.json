@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "input": {},
+      "present": false
+    },
+    {
+      "input": {
+        "extras": null
+      },
+      "present": true,
+      "value": null
+    },
+    {
+      "input": {
+        "extras": true
+      },
+      "present": true,
+      "value": true
+    }
+  ]
+}

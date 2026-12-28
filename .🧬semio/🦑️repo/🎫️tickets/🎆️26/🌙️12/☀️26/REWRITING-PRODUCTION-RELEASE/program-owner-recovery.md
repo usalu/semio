@@ -1,0 +1,5 @@
+# Program owner recovery
+
+The missing `🐚️Shell/🗃️state-shapes/program-owner.ts` was restored by exclusive creation from authenticated g1-m21 receipt `20261228T170723705Z-23642-hakad1`. Its 1,864 bytes have SHA-256 `a4c713bb9d2bc46f70bbb15635153d887b901dbb9c5c3c13dbe8458f4739c1ca`. Both current importers matched the peer exactly and were guarded before creation: state-shapes SHA `c55b37f79043d4ca1db5b77e9a0f89bd33592baf5a6b3510ccf42696471124c1`, spawned-program SHA `7792512a8b9d5e2006315dec59a1a0eab8372584e3698a927afc2815b3dbe51e`. The module has no imports and exports both symbols consumed. m15/m06/m16 had the same consumers but lacked the file; m18 also lacked it and had different consumers.
+
+The language-neutral `program-owner-fixture.json` and focused `program-owner-check.ts` passed (`20261228T170806295Z-26471-sgkua3`). They check longest known spawned-ID matching when IDs contain `::`, nonmatching/session IDs, and binding retirement on changed instance identity. Ajv validated the fixture shape. No build or unrelated source edit occurred.

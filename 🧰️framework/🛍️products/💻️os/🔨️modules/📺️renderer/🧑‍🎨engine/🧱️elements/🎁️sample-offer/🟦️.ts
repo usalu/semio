@@ -34,8 +34,10 @@ export async function fetchSampleFilesV1(entry: SampleV1, url: ShellSamplesPortV
   const total = entry.files.reduce((sum, item) => sum + item.bytes, 0);
   const files: File[] = [];
   let received = 0;
+  options.signal.throwIfAborted();
   options.progress(received, total);
   for (const item of entry.files) {
+    options.signal.throwIfAborted();
     const address = url(item.path);
     if (address === undefined) throw new Error(`sample-file-missing: ${item.path}`);
     const response = await (options.request ?? fetch)(address, { signal: options.signal });
@@ -46,6 +48,7 @@ export async function fetchSampleFilesV1(entry: SampleV1, url: ShellSamplesPortV
     for (;;) {
       options.signal.throwIfAborted();
       const { done, value } = await reader.read();
+      options.signal.throwIfAborted();
       if (done) break;
       chunks.push(value as Uint8Array<ArrayBuffer>);
       size += value.byteLength;

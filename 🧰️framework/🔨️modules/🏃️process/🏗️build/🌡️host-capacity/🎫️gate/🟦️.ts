@@ -5,6 +5,7 @@ import{machinePathV1}from"../../🏠️machine-state/🟦️.ts";
 import {ConcurrentEditErrorV1,concurrentEditOfV1,concurrentEditV1,filesystemBusyErrorV1,retryOnConcurrentEditSyncV1,retryOnConcurrentEditV1,type ChurnOptionsV1} from "../../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 
 import {spawnSync} from "node:child_process";
+import {fileURLToPath} from "node:url";
 import {createHash,randomBytes} from "node:crypto";
 import {observedTreeTotalsV1,type ObservedTreeV1} from "../📏️decision/👁️observation/🟦️.ts";
 import {appendFileSync,existsSync,mkdirSync,readdirSync,readFileSync,renameSync,rmdirSync,rmSync,statSync,unlinkSync,utimesSync,writeFileSync} from "node:fs";
@@ -15,7 +16,7 @@ import {beginAdmissionWaitV1,liveChildPidsV1,onScriptProcessWaitEdgeV1,scriptPro
 import {checkResourceLeaseControl,requireMaterializedPathV1,type ResourceLeaseControl} from "../../../🔒️leases/🎛️control/🟦️.ts";
 import {hostAncestorOverrideV1,reclaimHostGrantV1,hostEnvironmentPriorityV1,hostStageRequestV1,hostStageAncestryV1,decideHostHandoverV1,describeHostBlockersV1,hostBlockersV1,hostBootAnchorV1,hostUnderPressureV1,type HostBootAnchorV1,describeHostHandoverRefusalV1,describeHostReasonV1,evaluateHostCapacityV1,withUnmanagedHostV1,followHostGrantPlanV1,formatHostCapacityV1,hostCapacityErrorV1,isCurrentHostGrantV1,isHostCapacityV1,planHostCapacityV1,requireHostCapacityV1,resolveHostCapacityLanguageV1,softHostReasonV1,hostWaitDeadlineMillisecondsV1,hostRequestNeverFitsV1,hostAncestorDeadlockV1,hostNestedLeaseV1,resolveHostWaitDeadlockV1,type HostCapacityPolicyV1,type HostEvaluationV1,type HostGrantV1,type HostGrowthSettleV1,type HostHandoverV1,type HostPlanV1,type HostRequestV1,type HostSampleV1,type HostWaiterV1,type HostDecisionV1,unsatisfiableHostRequestV1} from "../📏️decision/🟦️.ts";
 import {currentHostProbeV1,observeTreeMegabytesV1,readHostSampleV1,type HostSampleRecordV1} from "../📡️sampling/🟦️.ts";
-import {blockerKeyV1,describeForeignHostGrantV1,hostAdmissionOfV1,hostHeavyWaiterV1,hostQueueWaitedLineV1,hostRegrowMegabytesV1,hostWaitNoticeV1,retainsHostReservationV1,type HostWaitNoticeStateV1} from "../📏️decision/🟦️.ts";
+import {blockerKeyV1,describeForeignHostGrantV1,describeHostHolderCommandV1,hostAdmissionOfV1,hostHeavyWaiterV1,hostQueueWaitedLineV1,hostRegrowMegabytesV1,hostWaitNoticeV1,retainsHostReservationV1,type HostWaitNoticeStateV1} from "../📏️decision/🟦️.ts";
 import {hostLeastMegabytesV1,hostPossibleMegabytesV1,hostRequestUnreachableV1,hostUnreachableSinceV1,resolveHostHoldAndWaitV1} from "../⛓️hold-and-wait/🟦️.ts";
 import type {HostReasonV1} from "../📏️decision/🟦️.ts";
 import {hostShapeLimitMegabytesV1,reshapeHostRequestV1} from "../🧶️reshape/🟦️.ts";
@@ -24,7 +25,7 @@ import {hostGrantMayServeV1,hostLadderClassV1,planHostClassPreemptionV1,requireH
 import {committedHostMegabytesV1,hostChargeViewV1,hostFloorMegabytesV1} from "../📏️decision/🟦️.ts";
 const decisionPorts=defaultCurrentDecisionPortsV1();
 import {systemAncestryV1,WINDOWS_PROCESS_LISTING_V1} from "../../../🪪️agent-sessions/🧭️ancestry/🟦️.ts";
-import {processPidExistsV1,type ProcessStartReadV1} from "../../../🔖️identity/🟦️.ts";
+import {processIdentityOfV1,processPidExistsV1,type ProcessStartReadV1} from "../../../🔖️identity/🟦️.ts";
 import {hostDeclarationKeyV1} from "../🪞️profile/🟦️.ts";
 import {HOST_PHASES_V1,hostPhaseSegmentsV1,type HostPhaseTransitionV1,type HostPhaseV1} from "../🪜️phases/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
@@ -425,6 +426,14 @@ export const holdsHostLockV1=holdsLock;
 /** 🪧️ The grant rows (gate directory and id) of other formats this process already told the reader about: each is announced once per process, however many admissions it makes or waits it goes through. */
 const announcedForeignV1=new Set<string>();
 
+const repositoryRootV1=fileURLToPath(import.meta.url).split(/[\\/]🧰️framework[\\/]/u)[0]!;
+
+/** 🪪️ The announcement of one stand-in with the process that holds it: its number, start time and shortened command line, read from the process table after the ledger lock is released so no other admission waits for it. */
+function foreignGrantLineV1(language:"en"|"de",row:HostGrantV1):string{
+ const command=row.pid>0?systemAncestryV1(process.platform,row.pid,1)[0]?.command??"":"",start=row.startMs>0?row.startMs:row.pid>0?processIdentityOfV1(row.pid)?.startMs:undefined;
+ return formatHostCapacityV1(language,"foreignGrant",{id:row.id,pid:row.pid>0?row.pid:"?",started:start===undefined?"?":new Date(start).toISOString().slice(0,19)+"Z",command:describeHostHolderCommandV1(command,repositoryRootV1,homedir()),reserved:row.reservedMegabytes,...describeForeignHostGrantV1(language,row.foreign!)});
+}
+
 /** 🚧️ The state of the host warden when it holds the request back (the level is not calm and the request is heavy), else null: no new heavy work starts while the host memory is tight or critical. A state that cannot be read never holds. */
 function heldByWardenV1(read:()=>HostWardenStateV1|null,request:HostRequestV1,nowMs:number):HostWardenStateV1|null{
  try{
@@ -522,14 +531,12 @@ export async function withHostCapacityV1<T>(options:HostCapacityOptionsV1,body:(
      if(notice!=="none"){write(formatHostWardenHoldV1(language,request.operation,held));noticed={reason:"warden",blockers:held.level+":"+JSON.stringify(held.trigger??null),pastDeadline:false,writtenAtMs:lastProgress};}
     }
    }else if(takeLock(directory,now(),policy,pid)){
-    const fence=captureHostGrantFenceV1(directory,pid);
+    const fence=captureHostGrantFenceV1(directory,pid),strangers:HostGrantV1[]=[];
     try{
      options.beforeAdmissionRosterRead?.();
      const at=now(),ledger=withResidentGrantTreesV1(readGrants(directory,at,policy,undefined,options.control.signal));
      const waiters=readWaiters(directory,at,policy,options.control.signal);
-     const newer=ledger.find(row=>row.foreign?.relation==="newer");
-     if(newer?.foreign!==undefined)throw hostCapacityErrorV1("binaryOutdated",{operation:request.operation,format:newer.foreign.format??"none",current:protocol.grantFormat,command:"repo run repo-mcp:install"},environment);
-     for(const row of ledger)if(row.foreign!==undefined&&!announcedForeignV1.has(directory+"\u0000"+row.id)){announcedForeignV1.add(directory+"\u0000"+row.id);write(formatHostCapacityV1(language,"foreignGrant",{id:row.id,pid:row.pid>0?row.pid:"?",reserved:row.reservedMegabytes,...describeForeignHostGrantV1(language,row.foreign)}));}
+     for(const row of ledger)if(row.foreign!==undefined&&!announcedForeignV1.has(directory+"\u0000"+row.id)){announcedForeignV1.add(directory+"\u0000"+row.id);strangers.push(row);}
      if(!waiters.some(row=>row.request.id===request.id)){writeJson(waiterPath,record);waiters.push(record);}
      const frozen=ledger.map(row=>readPreemptMarkV1(directory,row.id)?.action==="pause"?{...row,cpu:0}:row),evaluation=await evaluateCurrentHostCapacityV1({policy,host:withUnmanagedHostV1(host,frozen),ledger:frozen,waiters,nowMs:at},options.decision??decisionPorts),found=evaluation.decisions.find(row=>row.id===request.id)!;
      const drained=Math.min(host.availableMegabytes+observedTreeTotalsV1(ledger.filter(row=>row.lentSinceMs===undefined&&row.nestedIn===undefined),row=>row.reservedMegabytes),host.totalMegabytes)-evaluation.floorMegabytes,asked=Math.min(request.fixedMegabytes+request.minimumJobs*request.perJobMegabytes,Math.max(0,host.totalMegabytes-evaluation.floorMegabytes));
@@ -634,7 +641,7 @@ export async function withHostCapacityV1<T>(options:HostCapacityOptionsV1,body:(
      const edit=concurrentEditOfV1(error);
      if(edit?.reason!=="busy"||![join(directory,"grants"),join(directory,"queue")].includes(edit.path))throw error;
      checkResourceLeaseControl(options.control);
-    }finally{fence.release();}
+    }finally{fence.release();for(const row of strangers)write(foreignGrantLineV1(language,row));}
    }
    if(grant)break;
    if(progressAt!==undefined){

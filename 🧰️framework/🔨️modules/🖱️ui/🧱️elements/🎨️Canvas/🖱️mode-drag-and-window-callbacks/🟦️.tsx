@@ -9,7 +9,6 @@ import { reactHostPort } from "../../🔌️Ports/⚛️react/🟦️.ts";
 import type { ResizableJoinCornerSpec } from "../../↔️Resizable/🟦️.tsx";
 import { setSurfaceActiveRoot } from "../../🌈️Surface/🟦️.tsx";
 import { type WindowLayoutDropZone, type WindowLayoutNode, type WindowLayoutPath, type WindowStackCorner, WINDOW_STACK_CORNERS, applyWindowLayoutOp, collectWindowIds } from "@semio-tech/ui-layout";
-import { endWindowTemplateDrag } from "../🪟️template-drag/🟦️.ts";
 import { useDragEscape } from "../../../🔨️modules/🫳️pointer-drag/🟦️.tsx";
 import { applyModeSplitPercents, modePathEquals, modePathFromKey, modePathKey } from "../🗺️layout/🟦️.ts";
 import { type ModeDragState, type ModeStackDropTargets, applyModeDrop, computeModeDropZone } from "../🎯️drop/🟦️.ts";
@@ -139,7 +138,7 @@ export function useModeWindowCallbacks({ stackDropElementsRef, activeWindowId, s
 }
 
 /** 🧲 Runs the pointer drag effects and builds the axis layout, group, element and join corner callbacks. */
-export function useModeDragEffectsAndAxisCallbacks({ pendingDrag, dragState, dragLayoutSnapshotRef, layoutStateRef, setDragState, setPendingDrag, refreshDropZone, finishDrag, dropZoneRef, setDropZone, setLayoutState, axisGroupRefsRef, axisGroupElementsRef, setTemplateDrag, templateDrag }: Pick<ReturnType<typeof useModeLayoutState>, "pendingDrag" | "dragState" | "dragLayoutSnapshotRef" | "layoutStateRef" | "setDragState" | "setPendingDrag" | "dropZoneRef" | "setDropZone" | "setLayoutState" | "axisGroupRefsRef" | "axisGroupElementsRef" | "setTemplateDrag" | "templateDrag"> & Pick<ReturnType<typeof useModeWindowCallbacks>, "refreshDropZone" | "finishDrag">) {
+export function useModeDragEffectsAndAxisCallbacks({ pendingDrag, dragState, dragLayoutSnapshotRef, layoutStateRef, setDragState, setPendingDrag, refreshDropZone, finishDrag, dropZoneRef, setDropZone, setLayoutState, axisGroupRefsRef, axisGroupElementsRef, setTemplateDrag }: Pick<ReturnType<typeof useModeLayoutState>, "pendingDrag" | "dragState" | "dragLayoutSnapshotRef" | "layoutStateRef" | "setDragState" | "setPendingDrag" | "dropZoneRef" | "setDropZone" | "setLayoutState" | "axisGroupRefsRef" | "axisGroupElementsRef" | "setTemplateDrag" | "templateDrag"> & Pick<ReturnType<typeof useModeWindowCallbacks>, "refreshDropZone" | "finishDrag">) {
   const cancelDrag = reactHostPort.useCallback(() => {
     if (dragLayoutSnapshotRef.current) setLayoutState(dragLayoutSnapshotRef.current);
     dragLayoutSnapshotRef.current = null;
@@ -257,14 +256,5 @@ export function useModeDragEffectsAndAxisCallbacks({ pendingDrag, dragState, dra
     setDropZone(null);
   }, []);
 
-  reactHostPort.useEffect(() => {
-    if (!templateDrag) return;
-    const onDragEnd = () => {
-      endWindowTemplateDrag();
-      clearTemplateDragPreview();
-    };
-    document.addEventListener("dragend", onDragEnd);
-    return () => document.removeEventListener("dragend", onDragEnd);
-  }, [templateDrag, clearTemplateDragPreview]);
   return { clearTemplateDragPreview, onAxisLayoutChanged, onJoinCornerResize, registerAxisGroup, registerAxisElement };
 }

@@ -91,7 +91,7 @@ import identityCases from "./🔣️partition-identity.json";
 
 test("a pinned host verifies the group and its door as distinct identities",()=>{
  const db=new Database(":memory:");try{for(const row of identityCases){
-  const oracle=db.query("select ?1 = ?2 and ?3 = ?4 and ?3 = ?5 as valid").get(row.group,row.claimedGroup,row.door,row.claimedDoor,row.implementation) as {valid:number};
+  const oracle=db.query("select ?1 = ?2 and ?3 = ?4 and ?1 = ?5 as valid").get(row.group,row.claimedGroup,row.door,row.claimedDoor,row.implementation) as {valid:number};
   expect(Boolean(oracle.valid)).toBe(row.valid);
   if(row.valid)expect(()=>validateHostPartitionIdentityV1(row.group,row.claimedGroup,row.door,row.claimedDoor,row.implementation)).not.toThrow();
   else expect(()=>validateHostPartitionIdentityV1(row.group,row.claimedGroup,row.door,row.claimedDoor,row.implementation)).toThrow();

@@ -1,0 +1,15 @@
+{
+  "arguments": [
+    "--tool=semio",
+    "--workers=off",
+    "run",
+    "@semio-tech/framework-os-dev:build-local-site-shooting-react-release",
+    "--configuration=release",
+    "--source=live",
+    "--parallel=1",
+    "--output=stream",
+    "--compiler-placement=repository"
+  ],
+  "flag": "--compiler-placement=repository",
+  "invalidValue": "--compiler-placement=other"
+}

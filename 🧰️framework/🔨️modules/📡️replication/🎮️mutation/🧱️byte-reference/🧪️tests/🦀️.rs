@@ -80,3 +80,74 @@ fn reference_lines_are_canonical() {
     }
     assert_eq!(StoredReference::line(&[]), None);
 }
+
+#[test]
+fn ranges_read_only_their_verified_leaves() {
+    let fixture = fixture();
+    for range in fixture["ranges"].as_array().expect("ranges") {
+        let row = fixture["files"].as_array().expect("files").iter().find(|row| row["name"] == range["file"]).expect("file");
+        let bytes = content(row["byteSize"].as_u64().unwrap() as usize, row["seed"].as_u64().unwrap() as usize);
+        let (file, blobs, _) = written(&bytes, BYTE_CHUNK_BYTES);
+        let from = range["from"].as_u64().unwrap();
+        let to = range["to"].as_u64().unwrap();
+        let mut reader = ByteTreeReader::range(&file, from, to).expect("range");
+        let mut count = 0;
+        while let Some(link) = reader.next() {
+            count += 1;
+            reader.accept(&blobs[&link.hash]).expect("blob");
+        }
+        let leaves = range["leaves"].as_u64().unwrap();
+        assert_eq!(count, leaves + range["nodes"].as_u64().unwrap());
+        assert_eq!(reader.into_bytes().unwrap(), bytes[from as usize..to as usize]);
+    }
+    let (file, blobs, _) = written(&content(BYTE_CHUNK_BYTES + 1, 1), BYTE_CHUNK_BYTES);
+    assert_eq!(ByteTreeReader::range(&file, 1, 0).err(), Some(ByteTreeError::Size));
+    assert_eq!(ByteTreeReader::range(&file, 0, file.byte_size + 1).err(), Some(ByteTreeError::Size));
+    let mut reader = ByteTreeReader::range(&file, 0, 1).unwrap();
+    let root = reader.next().unwrap();
+    reader.accept(&blobs[&root.hash]).unwrap();
+    let leaf = reader.next().unwrap();
+    assert_eq!(reader.accept(&vec![0; BYTE_CHUNK_BYTES]), Err(ByteTreeError::Hash));
+    assert_eq!(reader.next(), Some(leaf));
+}
+
+#[test]
+fn range_demand_bounds_live_elements() {
+    let fixture = fixture();
+    for range in fixture["ranges"].as_array().unwrap() {
+        let row = fixture["files"].as_array().unwrap().iter().find(|row| row["name"] == range["file"]).unwrap();
+        let bytes = content(row["byteSize"].as_u64().unwrap() as usize, row["seed"].as_u64().unwrap() as usize);
+        let (file, blobs, _) = written(&bytes, BYTE_CHUNK_BYTES);
+        let (from, to) = (range["from"].as_u64().unwrap(), range["to"].as_u64().unwrap());
+        let demand = ByteTreeReader::range_demand(&file, from, to).unwrap();
+        let mut reader = ByteTreeReader::range(&file, from, to).unwrap();
+        while let Some(link) = reader.next() {
+            assert!(reader.open.len() <= demand.frontier_links);
+            reader.accept(&blobs[&link.hash]).unwrap();
+            assert!(reader.bytes.len() <= demand.output_bytes);
+        }
+        assert_eq!(reader.into_bytes().unwrap(), bytes[from as usize..to as usize]);
+    }
+    let file = ByteReference { root: [0; 32], byte_size: BYTE_FILE_MAXIMUM_BYTES };
+    assert_eq!(ByteTreeReader::range_demand(&file, 1, 0), Err(ByteTreeError::Size));
+    assert_eq!(ByteTreeReader::range_demand(&file, 0, file.byte_size + 1), Err(ByteTreeError::Size));
+    assert_eq!(ByteTreeReader::range_demand(&file, 3, 3).unwrap(), ByteTreeRangeDemand { output_bytes: 0, frontier_links: 0 });
+    assert_eq!(ByteTreeReader::range_demand(&file, BYTE_CHUNK_BYTES as u64 - 1, BYTE_CHUNK_BYTES as u64 + 1).unwrap().frontier_links, 2);
+}
+
+#[test]
+fn byte_file_urls_match_the_shared_web_fixture() {
+    let fixture = fixture();
+    for row in fixture["urls"].as_array().unwrap() {
+        let file = &row["file"];
+        let expected = ByteReference {
+            root: parse_address_text(file["root"].as_str().unwrap()).unwrap(),
+            byte_size: file["byteSize"].as_u64().unwrap(),
+        };
+        assert_eq!(parse_byte_file_url(row["url"].as_str().unwrap()), Some(expected));
+    }
+    for row in fixture["refusedUrls"].as_array().unwrap() {
+        let url = row.as_str().unwrap();
+        assert_eq!(parse_byte_file_url(url), None, "{url}");
+    }
+}

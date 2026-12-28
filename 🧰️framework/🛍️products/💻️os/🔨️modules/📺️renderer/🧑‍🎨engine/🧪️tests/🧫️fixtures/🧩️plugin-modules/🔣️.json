@@ -257,5 +257,33 @@
       "expectedSelection": "variant",
       "expectedCount": 0
     }
+  ],
+  "deferredBoot": [
+    {
+      "activation": "on-demand",
+      "boot": [
+        "gis"
+      ],
+      "demand": [
+        "stdio"
+      ]
+    },
+    {
+      "activation": "required",
+      "boot": [
+        "stdio",
+        "gis"
+      ],
+      "demand": []
+    },
+    {
+      "activation": "on-demand",
+      "selection": "all",
+      "boot": [
+        "gis",
+        "stdio"
+      ],
+      "demand": []
+    }
   ]
 }

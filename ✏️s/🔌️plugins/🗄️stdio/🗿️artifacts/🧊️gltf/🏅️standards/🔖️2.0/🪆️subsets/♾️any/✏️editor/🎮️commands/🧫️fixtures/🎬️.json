@@ -1,0 +1,41 @@
+{
+  "document": {
+    "asset": {
+      "version": "2.0"
+    }
+  },
+  "cases": [
+    {
+      "tool": "gltfAddNode",
+      "nodes": 1,
+      "roots": [
+        0
+      ]
+    },
+    {
+      "tool": "gltfAddScene",
+      "nodes": 0,
+      "roots": []
+    }
+  ],
+  "switch": {
+    "document": {
+      "asset": {
+        "version": "2.0"
+      },
+      "scene": 0,
+      "scenes": [
+        {
+          "name": "First"
+        },
+        {
+          "name": "Second"
+        }
+      ]
+    },
+    "sequence": [
+      1,
+      0
+    ]
+  }
+}

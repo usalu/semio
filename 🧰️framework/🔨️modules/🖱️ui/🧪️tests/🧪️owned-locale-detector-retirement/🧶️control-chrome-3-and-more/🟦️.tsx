@@ -408,7 +408,7 @@ describe("control chrome", () => {
           },
         ];
         const markup = renderToStaticMarkup(<HistoryTable id="test.history.table" columns={columns} />);
-        expect(markup).toContain("checkpoint");
+        expect(markup).toContain(">c1</span>");
       });
     });
 }

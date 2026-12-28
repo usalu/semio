@@ -152,7 +152,7 @@
         "power": {"$ref": "#/definitions/Power"},
         "thermal": {"$ref": "#/definitions/ThermalState"},
         "execution": {"$ref": "#/definitions/Execution"},
-        "awake": {"oneOf": [{"enum": ["held", "partial", "unverified", "missing", "no-service", "disabled", "unsupported", "unreported"]}, {"type": "null"}]},
+        "awake": {"oneOf": [{"enum": ["held", "partial", "unverified", "missing", "disabled", "unsupported", "unreported"]}, {"type": "null"}]},
         "screenLocked": {"oneOf": [{"type": "boolean"}, {"type": "null"}]}
       }
     },
@@ -189,7 +189,7 @@
         "severity": {"enum": ["alert", "warn"]},
         "origin": {"type": "string"},
         "ground": {"enum": ["unsealed", "basis", "register"]},
-        "awake": {"enum": ["partial", "unverified", "missing", "no-service", "disabled", "unsupported", "unreported"]},
+        "awake": {"enum": ["partial", "unverified", "missing", "disabled", "unsupported", "unreported"]},
         "ageSeconds": {"type": "integer", "minimum": 0}
       }
     },
@@ -218,7 +218,6 @@
         "awake.partial": {"en": "the operating system does not hold every sleep assertion", "de": "das Betriebssystem hält nicht jede Zusicherung gegen den Ruhezustand"},
         "awake.unverified": {"en": "the sleep assertions could not be read", "de": "die Zusicherungen gegen den Ruhezustand sind nicht lesbar"},
         "awake.missing": {"en": "the holder could not be started", "de": "der Halter konnte nicht gestartet werden"},
-        "awake.no-service": {"en": "the replica service was not found", "de": "der Replikdienst wurde nicht gefunden"},
         "awake.disabled": {"en": "switched off by SEMIO_AWAKE=off", "de": "durch SEMIO_AWAKE=off abgeschaltet"},
         "awake.unsupported": {"en": "not implemented on its operating system", "de": "auf seinem Betriebssystem nicht umgesetzt"},
         "awake.unreported": {"en": "its build agent reports nothing about it (older code, or the agent does not run)", "de": "sein Build-Agent meldet nichts dazu (älterer Code, oder der Agent läuft nicht)"},

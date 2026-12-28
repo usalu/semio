@@ -37,7 +37,7 @@ test("a unique extrusion depth edit updates the actual viewport and native IFC b
     await depth.fill(String(vector.changed));
     await page.locator("#extrusion-apply").click();
     const edited = await download();
-    await writeFile(join(import.meta.dirname, "🗑️generated/prototype-extrusion.ifc"), edited);
+    await writeFile(join(process.env.IFC_CAPTURE_DIR ?? join(import.meta.dirname, "🗑️generated"), "prototype-extrusion.ifc"), edited);
     expect(edited).not.toEqual(original);
     expect(await captureIfcViewport(viewport)).not.toEqual(initialPixels);
     await page.locator("#undo").click();

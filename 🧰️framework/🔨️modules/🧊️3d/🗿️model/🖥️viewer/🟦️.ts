@@ -9,7 +9,7 @@ export { PRESETS, cameraOf, withPreset, basisOf, fitCamera, orbit, pan, zoom, vi
 export { pick, pickAt, solidOf, type Hit } from "./🎯️picking/🟦️.ts";
 export { SoftwareBackend } from "./🖼️software/🟦️.ts";
 export { WebGl2Backend, createWebGl2Backend } from "./🔶️webgl2/🟦️.ts";
-export { ModelViewer, type ModelViewerOptions, type ViewerStrings, type ViewerStatus, type ViewerControls, type ViewerEvents, type BackendFactory } from "./🕹️controller/🟦️.ts";
+export { ModelViewer, type Presentation, type ModelViewerOptions, type ViewerStrings, type ViewerStatus, type ViewerControls, type ViewerEvents, type BackendFactory } from "./🕹️controller/🟦️.ts";
 export { parseCssColor } from "./🕹️controller/🎨️color/🟦️.ts";
 export { createFollowState, followPoint, smoothFollow, rootIndexOf, removeRootTravel, type FollowInput, type FollowState, type RootMotion, type ViewerFollow } from "./🎥️follow/🟦️.ts";
 export { sceneOfGeometry, mergeScenes, Stage, type GeometryItem, type PartOffsets, type StageOptions } from "./🎭️stage/🟦️.ts";

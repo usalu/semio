@@ -104,3 +104,39 @@ fn source_face_ids_map_to_exact_native_faces() {
     snapshot.faces[1].id = snapshot.faces[0].id.clone();
     assert!(crate::schema::snapshot::body::body_from_snapshot_with_face_ids(&snapshot).is_err());
 }
+
+#[test]
+fn indexed_snapshot_rings_preserve_authored_order_and_face_local_seams() {
+    use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint2;
+
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🪢️ring-index.json")).unwrap();
+    let mut snapshot = populated_snapshot();
+    let ring = fixture["ring"].as_str().unwrap();
+    snapshot.loops = vec![BrepLoop { id: ring.into(), edges: vec![BrepLoopEdge { edge: "e1".into(), orientation: true }, BrepLoopEdge { edge: "e1".into(), orientation: false }] }];
+    let second_ring = format!("{ring}-second");
+    snapshot.loops.push(BrepLoop { id: second_ring.clone(), edges: snapshot.loops[0].edges.clone() });
+    let curve = BrepCurve2::Line { origin: SemioPoint2::default(), direction: SemioPoint2 { x: 1.0, y: 0.0 } };
+    snapshot.coedges = fixture["ranges"].as_array().unwrap().iter().enumerate().map(|(i, range)| BrepCoedge { id: format!("co{i}"), edge: "e1".into(), forward: i == 0, pcurve: Some(curve.clone()), prange: (range[0].as_f64().unwrap(), range[1].as_f64().unwrap()), loop_id: ring.into(), next: String::new(), prev: String::new() }).collect();
+    let mut second_coedges = snapshot.coedges.clone();
+    for coedge in &mut second_coedges { coedge.loop_id = second_ring.clone(); }
+    snapshot.coedges.insert(1, second_coedges.remove(0));
+    snapshot.coedges.push(second_coedges.remove(0));
+    snapshot.faces = fixture["faces"].as_array().unwrap().iter().enumerate().map(|(i, id)| BrepFace { id: id.as_str().unwrap().into(), outer_loop: fixture["missing_outer"].as_str().unwrap().into(), inner_loops: vec![if i == 0 { ring.into() } else { second_ring.clone() }], ..snapshot.faces[0].clone() }).collect();
+    snapshot.shells.clear();
+    snapshot.solids.clear();
+    let (body, faces) = crate::schema::snapshot::body::body_from_snapshot_with_face_ids(&snapshot).unwrap();
+    let mut face_curves = Vec::new();
+    for (_, face) in faces {
+        let loops = body.face_loops(face);
+        assert_eq!(loops.len(), 1);
+        let coedges = body.loop_coedges(loops[0]);
+        assert_eq!(coedges.len(), 2);
+        let first = body.coedges.get(coedges[0]).unwrap();
+        let second = body.coedges.get(coedges[1]).unwrap();
+        assert_eq!(first.prange, (0.0, 1.0));
+        assert_eq!(second.prange, (2.0, 3.0));
+        assert_eq!(first.pcurve, second.pcurve);
+        face_curves.push(first.pcurve.unwrap());
+    }
+    assert_ne!(face_curves[0], face_curves[1]);
+}

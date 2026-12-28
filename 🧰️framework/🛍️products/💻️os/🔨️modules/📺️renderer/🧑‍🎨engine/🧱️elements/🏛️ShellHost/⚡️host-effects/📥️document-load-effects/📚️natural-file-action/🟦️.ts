@@ -13,7 +13,17 @@ export type NaturalFileActionV1 = Readonly<{ accept: readonly string[]; mediaTyp
 /** 🧾️ One file of a several-file operation, in the order its bytes follow each other. */
 export type NaturalFileEntryV1 = Readonly<{ name: string; mediaType: string; byteLength: number }>;
 
-const EXTENSIONS: Readonly<Record<string, readonly string[]>> = { "image/png": [".png"], "image/jpeg": [".jpg", ".jpeg"], "image/gif": [".gif"], "image/webp": [".webp"], "image/svg+xml": [".svg"], "application/pdf": [".pdf"] };
+const EXTENSIONS: ReadonlyMap<string, readonly string[]> = new Map([
+  ["image/png", [".png"]],
+  ["image/jpeg", [".jpg", ".jpeg"]],
+  ["image/gif", [".gif"]],
+  ["image/webp", [".webp"]],
+  ["image/bmp", [".bmp"]],
+  ["image/tiff", [".tiff", ".tif"]],
+  ["image/svg+xml", [".svg"]],
+  ["application/pdf", [".pdf"]],
+  ["application/json", [".json"]],
+]);
 
 function declaredVerbs(app: AppDefinition): readonly Readonly<{ id: string; label?: ActionDefinition["label"]; args?: ActionDefinition["args"] }>[] {
   return [...(app.actions ?? []), ...app.windowKinds.flatMap((kind) => kind.actions ?? []), ...(app.commands ?? []), ...(app.modes ?? []).flatMap((mode) => mode.commands ?? [])];
@@ -94,8 +104,10 @@ export async function sendNaturalFilesToActionV1({ spec, actionId, args, namedAr
   const admitted: { file: Blob | (typeof files)[number]; name: string; extension: string; size: number; mediaType: string }[] = [];
   let total = 0;
   for (const file of files) {
+    if (!current()) return;
     const named = /\.[^.]*$/u.exec(file.name)?.[0].toLowerCase() ?? "";
-    const extension = spec.accept.includes(named) ? named : EXTENSIONS[file.type ?? ""]?.find((entry) => spec.accept.includes(entry));
+    const mediaType = (file.type ?? "").split(";", 1)[0]!.trim().toLowerCase();
+    const extension = spec.accept.includes(named) ? named : EXTENSIONS.get(mediaType)?.find((entry) => spec.accept.includes(entry));
     const tooLarge = (batch ? total + file.size : file.size) > spec.maximumBytes;
     if (file.size < 1 || tooLarge || extension === undefined || (batch && admitted.length >= spec.maximumCount!)) {
       if (tooLarge) notify("import-size-limit", file.name, { maximumBytes: spec.maximumBytes });
@@ -119,11 +131,13 @@ export async function sendNaturalFilesToActionV1({ spec, actionId, args, namedAr
         signal: task.signal,
         progress: task.progress,
         notice: (packed) => {
+          if (!current()) return;
           const told = naturalFileToldV1(packed);
           if (told) show(word(told));
         },
       });
     } catch (error) {
+      if (!current()) return;
       if (!task.signal.aborted) console.warn(`[os-shell] ${actionId} could not take ${name}`, error);
       if (task.signal.aborted) notify("import-cancelled", name);
       else {

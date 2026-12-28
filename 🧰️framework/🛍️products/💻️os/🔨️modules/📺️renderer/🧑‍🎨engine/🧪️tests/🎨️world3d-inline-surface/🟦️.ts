@@ -23,6 +23,11 @@ function admitMesh(source:typeof fixture.mesh):WorldMeshData{
  return{...source,attributes:Object.fromEntries(Object.entries(source.attributes).map(([name,attribute])=>[name,{...attribute,domain:member(MESH_DOMAINS,attribute.domain),semantic:member(MESH_SEMANTICS,attribute.semantic),interpolation:member(MESH_INTERPOLATIONS,attribute.interpolation)}]))};
 }
 
+function standardMaterial(value:unknown){
+ if(!(value instanceof MeshStandardMaterial))throw new Error("Expected an authored standard material");
+ return value;
+}
+
 describe("🎨️ authored inline surface",()=>{
  
  it("binds indexed corner/face channels without changing triangle order",()=>{
@@ -35,11 +40,11 @@ describe("🎨️ authored inline surface",()=>{
   disposeMeshVisuals(ours);reference.dispose();
  });
  it("matches installed material alpha, culling, emissive and five-map role semantics",()=>{
-  const ours=buildMeshVisuals({id:"surface",data:admitMesh(fixture.mesh)});const material=ours.appearance!.materials[0]!;
+  const ours=buildMeshVisuals({id:"surface",data:admitMesh(fixture.mesh)});const material=standardMaterial(ours.appearance!.materials[0]);
   const reference=new MeshStandardMaterial({color:0xffffff,metalness:.7,roughness:.3,emissive:0xffffff,side:FrontSide});reference.color.setRGB(.8,.1,.1);reference.emissive.setRGB(.1,.2,.3);
   expect(material.color.toArray()).toEqual(reference.color.toArray());expect(material.emissive.toArray()).toEqual(reference.emissive.toArray());expect(material.metalness).toBe(reference.metalness);expect(material.roughness).toBe(reference.roughness);
   expect(material.opacity).toBe(1);expect(material.transparent).toBe(false);expect(material.side).toBe(FrontSide);
-  for(const role of fixture.expected.textureRoles)expect((material as any)[role]).toBeTruthy();expect(material.map!.colorSpace).toBe(SRGBColorSpace);expect(material.emissiveMap!.colorSpace).toBe(SRGBColorSpace);expect(material.normalMap!.colorSpace).toBe("");expect(material.map!.flipY).toBe(false);
+  for(const role of fixture.expected.textureRoles)expect(Reflect.get(material,role)).toBeTruthy();expect(material.map!.colorSpace).toBe(SRGBColorSpace);expect(material.emissiveMap!.colorSpace).toBe(SRGBColorSpace);expect(material.normalMap!.colorSpace).toBe("");expect(material.map!.flipY).toBe(false);
   expect(material.metalnessMap).toBe(material.roughnessMap);expect(material.map).toBe(material.emissiveMap);expect(material.map).not.toBe(material.normalMap);
   const blend=ours.appearance!.materials[1]!;expect(blend.side).toBe(DoubleSide);expect(blend.transparent).toBe(true);expect(blend.depthWrite).toBe(false);expect(blend.opacity).toBe(.6);
   disposeMeshVisuals(ours);reference.dispose();
@@ -64,11 +69,11 @@ describe("🎨️ authored inline surface",()=>{
  });
  it("refuses invalid domain indices and defaults invalid material coefficients",()=>{
   const invalid=structuredClone(fixture.mesh);invalid.attributes.normal.indices[0]=100;expect(()=>buildMeshVisuals({id:"invalid",data:admitMesh(invalid)})).toThrow(/sample|cardinality/);
-  const material=structuredClone(fixture.mesh);material.materials.opaque.metallic=NaN;const visual=buildMeshVisuals({id:"invalid",data:admitMesh(material)});expect(visual.geometry).not.toBeNull();expect(visual.fault).toBeUndefined();expect(visual.appearance!.materials[0]!.metalness).toBe(1);disposeMeshVisuals(visual);
+  const material=structuredClone(fixture.mesh);material.materials.opaque.metallic=NaN;const visual=buildMeshVisuals({id:"invalid",data:admitMesh(material)});expect(visual.geometry).not.toBeNull();expect(visual.fault).toBeUndefined();expect(standardMaterial(visual.appearance!.materials[0]).metalness).toBe(1);disposeMeshVisuals(visual);
  });
 
  it("preserves selected UV sets and authored normal/AO coefficients",()=>{
-  const visual=buildMeshVisuals({id:"uv-roles",data:admitMesh(fixture.mesh)});const material=visual.appearance!.materials[0]!;
+  const visual=buildMeshVisuals({id:"uv-roles",data:admitMesh(fixture.mesh)});const material=standardMaterial(visual.appearance!.materials[0]);
   expect(material.normalScale.toArray()).toEqual([.5,.5]);expect(material.aoMapIntensity).toBe(.25);
   expect(material.normalMap!.channel).toBe(63);expect(material.aoMap!.channel).toBe(1);expect(material.map!.channel).toBe(0);
   for(const role of ["map","metalnessMap","roughnessMap","normalMap","aoMap","emissiveMap"] as const){const texture=material[role]!;expect(texture.wrapS).toBe(1001);expect(texture.wrapT).toBe(1002);expect(texture.magFilter).toBe(1003);expect(texture.minFilter).toBe(role==="metalnessMap"||role==="roughnessMap"?1008:1006);}
@@ -87,7 +92,7 @@ it("preserves indexed corner tangent handedness on the authored GPU draw",()=>{c
 
 it("publishes localized loading, cancellation and recoverable surface failure through the existing visual owner",()=>{
  const loading=vi.spyOn(TextureLoader.prototype,"load").mockImplementation(()=>new Texture());const revoke=vi.fn();vi.stubGlobal("URL",Object.assign(class {},{createObjectURL:()=>"blob:status",revokeObjectURL:revoke}));
- try {for(const row of fixture.statusCases){const visual=buildMeshVisuals({id:row.locale,data:admitMesh(fixture.mesh)});const pending=visual.appearance!.pending;expect(pending).toBe(4);const views=new Map([[row.locale,visual]]);const result=render(React.createElement(WorldSurfaceStatusPane,{visuals:views,locale:row.locale,glassClass:""}));expect(result.getByRole("status").getAttribute("aria-busy")).toBe("true");expect(result.getByRole("progressbar").getAttribute("aria-label")).toBe(row.loading);fireEvent.click(result.getByRole("button",{name:row.cancel}));expect(result.getByRole("status").textContent).toBe(row.cancelled);expect(visual.appearance!.closed).toBe(true);disposeMeshVisuals(visual);cleanup();const invalid={record:visual.record,geometry:null,border:null,vertexPick:null,edge:null,appearance:null,fault:"invalid indexed normal",closed:false};const fault=render(React.createElement(WorldSurfaceStatusPane,{visuals:new Map([["invalid",invalid]]),locale:row.locale,glassClass:""}));expect(fault.getByRole("status").textContent).toBe(row.failed);cleanup();const broken=structuredClone(fixture.mesh);broken.attributes.material.values[0]="missing";const materialFault=buildMeshVisuals({id:"material-fault",data:admitMesh(broken)});expect(materialFault.geometry).not.toBeNull();expect(materialFault.fault).toMatch(/unowned material/);const materialStatus=render(React.createElement(WorldSurfaceStatusPane,{visuals:new Map([["invalid",materialFault]]),locale:row.locale,glassClass:""}));expect(materialStatus.getByRole("status").textContent).toBe(row.locale==="de"?"Ein Material oder eine Textur konnte nicht angewendet werden":"A material or texture could not be applied");disposeMeshVisuals(materialFault);cleanup();}}
+ try {for(const row of fixture.statusCases){const visual=buildMeshVisuals({id:row.locale,data:admitMesh(fixture.mesh)});const pending=visual.appearance!.pending;expect(pending).toBe(4);const views=new Map([[row.locale,visual]]);const result=render(React.createElement(WorldSurfaceStatusPane,{visuals:views,locale:row.locale}));expect(result.getByRole("status").getAttribute("aria-busy")).toBe("true");expect(result.getByRole("progressbar").getAttribute("aria-label")).toBe(row.loading);fireEvent.click(result.getByRole("button",{name:row.cancel}));expect(result.getByRole("status").textContent).toBe(row.cancelled);expect(visual.appearance!.closed).toBe(true);disposeMeshVisuals(visual);cleanup();const invalid={record:visual.record,geometry:null,border:null,vertexPick:null,edge:null,appearance:null,fault:"invalid indexed normal",closed:false};const fault=render(React.createElement(WorldSurfaceStatusPane,{visuals:new Map([["invalid",invalid]]),locale:row.locale}));expect(fault.getByRole("status").textContent).toBe(row.failed);cleanup();const broken=structuredClone(fixture.mesh);broken.attributes.material.values[0]="missing";const materialFault=buildMeshVisuals({id:"material-fault",data:admitMesh(broken)});expect(materialFault.geometry).not.toBeNull();expect(materialFault.fault).toMatch(/unowned material/);const materialStatus=render(React.createElement(WorldSurfaceStatusPane,{visuals:new Map([["invalid",materialFault]]),locale:row.locale}));expect(materialStatus.getByRole("status").textContent).toBe(row.locale==="de"?"Ein Material oder eine Textur konnte nicht angewendet werden":"A material or texture could not be applied");disposeMeshVisuals(materialFault);cleanup();}}
  finally{loading.mockRestore();vi.unstubAllGlobals();cleanup();}
 });
 

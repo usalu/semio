@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "title": {
+    "en": "glTF editor",
+    "de": "glTF-Editor"
+  },
+  "purpose": {
+    "en": "Open, edit and save glTF models in your browser.",
+    "de": "glTF-Modelle direkt im Browser öffnen, bearbeiten und speichern."
+  },
+  "icon": "gltf.svg",
+  "budgetBytes": 300000000,
+  "engines": [
+    "editor"
+  ],
+  "editors": [
+    {
+      "variant": "stdio-gltf",
+      "name": {
+        "en": "glTF models",
+        "de": "glTF-Modelle"
+      },
+      "purpose": {
+        "en": "Open and edit 3D models in glTF format.",
+        "de": "3D-Modelle im glTF-Format öffnen und bearbeiten."
+      },
+      "picture": "gltf.svg"
+    }
+  ],
+  "staticLocalStorage": true
+}

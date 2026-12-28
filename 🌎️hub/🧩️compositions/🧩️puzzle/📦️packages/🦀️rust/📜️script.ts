@@ -1,4 +1,6 @@
 #!/usr/bin/env repo
+import {withStaticProducerDispatchV1} from "../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️caller/🎯️static-dispatch/🟦️.ts";
+import type {ArtifactPublicationOptions} from "../../../../../🧰️framework/🔨️modules/🏃️process/📦️artifacts/📤️publication/🟦️.ts";
 import { isMainModuleV1 } from "../../../../../🧰️framework/🔨️modules/⚙️runtime/🏁️main/🟦️.ts";
 import { verifyProducedWasmPackageV1 } from "../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🕸️wasm-build/🟦️.ts";
 import { scriptCompilerAdmissionControlV1 } from "../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
@@ -15,7 +17,7 @@ import { CanonicalArchitectureScript, FixturesScript } from "../../🧪️tests/
 
 //#region 🌉️BoardSessionPackage
 export class WasmScript extends BundleScript {
-  async run(): Promise<void> {
+  async run(_segments:string[]=[],onPublished?:ArtifactPublicationOptions["onPublished"]): Promise<void> {
     const puzzle = resolve(this.repoRoot, "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d");
     if (!existsSync(resolve(puzzle, "🤖️generated/📇️registry/🦀️.rs"))) {
       const { GenerateScript } = await import("../../../../../🧰️framework/📦️packages/🟦️typescript/🕸️graph/🛂️manifest/🏃️execution/🟦️.ts");
@@ -24,10 +26,12 @@ export class WasmScript extends BundleScript {
     const previousStack = process.env.RUST_MIN_STACK;
     process.env.RUST_MIN_STACK ??= "8388608";
     try {
-      await buildRepositoryWasmWebV1({invocation:this.invocation,producer:"browser-module",consume:verifyProducedWasmPackageV1, control: scriptCompilerAdmissionControlV1(this.invocation, "wasm:build", 0),
+      const control=scriptCompilerAdmissionControlV1(this.invocation,"wasm:build",0);
+      const build=(actual:typeof control,published:ArtifactPublicationOptions["onPublished"])=>buildRepositoryWasmWebV1({onPublished:published,invocation:this.invocation,producer:"browser-module",consume:verifyProducedWasmPackageV1, control:actual,
         rsDir: this.root, componentDir: resolve(this.root, "../../🧩️component/📦️packages/🦀️rust"), logPrefix: "puzzle/board", wasmBaseName: "semio_puzzle",
         pkg: { name: "@semio-tech/puzzle-wasm", files: ["semio_puzzle_bg.wasm", "semio_puzzle.js", "semio_puzzle.d.ts", "semio_puzzle_bg.wasm.d.ts"], main: "semio_puzzle.js", module: "semio_puzzle.js", types: "semio_puzzle.d.ts" },
       });
+      if(onPublished)await withStaticProducerDispatchV1(this.invocation,control,onPublished,build);else await build(control,undefined);
     } finally {
       if (previousStack === undefined) delete process.env.RUST_MIN_STACK;
     }

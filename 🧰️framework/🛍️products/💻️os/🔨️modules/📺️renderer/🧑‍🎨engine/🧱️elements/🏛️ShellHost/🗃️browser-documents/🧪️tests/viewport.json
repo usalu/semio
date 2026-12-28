@@ -1,0 +1,31 @@
+{
+  "layouts": [
+    {
+      "width": 172,
+      "height": 400,
+      "locale": "de"
+    },
+    {
+      "width": 320,
+      "height": 620,
+      "locale": "en"
+    },
+    {
+      "width": 900,
+      "height": 640,
+      "locale": "de"
+    }
+  ],
+  "errors": {
+    "en": {
+      "rename": "The document could not be renamed.",
+      "remove": "The document could not be deleted.",
+      "download": "The backup could not be downloaded."
+    },
+    "de": {
+      "rename": "Das Dokument konnte nicht umbenannt werden.",
+      "remove": "Das Dokument konnte nicht gelöscht werden.",
+      "download": "Die Sicherung konnte nicht heruntergeladen werden."
+    }
+  }
+}

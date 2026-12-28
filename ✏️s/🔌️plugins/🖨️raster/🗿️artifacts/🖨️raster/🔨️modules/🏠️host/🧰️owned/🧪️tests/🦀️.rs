@@ -10,6 +10,25 @@ use semio_s_artifact_raster_raster_model::{RasterTransform, RASTER_DOCUMENT_SCHE
 use semio_framework_job::{JobOutcomeBorrow, OperationId, ReplacementIdentity};
 use semio_plugin::{ArtifactOwnedDisposer, ArtifactStoreInitializationAuthority};
 
+#[test]
+fn raster_work_reads_the_real_caller_fuel_and_charges_one_unit() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("raster-work-grant.json")).unwrap();
+    let fuel = fixture["fuel"].as_u64().unwrap();
+    let spent = fixture["spent"].as_u64().unwrap();
+    let mut source = InitializerSource::new(OperationId(91), semio_framework_job::Generation(3));
+    source.caller.turn_with_decoder(test_wallet(), &mut source.decoder, |context| context.with_original_work_loan(fuel, u64::MAX, |context| {
+        context.consume_fuel(spent);
+        assert_eq!(RasterWork::fuel_remaining(context), fixture["remaining"].as_u64().unwrap());
+        assert!(raster_reserve_unit(context));
+        assert_eq!(RasterWork::fuel_remaining(context), fixture["afterUnit"].as_u64().unwrap());
+        context.consume_fuel(fixture["afterUnit"].as_u64().unwrap());
+        assert!(!raster_reserve_unit(context));
+        assert_eq!(RasterWork::fuel_remaining(context), 0);
+        Ok(())
+    })).expect("Raster work uses the admitted caller fuel");
+    source.finish();
+}
+
 static RASTER_INITIALIZER_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 fn test_wallet() -> RetainedCloneGrant {

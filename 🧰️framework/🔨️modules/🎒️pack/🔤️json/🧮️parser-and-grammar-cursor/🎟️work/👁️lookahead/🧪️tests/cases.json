@@ -1,0 +1,29 @@
+{
+  "lookupWork": 5,
+  "cases": [
+    {
+      "input": "{}",
+      "offset": 0,
+      "value": 123,
+      "container": true
+    },
+    {
+      "input": "[]",
+      "offset": 0,
+      "value": 91,
+      "container": true
+    },
+    {
+      "input": "true",
+      "offset": 0,
+      "value": 116,
+      "container": false
+    },
+    {
+      "input": "",
+      "offset": 0,
+      "value": null,
+      "container": false
+    }
+  ]
+}

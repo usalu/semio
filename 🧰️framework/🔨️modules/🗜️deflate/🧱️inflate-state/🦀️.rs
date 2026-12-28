@@ -49,6 +49,13 @@ pub struct RetainedInflateAllocationError {
     pub reason: &'static str,
 }
 
+/// 🚨️ An original work refusal or a retained history allocation refusal with its physical receipt.
+#[derive(Debug)]
+pub enum RetainedInflateFundedError {
+    Work(semio_framework_value::ValueError),
+    Allocation { error: RetainedInflateAllocationError, progress: semio_framework_value::RetainedCloneProgress },
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RetainedInflateCloseStep {
     Pending { released_items: usize, released_bytes: usize },
@@ -131,6 +138,26 @@ impl RetainedInflateHistory {
             return Err(fault);
         }
         Ok(RetainedInflateAllocationStep { progressed: true, allocated_bytes })
+    }
+
+    pub(super) fn reserve_funded(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::RetainedWorkOutcome<semio_framework_value::RetainedCloneProgress, RetainedInflateFundedError> {
+        use semio_framework_value::{RetainedCloneProgress, RetainedWorkOutcome, RetirementDemand, ValueError};
+        let boundary = effect.performed_boundary();
+        let result = (|| {
+            if let Some(error) = self.allocation_fault { return Err(RetainedInflateFundedError::Allocation { error, progress: Default::default() }); }
+            if self.physical_closed { return Err(RetainedInflateFundedError::Work(ValueError::invariant("retained inflate history is closed"))); }
+            let Some(exact) = self.next_allocation_bytes() else { return Ok(RetainedCloneProgress::default()); };
+            let demand = RetirementDemand { copy_bytes: 2 * std::mem::size_of::<Vec<u8>>(), capacity_bytes: exact, depth: 1, ..Default::default() };
+            if effect.grant().maximum_items == 0 || !effect.funds(demand, 1).map_err(RetainedInflateFundedError::Work)? { return Ok(Default::default()); }
+            if effect.actual().is_some() { return Err(RetainedInflateFundedError::Work(ValueError::invariant("retained inflate allocation marker is occupied"))); }
+            if !effect.performed(1).map_err(RetainedInflateFundedError::Work)? { return Err(RetainedInflateFundedError::Work(ValueError::invariant("retained inflate allocation exceeded Work"))); }
+            *effect.actual() = Some(0);
+            let result = self.reserve(effect.grant().maximum_capacity_bytes); let allocated = self.allocated_bytes(); *effect.actual() = Some(allocated);
+            let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, retained_capacity_bytes: allocated, ..Default::default() };
+            match result { Ok(_) => Ok(progress), Err(error) => Err(RetainedInflateFundedError::Allocation { error, progress }) }
+        })();
+        let work = effect.performed_since(boundary).expect("retained inflate keeps its original work receipt");
+        RetainedWorkOutcome { result, work }
     }
 
     #[inline(always)]

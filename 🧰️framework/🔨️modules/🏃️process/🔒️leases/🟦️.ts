@@ -693,6 +693,13 @@ export async function retireResourceQueueClaimsV1(directory:string,control:Resou
 const waitPolicy=waitPolicySchema.definitions.Policy.const;
 type QueuedTurn={readonly options:QueuedLeaseOptions;readonly queue:string;readonly ticket:string;readonly claim:ResourceLease;inner?:ResourceLease;consumed:boolean};
 const queuedTurns=new WeakMap<ResourceLease,QueuedTurn>();
+/** 🎫️ Names the exact queue ticket and private claim held by an issued shared lease. */
+export function readHeldQueuedResourceLeaseGenerationV1(lease:ResourceLease,directory:string,resource:string,control:ResourceLeaseControl):Readonly<{ticket:string;queuePath:string;claimPath:string;queueIdentity:readonly string[];claimIdentity:readonly string[]}>{
+ requireResourceLeaseReadCustodyV1(lease,directory,resource,control);const turn=queuedTurns.get(lease);if(!turn||turn.consumed||turn.options.resource!==resource||resolve(turn.options.directory)!==resolve(directory))throw Error("Actual queued shared lease generation required");
+ const claim=resourceQueueClaimV1(directory,resource,turn.ticket),claimLease=originalLeases.get(turn.claim),queuePath=join(turn.queue,turn.ticket),claimPath=resourceLeasePathV1(claim.directory,claim.resource),queue=lstatSync(queuePath,{bigint:true}),file=lstatSync(claimPath,{bigint:true});
+ if(claimLease?.phase!=="held"||claimLease.mode!=="shared"||claimLease.path!==claimPath||!queue.isFile()||queue.nlink!==1n||!file.isFile()||file.nlink!==1n)throw Error("Live queued shared lease generation required");
+ return Object.freeze({ticket:turn.ticket,queuePath,claimPath,queueIdentity:Object.freeze([String(queue.dev),String(queue.ino)]),claimIdentity:Object.freeze([String(file.dev),String(file.ino)])});
+}
 type QueueWaitInfo={version:1;position:number;queued:number;holderMode:"shared"|"exclusive";holderPid:number;holderSeconds:number;resource:string}&Partial<LeaseHolderNoticeV1>;
 /** 📣️ What a waiter in a lease queue learns about the holder ahead of it, as the progress notice carries it plus the agent of the holder. */
 export type LeaseQueueNoticeV1=Readonly<QueueWaitInfo>;

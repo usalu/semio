@@ -2,7 +2,7 @@
  *
  * Independent oracle: the host identities are compared against the host modules' own exports, and the mounted surface is read back from the DOM, not from the registry.
  */
-import { createElement, type ReactElement } from "react";
+import { act, createElement, type ReactElement } from "react";
 import { cleanup, render } from "@semio-tech/ui-react/test";
 import { afterEach, describe, expect, it } from "vitest";
 import type { ComponentKind, ComponentSceneHostProps, Component, UiNodeRecord } from "@semio-tech/framework";
@@ -27,6 +27,8 @@ import { World3dHost } from "../../../🌐️World3dHost/🟦️.tsx";
 import { leftoverTreeItemSelectedV1, leftoverWorldSelectionOverlayV1, publishLeftoverWorldSelectionV1 } from "../../../🌐️World3dHost/🔗️instance-selection/🟦️.ts";
 import { UiNodeView } from "../../🧱️node-tree/🟦️.tsx";
 import {
+  InteractionSelectionContextV1,
+  useLeftoverSelectionV1,
   leftoverItemSelectedV1,
   leftoverSelectionOverlayV1,
   registerComponentSceneHostV1,
@@ -196,6 +198,30 @@ describe("🪢️ the element-host composition root registers and retires exactl
     expect(resolveExtensionHost("unknown.extension")).toBeUndefined();
     retire();
     expect(resolveExtensionHost(MEDIA_TRANSPORT_EXTENSION_ID)).toBeUndefined();
+  });
+
+  it("rebinds a retained tree when either the program or shell changes", () => {
+    const retire = registerElementHostsV1();
+    const first = {}, second = {};
+    const port = { subscribe: () => () => {}, selection: () => null };
+    const Tree = () => createElement("output", null, useLeftoverSelectionV1()?.ids.join(","));
+    const pane = (root: object, program: string | null) => createElement(InteractionSelectionContextV1.Provider, { value: { ...port, root, program } }, createElement(Tree));
+    const publish = (root: object, program: string | null, id: string) => {
+      act(() => publishLeftoverWorldSelectionV1({ ids: [id], hoveredId: null, gumballActive: false, gumballAnchorId: null }, { kind: "document", program }, root));
+    };
+    const view = render(pane(first, null));
+    try {
+      publish(first, null, "model");
+      publish(first, "guest", "plan");
+      expect(view.container.textContent).toBe("model");
+      view.rerender(pane(first, "guest"));
+      expect(view.container.textContent).toBe("plan");
+      view.rerender(pane(second, "guest"));
+      publish(first, "guest", "other");
+      expect(view.container.textContent).toBe("");
+      publish(second, "guest", "drawing");
+      expect(view.container.textContent).toBe("drawing");
+    } finally { view.unmount(); retire(); }
   });
 
   it("hands the retained tree the world's document selection, subscription and row rule", () => {

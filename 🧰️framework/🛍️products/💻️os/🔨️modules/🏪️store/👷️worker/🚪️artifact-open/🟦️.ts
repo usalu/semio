@@ -3,7 +3,7 @@ import { parseDocumentBackboneTransportMessage } from "../../../../../../🔨️
 import type { ArtifactActorConfig } from "../../../../🟦️";
 
 import type { MutationEnvelope } from "@semio-tech/framework-replication";
-import { latestWins } from "@semio-tech/framework";
+import { createTrackedFolderRevalidatorV1 } from "../📁️folder/🧭️tracked-revalidation/🟦️.ts";
 import { documentRuntimeKeyForConfig, hubBinding } from "../🧩️actor-wire-helpers/🟦️.ts";
 import { newArtifactState, retireArtifactBeforeReplacement } from "../♻️artifact-lifecycle/🟦️.ts";
 import { type ArtifactState, artifactScope, artifacts, emitEvent, post } from "../🧾️document-state/🟦️.ts";
@@ -28,7 +28,7 @@ export function openArtifact(request: ArtifactActorConfig & { readonly clientIns
   const folder = archiveBinding(config);
     if (!folder) seedConfigFacet(state, null);
 if (folder) {
-    state.revalidateFolder = latestWins(() => pollFolderOnce(state, folder));
+    state.revalidateFolder = createTrackedFolderRevalidatorV1(state, () => pollFolderOnce(state, folder));
     if (config.watchExternal !== false) watchFolder(state, folder);
     else void state.revalidateFolder();
     void restoreFolderOutbox(state);

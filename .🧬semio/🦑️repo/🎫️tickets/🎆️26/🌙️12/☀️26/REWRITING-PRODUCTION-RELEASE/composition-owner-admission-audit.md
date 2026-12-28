@@ -1,0 +1,7 @@
+# Composition owner admission audit
+
+The terminal execution graph omitted `@semio-tech/s-dev-composition`. The coordinator identified the corresponding owner error in the actual handoff: `Graph owner too heavy for this machine: workspace (2317 MB of 2048 MB)`. The authored owner-discovery implementation is byte-identical in live and the retained cut (SHA-256 `d9b740e61e47d07a150e9836922ccaa435b3b86c26158fb07ea291b9c4b25b16`); its selected-provider rule filters by the owner’s consumer roots or explicit provider source input. It validates the provider project name and generate target, then records catalog producer project dependencies. This source comparison finds no live/cut provider-filter change; it does not prove which runtime mode or row caused the omitted graph node.
+
+The project’s `generate` target directly requires its own explicitly authored `generate-stdio-format-claims` target and `@semio-tech/framework-os-dev:channel-version-descriptors-check`. The former is defined in the same project declaration. This is the direct continuation to verify once the owner is admitted; it is not an exhaustive omitted-owner inventory.
+
+`🧠️memory/🎯️owner-scope/🟨️.mjs` produces the quoted refusal when a governor-marked owner scope reaches its next yield. It reports the scope name and measured/limit MiB, and excludes explicitly credited shared warm-up from that owner’s charge. Fleet wanted-read policy can attempt heavy owners solo after fleet unavailability, subject to the actual solo grant. No inference, build or source change was performed.

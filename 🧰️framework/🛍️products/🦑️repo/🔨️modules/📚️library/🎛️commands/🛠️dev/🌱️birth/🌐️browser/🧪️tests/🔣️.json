@@ -1,11 +1,146 @@
 {
   "cases": [
-    { "argv": ["dev", "browser-describe", "energy", "stdio-binary", "stdio"], "mode": "release" },
-    { "argv": ["dev", "browser-describe", "energy"], "environment": "prototype", "refused": true },
-    { "argv": ["dev", "browser-describe", "energy", "energy"], "refused": true },
-    { "argv": ["dev", "browser-describe", "BAD"], "refused": true },
-    { "argv": ["dev", "browser-describe"], "refused": true },
-    { "argv": ["dev", "browser-site", "flow", "site"], "mode": "release" },
+    {
+      "argv": [
+        "dev",
+        "browser-pack",
+        "draw",
+        "input",
+        "candidate"
+      ],
+      "mode": "release"
+    },
+    {
+      "argv": [
+        "dev",
+        "browser-pack",
+        "draw",
+        "input",
+        "candidate",
+        "extra"
+      ],
+      "refused": true
+    },
+    {
+      "argv": [
+        "dev",
+        "browser-pack",
+        "../draw",
+        "input",
+        "candidate"
+      ],
+      "refused": true
+    },
+    {
+      "argv": [
+        "dev",
+        "browser-describe",
+        "energy",
+        "stdio-binary",
+        "stdio"
+      ],
+      "mode": "release"
+    },
+    {
+      "argv": [
+        "dev",
+        "browser-describe",
+        "energy"
+      ],
+      "environment": "prototype",
+      "refused": true
+    },
+    {
+      "argv": [
+        "dev",
+        "browser-describe",
+        "energy",
+        "energy"
+      ],
+      "refused": true
+    },
+    {
+      "argv": [
+        "dev",
+        "browser-describe",
+        "BAD"
+      ],
+      "refused": true
+    },
+    {
+      "argv": [
+        "dev",
+        "browser-describe"
+      ],
+      "refused": true
+    },
+    {
+      "argv": [
+        "dev",
+        "browser-site",
+        "flow",
+        "release"
+      ],
+      "mode": "release"
+    },
+    {
+      "argv": [
+        "dev",
+        "browser-site",
+        "shooting",
+        "release",
+        "--compiler-placement=repository"
+      ],
+      "mode": "release"
+    },
+    {
+      "argv": [
+        "dev",
+        "browser-site",
+        "flow",
+        "site"
+      ],
+      "refused": true
+    },
+    {
+      "argv": [
+        "dev",
+        "browser-site",
+        "BAD",
+        "release"
+      ],
+      "refused": true
+    },
+    {
+      "argv": [
+        "dev",
+        "browser-site",
+        "flow",
+        "release",
+        "--compiler-placement=other"
+      ],
+      "refused": true
+    },
+    {
+      "argv": [
+        "dev",
+        "browser-site",
+        "flow",
+        "release",
+        "--compiler-placement=repository",
+        "--compiler-placement=repository"
+      ],
+      "refused": true
+    },
+    {
+      "argv": [
+        "dev",
+        "browser-build",
+        "draw",
+        "release"
+      ],
+      "mode": "release"
+    },
     {
       "argv": [
         "dev",
@@ -86,6 +221,37 @@
         "dev",
         "browser-tools",
         "flow"
+      ],
+      "refused": true
+    },
+    {
+      "argv": [
+        "dev",
+        "browser-site",
+        "flow",
+        "release",
+        "--component-source=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "mode": "release"
+    },
+    {
+      "argv": [
+        "dev",
+        "browser-site",
+        "flow",
+        "release",
+        "--compiler-placement=repository",
+        "--component-source=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "mode": "release"
+    },
+    {
+      "argv": [
+        "dev",
+        "browser-site",
+        "flow",
+        "release",
+        "--component-source=bad"
       ],
       "refused": true
     }

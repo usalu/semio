@@ -523,7 +523,8 @@ export function buildCommandCategoryTree(
     const missing = unresolvedActionArgs(expanded.definition.args, effective);
     const request = presentValueRequestV1(staged);
     const waiting = request?.state;
-    const runnable = waiting === undefined && missing.length === 0;
+    const unavailable = unavailableReason?.(expanded);
+    const runnable = waiting === undefined && missing.length === 0 && unavailable === undefined;
     sections.push({
       id: `command.category.${expanded.definition.category}.form`,
       label: expanded.definition.label,
@@ -549,7 +550,7 @@ export function buildCommandCategoryTree(
           text: shellLabel("ui.common.execute"),
           disabled: !runnable,
           busy: waiting === "pending",
-          reason: (waiting !== undefined ? presentValuesTextV1(waiting) : missing.map((id) => expanded.definition.args.find((def) => def.id === id)!.label).join(", ")) || undefined,
+          reason: unavailable ?? ((waiting !== undefined ? presentValuesTextV1(waiting) : missing.map((id) => expanded.definition.args.find((def) => def.id === id)!.label).join(", ")) || undefined),
           onClick: () => { if (runnable) onExecute(expanded, effective); },
         },
         {

@@ -2,8 +2,9 @@
 
 use crate::viewer::gltf::surface::faults::refuse;
 use super::{composed, records, string, number, Fault, Plan};
-use crate::viewer::gltf::surface::config::GltfViewConfigMutation;
+use crate::viewer::gltf::surface::config::{GltfViewConfig, GltfViewConfigMutation};
 use crate::viewer::gltf::surface::{entity_id, entity_index};
+use semio_framework_io_base64::{Base64DecodeCursor, Base64Input, base64_standard_decode};
 use semio_framework_value::DslValue;
 use semio_plugin::{Effect, RequestId};
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::scene_assembly;
@@ -13,22 +14,55 @@ use std::sync::Mutex;
 
 /// 📏️ The largest file a person can open, in bytes.
 pub const MAXIMUM_FILE_BYTES: usize = 64 * 1024 * 1024;
+const MAXIMUM_PICK_BYTES: usize = 4 * MAXIMUM_FILE_BYTES;
 const REQUEST: u64 = 0x676c_7466;
 const IMAGES: &str = "image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp";
 const DOCUMENTS: &str = ".glb,.gltf,.zip,.bin,.png,.jpg,.jpeg,.webp,model/gltf-binary,model/gltf+json,application/zip";
 
 type Files = Vec<(String, Vec<u8>)>;
 
-/// 🧺️ The files of each document instance's open pick.
-static RECEIVED: Mutex<std::collections::BTreeMap<u32, Files>> = Mutex::new(std::collections::BTreeMap::new());
+struct Pick { files: Files, bytes: usize, total: usize, target: [Option<String>; 3] }
+#[derive(Default)]
+struct PickState { lifecycle: semio_framework::kernel::PickLifecycle, scoped: bool, complete: bool, pick: Option<Pick> }
 
-fn received() -> std::sync::MutexGuard<'static, std::collections::BTreeMap<u32, Files>> {
+/// 🧺️ The files and lifecycle of each document instance’s open pick.
+static RECEIVED: Mutex<std::collections::BTreeMap<u32, PickState>> = Mutex::new(std::collections::BTreeMap::new());
+
+fn received() -> std::sync::MutexGuard<'static, std::collections::BTreeMap<u32, PickState>> {
     RECEIVED.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
-/// 🗑️ Forgets the pick of `instance`: it was cancelled, failed or replaced.
+/// 🟢️ Admits a new owner-ordered pick and retires its predecessor.
+pub fn begin_pick(instance: u32, sequence: &str) -> bool {
+    let mut states = received();
+    let state = states.entry(instance).or_default();
+    if !state.lifecycle.apply("begin", sequence) { return false; }
+    state.scoped = true;
+    state.complete = false;
+    let replaced = state.pick.take();
+    drop(states);
+    drop(replaced);
+    true
+}
+
+/// 🏁️ Retires only the matching active pick.
+pub fn retire_pick(instance: u32, sequence: &str, kind: &str) -> bool {
+    let mut states = received();
+    let Some(state) = states.get_mut(&instance) else { return false };
+    if !matches!(kind, "finish" | "abort") || (kind == "finish" && !state.complete) || !state.lifecycle.apply(kind, sequence) { return false; }
+    state.complete = false;
+    let retired = state.pick.take();
+    drop(states);
+    drop(retired);
+    true
+}
+
+/// 🗑️ Forgets an unscoped pick when its host cancels it.
 pub fn discard(instance: u32) {
-    received().remove(&instance);
+    let mut states = received();
+    let retired = if states.get(&instance).is_some_and(|state| !state.scoped) { states.remove(&instance) } else { None };
+    drop(states);
+    drop(retired);
 }
 
 /// 🗂️ Asks the host for files; `mode` is `open`, `add` or `image`.
@@ -42,43 +76,84 @@ pub fn request(args: &DslValue) -> Effect {
     Effect::RequestFileOpen { max_file_bytes: Some(MAXIMUM_FILE_BYTES as u32), req: RequestId(REQUEST), accept: if image { IMAGES } else { DOCUMENTS }.into(), read_as: Some("dataUrl".into()), import_action: "gltfImportFiles".into(), multiple: !image, args: Some(DslValue::object(kept)) }
 }
 
-fn bytes_of(payload: &str) -> Result<Vec<u8>, Fault> {
-    match payload.strip_prefix("data:").and_then(|rest| rest.split_once(";base64,")) {
-        Some((_, data)) => semio_framework_io_base64::base64_standard_decode(data).map_err(|_| refuse("the file is not valid base64")),
-        None => Ok(payload.as_bytes().to_vec()),
+fn bytes_of(payload: &str, remaining: usize) -> Result<Vec<u8>, Fault> {
+    let admit = |length| {
+        if length > MAXIMUM_FILE_BYTES { return Err(refuse("the file is too large")); }
+        if length > remaining { return Err(refuse("the files are too large")); }
+        Ok(())
+    };
+    if let Some(rest) = payload.strip_prefix("data:") {
+        let (_, data) = rest.split_once(";base64,").ok_or_else(|| refuse("the file is not valid base64"))?;
+        if data.len() > MAXIMUM_FILE_BYTES.div_ceil(3) * 4 { return Err(refuse("the file is too large")); }
+        let extent = Base64DecodeCursor::new(Base64Input::Borrowed(data.as_bytes()));
+        if extent.refusal().is_some() { return Err(refuse("the file is not valid base64")); }
+        admit(extent.expected_output_bytes())?;
+        base64_standard_decode(data).map_err(|_| refuse("the file is not valid base64"))
+    } else {
+        admit(payload.len())?;
+        Ok(payload.as_bytes().to_vec())
     }
 }
 
-/// 📦️ Collects the files of one pick of `instance`; answers them all with the last one. A first file replaces the pick, a gap or an oversize ends it.
+/// 📦️ Collects one complete, consistent pick for a document instance.
 fn collect(args: &DslValue, instance: u32) -> Result<Option<Files>, Fault> {
-    let index = number(args, "index").map_or(0, |index| index as usize);
-    let total = number(args, "total").map_or(1, |total| total as usize);
-    let mut pick = if index == 0 { Files::new() } else { received().remove(&instance).unwrap_or_default() };
-    if index == 0 {
-        discard(instance);
-    }
-    if pick.len() != index {
-        return Err(refuse("the files of this pick are incomplete"));
-    }
+    let sequence = string(args, "pickSequence");
+    let count = |key, default| -> Result<usize, Fault> {
+        let value = number(args, key).unwrap_or(default);
+        if !value.is_finite() || value < 0.0 || value.fract() != 0.0 || value > 4096.0 { return Err(refuse("the file count is invalid")); }
+        Ok(value as usize)
+    };
+    let index = count("index", 0.0)?;
+    let total = count("total", 1.0)?;
+    let target = ["mode", "id", "slot"].map(|key| string(args, key).map(str::to_string));
+    if total == 0 || index >= total { return Err(refuse("the file count is invalid")); }
+    let previous_bytes = |state: &mut PickState| {
+        if state.scoped && (state.complete || !sequence.is_some_and(|sequence| state.lifecycle.apply("file", sequence))) { return Err(refuse("the file belongs to an inactive pick")); }
+        if !state.scoped && sequence.is_some() { return Err(refuse("the file belongs to an inactive pick")); }
+        match (index, &state.pick) {
+            (0, Some(_)) if state.scoped => Err(refuse("the file was already received")),
+            (0, _) => Ok(0),
+            (_, Some(pick)) if pick.files.len() == index && pick.total == total && pick.target == target => Ok(pick.bytes),
+            _ => Err(refuse("the files of this pick are incomplete")),
+        }
+    };
+    let staged = previous_bytes(received().get_mut(&instance).unwrap_or(&mut PickState::default()))?;
     let name = string(args, "name").unwrap_or("model.gltf").to_string();
-    pick.push((name, bytes_of(string(args, "payload").ok_or_else(|| refuse("a file is required"))?)?));
-    if pick.iter().map(|(_, bytes)| bytes.len()).sum::<usize>() > 4 * MAXIMUM_FILE_BYTES {
-        return Err(refuse("the files are too large"));
-    }
-    if index + 1 >= total {
-        return Ok(Some(pick));
-    }
-    received().insert(instance, pick);
-    Ok(None)
+    let bytes = bytes_of(string(args, "payload").ok_or_else(|| refuse("a file is required"))?, MAXIMUM_PICK_BYTES - staged)?;
+    let mut states = received();
+    let state = states.entry(instance).or_default();
+    let size = previous_bytes(state)?.checked_add(bytes.len()).filter(|size| *size <= MAXIMUM_PICK_BYTES).ok_or_else(|| refuse("the files are too large"))?;
+    let prior = state.pick.take();
+    let (mut pick, replaced) = if index == 0 {
+        (Pick { files: Vec::new(), bytes: 0, total, target }, prior)
+    } else {
+        (prior.ok_or_else(|| refuse("the files of this pick are incomplete"))?, None)
+    };
+    pick.bytes = size;
+    pick.files.push((name, bytes));
+    let completed = if index + 1 == total {
+        if state.scoped { state.complete = true; } else { states.remove(&instance); }
+        Some(pick.files)
+    } else {
+        state.pick = Some(pick);
+        None
+    };
+    drop(states);
+    drop(replaced);
+    Ok(completed)
 }
 
 /// 🧼️ The view of a replaced document: nothing hidden, folded, searched or chosen, the camera framing anew.
-pub fn fresh_view() -> Vec<GltfViewConfigMutation> {
-    vec![GltfViewConfigMutation::Hidden(Vec::new()), GltfViewConfigMutation::Collapsed(Vec::new()), GltfViewConfigMutation::Camera(Vec::new()), GltfViewConfigMutation::Query(String::new()), GltfViewConfigMutation::Variant(String::new())]
+pub fn fresh_view(config: Option<&GltfViewConfig>, document_id: &str) -> Vec<GltfViewConfigMutation> {
+    let forget = crate::viewer::gltf::surface::view::forget_document;
+    let (hidden, collapsed) = config.map(|config| (forget(&config.hidden, document_id), forget(&config.collapsed, document_id))).unwrap_or_default();
+    let mut changes = vec![GltfViewConfigMutation::Hidden(hidden), GltfViewConfigMutation::Collapsed(collapsed), GltfViewConfigMutation::Camera(Vec::new()), GltfViewConfigMutation::Query(String::new()), GltfViewConfigMutation::Variant(String::new())];
+    if let Some(config) = config { changes.push(GltfViewConfigMutation::FrameEpoch(config.frame_epoch + 1.0)); }
+    changes
 }
 
 /// 📥️ Turns arrived files into mutations or a document load.
-pub fn receive(args: &DslValue, snapshot: &GltfSnapshot, instance: u32) -> Result<Plan, Fault> {
+pub fn receive(args: &DslValue, snapshot: &GltfSnapshot, instance: u32, config: &GltfViewConfig, document_id: &str) -> Result<Plan, Fault> {
     let Some(files) = collect(args, instance)? else { return Ok(Plan::default()) };
     if string(args, "mode") == Some("image") {
         let (name, bytes) = files.first().ok_or_else(|| refuse("a picture is required"))?;
@@ -90,13 +165,13 @@ pub fn receive(args: &DslValue, snapshot: &GltfSnapshot, instance: u32) -> Resul
         let slot = records::slot(string(args, "slot").unwrap_or("baseColor"))?;
         return Ok(Plan { mutations: composed(composite::add_image(snapshot, bytes, Some(name), Some((material, slot)), None))?, ..Plan::default() });
     }
-    let source = scene_assembly::import_package(&files).map_err(|finding| refuse(finding.code))?;
+    let source = scene_assembly::import_package(files).map_err(|finding| refuse(finding.code))?;
     if string(args, "mode") == Some("add") {
         let mutations = composed(composite::append_snapshot(snapshot, &source))?;
         let roots = composite::created_roots(snapshot, &mutations);
         return Ok(Plan { mutations, select: Some(roots.into_iter().map(|node| entity_id("node", node)).collect()), ..Plan::default() });
     }
-    let config = fresh_view();
+    let config = fresh_view(Some(config), document_id);
     Ok(Plan { effects: vec![semio_s_artifact_stdio_contract::load_example_effect(&source, crate::editor::gltf::GLTF_ANY_DOCUMENT_SCHEMA)], config, select: Some(Vec::new()), ..Plan::default() })
 }
 

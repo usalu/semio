@@ -1,0 +1,23 @@
+{
+  "ready": [
+    [
+      "a",
+      "texture-one"
+    ],
+    [
+      "b",
+      "texture-two"
+    ]
+  ],
+  "order": [
+    "a",
+    "missing",
+    "b",
+    "a"
+  ],
+  "painted": [
+    "texture-one",
+    "texture-two",
+    "texture-one"
+  ]
+}

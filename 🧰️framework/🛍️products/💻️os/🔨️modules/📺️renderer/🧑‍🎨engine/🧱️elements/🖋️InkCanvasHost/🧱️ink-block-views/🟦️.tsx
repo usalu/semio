@@ -194,12 +194,13 @@ export function InkSelectionChrome({ camera, bounds, onResizePointerDown }: { re
   );
 }
 
-export function InkViewportGrid({ camera, spacing, subdivisions, opacity, color }: { readonly camera: InkCamera; readonly spacing: number; readonly subdivisions: number; readonly opacity: number; readonly color: string }) {
+export function InkViewportGrid({ camera, spacing, subdivisions, opacity }: { readonly camera: InkCamera; readonly spacing: number; readonly subdivisions: number; readonly opacity: number }) {
   const majorPx = spacing * camera.zoom;
   const minorPx = majorPx / Math.max(1, subdivisions);
   const offsetX = inkPositiveMod(camera.x, majorPx);
   const offsetY = inkPositiveMod(camera.y, majorPx);
-  const patternId = `ink-viewport-grid-${spacing}-${subdivisions}`;
+  const patternId = `ink-viewport-grid-${React.useId()}`;
+  const color = "var(--border)";
   const minorLines: React.ReactNode[] = [];
   for (let index = 1; index < subdivisions; index += 1) {
     const position = index * minorPx;

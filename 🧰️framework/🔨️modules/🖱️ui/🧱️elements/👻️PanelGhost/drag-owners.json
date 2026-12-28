@@ -1,0 +1,4 @@
+[
+  { "name": "left editor begins", "source": 0, "active": [true, false] },
+  { "name": "right editor begins", "source": 1, "active": [false, true] }
+]

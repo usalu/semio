@@ -14,6 +14,8 @@ export function Paint2dTextEditor({ published, camera, viewportWidth, viewportHe
 }) {
   const session = useRef(new TextOverlaySession());
   const field = useRef<HTMLTextAreaElement>(null);
+  const draft = useRef("");
+  const composing = useRef(false);
   const mounted = useRef(true);
   const [shown, setShown] = useState<TextOverlay | null>(null);
   const [value, setValue] = useState("");
@@ -31,15 +33,19 @@ export function Paint2dTextEditor({ published, camera, viewportWidth, viewportHe
   });
 
   useEffect(() => {
+    const open = session.current.overlay;
+    const keepDraft = composing.current && open && published && open.id === published.id && !published.closing && (open.revision ?? 0) === (published.revision ?? 0);
+    if (open && (open.id !== published?.id || published?.closing)) send.current(session.current.input(draft.current));
     end.current(session.current.sync(published));
-    setValue(session.current.value ?? "");
+    if (!keepDraft) { draft.current = session.current.value ?? ""; composing.current = false; }
+    setValue(draft.current);
   }, [published]);
 
   useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
-      queueMicrotask(() => { if (!mounted.current) send.current(session.current.commit()); });
+      queueMicrotask(() => { if (!mounted.current) { send.current(session.current.input(draft.current)); send.current(session.current.commit()); } });
     };
   }, []);
 
@@ -65,7 +71,8 @@ export function Paint2dTextEditor({ published, camera, viewportWidth, viewportHe
   const [red, green, blue, alpha] = shown.style.color;
   const report = (element: HTMLTextAreaElement) => {
     send.current(session.current.input(element.value));
-    setValue(session.current.value ?? element.value);
+    draft.current = session.current.value ?? element.value;
+    setValue(draft.current);
   };
   const close = (events: readonly TextOverlayEvent[]) => {
     end.current(events);
@@ -98,10 +105,13 @@ export function Paint2dTextEditor({ published, camera, viewportWidth, viewportHe
         color: `rgba(${red * 255}, ${green * 255}, ${blue * 255}, ${alpha})`,
       }}
       onChange={event => {
-        setValue(event.currentTarget.value);
-        if (!(event.nativeEvent as InputEvent).isComposing) report(event.currentTarget);
+        draft.current = event.currentTarget.value;
+        setValue(draft.current);
+        if ((event.nativeEvent as InputEvent).isComposing) composing.current = true;
+        else report(event.currentTarget);
       }}
-      onCompositionEnd={event => report(event.currentTarget)}
+      onCompositionStart={() => { composing.current = true; }}
+      onCompositionEnd={event => { composing.current = false; report(event.currentTarget); }}
       onKeyDown={event => {
         event.stopPropagation();
         if (event.nativeEvent.isComposing) return;

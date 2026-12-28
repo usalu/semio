@@ -4,6 +4,11 @@ extern crate semio_s_plugin_energy_engine_units as units;
 
 use crate::units::{c_to_k, CP_DRY_AIR, H_FG_0C, P_STD, R_DRY_AIR, R_WATER_VAPOR};
 
+/// 🌡️ Sensible heat exchange [W] at a minimum air heat-capacity rate [W/K].
+pub fn sensible_air_exchange_w(effectiveness: f64, minimum_capacity_w_k: f64, temperature_difference_k: f64) -> f64 {
+    effectiveness * minimum_capacity_w_k * temperature_difference_k
+}
+
 // #region 🔖️Psychrometrics
 /// 💧️ Saturation pressure of water [Pa] over ice below 0 °C and over liquid water above, from the
 /// Hyland–Wexler correlations (ASHRAE Handbook — Fundamentals, Psychrometrics, eqs. 5–6).

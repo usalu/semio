@@ -1,0 +1,11 @@
+# Map edit persistence acceptance
+
+`map-edit-reopen.mjs <assembled site> [port]` imports one named GeoJSON point, uses Page Down on the named map canvas and waits for its screen-reader announcement, edits the inspector's `Label` textbox and commits by Tab. It waits for the observed browser storage state to transition through “Saving in this browser…” to “Saved in this browser.” before reload. It exports GeoJSON after reopening and checks the edited feature's complete semantic value. The pre-existing `map-reopen.mjs` and its 900-point benchmark remain unchanged.
+
+`repo tools exec --light node -- --check <runner>` passed. One managed browser attempt against `🗑️generated/pages-live-verified` waited for capacity (1 GiB request, 14 requests ahead, negative spare); it was cancelled rather than launching around admission. The browser selectors, save transition, and export assertion have not been verified against a running site.
+
+The 04:08 UTC Chromium run imported the point but exposed two elements named Map with the application role: the editor shell and the keyboard-enabled map canvas. The runner now scopes the role and name to its canvas. The corrected run is in the managed queue.
+
+The 04:19 UTC run proved keyboard selection and found that the shipped demo already contains 305 features. Page Down correctly selected the demo's Brüsseler Pentagon before the newly imported fixture. The runner now matches the selected feature against a real before-edit export and checks the imported feature separately. The 04:21 UTC run reached the save acknowledgement, reloaded and exported the edited polygon. Its comparison exposed the existing GeoJSON contract that the edit updates both `label` and the existing `name` alias. The runner now expects both and checks every other feature. This final comparison has not yet been rerun.
+
+At 05:30 UTC the corrected managed Chromium test passed against the actual Pages checkout at `/Users/ueli/Documents/gis.semio-tech.com` (run `20261227T043925273Z-36326-htbpg2`, exit 0). The complete exported map matched the before-edit map with only the selected feature’s `label` and existing `name` alias changed. The import took 1.351 seconds, ready after reload 1.298 seconds, and reload through export 4.407 seconds. This test used the previously staged channel 27 runtime.

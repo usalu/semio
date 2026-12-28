@@ -80,6 +80,87 @@ export function edgesOf(f: Frame, include: (part: number) => boolean): Candidate
   return out;
 }
 
+const NORMAL_QUANTUM = 1e-4;
+const PLANE_QUANTUM_M = 1e-4;
+const SIDE_M = 2e-5;
+
+type Face = { readonly a: readonly [number, number, number]; readonly b: readonly [number, number, number]; readonly c: readonly [number, number, number] };
+
+/** 🤝️ For a candidate line, the stretches `[t0, t1]` of it with one surface on both sides: front-facing triangles of one `keyOf` in one plane continue across the line, whichever solids they belong to. `keyOf(part)` is `null` for a part that joins nothing. */
+export function seamsOf(f: Frame, keyOf: (part: number) => string | null): (candidate: Candidate) => readonly (readonly [number, number])[] {
+  const planes = new Map<string, Face[]>();
+  const planeOf = new Map<number, { readonly id: string; readonly normal: [number, number, number] }>();
+  for (let t = 0; t < f.indices.length / 3; t++) {
+    const key = keyOf(f.part[t]!);
+    if (key === null) continue;
+    const n = normalOf(f, t);
+    const length = portable.hypot(...n);
+    if (length < 1e-18 || n[2] <= 1e-9 * length) continue;
+    const normal: [number, number, number] = [n[0] / length, n[1] / length, n[2] / length];
+    const a = pointOf(f, f.indices[3 * t]!);
+    const id = `${key}|${normal.map((x) => Math.round(x / NORMAL_QUANTUM)).join(",")}|${Math.round((normal[0] * a[0] + normal[1] * a[1] + normal[2] * a[2]) / PLANE_QUANTUM_M)}`;
+    planeOf.set(t, { id, normal });
+    (planes.get(id) ?? planes.set(id, []).get(id)!).push({ a, b: pointOf(f, f.indices[3 * t + 1]!), c: pointOf(f, f.indices[3 * t + 2]!) });
+  }
+  const clip = (faces: readonly Face[], n: V, p: V, d: V): [number, number][] => {
+    const out: [number, number][] = [];
+    for (const face of faces) {
+      let t0 = 0, t1 = 1;
+      const corners = [face.a, face.b, face.c];
+      for (let k = 0; k < 3 && t0 < t1; k++) {
+        const u = corners[k] as V;
+        const inward = cross(n, sub(corners[(k + 1) % 3] as V, u));
+        const scale = portable.hypot(...inward) || 1;
+        const at = dot(inward, sub(p, u)) / scale;
+        const rate = dot(inward, d) / scale;
+        if (Math.abs(rate) < 1e-12) {
+          if (at < -1e-9) t1 = 0;
+          continue;
+        }
+        const t = -at / rate;
+        if (rate > 0) t0 = Math.max(t0, t);
+        else t1 = Math.min(t1, t);
+      }
+      if (t1 - t0 > 1e-9) out.push([t0, t1]);
+    }
+    out.sort((x, y) => x[0] - y[0]);
+    const merged: [number, number][] = [];
+    for (const [t0, t1] of out) {
+      const last = merged[merged.length - 1];
+      if (last !== undefined && t0 <= last[1] + 1e-6) last[1] = Math.max(last[1], t1);
+      else merged.push([t0, t1]);
+    }
+    return merged;
+  };
+  return (candidate) => {
+    const done = new Set<string>();
+    const out: [number, number][] = [];
+    for (const t of candidate.triangles) {
+      const plane = planeOf.get(t);
+      if (plane === undefined || done.has(plane.id)) continue;
+      done.add(plane.id);
+      const d = sub(candidate.b as V, candidate.a as V);
+      const side = cross(plane.normal, d);
+      const length = portable.hypot(...side);
+      if (length < 1e-12) continue;
+      const step = SIDE_M / length;
+      const faces = planes.get(plane.id)!;
+      const near = clip(faces, plane.normal, [candidate.a[0] + side[0] * step, candidate.a[1] + side[1] * step, candidate.a[2] + side[2] * step], d);
+      if (near.length === 0) continue;
+      const far = clip(faces, plane.normal, [candidate.a[0] - side[0] * step, candidate.a[1] - side[1] * step, candidate.a[2] - side[2] * step], d);
+      for (const [a0, a1] of near) for (const [b0, b1] of far) if (Math.min(a1, b1) - Math.max(a0, b0) > 1e-9) out.push([Math.max(a0, b0), Math.min(a1, b1)]);
+    }
+    return out;
+  };
+}
+
+/** ➖️ The intervals of `[t0, t1]` lists left after removing the `holes`. */
+export function subtractIntervals(intervals: readonly (readonly [number, number])[], holes: readonly (readonly [number, number])[]): [number, number][] {
+  let out = intervals.map(([t0, t1]): [number, number] => [t0, t1]);
+  for (const [h0, h1] of holes) out = out.flatMap(([t0, t1]): [number, number][] => (h1 <= t0 || h0 >= t1 ? [[t0, t1]] : [...(h0 - t0 > 1e-6 ? [[t0, h0] as [number, number]] : []), ...(t1 - h1 > 1e-6 ? [[h1, t1] as [number, number]] : [])]));
+  return out;
+}
+
 type Box = { readonly min: [number, number, number]; readonly max: [number, number, number] };
 
 /** 🔀️ The interpenetration curves of different parts as segments in view space, at least one of the two triangles front-facing. `include(part)` selects the parts that draw lines. */

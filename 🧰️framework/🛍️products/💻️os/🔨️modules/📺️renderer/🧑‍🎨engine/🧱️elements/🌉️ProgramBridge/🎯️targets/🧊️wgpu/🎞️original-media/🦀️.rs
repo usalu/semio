@@ -44,6 +44,10 @@ impl NativeOriginalMediaRequest {
         instance == self.loan.instance_id && document == Some(self.loan.document_id.as_str())
     }
     pub fn instance_id(&self) -> u32 { self.loan.instance_id }
+    /// 🎫 Returns the issuing operation and generation.
+    pub fn operation(&self) -> (u64, u64) {
+        (u64::from_str_radix(&self.loan.operation_id, 16).expect("validated operation"), self.generation)
+    }
 
     /// 🎟️ Compares the full guest-issued loan independent of its file limit.
     pub fn same_loan(&self, other: &Self) -> bool { self.loan == other.loan }

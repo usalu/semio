@@ -4,13 +4,25 @@ import { BROWSER_DATA_DIR, isBrowserFolderPathV1 } from "../../../../../🏪️s
 
 export type BrowserDocumentStateV1 = "unavailable" | "fresh" | "starting" | "saving" | "saved" | "follower" | "full" | "large" | "failed" | "elsewhere" | "diverged" | "unreadable" | "unopened" | "opening";
 
-/** 📎️ Finds the browser folder that holds the active document, including a workbook opened from the local catalog. */
-export function browserDocumentAttachmentV1<Entry extends Readonly<{ persistenceBindings: readonly Readonly<{ kind: string; path?: string }>[] }>>(attachments: readonly (readonly [string, Entry])[]): Readonly<{ key: string; entry: Entry; path: string }> | undefined {
+export type BrowserAttachmentV1<Entry> =
+  | { readonly kind: "none" | "ambiguous" }
+  | { readonly kind: "elsewhere"; readonly key: string; readonly entry: Entry }
+  | { readonly kind: "folder"; readonly key: string; readonly entry: Entry; readonly path: string };
+
+/** 📎️ Resolve one browser folder even alongside a remote attachment. Never choose by insertion order. */
+export function browserDocumentAttachmentV1<Entry extends Readonly<{ persistenceBindings: readonly Readonly<{ kind: string; path?: string }>[] }>>(attachments: readonly (readonly [string, Entry])[]): BrowserAttachmentV1<Entry> {
+  let folder: BrowserAttachmentV1<Entry> | undefined;
   for (const [key, entry] of attachments) {
-    const binding = entry.persistenceBindings.find(({ kind, path }) => kind === "folder" && path !== undefined && isBrowserFolderPathV1(path));
-    if (binding?.path !== undefined) return { key, entry, path: binding.path };
+    for (const { kind, path } of entry.persistenceBindings) {
+      if (kind !== "folder" || path === undefined || !isBrowserFolderPathV1(path)) continue;
+      if (folder) return { kind: "ambiguous" };
+      folder = { kind: "folder", key, entry, path };
+    }
   }
-  return undefined;
+  if (folder) return folder;
+  if (attachments.length > 1) return { kind: "ambiguous" };
+  const attached = attachments[0];
+  return attached ? { kind: "elsewhere", key: attached[0], entry: attached[1] } : { kind: "none" };
 }
 
 /** 🚦️ One state from the acknowledged save, whether this tab writes the document and whether the program really holds it. */

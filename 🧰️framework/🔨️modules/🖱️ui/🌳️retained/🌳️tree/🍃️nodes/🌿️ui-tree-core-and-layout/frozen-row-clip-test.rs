@@ -1,11 +1,8 @@
 use super::frozen_row_clip::scrolling_span;
 
 #[test]
-fn scrolling_span_excludes_the_fixed_band() {
-    for line in include_str!("frozen-row-clip.tsv").lines() {
-        let fields: Vec<_> = line.split('\t').collect();
-        let [id, top, bottom, band_top, band_bottom, reversed, expected_top, expected_bottom] = fields.as_slice() else { panic!("clip fixture") };
-        let n = |value: &str| value.parse::<f32>().unwrap();
-        assert_eq!(scrolling_span(n(top), n(bottom), n(band_top), n(band_bottom), *reversed == "true"), (n(expected_top), n(expected_bottom)), "{id}");
-    }
+fn fixed_rows_clip_only_the_scrolling_side() {
+    assert_eq!(scrolling_span(10., 300., 34., 82., false), (82., 300.));
+    assert_eq!(scrolling_span(10., 300., 228., 276., true), (10., 228.));
+    assert_eq!(scrolling_span(10., 30., 10., 58., false), (30., 30.));
 }

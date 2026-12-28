@@ -15,6 +15,7 @@ import { cn } from "../../🔨️modules/🏷️class-name-composition/🟦️.t
 import { Slot } from "../../🔨️modules/🏷️class-name-composition/🪆️slot/🟦️.tsx";
 import { glassClass } from "../../🔨️modules/🌈️surface-presentation/🟦️.ts";
 import { useFlow } from "../../🔨️modules/🧭️flow-direction-context/🟦️.tsx";
+import { shellInputLayersV1 } from "../../🔨️modules/🐚️shell-input/🟦️.ts";
 import { useShellFloatingSurfaceHost } from "../🐚️ShellScope/🟦️.tsx";
 import { SurfaceScope } from "../🌈️Surface/🟦️.tsx";
 // #endregion 🔌️Adapters
@@ -51,7 +52,7 @@ export interface PopoverContentProps extends Omit<React.HTMLAttributes<HTMLDivEl
   "data-slot"?: string;
   side?: PopoverSide;
   align?: PopoverAlign;
-  /** 📏️ Gap in CSS pixels; omitted gaps are zero inside window chrome, four elsewhere. */
+  /** 📏️ Gap in CSS pixels. Popovers touch their anchor by default. */
   sideOffset?: number;
   alignOffset?: number;
   avoidCollisions?: boolean;
@@ -231,9 +232,9 @@ function firstFocusable(content: HTMLElement): HTMLElement | null {
   return content.querySelector<HTMLElement>('button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])');
 }
 
-function isTopmostPopover(content: HTMLElement | null): boolean {
+function isTopmostPopover(content: HTMLElement | null, target: EventTarget | null): boolean {
   if (!content) return false;
-  const openContents = Array.from(document.querySelectorAll<HTMLElement>("[data-popover-boundary]"));
+  const openContents = shellInputLayersV1(target, "[data-popover-boundary]");
   const deepest = Math.max(0, ...openContents.map((element) => element.dataset.popoverBoundary?.split(" ").length ?? 0));
   const candidates = openContents.filter((element) => element.dataset.popoverBoundary?.split(" ").length === deepest);
   const active = candidates.reduce<HTMLElement | null>((selected, candidate) => {
@@ -343,7 +344,7 @@ const PopoverContent = React.forwardRef<HTMLDivElement, PopoverContentProps>(fun
     const handlePointerDown = (event: PointerEvent) => dismiss(event, "pointer");
     const handleFocusIn = (event: FocusEvent) => dismiss(event, "focus");
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || !isTopmostPopover(contentRef.current)) return;
+      if (event.key !== "Escape" || event.defaultPrevented || event.isComposing || !isTopmostPopover(contentRef.current, event.target)) return;
       const owned = preventableEvent(event);
       onEscapeKeyDown?.(owned);
       if (owned.defaultPrevented) return;

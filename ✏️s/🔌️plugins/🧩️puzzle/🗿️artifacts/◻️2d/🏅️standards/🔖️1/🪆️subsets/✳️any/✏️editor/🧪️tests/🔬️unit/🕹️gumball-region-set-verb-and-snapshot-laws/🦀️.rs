@@ -268,6 +268,132 @@ async fn invalid_snapshot_import_keeps_the_live_board_and_its_history() {
     close_app(&mut app);
 }
 
+/// ✉️ A Block catalog becomes one undoable edit, and its kind places with authored geometry.
+#[semio_framework_async_macros::async_test]
+async fn portable_block2d_catalog_merges_and_undoes_in_the_editor() {
+    let source = semio_framework_pack_json::from_json_str(fixture_text!("../../../../🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("portable catalog fixture");
+    let case = &source["catalogTransfer"];
+    let catalog = &case["catalog"];
+    let file = case["filename"].as_str().expect("filename");
+    let mut app = app_with_registry();
+    let pick = dispatch(&mut app, "openImportCatalog", None, None).expect("open catalog picker");
+    assert!(pick.requested_effects.iter().any(|effect| matches!(effect, Effect::RequestFileOpen { import_action, multiple: false, .. } if import_action == "importCatalog")));
+    dispatch(&mut app, "addNode", Some(&json!({"kind":"seed"})), None).expect("seed existing board");
+    let before = fixture_of(&app);
+    let imported = dispatch(&mut app, "importCatalog", Some(&json!({"name":file,"payload":case["payload"].as_str().expect("file-picker bytes")})), None).expect("import catalog");
+    assert_eq!(committed_edits(&imported), 1);
+    let merged = fixture_of(&app);
+    assert_eq!(merged["nodes"], before["nodes"]);
+    let kinds = merged["meta"]["kindCatalogs"]["nodes"].as_array().expect("catalog rows");
+    let id = case["definitionId"].as_str().unwrap();
+    let kind = kinds.iter().find(|row| row["id"].as_str() == Some(id)).expect("imported kind");
+    assert_eq!(kind["presentation"]["width"], case["width"]);
+    let metadata = &source["catalogMetadata"];
+    assert_eq!(kind["variant"], metadata["variant"]);
+    assert_eq!(kind["unit"], "");
+    assert_eq!(kind["attributes"], metadata["attributes"]);
+    assert_eq!(kind["authors"], metadata["authors"]);
+    assert_eq!(merged["meta"]["kindCatalogs"]["handles"][0]["name"], metadata["handleName"]);
+    assert_eq!(kind["handles"][0]["id"], case["handleId"]);
+    assert_eq!(merged["meta"]["kindCompatibility"][0]["source"], "joint.α");
+    let identities = &source["compatibilityIdentity"];
+    assert_eq!(merged["meta"]["kindCompatibility"][0]["id"], identities["id"]);
+
+    let repeated = dispatch(&mut app, "importCatalog", Some(&json!({"name":file,"payload":catalog.to_string()})), None).expect("repeat import");
+    assert_eq!(committed_edits(&repeated), 0);
+    let invalid_catalog = json!({"schema":"manifest","nodeKinds":[{"id":"bad","presentation":{"width":0}}]});
+    let invalid = dispatch(&mut app, "importCatalog", Some(&json!({"name":file,"payload":invalid_catalog.to_string()})), None);
+    if let Ok(ref result) = invalid {
+        assert_eq!(committed_edits(result), 0);
+    }
+    assert_eq!(fixture_of(&app), merged);
+
+    dispatch(&mut app, "undo", None, None).expect("undo catalog");
+    assert_eq!(fixture_of(&app), before);
+    dispatch(&mut app, "redo", None, None).expect("redo catalog");
+    assert_eq!(fixture_of(&app), merged);
+    let mut revised = catalog.clone();
+    let rule = revised.get_mut("kindCompatibility").and_then(Value::as_array_mut).unwrap()[0].as_object_mut().unwrap();
+    rule.insert("id".into(), identities["renamed"].clone());
+    rule.insert("bidirectional".into(), json!(false));
+    let refreshed = dispatch(&mut app, "importCatalog", Some(&json!({"name":file,"payload":revised.to_string()})), None).expect("revise existing compatibility rule");
+    assert_eq!(committed_edits(&refreshed), 1);
+    let revised_board = fixture_of(&app);
+    let revised_rules = revised_board["meta"]["kindCompatibility"].as_array().unwrap();
+    assert_eq!(revised_rules.len(), merged["meta"]["kindCompatibility"].as_array().unwrap().len());
+    for key in ["id", "source", "target", "bidirectional", "important", "specificity"] {
+        assert_eq!(revised_rules[0][key], revised["kindCompatibility"][0][key], "compatibility field {key}");
+    }
+    assert_eq!(revised_board["nodes"], merged["nodes"]);
+    dispatch(&mut app, "undo", None, None).expect("undo revised rule");
+    assert_eq!(fixture_of(&app), merged);
+    dispatch(&mut app, "redo", None, None).expect("redo revised rule");
+    assert_eq!(fixture_of(&app), revised_board);
+    dispatch(&mut app, "addNode", Some(&json!({"kind":id,"x":35,"y":-11})), None).expect("place imported block");
+    let placed = fixture_of(&app);
+    let node = placed["nodes"].as_array().unwrap().iter().find(|node| node["nodeKind"].as_str() == Some(id)).expect("placed block");
+    assert_eq!(node["shape"], "rectangle");
+    assert_eq!(node["width"], case["width"]);
+    assert_eq!(node["height"], case["height"]);
+    assert_eq!(node["handles"][0]["handleKind"], "joint.α");
+    close_app(&mut app);
+}
+
+/// 🧩 Imports and revises overlapping catalog rules without modifying another catalog.
+#[semio_framework_async_macros::async_test]
+async fn portable_block2d_catalog_rules_are_owned_and_reconciled() {
+    let source = semio_framework_pack_json::from_json_str(fixture_text!("../../../../🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("catalog fixture");
+    let case = &source["catalogOwnership"];
+    let mut app = app_with_registry();
+    let import = |app: &mut _, catalog: &Value| {
+        dispatch(app, "importCatalog", Some(&json!({"name":"owner.puzzle2d-catalog.json","payload":catalog.to_string()})), None)
+    };
+    let assert_rules = |app: &_, expected: &Value| {
+        let board = fixture_of(app);
+        let rows = board["meta"]["kindCompatibility"].as_array().unwrap();
+        let expected = expected.as_array().unwrap();
+        assert_eq!(rows.len(), expected.len());
+        for (row, want) in rows.iter().zip(expected) {
+            for field in ["catalogId", "id", "source", "target", "bidirectional", "important", "specificity"] {
+                assert_eq!(row[field], want[field], "compatibility field {field}");
+            }
+        }
+    };
+    let assert_handle_kinds = |app: &_, expected: &Value| {
+        let board = fixture_of(app);
+        let rows = board["meta"]["kindCatalogs"]["handles"].as_array().unwrap();
+        let expected = expected.as_array().unwrap();
+        assert_eq!(rows.len(), expected.len());
+        for (row, want) in rows.iter().zip(expected) {
+            for field in ["catalogId", "id", "name", "label"] {
+                assert_eq!(row[field], want[field], "handle kind field {field}");
+            }
+            for field in ["color", "defaultWireKind"] {
+                assert_eq!(row[field], want["presentation"][field], "handle kind presentation field {field}");
+            }
+        }
+    };
+    for key in ["first", "second"] {
+        assert_eq!(committed_edits(&import(&mut app, &case[key]).unwrap()), 1);
+    }
+    assert_rules(&app, &case["beforeRevision"]);
+    assert_handle_kinds(&app, &case["beforeRevisionHandles"]);
+    assert_eq!(committed_edits(&import(&mut app, &case["first"]).unwrap()), 0);
+    assert_eq!(committed_edits(&import(&mut app, &case["reviseFirst"]).unwrap()), 1);
+    assert_rules(&app, &case["afterRevision"]);
+    assert_handle_kinds(&app, &case["afterRevisionHandles"]);
+    assert_eq!(committed_edits(&import(&mut app, &case["clearFirst"]).unwrap()), 1);
+    assert_rules(&app, &case["afterClear"]);
+    assert_handle_kinds(&app, &case["afterClearHandles"]);
+    dispatch(&mut app, "undo", None, None).unwrap();
+    assert_rules(&app, &case["afterRevision"]);
+    assert_handle_kinds(&app, &case["afterRevisionHandles"]);
+    dispatch(&mut app, "redo", None, None).unwrap();
+    assert_rules(&app, &case["afterClear"]);
+    assert_handle_kinds(&app, &case["afterClearHandles"]);
+    close_app(&mut app);
+}
+
 /// 🖼️ The editor writes the board as the chosen picture and opens that picture again.
 #[semio_framework_async_macros::async_test]
 async fn snapshot_picture_export_and_import_round_trip_through_the_editor() {

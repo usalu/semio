@@ -1,11 +1,12 @@
 use super::*;
+use super::tessellation_metadata_tests as support;
 
 /// 🧺️ Quotes and reserves only actual original empty buffers, retaining source and accepted backing through every refusal.
 #[test]
 fn original_mesh_tessellation_reservation_receipts_preserve_all_original_buffers(){
     use semio_framework_3d_testing_support::observe_tessellation_system as observe;
-    use semio_framework_value::{retained_clone::{RetainedCloneGrant,RetainedCloneProgress},retirement::controlled::ControlledRetirement};
-    let law:serde_json::Value=crate::fixture_json("🧪️tests/🧫️fixtures/🧩️tessellation/🎟️owners.json");
+    use semio_framework_value::{retained_clone::{RetainedCloneGrant,RetainedCloneProgress}};
+    let law = support::ownership_law();
     for copy in law["copyGrants"].as_array().unwrap().iter().map(|value|value.as_u64().unwrap()as usize){
         let(mut job,source)=observe(||{let positions=serde_json::from_value::<Vec<[f32;3]>>(law["positions"].clone()).unwrap();let faces=serde_json::from_value::<Vec<Vec<u32>>>(law["faces"].clone()).unwrap();MeshTessellationJob::new(HalfedgeMesh::from_faces(&positions,&faces).unwrap())});
         let original=job.mesh.vertices.as_ptr();let(mut born,mut freed,mut turns)=(source.0,source.1,0);let mut pointers=[0usize;16];
@@ -16,9 +17,7 @@ fn original_mesh_tessellation_reservation_receipts_preserve_all_original_buffers
             let(step,heap)=observe(||job.reserve_buffer_step(grant).unwrap());assert_eq!(step.progress(),job.buffer_reservation_progress());assert!(step.progress().fits(grant));assert_eq!(step.progress().copied_items,1);assert_eq!(heap,(step.progress().retained_capacity_bytes,step.progress().released_bytes));assert_eq!(heap.0,grant.maximum_capacity_bytes);assert_eq!(heap.1,0);born+=heap.0;freed+=heap.1;
             let out=job.output.as_ref().unwrap();let current=[job.hes.as_ptr()as usize,job.points.as_ptr()as usize,job.projected.as_ptr()as usize,job.links.as_ptr()as usize,out.positions.as_ptr()as usize,out.normals.as_ptr()as usize,out.colors.as_ptr()as usize,out.indices.as_ptr()as usize,out.uvs.as_ptr()as usize,out.face_ids.as_ptr()as usize,out.vertex_ids.as_ptr()as usize,out.edge_positions.as_ptr()as usize,out.edge_ids.as_ptr()as usize,out.edge_uvs.as_ptr()as usize,out.edge_is_seam.as_ptr()as usize,job.corner_ids.as_ptr()as usize];for index in 0..turns{assert_eq!(current[index],pointers[index]);}pointers[turns]=current[turns];turns+=1;assert_eq!(job.mesh.vertices.as_ptr(),original);
         }
-        assert_eq!(turns,law["normalReservation"]["buffers"].as_array().unwrap().len());let(_,heap)=observe(||{super::tessellation_metadata_tests::step_normal(&mut job).unwrap();super::tessellation_metadata_tests::step_normal(&mut job).unwrap();});assert_eq!(heap,(0,0));
-        let(mut owner,handoff)=observe(||ControlledRetirement::new(job).unwrap_or_else(|_|panic!("original reserved tessellation closure unsupported")));assert_eq!(handoff,(0,0));let mut close_turns=0;
-        while !owner.terminal_is_empty(){let grant=RetainedCloneGrant {maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:owner.next_capacity_byte_demand(copy).unwrap(),maximum_release_bytes:owner.next_release_byte_demand().unwrap(),maximum_depth:owner.next_depth_demand().unwrap()};let((step,grant),heap)=observe(||super::tessellation_metadata_tests::narrow(grant,&mut owner));assert_eq!(heap,(step.progress().retained_capacity_bytes,step.progress().released_bytes));assert!(step.progress().fits(grant));born+=heap.0;freed+=heap.1;close_turns+=1;assert!(close_turns<100000);}
-        assert_eq!(born,freed);let(_,heap)=observe(||drop(owner));assert_eq!(heap,(0,0));
+        assert_eq!(turns,law["normalReservation"]["buffers"].as_array().unwrap().len());let(_,heap)=observe(||{support::step_normal(&mut job).unwrap();support::step_normal(&mut job).unwrap();});assert_eq!(heap,(0,0));
+        support::retire_fixture_job(job, copy, (born, freed), 0);
     }
 }

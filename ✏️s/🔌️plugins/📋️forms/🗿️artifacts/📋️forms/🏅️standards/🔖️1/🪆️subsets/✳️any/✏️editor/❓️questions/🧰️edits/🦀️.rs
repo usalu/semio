@@ -2,6 +2,7 @@
 use crate::playbook::PlaybookBlockOption as QuestionOption;
 use crate::{FormExpr, FormMutation, FormQuestion, FormStep};
 use crate::mutations::{create_block, create_step, delete_block, delete_step, move_block_to_step, reorder_step};
+use crate::schema::response::report::piping::rename_placeholders;
 use std::collections::{HashMap, HashSet};
 
 pub const MAXIMUM_BULK_OPTIONS: usize = 200;
@@ -27,23 +28,30 @@ pub fn resolve_selection(steps: &[FormStep], ids: &[String]) -> Selection {
     Selection { step: None, questions: steps.iter().flat_map(|step| &step.blocks).filter(|question| ids.contains(question.id.as_str())).map(|question| question.id.clone()).collect() }
 }
 
-fn locate<'a>(steps: &'a [FormStep], question_id: &str) -> Option<(usize, usize)> {
-    steps.iter().enumerate().find_map(|(at, step)| step.blocks.iter().position(|question| question.id == question_id).map(|index| (at, index)))
-}
-
 /// 📍️ Where a new question lands: after the selection, otherwise at the end of the given or last step.
 pub fn insertion_point(steps: &[FormStep], selection: &Selection, step_id: Option<&str>) -> (Option<String>, Option<usize>) {
-    let last = selection.questions.iter().rev().filter_map(|id| locate(steps, id)).find(|(at, _)| step_id.is_none_or(|wanted| steps[*at].id == wanted));
-    match (last, step_id) {
-        (Some((at, index)), _) => (Some(steps[at].id.clone()), Some(index + 1)),
-        (None, Some(wanted)) => (Some(wanted.to_string()), None),
-        (None, None) => (selection.step.clone().or_else(|| steps.last().map(|step| step.id.clone())), None),
+    let ranks: HashMap<_, _> = selection.questions.iter().enumerate().map(|(index, id)| (id.as_str(), index)).collect();
+    let mut best = None;
+    if !ranks.is_empty() {
+        for step in steps.iter().filter(|step| step_id.is_none_or(|wanted| step.id == wanted)) {
+            for (index, question) in step.blocks.iter().enumerate() {
+                let Some(&rank) = ranks.get(question.id.as_str()) else { continue; };
+                if rank + 1 == selection.questions.len() { return (Some(step.id.clone()), Some(index + 1)); }
+                if best.is_none_or(|(previous, _, _)| rank > previous) { best = Some((rank, step.id.as_str(), index)); }
+            }
+        }
     }
+    if let Some((_, id, index)) = best { return (Some(id.to_string()), Some(index + 1)); }
+    let fallback = step_id.map(str::to_string).or_else(|| selection.step.clone()).or_else(|| steps.last().map(|step| step.id.clone()));
+    (fallback, None)
 }
 
 /// 📍️ Where a new step lands: after the selected step or the step of the selection, otherwise at the end.
 pub fn step_insert_index(steps: &[FormStep], selection: &Selection) -> Option<usize> {
-    selection.step.as_ref().and_then(|id| steps.iter().position(|step| step.id == *id)).or_else(|| selection.questions.iter().filter_map(|id| locate(steps, id)).map(|(at, _)| at).max()).map(|at| at + 1)
+    if let Some(at) = selection.step.as_ref().and_then(|id| steps.iter().position(|step| step.id == *id)) { return Some(at + 1); }
+    let selected: HashSet<_> = selection.questions.iter().map(String::as_str).collect();
+    if selected.is_empty() { return None; }
+    steps.iter().rposition(|step| step.blocks.iter().any(|question| selected.contains(question.id.as_str()))).map(|at| at + 1)
 }
 
 /// 🗑️ Removes the selected step with its questions, or every selected question.
@@ -51,7 +59,18 @@ pub fn removal(steps: &[FormStep], selection: &Selection) -> Vec<FormMutation> {
     if let Some(id) = &selection.step {
         return vec![FormMutation::DeleteStep(delete_step::mutation::DeleteStep { id: id.clone() })];
     }
-    selection.questions.iter().filter_map(|id| locate(steps, id).map(|(at, _)| FormMutation::DeleteBlock(delete_block::mutation::DeleteBlock { step_id: steps[at].id.clone(), id: id.clone() }))).collect()
+    let mut remaining: HashSet<_> = selection.questions.iter().map(String::as_str).collect();
+    if remaining.is_empty() { return Vec::new(); }
+    let mut owners = HashMap::with_capacity(remaining.len());
+    'pages: for step in steps {
+        for question in &step.blocks {
+            if remaining.remove(question.id.as_str()) {
+                owners.insert(question.id.as_str(), step.id.as_str());
+                if remaining.is_empty() { break 'pages; }
+            }
+        }
+    }
+    selection.questions.iter().filter_map(|id| owners.get(id.as_str()).map(|step| FormMutation::DeleteBlock(delete_block::mutation::DeleteBlock { step_id: (*step).to_string(), id: id.clone() }))).collect()
 }
 
 fn remap(expression: &FormExpr, names: &HashMap<String, String>) -> FormExpr {
@@ -76,22 +95,38 @@ fn remap(expression: &FormExpr, names: &HashMap<String, String>) -> FormExpr {
     }
 }
 
-/// 🪪️ Copies questions under new identities; rules among the copies follow the copies.
-fn fresh_questions(questions: &[&FormQuestion], names: &mut HashMap<String, String>, next_id: &mut dyn FnMut(&str) -> String) -> Vec<FormQuestion> {
-    let ids: Vec<String> = questions.iter().map(|question| { let id = next_id("q"); names.insert(question.id.clone(), id.clone()); id }).collect();
-    questions.iter().zip(ids).map(|(question, id)| {
-        let mut copy = (*question).clone();
-        copy.id = id;
-        copy.condition = copy.condition.as_ref().map(|condition| remap(condition, names));
-        copy.expression = copy.expression.as_ref().map(|expression| remap(expression, names));
+fn fresh_questions<'a>(questions: impl IntoIterator<Item = &'a FormQuestion>, names: &mut HashMap<String, String>, next_id: &mut dyn FnMut(&str) -> String) -> Vec<FormQuestion> {
+    questions.into_iter().map(|question| {
+        let mut copy = question.clone();
+        copy.id = next_id("q");
+        names.insert(question.id.clone(), copy.id.clone());
         copy
     }).collect()
 }
 
 fn fresh_step(step: &FormStep, names: &mut HashMap<String, String>, next_id: &mut dyn FnMut(&str) -> String) -> FormStep {
     let id = next_id("step");
-    let blocks = fresh_questions(&step.blocks.iter().collect::<Vec<_>>(), names, next_id);
-    FormStep { id, title: step.title.clone(), description: step.description.clone(), condition: step.condition.as_ref().map(|condition| remap(condition, names)), blocks }
+    let blocks = fresh_questions(&step.blocks, names, next_id);
+    FormStep { id, title: step.title.clone(), description: step.description.clone(), condition: step.condition.clone(), blocks }
+}
+
+fn rename_text(text: &str, names: &HashMap<String, String>) -> String {
+    rename_placeholders(text, |id| names.get(id).map(String::as_str))
+}
+
+fn remap_question(question: &mut FormQuestion, names: &HashMap<String, String>) {
+    question.label = rename_text(&question.label, names);
+    question.description = question.description.as_deref().map(|text| rename_text(text, names));
+    question.text = question.text.as_deref().map(|text| rename_text(text, names));
+    question.condition = question.condition.as_ref().map(|expression| remap(expression, names));
+    question.expression = question.expression.as_ref().map(|expression| remap(expression, names));
+}
+
+fn remap_step(step: &mut FormStep, names: &HashMap<String, String>) {
+    step.title = rename_text(&step.title, names);
+    step.description = step.description.as_deref().map(|text| rename_text(text, names));
+    step.condition = step.condition.as_ref().map(|expression| remap(expression, names));
+    for question in &mut step.blocks { remap_question(question, names); }
 }
 
 fn create_questions(step_id: &str, index: usize, questions: Vec<FormQuestion>) -> impl Iterator<Item = FormMutation> + '_ {
@@ -102,15 +137,22 @@ fn create_questions(step_id: &str, index: usize, questions: Vec<FormQuestion>) -
 pub fn duplication(steps: &[FormStep], selection: &Selection, next_id: &mut dyn FnMut(&str) -> String) -> Vec<FormMutation> {
     let mut names = HashMap::new();
     if let Some(id) = &selection.step {
-        return steps.iter().position(|step| step.id == *id).map(|at| FormMutation::CreateStep(create_step::mutation::CreateStep { step: fresh_step(&steps[at], &mut names, next_id), index: Some(at + 1) })).into_iter().collect();
+        let Some(at) = steps.iter().position(|step| step.id == *id) else { return Vec::new(); };
+        let mut step = fresh_step(&steps[at], &mut names, next_id);
+        remap_step(&mut step, &names);
+        return vec![FormMutation::CreateStep(create_step::mutation::CreateStep { step, index: Some(at + 1) })];
     }
     let selected: HashSet<&str> = selection.questions.iter().map(String::as_str).collect();
-    let mut events = Vec::new();
+    let mut groups = Vec::new();
     for step in steps {
-        let originals: Vec<&FormQuestion> = step.blocks.iter().filter(|question| selected.contains(question.id.as_str())).collect();
         let Some(last) = step.blocks.iter().rposition(|question| selected.contains(question.id.as_str())) else { continue; };
-        let copies = fresh_questions(&originals, &mut names, next_id);
-        events.extend(create_questions(&step.id, last + 1, copies));
+        let originals = step.blocks.iter().filter(|question| selected.contains(question.id.as_str()));
+        groups.push((step.id.as_str(), last + 1, fresh_questions(originals, &mut names, next_id)));
+    }
+    let mut events = Vec::new();
+    for (step, index, mut copies) in groups {
+        for question in &mut copies { remap_question(question, &names); }
+        events.extend(create_questions(step, index, copies));
     }
     events
 }
@@ -200,13 +242,15 @@ pub fn copying(steps: &[FormStep], selection: &Selection) -> Clipboard {
 /// 📥️ Inserts clipboard content after the selection under new identities.
 pub fn pasting(steps: &[FormStep], selection: &Selection, clipboard: &Clipboard, next_id: &mut dyn FnMut(&str) -> String) -> Vec<FormMutation> {
     let mut names = HashMap::new();
-    let mut events = Vec::new();
+    let pages: Vec<_> = clipboard.steps.iter().map(|step| fresh_step(step, &mut names, next_id)).collect();
+    let mut copies = fresh_questions(&clipboard.questions, &mut names, next_id);
     let start = step_insert_index(steps, selection);
-    for (offset, step) in clipboard.steps.iter().enumerate() {
-        events.push(FormMutation::CreateStep(create_step::mutation::CreateStep { step: fresh_step(step, &mut names, next_id), index: start.map(|at| at + offset) }));
-    }
-    if clipboard.questions.is_empty() { return events; }
-    let copies = fresh_questions(&clipboard.questions.iter().collect::<Vec<_>>(), &mut names, next_id);
+    let mut events: Vec<_> = pages.into_iter().enumerate().map(|(offset, mut step)| {
+        remap_step(&mut step, &names);
+        FormMutation::CreateStep(create_step::mutation::CreateStep { step, index: start.map(|at| at + offset) })
+    }).collect();
+    if copies.is_empty() { return events; }
+    for question in &mut copies { remap_question(question, &names); }
     let (step_id, index) = insertion_point(steps, selection, None);
     match step_id.as_ref().and_then(|id| steps.iter().find(|step| step.id == *id)) {
         Some(step) => events.extend(create_questions(&step.id, index.unwrap_or(step.blocks.len()), copies)),
@@ -234,3 +278,7 @@ pub fn bulk_options(existing: &[QuestionOption], text: &str) -> Result<Vec<Quest
         QuestionOption { value, label: line.to_string(), src: None }
     })).collect())
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

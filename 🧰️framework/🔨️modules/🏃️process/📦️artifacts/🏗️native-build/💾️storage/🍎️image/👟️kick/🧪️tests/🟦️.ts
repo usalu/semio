@@ -1,4 +1,4 @@
-import{detachTestMountV1}from"../../../../../../💿️image-detach/🧪️tests/🧰️helper/🟦️.ts";
+import{detachDiskImageV1}from"../../../../../../💿️image-detach/🟦️.ts";
 /** 👟️ Tests for the in-place kick that returns freed image blocks to the host while the image stays mounted. */
 import{test,expect}from"bun:test";
 import{spawnSync}from"node:child_process";
@@ -9,7 +9,8 @@ import{testPythonV1}from"../../../../../../📦️packages/🟦️typescript/�
 import{validateJsonSchemaSubset}from"../../../../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import fixture from"./🔣️.json"with{type:"json"};
-import{createNativeImageDarwinKickPortV1,createNativeImageKickPortV1,kickNativeImageV1,nativeImageKickCanaryReturnedV1,nativeImageKickReturnedBytesV1,nativeImageKickDueV1,nativeImageKickIneffectiveTextV1,nativeImageKickMechanismV1,type NativeImageKickPortV1}from"../🟦️.ts";
+import{nativeImageInformationV1}from"../../📥️information/🟦️.ts";
+import{createNativeImageDarwinKickPortV1,createNativeImageKickPortV1,kickNativeImageV1,nativeImageKickCanaryReturnedV1,nativeImageKickReturnedBytesV1,nativeImageKickDueV1,nativeImageKickIneffectiveTextV1,nativeImageKickMechanismV1,nativeImageUnmapCapableV1,nativeImageGiveBackPlanV1,type NativeImageKickPortV1}from"../🟦️.ts";
 const MiB=1048576,env={PATH:"/usr/bin:/bin:/usr/sbin:/sbin",LANG:"C",LC_ALL:"C"};
 const own=(container:number)=>"<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>images</key><array><dict><key>image-path</key><string>/i</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/disk"+container+"</string></dict></array></dict></array></dict></plist>";
 const run=(program:string,args:readonly string[])=>{const row=spawnSync(program,[...args],{encoding:"utf8",env});if(row.status!==0)throw Error(program+" "+args.join(" ")+": "+row.stderr);return row.stdout;};
@@ -36,6 +37,8 @@ const fake=(log:string[],sizes:number[]):NativeImageKickPortV1=>{let reads=0;ret
 };};
 test("the corpus is schema-valid and the due decision equals the independent oracle on every case",()=>{
  expect(validateJsonSchemaSubset(schema.definitions.Corpus,fixture,schema)).toEqual([]);
+ for(const row of fixture.unmap)expect(nativeImageUnmapCapableV1(row.solidState),row.name).toBe(row.capable);
+ for(const row of fixture.plan)expect(nativeImageGiveBackPlanV1(fixture.rule,[row],fixture.minimumIntervalMilliseconds),row.name).toEqual([row.verdict as never]);
  const expected=fixture.cases.map(row=>row.due),ours=fixture.cases.map(row=>nativeImageKickDueV1(fixture.rule,row,fixture.minimumIntervalMilliseconds));
  expect(ours).toEqual(expected);expect(JSON.parse(oracle("due",join(import.meta.dir,"🔣️.json")))).toEqual(expected);
 });
@@ -80,14 +83,14 @@ test("cancellation between polls still disposes and a failing kick still dispose
  expect(error).toBeInstanceOf(AggregateError);expect((error as AggregateError).errors.map(row=>row.message)).toEqual(["kick failed","dispose failed"]);
 });
 test("a sibling volume that cannot be created is a failure and a mounted sibling is unmounted again by the disposal, forced when the plain unmount refuses",async()=>{
- const log:string[]=[],info="<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>APFSContainerReference</key><string>disk7</string></dict></plist>",empty="<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>Containers</key><array><dict><key>Volumes</key><array/></dict></array></dict></plist>";
+ const log:string[]=[],info="<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>APFSContainerReference</key><string>disk7</string><key>SolidState</key><true/></dict></plist>",empty="<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>Containers</key><array><dict><key>Volumes</key><array/></dict></array></dict></plist>";
  const refuse=createNativeImageDarwinKickPortV1({image:"/i",mountPoint:"/m",run:async(program,args)=>{log.push(args.join(" "));return program.endsWith("hdiutil")?own(7):args[0]==="info"?info:args[0]==="apfs"&&args[1]==="list"?empty:"";}});
  await expect(refuse.ensure()).rejects.toThrow("sibling-volume-required-in");
  const list="<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>Containers</key><array><dict><key>Volumes</key><array><dict><key>DeviceIdentifier</key><string>disk7s2</string><key>Name</key><string>semio-trim</string></dict></array></dict></array></dict></plist>";
  const second:string[]=[];let unmounts=0;
- const port=createNativeImageDarwinKickPortV1({image:"/i",mountPoint:"/m",run:tabled(async(program,args)=>{second.push(args.join(" "));return program.endsWith("hdiutil")?own(7):args[0]==="info"?info:args[0]==="apfs"?list:"";}),cleanupRun:tabled(async(_,args)=>{second.push("cleanup "+args.join(" "));if(args[0]==="unmount"&&args[1]!=="force"&&unmounts++===0)throw Error("busy");return "";})});
+ const port=createNativeImageDarwinKickPortV1({image:"/i",mountPoint:"/m",run:tabled(async(program,args)=>{second.push(args.join(" "));return program.endsWith("hdiutil")?own(7):args[0]==="info"?info:args[0]==="apfs"?list:"";}),cleanupRun:tabled(async(program,args)=>{if(program.endsWith("hdiutil"))return own(7);if(args[1]==="list")return list;second.push("cleanup "+args.join(" "));if(args[0]==="unmount"&&args[1]!=="force"&&unmounts++===0)throw Error("busy");return "";})});
  await port.ensure();
- const failing=createNativeImageDarwinKickPortV1({image:"/i",mountPoint:"/m",run:tabled(async(program,args)=>{if(args[0]==="unmount")throw Error("unmount failed");return program.endsWith("hdiutil")?own(7):args[0]==="info"?info:args[0]==="apfs"?list:"";}),cleanupRun:tabled(async(_,args)=>{second.push("cleanup "+args.join(" "));if(args[0]==="unmount"&&args[1]!=="force")throw Error("busy");return "";})});
+ const failing=createNativeImageDarwinKickPortV1({image:"/i",mountPoint:"/m",run:tabled(async(program,args)=>{if(args[0]==="unmount")throw Error("unmount failed");return program.endsWith("hdiutil")?own(7):args[0]==="info"?info:args[0]==="apfs"?list:"";}),cleanupRun:tabled(async(program,args)=>{if(program.endsWith("hdiutil"))return own(7);if(args[1]==="list")return list;second.push("cleanup "+args.join(" "));if(args[0]==="unmount"&&args[1]!=="force")throw Error("busy");return "";})});
  await failing.ensure();await expect(failing.kick()).rejects.toThrow("unmount failed");await failing.dispose();
  expect(second.filter(line=>line.startsWith("cleanup"))).toEqual(["cleanup unmount disk7s2","cleanup unmount force disk7s2","cleanup apfs deleteVolume disk7s2"]);
 });
@@ -108,20 +111,58 @@ test("a kick is effective only when the canary came back, and an ineffective ima
  expect(nativeImageKickIneffectiveTextV1("en",values)).toContain("Image /i did not give back a 256 MiB test file after the in-place kick (0 B of 256 MiB returned)");
  expect(nativeImageKickIneffectiveTextV1("de",values)).toContain("Das Image /i gab nach dem direkten Anstoß eine 256-MiB-Testdatei nicht zurück (0 B von 256 MiB zurückgegeben)");
 });
+for(const[step,keeps]of[["mount",3],["unmount",4],["delete",5]] as const)for(const change of["name","device","uuid","owner"] as const)test(`a sibling whose ${change} is another's before the ${step} is left alone`,async()=>{
+ const log:string[]=[],listed=(device:string,name:string,uuid:string)=>"<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>Containers</key><array><dict><key>Volumes</key><array><dict><key>DeviceIdentifier</key><string>"+device+"</string><key>Name</key><string>"+name+"</string><key>APFSVolumeUUID</key><string>"+uuid+"</string></dict></array></dict></array></dict></plist>";
+ const info="<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>APFSContainerReference</key><string>disk7</string><key>SolidState</key><true/></dict></plist>";
+ let asked=0,owned=0;
+ const answer=async(program:string,args:readonly string[])=>{
+  if(program.endsWith("hdiutil"))return own(++owned>=keeps-1&&change==="owner"?9:7);
+  if(args[0]==="info")return info;
+  if(args[1]==="list"){const foreign=++asked>=keeps-1;return listed(foreign&&change==="device"?"disk7s3":"disk7s2",foreign&&change==="name"?"Macintosh HD":"semio-trim",foreign&&change==="uuid"?"B":"A");}
+  log.push(args.slice(0,2).join(" "));return"";
+ };
+ const port=createNativeImageDarwinKickPortV1({image:"/i",mountPoint:"/m",run:tabled(answer),allocated:()=>5});
+ const error=await kickNativeImageV1(port,{check:()=>{},sleep:async()=>{}}).then(()=>undefined,failure=>failure as Error);
+ expect(String(error instanceof AggregateError?error.errors[0]:error)).toContain("no longer the own sibling volume");
+ expect(log.filter(line=>line.startsWith("apfs deleteVolume"))).toEqual([]);
+ expect(log.filter(line=>line.startsWith("mount "))).toHaveLength(step==="mount"?0:1);
+ expect(log.filter(line=>line.startsWith("unmount "))).toHaveLength(step==="delete"?1:0);
+});
+
+for(const[name,fault,deletes]of[["the listing misses the new volume","missed",["apfs deleteVolume disk7s2"]],["the addition fails after it created the volume","thrown",["apfs deleteVolume disk7s2"]],["no volume was created at all","absent",[]],["the container is no longer the own one","foreign",[]]] as const)test(`an addition without a listed volume leaves nothing behind: ${name}`,async()=>{
+ const log:string[]=[],info="<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>APFSContainerReference</key><string>disk7</string><key>SolidState</key><true/></dict></plist>";
+ const listed=(rows:string)=>"<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>Containers</key><array><dict><key>Volumes</key><array>"+rows+"</array></dict></array></dict></plist>";
+ let lists=0,owned=0;
+ const port=createNativeImageDarwinKickPortV1({image:"/i",mountPoint:"/m",allocated:()=>5,run:tabled(async(program,args)=>{
+  if(program.endsWith("hdiutil"))return own(++owned>1&&fault==="foreign"?9:7);
+  if(args[0]==="info")return info;
+  if(args[1]==="list")return listed(++lists>(fault==="thrown"?1:2)&&fault!=="absent"?"<dict><key>DeviceIdentifier</key><string>disk7s2</string><key>Name</key><string>semio-trim</string></dict>":"");
+  log.push(args.slice(0,2).join(" ")+(args[1]==="deleteVolume"?" "+args[2]:""));
+  if(args[1]==="addVolume"&&fault==="thrown")throw Error("addVolume timed out");
+  return"";
+ })});
+ const error=await kickNativeImageV1(port,{check:()=>{},sleep:async()=>{}}).then(()=>undefined,failure=>failure as Error);
+ expect(String(error)).toContain(fault==="thrown"?"addVolume timed out":"sibling-volume-required-in");
+ expect(log.filter(line=>line.startsWith("apfs deleteVolume"))).toEqual([...deletes]);
+ expect(log.some(line=>line.startsWith("mount "))).toBe(false);
+});
+
 test("a container that does not belong to the image is refused before anything is created",async()=>{
- const log:string[]=[],info="<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>APFSContainerReference</key><string>disk3</string></dict></plist>",owner="<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>images</key><array><dict><key>image-path</key><string>/i</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/disk15</string></dict></array></dict></array></dict></plist>";
+ const log:string[]=[],info="<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>APFSContainerReference</key><string>disk3</string><key>SolidState</key><true/></dict></plist>",owner="<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>images</key><array><dict><key>image-path</key><string>/i</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/disk15</string></dict></array></dict></array></dict></plist>";
  const port=createNativeImageDarwinKickPortV1({image:"/i",mountPoint:"/host",run:async(program,args)=>{log.push(basename(program)+" "+args.join(" "));return args[0]==="info"&&program.endsWith("hdiutil")?owner:args[0]==="info"?info:"";}});
  await expect(port.ensure()).rejects.toThrow("apfs-container-does-not-belong-to-the");
  expect(log.some(line=>line.includes("addVolume")||line.includes("mount"))).toBe(false);
 });
 test.skipIf(process.platform!=="darwin")("a real busy image gives its deleted blocks back through the sibling volume while it stays mounted, open and intact",async()=>{
  const directory=realpathSync(mkdtempSync(join(testScratchRootV1("kick"),"kick-"))),image=join(directory,"fixed.dmg"),root=join(directory,"m");
- let device="";
+ let whole:string|undefined;
  try{
   mkdirSync(root);
   run("/usr/sbin/diskutil",["image","create","blank","--format","RAW","--size",String(1536*MiB),"--fs","APFS","--volumeName","t",image]);
   run("/usr/sbin/diskutil",["image","attach","--nobrowse","--mountPoint",root,image]);
-  device=run("/usr/sbin/diskutil",["info","-plist",root]).match(/<key>DeviceIdentifier<\/key>\s*<string>([^<]+)<\/string>/u)?.[1]??"";
+  const attached=(nativeImageInformationV1(run("/usr/bin/hdiutil",["info","-plist"])).images as Record<string,unknown>[]).find(row=>row["image-path"]===image);
+  whole=(attached?.["system-entities"] as Record<string,unknown>[]|undefined)?.map(row=>row["dev-entry"] as string).find(value=>/^\/dev\/disk\d+$/u.test(value));
+  expect(whole).toBeDefined();console.log(`trial-device ${whole} ${image}`);
   writeFileSync(join(root,"keep"),Buffer.alloc(4*MiB,3));const open=openSync(join(root,"open"),"w");
   try{
    writeFileSync(join(root,"payload"),Buffer.alloc(512*MiB,7));run("/bin/sync",[]);rmSync(join(root,"payload"));run("/bin/sync",[]);
@@ -135,5 +176,5 @@ test.skipIf(process.platform!=="darwin")("a real busy image gives its deleted bl
    expect(again.afterBytes).toBeLessThanOrEqual(again.beforeBytes+16*MiB);
    expect(run("/usr/sbin/diskutil",["apfs","list",run("/usr/sbin/diskutil",["info","-plist",root]).match(/<key>APFSContainerReference<\/key>\s*<string>([^<]+)<\/string>/u)?.[1]??""])).not.toContain("semio-trim");
   }finally{closeSync(open);}
- }finally{detachTestMountV1(root);rmSync(directory,{recursive:true,force:true});void device;}
+ }finally{if(whole!==undefined)detachDiskImageV1({image,device:whole,deviceAttachedByCaller:true,force:"always"});rmSync(directory,{recursive:true,force:true});}
 },240000);

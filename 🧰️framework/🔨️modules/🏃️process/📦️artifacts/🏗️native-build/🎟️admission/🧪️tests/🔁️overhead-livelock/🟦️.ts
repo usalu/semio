@@ -81,3 +81,29 @@ test("the only compiler that has just grown can account for driver overhead on t
   await broker.close();
  }
 });
+
+
+test("reuses an overhead timeout only while host headroom stays scarce", async () => {
+ let availableMegabytes=2100, asks=0;
+ const growth: GrantGrowthPortV1={local:()=>({...local,availableMegabytes}),fleet:()=>[],acquire:async()=>{asks++;return {granted:false,reason:"timeout"};}};
+ const broker=await startAdmissionBrokerV1({physicalBytes:16384*MiB,history:history({first:256,second:256,third:256}),parentMemoryAllowanceBytes:768*MiB,growth,available:()=>undefined,warden:()=>"calm",cancels:()=>[],growthPolicy:{overheadWaitMilliseconds:30},bounds:{growthGraceMilliseconds:20}});
+ broker.registerPass(pass); broker.observe({nonRustcBytes:1041*MiB,swapOutBytesPerSecond:null});
+ const clients: ReturnType<typeof connect>[]=[];
+ const run=async(name:string)=>{const c=connect(broker.endpoint,unit(name));clients.push(c);const start=Date.now();while(!c.replies.some(r=>r.admitted===true)&&Date.now()-start<2000)await new Promise(r=>setTimeout(r,5));expect(c.replies.some(r=>r.admitted===true)).toBe(true);c.socket.destroy();await new Promise(r=>setTimeout(r,30));};
+ try {await run("first");expect(asks).toBe(1);await run("second");expect(asks).toBe(1);availableMegabytes=9000;await run("third");expect(asks).toBe(2);} finally {for(const c of clients)c.socket.destroy();await broker.close();}
+});
+
+
+for (const row of corpus.retryCases) test(`overhead retry decision: ${row.name}`, async () => {
+ const fixture=corpus.reusedTimeout, asks:number[]=[], db=new Database(":memory:"); let clock=10000;
+ const growth:GrantGrowthPortV1={local:()=>({...local,availableMegabytes:2100}),fleet:()=>[],acquire:async ask=>{asks.push(ask.extraMegabytes);return {granted:false,reason:"timeout"};}};
+ const broker=await startAdmissionBrokerV1({physicalBytes:16384*MiB,history:history({first:row.firstPeakMiB,next:row.nextPeakMiB}),parentMemoryAllowanceBytes:fixture.grantMiB*MiB,growth,now:()=>clock,available:()=>undefined,warden:()=>"calm",cancels:()=>[],growthPolicy:{overheadWaitMilliseconds:30,retryWaitMilliseconds:fixture.waitMilliseconds},bounds:{growthGraceMilliseconds:20}});
+ broker.registerPass(pass);broker.observe({nonRustcBytes:fixture.overheadMiB*MiB,swapOutBytesPerSecond:null});
+ const clients:ReturnType<typeof connect>[]=[];
+ const send=async(name:string)=>{const c=connect(broker.endpoint,unit(name));clients.push(c);const start=Date.now();while(!c.replies.some(r=>r.admitted===true||r.op==="refused")&&Date.now()-start<2000)await new Promise(r=>setTimeout(r,5));expect(c.replies.some(r=>r.admitted===true||r.op==="refused")).toBe(true);c.socket.destroy();await new Promise(r=>setTimeout(r,20));};
+ try {
+  await send("first");expect(asks.length).toBe(1);const before=asks.length;clock+=row.advanceMilliseconds;await send("next");
+  const oracle=db.query("SELECT CASE WHEN ?1 >= ?2 OR ?3 < ?4 OR ?3 > ?5 THEN 1 ELSE 0 END AS additional").get(row.advanceMilliseconds,fixture.waitMilliseconds,row.nextPeakMiB,row.firstPeakMiB,fixture.grantMiB) as {additional:number};
+  expect(oracle.additional).toBe(row.expectedAdditional);expect(asks.length-before).toBe(oracle.additional);
+ } finally {db.close();for(const c of clients)c.socket.destroy();await broker.close();}
+});

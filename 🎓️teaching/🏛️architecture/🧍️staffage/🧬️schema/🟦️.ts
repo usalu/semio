@@ -121,6 +121,10 @@ export type Material = {
   readonly specificHeatJKgK?: number;
   readonly elasticModulusPa?: number;
   readonly strengthPa?: number;
+  /** 🎨️ The visible colour in daylight (`#rrggbb`, lower case) painted by the solid views, the 3D model and the 3D exports; absent, they paint the tone. */
+  readonly colour?: string;
+  /** 🪟️ How much the material hides of what lies behind it in the solid views and the 3D model, 1 when absent; only with a {@link colour}. */
+  readonly opacity?: number;
   readonly phaseChange?: PhaseChange;
   readonly source: ParameterSource;
   readonly reference?: Slug;
@@ -304,6 +308,7 @@ export type Shape = ShapeGeometry & {
   readonly penMm?: number;
   readonly solid?: Solid;
   readonly cut?: boolean;
+  readonly mask?: boolean;
 };
 //#endregion ✏️Geometry
 
@@ -371,7 +376,7 @@ export type VolumeSolid = VolumeSolidBase &
     | { readonly kind: "capsule"; readonly p0: Vector3; readonly p1: Vector3; readonly r0: number; readonly r1: number; readonly lateralScale?: number }
     | { readonly kind: "revolve"; readonly profile: readonly Vector2[]; readonly axis: Vector3; readonly origin: Vector3; readonly sweepRad?: number; readonly lateralScale?: number }
     | { readonly kind: "extrude"; readonly profile: readonly Vector2[]; readonly holes?: readonly (readonly Vector2[])[]; readonly plane: (typeof VOLUME_PLANES)[number]; readonly from: number; readonly to: number; readonly taperTo?: readonly [number, number] }
-    | { readonly kind: "polyhedron"; readonly vertices: readonly Vector3[]; readonly triangles: readonly (readonly [number, number, number])[] }
+    | { readonly kind: "polyhedron"; readonly vertices: readonly Vector3[]; readonly triangles: readonly (readonly [number, number, number])[]; readonly creaseDeg?: number }
     | { readonly kind: "loft"; readonly sections: readonly LoftSection[]; readonly capStart: boolean; readonly capEnd: boolean }
   );
 
@@ -698,7 +703,7 @@ export type EnvironmentDocument = { readonly $schema: string; readonly version: 
  * - `passive`: solar absorption, radiation, convection and contact conduction of an inert object, with heat capacity.
  * - `operating`: an inert surface heated from inside by `operating.heatW × level` (engines, motors, lamps, heaters, exhausts); a negative `heatW` removes heat (evaporators, cooling coils).
  * - `conditioned`: a building element separating the environment from an interior at `conditioned.interiorTempC` through its `layers`.
- * - `hydronic`: a surface heated by the water of a heating circuit: the inside temperature is the circuit water at the region's position along the flow, from the supply temperature falling to the return temperature, at the circuit's operating level; heat flows from it through the layers and the water-side film.
+ * - `hydronic`: a surface heated or cooled by the water of a circuit: the inside temperature is the circuit water at the region's position along the flow, from the supply temperature towards the return temperature (falling when heating, rising when cooling), at the circuit's operating level; heat flows from it through the layers and the water-side film.
  * - `coupled`: a surface whose inside is the water of another region of the asset (a jug or pot wall): below the fill level the wall follows that region's temperature through the layers and the water-side film, and the heat it draws is taken from that region.
  * - `fixed`: a prescribed surface temperature (only for reference fixtures). */
 export const THERMAL_MODELS = ["body", "leaf", "passive", "operating", "conditioned", "hydronic", "coupled", "fixed"] as const;
@@ -721,10 +726,10 @@ export type ThermalLayer = {
   readonly reference?: Slug;
 };
 
-/** 📖️ One row of a heating-circuit table: the supply and return water temperatures at one operating level `v`. */
+/** 📖️ One row of a water-circuit table: the supply and return water temperatures at one operating level `v`. */
 export type CircuitRow = { readonly v: number; readonly supplyTempC: number; readonly returnTempC: number };
 
-/** 🚰️ The inside of a `hydronic` region: the water of the circuit driven by the operating level `key`. `rows` (ascending in `v`, at least one) give the supply and return temperatures at named levels and are interpolated linearly in between; below the first row the water falls linearly to the air temperature at level 0, above the last row it holds. `flowPosition` (0 at the inlet, 1 at the outlet) places the region along the flow: its water is `supply − (supply − return) · flowPosition`. `filmM2KW` is the resistance between that water and the layers (water-side film, fins), referred to the region's outer area. */
+/** 🚰️ The inside of a `hydronic` region: the water of the circuit driven by the operating level `key`. A circuit (all regions of one `key`) either heats (supply at least the return temperature in every row) or cools (supply at most the return temperature, as in a chilled-water coil). `rows` (ascending in `v`, at least one) give the supply and return temperatures at named levels and are interpolated linearly in between; below the first row the water runs linearly to the air temperature at level 0, above the last row it holds. `flowPosition` (0 at the inlet, 1 at the outlet) places the region along the flow: its water is `supply − (supply − return) · flowPosition`. `filmM2KW` is the resistance between that water and the layers (water-side film, fins), referred to the region's outer area. */
 export type HydronicCircuit = { readonly key: Slug; readonly rows: readonly CircuitRow[]; readonly flowPosition: number; readonly filmM2KW: number };
 
 /** 🫗️ The inside of a `coupled` region: the water of the region `region` of the same asset. `wetFraction` is the share of the outer area behind which the water stands (fill level over wall height); only that share conducts, `filmM2KW` is the water-side resistance referred to the wetted area. */
@@ -912,8 +917,41 @@ export type BuildingSite = {
   readonly terrainSolids: readonly Slug[];
 };
 
+/** 🛋️ What a room of a layout is used for. */
+export const ROOM_USES = ["entrance", "living", "dining", "kitchen", "open-plan", "bedroom", "guest", "study", "hobby", "bathroom", "wc", "dressing", "corridor", "gallery", "storage", "pantry", "laundry", "technical", "garage", "loggia", "terrace"] as const;
+
+/** 🚪️ The kinds of an opening of a layout. */
+export const OPENING_KINDS = ["door", "passage", "sliding", "window"] as const;
+
+/** 🛁️ The kinds of furniture and equipment of a layout. */
+export const FIXTURE_KINDS = ["bed", "wardrobe", "desk", "sofa", "armchair", "table", "chair", "kitchen-run", "island", "toilet", "basin", "bath", "shower", "washer", "heat-pump", "tank", "shelf", "car", "bench", "other"] as const;
+
+/** 📌️ The end of an opening line a door leaf is hinged at. */
+export const SWING_HINGES = ["start", "end"] as const;
+
+/** 🚶️ One room: the clear inner faces as a simple counter-clockwise polygon in the plan frame and its area, which the floor plan prints; `ensuiteOf` names the bedroom a bathroom, wc or dressing room belongs to. */
+export type LayoutRoom = { readonly id: Slug; readonly title: Text; readonly use: (typeof ROOM_USES)[number]; readonly outline: readonly Vector2[]; readonly areaM2: number; readonly ensuiteOf?: Slug };
+
+/** 🌀️ How a door leaf swings: the hinge end of the opening line and the room (or `outside`) it opens into. */
+export type LayoutSwing = { readonly hinge: (typeof SWING_HINGES)[number]; readonly into: Slug };
+
+/** 🕳️ One opening between two rooms of a storey, or a room and `outside`: `line` is its clear width from start to end, `headM` the top edge and `sillM` (default 0) the bottom edge of the opening above the storey floor, so it is `headM - sillM` high; `swing` belongs to a door. */
+export type LayoutOpening = { readonly id: Slug; readonly kind: (typeof OPENING_KINDS)[number]; readonly between: readonly [Slug, Slug]; readonly line: readonly [Vector2, Vector2]; readonly headM: number; readonly sillM?: number; readonly swing?: LayoutSwing };
+
+/** 🪑️ One piece of furniture or equipment with its footprint. */
+export type LayoutFixture = { readonly id: Slug; readonly kind: (typeof FIXTURE_KINDS)[number]; readonly room: Slug; readonly outline: readonly Vector2[] };
+
+/** 🗺️ The machine-readable floor plan of one storey in the frame of the `plan` viewpoint (metres). */
+export type Layout = { readonly rooms: readonly LayoutRoom[]; readonly openings: readonly LayoutOpening[]; readonly fixtures: readonly LayoutFixture[] };
+
+/** 🛬️ The storey and the room a stair starts or arrives in. */
+export type StairEnd = { readonly storey: Slug; readonly room: Slug };
+
+/** 🪜️ One flight system between two storeys: footprint, clear width, steps and the opening (`well`) in the slab above. */
+export type Stair = { readonly id: Slug; readonly from: StairEnd; readonly to: StairEnd; readonly outline: readonly Vector2[]; readonly widthM: number; readonly risers: number; readonly riseM: number; readonly goingM: number; readonly well: readonly Vector2[] };
+
 /** 🛗️ One storey with its finished floor level (world y, the ground floor near 0) and its clear height; `belowGrade` marks the cellar. */
-export type Storey = { readonly id: Slug; readonly title: Text; readonly floorLevelM: number; readonly heightM: number; readonly belowGrade: boolean };
+export type Storey = { readonly id: Slug; readonly title: Text; readonly floorLevelM: number; readonly heightM: number; readonly belowGrade: boolean; readonly layout?: Layout };
 
 /** 🪣️ One cantilever of a storey: span, structure and what its roof is. */
 export type Cantilever = {
@@ -945,6 +983,7 @@ export type Building = {
   readonly pipes: readonly BuildingPipe[];
   readonly features: readonly (typeof BUILDING_FEATURES)[number][];
   readonly court?: Court;
+  readonly stairs?: readonly Stair[];
   readonly grossFloorAreaM2: number;
 };
 //#endregion 🏠️Building
@@ -955,7 +994,7 @@ export type Building = {
 export type Dimensions = { readonly heightM: number; readonly widthM: number; readonly depthM: number; readonly massKg: number };
 
 /** 🖼️ Presentation defaults. */
-export type Presentation = { readonly defaultPose: Slug; readonly defaultClip: Slug; readonly defaultScale: ScaleDenominator };
+export type Presentation = { readonly defaultPose: Slug; readonly defaultClip: Slug; readonly defaultScale: ScaleDenominator; readonly viewAzimuthDeg?: number };
 
 /** 🏺️ One handcrafted staffage asset. The physical scenario is scale-independent; `representations` decides every preset scale. */
 export type Asset = {

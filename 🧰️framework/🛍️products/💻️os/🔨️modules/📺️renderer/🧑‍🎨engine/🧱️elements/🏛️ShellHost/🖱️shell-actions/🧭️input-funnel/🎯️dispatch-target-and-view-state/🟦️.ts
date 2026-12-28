@@ -37,14 +37,16 @@ export function resolveDispatchTarget({ hostMode, panel, loadedPlugins, activeWi
   let targetSpawnedId: string | null = null;
   const captured = action.targetProgram;
   if (captured !== undefined) {
+    const hostWindowId = action.shortcutWindow?.id ?? undefined;
+    const foreign = hostWindowId !== undefined && (windowProgramGoneV1(hostWindowId, spawnedIdsRef.current) || spawnedIdOfWindowInstanceV1(hostWindowId, spawnedIdsRef.current) !== captured.spawnedId);
     const matches = (entry: { pluginId: string; instanceId: number; appId: string }) => entry.pluginId === captured.pluginId && entry.instanceId === captured.instanceId && entry.appId === captured.appId;
     if (captured.spawnedId === null) {
-      const targetMissing = !matches({ pluginId: session.pluginId, instanceId: session.instanceId, appId: session.app.id }) || session.app.controllerId !== action.controllerId;
-      return { targetSession: session, hostWindowId: undefined, targetSpawnedId, targetContributor: undefined, targetMissing };
+      const targetMissing = foreign || !matches({ pluginId: session.pluginId, instanceId: session.instanceId, appId: session.app.id }) || session.app.controllerId !== action.controllerId;
+      return { targetSession: session, hostWindowId, targetSpawnedId, targetContributor: undefined, targetMissing };
     }
     const spawned = hostMode && spawnedIdsRef.current.includes(captured.spawnedId) ? panel?.spawnedApps.find(entry => entry.id === captured.spawnedId && matches(entry)) : undefined;
     const app = spawned && loadedPlugins.find(entry => entry.handle.pluginId === spawned.pluginId)?.manifest.apps.find(entry => entry.id === spawned.appId && entry.controllerId === action.controllerId);
-    return { targetSession: spawned && app ? { pluginId: spawned.pluginId, instanceId: spawned.instanceId, app, viewState: spawnedProgramViewStateV1(session.viewState, app) } : session, hostWindowId: undefined, targetSpawnedId: spawned && app ? spawned.id : null, targetContributor: undefined, targetMissing: !spawned || !app };
+    return { targetSession: spawned && app ? { pluginId: spawned.pluginId, instanceId: spawned.instanceId, app, viewState: spawnedProgramViewStateV1(session.viewState, app) } : session, hostWindowId, targetSpawnedId: spawned && app ? spawned.id : null, targetContributor: undefined, targetMissing: foreign || !spawned || !app };
   }
   const targetContributor = [...contributorInstancesRef.current.values()].find(entry => entry.dispatchControllerId === action.controllerId && entry.instanceId !== undefined && entry.viewState !== undefined);
   const contributorApp = targetContributor === undefined ? undefined : loadedPlugins.find(entry => entry.handle.pluginId === targetContributor.pluginId)?.manifest.apps.find(app => app.id === targetContributor.appId);
@@ -88,8 +90,10 @@ export function dispatchProgramKey({ targetSession, targetSpawnedId }: ReturnTyp
 
 /** 🪦️ The program instance a shell-chrome input (a window note, an automatic check-in) may address, resolved exactly as the funnel resolves it but from LIVE state: `null` when the window it names belongs to a program that left the roster, or when the instance that owns it is sealed. Chrome that gets `null` emits nothing, so no input is ever addressed to a sealed instance. */
 export function liveChromeTargetV1(ports: Parameters<typeof resolveDispatchTarget>[0] & Readonly<{ sealed: SealedInstanceLedgerV1 }>): ActiveSession | null {
-  const { targetSession, hostWindowId } = resolveDispatchTarget(ports);
-  if (hostWindowId !== undefined && windowProgramGoneV1(hostWindowId, ports.spawnedIdsRef.current)) return null;
+  const { targetSession, hostWindowId, targetSpawnedId, targetMissing } = resolveDispatchTarget(ports);
+  if (targetMissing) return null;
+  const ids = ports.spawnedIdsRef.current;
+  if (hostWindowId !== undefined && (windowProgramGoneV1(hostWindowId, ids) || spawnedIdOfWindowInstanceV1(hostWindowId, ids) !== targetSpawnedId)) return null;
   const handle = ports.loadedPlugins.find((entry) => entry.handle.pluginId === targetSession.pluginId)?.handle ?? null;
   return liveNoteTargetV1(targetSession, handle, ports.sealed);
 }
@@ -140,7 +144,7 @@ export function buildDispatchViewState({ extraWindowInstancesRef, applyLeftoverI
   const focusedWindowId = presentWindowIdV1(undefined, program.windows, activeWindowIdRef.current ?? undefined, program.hostId);
   const dispatchWindowId = presentWindowIdV1(hostWindowId, program.windows, undefined, program.hostId);
   if (action.action === CLEAR_SELECTION_ACTION_ID && (hostWindowId === undefined || dispatchWindowId)) {
-    applyLeftoverInteractionView({ interactionView: { selectedIds: [], selectionCleared: true } }, hostWindowId);
+    applyLeftoverInteractionView({ interactionView: { selectedIds: [], selectionCleared: true } }, hostWindowId, targetSession);
   }
   const { treeWindows: _treeWindows, treeViewportRows: _treeViewportRows, ...sessionViewState } = targetSession.viewState;
   const baseDispatchViewState: ViewModel = {

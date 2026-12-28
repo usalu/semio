@@ -175,6 +175,8 @@ pub struct WorldSelectionState {
     pub granularity: String,
 
     pub component_ids: Vec<String>,
+    /// 🎨️ Object-qualified selected components, when the scene owns the complete highlight set.
+    pub component_selection_ids: Option<Vec<String>>,
 
     pub interaction_mode: String,
 
@@ -184,9 +186,15 @@ pub struct WorldSelectionState {
 
     pub engagement_drag: bool,
 
+    pub engagement_cancel: bool,
+
     pub engagement_on_selection: bool,
 
     pub engagement_gesture: bool,
+
+    pub engagement_cycle: bool,
+
+    pub selection_interactive: bool,
 
     pub shading: WorldShading,
 
@@ -345,6 +353,8 @@ pub struct WorldSceneState {
     pub mesh_url_fallback: HashMap<String, String>,
 
     pub instance_positions: HashMap<String, [f64; 3]>,
+
+    pub instance_interaction_ids: HashMap<String, String>,
 
     pub mesh_pool: RefCountPool<String>,
 
@@ -506,6 +516,7 @@ impl WorldSelectionState {
             selected_ids: Vec::new(),
             granularity: "object".into(),
             component_ids: Vec::new(),
+            component_selection_ids: None,
             interaction_mode: "model".into(),
             marquee_preview_ids: Vec::new(),
             paint_stroke_active: false,
@@ -523,8 +534,11 @@ impl WorldSelectionState {
             engagement_session_active: false,
             engagement_plane: WorldWorkingPlane::default(),
             engagement_drag: false,
+            engagement_cancel: false,
             engagement_on_selection: false,
             engagement_gesture: false,
+            engagement_cycle: false,
+            selection_interactive: true,
             shading: WorldShading::Shaded,
             marquee_visible_only: false,
             double_click_action: None,
@@ -605,6 +619,7 @@ impl WorldSceneState {
             #[cfg(any(test, feature = "testkit"))]
                         mesh_url_fallback: HashMap::new(),
             instance_positions: HashMap::new(),
+            instance_interaction_ids: HashMap::new(),
             mesh_pool: RefCountPool::new(),
             mesh_source_urls: HashMap::new(),
             mesh_layer_tokens: HashMap::new(),

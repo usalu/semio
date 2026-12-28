@@ -1,8 +1,9 @@
 /** 🪟️ The orbit projection switch pane, window instance id context, retained viewport view store and registry, and the pending projection registry.
  *
- * 🧱️ Child module of {@link ../🟦️.tsx | World3dHost}, which re-exports every public name below so import type { WorldAutoFitMemoryV1 } from "../⏳️fit-arrival/🟦️.ts";
-import specifiers stay unchanged.
+ * 🧱️ Child module of {@link ../🟦️.tsx | World3dHost}, which re-exports every public name below so import specifiers stay unchanged.
  */
+
+import type { WorldAutoFitMemoryV1 } from "../⏳️fit-arrival/🟦️.ts";
 
 import { createContext, useState } from "../../⚛️react-port/🟦️.ts";
 import type { ThreeCamera } from "@semio-tech/ui-react";
@@ -88,6 +89,7 @@ export type World3dRetainedViewportV1 = Readonly<{
   detachEpoch: number;
   projectionContentFrameSeeded: boolean;
   lastDispatchedCamera: WorldCameraState | null;
+  unacknowledgedCameraPoses: WorldCameraState[];
   observedSceneCameraJson: string;
   sceneCameraAttachJson: string;
   pendingProjectionSpec: WorldProjectionSpec | null;

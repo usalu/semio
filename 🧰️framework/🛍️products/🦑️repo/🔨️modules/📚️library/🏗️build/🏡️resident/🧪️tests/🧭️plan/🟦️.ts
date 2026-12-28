@@ -66,3 +66,45 @@ test("graph dependencies reference declared projects and targets and keep each e
  expect(app.deps).toEqual(owners);
  expect(app.tasks[0]!.dependsOn).toEqual(tasks);
 });
+
+import qualified from "./qualified-dependencies.json";
+import {planBuildTasksV1} from "../../../🧮️task-model/🟦️.ts";
+
+test("only reached tasks refuse an absent explicitly qualified prerequisite",async()=>{
+ const db=new Database(":memory:");
+ try{
+  for(const row of qualified.cases){
+   const projects=Object.fromEntries(Object.entries(row.projects).map(([name,targets])=>[name,{name,root:name,targets:Object.fromEntries(Object.entries(targets).map(([target,dependsOn])=>[target,{dependsOn}]))}]));
+   const graph={projects,dependencies:[],unavailable:row.unavailable??[]};
+   const sql=`WITH RECURSIVE task(id,deps) AS (SELECT p.key||':'||t.key,t.value FROM json_each(?1,'$.projects') p,json_each(p.value) t), edge(src,dependency) AS (SELECT task.id,CASE WHEN substr(CASE d.type WHEN 'object' THEN json_extract(d.value,'$.target') ELSE d.value END,1,1)='^' THEN substr(CASE d.type WHEN 'object' THEN json_extract(d.value,'$.target') ELSE d.value END,2) ELSE CASE d.type WHEN 'object' THEN json_extract(d.value,'$.target') ELSE d.value END END FROM task,json_each(task.deps) d), reached(id) AS (VALUES(?2) UNION SELECT edge.dependency FROM reached r JOIN edge ON edge.src=r.id WHERE instr(edge.dependency,':')>0 AND EXISTS (SELECT 1 FROM task present WHERE present.id=edge.dependency)) SELECT reached.id consumer,edge.dependency FROM reached JOIN edge ON edge.src=reached.id WHERE instr(edge.dependency,':')>0 AND NOT EXISTS (SELECT 1 FROM task present WHERE present.id=edge.dependency) ORDER BY consumer,dependency LIMIT 1`;
+   const oracleRow="arguments" in row&&row.arguments?.includes("--exclude-dependencies")?{...row,projects:Object.fromEntries(Object.entries(row.projects).map(([name,targets])=>[name,Object.fromEntries(Object.entries(targets).map(([target,deps])=>[target,deps.filter(entry=>{const operation=(typeof entry==="string"?entry:entry.target).replace(/^\^/u,"");if(!operation.includes(":"))return false;const [owner,target]=operation.split(":");return Object.hasOwn(row.projects,owner!)&&!Object.hasOwn(row.projects[owner as keyof typeof row.projects],target!);})]))]))}:row;
+   const expected=db.query(sql).get(JSON.stringify(oracleRow),row.target) as {consumer:string;dependency:string}|null;
+   expect(expected??null).toEqual(row.missing?{consumer:row.missing.consumer,dependency:row.missing.dependency}:null);
+   const planner=createGraphPlannerPortV1({loadGraph:async()=>graph});
+   const index=await planner.load({root:"test",workspace:"test"} as never);
+   const run=planner.plan({index,workspace:"test",revision:"test",targets:[row.target],arguments:"arguments" in row?row.arguments:undefined} as never);
+   if(row.missing)await expect(run).rejects.toMatchObject({code:"missing-qualified-dependency",consumer:row.missing.consumer,dependency:row.missing.dependency,...row.missing.reason?{reason:row.missing.reason}:{}});
+   else {const order=(await run).tasks.map(task=>task.id);expect(order).toContain(row.target);if("order" in row)expect(order).toEqual(row.order);}
+  }
+ }finally{db.close();}
+});
+
+test("an incomplete selected slice is refused before a plan seal is written",async()=>{
+ const row=qualified.cases[0]!,projects=Object.fromEntries(Object.entries(row.projects).map(([name,targets])=>[name,{name,root:name,targets:Object.fromEntries(Object.entries(targets).map(([target,dependsOn])=>[target,{dependsOn}]))}]));
+ let writes=0;
+ const capture=Object.assign(async (_request:unknown,body:()=>Promise<unknown>)=>({result:await body(),pinned:{revision:{id:"a".repeat(64)},manifest:{digest:"b".repeat(64),entries:[]},pin:{}},footprint:[],unstaged:[]}),{repin:async()=>({revision:"a".repeat(64)})});
+ const planner=createGraphPlannerPortV1({loadSlice:async()=>({graph:{projects,dependencies:[],unavailable:row.unavailable}}),capture,seal:{implementation:"test",store:{read:async()=>undefined,write:async()=>{writes++;return{written:true,bytes:0};}}}} as never);
+ await expect(planner.plan({index:{key:"test",value:{tasks:new Map()}},workspace:"test",root:"test",targets:[row.target],arguments:["run",row.target]} as never)).rejects.toMatchObject({code:"missing-qualified-dependency",consumer:row.missing!.consumer,dependency:row.missing!.dependency,reason:row.missing!.reason});
+ expect(writes).toBe(0);
+});
+
+test("qualified fixture outcomes agree with the portable task planner",async()=>{
+ for(const row of qualified.cases){
+  const projects=Object.fromEntries(Object.entries(row.projects).map(([name,targets])=>[name,{name,root:name,targets:Object.fromEntries(Object.entries(targets).map(([target,dependsOn])=>[target,{dependsOn,execution:{kind:"command",program:"example",args:[]}}]))}]));
+  const graph={version:1,projects,dependencies:[],unavailable:row.unavailable??[]},excludeDependencies="arguments" in row&&row.arguments?.includes("--exclude-dependencies")===true;
+  let portableMissing=false;try{planBuildTasksV1(graph as never,{tasks:[row.target],excludeDependencies});}catch(error){if(!String(error).includes("Unknown build task dependency"))throw error;portableMissing=true;}
+  const planner=createGraphPlannerPortV1({loadGraph:async()=>graph}),index=await planner.load({root:"test",workspace:"test"} as never);
+  let residentMissing=false;try{await planner.plan({index,workspace:"test",targets:[row.target],arguments:"arguments" in row?row.arguments:undefined} as never);}catch(error){if((error as {code?:string}).code!=="missing-qualified-dependency")throw error;residentMissing=true;}
+  expect(residentMissing).toBe(portableMissing);
+ }
+});

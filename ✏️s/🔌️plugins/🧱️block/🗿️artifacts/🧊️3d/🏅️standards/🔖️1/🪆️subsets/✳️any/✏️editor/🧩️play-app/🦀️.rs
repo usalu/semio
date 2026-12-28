@@ -10,6 +10,100 @@ use semio_framework_2d_compute::EngineHandles;
 pub struct Block3dPlayApp;
 
 impl ArtifactEditor for Block3dPlayApp {
+    fn snapshot_byte_references(snapshot: &Block3dSnapshot, output: &mut [semio_os_kernel::ByteReference], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> {
+        let count = snapshot.representations.len();
+        if count > 1024 || !admit(u64::try_from(count).ok()?.checked_mul(256)?.checked_add(1)?) { return None; }
+        let mut written = 0;
+        for representation in &snapshot.representations {
+            let Some(line) = representation.mesh_url.as_deref().and_then(|url| url.strip_prefix("semio-blob:")) else { continue };
+            if line.len() > 76 { return None; }
+            let parsed = semio_os_kernel::StoredReference::parse(line);
+            let Some([semio_os_kernel::StoredReference::Bytes(reference)]) = parsed.as_deref() else { return None };
+            *output.get_mut(written)? = *reference; written += 1;
+        }
+        output[..written].sort_unstable();
+        if output[..written].windows(2).any(|pair| pair[0].root == pair[1].root && pair[0].byte_size != pair[1].byte_size) { return None; }
+        Some(written)
+    }
+
+    fn mutation_byte_references(mutation: &Block3dMutation, output: &mut [semio_os_kernel::ByteReference], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> {
+        if !admit(1) { return None; }
+        let url = match mutation {
+            Block3dMutation::CreateRepresentation(value) => value.representation.mesh_url.as_deref(),
+            Block3dMutation::ChangeRepresentationMeshUrl(value) => value.new_mesh_url.as_deref(),
+            Block3dMutation::RenameObjectKind(_) |
+            Block3dMutation::ChangeObjectKindLabel(_) |
+            Block3dMutation::ChangeObjectKindVariant(_) |
+            Block3dMutation::ChangeObjectKindDescription(_) |
+            Block3dMutation::ChangeObjectKindIcon(_) |
+            Block3dMutation::ChangeObjectKindUnit(_) |
+            Block3dMutation::DeleteRepresentation(_) |
+            Block3dMutation::RenameRepresentation(_) |
+            Block3dMutation::ChangeRepresentationLod(_) |
+            Block3dMutation::ChangeRepresentationDescription(_) |
+            Block3dMutation::AddRepresentationTag(_) |
+            Block3dMutation::RemoveRepresentationTag(_) |
+            Block3dMutation::AddRepresentationAttribute(_) |
+            Block3dMutation::RemoveRepresentationAttribute(_) |
+            Block3dMutation::CreateVortexKind(_) |
+            Block3dMutation::DeleteVortexKind(_) |
+            Block3dMutation::RenameVortexKind(_) |
+            Block3dMutation::ChangeVortexKindLabel(_) |
+            Block3dMutation::ChangeVortexKindColor(_) |
+            Block3dMutation::ChangeVortexKindDefaultCableKind(_) |
+            Block3dMutation::CreateVortex(_) |
+            Block3dMutation::DeleteVortex(_) |
+            Block3dMutation::MoveVortex(_) |
+            Block3dMutation::ResizeVortex(_) |
+            Block3dMutation::ChangeVortexVortexKind(_) |
+            Block3dMutation::ChangeVortexLabel(_) |
+            Block3dMutation::AddCompatibilityRule(_) |
+            Block3dMutation::RemoveCompatibilityRule(_) |
+            Block3dMutation::AddAttribute(_) |
+            Block3dMutation::RemoveAttribute(_) |
+            Block3dMutation::AddAuthor(_) |
+            Block3dMutation::RemoveAuthor(_) |
+            Block3dMutation::MoveCamera3d(_) |
+            Block3dMutation::ScaleCamera3d(_) |
+            Block3dMutation::ChangeMetaDescription(_) => None,
+        };
+        let Some(line) = url.and_then(|url| url.strip_prefix("semio-blob:")) else { return Some(0) };
+        if line.len() > 76 { return None; }
+        let parsed = semio_os_kernel::StoredReference::parse(line);
+        let Some([semio_os_kernel::StoredReference::Bytes(reference)]) = parsed.as_deref() else { return None };
+        *output.first_mut()? = *reference; Some(1)
+    }
+
+    fn document_query(snapshot: &Block3dSnapshot, _revision: u64, capability: &str, payload: &[u8], output: &mut [u8], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> {
+        if capability != "archive-byte-references-v1" || !payload.is_empty() { return None; }
+        let count = snapshot.representations.len();
+        if count.checked_mul(std::mem::size_of::<semio_os_kernel::ByteReference>())? > output.len() || !admit(u64::try_from(count).ok()?.checked_mul(256)?.checked_add(1)?) { return None; }
+        let mut references = Vec::new();
+        let mut invalid = false;
+        for representation in &snapshot.representations {
+            let Some(line) = representation.mesh_url.as_deref().and_then(|url| url.strip_prefix("semio-blob:")) else { continue };
+            if line.len() > 76 { invalid = true; break; }
+            match semio_os_kernel::StoredReference::parse(line).as_deref() {
+                Some([semio_os_kernel::StoredReference::Bytes(reference)]) => references.push(*reference),
+                _ => { invalid = true; break; }
+            }
+        }
+        references.sort_unstable();
+        references.dedup();
+        invalid |= references.windows(2).any(|pair| pair[0].root == pair[1].root);
+        let reply = if invalid { String::from("{\"version\":1,\"error\":\"invalid-reference\"}") } else {
+            let mut text = String::from("{\"version\":1,\"references\":[");
+            for (index, reference) in references.into_iter().enumerate() {
+                let line = semio_os_kernel::StoredReference::line(&[reference.into()])?;
+                if text.len().checked_add(line.len())?.checked_add(3)? > output.len() { return None; }
+                if index > 0 { text.push(','); }
+                text.push('"'); text.push_str(&line); text.push('"');
+            }
+            text.push_str("]}"); text
+        };
+        output.get_mut(..reply.len())?.copy_from_slice(reply.as_bytes());
+        Some(reply.len())
+    }
     type Snapshot = Block3dSnapshot;
     type Members = semio_s_artifact_stdio_semio_kit_member::SemioKitMember;
     type Mutation = Block3dMutation;
@@ -74,46 +168,26 @@ impl ArtifactEditor for Block3dPlayApp {
         Some(std::sync::Arc::new(Block3dConfigStorePreparationFactory))
     }
 
-    semio_plugin::bounded_first_step_tool_proofs! {
-        owner: EditorApp<Block3dPlayApp>,
-        owner_file: "✏️s/🔌️plugins/🧱️block/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
-        controller: "s.block.block3d@1/*#editor",
-        artifact_schema: "block.3d",
-        factory: "Block3dRetainedCommandJobFactory",
-        factory_type: Block3dRetainedCommandJobFactory,
-        contract: ToolExecutionContract::resumable(semio_s_plugin_block_exchange::IMPORT_RAW_BYTES, 4_096, 1, semio_s_plugin_block_exchange::EXPORT_BYTES, 7_500, 1, 1),
-        tools: [
-            "patchObjectKind",
-            "addRepresentation",
-            "removeRepresentation",
-            "addVortexKind",
-            "removeVortexKind",
-            "addVortex",
-            "removeVortex",
-            "setActiveExample",
-            "edit",
-            "setActiveRepresentation",
-            "setWindowRepresentations",
-            "toggleWindowRepresentation",
-            "setWindowArrangement",
-            "setWindowSpacing",
-            "setBrushVortexKind",
-            "setBrushRadius",
-            "setBrushFlip",
-            "worldSurfaceHover",
-            "worldSurfaceLeave",
-            "worldSurfacePlace",
-            "setCamera",
-            "patchRepresentation",
-            "exportSnapshot",
-            "openImportSnapshot",
-            "importSnapshot"
-        ]
+    fn bounded_first_step_tool_proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> {
+        use semio_plugin::ArtifactBoundedFirstStepProof;
+
+        const OWNER_FILE: &str = "✏️s/🔌️plugins/🧱️block/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs";
+        const CONTROLLER: &str = "s.block.block3d@1/*#editor";
+        let standard = BLOCK3D_RETAINED_TOOL_IDS.iter().map(|tool| {
+            ArtifactBoundedFirstStepProof::new::<EditorApp<Self>>(
+                OWNER_FILE, CONTROLLER, "Block3dRetainedCommandJobFactory", tool, BLOCK_3D_SCHEMA, block3d_retained_contract(),
+            ).with_factory_type::<EditorApp<Self>, Block3dRetainedCommandJobFactory>()
+        });
+        let picker = ArtifactBoundedFirstStepProof::new::<EditorApp<Self>>(
+            OWNER_FILE, CONTROLLER, "Block3dBrepPickerJobFactory", "openImportBrep", BLOCK_3D_SCHEMA, block3d_brep_picker_contract(),
+        ).with_factory_type::<EditorApp<Self>, Block3dBrepPickerJobFactory>();
+        standard.chain(std::iter::once(picker)).collect()
     }
 
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
         let controller_id = registry.controller_id().to_string();
-        registry.register(crate::Block3dRetainedCommandJobFactory::new(&controller_id))
+        registry.register(crate::Block3dRetainedCommandJobFactory::new(&controller_id))?;
+        registry.register(crate::Block3dBrepPickerJobFactory::new(&controller_id))
     }
 
     fn register_window_transient_owners(registry: &mut semio_plugin::WindowTransientOwnerRegistry) -> Result<(), Fault> {
@@ -122,6 +196,11 @@ impl ArtifactEditor for Block3dPlayApp {
 
     fn build_tool_job(request: &mut Option<ArtifactOwnedToolJobRequest<EditorApp<Self>>>, output: &mut Option<semio_plugin::ErasedToolJob>, _construction:&mut semio_plugin::__job::OriginalConstructionAdmission,cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
         let original = request.as_ref().ok_or_else(|| semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "original retained producer request is absent"))?;
+        if original.tool_id == "openImportBrep" && original.command.command_id() == "openImportBrep" {
+            return semio_plugin::retained_command::producer::admit_retained_tool_producer(
+                request, output, cx, Block3dCommand::command_id, 4096, 1, false, |_| crate::Block3dBrepPickerWork,
+            );
+        }
         if !BLOCK3D_RETAINED_TOOL_IDS.contains(&original.tool_id.as_str()) {
             return Ok(false);
         }
@@ -131,9 +210,20 @@ impl ArtifactEditor for Block3dPlayApp {
         let tool_id = original.command.command_id();
         semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, Block3dCommand::command_id, if tool_id == "importSnapshot" { semio_s_plugin_block_exchange::IMPORT_RAW_BYTES } else { BLOCK3D_RETAINED_RAW_BYTES }, BLOCK3D_RETAINED_WORK_ITEMS, false, |request| -> Box<dyn ArtifactCommandWork<EditorApp<Self>>> { match tool_id {
             "worldSurfaceHover" | "worldSurfaceLeave" | "worldSurfacePlace" => Box::new(crate::Block3dWindowPreviewWork::new(tool_id)),
-            "exportSnapshot" | "openImportSnapshot" | "importSnapshot" => Box::new(crate::Block3dFileWork::new(tool_id)),
+            "exportSnapshot" | "exportBrepSource" | "exportPuzzleCatalog" | "openImportSnapshot" | "importSnapshot" => Box::new(crate::Block3dFileWork::new(tool_id)),
             _ => Box::new(BoundedArtifactCommandWork::new(tool_id, block3d_retained_reduce, block3d_retained_extent)),
         } })
+    }
+
+    fn build_original_picker_job(
+        request: &mut Option<semio_plugin::ArtifactReservedToolJobRequest<EditorApp<Self>>>,
+        body: &mut Option<Box<dyn semio_plugin::ArtifactReservedJob + Send>>,
+        construction: &mut semio_framework_job::OriginalConstructionAdmission,
+        cx: &mut semio_framework_job::StepContext<'_>,
+    ) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        semio_plugin::plugin_app_close_prelude::admit_reserved_work::<EditorApp<Self>, crate::brep_import::Block3dPickedBrepWork>(
+            request, body, construction, cx,
+        )
     }
 
     /// 🚀️ Boots on the `hexagonal-cut-concrete-forest-left` fixture instead of the empty document —
@@ -208,6 +298,9 @@ impl ArtifactEditor for Block3dPlayApp {
             }
             "exportSnapshot" => Ok(Block3dCommand::ExportSnapshot(export_snapshot::ExportSnapshot { format: str_field("format").unwrap_or_default() })),
             "openImportSnapshot" => Ok(Block3dCommand::OpenImportSnapshot(open_import_snapshot::OpenImportSnapshot {})),
+            "openImportBrep" => Ok(Block3dCommand::OpenImportBrep(crate::open_import_brep::OpenImportBrep {})),
+            "exportBrepSource" => Ok(Block3dCommand::ExportBrepSource(crate::export_brep_source::ExportBrepSource {})),
+            "exportPuzzleCatalog" => Ok(Block3dCommand::ExportPuzzleCatalog(crate::export_puzzle_catalog::ExportPuzzleCatalog { retained_zip_transport: match args.as_ref().and_then(|value| value.get("retainedZipTransport")) { None | Some(Value::Null) => None, Some(value) => Some(value.as_str().ok_or_else(|| Fault::from("invalid-catalog-transport"))?.to_string()) } })),
             "importSnapshot" => Ok(Block3dCommand::ImportSnapshot(import_snapshot::ImportSnapshot { name: str_field("name").unwrap_or_default(), payload: str_field("payload").unwrap_or_default() })),
             "setCamera" => Ok(Block3dCommand::SetCamera(set_camera::SetCamera {
                 camera: BlockCamera3d {
@@ -229,10 +322,16 @@ impl ArtifactEditor for Block3dPlayApp {
         command: &Block3dCommand,
         doc: &ArtifactView<'_, Block3dSnapshot>,
         cfg: &ConfigView<'_, Block3dConfig>,
-        _interaction: &InteractionView<'_>, _view_state: Option<&semio_plugin::ViewModel>,
+        interaction: &InteractionView<'_>, view_state: Option<&semio_plugin::ViewModel>,
         _draft: &DraftView<'_, Self::Draft>,
         _engines: &EngineHandles,
     ) -> Result<Emit<Block3dMutation, Block3dConfigMutation, Self::DraftMutation>, Fault> {
+        if matches!(command, Block3dCommand::ExportBrepSource(_))
+            || matches!(command, Block3dCommand::ExportSnapshot(payload) if payload.format.eq_ignore_ascii_case("sbrep"))
+        {
+            return crate::export_brep_source::inline(doc.snapshot, cfg.snapshot.active_representation_id.as_deref(),
+                crate::brep_surface_selection(interaction.state), view_state.map_or("", |view| view.locale.as_str()));
+        }
         command.dispatch(doc, cfg)
     }
 
@@ -313,13 +412,7 @@ impl ArtifactEditor for Block3dPlayApp {
         rendered.map(Some).map_err(Into::into)
         }
 
-    /// 🌉️ The flagship seam: `puzzle3d_catalog_fragment`'s first real caller. Wraps the block-3d
-    /// document's puzzle3d-shaped catalog fragment as a `kit.catalog`-schema `Media` value for the
-    /// `"catalog:out"` port declared in `block3d_io`. `wanted_tags` should come from `cfg.wanted_tags`
-    /// but `ArtifactEditor::export_media`'s landed signature doesn't thread `ConfigView` through yet —
-    /// see `Block3dConfig::wanted_tags`'s doc — so this always resolves the active representation with
-    /// an empty (all-tags) filter until that lands. Falls through to the default whole-document pack
-    /// export for every other port (`"artifact:out"`).
+    /// 🌉️ Exports this Block as a Puzzle3D Kit catalog or as its whole document.
     fn export_media(port: &str, doc: &ArtifactView<'_, Block3dSnapshot>) -> Result<Media, MediaError> {
         if port != "catalog:out" {
             if port != "artifact:out" {
@@ -329,8 +422,51 @@ impl ArtifactEditor for Block3dPlayApp {
             let bytes = pack::snapshot::ArtifactPack::encode_pack(doc.snapshot);
             return Ok(Media { media_type, payload: MediaPayload::Structured { schema: Self::DOCUMENT_SCHEMA.to_string(), json: crate::store::pack_rt::pack_value_to_base64(&bytes) } });
         }
-        let fragment = semio_s_artifact_block_3d_io_write::puzzle_catalog::puzzle3d_catalog_fragment(doc.snapshot, &[]);
-        Ok(Media { media_type: MediaType { class: MediaClass::Kit, form: MediaForm::Type }, payload: MediaPayload::Structured { schema: ARTIFACT_ID.into(), json: fragment.to_string() } })
+        use semio_s_artifact_block_3d_io_write::puzzle_catalog::{Puzzle3dCatalogTransfer, puzzle3d_catalog_transfer};
+        let transport = puzzle3d_catalog_transfer(doc.snapshot).map_err(|error| MediaError::Payload(port.into(), error.into()))?;
+        let value = match transport {
+            Puzzle3dCatalogTransfer::Json(json) => semio_framework_value::DslValue::String(json),
+            Puzzle3dCatalogTransfer::Zip(bytes) => semio_framework_value::DslValue::Bytes(bytes),
+        };
+        Ok(Media { media_type: MediaType { class: MediaClass::Kit, form: MediaForm::Type }, payload: MediaPayload::Intrinsic { schema: ARTIFACT_ID.into(), value } })
     }
 }
 //#endregion 🔖️Block3dPlayApp
+
+#[cfg(test)]
+mod byte_reference_query_tests {
+    use super::*;
+
+    #[test]
+    fn snapshot_references_are_closed_and_admitted() {
+        let rows: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🔣️byte-references.json")).unwrap();
+        for row in rows.as_array().unwrap() {
+            let mut snapshot = Block3dSnapshot::default();
+            for (index, url) in row["urls"].as_array().unwrap().iter().enumerate() {
+                snapshot.representations.push(semio_s_plugin_block::BlockRepresentation { id: index.to_string(), name: String::new(), mesh_url: Some(url.as_str().unwrap().into()), tags: Vec::new(), lod: None, description: String::new(), attributes: Vec::new() });
+            }
+            let mut output = [0u8; 4096];
+            let len = <Block3dPlayApp as ArtifactEditor>::document_query(&snapshot, 1, "archive-byte-references-v1", &[], &mut output, &mut |_| true).unwrap();
+            let actual: serde_json::Value = serde_json::from_slice(&output[..len]).unwrap();
+            let expected = if row["expected"].is_null() { serde_json::json!({"version":1,"error":"invalid-reference"}) } else { serde_json::json!({"version":1,"references":row["expected"]}) };
+            assert_eq!(actual, expected);
+            assert!(<Block3dPlayApp as ArtifactEditor>::document_query(&snapshot, 1, "archive-byte-references-v1", &[], &mut output, &mut |_| false).is_none());
+            assert!(<Block3dPlayApp as ArtifactEditor>::document_query(&snapshot, 1, "archive-byte-references-v1", b"x", &mut output, &mut |_| true).is_none());
+        }
+    }
+    #[test]
+    fn typed_history_keeps_forward_and_inverse_mesh_roots() {
+        let root = format!("semio-blob:{}:3b", "a".repeat(64));
+        let representation = semio_s_plugin_block::BlockRepresentation { id: "one".into(), name: String::new(), mesh_url: Some(root.clone()), tags: Vec::new(), lod: None, description: String::new(), attributes: Vec::new() };
+        let create = Block3dMutation::CreateRepresentation(semio_s_artifact_block_3d_mut_representations::create_representation::CreateRepresentation { representation, index: None });
+        let change = Block3dMutation::ChangeRepresentationMeshUrl(semio_s_artifact_block_3d_mut_representations::change_representation_mesh_url::ChangeRepresentationMeshUrl { id: "one".into(), new_mesh_url: Some(root) });
+        let mut output = [semio_os_kernel::ByteReference { root: [0; 32], byte_size: 0 }];
+        for mutation in [create, change] {
+            assert_eq!(<Block3dPlayApp as ArtifactEditor>::mutation_byte_references(&mutation, &mut output, &mut |_| true), Some(1));
+            assert_eq!(output[0].root, [0xaa; 32]); assert_eq!(output[0].byte_size, 3);
+            assert_eq!(<Block3dPlayApp as ArtifactEditor>::mutation_byte_references(&mutation, &mut [], &mut |_| true), None);
+            assert_eq!(<Block3dPlayApp as ArtifactEditor>::mutation_byte_references(&mutation, &mut output, &mut |_| false), None);
+        }
+    }
+
+}

@@ -177,7 +177,7 @@ const keepTheRest = () => {
   });
   navigator.serviceWorker.startMessages();
   const ask = () => navigator.serviceWorker.ready.then(registration => registration.active?.postMessage({ type: "semio.rest" }));
-  setTimeout(ask, 3000);
+  void ask();
   window.addEventListener("online", ask);
 };
 
@@ -198,9 +198,11 @@ const announce = ({ kind, version }) => {
   const control = CONTROL + ";padding:0 .45rem;flex:none";
   const details = button("", () => { faults.hidden = !faults.hidden; place(); }), close = button("×", () => dismiss());
   details.style.cssText = close.style.cssText = control;
+  const chrome = document.createElement("style");
+  chrome.textContent = PREVIEW_CHROME_STYLE_V1;
   faults.hidden = true;
   row.append(line, details, close);
-  note.append(row, faults);
+  note.append(chrome, row, faults);
   const boxes = selector => [...document.querySelectorAll(selector)].map(node => node.getBoundingClientRect()).filter(box => box.width && box.height);
   let spoken;
   const speak = () => {
@@ -260,7 +262,7 @@ const announce = ({ kind, version }) => {
 };
 
 /** ⏳️ The same panel says the program is loading until it is on the page for two looks in a row; after half a minute it gets a sentence and a way to start over instead. */
-const watchStart = (patience = 30000) => {
+const watchStart = onStarted => {
   const began = Date.now();
   let seen = 0;
   show({ text: "starting", busy: true });
@@ -269,7 +271,8 @@ const watchStart = (patience = 30000) => {
     if (seen >= 2) {
       clearInterval(timer);
       if (view?.text === "starting" || view?.text === "slow") show(null);
-    } else if (!seen && Date.now() - began >= patience && view?.text !== "slow") show({ text: "slow", alert: true, action: { label: "restart", run: () => location.reload() } });
+      onStarted?.();
+    } else if (!seen && Date.now() - began >= 30000 && view?.text !== "slow") show({ text: "slow", alert: true, action: { label: "restart", run: () => location.reload() } });
   }, 250);
 };
 
@@ -289,22 +292,21 @@ const boot = async () => {
   let registration;
   try {
     registration = await navigator.serviceWorker.register(new URL("semio-offline.js", BASE), { scope: BASE.pathname, updateViaCache: "none" });
-    if (first && !registration.active) await controlled();
+    if (first && registration && !registration.active) await controlled();
   } catch (error) {
     console.error(error);
   }
-  if (first) {
-    let hadController = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController) location.reload(); hadController = true; });
-  } else navigator.serviceWorker.addEventListener("controllerchange", () => location.reload());
+  if (registration) {
+    if (first) {
+      let hadController = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController) location.reload(); hadController = true; });
+    } else navigator.serviceWorker.addEventListener("controllerchange", () => location.reload());
+  }
   show(null);
-  watchStart();
+  watchStart(registration ? keepTheRest : undefined);
   await start();
   warn();
-  if (registration) {
-    offer(registration);
-    keepTheRest();
-  }
+  if (registration) offer(registration);
 };
 
 boot().catch(error => {

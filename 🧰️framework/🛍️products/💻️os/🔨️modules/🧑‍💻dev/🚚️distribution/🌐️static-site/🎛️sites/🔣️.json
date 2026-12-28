@@ -1,18 +1,146 @@
 {
+  "process": {
+    "host": "process.semio-tech.com",
+    "documentStorage": "application",
+    "versioned": { "stableRoots": [] },
+    "panes": ["process3d"],
+    "requiredFiles": [
+      "index.html",
+      "🔌️plugin-modules/🏭️process/🌉️bridge.js",
+      "🔌️plugin-modules/🏭️process/🔣️.json",
+      "🧩️extension-modules/🏙️process-extension-concrete/🔣️.json",
+      "🧩️extension-modules/🔩️process-extension-metal/🔣️.json",
+      "🧩️extension-modules/🤖️process-extension-robotic/🔣️.json",
+      "🧩️extension-modules/🪓️process-extension-wood/🔣️.json"
+    ],
+    "startupRoots": ["🔌️plugin-modules/🏭️process"],
+    "onDemandRoots": [
+      "🧩️extension-modules/🏙️process-extension-concrete",
+      "🧩️extension-modules/🔩️process-extension-metal",
+      "🧩️extension-modules/🤖️process-extension-robotic",
+      "🧩️extension-modules/🪓️process-extension-wood"
+    ],
+    "name": "semio",
+    "title": { "en": "Process · semio", "de": "Prozess · semio" },
+    "description": { "en": "Explore and edit manufacturing processes in your browser.", "de": "Fertigungsprozesse im Browser erkunden und bearbeiten." },
+    "image": "🧰️framework/🔨️modules/🖼️assets/🪧️logos/🛡️emblem/⚪️round/🖼️raster.png",
+    "imageAlt": { "en": "semio emblem", "de": "semio-Emblem" }
+  },
+  "gltf": {
+    "host": "gltf.semio-tech.com",
+    "documentStorage": "application",
+    "versioned": {
+      "stableRoots": []
+    },
+    "panes": [
+      "stdio-gltf"
+    ],
+    "requiredFiles": [
+      "index.html",
+      "🔌️plugin-modules/🗄️stdio/🌉️bridge.js",
+      "🔌️plugin-modules/🗄️stdio/semio_hub_stdio_component.js",
+      "🔌️plugin-modules/🗄️stdio/🧾️receipt.json",
+      "🔌️plugin-modules/🔺️stdio-mesh/🌉️bridge.js",
+      "🔌️plugin-modules/🔺️stdio-mesh/🔣️.json",
+      "🔌️plugin-modules/🔺️stdio-mesh/semio_hub_stdio_mesh_component.js",
+      "🔌️plugin-modules/🔺️stdio-mesh/🧾️receipt.json",
+      [
+        "🔌️plugin-modules/🗄️stdio/semio_hub_stdio_component.core.wasm",
+        "🔌️plugin-modules/🗄️stdio/semio_hub_stdio_component.core.wasm.gz.bin"
+      ],
+      [
+        "🔌️plugin-modules/🔺️stdio-mesh/semio_hub_stdio_mesh_component.core.wasm",
+        "🔌️plugin-modules/🔺️stdio-mesh/semio_hub_stdio_mesh_component.core.wasm.gz.bin"
+      ]
+    ],
+    "name": "semio",
+    "title": {
+      "en": "glTF Editor · semio",
+      "de": "glTF-Editor · semio"
+    },
+    "description": {
+      "en": "Open and edit glTF models in your browser.",
+      "de": "glTF-Modelle direkt im Browser öffnen und bearbeiten."
+    },
+    "image": "🧰️framework/🔨️modules/🖼️assets/🪧️logos/🛡️emblem/⚪️round/🖼️raster.png",
+    "imageAlt": {
+      "en": "semio emblem",
+      "de": "semio-Emblem"
+    },
+    "requiredApps": [
+      {
+        "descriptor": "🔌️plugin-modules/🔺️stdio-mesh/🔣️.json",
+        "app": "s.stdio.gltf@2.0/*#editor"
+      }
+    ]
+  },
   "cad": {
     "host": "cad.semio-tech.com",
     "documentStorage": "application",
-    "versioned": { "stableRoots": ["cad-assets"], "releaseRoots": ["cad-assets/🏗️modelDefinitions"] },
-    "panes": ["cad"],
+    "versioned": {
+      "stableRoots": [
+        "cad-assets"
+      ],
+      "releaseRoots": [
+        "cad-assets/🏗️modelDefinitions"
+      ]
+    },
+    "onDemandRoots": [
+      "🧩️extension-modules"
+    ],
+    "panes": [
+      "cad"
+    ],
     "requiredFiles": [
       "index.html",
       "cad-assets/🎮️play/🔣️.json",
       "🔌️plugin-modules/📐️cad/🌉️bridge.js",
       "🔌️plugin-modules/📐️cad/semio_hub_cad_component.js",
       "🔌️plugin-modules/📐️cad/🧾️receipt.json",
-      ["🔌️plugin-modules/📐️cad/semio_hub_cad_component.core.wasm", "🔌️plugin-modules/📐️cad/semio_hub_cad_component.core.wasm.gz.bin"],
-      ["🔌️plugin-modules/📐️cad/semio_hub_cad_component.core2.wasm", "🔌️plugin-modules/📐️cad/semio_hub_cad_component.core2.wasm.gz.bin"],
-      ["🔌️plugin-modules/📐️cad/semio_hub_cad_component.core3.wasm", "🔌️plugin-modules/📐️cad/semio_hub_cad_component.core3.wasm.gz.bin"]
+      [
+        "🔌️plugin-modules/📐️cad/semio_hub_cad_component.core.wasm",
+        "🔌️plugin-modules/📐️cad/semio_hub_cad_component.core.wasm.gz.bin"
+      ],
+      [
+        "🔌️plugin-modules/📐️cad/semio_hub_cad_component.core2.wasm",
+        "🔌️plugin-modules/📐️cad/semio_hub_cad_component.core2.wasm.gz.bin"
+      ],
+      [
+        "🔌️plugin-modules/📐️cad/semio_hub_cad_component.core3.wasm",
+        "🔌️plugin-modules/📐️cad/semio_hub_cad_component.core3.wasm.gz.bin"
+      ],
+      "🧩️extension-modules/🔷️cad-extension-spatial-shape/🔣️.json",
+      "🧩️extension-modules/🔷️cad-extension-spatial-shape/🌉️bridge.js",
+      "🧩️extension-modules/🔷️cad-extension-spatial-shape/semio_s_plugin_cad_spatial_shape_component.js",
+      [
+        "🧩️extension-modules/🔷️cad-extension-spatial-shape/semio_s_plugin_cad_spatial_shape_component.core.wasm",
+        "🧩️extension-modules/🔷️cad-extension-spatial-shape/semio_s_plugin_cad_spatial_shape_component.core.wasm.gz.bin"
+      ],
+      "🧩️extension-modules/🔷️cad-extension-spatial-shape/🧾️receipt.json",
+      "🧩️extension-modules/🏢️cad-extension-aec-building/🔣️.json",
+      "🧩️extension-modules/🏢️cad-extension-aec-building/🌉️bridge.js",
+      "🧩️extension-modules/🏢️cad-extension-aec-building/semio_s_plugin_cad_aec_building_component.js",
+      [
+        "🧩️extension-modules/🏢️cad-extension-aec-building/semio_s_plugin_cad_aec_building_component.core.wasm",
+        "🧩️extension-modules/🏢️cad-extension-aec-building/semio_s_plugin_cad_aec_building_component.core.wasm.gz.bin"
+      ],
+      "🧩️extension-modules/🏢️cad-extension-aec-building/🧾️receipt.json",
+      "🧩️extension-modules/🔥️cad-extension-aec-building-energy/🔣️.json",
+      "🧩️extension-modules/🔥️cad-extension-aec-building-energy/🌉️bridge.js",
+      "🧩️extension-modules/🔥️cad-extension-aec-building-energy/semio_s_plugin_cad_aec_energy_component.js",
+      [
+        "🧩️extension-modules/🔥️cad-extension-aec-building-energy/semio_s_plugin_cad_aec_energy_component.core.wasm",
+        "🧩️extension-modules/🔥️cad-extension-aec-building-energy/semio_s_plugin_cad_aec_energy_component.core.wasm.gz.bin"
+      ],
+      "🧩️extension-modules/🔥️cad-extension-aec-building-energy/🧾️receipt.json",
+      "🧩️extension-modules/🏟️cad-extension-aec-building-structure/🔣️.json",
+      "🧩️extension-modules/🏟️cad-extension-aec-building-structure/🌉️bridge.js",
+      "🧩️extension-modules/🏟️cad-extension-aec-building-structure/semio_s_plugin_cad_aec_structure_component.js",
+      [
+        "🧩️extension-modules/🏟️cad-extension-aec-building-structure/semio_s_plugin_cad_aec_structure_component.core.wasm",
+        "🧩️extension-modules/🏟️cad-extension-aec-building-structure/semio_s_plugin_cad_aec_structure_component.core.wasm.gz.bin"
+      ],
+      "🧩️extension-modules/🏟️cad-extension-aec-building-structure/🧾️receipt.json"
     ],
     "name": "semio",
     "title": {
@@ -31,16 +159,27 @@
   },
   "forms": {
     "host": "forms.semio-tech.com",
-    "versioned": { "stableRoots": [] },
+    "versioned": {
+      "stableRoots": []
+    },
     "requiredFiles": [
       "index.html",
       "🔌️plugin-modules/📋️forms/🌉️bridge.js",
       "🔌️plugin-modules/📋️forms/semio_hub_forms_component.js",
       "🔌️plugin-modules/📋️forms/🛂️.descriptor.semio",
       "🔌️plugin-modules/📋️forms/🧾️receipt.json",
-      ["🔌️plugin-modules/📋️forms/semio_hub_forms_component.core.wasm", "🔌️plugin-modules/📋️forms/semio_hub_forms_component.core.wasm.gz.bin"],
-      ["🔌️plugin-modules/📋️forms/semio_hub_forms_component.core2.wasm", "🔌️plugin-modules/📋️forms/semio_hub_forms_component.core2.wasm.gz.bin"],
-      ["🔌️plugin-modules/📋️forms/semio_hub_forms_component.core3.wasm", "🔌️plugin-modules/📋️forms/semio_hub_forms_component.core3.wasm.gz.bin"]
+      [
+        "🔌️plugin-modules/📋️forms/semio_hub_forms_component.core.wasm",
+        "🔌️plugin-modules/📋️forms/semio_hub_forms_component.core.wasm.gz.bin"
+      ],
+      [
+        "🔌️plugin-modules/📋️forms/semio_hub_forms_component.core2.wasm",
+        "🔌️plugin-modules/📋️forms/semio_hub_forms_component.core2.wasm.gz.bin"
+      ],
+      [
+        "🔌️plugin-modules/📋️forms/semio_hub_forms_component.core3.wasm",
+        "🔌️plugin-modules/📋️forms/semio_hub_forms_component.core3.wasm.gz.bin"
+      ]
     ],
     "panes": [
       "forms"

@@ -15,6 +15,7 @@ semio_ui_locale::app_labels! {
         object: native_en "Object", native_de "Objekt", reuse_en "Building component", reuse_de "Baukomponente";
         objects: native_en "Objects", native_de "Objekte", reuse_en "Building components", reuse_de "Baukomponenten";
         primitive: native_en "Primitive", native_de "Grundkörper", reuse_en "Component part", reuse_de "Bauteil";
+        solids: native_en "Solids", native_de "Volumenkörper", reuse_en "Solids", reuse_de "Volumenkörper";
         pane_shape: native_en "Shape", native_de "Form", reuse_en "Shape", reuse_de "Form";
         pane_building: native_en "Building", native_de "Gebäude", reuse_en "Building", reuse_de "Gebäude";
         pane_energy: native_en "Energy", native_de "Energie", reuse_en "Energy", reuse_de "Energie";

@@ -40,16 +40,19 @@ impl<'ctx> OverlaysViewCtx<'ctx> {
         }
         let chips = self.as_session().window_pane_chips(window_id);
         let Some((chip, folded, disabled)) = chips.get(cursor.scalar).copied() else {
-            let indicator = self.history.history_time_travel.is_some();
-            if indicator && cursor.scalar == chips.len() {
-                return self.paint_window_time_travel_indicator_step(cursor, draw, atlas, icons, input, theme, window_id, window_rect, chips.len());
+            if let Some(clock) = cursor.window_history_cell {
+                if cursor.scalar == chips.len() {
+                    return self.paint_window_time_travel_indicator_step(cursor, draw, atlas, icons, input, theme, window_id, clock, chips.len());
+                }
             }
-            return self.paint_window_unsaved_marker_step(cursor, draw, atlas, icons, input, theme, window_id, window_rect, chips.len() + usize::from(indicator));
+            let Some(marker) = cursor.window_unsaved_cell else { return true };
+            let index = chips.len() + usize::from(cursor.window_history_cell.is_some());
+            return self.paint_window_unsaved_marker_step(cursor, draw, atlas, icons, input, theme, window_id, marker, index);
         };
         let is_de = self.prefs.locale_id == "de";
         let label = shell_chrome_string(chip.label_key(), is_de);
         let control_id = chip.control_id(window_id, folded);
-        let compact = chip.anchor().vertical() == "top" && window_rect.w < semio_renderer_wgpu_shell_chrome_state::chrome_parity_constants().sizes.window_pane_compact_below_px;
+        let compact = window_rect.w < semio_renderer_wgpu_shell_chrome_state::chrome_parity_constants().sizes.window_pane_compact_below_px;
         let mut item = ChromeGroupItem { control_id: control_id.as_str(), icon_id: Some(self.windows.window_pane_chip_icon_id(chip, window_id, &self.surfaces)), label: (!compact).then_some(label), active: !folded, disabled, kind: HitKind::Toggle };
         if cursor.rect.is_none() {
             let Some(width) = retained_chrome_group_item_width(atlas, theme, &item) else {

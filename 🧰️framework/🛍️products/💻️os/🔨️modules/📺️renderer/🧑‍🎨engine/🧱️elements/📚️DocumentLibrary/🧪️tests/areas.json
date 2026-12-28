@@ -1,0 +1,42 @@
+{
+  "layouts": [
+    {
+      "width": 184,
+      "height": 336,
+      "locale": "de"
+    },
+    {
+      "width": 375,
+      "height": 490,
+      "locale": "en"
+    },
+    {
+      "width": 1040,
+      "height": 620,
+      "locale": "de"
+    }
+  ],
+  "entries": 18,
+  "active": "1",
+  "moves": [
+    [
+      "delete:0",
+      "ArrowDown",
+      "save:1"
+    ],
+    [
+      "save:1",
+      "ArrowRight",
+      "save:1"
+    ],
+    [
+      "save:1",
+      "ArrowDown",
+      "save:2"
+    ]
+  ],
+  "feedActions": [
+    "0",
+    "1"
+  ]
+}

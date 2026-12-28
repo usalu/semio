@@ -1,6 +1,6 @@
 """🚰️ Oracle of the water-bearing regions: scipy `solve_ivp` (LSODA) of the nonlinear lumped balances with CoolProp air properties and the Churchill-Chu natural convection of the transient oracle.
 
-- `hydronic` plate: `C dT/dt = (T_water - T)/R - q_out(T)` with the circuit water interpolated from the supply/return rows at the plate's place along the flow; the surface never exceeds the supply.
+- `hydronic` plate: `C dT/dt = (T_water - T)/R - q_out(T)` with the circuit water interpolated from the supply/return rows at the plate's place along the flow; the surface never passes beyond the supply. A heating circuit gives heat (positive), a chilled one (flow colder than return) takes it (negative).
 - `coupled` wall: water node `C_w dT_w/dt = P/A_w - q_out_w(T_w) - (A_s/A_w) k (T_w - T_s)` with the boiling cap at 100 degC, wall node `C_s dT_s/dt = k (T_w - T_s) - q_out_s(T_s)`, `k = f / (R_layer + R_film)`.
 
 Run `uv run --project 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📦️packages/🐍️python --group test python -I 🐍️.py [--write]`.
@@ -24,8 +24,11 @@ FIXTURE = HERE.parents[2] / "🧫️fixtures" / "🚰️hydronic-coupling" / "�
 K = 273.15
 ENV = {"airTempC": 21, "meanRadiantTempC": 21, "relativeHumidity": 0.5, "windMS": 0.1, "windDirectionDeg": 0, "solarWM2": 0, "diffuseFraction": 0.1, "pressurePa": 101325}
 ROWS = [{"v": 0.515, "supplyTempC": 55, "returnTempC": 45}, {"v": 0.748, "supplyTempC": 65, "returnTempC": 55}, {"v": 1, "supplyTempC": 75, "returnTempC": 65}]
+CHILLED = [{"v": 0.5, "supplyTempC": 10, "returnTempC": 14}, {"v": 1, "supplyTempC": 7, "returnTempC": 12}]
 PLATE = {"area": 0.2, "length": 0.6, "eps": 0.9, "capacity": 22000.0, "film": 0.003}
 PLATE_CASES = [("upper-rated", 1.0, 1 / 6), ("lower-rated", 1.0, 5 / 6), ("middle-comfort", 0.748, 0.5), ("middle-night", 0.515, 0.5), ("middle-quarter", 0.25, 0.5)]
+CHILLED_CASES = [("chilled-rated", 1.0, 0.5), ("chilled-inlet", 1.0, 1 / 6), ("chilled-outlet", 1.0, 5 / 6), ("chilled-part", 0.75, 0.5), ("chilled-quarter", 0.25, 0.5)]
+CASES = [(*case, "heating", ROWS) for case in PLATE_CASES] + [(*case, "cooling", CHILLED) for case in CHILLED_CASES]
 PLATE_TIMES = [30, 120, 300, 900]
 COUPLED = {
     "water": {"area": 0.012, "length": 0.12, "eps": 0.96, "capacity": 348800.0, "heatW": 1955.0},
@@ -52,30 +55,32 @@ def out(ts, length, eps):
     return eps * SIGMA * ((ts + K) ** 4 - (ENV["meanRadiantTempC"] + K) ** 4) + hc * (ts - ENV["airTempC"])
 
 
-def circuit(level, position):
+def circuit(level, position, rows):
     v = max(0.0, level)
     air = ENV["airTempC"]
-    if v < ROWS[0]["v"]:
-        w = v / ROWS[0]["v"]
-        supply, back = air + (ROWS[0]["supplyTempC"] - air) * w, air + (ROWS[0]["returnTempC"] - air) * w
-    elif v >= ROWS[-1]["v"]:
-        supply, back = ROWS[-1]["supplyTempC"], ROWS[-1]["returnTempC"]
+    if v < rows[0]["v"]:
+        w = v / rows[0]["v"]
+        supply, back = air + (rows[0]["supplyTempC"] - air) * w, air + (rows[0]["returnTempC"] - air) * w
+    elif v >= rows[-1]["v"]:
+        supply, back = rows[-1]["supplyTempC"], rows[-1]["returnTempC"]
     else:
-        k = next(i for i in range(len(ROWS) - 1) if ROWS[i]["v"] <= v < ROWS[i + 1]["v"])
-        lo, hi = ROWS[k], ROWS[k + 1]
+        k = next(i for i in range(len(rows) - 1) if rows[i]["v"] <= v < rows[i + 1]["v"])
+        lo, hi = rows[k], rows[k + 1]
         w = (v - lo["v"]) / (hi["v"] - lo["v"])
         supply = lo["supplyTempC"] + (hi["supplyTempC"] - lo["supplyTempC"]) * w
         back = lo["returnTempC"] + (hi["returnTempC"] - lo["returnTempC"]) * w
     return supply - (supply - back) * position, supply
 
 
-def plate_case(name, level, position):
-    water, supply = circuit(level, position)
+def plate_case(name, level, position, key, rows):
+    water, supply = circuit(level, position, rows)
+    air = ENV["airTempC"]
+    side = 1 if water > air else -1
     rate = lambda t, y: [((water - y[0]) / PLATE["film"] - out(y[0], PLATE["length"], PLATE["eps"])) / PLATE["capacity"]]
-    steady = brentq(lambda ts: rate(0, [ts])[0], ENV["airTempC"] - 5, water + 1, xtol=1e-12)
-    sol = solve_ivp(rate, (0, PLATE_TIMES[-1]), [ENV["airTempC"]], method="LSODA", rtol=1e-10, atol=1e-10, t_eval=PLATE_TIMES)
-    assert steady < water <= supply
-    return {"id": name, "level": level, "flowPosition": position, "waterC": water, "supplyC": supply, "steadyC": steady, "responseC": [float(x) for x in sol.y[0]]}
+    steady = brentq(lambda ts: rate(0, [ts])[0], air - 5 * side, water + side, xtol=1e-12)
+    sol = solve_ivp(rate, (0, PLATE_TIMES[-1]), [air], method="LSODA", rtol=1e-10, atol=1e-10, t_eval=PLATE_TIMES)
+    assert side * air < side * steady < side * water <= side * supply
+    return {"id": name, "level": level, "flowPosition": position, "waterC": water, "supplyC": supply, "steadyC": steady, "heatW": (water - steady) / PLATE["film"] * PLATE["area"], "responseC": [float(x) for x in sol.y[0]]}
 
 
 def coupled_case():
@@ -133,9 +138,9 @@ def asset(regions, materials, key):
 
 def build():
     plates = []
-    for name, level, position in PLATE_CASES:
-        plate = plate_case(name, level, position)
-        plate["asset"] = asset([region("plate", "heater", "hydronic", "steel", PLATE, hydronic={"key": "heating", "rows": ROWS, "flowPosition": position, "filmM2KW": PLATE["film"]})], [material("steel", PLATE["eps"])], "heating")
+    for name, level, position, key, rows in CASES:
+        plate = plate_case(name, level, position, key, rows)
+        plate["asset"] = asset([region("plate", "heater", "hydronic", "steel", PLATE, hydronic={"key": key, "rows": rows, "flowPosition": position, "filmM2KW": PLATE["film"]})], [material("steel", PLATE["eps"])], key)
         plates.append(plate)
     w, s = COUPLED["water"], COUPLED["wall"]
     layer = [{"id": "skin", "title": {"en": "skin", "de": "skin"}, "kind": "metal", "material": "wall", "resistanceM2KW": s["layer"], "source": "illustrative"}]
@@ -164,7 +169,7 @@ def plate_raw(ctx):
 
 
 def live_plates():
-    return {name: plate_case(name, level, position) for name, level, position in PLATE_CASES}
+    return {case[0]: plate_case(*case) for case in CASES}
 
 
 def plate_circuit_water(ctx):
@@ -179,7 +184,19 @@ def plate_response(ctx):
 
 def plate_steady(ctx):
     ours, live, tol = plate_raw(ctx), live_plates(), stored()["tolerances"]
-    return Outcome({name: {"steadyOk": abs(ours[name]["steady"] - live[name]["steadyC"]) < tol["steadyK"], "belowWater": ours[name]["steady"] < live[name]["waterC"], "belowSupply": ours[name]["steady"] <= live[name]["supplyC"], "neverAboveSupply": all(t <= live[name]["supplyC"] for t in ours[name]["response"])} for name in live})
+    claims = {}
+    for name, case in live.items():
+        side = 1 if case["waterC"] > ENV["airTempC"] else -1
+        row = ours[name]
+        claims[name] = {
+            "steadyOk": abs(row["steady"] - case["steadyC"]) < tol["steadyK"],
+            "heatOk": abs(row["heatW"] - case["heatW"]) < tol["steadyK"] / PLATE["film"] * PLATE["area"],
+            "heatSign": int(math.copysign(1, row["heatW"])),
+            "shortOfWater": side * row["steady"] < side * case["waterC"],
+            "shortOfSupply": side * row["steady"] <= side * case["supplyC"],
+            "neverBeyondSupply": all(side * t <= side * case["supplyC"] for t in row["response"]),
+        }
+    return Outcome(claims)
 
 
 def live_coupled():

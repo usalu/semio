@@ -47,9 +47,36 @@ async fn puzzle2d_manifest_fragment_maps_kind_identity_and_handles() {
     let mut definition = Block2dSnapshot { schema: BLOCK_2D_SCHEMA.into(), node_kind: BlockKindIdentity { id: "left".into(), name: "left".into(), label: "Left".into(), ..Default::default() }, ..Block2dSnapshot::default() };
     definition.handle_kinds.push(Block2dHandleKind { id: "b-l".into(), name: "b-l".into(), label: "b-l".into(), color: "hsl(206 52% 48%)".into(), default_wire_kind: "cable.link".into() });
     definition.handles.push(Block2dHandleTemplate { id: "h0".into(), handle_kind: "b-l".into(), angle: -1.57, radius: 0.36 });
+    definition.presentation.shape = Some("rectangle".into());
+    definition.presentation.width = Some(73.875);
+    definition.presentation.height = Some(42.375);
+    definition.presentation.color = Some("#2758bc".into());
+    definition.presentation.icon_kind = Some("kit.α".into());
+    definition.node_kind.variant = Some("winter.α".into());
+    definition.node_kind.unit = Some(String::new());
+    definition.authors.push(semio_s_plugin_block::BlockAuthor { id: "author.α".into(), name: "Zoë".into(), email: None });
+    definition.attributes.push(semio_s_plugin_block::BlockAttribute { key: "finish".into(), value: "dark".into(), definition: None });
+    definition.attributes.push(semio_s_plugin_block::BlockAttribute { key: "finish".into(), value: "gloss".into(), definition: Some("finish.spec".into()) });
+    definition.handle_kinds[0].name = "Socket at the east face".into();
     let fragment = puzzle2d_manifest_fragment(&definition);
     assert_eq!(fragment["nodeKinds"][0]["id"], "left");
     assert_eq!(fragment["nodeKinds"][0]["presentation"]["handles"][0]["handleKind"], "b-l");
+    let style = &fragment["nodeKinds"][0]["presentation"];
+    assert_eq!(style["shape"], "rectangle");
+    assert_eq!(style["width"].as_f64(), Some(73.875));
+    assert_eq!(style["height"].as_f64(), Some(42.375));
+    assert_eq!(style["color"], "#2758bc");
+    assert_eq!(style["iconKind"], "kit.α");
+    assert_eq!(style["handles"][0]["id"], "h0");
+    let kind = &fragment["nodeKinds"][0];
+    assert_eq!(kind["variant"], "winter.α");
+    assert_eq!(kind["unit"], "");
+    assert_eq!(kind["attributes"][0]["value"], "dark");
+    assert_eq!(kind["attributes"][1]["value"], "gloss");
+    assert_eq!(kind["attributes"][1]["definition"], "finish.spec");
+    assert!(kind["authors"][0].get("email").is_none());
+    assert_eq!(fragment["portKinds"][0]["name"], "Socket at the east face");
+    assert_eq!(fragment["portKinds"][0]["label"], "b-l");
     assert_eq!(fragment["portKinds"][0]["id"], "b-l");
 }
 //#endregion 🧪️PuzzleCatalogFragment

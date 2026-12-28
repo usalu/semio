@@ -4,7 +4,7 @@ import {RetainedWorkLedger,RetainedWorkBuffer,type RetainedWorkInputSequence} fr
 /** 🔗️ Actual ligature sets inspect one borrowed component or coverage probe per turn. */
 import {FontReader,type FontFace,type FontProgress} from "../../🟦️.ts";
 import {FontIndexCursor} from "../../🤝️kerning/🟦️.ts";
-import type {FontLookup} from "../🟦️.ts";
+import {supportsSubstitutionFlags,type FontLookup} from "../🟦️.ts";
 import {RetainedWorkRetirement,type RetainedWorkRetirementCursor,retireRetainedWorkBuffer,retireRetainedWorkBuffers,retireRetainedWorkArchive,retireRetainedWorkChildren,retainedWorkChildRetirement,retireRetainedWorkMatcher} from "../../../../../🌱️value/📋️list/🔗️persistent/🎟️work/🟦️.ts";
 export type FontLigatureMatch={glyph:number;consumed:number};
 export class FontLigatureJob{
@@ -12,7 +12,7 @@ export class FontLigatureJob{
  private producer=new RetainedWorkProducerRuntime();
  private reader:FontReader|null=null;private phase="subtable";private sub=0;private at=0;private probe:FontIndexCursor|null=null;private set=0;private ligatureAt=0;private ligatureCount=0;private ligature=0;private components=0;private componentAt=0;private output:FontLigatureMatch|null=null;private work=0;private aborted=false;private transferred=false;private failure:unknown=null;
  private face:FontFace;private lookup:FontLookup;private start:number;private maxWork:number;
- constructor(face:FontFace,lookup:FontLookup,glyphs:RetainedWorkInputSequence<number>,start:number,maxWork:number){this.face=face;this.lookup=lookup;this.start=start;this.maxWork=maxWork;this.glyphs=glyphs;if(!face.gsub||lookup.kind!==4||lookup.flags!==0&&lookup.flags!==8||!Number.isSafeInteger(start)||start<0||start>=glyphs.length||!Number.isSafeInteger(maxWork)||maxWork<1||maxWork>1e9)this.failure=Error("Invalid font ligature authority");else this.reader=new FontReader(face.bytes,face.gsub.offset,face.gsub.offset+face.gsub.length);}
+ constructor(face:FontFace,lookup:FontLookup,glyphs:RetainedWorkInputSequence<number>,start:number,maxWork:number){this.face=face;this.lookup=lookup;this.start=start;this.maxWork=maxWork;this.glyphs=glyphs;if(!face.gsub||lookup.kind!==4||!supportsSubstitutionFlags(lookup.flags)||!Number.isSafeInteger(start)||start<0||start>=glyphs.length||!Number.isSafeInteger(maxWork)||maxWork<1||maxWork>1e9)this.failure=Error("Invalid font ligature authority");else this.reader=new FontReader(face.bytes,face.gsub.offset,face.gsub.offset+face.gsub.length);}
  private glyphInput():RetainedWorkInputSequence<number>{if(this.glyphs===null)throw Error("Ligature glyph source retired");return this.glyphs;}
  private nextSub():void{this.sub++;this.probe=null;this.phase="subtable";}
  private step(context:RetainedWorkProducerStep):void{const work=context.work;if(!work.canStep())return;context.commitSemanticWork();validateFontSource(this.face);const r=this.reader!;switch(this.phase){

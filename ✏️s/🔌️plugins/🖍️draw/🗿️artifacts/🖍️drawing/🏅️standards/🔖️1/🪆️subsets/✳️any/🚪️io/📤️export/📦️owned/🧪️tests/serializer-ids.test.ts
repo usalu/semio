@@ -7,7 +7,15 @@ test("drawing owned serializer identities are exact distinct routes",()=>{
  expect(oracle(fixtures)).toBe(true);expect(new Set(fixtures.map(x=>x.id)).size).toBe(7);
  const drawing=readFileSync(new URL("../../../../🧬️schema/🦀️.rs",import.meta.url),"utf8");expect(drawing).toContain("artifact_kind: \"s.draw.drawing\", standard: semio_framework_artifact_reference::StandardId(\"1\"), subset: semio_framework_artifact_reference::SubsetId::ANY");
  const walk=(dir:URL):string[]=>readdirSync(dir,{withFileTypes:true}).flatMap(entry=>{const url=new URL(entry.name+(entry.isDirectory()?"/":""),dir);return entry.isDirectory()?walk(url):entry.name==="🦀️.rs"?[readFileSync(url,"utf8")]:[];});
- const owners=walk(new URL("../../🧵️serializers/",import.meta.url)).join("\n");
- for(const row of fixtures){const [,artifact,standard]=row.id.match(/->([^/]+)\/([^/]+)\/\*$/)!;expect(owners).toContain(`pub const ${row.format}_DIALECT: Dialect = Dialect { artifact_kind: "${artifact}", standard: StandardId("${standard}"), subset: SubsetId::ANY }`);}
- const source=readFileSync(new URL("../🦀️.rs",import.meta.url),"utf8");for(const {format,id} of fixtures){const name=format.toLowerCase();expect(source).toContain(`pub const ${format}_FACTORY:OwnedSerializerFactory=OwnedSerializerFactory{id:"${id}",demand:${name}_demand,admit:${name}_admit}`);}
+ const owners=walk(new URL("../../🧵️serializers/",import.meta.url));
+ const source=readFileSync(new URL("../🦀️.rs",import.meta.url),"utf8");
+ for(const {format,id} of fixtures){
+  const [,artifact,standard]=id.match(/->([^/]+)\/([^/]+)\/\*$/)!;
+  const dialect=`pub const ${format}_DIALECT: Dialect = Dialect { artifact_kind: "${artifact}", standard: StandardId("${standard}"), subset: SubsetId::ANY }`;
+  const matchingOwners=owners.filter(owner=>owner.includes(dialect));
+  expect(matchingOwners).toHaveLength(1);
+  expect(matchingOwners[0]).toContain(`= Some(crate::owned::${format}_FACTORY);`);
+  const name=format.toLowerCase();
+  expect(source).toContain(`pub const ${format}_FACTORY:OwnedSerializerFactory=OwnedSerializerFactory{demand:${name}_demand,admit:${name}_admit}`);
+ }
 });

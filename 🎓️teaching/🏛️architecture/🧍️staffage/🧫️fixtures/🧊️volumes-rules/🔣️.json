@@ -1562,6 +1562,7 @@
       }
     ]
   },
+  "sectionSpine": {"description": "A slender loft of 17 round sections of 4 mm radius along an 8.5 m arc (a net strand, street-court-house): every stroke is as wide as the section and their area is the arc length times that width.", "scale": 50, "bone": "pelvis", "radiusM": 0.004, "arcRadiusM": 4.09, "arcM": 8.5, "sections": 17, "widthM": 0.008, "areaM2": 0.068, "toleranceM2": 0.004},
   "stroke": {
     "description": "Slender cuboids drawn as strokes (C24): a bar of 1 m x 10 mm and a copy 2 m beside it, pen 50 mm; and a bar of 1 m x 80 mm (wider than the pen) keeps its true width. Stroke area = (length + width) x width.",
     "pen": 0.05,

@@ -1,4 +1,5 @@
 /** 🗃️ Shell state shapes: every slice of the shell store (plugin runtime, windows, action panes, panels, layout, overlays, tutorial, preferences, sync, inference, merge, command panel) and the updatable field helpers. */
+import { spawnedIdOfWindowInstanceV1 } from "./program-owner.ts";
 import type { ShellDialogV1 } from "../../🏛️ShellHost/🗨️dialog-origin/🟦️.ts";
 import { type Anchor, type ElementsSurfaceAppearance, type IconName, type UiChromeLayout, type UiDriver, type UiLocale, type UiTheme } from "@semio-tech/ui-react";
 import type { WindowLayoutNode } from "@semio-tech/ui-layout";
@@ -62,7 +63,7 @@ export type SpawnedWindowState = {
   /** 🩺️ Why `spawnedWindowActivityByWindowId` went empty, when it went empty because the guest faulted
    * rather than because the windows legitimately have nothing to draw — the difference an empty body
    * cannot show. */
-  readonly spawnedWindowFault: WindowFault | null;
+  readonly spawnedWindowFaults: Readonly<Record<string, WindowFault>>;
   readonly spawnedWindowEngagements: Readonly<Record<string, WindowEngagement>>;
   readonly spawnedWindowMeasures: Readonly<Record<string, readonly WindowMeasure[]>>;
 };
@@ -284,11 +285,13 @@ export function withField<S extends object, K extends keyof S>(state: S, key: K,
 }
 
 /** 🪦️ The windows a retirement event removes: the exact shell window instance ids plus every program id whose `${programId}::` namespace goes with it. */
-export type RetiredWindowsV1 = Readonly<{ windowIds: readonly string[]; programIds: readonly string[] }>;
+export type RetiredWindowsV1 = Readonly<{ windowIds: readonly string[]; programIds: readonly string[]; roster?: readonly string[] }>;
 
 /** 🪦️ True when `key` is a window instance id (or a panel/tool key namespaced under a program) that `retired` removes. */
 export function windowKeyRetiredV1(key: string, retired: RetiredWindowsV1): boolean {
-  return retired.windowIds.includes(key) || retired.programIds.some((programId) => key.startsWith(`${programId}::`));
+  if (retired.windowIds.includes(key)) return true;
+  const owner = spawnedIdOfWindowInstanceV1(key, retired.roster ?? retired.programIds);
+  return owner !== null && retired.programIds.includes(owner);
 }
 
 /** 🪦️ True when a staging key belongs to a window that `retired` removes. */
@@ -303,16 +306,16 @@ export function withoutRetiredKeysV1<T>(record: Readonly<Record<string, T>>, doo
 }
 
 /** 🔁️ What a program keeps when a new instance replaces its old one under the SAME program id: the windows the new instance declared and has just refreshed. Everything else under `${programId}::` belonged to the old instance. */
-export type ReplacedInstanceV1 = Readonly<{ programId: string; liveWindowIds: readonly string[] }>;
+export type ReplacedInstanceV1 = Readonly<{ programId: string; liveWindowIds: readonly string[]; roster?: readonly string[] }>;
 
 /** 🔁️ True when `key` is old-instance state in a refresh-owned slice: inside the program's namespace but not a live window. */
 export function staleAfterReplacementV1(key: string, replaced: ReplacedInstanceV1): boolean {
-  return key.startsWith(`${replaced.programId}::`) && !replaced.liveWindowIds.includes(key);
+  return ownedByReplacedInstanceV1(key, replaced) && !replaced.liveWindowIds.includes(key);
 }
 
 /** 🔁️ True when `key` is old-instance state in a user-owned slice (active utility, fold, expansion, staged args): the whole namespace, live windows included, because the choice was made against the old instance. */
 export function ownedByReplacedInstanceV1(key: string, replaced: ReplacedInstanceV1): boolean {
-  return key.startsWith(`${replaced.programId}::`);
+  return spawnedIdOfWindowInstanceV1(key, replaced.roster ?? [replaced.programId]) === replaced.programId;
 }
 
 /** 🪦️ `state` with `patch` applied, or `state` itself when every patched field keeps its identity. */

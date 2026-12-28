@@ -101,8 +101,8 @@ pub fn handles_link_compatible_for_drag(scene: &BoardSceneState, style: &BoardSt
 }
 
 fn link_gesture_rule_applies(scene: &BoardSceneState, style: &BoardStyleState, rule: &LinkCompatRule, source: &HandleData, target: &HandleData) -> bool {
-    let w_src = style.resolve_default_wire_kind_for_handle(source);
-    let w_tgt = style.resolve_default_wire_kind_for_handle(target);
+    let w_src = style.resolve_default_wire_kind_for_handle_scoped(scene.nodes.get(&source.node_id).map_or("", |n| n.node_kind.as_str()), source);
+    let w_tgt = style.resolve_default_wire_kind_for_handle_scoped(scene.nodes.get(&target.node_id).map_or("", |n| n.node_kind.as_str()), target);
     let e_src = style.resolve_default_edge_kind_for_wire_kind(&w_src);
     let e_tgt = style.resolve_default_edge_kind_for_wire_kind(&w_tgt);
     let sn = scene.nodes.get(&source.node_id).map_or("", |n| n.node_kind.as_str());

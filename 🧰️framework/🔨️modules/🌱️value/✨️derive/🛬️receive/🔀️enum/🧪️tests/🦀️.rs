@@ -95,3 +95,36 @@ fn transparent_native_wrappers_preserve_the_scalar_wire_and_owned_frontiers(){
   run::<NamedScalarHeader>(row,law["cuts"].as_array().unwrap());
  }
 }
+
+#[derive(crate::RetireOwned,crate::NativeReceive)]
+#[value(crate="crate")]
+struct PerspectivePayload{yfov:f64}
+#[derive(crate::RetireOwned,crate::NativeReceive)]
+#[value(crate="crate")]
+struct OrthographicPayload{xmag:f64}
+#[derive(crate::RetireOwned,crate::NativeReceive)]
+#[value(crate="crate",tag="type",rename_all="camelCase")]
+enum ProjectionSubset{#[value(content="perspective")]Perspective(PerspectivePayload),#[value(content="orthographic")]Orthographic(OrthographicPayload)}
+#[derive(crate::RetireOwned,crate::NativeReceive)]
+#[value(crate="crate")]
+struct CameraSubset{#[value(flatten)]projection:ProjectionSubset,name:Option<String>}
+#[test]fn tagged_projection_subset_receives_only_selected_payload_and_closes_cuts(){
+ let fixture:serde_json::Value=serde_json::from_str(include_str!("subset.json")).unwrap();
+ for row in fixture["cases"].as_array().unwrap(){
+  let input=&row["input"];let expected=&row["expected"];let kind=input["type"].as_str().unwrap();
+  let value=if kind=="perspective"{input["perspective"]["yfov"].as_f64().unwrap()}else{input["orthographic"]["xmag"].as_f64().unwrap()};
+  assert_eq!(serde_json::json!({"kind":kind,"value":value,"name":input["name"]}),*expected);
+  for cut in (0..20).map(Some).chain([None]){
+   let mut bank=driver::bank();let source=driver::admit(&mut bank,DslValue::from(input));let mut receiver=<CameraSubset as NativeReceive<DslValue>>::receiver();
+   let result=driver::receive_cut(&mut receiver,source.borrow(),&mut bank,4096,cut).unwrap();
+   if cut.is_none(){let camera=result.expect("complete camera");let(kind,value)=match &camera.projection{ProjectionSubset::Perspective(value)=>("perspective",value.yfov),ProjectionSubset::Orthographic(value)=>("orthographic",value.xmag)};assert_eq!(serde_json::json!({"kind":kind,"value":value,"name":camera.name.as_deref()}),*expected);driver::retire(camera,&mut bank)}else{assert!(result.is_none())}
+   driver::close(&mut receiver,&mut bank,4096);assert!(receiver.terminal_is_empty());driver::close_source(source,&mut bank);
+  }
+ }
+}
+
+#[test]fn subset_seed_is_exposed_only_for_tagged_enums(){
+ let mut receiver=<ProjectionSubset as NativeReceive<DslValue>>::record_subset_receiver().expect("tagged enum subset");
+ let mut bank=driver::bank();driver::close(&mut receiver,&mut bank,4096);assert!(receiver.terminal_is_empty());
+ assert!(<External as NativeReceive<DslValue>>::record_subset_receiver().is_none());
+}

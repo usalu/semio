@@ -1,0 +1,9 @@
+[
+  { "name": "a key held across a rerender", "steps": ["A:down", "A:render", "B:blur", "A:blur"], "expected": ["A:blur"] },
+  { "name": "a key release in another shell", "steps": ["A:down", "B:up", "A:blur"], "expected": ["A:blur"] },
+  { "name": "a pane remounted under the same ID", "steps": ["A:down", "A:replace", "A:blur"], "expected": [] },
+  { "name": "a sibling shell recovering", "steps": ["B:down", "A:recover", "B:blur"], "expected": ["B:blur"] },
+  { "name": "implicit release in one shell and capture loss in another", "steps": ["A:press", "A:release", "B:press", "B:loss", "A:loss"], "expected": ["B:captureLost"] },
+  { "name": "capture reused on the same pane", "steps": ["A:press", "A:release", "A:press", "A:loss"], "expected": ["A:captureLost"] },
+  { "name": "normal capture release", "steps": ["A:press", "A:release", "A:loss", "A:blur"], "expected": [] }
+]

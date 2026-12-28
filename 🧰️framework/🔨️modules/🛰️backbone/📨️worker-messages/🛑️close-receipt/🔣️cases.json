@@ -1,4 +1,8 @@
 [
+  {"name":"cancel", "valid":true, "message":{"kind":"cancelClose","documentId":"d","clientInstanceId":"c","requestId":"r"}},
+  {"name":"commit", "valid":true, "message":{"kind":"commitClose","documentId":"d","clientInstanceId":"c","requestId":"r","spaceId":"s"}},
+  {"name":"closed", "valid":true, "message":{"kind":"closeReceipt","documentId":"d","clientInstanceId":"c","requestId":"r","status":"closed"}},
+  {"name":"cancelled", "valid":true, "message":{"kind":"closeReceipt","documentId":"d","clientInstanceId":"c","requestId":"r","status":"cancelled"}},
   {
     "name": "prepare root",
     "valid": true,

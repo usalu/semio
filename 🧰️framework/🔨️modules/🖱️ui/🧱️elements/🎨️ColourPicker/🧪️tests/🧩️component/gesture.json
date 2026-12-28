@@ -1,0 +1,6 @@
+[
+  { "end": "pointerCancel", "reason": "captureLost", "commits": 0 },
+  { "end": "lostPointerCapture", "reason": "captureLost", "commits": 0 },
+  { "end": "blur", "reason": "blur", "commits": 0 },
+  { "end": "pointerUp", "reason": null, "commits": 1 }
+]

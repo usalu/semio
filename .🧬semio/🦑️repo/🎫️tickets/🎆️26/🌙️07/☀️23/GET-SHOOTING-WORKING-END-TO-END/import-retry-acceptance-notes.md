@@ -1,0 +1,9 @@
+# Import failure and retry acceptance
+
+Run `import-retry-acceptance.ts <fresh-release-url> <forest.glb>` with the 86,112-byte Forest model supplied to the existing acceptance runner. It checks the exact file SHA-256, opens the real File → Import 3D model picker, supplies a deliberately truncated GLB, waits for the real damaged-file notice, and checks the downloaded snapshot has unchanged assets and active asset. It then uses the same picker to import Forest, checks the new active asset and changed visible preview, and compares independently parsed nonempty SVG geometry with the original scene. The script runs with an English browser locale and an isolated page.
+
+The source import handler validates before emitting `CreateAsset` and uses a notification on malformed input. The neutral `import-retry-fixture.json` states the exact invalid bytes and expected notice. Independent Khronos `gltf-validator` reports `GLB_LENGTH_MISMATCH` for those bytes (run `20261227T111039180Z-68523-80h1a2`); the smoke repeats this check. Existing app unit test `a_damaged_model_changes_nothing` also exercises refusal without changing the model roster.
+
+Validation: Bun syntax compilation passed (run `20261227T111133266Z-70689-plgfau`) and TypeScript `--noEmit` passed (run `20261227T111133270Z-70690-w1876g`). Browser execution was intentionally deferred until the fresh release is available; actual notification visibility, picker handling, and rendering are not yet observed in that release. The common acceptance runner was not changed.
+
+The Chromium runner now exposes `--case import-retry` and runs it by default. The real loopback routing test with mocked browser launches first failed on the missing route, then passed all nine routes with the exact Forest fixture (`20261227T111209359Z-72020-vartw0`, `20261227T111219120Z-72396-u46st9`).

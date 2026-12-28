@@ -14,6 +14,9 @@ pub trait BorrowedDslVariants {
     fn projected_borrowed_variant_identity(&self)->(&'static str,usize,BorrowedRecordSpec);
     fn projected_borrowed_variant_view(&self,path:&[usize])->Result<crate::native_encoding::FieldProjectionView<'_>,ValueError>;
     fn projected_borrowed_variant_key(&self,_path:&[usize],_index:usize)->Result<&str,ValueError>{Err(crate::native_encoding::projection_path_error())}
+    fn projected_borrowed_variant_key_view(&self,path:&[usize],index:usize)->Result<crate::native_encoding::TextReadView<'_>,ValueError>{self.projected_borrowed_variant_key(path,index).map(crate::native_encoding::TextReadView::from_str)}
+    fn projected_borrowed_variant_work_bound(_path:&[usize])->Result<u64,ValueError>{Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"borrowed variant has no projection work bound"))}
+    fn projected_borrowed_variant_key_work_bound(_path:&[usize],_index:usize)->Result<u64,ValueError>{Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"borrowed variant has no key work bound"))}
 }
 
 /// 🏭️ A finite static producer returns original borrowed metadata under the caller control.

@@ -1,0 +1,45 @@
+{
+  "cases": [
+    {
+      "engine": "chromium",
+      "args": [
+        "--enable-unsafe-swiftshader"
+      ],
+      "channel": "chromium"
+    },
+    {
+      "engine": "firefox",
+      "args": [],
+      "channel": null
+    },
+    {
+      "engine": "webkit",
+      "args": [],
+      "channel": null
+    },
+    {
+      "engine": "safari",
+      "args": null,
+      "channel": null
+    },
+    {
+      "engine": "",
+      "args": null,
+      "channel": null
+    }
+  ],
+  "names": [
+    {
+      "file": "forest.glb",
+      "stem": "forest"
+    },
+    {
+      "file": "Forest.GLB",
+      "stem": "Forest"
+    },
+    {
+      "file": "other.obj",
+      "stem": "other.obj"
+    }
+  ]
+}

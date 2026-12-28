@@ -1,7 +1,8 @@
 /** ⏯️ The playback clock: no autoplay, loop and end, seeking, stepping, rest and clips that change underneath. */
 import { expect, test } from "bun:test";
-import { AnimationAction, AnimationClip, AnimationMixer, LoopRepeat, Object3D } from "three";
+import { AnimationAction, AnimationClip, AnimationMixer, LoopOnce, LoopRepeat, Object3D } from "three";
 import { createRigTransportStore, reduceRigTransport, RIG_TRANSPORT_REST, type RigTransportEvent } from "../../⏯️transport/🟦️.ts";
+import zeroDuration from "../../🧫️fixtures/⏯️.json";
 
 const clip = { id: "animation-0", name: "", duration: 2, channels: [], disabled: null };
 const run = (...events: RigTransportEvent[]) => events.reduce(reduceRigTransport, RIG_TRANSPORT_REST);
@@ -47,4 +48,25 @@ test("disabled or vanished clips stop playback; the store tells only real change
   store.send(ready);
   store.send(ready);
   expect(told).toBe(1);
+});
+
+test("editing or selecting a single-key clip takes playback to its finite rest time", () => {
+  const start = { ...clip, duration: zeroDuration.initialDuration };
+  const pose = { ...clip, duration: zeroDuration.nextDuration };
+  const initial = run({ type: "clips", clips: [start] }, { type: "seek", time: zeroDuration.initialTime }, { type: "toggle" });
+  const transitions: RigTransportEvent[] = [
+    { type: "clips", clips: [pose] },
+    { type: "select", clip: { ...pose, id: "animation-1" } },
+  ];
+  const mixer = new AnimationMixer(new Object3D());
+  const action = mixer.clipAction(new AnimationClip("single key", zeroDuration.nextDuration, []));
+  action.setLoop(LoopOnce, 1).clampWhenFinished = true;
+  action.play();
+  mixer.update(zeroDuration.advanceSeconds);
+  expect(action.time).toBe(zeroDuration.expected.time);
+  expect(action.isRunning()).toBe(zeroDuration.expected.playing);
+  for (const transition of transitions) {
+    const changed = reduceRigTransport(initial, transition);
+    expect(reduceRigTransport(changed, { type: "advance", seconds: zeroDuration.advanceSeconds })).toMatchObject(zeroDuration.expected);
+  }
 });

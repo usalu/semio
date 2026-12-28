@@ -14,6 +14,9 @@ fn retire_entries<V>(map:OrderedMap<V>,mut each:impl FnMut(V)){
 /// 🪢️ The persistent ordered map binds exactly like `BTreeMap<String, T>`: the same `Shape::Map`, key order and duplicate-key replacement.
 impl<T:BorrowedDslField> BorrowedDslField for OrderedMap<T>{const SHAPE:BorrowedShape=BorrowedShape::Map(borrowed_field_shape::<T>);}
 impl<T:DslField> DslField for OrderedMap<T>{
+ fn projection_key_view(&self,path:&[usize],index:usize)->Result<native_encoding::TextReadView<'_>,ValueError>{if path.is_empty(){return self.entry_at_rank(index).map(|(key,_)|native_encoding::TextReadView::from_str(key)).ok_or_else(native_encoding::projection_path_error)}let child=self.entry_at_rank(path[0]).map(|(_,value)|value).ok_or_else(native_encoding::projection_path_error)?;DslField::projection_key_view(child,&path[1..],index)}
+ fn projection_work_bound(path:&[usize])->Result<u64,ValueError>{match path.split_first(){None=>Ok(1),Some((_,rest))=>native_encoding::add_projection_work_bound(u64::from(usize::BITS)*2,T::projection_work_bound(rest))}}
+ fn projection_key_work_bound(path:&[usize],index:usize)->Result<u64,ValueError>{match path.split_first(){None=>Ok(u64::from(usize::BITS)*2),Some((_,rest))=>native_encoding::add_projection_work_bound(u64::from(usize::BITS)*2,T::projection_key_work_bound(rest,index))}}
  fn projection_view(&self,path:&[usize])->Result<native_encoding::FieldProjectionView<'_>,ValueError>{if path.is_empty(){return Ok(native_encoding::FieldProjectionView::Map(self.len()))}self.entry_at_rank(path[0]).map(|(_,value)|value).ok_or_else(native_encoding::projection_path_error)?.projection_view(&path[1..])}
  fn projection_key(&self,path:&[usize],index:usize)->Result<&str,ValueError>{if path.is_empty(){return self.entry_at_rank(index).map(|(key,_)|key.as_str()).ok_or_else(native_encoding::projection_path_error)}self.entry_at_rank(path[0]).map(|(_,value)|value).ok_or_else(native_encoding::projection_path_error)?.projection_key(&path[1..],index)}
  fn to_value_controlled(&self,control:&mut NativeEncodeControl<'_>)->Result<FieldValue,ValueError>{native_encoding::project_entries(self.len(),self.iter(),control)}
@@ -45,7 +48,8 @@ impl<T:DslField> DslField for OrderedMap<T>{
 /// 🔢️ Ordered string membership binds as a list of strings; the members are re-ordered on the way in.
 impl BorrowedDslField for OrderedSet{const SHAPE:BorrowedShape=BorrowedShape::List(borrowed_field_shape::<String>);}
 impl DslField for OrderedSet{
- fn projection_view(&self,path:&[usize])->Result<native_encoding::FieldProjectionView<'_>,ValueError>{if path.is_empty(){return Ok(native_encoding::FieldProjectionView::List(self.len()))}if path.len()==1{return self.iter().nth(path[0]).map(|member|native_encoding::FieldProjectionView::Text(member.as_str())).ok_or_else(native_encoding::projection_path_error)}Err(native_encoding::projection_path_error())}
+ fn projection_work_bound(path:&[usize])->Result<u64,ValueError>{match path{[]=>Ok(1),[_]=>Ok(u64::from(usize::BITS)*2),_=>Err(native_encoding::projection_path_error())}}
+ fn projection_view(&self,path:&[usize])->Result<native_encoding::FieldProjectionView<'_>,ValueError>{if path.is_empty(){return Ok(native_encoding::FieldProjectionView::List(self.len()))}if path.len()==1{return self.key_at_rank(path[0]).map(|member|native_encoding::FieldProjectionView::Text(member.as_str())).ok_or_else(native_encoding::projection_path_error)}Err(native_encoding::projection_path_error())}
  fn to_value_controlled(&self,control:&mut NativeEncodeControl<'_>)->Result<FieldValue,ValueError>{
   control.step()?;let mut items=control.allocate_vec::<FieldValue>(self.len())?;
   for member in self.iter(){items.push(FieldValue::Text(control.copy_text(member)?));control.step()?;}

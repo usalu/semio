@@ -6,7 +6,9 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
+import { canvasPixelsV1 } from "./📷️canvas-picture.mjs";
 import { openCommandForm, openCommandRow } from "./🎛️commands.mjs";
+import { renderedColourTargetV1 } from "./🎯️pixel-target.mjs";
 
 const root = dirname(fileURLToPath(import.meta.url));
 const read = name => JSON.parse(readFileSync(join(root, name), "utf8"));
@@ -15,17 +17,18 @@ const args = process.argv.slice(2);
 const flag = name => { const index = args.indexOf(name); assert(index >= 0 && args[index + 1] && !args[index + 1].startsWith("--"), `${name} required`); return args[index + 1]; };
 const url = new URL(flag("--serve")), locale = flag("--locale"), output = resolve(flag("--output"));
 const only = args.includes("--journey") ? flag("--journey") : undefined;
+const blankStart = args.includes("--blank-start");
+const gpuBackend = process.env.SEMIO_PAGES_GPU ?? "software";
 assert(fixture.locales.includes(locale), "Explicit supported locale required");
+assert(["native", "software"].includes(gpuBackend), "Supported GPU backend required");
 url.searchParams.set("plugin", "draw");
 mkdirSync(output, { recursive: true });
 const labels = fixture.labels[locale];
 const mod = process.platform === "darwin" ? "Meta" : "Control";
-const report = { url: url.href, locale, journeys: [] };
+const report = { url: url.href, locale, blankStart, gpuBackend, journeys: [] };
 const save = () => writeFileSync(join(output, "journeys-report.json"), JSON.stringify(report, null, 2));
 
-const open = async (browser, errors) => {
-  const context = await browser.newContext({ locale, viewport: { width: 1600, height: 1000 }, acceptDownloads: true });
-  const page = await context.newPage();
+const open = async (page, errors) => {
   await page.routeWebSocket(address => address.host === url.host && address.searchParams.has("token"), () => undefined);
   page.on("pageerror", error => errors.push(String(error)));
   page.on("console", message => { if (message.type() === "error" || message.type() === "warning" && message.text().includes("refused: dispatch-failed")) errors.push(message.text()); });
@@ -35,8 +38,10 @@ const open = async (browser, errors) => {
   const surface = page.locator('[data-surface-role="editor"] [data-ui-node-key="drawing.play.composite"]').first();
   const canvas = surface.locator("canvas").first();
   await canvas.waitFor({ state: "visible", timeout: 30000 });
-  await page.locator('[id="playground.navbar.fixture"]').first().click({ timeout: 60000 });
-  await page.getByRole("option", { name: shared.blankExample.labels[locale], exact: true }).click({ timeout: 15000 });
+  if (!blankStart) {
+    await page.locator('[id="playground.navbar.fixture"]').first().click({ timeout: 60000 });
+    await page.getByRole("option", { name: shared.blankExample.labels[locale], exact: true }).click({ timeout: 15000 });
+  }
   const status = page.locator('[id="drawing-composite"] [data-slot="engagement-status"]');
   const engagement = page.locator('[id^="framework.window."][id$=".engagement.toggle"]').first();
   const counts = async (layers, selected) => {
@@ -55,15 +60,28 @@ const open = async (browser, errors) => {
     await page.mouse.move(end[0] + offset[0], end[1] + offset[1], { steps: 12 });
     await page.mouse.up();
   };
-  const key = async value => { await surface.focus(); await page.keyboard.press(value); };
-  const picture = async () => {
+  const key = async value => {
+    await page.waitForFunction(() => {
+      const drawing = document.querySelector('[data-surface-role="editor"] [data-drawing-surface]');
+      if (!drawing || drawing.closest("[inert]")) return false;
+      drawing.focus({ preventScroll: true });
+      return document.activeElement === drawing;
+    }, undefined, { timeout: 15000 });
+    await page.keyboard.press(value);
+  };
+  const keyboardReady = utility => page.waitForFunction(value => {
+    const surface = document.querySelector('[data-surface-role="editor"] [data-drawing-surface]');
+    return surface?.getAttribute("data-canvas-keyboard-utility") === value;
+  }, utility, { timeout: 15000 });
+  const picture = async (condition = () => true) => {
     await key(`${mod}+Shift+a`);
+    await page.waitForFunction(() => /· 0 (?:selected|ausgewählt)/.test(document.querySelector('[id="drawing-composite"] [data-slot="engagement-status"]')?.textContent ?? ""), undefined, { timeout: 30000 });
     await page.mouse.move(2, 2);
-    let previous = await canvas.screenshot();
+    let previous = await canvasPixelsV1(canvas);
     for (let attempt = 0; attempt < 40; attempt++) {
       await delay(150);
-      const next = await canvas.screenshot();
-      if (next.equals(previous)) return next;
+      const next = await canvasPixelsV1(canvas);
+      if (next.equals(previous) && condition(next)) return next;
       previous = next;
     }
     throw Error("The canvas never settled");
@@ -71,17 +89,17 @@ const open = async (browser, errors) => {
   const reversible = async (name, act) => {
     const before = await picture();
     await act();
-    const after = await picture();
+    const after = await picture(next => !next.equals(before));
     assert(!after.equals(before), `${name}: nothing changed on the canvas`);
     await key(`${mod}+z`);
-    assert((await picture()).equals(before), `${name}: one undo must restore the picture`);
+    assert((await picture(next => next.equals(before))).equals(before), `${name}: one undo must restore the picture`);
     await key(`${mod}+Shift+z`);
-    assert((await picture()).equals(after), `${name}: redo must restore the picture`);
+    assert((await picture(next => next.equals(after))).equals(after), `${name}: redo must restore the picture`);
   };
   const layersPanel = async () => {
     const panel = page.locator('[data-slot="panel"][id="framework.panelTab.framework.panel.artifact"]').first();
     if (!await panel.isVisible()) await page.locator('button[id="framework.panel.artifact"]').first().click({ timeout: 15000 });
-    return panel.locator('[role="treeitem"][id^="panel:framework.panel.artifact/drawing-play-layers␟"]');
+    return panel.locator('[role="treeitem"][data-tree-row-kind="leaf"][data-drag-mime="application/x-semio-tree-row-reorder"]');
   };
   const inspector = async () => {
     const panel = page.locator('[data-slot="panel"][id="framework.panelTab.framework.panel.inspection"]').first();
@@ -90,7 +108,7 @@ const open = async (browser, errors) => {
   };
   const recolour = async () => {
     const panel = await inspector();
-    const field = panel.locator('[id="drawing-inspector.fillColor.input"]').first();
+    const field = panel.locator('[data-ui-node-key="drawing-inspector.fillColor"] input[id$="drawing-inspector.fillColor.input-hex"]').first();
     await field.fill(fixture.colour);
     await field.blur();
   };
@@ -124,21 +142,21 @@ const open = async (browser, errors) => {
     return edited;
   };
   const field = async (id, value) => {
-    const input = (await inspector()).locator(`[id="drawing-inspector.${id}"]`).first();
+    const input = (await inspector()).locator(`input[id$="drawing-inspector.${id}"]`).first();
     await input.fill(value);
     await input.blur();
   };
-  const row = async id => (await inspector()).locator(`[id="drawing-inspector.${id}"]`).first().click({ timeout: 15000 });
+  const row = async id => (await inspector()).locator(`:is([id="drawing-inspector.${id}"], [id="panel:framework.panel.inspection/drawing-inspector.${id}"])`).first().click({ timeout: 15000 });
   const centre = ([[x0, y0], [x1, y1]]) => [(x0 + x1) / 2, (y0 + y1) / 2];
   const selectAll = async () => key(`${mod}+a`);
-  return { context, saved, changes, field, row, centre, selectAll, page, canvas, counts, at, click, drag, key, picture, reversible, layersPanel, inspector, recolour, rectangle, exportPng };
+  await counts(0, 0);
+  return { saved, changes, field, row, centre, selectAll, page, canvas, counts, at, click, drag, key, keyboardReady, picture, reversible, layersPanel, inspector, recolour, rectangle, exportPng };
 };
 
 const journeys = {
   async rectangleRecolour(draw) {
     await draw.reversible("rectangle", () => draw.rectangle(fixture.shapes.first, 1));
-    await (await draw.layersPanel()).first().click();
-    await draw.reversible("recolour", async () => { await (await draw.layersPanel()).first().click(); await draw.recolour(); });
+    await draw.reversible("recolour", async () => { await draw.key("v"); await draw.click(draw.centre(fixture.shapes.first)); await draw.counts(1, 1); await draw.recolour(); });
   },
   async penPath(draw) {
     const { anchors, pull, nodeDrag } = fixture.pen;
@@ -184,13 +202,16 @@ const journeys = {
   async gradientHandles(draw) {
     await draw.rectangle(fixture.shapes.first, 1);
     const panel = await draw.inspector();
-    await panel.locator('[id="drawing-inspector.fill.type"]').first().click();
-    await draw.page.getByRole("option").nth(1).click();
-    const [[x0, y0], [x1, y1]] = fixture.shapes.first;
-    await (await draw.layersPanel()).first().click();
+    await panel.locator('[data-ui-node-key="drawing-inspector.fill.type"][role="combobox"]').first().click();
+    await draw.page.getByRole("option", { name: labels.linearGradient, exact: true }).click();
+    const [[x0, y0], [, y1]] = fixture.shapes.first;
+    await draw.key("v");
+    await draw.click([0.5, 0.2]);
+    await draw.counts(1, 0);
     await draw.reversible("gradient handle", async () => {
-      await (await draw.layersPanel()).first().click();
-      await draw.key("a");
+      await draw.key("v");
+      await draw.click(draw.centre(fixture.shapes.first));
+      await draw.counts(1, 1);
       await draw.drag([x0, (y0 + y1) / 2], [x0, y0]);
     });
   },
@@ -222,14 +243,29 @@ const journeys = {
     await draw.key(`${mod}+Shift+z`);
     await draw.counts(2);
     await draw.key(`${mod}+z`);
-    const before = await draw.picture();
+    await draw.counts(1);
+    const layers = async () => JSON.parse(await draw.saved()).layers;
+    const [source] = await layers();
+    assert(source.rect && source.transform, "The original rectangle has geometry and a transform");
     await draw.key(`${mod}+Shift+v`);
     await draw.counts(2, 1);
-    assert((await draw.picture()).equals(before), "A copy pasted in place covers its source exactly");
+    const assertInPlace = copies => {
+      for (const copy of copies) {
+        assert.deepEqual(copy.rect, source.rect);
+        assert.deepEqual(copy.transform, source.transform);
+      }
+    };
+    const copied = (await layers()).filter(layer => layer.id !== source.id);
+    assert.equal(copied.length, 1);
+    assertInPlace(copied);
     const [[x0, y0], [x1, y1]] = fixture.shapes.first;
     await draw.click([(x0 + x1) / 2, (y0 + y1) / 2], { button: "right" });
-    await draw.page.getByRole("menuitem", { name: new RegExp(labels.pasteInPlace) }).click();
+    await draw.page.locator('[role="menuitem"][aria-haspopup="menu"]').first().hover();
+    await draw.page.getByRole("menuitem", { name: labels.pasteInPlace, exact: true }).press("Enter");
     await draw.counts(3, 1);
+    const all = await layers();
+    assert.equal(new Set(all.map(layer => layer.id)).size, 3);
+    assertInPlace(all);
   },
   async zoomAndPan(draw) {
     await draw.rectangle(fixture.shapes.first, 1);
@@ -266,17 +302,20 @@ Object.assign(journeys, {
   async textInPlace(draw) {
     await draw.changes("text", async () => {
       await draw.key("t");
+      await draw.page.waitForFunction(() => document.getElementById("text")?.getAttribute("aria-pressed") === "true", undefined, { timeout: 15000 });
       await draw.click([0.4, 0.4]);
+      await draw.page.locator("[data-canvas-text-overlay]").waitFor({ state: "visible", timeout: 15000 });
       await draw.page.keyboard.type(fixture.typed);
-      await draw.page.keyboard.press("Escape");
+      await draw.page.keyboard.press(`${mod}+Enter`);
       await draw.counts(1);
     });
     assert((await draw.saved()).includes(fixture.typed), "The typed text, umlauts included, is saved");
-    await draw.key("a");
+    await draw.key("v");
     await draw.page.mouse.dblclick(...await draw.at([0.41, 0.4]));
+    await draw.page.locator("[data-canvas-text-overlay]").waitFor({ state: "visible", timeout: 15000 });
     await draw.page.keyboard.press(`${mod}+a`);
     await draw.page.keyboard.type("edited");
-    await draw.page.keyboard.press("Escape");
+    await draw.page.keyboard.press(`${mod}+Enter`);
     assert((await draw.saved()).includes("edited"), "A double click edits the text in place");
     await draw.counts(1);
   },
@@ -298,11 +337,12 @@ Object.assign(journeys, {
     await draw.changes("blur", async () => { await (await draw.layersPanel()).first().click(); await draw.field("layerBlur.input", "8"); });
     await draw.selectAll();
     await draw.key(`${mod}+g`);
-    await draw.counts(3);
+    await draw.counts(1, 1);
     await draw.changes("mask", async () => {
-      await (await draw.layersPanel()).first().click();
-      await draw.row("maskMode.input");
-      await draw.page.getByRole("option").nth(1).click();
+      await draw.selectAll();
+      await draw.counts(1, 1);
+      await (await draw.inspector()).getByRole("combobox").and(draw.page.locator('[id$="drawing-inspector.maskMode.input"]')).click();
+      await draw.page.getByRole("option", { name: labels.clippingMask, exact: true }).click();
     });
   },
   async pathPreview(draw) {
@@ -310,11 +350,22 @@ Object.assign(journeys, {
     await draw.rectangle(fixture.overlap[1], 2);
     await draw.selectAll();
     await draw.counts(2, 2);
-    const document = await draw.saved(), before = await draw.canvas.screenshot();
+    await draw.inspector();
+    const document = await draw.saved();
+    const [[left, top], [right]] = fixture.overlap[0];
+    const [x, y] = await draw.at([left + 0.04, top - 0.02]);
+    const [endX, endY] = await draw.at([right - 0.04, top + 0.02]);
+    const outline = () => draw.page.screenshot({ clip: { x, y, width: endX - x, height: endY - y }, scale: "css", timeout: 5000 });
+    const before = await outline();
     await draw.row("boolean.union");
-    await delay(1000);
-    assert(!(await draw.canvas.screenshot()).equals(before), "The union is previewed on the canvas");
-    assert.equal(await draw.saved(), document, "A preview edits nothing");
+    const deadline = Date.now() + 15000;
+    let previewed = false;
+    while (!previewed && Date.now() < deadline) {
+      await delay(100);
+      previewed = !(await outline()).equals(before);
+    }
+    assert(previewed, "The union is previewed on the canvas");
+    assert.equal(await draw.saved(), document, "A preview leaves the document intact");
     await draw.row("boolean.apply");
     await draw.counts(3);
     assert.notEqual(await draw.saved(), document);
@@ -351,15 +402,18 @@ Object.assign(journeys, {
     await draw.rectangle(fixture.shapes.first, 1);
     await draw.rectangle(fixture.shapes.second, 2);
     await draw.selectAll();
+    await draw.counts(2, 2);
     await draw.key(`${mod}+g`);
-    await draw.counts(3, 1);
-    await (await draw.layersPanel()).first().click();
+    await draw.counts(1, 1);
     await draw.changes("group move", async () => {
-      await (await draw.layersPanel()).first().click();
-      await draw.key("a");
+      await draw.key("v");
+      await draw.click(draw.centre(fixture.shapes.first));
+      await draw.counts(1, 1);
       await draw.drag(draw.centre(fixture.shapes.first), [0.4, 0.7]);
     });
-    await (await draw.layersPanel()).first().click();
+    await draw.key("v");
+    await draw.click([0.4, 0.63]);
+    await draw.counts(1, 1);
     await draw.key(`${mod}+Shift+g`);
     await draw.counts(2);
   },
@@ -367,23 +421,33 @@ Object.assign(journeys, {
     await draw.rectangle(fixture.shapes.first, 1);
     const document = await draw.saved();
     await draw.page.locator('[id="playground.navbar.roles.viewer"]').first().click({ timeout: 15000 });
-    const viewing = await draw.canvas.screenshot();
+    const canvas = draw.page.locator('[data-surface-role="viewer"] canvas:visible').first();
+    await canvas.waitFor({ state: "visible", timeout: 15000 });
+    assert(!await draw.page.locator('[id="shapeRect"]').first().isVisible(), "The viewer has no Rectangle tool");
+    const bounds = await canvas.boundingBox();
+    assert(bounds, "Visible viewer canvas required");
+    const [[x0, y0], [x1, y1]] = fixture.shapes.second;
     await draw.page.keyboard.press("r");
-    await draw.drag(...fixture.shapes.second);
-    await delay(1000);
-    assert((await draw.canvas.screenshot()).equals(viewing), "A viewer cannot draw");
+    await draw.page.mouse.move(bounds.x + x0 * bounds.width, bounds.y + y0 * bounds.height);
+    await draw.page.mouse.down();
+    await draw.page.mouse.move(bounds.x + x1 * bounds.width, bounds.y + y1 * bounds.height, { steps: 12 });
+    await draw.page.mouse.up();
     await draw.page.locator('[id="playground.navbar.roles.editor"]').first().click({ timeout: 15000 });
-    await draw.counts(1);
+    await draw.canvas.waitFor({ state: "visible", timeout: 30000 });
     assert.equal(await draw.saved(), document);
   },
   async keyboardDrawing(draw) {
     const press = async (...keys) => { for (const key of keys) await draw.key(key); };
     const crosshair = draw.page.locator("[data-canvas-keyboard-cursor]").first();
-    await press("p", "ArrowRight");
+    await press("p");
+    await draw.keyboardReady("pen");
+    await press("ArrowRight");
     await crosshair.waitFor({ state: "attached", timeout: 15000 });
     await press("Enter", "Shift+ArrowRight", "Shift+ArrowRight", "Enter", "Shift+ArrowDown", "Shift+ArrowDown", "Enter", "Escape");
     await draw.counts(1);
-    await press("b", "ArrowLeft", "Shift+ArrowLeft", "Enter", "Shift+ArrowDown", "Shift+ArrowRight", "Enter");
+    await press("b");
+    await draw.keyboardReady("pencil");
+    await press("ArrowLeft", "Shift+ArrowLeft", "Enter", "Shift+ArrowDown", "Shift+ArrowRight", "Enter");
     await draw.counts(2);
     assert.equal(await crosshair.getAttribute("data-canvas-keyboard-cursor"), "up");
     await press("Escape");
@@ -396,9 +460,11 @@ Object.assign(journeys, {
     const options = list.getByRole("option");
     await surface.focus();
     await draw.key("r");
+    await draw.keyboardReady("shapeRect");
     await draw.key("Enter");
     await draw.counts(1, 1);
     await draw.key("o");
+    await draw.keyboardReady("shapeEllipse");
     await draw.key("Enter");
     await draw.counts(2, 1);
     await draw.key("v");
@@ -444,6 +510,7 @@ const outline = draw => draw.page.locator("[data-canvas-outline] [role=\"listbox
 
 Object.assign(journeys, Object.fromEntries(fixture.drawingTools.map(tool => [`keyboard_${tool.tool}`, async draw => {
   await activate(draw, tool);
+  await draw.keyboardReady(tool.tool);
   await press(draw, tool.keys);
   await draw.counts(1);
   await draw.key(`${mod}+z`);
@@ -518,8 +585,8 @@ Object.assign(journeys, {
       return draw.page.evaluate(() => {
         cancelAnimationFrame(window.__drawFrame);
         const sorted = window.__drawFrames.slice(1).sort((left, right) => left - right);
-        const quantile = share => Math.round(sorted[Math.floor((sorted.length - 1) * share)] ?? 0);
-        return { frames: sorted.length, p50: quantile(0.5), p95: quantile(0.95), max: quantile(1) };
+        const quantile = share => sorted.length ? Math.round(sorted[Math.ceil(sorted.length * share) - 1]) : null;
+        return { frames: sorted.length, p50: quantile(0.5), p95: sorted.length >= 20 ? quantile(0.95) : null, max: quantile(1) };
       });
     };
     await draw.page.mouse.move(...await draw.at([0.5, 0.5]));
@@ -537,35 +604,54 @@ Object.assign(journeys, {
     await draw.key("v");
     await draw.picture();
     const before = await draw.picture();
-    measurements.drag = await frames(async () => draw.drag([0.5, 0.5], [0.65, 0.65]));
+    const target = await renderedColourTargetV1(before, fixture.colour);
+    await draw.click(target);
+    await draw.counts(1, 1);
+    const end = [target[0] + (target[0] < 0.5 ? 0.1 : -0.1), target[1]];
+    measurements.drag = await frames(async () => draw.drag(target, end));
     assert(!(await draw.picture()).equals(before), "The dragged layer moves");
     return measurements;
   },
 });
 
-const browser = await chromium.launch({ headless: true, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--enable-unsafe-webgpu"] });
-const cancel = () => { process.exitCode = 1; void browser.close().catch(() => undefined); };
+const gpuArgs = gpuBackend === "software" ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] : [];
+const browser = await chromium.launch({ headless: true, args: [...gpuArgs, "--enable-unsafe-webgpu"] });
+let cancelled = false;
+const cancel = () => {
+  cancelled = true;
+  process.exitCode = 1;
+  void browser.close().catch(() => undefined);
+};
 process.once("SIGINT", cancel);
 process.once("SIGTERM", cancel);
 try {
   assert(!only || only in journeys, `Unknown journey ${only}`);
   for (const [name, journey] of Object.entries(journeys)) {
+    if (cancelled) break;
     if (only && name !== only) continue;
     const errors = [], row = { name, passed: false };
     report.journeys.push(row);
-    let draw;
+    let context, page;
     try {
-      draw = await open(browser, errors);
-      row.measurements = await journey(draw);
+      context = await browser.newContext({ locale, viewport: { width: 1600, height: 1000 }, acceptDownloads: true });
+      page = await context.newPage();
+      row.measurements = await journey(await open(page, errors));
       assert.equal(errors.length, 0, errors.join("\n"));
       row.passed = true;
     } catch (error) {
-      row.failure = String(error);
+      row.failure = error instanceof Error ? error.stack ?? error.message : String(error);
       row.errors = errors;
-      await draw?.page.screenshot({ path: join(output, `${name}.png`) }).catch(() => undefined);
+      row.editor = await page?.evaluate(() => {
+        const panel = document.getElementById("framework.panelTab.framework.panel.inspection");
+        return {
+          status: document.querySelector('[id="drawing-composite"] [data-slot="engagement-status"]')?.textContent,
+          inspectorRows: Array.from(panel?.querySelectorAll('[role="treeitem"]') ?? [], item => item.id).filter(Boolean).slice(0, 100),
+        };
+      }).catch(() => undefined);
+      await page?.screenshot({ path: join(output, `${name}.png`), timeout: 5000 }).catch(() => undefined);
       process.exitCode = 1;
     } finally {
-      await draw?.context.close().catch(() => undefined);
+      await context?.close().catch(() => undefined);
       save();
       console.log(`[draw-journeys] ${name} ${row.passed ? "passed" : "FAILED"}`);
     }

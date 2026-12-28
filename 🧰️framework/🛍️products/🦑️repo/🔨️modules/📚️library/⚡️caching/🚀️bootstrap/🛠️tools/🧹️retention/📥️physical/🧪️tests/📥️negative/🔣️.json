@@ -2,7 +2,7 @@
   "cases": [
     {
       "purpose": "maintenance-held",
-      "reason": "Quiescent pre-pin cache storage admission required",
+      "reason": "Cache maintenance deferred: the image is in use",
       "waited": false
     },
     {

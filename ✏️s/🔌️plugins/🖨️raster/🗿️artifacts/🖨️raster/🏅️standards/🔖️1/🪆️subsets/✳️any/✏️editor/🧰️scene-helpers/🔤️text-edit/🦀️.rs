@@ -4,7 +4,7 @@
 use crate::config::RasterConfig;
 use semio_plugin::{TextOverlay, TextOverlayActions, TextOverlayAlign, TextOverlayEscape, TextOverlayStyle};
 use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
-use semio_s_artifact_raster_raster_model::{layer_node_id, RasterFontFamily, RasterLayerContent, RasterLayerNode, RasterTextAlignment};
+use semio_s_artifact_raster_raster_model::{layer_node_id, RasterFontFamily, RasterLayerContent, RasterLayerNode, RasterTextAlignment, BOLD_FONT_WEIGHT};
 
 /// 📏️ Font size and line advance of a text that does not exist yet; `add-text-layer` uses the same.
 const NEW_TEXT_SIZE: f64 = 48.0;
@@ -57,7 +57,7 @@ pub fn text_overlay(document: &RasterSnapshot, runtime: &RasterConfig) -> Option
         let style = TextOverlayStyle { font_family: RasterFontFamily::default().face(false).into(), font_size: NEW_TEXT_SIZE, line_height: NEW_LINE_HEIGHT, letter_spacing: 0.0, color: rgba(&runtime.brush_color), align: TextOverlayAlign::Start, italic: false, bold: false };
         return (x.is_finite() && y.is_finite()).then(|| overlay(id, String::new(), [1.0, 0.0, 0.0, 1.0, x, y], None, style));
     }
-    let (RasterLayerNode::Pixel { content: Some(RasterLayerContent::Text { text, font_family, size, italic, alignment, color, line_height, box_width, .. }), .. }, placement) = placed(&document.layers, id.strip_prefix("layer:")?, [1.0, 0.0, 0.0, 1.0, 0.0, 0.0])? else {
+    let (RasterLayerNode::Pixel { content: Some(RasterLayerContent::Text { text, font_family, size, weight, italic, alignment, color, line_height, box_width, .. }), .. }, placement) = placed(&document.layers, id.strip_prefix("layer:")?, [1.0, 0.0, 0.0, 1.0, 0.0, 0.0])? else {
         return None;
     };
     let height = text.split('\n').count() as f64 * size * line_height;
@@ -68,6 +68,31 @@ pub fn text_overlay(document: &RasterSnapshot, runtime: &RasterConfig) -> Option
         RasterTextAlignment::Center => TextOverlayAlign::Center,
         RasterTextAlignment::Right => TextOverlayAlign::End,
     };
-    let style = TextOverlayStyle { font_family: font_family.face(false).into(), font_size: *size, line_height: *line_height, letter_spacing: 0.0, color: rgba(color), align, italic: *italic, bold: false };
+    let style = TextOverlayStyle { font_family: font_family.face(false).into(), font_size: *size, line_height: *line_height, letter_spacing: 0.0, color: rgba(color), align, italic: *italic, bold: *weight == BOLD_FONT_WEIGHT };
     Some(overlay(id, text.clone(), multiply(placement, [1.0, 0.0, 0.0, 1.0, left, -height / 2.0]), *box_width, style))
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn text_overlay_projects_weight_and_italic() {
+        let rows: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
+        let mut document = semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();
+        let mut config = RasterConfig::default();
+        config.paint_tools.text_edit = "layer:sample".into();
+        for row in rows.as_array().unwrap() {
+            let content = RasterLayerContent::Text { text: "Sample".into(), font_family: RasterFontFamily::default(), size: 24.0, weight: row["weight"].as_u64().unwrap() as u32, italic: row["italic"].as_bool().unwrap(), alignment: RasterTextAlignment::default(), color: "#000000ff".into(), line_height: 1.25, box_width: None };
+            document.layers = vec![RasterLayerNode::Pixel { id: "sample".into(), name: "Sample".into(), visible: true, locked: false, clipping: false, alpha_locked: false, opacity: 1.0, blend_mode: Default::default(), transform: Default::default(), mask: None, width: Some(64), height: Some(64), image_key: None, content: Some(content), style: None }];
+            let projected = text_overlay(&document, &config).unwrap();
+            assert_eq!(projected.style.bold, row["bold"].as_bool().unwrap());
+            assert_eq!(projected.style.italic, row["italic"].as_bool().unwrap());
+            assert_eq!(projected.value, "Sample");
+        }
+        config.paint_tools.text_edit = "new:1,2".into();
+        let fresh = text_overlay(&document, &config).unwrap();
+        assert!(!fresh.style.bold && !fresh.style.italic);
+    }
 }

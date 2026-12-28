@@ -1,0 +1,90 @@
+{
+  "kinds": [
+    [
+      "wall type"
+    ],
+    [
+      "wall",
+      "type"
+    ]
+  ],
+  "first": [
+    {
+      "name": "First",
+      "id": "1"
+    }
+  ],
+  "second": [
+    {
+      "name": "Second",
+      "id": "2"
+    }
+  ],
+  "enter": [
+    [
+      "text",
+      {},
+      true
+    ],
+    [
+      "number",
+      {},
+      true
+    ],
+    [
+      "search",
+      {},
+      false
+    ],
+    [
+      "color",
+      {},
+      false
+    ],
+    [
+      "text",
+      {
+        "repeat": true
+      },
+      false
+    ],
+    [
+      "text",
+      {
+        "composing": true
+      },
+      false
+    ],
+    [
+      "text",
+      {
+        "invalid": true
+      },
+      false
+    ],
+    [
+      "text",
+      {
+        "defaultPrevented": true
+      },
+      false
+    ]
+  ],
+  "layouts": [
+    {
+      "width": 168,
+      "height": 600,
+      "count": 22
+    },
+    {
+      "width": 320,
+      "height": 600,
+      "count": 22
+    },
+    {
+      "width": 720,
+      "height": 600,
+      "count": 22
+    }
+  ]
+}

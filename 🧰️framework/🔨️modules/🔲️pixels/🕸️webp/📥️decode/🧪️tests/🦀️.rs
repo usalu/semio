@@ -51,3 +51,26 @@ fn cancellation_stops_the_decode_and_keeps_it_stopped(){
  assert_eq!(effect::with_effect(grant(),FUEL,&mut None,|effect|job.advance(effect)).unwrap_err(),DecodeError::Cancelled);
  assert_eq!(job.result().unwrap_err(),DecodeError::Cancelled);
 }
+
+#[test]
+fn the_riff_boundary_contains_frame_and_metadata_reads(){
+ let mut outside=input(&law()["cases"][0]);
+ outside.data[4..8].copy_from_slice(&4u32.to_le_bytes());
+ let mut job=WebpDecodeJob::new(outside).ok().unwrap();
+ assert_eq!(drive(&mut job),Err(TRUNCATED));
+ let mut odd=b"RIFF\x0e\0\0\0WEBPEXIF\x01\0\0\0x\0".to_vec();
+ assert_eq!(exif_orientation_block(&odd),Some(b"x".as_slice()));
+ odd[4..8].copy_from_slice(&13u32.to_le_bytes());
+ assert_eq!(exif_orientation_block(&odd),None);
+}
+
+#[test]
+fn exif_chunk_cursor_is_bounded_and_matches_sharp_inputs(){
+ let fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/exif.json")).unwrap();
+ for row in fixture["rows"].as_array().unwrap(){
+  let data:Vec<u8>=serde_json::from_value(row["data"].clone()).unwrap();let expected=exif_orientation_block(&data).unwrap();let mut cursor=WebpExifChunks::default();
+  for _ in 0..data.len()+64{let(done,read)=cursor.step(&data);assert!(read<=1);if done{break}}
+  assert!(cursor.done());let(start,end)=cursor.range().unwrap();assert_eq!(&data[start..end],expected);
+  let mut shortened=data.clone();let last=start-14;shortened[4..8].copy_from_slice(&((last-8) as u32).to_le_bytes());let mut denied=WebpExifChunks::default();for _ in 0..shortened.len()+64{if denied.step(&shortened).0{break}}assert!(denied.done());assert!(denied.range().is_none());
+ }
+}

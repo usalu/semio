@@ -32,7 +32,8 @@
       "office",
       "text"
     ],
-    "stable": false
+    "stable": false,
+    "unloading": false
   },
   {
     "name": "candidate loses its requested tag",
@@ -73,7 +74,8 @@
     "current": [
       "text"
     ],
-    "stable": false
+    "stable": false,
+    "unloading": false
   },
   {
     "name": "removed resident is not recreated by the resident overlay",
@@ -115,7 +117,8 @@
     "current": [
       "text"
     ],
-    "stable": false
+    "stable": false,
+    "unloading": false
   },
   {
     "name": "loaded group membership remains visible until its generation is replaced",
@@ -150,7 +153,8 @@
     "current": [
       "text"
     ],
-    "stable": true
+    "stable": true,
+    "unloading": false
   },
   {
     "name": "unrelated catalogue changes do not withdraw this selection",
@@ -190,7 +194,8 @@
     "current": [
       "text"
     ],
-    "stable": true
+    "stable": true,
+    "unloading": false
   },
   {
     "name": "different order from a fresh scan is the same selection",
@@ -232,6 +237,143 @@
       "office",
       "text"
     ],
+    "stable": true,
+    "unloading": false
+  },
+  {
+    "name": "unload includes the withdrawn resident",
+    "tag": "stdio",
+    "unloading": true,
+    "before": [
+      [
+        "text",
+        [
+          "stdio"
+        ]
+      ],
+      [
+        "video",
+        [
+          "stdio"
+        ]
+      ]
+    ],
+    "after": [
+      [
+        "text",
+        [
+          "stdio"
+        ]
+      ]
+    ],
+    "resident": [
+      [
+        "video",
+        [
+          "stdio"
+        ]
+      ]
+    ],
+    "prior": [
+      "text",
+      "video"
+    ],
+    "current": [
+      "text",
+      "video"
+    ],
     "stable": true
+  },
+  {
+    "name": "unload uses the actually mounted tags when the published tag differs",
+    "tag": "stdio",
+    "unloading": true,
+    "before": [
+      [
+        "text",
+        [
+          "stdio"
+        ]
+      ],
+      [
+        "video",
+        [
+          "stdio"
+        ]
+      ]
+    ],
+    "after": [
+      [
+        "text",
+        [
+          "stdio"
+        ]
+      ]
+    ],
+    "resident": [
+      [
+        "video",
+        [
+          "video"
+        ]
+      ]
+    ],
+    "prior": [
+      "text"
+    ],
+    "current": [
+      "text"
+    ],
+    "stable": true
+  },
+  {
+    "name": "a newly authored tag admits its exact resident and catalogue members",
+    "tag": "design-review",
+    "unloading": false,
+    "before": [
+      [
+        "panel",
+        [
+          "design-review"
+        ]
+      ],
+      [
+        "scene",
+        [
+          "3d-artifacts"
+        ]
+      ]
+    ],
+    "after": [
+      [
+        "panel",
+        [
+          "design-review"
+        ]
+      ],
+      [
+        "scene",
+        [
+          "3d-artifacts",
+          "design-review"
+        ]
+      ]
+    ],
+    "resident": [
+      [
+        "panel",
+        [
+          "design-review"
+        ]
+      ]
+    ],
+    "prior": [
+      "panel"
+    ],
+    "current": [
+      "panel",
+      "scene"
+    ],
+    "stable": false
   }
 ]

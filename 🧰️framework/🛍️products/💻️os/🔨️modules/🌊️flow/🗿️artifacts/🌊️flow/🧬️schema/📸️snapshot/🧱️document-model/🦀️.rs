@@ -16,42 +16,29 @@ macro_rules! scalar_default {
         }
     };
 }
-/// 🔤️ Supplies an omitted text field to the controlled decoder and charges its bytes.
-macro_rules! text_default {
-    ($controlled:ident, $default:ident) => {
-        fn $controlled(control: &mut NativeDecodeControl<'_>) -> Result<String, ValueError> {
-            control.copy_text(&$default())
-        }
-    };
-}
 scalar_default!(default_slider_value_controlled, default_slider_value, f64);
 scalar_default!(default_slider_min_controlled, default_slider_min, f64);
 scalar_default!(default_slider_max_controlled, default_slider_max, f64);
 scalar_default!(default_slider_step_controlled, default_slider_step, f64);
 scalar_default!(default_neuron_preview_controlled, default_neuron_preview, bool);
-text_default!(default_variable_name_controlled, default_variable_name);
-text_default!(default_variable_schema_controlled, default_variable_schema);
-text_default!(default_from_port_controlled, default_from_port);
-text_default!(default_to_port_controlled, default_to_port);
-text_default!(default_export_format_controlled, default_export_format);
 
-pub(super) fn default_slider_value() -> f64 {
+pub(super) const fn default_slider_value() -> f64 {
     3.0
 }
 
-fn default_slider_min() -> f64 {
+const fn default_slider_min() -> f64 {
     FLOW_SLIDER_MIN
 }
 
-fn default_slider_max() -> f64 {
+const fn default_slider_max() -> f64 {
     FLOW_SLIDER_MAX
 }
 
-fn default_slider_step() -> f64 {
+const fn default_slider_step() -> f64 {
     FLOW_SLIDER_STEP
 }
 
-fn default_neuron_preview() -> bool {
+const fn default_neuron_preview() -> bool {
     true
 }
 
@@ -234,10 +221,10 @@ pub struct SynapseSpec {
     pub from: String,
     pub to: String,
     #[serde(default = "default_from_port")]
-    #[value(default = "default_from_port", default_controlled = "default_from_port_controlled")]
+    #[value(default_text = "")]
     pub from_port: String,
     #[serde(default = "default_to_port")]
-    #[value(default = "default_to_port", default_controlled = "default_to_port_controlled")]
+    #[value(default_text = "")]
     pub to_port: String,
 }
 
@@ -288,9 +275,9 @@ pub enum Widget {
     #[dsl(key = "variable")]
     Variable {
         id: String,
-        #[value(default = "default_variable_name", default_controlled = "default_variable_name_controlled")]
+        #[value(default_text = "value")]
         name: String,
-        #[value(default = "default_variable_schema", default_controlled = "default_variable_schema_controlled")]
+        #[value(default_text = "dictionary")]
         schema: String,
     },
     #[dsl(key = "outputPreview")]
@@ -310,7 +297,7 @@ pub enum Widget {
     #[dsl(key = "outputExport")]
     OutputExport {
         id: String,
-        #[value(default = "default_export_format", default_controlled = "default_export_format_controlled")]
+        #[value(default_text = "svg")]
         format: String,
     },
     #[dsl(key = "cluster")]

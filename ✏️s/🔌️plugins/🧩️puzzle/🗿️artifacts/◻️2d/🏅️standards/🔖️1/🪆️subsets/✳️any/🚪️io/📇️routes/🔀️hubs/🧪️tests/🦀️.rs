@@ -71,9 +71,73 @@ async fn a_block_becomes_a_catalog_and_returns_unchanged() {
     block.node_kind.label = "Cell".into();
     block.handles = vec![Block2dHandleTemplate { id: "east".into(), handle_kind: "h".into(), angle: 0.25, radius: 3.0 }];
     block.handle_kinds = vec![Block2dHandleKind { id: "h".into(), name: "Hook".into(), label: "Hook".into(), color: "#f00".into(), default_wire_kind: "w".into() }];
+    block.presentation.shape = Some("rectangle".into());
+    block.presentation.width = Some(73.875);
+    block.presentation.height = Some(42.375);
+    block.presentation.color = Some("#2758bc".into());
+    block.presentation.icon_kind = Some("kit.α".into());
+    block.node_kind.variant = Some("winter.α".into());
+    block.attributes = vec![
+        BlockAttribute { key: "finish".into(), value: "dark".into(), definition: None },
+        BlockAttribute { key: "finish".into(), value: "gloss".into(), definition: Some("finish.spec".into()) },
+    ];
+    block.authors = vec![
+        BlockAuthor { id: "author.α".into(), name: "Zoë".into(), email: None },
+        BlockAuthor { id: "author.β".into(), name: "李".into(), email: Some(String::new()) },
+    ];
+    block.handle_kinds[0].name = "Hook geometry".into();
+    block.handle_kinds.push(Block2dHandleKind { id: "spare".into(), name: "Spare geometry".into(), label: "Spare".into(), color: "#b27344".into(), default_wire_kind: "w".into() });
     let (puzzle, _): (Snapshot, _) = run(BLOCK, NATIVE, &block).await;
     assert!(puzzle.nodes.is_empty());
     let (back, diagnostics): (Block2dSnapshot, _) = run(NATIVE, BLOCK, &puzzle).await;
     assert!(diagnostics.is_empty());
+    assert_eq!(back.presentation, block.presentation);
+    assert_eq!(back.attributes, block.attributes);
+    assert_eq!(back.authors, block.authors);
     assert_eq!((back.node_kind, back.handles, back.handle_kinds), (block.node_kind, block.handles, block.handle_kinds));
+}
+
+#[test]
+fn block_catalog_compatibility_is_owned_and_does_not_leak() {
+    let mut source = Block2dSnapshot::default();
+    source.node_kind.id = "cell".into();
+    source.handle_kinds = vec![Block2dHandleKind { id: "h".into(), name: "Hook".into(), label: "Hook".into(), color: String::new(), default_wire_kind: String::new() }];
+    source.compatibility = vec![BlockCompatibilityRule { id: "owned".into(), source: "h".into(), target: "h".into(), bidirectional: true }];
+    let (mut puzzle, _) = from_block(&source);
+    assert!(puzzle.meta.kind_compatibility[0].catalog_id.as_ref().is_some_and(|id| id.eq_str("cell")));
+    let mut foreign = puzzle.meta.kind_compatibility[0].clone();
+    foreign.id = Some(paged("foreign"));
+    foreign.catalog_id = Some(paged("other"));
+    let mut ambient = foreign.clone();
+    ambient.id = Some(paged("ambient"));
+    ambient.catalog_id = None;
+    puzzle.meta.kind_compatibility.push(foreign);
+    puzzle.meta.kind_compatibility.push(ambient);
+    let (back, _) = block(&puzzle).unwrap();
+    assert_eq!(back.compatibility.iter().map(|rule| rule.id.as_str()).collect::<Vec<_>>(), ["owned", "ambient"]);
+}
+
+#[test]
+fn block_handle_kinds_are_scoped_to_their_catalog() {
+    let mut source = Block2dSnapshot::default();
+    source.node_kind.id = "cell".into();
+    source.handles = vec![Block2dHandleTemplate { id: "a".into(), handle_kind: "shared".into(), angle: 0.0, radius: 0.0 }, Block2dHandleTemplate { id: "b".into(), handle_kind: "fallback".into(), angle: 0.0, radius: 0.0 }];
+    source.handle_kinds = vec![Block2dHandleKind { id: "unused".into(), name: "Unused".into(), label: "Unused".into(), color: String::new(), default_wire_kind: String::new() }, Block2dHandleKind { id: "shared".into(), name: "Cell hook".into(), label: "Cell".into(), color: String::new(), default_wire_kind: String::new() }];
+    let (mut puzzle, _) = from_block(&source);
+    let catalogs = puzzle.meta.kind_catalogs.as_mut().unwrap();
+    assert!(catalogs.handles.iter().all(|row| row.catalog_id.as_ref().is_some_and(|id| id.eq_str("cell"))));
+    let mut foreign = catalogs.handles[1].clone();
+    foreign.catalog_id = Some(paged("other"));
+    foreign.label = Some(paged("Foreign"));
+    let mut ambient = foreign.clone();
+    ambient.catalog_id = None;
+    ambient.label = Some(paged("Ambient"));
+    let mut fallback = ambient.clone();
+    fallback.id = paged("fallback");
+    catalogs.handles.push(foreign);
+    catalogs.handles.push(ambient);
+    catalogs.handles.push(fallback);
+    catalogs.nodes.push(Puzzle2dCatalogNodeKind { id: paged("other"), ..Default::default() });
+    let (back, _) = block(&puzzle).unwrap();
+    assert_eq!(back.handle_kinds.iter().map(|kind| (kind.id.as_str(), kind.label.as_str())).collect::<Vec<_>>(), [("unused", "Unused"), ("shared", "Cell"), ("fallback", "Ambient")]);
 }

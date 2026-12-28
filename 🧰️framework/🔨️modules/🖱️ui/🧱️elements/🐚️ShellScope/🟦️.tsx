@@ -8,7 +8,9 @@
 // #region 🔌️Adapters
 import * as React from "react";
 import { type StoragePort, createBrowserStoragePort } from "../../🔨️modules/🗄️storage-port/🟦️.ts";
-import { ephemeralBox, ephemeralSet } from "@semio-tech/framework-transient";
+import { ephemeralBox } from "@semio-tech/framework-transient";
+import { activeShellRoot, registerShellActivityRoot, shellOwnsInputV1, subscribeShellActivityV1 } from "../../🔨️modules/🐚️shell-input/🟦️.ts";
+export { activeShellRoot, registerShellActivityRoot, shellOwnsInputV1 };
 import { type UiLocale } from "../📚️I18n/🟦️.tsx";
 import { createShellI18nInstance } from "../../🌐️i18n/🟦️.ts";
 import { type UiI18nInstance } from "../../🌐️i18n/🔡️instance/🟦️.ts";
@@ -167,124 +169,62 @@ export function useShellFloatingSurfaceHost(): HTMLElement | null {
 // #endregion 🐚️ShellScope
 
 // #region 🐚️ShellActivity
-/** 🎯️ Which registered shell root most recently received a `pointerdown`/`focusin` — generalizes
- * the `🪟️WindowChrome` region's `surfaceActiveRoots` tracker (which does the same thing for
- * panel/pane/window activity within ONE page) to the shell level, so a page hosting several mounted
- * shells can tell which one the user is actually interacting with. */
-const shellActivityRoots = ephemeralSet<HTMLElement>("framework.modules.ui.elements.core.ShellScope.component.tsx.shellActivityRoots");
-const shellSubscribers = ephemeralBox("framework.ui.shell.rootRegistrations", new WeakMap<HTMLElement, number>());
-const activeShellRootValue = ephemeralBox<HTMLElement | null>("framework.modules.ui.elements.core.ShellScope.component.tsx.activeShellRootValue", null);
-const shellActivitySubscribers = ephemeralSet<() => void>("framework.modules.ui.elements.core.ShellScope.component.tsx.shellActivitySubscribers");
-const shellActivityListenersInstalled = ephemeralBox("framework.modules.ui.elements.core.ShellScope.component.tsx.shellActivityListenersInstalled", false);
-
-function setActiveShellRoot(next: HTMLElement | null): void {
-  if (activeShellRootValue.current === next) return;
-  activeShellRootValue.current = next;
-  shellActivitySubscribers.forEach((notify) => notify());
-}
-
-function resolveActiveShellRoot(target: EventTarget | null): HTMLElement | null {
-  let node: Node | null = target instanceof Node ? target : null;
-  while (node) {
-    if (node instanceof HTMLElement && shellActivityRoots.has(node)) return node;
-    node = node.parentNode;
-  }
-  return null;
-}
-
-function installShellActivityListeners(): void {
-  if (shellActivityListenersInstalled.current || typeof document === "undefined") return;
-  shellActivityListenersInstalled.current = true;
-  const onActivity = (event: Event) => {
-    const root = resolveActiveShellRoot(event.target);
-    if (root) setActiveShellRoot(root);
-  };
-  document.addEventListener("pointerdown", onActivity, true);
-  document.addEventListener("focusin", onActivity, true);
-}
-
-/** 📌️ Registers `root` as a candidate "active shell" — called once per mounted `FrameworkOsShell`.
- * The first (and, on a single-shell page, only) registered root starts active so keyboard dispatch works
- * immediately, before any pointer/focus activity. Returns an unregister function. */
-export function registerShellActivityRoot(root: HTMLElement): () => void {
-  installShellActivityListeners();
-  const counts = shellSubscribers.current;
-  counts.set(root, (counts.get(root) ?? 0) + 1);
-  shellActivityRoots.add(root);
-  if (activeShellRootValue.current === null) setActiveShellRoot(root);
-  let registered = true;
-  return () => {
-    if (!registered) return;
-    registered = false;
-    const remaining = (counts.get(root) ?? 1) - 1;
-    if (remaining > 0) {
-      counts.set(root, remaining);
-      return;
-    }
-    counts.delete(root);
-    shellActivityRoots.delete(root);
-    if (activeShellRootValue.current === root) setActiveShellRoot(shellActivityRoots.values().next().value ?? null);
-  };
-}
-
-/** 👑️ The shell root most recently interacted with, among registered roots — `null` before any
- * shell has registered. */
-export function activeShellRoot(): HTMLElement | null {
-  return activeShellRootValue.current;
-}
-
-/** 🎯️ The innermost editor owns a direct event. Page-level shortcuts follow the active shell. */
-export function shellOwnsInputV1(root: HTMLElement | null, target: EventTarget | null): boolean {
-  if (!root || !target) return false;
-  const page = root.ownerDocument;
-  if (target === page.defaultView || target === page || target === page.body || target === page.documentElement) return activeShellRoot() === root;
-  const owner = resolveActiveShellRoot(target);
-  if (owner) return owner === root;
-  if (!(target instanceof Element)) return false;
-  const scope = target.closest("[data-shell-id]");
-  return scope ? scope === root.closest("[data-shell-id]") : root.contains(target);
-}
-
 /** ✅️ True when `rootRef.current` is the page's {@link activeShellRoot} — re-renders on activity
  * changes so shell-gated hotkeys (introduction Next/Back/Skip, …) enable/disable with focus instead of
  * reading a stale snapshot once at mount. Outside any registered shell, returns true so single-shell /
  * storybook call sites keep working without an activity root. */
 export function useIsActiveShellRoot(rootRef: { readonly current: HTMLElement | null }): boolean {
   return React.useSyncExternalStore(
-    (onStoreChange) => {
-      shellActivitySubscribers.add(onStoreChange);
-      return () => {
-        shellActivitySubscribers.delete(onStoreChange);
-      };
-    },
+    subscribeShellActivityV1,
     () => {
-      const root = rootRef.current;
-      if (!root || shellActivityRoots.size === 0) return true;
-      return activeShellRootValue.current === root;
+      const active = activeShellRoot();
+      return !rootRef.current || !active || active === rootRef.current;
     },
     () => true,
   );
 }
 
-/** 🚦️ When a listener is asked for a key: the reserved shortcuts first, then the shortcuts, the typed line only after every shortcut has had the chance to take it. */
-export type ShellKeyTurn = "reserved" | "shortcut" | "typing";
+const claimedKeys = new WeakSet<Event>();
 
-const shellKeyListeners: Readonly<Record<ShellKeyTurn, Set<(event: KeyboardEvent) => void>>> = { reserved: new Set(), shortcut: new Set(), typing: new Set() };
+/** 🪪 Mark one keydown as handled while preserving the browser clipboard event. */
+export function claimKeyboardEvent(event: Event): void {
+  claimedKeys.add(event);
+}
 
-/** 🚏️ Asks every listener of one turn. */
-const askShellKeyTurn = (turn: ShellKeyTurn) => (event: Event): void => {
-  for (const ask of [...shellKeyListeners[turn]]) ask(event as KeyboardEvent);
+/** ⌨️ Whether another shortcut handler already accepted this event. */
+export function keyboardEventClaimed(event: Event): boolean {
+  return claimedKeys.has(event);
+}
+
+/** 🚦️ Reserved document keys precede window shortcuts, palette commands and finally typed input. */
+export type ShellKeyTurn = "reserved" | "shortcut" | "command" | "typing";
+
+const shellKeyListeners: Readonly<Record<ShellKeyTurn, Set<(event: KeyboardEvent) => void>>> = {
+  reserved: new Set(), shortcut: new Set(), command: new Set(), typing: new Set(),
 };
 
-/** 🚉️ The one `keydown` listener of all shells per turn: the turn decides who is asked first, never the order in which listeners subscribed. */
-const dispatchShellKeydown: Readonly<Record<ShellKeyTurn, (event: Event) => void>> = { reserved: askShellKeyTurn("reserved"), shortcut: askShellKeyTurn("shortcut"), typing: askShellKeyTurn("typing") };
+const askShellKeyTurns = (...turns: ShellKeyTurn[]) => (event: Event): void => {
+  for (const turn of turns) {
+    for (const ask of [...shellKeyListeners[turn]]) {
+      if (keyboardEventClaimed(event)) return;
+      ask(event as KeyboardEvent);
+    }
+  }
+};
+
+const dispatchShellKeydown = {
+  reserved: askShellKeyTurns("reserved"),
+  shortcut: askShellKeyTurns("shortcut", "command"),
+  typing: askShellKeyTurns("typing"),
+};
 
 /**
  * ⌨️ A `keydown` listener gated to one shell and asked in its `turn`: fires `handler` only when the
  * event's target is inside `rootRef.current`, or — for a keystroke that lands on `document`/`body` with
  * nothing focused (the common case for a global hotkey) — when this shell is {@link activeShellRoot}.
  * The root and the handler are read when the key arrives, so a root attached or replaced after the last render is heard.
- * A handler that takes a key calls `preventDefault()`; the later ones ask `defaultPrevented`.
+ * Use `preventDefault()` when taking a key or {@link claimKeyboardEvent} when the browser must still deliver paste.
+ * The command palette runs after the matching window shortcut regardless of subscription order.
  * `typing` is for a handler that takes the printable keys nobody claimed: it listens on `window`, behind every shortcut on
  * `document`, whichever of them registered last.
  * `reserved` is for the few document shortcuts that must beat the browser and every field: it listens in the capture phase.
@@ -308,14 +248,17 @@ export function useShellKeydown(rootRef: { readonly current: HTMLElement | null 
       if (!shellOwnsInputV1(root, event.target)) return;
       handlerRef.current(event);
     };
-    const listening = turn === "shortcut" ? document : window;
+    const phase = turn === "command" ? "shortcut" : turn;
+    const listening = phase === "shortcut" ? document : window;
     const capture = turn === "reserved";
     shellKeyListeners[turn].add(ask);
-    listening.addEventListener("keydown", dispatchShellKeydown[turn], capture);
+    listening.addEventListener("keydown", dispatchShellKeydown[phase], capture);
     return () => {
       shellKeyListeners[turn].delete(ask);
       follow(null);
-      if (shellKeyListeners[turn].size === 0) listening.removeEventListener("keydown", dispatchShellKeydown[turn], capture);
+      if (shellKeyListeners[phase].size === 0 && (phase !== "shortcut" || shellKeyListeners.command.size === 0)) {
+        listening.removeEventListener("keydown", dispatchShellKeydown[phase], capture);
+      }
     };
   }, [turn, follow]);
 }

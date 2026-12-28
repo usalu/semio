@@ -1,0 +1,59 @@
+{
+  "variant": "studio",
+  "profile": "release",
+  "session": {
+    "variant": "studio",
+    "plugins": [
+      {
+        "pluginId": "beta",
+        "dependencies": [
+          {
+            "pluginId": "alpha"
+          }
+        ]
+      },
+      {
+        "pluginId": "alpha",
+        "dependencies": []
+      }
+    ]
+  },
+  "projection": {
+    "entries": [
+      {
+        "pluginId": "unused",
+        "tags": [
+          "hidden"
+        ]
+      },
+      {
+        "pluginId": "beta",
+        "tags": [
+          "zeta",
+          "alpha"
+        ]
+      },
+      {
+        "pluginId": "alpha",
+        "tags": []
+      }
+    ]
+  },
+  "expected": [
+    {
+      "pluginId": "alpha",
+      "tags": [],
+      "dependencies": []
+    },
+    {
+      "pluginId": "beta",
+      "tags": [
+        "alpha",
+        "zeta"
+      ],
+      "dependencies": [
+        "alpha"
+      ]
+    }
+  ]
+}

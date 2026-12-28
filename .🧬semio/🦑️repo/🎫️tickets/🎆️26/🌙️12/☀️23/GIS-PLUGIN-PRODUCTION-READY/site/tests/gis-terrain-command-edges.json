@@ -1,0 +1,11 @@
+{
+  "editor": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml",
+  "commands": [
+    "semio-s-artifact-gis-gisterrain-contour-commands",
+    "semio-s-artifact-gis-gisterrain-overlay-commands"
+  ],
+  "locks": [
+    "🌎️hub/Cargo.lock",
+    "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/Cargo.lock"
+  ]
+}

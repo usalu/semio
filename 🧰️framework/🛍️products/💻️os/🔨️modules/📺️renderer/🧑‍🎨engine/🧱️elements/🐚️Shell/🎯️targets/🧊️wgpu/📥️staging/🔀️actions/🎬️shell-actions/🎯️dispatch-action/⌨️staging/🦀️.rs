@@ -29,16 +29,55 @@ impl<'ctx> ActionsCtx<'ctx> {
         Ok(())
     }
 
+    /// 🪟️ A peer offer must still resolve to the original owner and the same mounted destination.
+    pub(super) async fn framework_select_search_row(&mut self, action: &ActionDescriptor) -> Result<(), String> {
+        let args = action.args.as_ref().map(dsl_value_as_json).unwrap_or(Value::Null);
+        let (Some(window), Some(target), Some(id)) = (args["window"].as_str(), args["target"].as_str(), args["id"].as_str()) else { return Ok(()) };
+        let (_, rows) = self.as_window_actions().window_search_options(window);
+        let row_id = if action.action == "selectSearchTool" { format!("tool.{id}") } else { format!("window-action.{id}") };
+        if !rows.iter().flatten().any(|row| row.id == row_id && row.action.as_ref() == Some(action)) { return Ok(()); }
+        let Some((owner, kind)) = self.dock.mounted_window(self.docs, self.plugins, target) else { return Ok(()) };
+        let identity = (owner.plugin_id.clone(), owner.instance_id);
+        if action.action == "selectSearchTool" {
+            let Some(mut choice) = self.windows.window_engagements.get(target).and_then(|entry| entry.possible_engagements.as_ref())
+                .and_then(|rows| rows.iter().find(|row| row.id == id && row.action.is_some())).and_then(|row| row.action.clone()) else { return Ok(()) };
+            if choice.controller_id != owner.app.controller_id { return Ok(()); }
+            semio_renderer_wgpu_shell_window_actions::scope_action_to_window(&mut choice, target);
+            self.reset_idle_search_after_command(window)?;
+            self.windows.active_window_id = Some(target.to_string());
+            self.dock.dock.sync_active_window(target);
+            return self.dispatch_action_for_owner(choice, Some(identity)).await;
+        }
+        let staged = semio_framework::resolve_window_actions(&owner.app, kind).into_iter()
+            .any(|entry| entry.id == id && semio_framework::args_require_staged_form(&entry.args));
+        self.reset_idle_search_after_command(window)?;
+        if staged {
+            self.windows.action_panel_folded.insert(target.to_owned(), false);
+            self.windows.action_panel_expanded.insert(target.to_owned(), id.to_owned());
+            self.as_window_actions().republish_window_action_panes()
+        } else {
+            self.execute_staged_action(target, id).await
+        }
+    }
+
     /// 🔎️ Revalidates a window-bound Search command where it was offered.
     fn idle_search_command_window(&self, window_id: &str) -> bool {
-        self.dock.mounted_window(self.docs, self.plugins, window_id).is_some_and(|(owner, _)| owner.app.scopes.window_catalogue)
-            && self.windows.window_engagements.get(window_id).is_some_and(|engagement| engagement.session_active != Some(true))
+        self.dock.mounted_window(self.docs, self.plugins, window_id).is_some()
+            && self.windows.window_engagements.get(window_id).is_some_and(|entry| entry.input.is_some() && entry.session_active != Some(true))
+    }
+
+    fn accepts_search_command(&self, window: &str, action: &ActionDescriptor) -> bool {
+        if !self.idle_search_command_window(window) { return false; }
+        let Some((owner, _)) = self.dock.mounted_window(self.docs, self.plugins, window) else { return false };
+        let mode = owner.view_state.active_mode_id.as_deref().unwrap_or(&owner.app.default_mode_id);
+        let Some(args) = action.args.as_ref().map(dsl_value_as_json) else { return false };
+        args["plugin"] == owner.plugin_id && args["app"] == owner.app.id && args["instance"].as_f64() == Some(f64::from(owner.instance_id)) && args["mode"] == mode
     }
 
     /// 🔽 Expands or collapses a command row.
     pub(super) async fn framework_set_command_expanded(&mut self, action: &ActionDescriptor) -> Result<(), String> {
         let search = action.args.as_ref().and_then(|args| args.get("searchWindow")).and_then(|value| value.as_str());
-        if search.is_some_and(|window_id| !self.idle_search_command_window(window_id)) { return Ok(()); }
+        if search.is_some_and(|window_id| !self.accepts_search_command(window_id, action)) { return Ok(()); }
         if let Some(key) = action.args.as_ref().and_then(|args| args.get("value")).and_then(|value| value.as_str()) {
             let window = search.or(self.windows.active_window_id.as_deref());
             let command = self.docs.palette_command(window, self.chrome, self.plugins, key, None).filter(|entry| semio_framework::args_require_staged_form(&entry.definition.args));
@@ -63,7 +102,7 @@ impl<'ctx> ActionsCtx<'ctx> {
     /// ▶ Executes the command resolved from the action arguments.
     pub(super) async fn framework_execute_resolved_command(&mut self, action: &ActionDescriptor) -> Result<(), String> {
         let search = action.args.as_ref().and_then(|args| args.get("searchWindow")).and_then(|value| value.as_str());
-        if search.is_some_and(|window_id| !self.idle_search_command_window(window_id)) { return Ok(()); }
+        if search.is_some_and(|window_id| !self.accepts_search_command(window_id, action)) { return Ok(()); }
         if let Some(key) = action.args.as_ref().and_then(|args| args.get("value")).and_then(|value| value.as_str()) {
             let window = search.or(self.windows.active_window_id.as_deref());
             if let Some(entry) = self.docs.palette_command(window, self.chrome, self.plugins, key, None).filter(|entry| !semio_framework::args_require_staged_form(&entry.definition.args)) {
@@ -199,6 +238,9 @@ impl<'ctx> ActionsCtx<'ctx> {
         let args = action.args.as_ref().map(dsl_value_as_json).unwrap_or(Value::Null);
         if let Some(window_id) = args.get("window").and_then(Value::as_str) {
             let value = args.get("value").and_then(Value::as_str).unwrap_or_default().to_string();
+            if self.windows.engagement_inputs.get(window_id) != Some(&value) {
+                self.commands.search_highlight.remove(window_id);
+            }
             self.windows.engagement_inputs.insert(window_id.to_string(), value);
             if self.commands.search_possibles_open.get(window_id) == Some(&true) && self.idle_search_command_window(window_id) {
                 return self.as_window_actions().republish_window_action_panes();
@@ -210,7 +252,9 @@ impl<'ctx> ActionsCtx<'ctx> {
     /// 🧹 Drops the stored engagement input text and shows what the program publishes.
     pub(super) async fn framework_release_engagement_input(&mut self, action: &ActionDescriptor) -> Result<(), String> {
         let args = action.args.as_ref().map(dsl_value_as_json).unwrap_or(Value::Null);
-        let released = args.get("window").and_then(Value::as_str).is_some_and(|window_id| self.windows.engagement_inputs.remove(window_id).is_some());
+        let Some(window_id) = args.get("window").and_then(Value::as_str) else { return Ok(()) };
+        let selection = self.commands.search_highlight.remove(window_id);
+        let released = self.windows.engagement_inputs.remove(window_id).is_some() || selection.is_some();
         if released { self.as_window_actions().republish_window_action_panes() } else { Ok(()) }
     }
 

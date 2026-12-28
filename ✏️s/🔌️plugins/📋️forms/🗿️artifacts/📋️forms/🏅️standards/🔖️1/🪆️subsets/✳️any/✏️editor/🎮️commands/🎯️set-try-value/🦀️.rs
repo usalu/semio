@@ -511,7 +511,41 @@ fn apply_single(snapshot: &FormsSnapshot, state: &FormsTryWindowTransient, paylo
                 value
             }
         };
-        let change = Change { value: Some(incoming), option: payload.option_value.clone(), param_key: payload.param_key.clone(), operation: payload.operation.clone() };
+        let mut change = Change { value: Some(incoming), option: payload.option_value.clone(), param_key: payload.param_key.clone(), operation: payload.operation.clone() };
+        let stale = || fault("forms.try-value.stale-option", "the selected Forms option no longer matches the current question");
+        let resolve = |reference: &str, options: &[crate::playbook::PlaybookBlockOption]| answering::resolve_option_reference(options, reference).map(str::to_string).ok_or_else(stale);
+        match change.operation.as_deref() {
+            Some("selectRef") => {
+                let token = change.value.as_ref().and_then(Value::as_str).ok_or_else(stale)?;
+                if token != answering::OTHER && !token.is_empty() {
+                    change.value = Some(Value::from(resolve(token, question.options.as_deref().unwrap_or(&[]))?));
+                    change.operation = Some("selectExact".into());
+                } else { change.operation = None; }
+            }
+            Some("chooseRef" | "toggleRef" | "rankUpRef" | "rankDownRef") => {
+                let token = change.option.as_deref().ok_or_else(stale)?;
+                let other = token == answering::OTHER && matches!(change.operation.as_deref(), Some("chooseRef" | "toggleRef"));
+                if !other { change.option = Some(resolve(token, question.options.as_deref().unwrap_or(&[]))?); }
+                change.operation = match change.operation.as_deref() {
+                    Some("chooseRef") if other => Some("choose".into()),
+                    Some("chooseRef") => Some("chooseExact".into()),
+                    Some("toggleRef") if !other => Some("toggleExact".into()),
+                    Some("rankUpRef") => Some("rankUp".into()),
+                    Some("rankDownRef") => Some("rankDown".into()),
+                    _ => None,
+                };
+            }
+            Some("matrixRef" | "clearRowRef") => {
+                let token = change.param_key.as_deref().ok_or_else(stale)?;
+                change.param_key = Some(resolve(token, question.rows.as_deref().unwrap_or(&[]))?);
+                if change.operation.as_deref() == Some("matrixRef") {
+                    let token = change.value.as_ref().and_then(Value::as_str).ok_or_else(stale)?;
+                    change.value = Some(Value::from(resolve(token, question.options.as_deref().unwrap_or(&[]))?));
+                    change.operation = None;
+                } else { change.operation = Some("clearRow".into()); }
+            }
+            _ => {}
+        }
         match answering::apply_answer(question, current, change) {
             Edit::Value(value) => value,
             Edit::Bound { code, limit } => return Ok(bound_reached(state, &payload.key, code, limit)?),

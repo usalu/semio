@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "current-deduplicates",
+      "kind": "snapshot",
+      "urls": [
+        "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:3b",
+        "semio-blob:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:5b",
+        "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:3b"
+      ],
+      "expected": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:3b",
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:5b"
+      ]
+    },
+    {
+      "id": "original-create",
+      "kind": "create",
+      "urls": [
+        "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:3b"
+      ],
+      "expected": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:3b"
+      ]
+    },
+    {
+      "id": "inverse-create",
+      "kind": "create",
+      "urls": [
+        "semio-blob:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:5b"
+      ],
+      "expected": [
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:5b"
+      ]
+    },
+    {
+      "id": "url-change",
+      "kind": "change",
+      "urls": [
+        "semio-blob:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:5b"
+      ],
+      "expected": [
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:5b"
+      ]
+    },
+    {
+      "id": "delete-id-is-not-reference",
+      "kind": "delete",
+      "urls": [
+        "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:3b"
+      ],
+      "expected": []
+    },
+    {
+      "id": "normal-url",
+      "kind": "create",
+      "urls": [
+        "https://example.test/a.glb"
+      ],
+      "expected": []
+    },
+    {
+      "id": "invalid",
+      "kind": "change",
+      "urls": [
+        "semio-blob:bad"
+      ],
+      "expected": null
+    },
+    {
+      "id": "wrong-kind",
+      "kind": "create",
+      "urls": [
+        "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:1x1"
+      ],
+      "expected": null
+    },
+    {
+      "id": "multiple",
+      "kind": "snapshot",
+      "urls": [
+        "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:3b,bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:5b"
+      ],
+      "expected": null
+    },
+    {
+      "id": "same-root-conflict",
+      "kind": "snapshot",
+      "urls": [
+        "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:3b",
+        "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:5b"
+      ],
+      "expected": null
+    },
+    {
+      "id": "zero-size",
+      "kind": "change",
+      "urls": [
+        "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:0b"
+      ],
+      "expected": null
+    },
+    {
+      "id": "leading-zero",
+      "kind": "change",
+      "urls": [
+        "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:03b"
+      ],
+      "expected": null
+    },
+    {
+      "id": "uppercase",
+      "kind": "change",
+      "urls": [
+        "semio-blob:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA:3b"
+      ],
+      "expected": null
+    },
+    {
+      "id": "too-long",
+      "kind": "change",
+      "urls": [
+        "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:9999999999999999999999b"
+      ],
+      "expected": null
+    }
+  ]
+}

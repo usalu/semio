@@ -1,6 +1,124 @@
 use super::*;
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::scene_assembly;
 
+#[test]
+fn original_native_receiver_reads_gltf_leaf_records() {
+    use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::{
+        GltfAccessor, GltfAnimation, GltfBuffer, GltfBufferView, GltfImage, GltfMaterial,
+        GltfSampler, GltfSkin, GltfTexture,
+    };
+
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️native-wire-records.json")).unwrap();
+    check_native_owner::<GltfAccessor>(&fixture["GltfAccessor"]);
+    check_native_owner::<GltfAnimation>(&fixture["GltfAnimation"]);
+    check_native_owner::<GltfBuffer>(&fixture["GltfBuffer"]);
+    check_native_owner::<GltfBufferView>(&fixture["GltfBufferView"]);
+    check_native_owner::<GltfImage>(&fixture["GltfImage"]);
+    check_native_owner::<GltfMaterial>(&fixture["GltfMaterial"]);
+    check_native_owner::<GltfSampler>(&fixture["GltfSampler"]);
+    check_native_owner::<GltfSkin>(&fixture["GltfSkin"]);
+    check_native_owner::<GltfTexture>(&fixture["GltfTexture"]);
+}
+
+#[test]
+fn original_native_receiver_reads_tagged_cameras() {
+    use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::{
+        GltfCamera, GltfOrthographic, GltfPerspective,
+    };
+
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../🚪️io/🎬️scene-assembly/🧪️tests/🧫️fixtures/camera-package.gltf"
+    )).unwrap();
+    check_native_owner::<GltfPerspective>(&fixture["cameras"][0]["perspective"]);
+    check_native_owner::<GltfOrthographic>(&fixture["cameras"][1]["orthographic"]);
+    for camera in fixture["cameras"].as_array().unwrap() {
+        check_native_owner::<GltfCamera>(camera);
+    }
+}
+
+fn check_native_owner<T>(value: &serde_json::Value)
+where
+    T: semio_framework_value::NativeReceive<semio_framework_value::DslValue>
+        + semio_framework_value::FromValue
+        + PartialEq
+        + std::fmt::Debug,
+{
+    use semio_framework_pack_json::{JsonMemberPolicy, from_json_str};
+    use semio_framework_value::DslValue;
+    use semio_plugin::artifact_app_laws::OriginalWorkFixture;
+
+    let source: DslValue = from_json_str(&value.to_string(), JsonMemberPolicy::Reject).unwrap();
+    let expected = T::from_value(source.clone()).unwrap();
+    let mut caller = OriginalWorkFixture::new();
+    let grant = OriginalWorkFixture::stock();
+    let received: T = caller.receive_native(source, grant);
+    assert_eq!(received, expected);
+    caller.retire_owned(received, grant);
+}
+
+#[test]
+fn original_native_receiver_reads_gltf_wire_scalars() {
+    use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::{
+        GltfAccessorType, GltfAlphaMode, GltfAnimationPath, GltfComponentType, GltfInterpolation,
+    };
+
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️native-wire-scalars.json")).unwrap();
+    check_native_scalar::<GltfComponentType>(&fixture["componentCodes"], &fixture["invalidComponentCodes"]);
+    check_native_scalar::<GltfAccessorType>(&fixture["accessorKinds"], &fixture["invalidAccessorKinds"]);
+    check_native_scalar::<GltfAlphaMode>(&fixture["alphaModes"], &fixture["invalidAlphaModes"]);
+    check_native_scalar::<GltfAnimationPath>(&fixture["animationPaths"], &fixture["invalidAnimationPaths"]);
+    check_native_scalar::<GltfInterpolation>(&fixture["interpolations"], &fixture["invalidInterpolations"]);
+}
+
+fn check_native_scalar<T: semio_framework_value::NativeReceive<semio_framework_value::DslValue> + semio_framework_value::ToValue>(
+    valid: &serde_json::Value,
+    invalid: &serde_json::Value,
+) {
+    use semio_framework_pack_json::{JsonMemberPolicy, from_json_str};
+    use semio_framework_value::DslValue;
+    use semio_plugin::artifact_app_laws::OriginalWorkFixture;
+
+    for (cases, accepted) in [(valid, true), (invalid, false)] {
+        for value in cases.as_array().unwrap() {
+            let source: DslValue = from_json_str(&value.to_string(), JsonMemberPolicy::Reject).unwrap();
+            let expected = source.clone();
+            let mut caller = OriginalWorkFixture::new();
+            let grant = OriginalWorkFixture::stock();
+            match caller.try_receive_native::<_, T>(source, grant) {
+                Ok(decoded) => {
+                    assert!(accepted);
+                    assert_eq!(decoded.to_value(), expected);
+                    caller.retire_owned(decoded, grant);
+                }
+                Err(error) => {
+                    assert!(!accepted, "{error:?}");
+                    caller.retire_owned(error, grant);
+                }
+            }
+            caller.finish();
+        }
+    }
+}
+
+#[test]
+fn original_native_receiver_preserves_gltf_extension_json() {
+    use semio_framework_pack_json::{JsonMemberPolicy, from_json_str};
+    use semio_framework_value::DslValue;
+    use semio_plugin::artifact_app_laws::OriginalWorkFixture;
+    use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfJson;
+
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧬️schema/📸️snapshot/🧵️source-form-and-json/🧪️tests/native-json.json")).unwrap();
+    let wire = fixture["wire"].as_str().unwrap();
+    let source: DslValue = from_json_str(wire, JsonMemberPolicy::Reject).unwrap();
+    let expected: GltfJson = from_json_str(wire, JsonMemberPolicy::Reject).unwrap();
+    let mut caller = OriginalWorkFixture::new();
+    let grant = OriginalWorkFixture::stock();
+    let decoded: GltfJson = caller.receive_native(source, grant);
+    assert_eq!(decoded, expected);
+    caller.retire_owned(decoded, grant);
+    caller.finish();
+}
+
 #[semio_framework_async_macros::async_test]
 async fn create_editor_builds_a_definition_for_the_editor_role() {
     let def = create_gltf_any_editor();
@@ -129,4 +247,30 @@ fn the_independent_container_reader_accepts_the_edited_glb_and_returns_the_edite
 #[semio_framework_async_macros::async_test]
 async fn every_declared_action_has_a_handler() {
     semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<GltfAnyEditor>>(create_gltf_any_editor).await;
+}
+
+#[test]
+fn raw_node_edits_reset_only_the_affected_document_view() {
+    use crate::viewer::gltf::surface::view::{remember, hidden_of, folded_of};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️snapshot-view.json")).expect("fixture");
+    let first = fixture["document"].as_str().expect("document");
+    let other = fixture["other"].as_str().expect("other");
+    let count = fixture["count"].as_u64().expect("count") as usize;
+    let hidden: Vec<u32> = serde_json::from_value(fixture["hidden"].clone()).expect("hidden");
+    let folded: Vec<u32> = serde_json::from_value(fixture["folded"].clone()).expect("folded");
+    let mut config = GltfViewConfig::default();
+    config.hidden = remember(&remember(&[], first, count, &hidden), other, count, &hidden);
+    config.collapsed = remember(&remember(&[], first, count, &folded), other, count, &folded);
+    let event = editing::SnapshotEditEvent::MoveValue { from: fixture["moveFrom"].as_str().unwrap().into(), path: fixture["moveTo"].as_str().unwrap().into() };
+    for change in snapshot_view_changes(&event, &config, first) {
+        match change { GltfViewConfigMutation::Hidden(value) => config.hidden = value, GltfViewConfigMutation::Collapsed(value) => config.collapsed = value, _ => panic!("unexpected change") }
+    }
+    assert!(hidden_of(&config, first, count).is_empty());
+    assert!(folded_of(&config, first, count).is_empty());
+    assert_eq!(hidden_of(&config, other, count), hidden);
+    assert_eq!(folded_of(&config, other, count), folded);
+    let property = editing::SnapshotEditEvent::SetValue { path: fixture["property"].as_str().unwrap().into(), value: semio_framework_value::DslValue::Null };
+    assert!(snapshot_view_changes(&property, &config, first).is_empty());
+    let replace = editing::SnapshotEditEvent::ReplaceSource { source: String::new() };
+    assert!(snapshot_view_changes(&replace, &config, first).contains(&GltfViewConfigMutation::FrameEpoch(1.0)));
 }

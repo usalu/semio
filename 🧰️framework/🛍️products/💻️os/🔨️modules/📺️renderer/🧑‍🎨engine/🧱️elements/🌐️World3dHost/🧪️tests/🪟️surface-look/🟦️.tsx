@@ -2,7 +2,7 @@
 import { act, createRoot, extend } from "@react-three/fiber";
 import { createElement, type ReactNode } from "react";
 import * as three from "three";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import fixture from "../🧫️fixtures/🪟️surface-look.json";
 import { type MeshStylePalette } from "../../🎨️mesh-render/🖌️mesh-style-palette/🟦️.ts";
 import { buildMeshVisuals } from "../../🎨️mesh-render/🔺️mesh-geometry-and-appearance/🟦️.ts";
@@ -88,6 +88,7 @@ async function mountNode(alpha: string, selected: boolean, hovered = false, shad
     shading,
     pickEnabled: true,
     paintFromHit: () => {},
+    onPaintHover: () => {},
     onInstancePointerDown: () => {},
     onInstancePointerMove: () => {},
     onWorldPick: () => {},
@@ -313,25 +314,25 @@ describe("✂️ section cut", () => {
 });
 
 describe("📐️ tool previews", () => {
-  it("releases a preview line's buffer when the line moves and when it is gone", async () => {
+  it("reuses the shared segment without disposing it when a preview moves or disappears", async () => {
     const preview = (to: number) => createElement(EngagementPreviewLayer, { items: to ? [{ kind: "segment", from: [0, 0, 0], to: [to, 0, 0] } as never] : [], color: "#ff0000" });
     const mounted = await mount(preview(1));
-    const released: three.BufferGeometry[] = [];
-    const current = () => {
-      const [line] = lines(mounted.scene);
-      const { geometry } = line!;
-      geometry.addEventListener("dispose", () => released.push(geometry));
-      return geometry;
-    };
-    const first = current();
-    await act(async () => void mounted.root.render(preview(1)));
-    expect(lines(mounted.scene)[0]!.geometry).toBe(first);
-    await act(async () => void mounted.root.render(preview(2)));
-    const second = current();
-    expect(second).not.toBe(first);
-    expect(released).toEqual([first]);
-    await act(async () => void mounted.root.render(preview(0)));
-    expect(released).toEqual([first, second]);
+    const geometry = lines(mounted.scene)[0]!.geometry;
+    const released = vi.fn();
+    geometry.addEventListener("dispose", released);
+    try {
+      for (const length of [1, 2]) {
+        await act(async () => void mounted.root.render(preview(length)));
+        const line = lines(mounted.scene)[0]!;
+        expect(line.geometry).toBe(geometry);
+        expect(line.scale.toArray()).toEqual([length, 0, 0]);
+      }
+      await act(async () => void mounted.root.render(preview(0)));
+      expect(lines(mounted.scene)).toHaveLength(0);
+      expect(released).not.toHaveBeenCalled();
+    } finally {
+      geometry.removeEventListener("dispose", released);
+    }
     await act(async () => mounted.root.unmount());
   });
 });

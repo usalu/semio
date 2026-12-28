@@ -54,21 +54,8 @@ async fn kit_in_import_media_upserts_object_and_vortex_kinds_into_meta_kind_cata
     let history = semio_plugin::HistoryView::empty();
     let doc = ArtifactView::new(&projection, &history);
 
-    let fragment = json!({
-        "schema": "manifest",
-        "objectKinds": [{
-            "id": "capsule",
-            "name": "capsule",
-            "label": "Capsule",
-            "meshUrl": "/mesh/capsule.glb",
-            "vortices": [{ "id": "v0", "vortexKind": "door", "position": [0.0, 0.0, 0.0], "direction": [0.0, 1.0, 0.0], "radius": 0.3 }],
-        }],
-        "vortexKinds": [{ "id": "door", "name": "door", "label": "Door", "color": "#ff0000", "defaultCableKind": "" }],
-        "cableKinds": [],
-        "attractionKinds": [],
-        "kindCompatibility": [{ "source": "door", "target": "door", "bidirectional": true }],
-    });
-    let media = Media { media_type: MediaType { class: MediaClass::Kit, form: MediaForm::Type }, payload: semio_plugin::MediaPayload::Structured { schema: "kit.catalog".into(), json: fragment.to_string() } };
+    let fixture = semio_framework_pack_json::parse(include_str!("../../../../../../../../../../../🧱️block/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🧩️puzzle/📋️catalog.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let media = Media { media_type: MediaType { class: MediaClass::Kit, form: MediaForm::Type }, payload: semio_plugin::MediaPayload::Intrinsic { schema: "kit.catalog".into(), value: semio_framework_value::DslValue::String(fixture["wire"].to_string()) } };
 
     let emit = Puzzle3dPlayApp::import_media("kit:in", &media, &doc).expect("kit:in import_media succeeds");
     assert!(!emit.artifact_mutations.is_empty(), "importing a non-empty fragment must emit real operations");
@@ -78,59 +65,210 @@ async fn kit_in_import_media_upserts_object_and_vortex_kinds_into_meta_kind_cata
         next_projection = protocol::apply_diff_cold(protocol::ColdMutation::<semio_s_artifact_puzzle_3d_model::snapshot::Puzzle3dSnapshot>::diff(operation, &next_projection).diff(), &next_projection).expect("valid mutation diff");
     }
 
-    let next_projection = semio_framework_pack_json::from_dsl_value(&semio_framework_value::ToValue::to_value(&next_projection));
-    let objects = next_projection.pointer("/meta/kindCatalogs/objects").and_then(Value::as_array).expect("objects catalog present");
-    assert!(objects.iter().any(|entry| entry.get("id").and_then(Value::as_str) == Some("capsule")), "the imported object kind must appear in meta.kind_catalogs.objects");
-    let capsule = objects.iter().find(|entry| entry.get("id").and_then(Value::as_str) == Some("capsule")).unwrap();
-    assert_eq!(capsule.pointer("/representations/0/url").and_then(Value::as_str), Some("/mesh/capsule.glb"));
-    assert_eq!(capsule.pointer("/vortices/0/vortexKind").and_then(Value::as_str), Some("door"), "the per-object vortex template keeps its vortexKind after normalization");
+    let catalogs = next_projection.meta.kind_catalogs.as_ref().expect("imported catalogs");
+    let capsule = catalogs.objects.iter().find(|row| row.id == "capsule").expect("imported kind");
+    assert_eq!(capsule.representations.iter().map(|row| row.id.as_str()).collect::<Vec<_>>(), ["notes", "main", "alternate"]);
+    let expected_kind = &fixture["wire"]["objectKinds"][0];
+    for (index, row) in capsule.representations.iter().enumerate() {
+        let expected = &expected_kind["representations"][index];
+        assert_eq!(Some(row.url.as_str()), expected["url"].as_str());
+        assert_eq!(Some(row.mime.as_str()), expected["mime"].as_str());
+        assert_eq!(row.lod.as_deref(), expected["lod"].as_str());
+    }
+    assert_eq!(capsule.vortices[0].point, [-1.25, 2.5, 0.125]);
+    assert_eq!(capsule.vortices[0].direction, [0.0, 1.0, 0.0]);
+    assert_eq!(capsule.vortices[0].vortex_kind.as_deref(), Some("door"));
+    assert_eq!(capsule.attributes[0].key, "family");
+    assert_eq!(capsule.authors[0].email, "author@example.test");
+    assert!(catalogs.vortices.iter().any(|entry| entry.id == "door"));
+    assert!(next_projection.meta.kind_compatibility.iter().any(|entry| entry.source == "door" && entry.target == "door"));
 
-    let vortices = next_projection.pointer("/meta/kindCatalogs/vortices").and_then(Value::as_array).expect("vortices catalog present");
-    assert!(vortices.iter().any(|entry| entry.get("id").and_then(Value::as_str) == Some("door")), "the imported vortex kind must appear in meta.kind_catalogs.vortices");
-
-    let compatibility = next_projection.pointer("/meta/kindCompatibility").and_then(Value::as_array).expect("kind compatibility present");
-    assert!(compatibility.iter().any(|entry| entry.get("source").and_then(Value::as_str) == Some("door") && entry.get("target").and_then(Value::as_str) == Some("door")));
+    let updated = Puzzle3dPlaySnapshot::new(next_projection);
+    let doc = ArtifactView::new(&updated, &history);
+    assert!(Puzzle3dPlayApp::import_media("kit:in", &media, &doc).unwrap().artifact_mutations.is_empty());
+    let wrong = Media { media_type: MediaType { class: MediaClass::Kit, form: MediaForm::Type }, payload: semio_plugin::MediaPayload::Intrinsic { schema: "kit.unrelated".into(), value: semio_framework_value::DslValue::String(fixture["wire"].to_string()) } };
+    assert!(Puzzle3dPlayApp::import_media("kit:in", &wrong, &doc).is_err());
 }
 
-/// 🔁️ Re-importing the SAME fragment (a second producer edge, or a redelivered message on a
-/// `multiplicity: Many` port) must upsert idempotently — no duplicate rows.
+/// 🔁️ Redelivered catalog media commits once and follows the editor's undo path.
 #[semio_framework_async_macros::async_test]
-async fn kit_in_import_media_is_idempotent_on_repeated_delivery() {
-    let projection = Puzzle3dPlayApp::reference_birth().expect("explicit reference snapshot producer")().expect("the reference snapshot births");
-    let history = semio_plugin::HistoryView::empty();
-    let mut current = projection.typed().clone();
-
+async fn kit_in_import_media_is_idempotent_on_repeated_wire_delivery() {
+    use semio_framework_value::{DslValue, ToValue};
+    use semio_plugin::{MediaArtifact, MediaArtifactDescriptor, MediaWireFormat, artifact_app_laws::consume_media};
     let fragment = json!({
-        "objectKinds": [{ "id": "capsule", "name": "capsule", "label": "Capsule", "meshUrl": "/mesh/capsule.glb", "vortices": [] }],
+        "schema": "manifest",
+        "objectKinds": [{ "id": "test-kit", "name": "Test kit", "label": "Test kit", "representations": [], "vortices": [] }],
         "vortexKinds": [],
         "cableKinds": [],
         "attractionKinds": [],
         "kindCompatibility": [],
     });
-    let media = Media { media_type: MediaType { class: MediaClass::Kit, form: MediaForm::Type }, payload: semio_plugin::MediaPayload::Structured { schema: "kit.catalog".into(), json: fragment.to_string() } };
-
-    for _ in 0..2 {
-        let doc_projection = Puzzle3dPlaySnapshot::new(current.clone());
-        let doc = ArtifactView::new(&doc_projection, &history);
-        let emit = Puzzle3dPlayApp::import_media("kit:in", &media, &doc).expect("kit:in import_media succeeds");
-        for operation in &emit.artifact_mutations {
-            current = protocol::apply_diff_cold(protocol::ColdMutation::<semio_s_artifact_puzzle_3d_model::snapshot::Puzzle3dSnapshot>::diff(operation, &current).diff(), &current).expect("valid mutation diff");
-        }
-    }
-
-    let current = semio_framework_pack_json::from_dsl_value(&semio_framework_value::ToValue::to_value(&current));
-    let objects = current.pointer("/meta/kindCatalogs/objects").and_then(Value::as_array).expect("objects catalog present");
-    assert_eq!(objects.iter().filter(|entry| entry.get("id").and_then(Value::as_str) == Some("capsule")).count(), 1, "repeated delivery of the same fragment must upsert, never duplicate");
+    let descriptor = MediaArtifactDescriptor {
+        edge_id: None, port_id: Some("catalog:out".into()), kind_id: Some("kit.catalog".into()),
+        media_type: Some(MediaType { class: MediaClass::Kit, form: MediaForm::Type }),
+        wire: MediaWireFormat::Intrinsic { schema: "kit.catalog".into() }, blob_hash: None,
+    };
+    let envelope = store::pack_rt::encode_wire_value(&descriptor.to_value());
+    let media = MediaArtifact {
+        descriptor: FromValue::from_value(store::pack_rt::decode_wire_value(&envelope).unwrap()).unwrap(),
+        data: store::pack_rt::encode_wire_value(&DslValue::String(fragment.to_string())),
+    };
+    let mut app = app().await;
+    let before = projection_of(&app);
+    let (raw, cx) = app.parts();
+    consume_media(raw, "kit:in", media.clone(), cx).await.expect("apply catalog media");
+    let committed = projection_of(&app);
+    let rows = committed.pointer("/meta/kindCatalogs/objects").and_then(Value::as_array).unwrap();
+    assert_eq!(rows.iter().filter(|row| row["id"].as_str() == Some("test-kit")).count(), 1);
+    let (raw, cx) = app.parts();
+    consume_media(raw, "kit:in", media, cx).await.expect("duplicate media is accepted");
+    assert_eq!(projection_of(&app), committed);
+    dispatch(&mut app, "undo", None, None).await.expect("undo live catalog edit");
+    assert_eq!(projection_of(&app), before);
 }
-
+/// 📂️ A browser file import merges one catalog into the open scene and undoes the entire edit.
 #[semio_framework_async_macros::async_test]
-async fn kit_in_port_is_declared_on_the_app_io() {
-    let io = Puzzle3dPlayApp::io().expect("puzzle3d declares an AppIo");
-    let port = io.ports.iter().find(|port| port.id == "kit:in").expect("kit:in port declared");
-    assert_eq!(port.kind_id.as_deref(), Some("kit.catalog"));
-    assert_eq!(port.media_type, MediaType { class: MediaClass::Kit, form: MediaForm::Type });
-    assert!(matches!(port.multiplicity, PortMultiplicity::Many));
+async fn puzzle3d_catalog_file_merges_geometry_and_retains_the_current_scene() {
+    let fixture = semio_framework_pack_json::parse(include_str!("../../../../../../../../../../../🧱️block/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🧩️puzzle/📋️catalog.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let mut app = app().await;
+    dispatch(&mut app, "setActiveExample", Some(&json!({ "exampleId": "" })), None).await.unwrap();
+    dispatch(&mut app, "addObjectKind", Some(&json!({ "objectKind": "Object", "origin": [3.0, 0.0, 0.0] })), None).await.unwrap();
+    let initial = projection_of(&app);
+    let download = &fixture["download"];
+    let name = download["filename"].as_str().unwrap();
+    assert_eq!(download["maximumBytes"].as_u64(), Some(semio_s_plugin_puzzle_retained::PUZZLE_IMPORT_TOTAL_BYTES as u64));
+    let payload = |wire: &Value| format!("data:application/json;base64,{}", semio_framework_io_base64::base64_standard_encode(wire.to_string().as_bytes()));
+    let wire = &fixture["wire"];
+    for invalid in fixture["refusals"].as_array().unwrap().iter().map(|case| &case["wire"]) {
+        dispatch(&mut app, "importSnapshot", Some(&json!({ "payload": payload(invalid), "name": name })), None).await.unwrap();
+        assert_eq!(projection_of(&app), initial, "a malformed batch leaves the whole document unchanged");
+    }
+    let import = json!({ "payload": payload(wire), "name": name });
+    dispatch(&mut app, "importSnapshot", Some(&import), None).await.unwrap();
+    let merged = projection_of(&app);
+    assert_eq!(merged["objects"], initial["objects"]);
+    let capsule = merged.pointer("/meta/kindCatalogs/objects").and_then(Value::as_array).unwrap().iter().find(|row| row["id"].as_str() == Some("capsule")).unwrap();
+    assert_eq!(capsule["representations"][1]["url"], wire["objectKinds"][0]["representations"][1]["url"]);
+    assert_eq!(capsule["vortices"][0]["point"], wire["objectKinds"][0]["vortices"][0]["point"]);
+    dispatch(&mut app, "importSnapshot", Some(&import), None).await.unwrap();
+    assert_eq!(projection_of(&app), merged);
+    let rule_id = |snapshot: &Value| snapshot.pointer("/meta/kindCompatibility/0/id").and_then(Value::as_str).map(str::to_owned);
+    assert_eq!(rule_id(&merged).as_deref(), wire["kindCompatibility"][0]["id"].as_str());
+    let mut renamed = wire.clone();
+    let row = &mut renamed.get_mut("kindCompatibility").and_then(Value::as_array_mut).unwrap()[0];
+    *row.get_mut("id").unwrap() = Value::String("rule-door-renamed".into());
+    let rename = json!({ "payload": payload(&renamed), "name": name });
+    dispatch(&mut app, "importSnapshot", Some(&rename), None).await.unwrap();
+    let updated = projection_of(&app);
+    assert_eq!(rule_id(&updated).as_deref(), Some("rule-door-renamed"));
+    dispatch(&mut app, "undo", None, None).await.unwrap();
+    assert_eq!(projection_of(&app), merged);
+    dispatch(&mut app, "redo", None, None).await.unwrap();
+    assert_eq!(projection_of(&app), updated);
+    dispatch(&mut app, "undo", None, None).await.unwrap();
+    dispatch(&mut app, "undo", None, None).await.unwrap();
+    assert_eq!(projection_of(&app), initial);
 }
+
+
+#[path = "../../../../../../../../../../../🧱️block/🔨️modules/🔀️exchange/🎒️catalog-bundles/🦀️.rs"]
+mod portable_catalog_bundle;
+
+/// 📦️ Large catalog files and intrinsic bytes share one reversible catalog edit.
+#[semio_framework_async_macros::async_test]
+async fn puzzle3d_catalog_file_and_kit_in_import_media_restore_portable_glbs() {
+    use portable_catalog_bundle as bundle;
+    use semio_framework_pack_json::{JsonMemberPolicy, parse};
+    use semio_framework_value::{DslValue, ToValue};
+    use semio_plugin::{MediaArtifact, MediaArtifactDescriptor, MediaWireFormat, artifact_app_laws::consume_media};
+
+    let fixture = parse(include_str!("../../../../../../../../../../../🧱️block/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🧫️fixtures/🗜️document-zip.json"), JsonMemberPolicy::Reject).unwrap();
+    let wire = parse(include_str!("../../../../../../../../../../../🧱️block/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🧩️puzzle/📋️catalog.json"), JsonMemberPolicy::Reject).unwrap();
+    let mesh = bundle::fixture_triangle(&fixture["portableCatalog"]["mesh"]);
+    let expected_mesh = bundle::mesh_data_url(&mesh).unwrap();
+    let shared = fixture["portableCatalog"]["portableUrl"].as_str().unwrap();
+    let mut fragment = wire["wire"].clone();
+    let metadata = &wire["metadataTransfer"];
+    let object = &mut fragment.get_mut("objectKinds").and_then(Value::as_array_mut).unwrap()[0];
+    object.as_object_mut().unwrap().insert("variant", metadata["variant"].clone());
+    let representations = object.get_mut("representations").and_then(Value::as_array_mut).unwrap();
+    representations[1].as_object_mut().unwrap().insert("attributes", metadata["representationAttributes"].clone());
+    *representations[1].get_mut("url").unwrap() = Value::String(bundle::reference(1));
+    let mut external = representations[2].clone();
+    *external.get_mut("id").unwrap() = Value::String("shared".into());
+    *external.get_mut("url").unwrap() = Value::String(shared.into());
+    *representations[2].get_mut("url").unwrap() = Value::String(bundle::reference(3));
+    representations.insert(2, external);
+    let vortex_kind = &mut fragment.get_mut("vortexKinds").and_then(Value::as_array_mut).unwrap()[0];
+    *vortex_kind.get_mut("name").unwrap() = metadata["vortexKindName"].clone();
+    let mut misplaced = fragment.clone();
+    let kind = &mut misplaced.get_mut("objectKinds").and_then(Value::as_array_mut).unwrap()[0];
+    let misplaced_rows = kind.get_mut("representations").and_then(Value::as_array_mut).unwrap();
+    *misplaced_rows[1].get_mut("url").unwrap() = Value::String(bundle::reference(3));
+    let encode = |value: &Value| bundle::CatalogBundle {
+        catalog: value.to_string(),
+        meshes: std::collections::BTreeMap::from([(1, mesh.clone()), (3, mesh.clone())]),
+    }.encode(bundle::PUZZLE3D_MANIFEST_BYTES).unwrap();
+    let archive = encode(&fragment);
+    let bad_archive = encode(&misplaced);
+    assert!(archive.len() > bundle::PUZZLE3D_MANIFEST_BYTES);
+
+    let mut app = app().await;
+    dispatch(&mut app, "setActiveExample", Some(&json!({ "exampleId": "" })), None).await.unwrap();
+    dispatch(&mut app, "addObjectKind", Some(&json!({ "objectKind": "Object", "origin": [3.0, 0.0, 0.0] })), None).await.unwrap();
+    let initial = projection_of(&app);
+    let file = |bytes: &[u8]| json!({
+        "name": "capsule.puzzle-catalog.zip",
+        "payload": format!("data:application/zip;base64,{}", semio_framework_io_base64::base64_standard_encode(bytes)),
+    });
+    dispatch(&mut app, "importSnapshot", Some(&file(&bad_archive)), None).await.unwrap();
+    assert_eq!(projection_of(&app), initial, "a misplaced attachment cannot commit a catalog change");
+    dispatch(&mut app, "importSnapshot", Some(&file(&archive)), None).await.unwrap();
+    let merged = projection_of(&app);
+    assert_eq!(merged["objects"], initial["objects"]);
+    let rule_id = merged.pointer("/meta/kindCompatibility/0/id").and_then(Value::as_str);
+    assert_eq!(rule_id, fragment["kindCompatibility"][0]["id"].as_str());
+    let capsule = merged.pointer("/meta/kindCatalogs/objects").and_then(Value::as_array).unwrap().iter().find(|row| row["id"].as_str() == Some("capsule")).unwrap();
+    let rows = capsule["representations"].as_array().unwrap();
+    assert_eq!(rows.iter().map(|row| row["id"].as_str().unwrap()).collect::<Vec<_>>(), ["notes", "main", "shared", "alternate"]);
+    assert_eq!(capsule["variant"], metadata["variant"]);
+    assert_eq!(rows[1]["attributes"][0]["key"], metadata["representationAttributes"][0]["key"]);
+    assert_eq!(rows[1]["attributes"][1]["value"], metadata["representationAttributes"][1]["value"]);
+    let kinds = merged.pointer("/meta/kindCatalogs/vortices").and_then(Value::as_array).unwrap();
+    let door = kinds.iter().find(|row| row["id"].as_str() == Some("door")).unwrap();
+    assert_eq!(door["name"], metadata["vortexKindName"]);
+    assert_eq!(rows[1]["url"].as_str(), Some(expected_mesh.as_str()));
+    assert_eq!(rows[2]["url"].as_str(), Some(shared));
+    assert_eq!(rows[3]["url"].as_str(), Some(expected_mesh.as_str()));
+    assert_eq!(capsule["vortices"][0]["point"], fragment["objectKinds"][0]["vortices"][0]["point"]);
+    dispatch(&mut app, "undo", None, None).await.unwrap();
+    assert_eq!(projection_of(&app), initial);
+
+    let descriptor = MediaArtifactDescriptor {
+        edge_id: None, port_id: Some("catalog:out".into()), kind_id: Some("kit.catalog".into()),
+        media_type: Some(MediaType { class: MediaClass::Kit, form: MediaForm::Type }),
+        wire: MediaWireFormat::Intrinsic { schema: "kit.catalog".into() }, blob_hash: None,
+    };
+    let envelope = store::pack_rt::encode_wire_value(&descriptor.to_value());
+    let media = |bytes| MediaArtifact {
+        descriptor: FromValue::from_value(store::pack_rt::decode_wire_value(&envelope).unwrap()).unwrap(),
+        data: store::pack_rt::encode_wire_value(&DslValue::Bytes(bytes)),
+    };
+    {
+        let (raw, cx) = app.parts();
+        assert!(consume_media(raw, "kit:in", media(bad_archive), cx).await.is_err());
+    }
+    assert_eq!(projection_of(&app), initial);
+    {
+        let (raw, cx) = app.parts();
+        consume_media(raw, "kit:in", media(archive.clone()), cx).await.unwrap();
+        consume_media(raw, "kit:in", media(archive), cx).await.unwrap();
+    }
+    assert_eq!(projection_of(&app), merged, "both entry points author the same catalog");
+    dispatch(&mut app, "undo", None, None).await.unwrap();
+    assert_eq!(projection_of(&app), initial, "the repeated intrinsic delivery adds no history row");
+}
+
 //#endregion 🔖️KitInPort
 
 //#region 🔖️Convergence

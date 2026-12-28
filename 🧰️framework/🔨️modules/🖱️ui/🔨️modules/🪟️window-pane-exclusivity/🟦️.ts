@@ -1,3 +1,4 @@
+import { shellInputLayersV1 } from "../🐚️shell-input/🟦️.ts";
 import chromeParityConstants from "../../🧬️schema/📐️chrome-parity-constants/🧮️values.json";
 import type { Anchor } from "../⚓️panel-anchor/🟦️.ts";
 
@@ -130,8 +131,13 @@ export function escapeSurfaceClaimV1(surfaces: readonly EscapeSurfaceV1[], event
 
 const escapeSurfaces = new Set<EscapeSurfaceV1>();
 
-/** 🫧️ The open popup layers that own their Escape: a popover, the content of an open select and an open context menu. While one is in the document the arbiter lets the key reach it, so Escape closes only that layer and never the pane or panel behind it. */
+/** 🫧️ A floating control handles Escape before the pane or panel underneath it. */
 export const ESCAPE_OWNING_POPUPS_V1 = '[data-popover-boundary],[data-select-boundary],[role="menu"]';
+
+/** 🛡️ Guard the addressed shell while one of its own layers or a page popup is open. */
+export function popupOwnsEscapeV1(target: EventTarget | null): boolean {
+  return shellInputLayersV1(target, ESCAPE_OWNING_POPUPS_V1).length > 0;
+}
 
 const escapeKeepers = new Set<(event: KeyboardEvent) => boolean>();
 
@@ -142,7 +148,7 @@ export function registerEscapeKeeperV1(keeps: (event: KeyboardEvent) => boolean)
 }
 
 const onEscapeKeyDown = (event: KeyboardEvent): void => {
-  if (event.key !== "Escape" || event.defaultPrevented || event.isComposing || document.querySelector(ESCAPE_OWNING_POPUPS_V1) !== null) return;
+  if (event.key !== "Escape" || event.defaultPrevented || event.isComposing || popupOwnsEscapeV1(event.target)) return;
   const target = event.target;
   if (target instanceof Element && target.matches('input[data-draft-dirty="true"],textarea[data-draft-dirty="true"]')) return;
   if ([...escapeKeepers].some((keeps) => keeps(event))) return;

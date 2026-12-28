@@ -1,3 +1,4 @@
+import { trackLegacySendV1 } from "../../📬️tracked-legacy-send/🟦️.ts";
 /** 🚚️ The blob transfers of one open document: edits that name images or byte files wait until the hub holds their blobs,
  * what other replicas' edits name is fetched into the browser blob store, and a folder document's blobs go to the dev route
  * before its archive names them. */
@@ -17,10 +18,12 @@ import { BlobFetch, BlobTransferFault, BlobUpload, referenceLineLinks } from "..
 const BLOB_MISSING_RETRIES = 3;
 const BLOB_MEDIA_TYPE = "application/octet-stream";
 
+type FetchWaiter = { readonly add: (fetch: BlobFetch) => void; armed: boolean; confirmable: boolean; replaying: boolean; finish(ok: boolean): void };
 type Transfers = {
   readonly upload: BlobUpload;
   readonly fetch: BlobFetch;
   readonly held: Set<string>;
+  readonly fetchWaiters: Set<FetchWaiter>;
   paused: boolean;
   fault: string | undefined;
   misses: number;
@@ -43,7 +46,7 @@ export function onBlobFetched(listener: (hash: string) => void): () => void {
 function transfersOf(state: ArtifactState): Transfers {
   let owner = transfers.get(state);
   if (!owner) {
-    owner = { upload: new BlobUpload(), fetch: new BlobFetch(), held: new Set(), paused: false, fault: undefined, misses: 0, chain: Promise.resolve(), resume: idle };
+    owner = { upload: new BlobUpload(), fetch: new BlobFetch(), held: new Set(), fetchWaiters: new Set(), paused: false, fault: undefined, misses: 0, chain: Promise.resolve(), resume: idle };
     transfers.set(state, owner);
   }
   return owner;
@@ -68,7 +71,24 @@ function refuse(state: ArtifactState, owner: Transfers, error: unknown): void {
 
 /** 🔗️ Runs one step after every earlier one of this document; a failure stops the upload and keeps the edits. */
 function queue(state: ArtifactState, owner: Transfers, step: () => Promise<void>): void {
-  owner.chain = owner.chain.then(step).catch((error) => {
+  owner.chain = owner.chain.then(step).then(() => {
+    if (owner.fault !== undefined || owner.fetch.absent !== 0) {
+      for (const waiter of owner.fetchWaiters) waiter.finish(false);
+    } else if (owner.fetch.complete) {
+      for (const waiter of owner.fetchWaiters) if (waiter.armed && waiter.confirmable) waiter.finish(true);
+      const replay = [...owner.fetchWaiters].find(waiter => waiter.armed && !waiter.confirmable && !waiter.replaying);
+      if (replay) {
+        replay.replaying = true;
+        queue(state, owner, async () => {
+          if (!owner.fetchWaiters.has(replay)) return;
+          replay.confirmable = owner.fetch.beginIndependentWalk();
+          replay.replaying = false;
+          if (replay.confirmable) { replay.add(owner.fetch); await pump(state, owner); }
+        });
+      }
+    }
+  }).catch((error) => {
+    for (const waiter of owner.fetchWaiters) waiter.finish(false);
     refuse(state, owner, error);
     publish(state, owner);
   });
@@ -125,24 +145,40 @@ export function hubImagesHeld(state: ArtifactState, envelopes: readonly Mutation
   return false;
 }
 
+function trackedFetch(state: ArtifactState, add: (fetch: BlobFetch) => void): void {
+  const owner = transfersOf(state);
+  if (owner.fetchWaiters.size >= 64) {
+    void trackLegacySendV1(state, state.openClientInstanceId, async () => {}, undefined, () => false).catch(() => {});
+    queue(state, owner, async () => { add(owner.fetch); await pump(state, owner); });
+    return;
+  }
+  const result = Promise.withResolvers<boolean>();
+  let done = false;
+  const waiter: FetchWaiter = { add, armed: false, confirmable: false, replaying: false, finish: ok => { if (!done) { done = true; owner.fetchWaiters.delete(waiter); result.resolve(ok); } } };
+  owner.fetchWaiters.add(waiter);
+  const expire = () => waiter.finish(false), timer = setTimeout(expire, 180_000);
+  (timer as unknown as { unref?: () => void }).unref?.();
+  if (state.docAbort.signal.aborted) expire(); else state.docAbort.signal.addEventListener("abort", expire, { once: true });
+  let confirmed = false;
+  void trackLegacySendV1(state, state.openClientInstanceId, async () => { confirmed = await result.promise; }, undefined, () => confirmed).finally(() => {
+    clearTimeout(timer); state.docAbort.signal.removeEventListener("abort", expire);
+  }).catch(() => {});
+  queue(state, owner, async () => { waiter.confirmable = owner.fetch.beginIndependentWalk(); add(owner.fetch); waiter.armed = true; await pump(state, owner); });
+}
+
 /** 📥️ Fetches what another replica's edits name. */
 export function fetchRemoteImages(state: ArtifactState, lines: readonly (string | undefined)[]): void {
   const links = namedImages(state, lines);
-  if (!links?.length) return;
-  const owner = transfersOf(state);
-  queue(state, owner, async () => {
-    owner.fetch.add(links);
-    await pump(state, owner);
-  });
+  if (links === undefined) {
+    void trackLegacySendV1(state, state.openClientInstanceId, async () => {}, undefined, () => false).catch(() => {});
+    return;
+  }
+  if (links.length !== 0) trackedFetch(state, fetch => fetch.add(links));
 }
 
 /** 🙋️ Fetches single blobs a guest asked for and this device lacks. */
 export function fetchWantedBlob(state: ArtifactState, hash: string): void {
-  const owner = transfersOf(state);
-  queue(state, owner, async () => {
-    owner.fetch.want([hash]);
-    await pump(state, owner);
-  });
+  trackedFetch(state, fetch => fetch.want([hash]));
 }
 
 /** 📬️ One blob reply of the hub. */
@@ -219,9 +255,28 @@ export function serveBlobWants(): void {
   channel.onmessage = ({ data }: MessageEvent<BlobWantMessage>) => {
     if (data?.kind !== "want" || !/^[0-9a-f]{64}$/.test(data.hash)) return;
     wanted.add(data.hash);
-    void load(data.hash).then((held) => {
+    const started = new Map<ArtifactState, readonly [string, ArtifactState["browserActorReservation"]]>();
+    for (const state of artifacts.values()) if (live(state)) {
+      started.set(state, [state.openClientInstanceId, state.browserActorReservation]);
+      fetchWantedBlob(state, data.hash);
+    }
+    const lookup = load(data.hash).then((held) => {
       if (held && wanted.delete(data.hash)) channel.postMessage({ kind: "have", hash: data.hash } satisfies BlobWantMessage);
-      for (const state of artifacts.values()) if (live(state)) fetchWantedBlob(state, data.hash);
+      for (const state of artifacts.values()) if (live(state)) {
+        const owner = started.get(state);
+        if (owner === undefined || owner[0] !== state.openClientInstanceId || owner[1] !== state.browserActorReservation) fetchWantedBlob(state, data.hash);
+      }
     });
+    for (const state of started.keys()) {
+      void trackLegacySendV1(state, state.openClientInstanceId, async () => {
+        let rejectAbort: ((reason: Error) => void) | undefined;
+        const stopped = new Promise<never>((_, reject) => { rejectAbort = reject; });
+        const abort = () => rejectAbort?.(new Error("blob-want.lookup-unconfirmed")), timer = setTimeout(abort, 180_000);
+        (timer as unknown as { unref?: () => void }).unref?.();
+        if (state.docAbort.signal.aborted) abort(); else state.docAbort.signal.addEventListener("abort", abort, { once: true });
+        try { await Promise.race([lookup, stopped]); } finally { clearTimeout(timer); state.docAbort.signal.removeEventListener("abort", abort); }
+      }).catch(() => {});
+    }
+    void lookup.catch(error => console.error("[backbone-worker] blob want lookup failed", error));
   };
 }

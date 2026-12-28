@@ -3,8 +3,12 @@
   "$id": "semio.repository.cargo-membership-findings/v1",
   "title": "The typed findings of the verification of a Cargo workspace against the crate manifests on disk",
   "definitions": {
+    "BehindPolicy": {
+      "description": "EN: When the machine counts as behind, from its own attestation in the fleet store: more than `maximumQueuedCheckout` files of the checkout wait to be applied, in a record at most `maximumAgeMilliseconds` old. A behind machine leaves every member list and exclusion as it is. 32: healthy machines and the hub attest 0, a landing queues some dozens for a minute at most, the smallest lag seen on 27 December was 188 files; the price of a wrong yes is only that a list is not rewritten for a few minutes. 10 minutes: healthy records are under 3 minutes old; an older one says nothing about now and counts as not known. `sync: false` is not used: the hub attests it at times with nothing waiting, and a machine with 713 waiting attested true. DE: Wann die Maschine als im Rückstand gilt, aus ihrer eigenen Attestierung im Flottenspeicher: Mehr als `maximumQueuedCheckout` Dateien der Arbeitskopie warten auf Anwendung, in einem höchstens `maximumAgeMilliseconds` alten Eintrag. Eine Maschine im Rückstand lässt jede Mitgliederliste und jeden Ausschluss, wie sie sind. 32: Gesunde Maschinen und der Hub attestieren 0, eine Landung reiht höchstens eine Minute lang einige Dutzend ein, der kleinste am 27. Dezember gesehene Rückstand war 188 Dateien. 10 Minuten: gesunde Einträge sind unter 3 Minuten alt; ein älterer zählt als unbekannt. `sync: false` wird nicht verwendet.",
+      "const": {"maximumQueuedCheckout": 32, "maximumAgeMilliseconds": 600000}
+    },
     "Unhealable": {
-      "description": "EN: The kinds of finding regeneration of the member array cannot repair, because a human must decide (two crates claim one name, a crate has no name); the heal before admission refuses with them. DE: Die Arten von Befund, die das Neuerzeugen der Mitgliederliste nicht beheben kann, weil ein Mensch entscheiden muss (zwei Crates beanspruchen einen Namen, ein Crate hat keinen Namen); die Heilung vor der Zulassung lehnt mit ihnen ab.",
+      "description": "EN: The kinds of finding regeneration of the member array cannot repair, because a human must decide (two crates claim one name, a crate has no name); the heal before admission refuses with them, and with a `listed-twice` finding whose owner is null. DE: Die Arten von Befund, die das Neuerzeugen der Mitgliederliste nicht beheben kann, weil ein Mensch entscheiden muss (zwei Crates beanspruchen einen Namen, ein Crate hat keinen Namen); die Heilung vor der Zulassung lehnt mit ihnen ab, ebenso mit einem Befund `listed-twice` ohne Eigentümer.",
       "const": ["nameless", "duplicate-name"]
     },
     "Path": {
@@ -12,7 +16,7 @@
       "minLength": 1
     },
     "Finding": {
-      "description": "EN: One drift of an owner: a crate on disk the owner does not list (`missing`), a listed member without an admitted crate (`dangling`, `absent` when no manifest exists, `not-admitted` when one exists but the rules do not admit it), two crates claiming one name (`duplicate-name`), a crate without a name (`nameless`), a canonical order that differs (`order`) and a derived exclusion that is absent (`exclude-missing`). DE: Eine Abweichung eines Eigentuemers: ein Crate auf der Platte, den der Eigentuemer nicht auflistet (`missing`), ein aufgelistetes Mitglied ohne zugelassenen Crate (`dangling`, `absent` ohne Manifest, `not-admitted` mit Manifest, das die Regeln nicht zulassen), zwei Crates mit einem Namen (`duplicate-name`), ein Crate ohne Namen (`nameless`), eine abweichende kanonische Reihenfolge (`order`) und eine fehlende abgeleitete Ausnahme (`exclude-missing`).",
+      "description": "EN: One drift of an owner: a crate on disk the owner does not list (`missing`), a listed member without an admitted crate (`dangling`, `absent` when no manifest exists, `not-admitted` when one exists but the rules do not admit it), two crates claiming one name (`duplicate-name`), a crate without a name (`nameless`), a canonical order that differs (`order`) a derived exclusion that is absent (`exclude-missing`) and a package two workspaces list (`listed-twice`: every listing, and the owner by the package's own `workspace` key, else the nearest folder above with a [workspace]; null when that cannot be decided). DE: Eine Abweichung eines Eigentuemers: ein Crate auf der Platte, den der Eigentuemer nicht auflistet (`missing`), ein aufgelistetes Mitglied ohne zugelassenen Crate (`dangling`, `absent` ohne Manifest, `not-admitted` mit Manifest, das die Regeln nicht zulassen), zwei Crates mit einem Namen (`duplicate-name`), ein Crate ohne Namen (`nameless`), eine abweichende kanonische Reihenfolge (`order`) eine fehlende abgeleitete Ausnahme (`exclude-missing`) und ein Paket, das zwei Workspaces auflisten (`listed-twice`: jede Nennung und der Eigentümer nach dem eigenen `workspace`-Schlüssel des Pakets, sonst der nächste Ordner darüber mit [workspace]; null, wenn das nicht entscheidbar ist).",
       "oneOf": [
         {
           "type": "object",
@@ -73,6 +77,19 @@
             "kind": {"const": "exclude-missing"},
             "workspace": {"$ref": "#/definitions/Path"},
             "entry": {"$ref": "#/definitions/Path"}
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "workspace", "manifest", "name", "listings", "owner"],
+          "properties": {
+            "kind": {"const": "listed-twice"},
+            "workspace": {"$ref": "#/definitions/Path"},
+            "manifest": {"$ref": "#/definitions/Path"},
+            "name": {"$ref": "#/definitions/Path"},
+            "listings": {"type": "array", "minItems": 2, "items": {"type": "object", "additionalProperties": false, "required": ["workspace", "entry"], "properties": {"workspace": {"$ref": "#/definitions/Path"}, "entry": {"$ref": "#/definitions/Path"}}}},
+            "owner": {"oneOf": [{"$ref": "#/definitions/Path"}, {"type": "null"}]}
           }
         }
       ]

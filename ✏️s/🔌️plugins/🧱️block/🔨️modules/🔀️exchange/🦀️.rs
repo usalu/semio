@@ -6,7 +6,7 @@ use semio_framework::kernel::Effect;
 use semio_plugin::app::{ArtifactDownloadOutput, ArtifactOutputChunks};
 use semio_plugin::Fault;
 use semio_s_plugin_block::BlockRepresentation;
-use semio_s_plugin_puzzle_assembly::delivery::{download, mesh_bytes, part_name};
+use semio_s_plugin_puzzle_assembly::delivery::{classify_upload, download, mesh_bytes, part_name};
 pub use semio_s_plugin_puzzle_assembly::{AssemblyFormat, Exported};
 use semio_s_plugin_puzzle_assembly::{export_assembly, import_mesh_part, import_part, Piece};
 pub use semio_s_plugin_puzzle_assembly::delivery::{language, upload, Upload};
@@ -53,16 +53,28 @@ pub const PART_URL_BYTES: usize = 1_000_000;
 /// 📥️ One glTF or GLB file as a new representation with an id none of `existing` holds.
 pub fn part_representation(file_name: &str, bytes: &[u8], existing: &[&str]) -> Result<BlockRepresentation, Refusal> {
     let extension = file_name.rsplit_once('.').map(|(_, extension)| extension).unwrap_or_default();
-    let mesh_url = match AssemblyFormat::from_extension(extension) {
-        Some(format @ (AssemblyFormat::Obj | AssemblyFormat::Stl | AssemblyFormat::Ply)) => import_mesh_part(bytes, format),
-        _ => import_part(bytes),
+    let mesh_url = if bytes.starts_with(b"glTF") {
+        import_part(bytes)
+    } else {
+        match AssemblyFormat::from_extension(extension) {
+            Some(format @ (AssemblyFormat::Obj | AssemblyFormat::Stl | AssemblyFormat::Ply)) => import_mesh_part(bytes, format),
+            _ => import_part(bytes),
+        }
     }.map_err(|_| Refusal::Unreadable)?;
     if mesh_url.len() > PART_URL_BYTES {
         return Err(Refusal::PartTooLarge);
     }
-    let id = (1..).map(|number| format!("representation-{number}")).find(|id| !existing.contains(&id.as_str())).unwrap_or_default();
-    Ok(BlockRepresentation { id, name: part_name(file_name), mesh_url: Some(mesh_url), tags: Vec::new(), lod: None, description: String::new(), attributes: Vec::new() })
+    Ok(representation_with_url(file_name, mesh_url, existing))
 }
+
+fn representation_with_url(file_name: &str, mesh_url: String, existing: &[&str]) -> BlockRepresentation {
+    let id = (1..).map(|number| format!("representation-{number}")).find(|id| !existing.contains(&id.as_str())).unwrap_or_default();
+    BlockRepresentation { id, name: part_name(file_name), mesh_url: Some(mesh_url), tags: Vec::new(), lod: None, description: String::new(), attributes: Vec::new() }
+}
+
+/// 🧊️ Preparing checked mesh imports before host publication.
+#[path = "🧊️mesh-reference/🦀️.rs"]
+pub mod mesh_reference;
 
 /// 📣️ One notice naming everything a mesh or picture file does not hold: losses, further representations and templates.
 pub fn mesh_notice(losses: &[Loss], representations: usize, templates: usize, kind: Templates, language: Language) -> Option<String> {
@@ -90,6 +102,22 @@ pub fn file_stem(name: &str) -> String {
     let stem: String = name.chars().map(|character| if character.is_alphanumeric() || character == '-' || character == '_' { character } else { '-' }).collect();
     let stem = stem.trim_matches('-');
     if stem.is_empty() { "block".to_string() } else { stem.to_string() }
+}
+
+/// 🏷️ A portable catalog filename bounded in UTF-8 bytes including its suffix.
+pub fn retained_catalog_filename(name: &str) -> String {
+    const SUFFIX: &str = ".puzzle-catalog.zip";
+    let mut stem = String::new();
+    for character in name.chars() {
+        let safe = if character.is_alphanumeric() || character == '-' || character == '_' { character } else { '-' };
+        if stem.len() + safe.len_utf8() > 255 - SUFFIX.len() { break; }
+        stem.push(safe);
+    }
+    let stem = stem.trim_matches('-');
+    let stem = if stem.is_empty() { "block" } else { stem };
+    let upper = stem.to_ascii_uppercase();
+    let reserved = matches!(upper.as_str(), "CON" | "PRN" | "AUX" | "NUL" | "COM1" | "COM2" | "COM3" | "COM4" | "COM5" | "COM6" | "COM7" | "COM8" | "COM9" | "LPT1" | "LPT2" | "LPT3" | "LPT4" | "LPT5" | "LPT6" | "LPT7" | "LPT8" | "LPT9");
+    format!("{}{stem}{SUFFIX}", if reserved { "_" } else { "" })
 }
 
 /// 🗂️ The format an export call asks for; `json` when it names none.
@@ -155,6 +183,7 @@ pub fn open_effect(request: u64, extensions: &[&str]) -> Effect {
 pub enum Refusal {
     TooLarge,
     PartTooLarge,
+    InvalidCatalogReference,
     Unreadable,
 }
 
@@ -165,24 +194,23 @@ impl Refusal {
             (Language::De, Self::TooLarge) => "Die Datei ist zu groß zum Importieren (höchstens 4 MiB).",
             (Language::En, Self::PartTooLarge) => "The mesh is too large for one representation (about 700 kB as GLB at most).",
             (Language::De, Self::PartTooLarge) => "Das Netz ist zu groß für eine Darstellung (als GLB höchstens etwa 700 kB).",
+            (Language::En, Self::InvalidCatalogReference) => "Use a Block 3D file whose catalog reference matches its vortex kinds.",
+            (Language::De, Self::InvalidCatalogReference) => "Verwende eine 3D-Block-Datei, deren Katalogreferenz zu ihren Wirbelarten passt.",
             (Language::En, Self::Unreadable) => "The file could not be read; the document is unchanged.",
             (Language::De, Self::Unreadable) => "Die Datei konnte nicht gelesen werden; das Dokument ist unverändert.",
         }
     }
 }
 
+#[path = "🗂️file-base64/🦀️.rs"]
+pub mod file_base64;
+pub use file_base64::FileBase64;
+
 /// 🔓️ The bytes of one opened or dropped file, from a `data:` URL or plain text, within the size limit.
 pub fn raw_bytes(payload: &str) -> Result<Vec<u8>, Refusal> {
-    if payload.len() > IMPORT_PAYLOAD_BYTES {
-        return Err(Refusal::TooLarge);
-    }
+    if let Some(file) = FileBase64::from_payload(payload)? { return file.decode(); }
     let bytes = if let Some(rest) = payload.strip_prefix("data:") {
-        let (header, body) = rest.split_once(',').ok_or(Refusal::Unreadable)?;
-        if header.ends_with(";base64") {
-            semio_framework_io_base64::base64_standard_decode(body.trim()).map_err(|_| Refusal::Unreadable)?
-        } else {
-            body.as_bytes().to_vec()
-        }
+        rest.split_once(',').ok_or(Refusal::Unreadable)?.1.as_bytes().to_vec()
     } else {
         payload.as_bytes().to_vec()
     };
@@ -192,14 +220,14 @@ pub fn raw_bytes(payload: &str) -> Result<Vec<u8>, Refusal> {
 
 /// 🔍️ The content of one opened or dropped file, within the size limit.
 pub fn opened(name: &str, payload: &str) -> Result<Upload, Refusal> {
-    if payload.len() > IMPORT_PAYLOAD_BYTES {
-        return Err(Refusal::TooLarge);
-    }
     let extension = name.rsplit_once('.').map(|(_, extension)| extension).unwrap_or_default();
     if matches!(AssemblyFormat::from_extension(extension), Some(AssemblyFormat::Obj | AssemblyFormat::Stl | AssemblyFormat::Ply)) {
         return raw_bytes(payload).map(Upload::Part);
     }
-    let opened = upload(name, payload).ok_or(Refusal::Unreadable)?;
+    let opened = match FileBase64::from_payload(payload)? {
+        Some(file) => classify_upload(name, file.decode()?),
+        None => upload(name, payload),
+    }.ok_or(Refusal::Unreadable)?;
     let len = match &opened { Upload::Document(text) => text.len(), Upload::Archive(bytes) | Upload::Part(bytes) => bytes.len() };
     if len > IMPORT_FILE_BYTES { return Err(Refusal::TooLarge); }
     Ok(opened)
@@ -207,9 +235,23 @@ pub fn opened(name: &str, payload: &str) -> Result<Upload, Refusal> {
 
 /// 🎛️ The `format` argument of the export command, shared by both editors.
 pub fn format_arg() -> semio_plugin::ActionArgDef {
+    representation_format_arg(None)
+}
+
+/// 🧊️ Offers exact Semio BRep export on the Block3D editor.
+pub fn brep_format_arg() -> semio_plugin::ActionArgDef {
+    representation_format_arg(Some(("sbrep", "Semio BRep — exact original source", "Semio-BRep – exakte Originalquelle")))
+}
+
+/// 🧩️ Offers exact Puzzle geometry JSON on the Block5D editor.
+pub fn puzzle_format_arg() -> semio_plugin::ActionArgDef {
+    representation_format_arg(Some(("puzzle-catalog", "Puzzle catalog", "Puzzle-Katalog")))
+}
+
+fn representation_format_arg(extra: Option<(&str, &str, &str)>) -> semio_plugin::ActionArgDef {
     let label = semio_ui_locale::LocalizedLabel::native;
     let option = |value: &str, en: &str, de: &str| semio_plugin::ActionArgOption::new(value, label(en, de));
-    semio_plugin::ActionArgDef::select("format", label("Format", "Format"), vec![
+    let mut formats = vec![
         option("json", "JSON — the whole block", "JSON – der gesamte Block"),
         option("zip", "ZIP — the whole block as an archive", "ZIP – der gesamte Block als Archiv"),
         option("txt", "Text — the whole block", "Text – der gesamte Block"),
@@ -219,8 +261,9 @@ pub fn format_arg() -> semio_plugin::ActionArgDef {
         option("stl", "STL — surfaces of the first representation, no materials", "STL – Flächen der ersten Darstellung, ohne Materialien"),
         option("ply", "PLY — surfaces of the first representation, no materials", "PLY – Flächen der ersten Darstellung, ohne Materialien"),
         option("png", "PNG — a picture of the first representation", "PNG – ein Bild der ersten Darstellung"),
-    ])
-    .default_value(&"json")
+    ];
+    if let Some((value, en, de)) = extra { formats.push(option(value, en, de)); }
+    semio_plugin::ActionArgDef::select("format", label("Format", "Format"), formats).default_value(&"json")
 }
 
 

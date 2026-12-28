@@ -1,0 +1,425 @@
+{
+ "now": 1798200000000,
+ "cases": [
+  {
+   "id": "absent and deleted is struck",
+   "listed": [
+    "alpha",
+    "beta"
+   ],
+   "present": [
+    "alpha"
+   ],
+   "replica": "store",
+   "events": [
+    {
+     "member": "beta",
+     "operation": "put",
+     "at": -900
+    },
+    {
+     "member": "beta",
+     "operation": "delete",
+     "at": -500
+    }
+   ],
+   "git": null,
+   "expected": [
+    "alpha"
+   ],
+   "refused": false,
+   "attest": null
+  },
+  {
+   "id": "absent and written later elsewhere stays",
+   "listed": [
+    "alpha",
+    "beta"
+   ],
+   "present": [
+    "alpha"
+   ],
+   "replica": "store",
+   "events": [
+    {
+     "member": "beta",
+     "operation": "delete",
+     "at": -900
+    },
+    {
+     "member": "beta",
+     "operation": "put",
+     "at": -500
+    }
+   ],
+   "git": null,
+   "expected": [
+    "alpha",
+    "beta"
+   ],
+   "refused": true,
+   "attest": null
+  },
+  {
+   "id": "absent without any fleet event stays",
+   "listed": [
+    "alpha",
+    "beta"
+   ],
+   "present": [
+    "alpha"
+   ],
+   "replica": "store",
+   "events": [],
+   "git": null,
+   "expected": [
+    "alpha",
+    "beta"
+   ],
+   "refused": true,
+   "attest": null
+  },
+  {
+   "id": "a replica that cannot be asked keeps it",
+   "listed": [
+    "alpha",
+    "beta"
+   ],
+   "present": [
+    "alpha"
+   ],
+   "replica": "unreachable",
+   "events": [],
+   "git": null,
+   "expected": [
+    "alpha",
+    "beta"
+   ],
+   "refused": true,
+   "attest": null
+  },
+  {
+   "id": "a moved package is struck and added",
+   "listed": [
+    "alpha",
+    "beta"
+   ],
+   "present": [
+    "alpha",
+    "gamma"
+   ],
+   "replica": "store",
+   "events": [
+    {
+     "member": "beta",
+     "operation": "delete",
+     "at": -500
+    },
+    {
+     "member": "gamma",
+     "operation": "put",
+     "at": -500
+    }
+   ],
+   "git": null,
+   "expected": [
+    "alpha",
+    "gamma"
+   ],
+   "refused": false,
+   "attest": null
+  },
+  {
+   "id": "both directions at once: the absent one stays and the deleted leftover is not added",
+   "listed": [
+    "alpha",
+    "beta"
+   ],
+   "present": [
+    "alpha",
+    "delta"
+   ],
+   "replica": "store",
+   "events": [
+    {
+     "member": "beta",
+     "operation": "put",
+     "at": -500
+    },
+    {
+     "member": "delta",
+     "operation": "delete",
+     "at": 500000
+    }
+   ],
+   "git": null,
+   "expected": [
+    "alpha",
+    "beta"
+   ],
+   "refused": true,
+   "attest": null
+  },
+  {
+   "id": "without a replica a file git holds stays",
+   "listed": [
+    "alpha",
+    "beta"
+   ],
+   "present": [
+    "alpha"
+   ],
+   "replica": "none",
+   "events": [],
+   "git": "tracked",
+   "expected": [
+    "alpha",
+    "beta"
+   ],
+   "refused": true,
+   "attest": null
+  },
+  {
+   "id": "without a replica a file git does not hold is struck",
+   "listed": [
+    "alpha",
+    "beta"
+   ],
+   "present": [
+    "alpha"
+   ],
+   "replica": "none",
+   "events": [],
+   "git": "untracked",
+   "expected": [
+    "alpha"
+   ],
+   "refused": false,
+   "attest": null
+  },
+  {
+   "id": "without a replica and without git it is struck",
+   "listed": [
+    "alpha",
+    "beta"
+   ],
+   "present": [
+    "alpha"
+   ],
+   "replica": "none",
+   "events": [],
+   "git": null,
+   "expected": [
+    "alpha"
+   ],
+   "refused": false,
+   "attest": null
+  },
+  {
+   "id": "745 files waiting: nothing is struck, added or sorted",
+   "listed": [
+    "beta",
+    "alpha"
+   ],
+   "present": [
+    "alpha",
+    "gamma"
+   ],
+   "replica": "store",
+   "events": [
+    {
+     "member": "beta",
+     "operation": "delete",
+     "at": -500
+    }
+   ],
+   "attest": {
+    "waiting": 745,
+    "age": 100,
+    "sync": false
+   },
+   "git": null,
+   "expected": [
+    "beta",
+    "alpha"
+   ],
+   "refused": false
+  },
+  {
+   "id": "nothing waiting: the list is published as always",
+   "listed": [
+    "beta",
+    "alpha"
+   ],
+   "present": [
+    "alpha",
+    "gamma"
+   ],
+   "replica": "store",
+   "events": [
+    {
+     "member": "beta",
+     "operation": "delete",
+     "at": -500
+    }
+   ],
+   "attest": {
+    "waiting": 0,
+    "age": 100,
+    "sync": true
+   },
+   "git": null,
+   "expected": [
+    "alpha",
+    "gamma"
+   ],
+   "refused": false
+  },
+  {
+   "id": "one more than the bound waits: behind",
+   "listed": [
+    "beta",
+    "alpha"
+   ],
+   "present": [
+    "alpha",
+    "gamma"
+   ],
+   "replica": "store",
+   "events": [
+    {
+     "member": "beta",
+     "operation": "delete",
+     "at": -500
+    }
+   ],
+   "attest": {
+    "waiting": 33,
+    "age": 100,
+    "sync": true
+   },
+   "git": null,
+   "expected": [
+    "beta",
+    "alpha"
+   ],
+   "refused": false
+  },
+  {
+   "id": "exactly the bound waits: not behind",
+   "listed": [
+    "beta",
+    "alpha"
+   ],
+   "present": [
+    "alpha",
+    "gamma"
+   ],
+   "replica": "store",
+   "events": [
+    {
+     "member": "beta",
+     "operation": "delete",
+     "at": -500
+    }
+   ],
+   "attest": {
+    "waiting": 32,
+    "age": 100,
+    "sync": true
+   },
+   "git": null,
+   "expected": [
+    "alpha",
+    "gamma"
+   ],
+   "refused": false
+  },
+  {
+   "id": "an old record says nothing",
+   "listed": [
+    "beta",
+    "alpha"
+   ],
+   "present": [
+    "alpha",
+    "gamma"
+   ],
+   "replica": "store",
+   "events": [
+    {
+     "member": "beta",
+     "operation": "delete",
+     "at": -500
+    }
+   ],
+   "attest": {
+    "waiting": 745,
+    "age": 900,
+    "sync": true
+   },
+   "git": null,
+   "expected": [
+    "alpha",
+    "gamma"
+   ],
+   "refused": false
+  },
+  {
+   "id": "no record says nothing",
+   "listed": [
+    "beta",
+    "alpha"
+   ],
+   "present": [
+    "alpha",
+    "gamma"
+   ],
+   "replica": "store",
+   "events": [
+    {
+     "member": "beta",
+     "operation": "delete",
+     "at": -500
+    }
+   ],
+   "attest": null,
+   "git": null,
+   "expected": [
+    "alpha",
+    "gamma"
+   ],
+   "refused": false
+  },
+  {
+   "id": "sync false with nothing waiting is not behind",
+   "listed": [
+    "beta",
+    "alpha"
+   ],
+   "present": [
+    "alpha",
+    "gamma"
+   ],
+   "replica": "store",
+   "events": [
+    {
+     "member": "beta",
+     "operation": "delete",
+     "at": -500
+    }
+   ],
+   "attest": {
+    "waiting": 0,
+    "age": 100,
+    "sync": false
+   },
+   "git": null,
+   "expected": [
+    "alpha",
+    "gamma"
+   ],
+   "refused": false
+  }
+ ]
+}

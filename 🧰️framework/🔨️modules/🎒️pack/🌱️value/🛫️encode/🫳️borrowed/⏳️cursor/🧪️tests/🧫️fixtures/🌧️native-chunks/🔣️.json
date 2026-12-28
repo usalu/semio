@@ -1,0 +1,9 @@
+{
+  "windows": [1, 2, 7, 64],
+  "cases": [
+    { "chunks": ["one"], "text": "one" },
+    { "chunks": ["Zeich", "nung", " ", "β"], "text": "Zeichnung β" },
+    { "chunks": ["e", "́", "🪟", "東京"], "text": "é🪟東京" },
+    { "chunks": ["first", "\r", "\n", "second"], "text": "first\r\nsecond" }
+  ]
+}

@@ -1,8 +1,9 @@
 import { ESCAPE_OWNER_SELECTOR, isEditableEventTarget, isEditorControlTarget } from "../../../⌨️editor-input/🟦️.ts";
 export { isEditableEventTarget };
+
 /** ⌨️ Window panes, keyboard chords: the editable-target and keyboard-ownership guards, the canonical chord tokens, the chord matcher and the keybinding intent. */
 import { presentValuesStateV1 } from "../../../🏛️ShellHost/📸️present-values/🟦️.ts";
-import { type ActionDefinition, effectiveActionArgs, SET_ACTIVE_UTILITY_ACTION_ID, unresolvedActionArgs } from "@semio-tech/framework";
+import { type ActionDefinition, effectiveActionArgs, SET_ACTIVE_TOOL_ACTION_ID, SET_ACTIVE_UTILITY_ACTION_ID, unresolvedActionArgs } from "@semio-tech/framework";
 import { actionRequiresStagedForm } from "../📝️staged-args/🟦️.tsx";
 import { altTypedBracketV1, chordKeyV1 } from "./🔤️chord-key/🟦️.ts";
 
@@ -162,16 +163,27 @@ export function resolveToolShortcutIdV1(tools: readonly { readonly id: string; r
   return null;
 }
 
-/** 🧰️ The window utility a keydown activates through a declared `setActiveUtility` binding, or `null` — never while focus blocks it (`toolShortcutBlockedByFocus`), so a focused button, tab or tree row never swallows a tool key and a text field always keeps it. Twin fixture: `🧪️tests/🧫️fixtures/🧰️utility-shortcuts/🔣️.json`. */
-export function resolveUtilityShortcutIdV1(bindings: readonly { readonly keys: string; readonly action: { readonly action: string; readonly args?: unknown } }[], event: KeyboardEventLike, focusBlocksKey: boolean): string | null {
-  if (focusBlocksKey) return null;
+/** ⌨️ Pick an allowed utility or the first available verb. Retain one unavailable action for the localized notice. */
+export function matchAppShortcutV1<T extends { readonly keys: string; readonly action: { readonly action: string; readonly args?: unknown } }>(
+  bindings: readonly T[], event: KeyboardEventLike, reserved: ReadonlySet<string>, utilities: readonly string[], owns: (binding: T) => boolean,
+): { binding: T; chord: string; utilityId: string | null } | null {
+  type Match = { binding: T; chord: string; utilityId: null };
+  let available: Match | null = null;
+  let unavailable: Match | null = null;
   for (const binding of bindings) {
-    if (binding.action.action !== SET_ACTIVE_UTILITY_ACTION_ID) continue;
-    const utilityId = (binding.action.args as { readonly utilityId?: unknown } | null | undefined)?.utilityId;
-    const chords = binding.keys.split(",").map((chord) => chord.trim().toLowerCase()).filter((chord) => chord !== "");
-    if (typeof utilityId === "string" && chords.some((chord) => keyboardEventMatchesChord(event, chord))) return utilityId;
+    const id = binding.action.action;
+    if (id === SET_ACTIVE_TOOL_ACTION_ID) continue;
+    const chord = binding.keys.toLowerCase().split(",").map(key => key.trim()).find(key => key && !reserved.has(key) && keyboardEventMatchesChord(event, key));
+    if (!chord) continue;
+    if (id === SET_ACTIVE_UTILITY_ACTION_ID) {
+      const utilityId = (binding.action.args as { utilityId?: unknown } | null)?.utilityId;
+      if (typeof utilityId === "string" && utilities.includes(utilityId)) return { binding, chord, utilityId };
+    } else if (!available) {
+      if (owns(binding)) available = { binding, chord, utilityId: null };
+      else unavailable ??= { binding, chord, utilityId: null };
+    }
   }
-  return null;
+  return available ?? unavailable;
 }
 
 export function keybindingInvokesWithArgs(definition: Pick<ActionDefinition, "args">, args: unknown): boolean {

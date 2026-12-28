@@ -24,6 +24,7 @@ import { shellLabel } from "../../🛠️ShellHelpers/🏷️labels/🟦️.tsx"
 import { ShellFaultBoundary } from "../../🐚️Shell/🧯️fault-boundary/🟦️.tsx";
 import { resolveExtensionHost } from "../🗺️element-host-registry/🟦️.ts";
 import { accessibilityAriaProps } from "../📐️layout-accessibility/🟦️.tsx";
+import { useHistoryShortcutV1 } from "../../🛠️ShellHelpers/🌳️tree-windows/history-shortcuts";
 import { resolveControlIconNode } from "../⚡️action-dispatch/🟦️.tsx";
 import { controlDomId } from "../🪪️stable-dom-ids/🟦️.ts";
 import { dispatchControlTrigger as dispatchTrigger, hoverPreviewEvents, type UiControlContext } from "../🎛️control-port/🟦️.ts";
@@ -58,6 +59,7 @@ export function TextView({ record }: { readonly record: UiNodeRecord }) {
 export function ButtonView({ record, context }: { readonly record: UiNodeRecord; readonly context: UiControlContext }) {
   const component = record.component as Extract<Component, { type: "button" }>;
   const id = controlDomId(context, record);
+  const shortcut = useHistoryShortcutV1(record);
   const { props: aria, describedBy } = accessibilityAriaProps(record.accessibility, id);
   const [, render] = useState(0);
   const mounted = useRef(true);
@@ -87,6 +89,7 @@ export function ButtonView({ record, context }: { readonly record: UiNodeRecord;
         aria-disabled={state.busy || undefined}
         title={record.accessibility.description ?? undefined}
         aria-label={record.accessibility.label ?? undefined}
+        aria-keyshortcuts={shortcut === undefined ? aria["aria-keyshortcuts"] as string | undefined : shortcut ?? undefined}
         aria-labelledby={context.field?.label}
         aria-describedby={[aria["aria-describedby"], context.field?.describedBy].filter(Boolean).join(" ") || undefined}
         aria-invalid={context.field?.invalid || undefined}

@@ -36,7 +36,7 @@ export function Board2dHost(props: ComponentSceneHostProps) {
   Object.assign(core, useBoardLifecycleAndSync(core));
   Object.assign(core, useBoardPointerAndKeyboard(core));
   Object.assign(core, useBoardContextMenuAndDrop(core));
-  const { boardStatusRef, boardVitals, canvasRef, closeSuggestionMenu, containerRef, contextMenu, contextMenuTitleLabel, emptySceneLabel, interactionDomainId, localPresenceActor, localSelectionJson, node, onContextMenu, onDragLeave, onDragOver, onDrop, onToolRunTraceCursor, presenceWindowId, readContainerSize, scene, sessionError, setContextMenu, suggestionFocus, suggestionMenu, suggestionMenuTitleLabel, suggestionPopupOwnsThisWindow, suggestionRows, toolRunTraceCamera, toolRunTracePathForShape, windowInstanceId , presenceRuntimeKey } = core;
+  const { boardStatusRef, boardVitals, canvasRef, closeSuggestionMenu, containerRef, readUtility, contextMenu, contextMenuTitleLabel, emptySceneLabel, interactionDomainId, localPresenceActor, localSelectionJson, node, onContextMenu, onDragLeave, onDragOver, onDrop, onToolRunTraceCursor, presenceWindowId, readContainerSize, scene, sessionError, setContextMenu, suggestionFocus, suggestionMenu, suggestionMenuTitleLabel, suggestionPopupOwnsThisWindow, suggestionRows, toolRunTraceCamera, toolRunTracePathForShape, windowInstanceId , presenceRuntimeKey } = core;
 
   if (sessionError) {
     const gpu = gpuFailureOfV1(sessionError);
@@ -50,6 +50,7 @@ export function Board2dHost(props: ComponentSceneHostProps) {
       ref={containerRef}
       className="semio-board-2d-host absolute inset-0 box-border min-h-0 min-w-0 overflow-hidden select-none"
       data-surface-id={node.surfaceId}
+      data-controller-id={node.controllerId}
       data-window-instance-id={windowInstanceId ?? ""}
       data-board-nodes={boardVitals.nodes}
       data-board-edges={boardVitals.edges}
@@ -60,7 +61,7 @@ export function Board2dHost(props: ComponentSceneHostProps) {
       data-board-camera-json={scene.cameraJson}
       data-board-hovered-id={scene.hoveredId ?? ""}
       data-board-highlighted-ids-json={scene.highlightedIdsJson ?? "[]"}
-      data-board-active-utility={scene.activeUtility ?? ""}
+      data-board-active-utility={readUtility()}
       data-board-suggestion-menu-json={scene.suggestionMenuJson ?? ""}
       data-suggestion-focus={suggestionFocus === null ? undefined : String(suggestionFocus)}
       data-board-status-json={board2dStatusJson(boardStatusRef.current)}
@@ -98,7 +99,6 @@ export function Board2dHost(props: ComponentSceneHostProps) {
         windowId={presenceWindowId}
         space="canvas"
         myActor={localPresenceActor ?? ""}
-        locale={typeof document !== "undefined" ? document.documentElement.lang : undefined}
         localCanvas={toolRunTraceCamera}
         localSizePx={[readContainerSize().w, readContainerSize().h]}
         domain={interactionDomainId}

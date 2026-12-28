@@ -1,0 +1,7 @@
+# Static prerequisite binding projection
+
+`staticArtifactGenerationBindingV1` projects the normalized release graph task for Surface, Editor, NodeGraph, Infinite fonts, or Canvas runtime assets to the existing generation-declaration shape. It uses authored target identities and output declarations, engine delivery catalog requests, and the OS Vite font and Canvas request APIs. The Canvas task projects seven independent paths and owners; each WASM and the font task projects one. Intent requires a closed release-mode graph digest. The projection is DATA only: the caller must authenticate the selected graph edge, invocation, publication source root, and held receipt.
+
+The Infinite prepared-font publisher can choose a cut-qualified root unlike the ordinary request. The projected request alone does not establish that the producer published there. Likewise Canvas and WASM callbacks and transport must furnish one matching held proof per actual publication. No existing production gate was changed or enabled.
+
+The language-neutral JSON vectors exercise the intent contract and output group counts. Bun test first failed for the missing implementation and then passed using normalized authored targets, validating schema vectors with both the repository validator and third-party Ajv. The final focused run checks five producer tasks, eleven unique output paths, and rejection of altered graph task identity, mode, root, command, output, and WASM source metadata. No full build or reservation was run.

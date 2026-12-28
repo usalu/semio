@@ -267,6 +267,7 @@ impl Drop for PreparedGpuPresentCursor {
         let cursor = Box::new(Self {
             scene_revision: self.scene_revision,
             preview_generation: self.preview_generation,
+            witness: self.witness.take(),
             command: self.command,
             clip_piece: self.clip_piece,
             ui_batch: self.ui_batch.take(),
@@ -274,6 +275,7 @@ impl Drop for PreparedGpuPresentCursor {
             frame: self.frame.take(),
             view: self.view.take(),
             phase: PreparedGpuPresentPhase::Closing,
+            cancelled_preview: std::mem::take(&mut self.cancelled_preview),
             abandonment_slot: self.abandonment_slot,
             overrun_run: self.overrun_run,
         });

@@ -1,0 +1,27 @@
+{
+  "maximumTurns": 4096,
+  "cases": [
+    {
+      "name": "orderedOriginals",
+      "expected": "ready"
+    },
+    {
+      "name": "cancel",
+      "cancelAfter": 4,
+      "expected": "cancelled"
+    },
+    {
+      "name": "cancelAfterPartialRows",
+      "cancelWhenRows": true,
+      "expected": "cancelled"
+    },
+    {
+      "name": "duplicateRepresentation",
+      "expected": "duplicate-representation-id"
+    },
+    {
+      "name": "missingGripKind",
+      "expected": "unresolved-grip-kind"
+    }
+  ]
+}

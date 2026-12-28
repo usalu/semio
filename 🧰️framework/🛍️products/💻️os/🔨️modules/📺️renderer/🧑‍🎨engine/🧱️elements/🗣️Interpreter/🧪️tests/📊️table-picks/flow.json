@@ -1,0 +1,4 @@
+[
+  { "direction": "ltr", "forward": "ArrowRight", "back": "ArrowLeft", "scroll": 192 },
+  { "direction": "rtl", "forward": "ArrowLeft", "back": "ArrowRight", "scroll": -192 }
+]

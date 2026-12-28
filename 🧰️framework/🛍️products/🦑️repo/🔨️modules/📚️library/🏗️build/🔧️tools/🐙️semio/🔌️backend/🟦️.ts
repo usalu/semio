@@ -141,13 +141,25 @@ async function run(context:BackendExecutionContextV1,request:BuildTaskRequestV1,
   reachable??=semioOriginalReachableTasksV1(root,graph,invocation,phase);
   if(!(await reachable).has(task.id))throw Error(both("Original orchestration task is unreachable","Ursprüngliche Orchestrierungs-Task ist nicht erreichbar"));
  };
- const scope:SemioEnvironmentScopeV1=async(task,body)=>{
+ const scope:SemioEnvironmentScopeV1=async(task,body,dependencies)=>{
   const delegation=(task.definition.metadata as {semio?:{execution?:{kind?:string;children?:unknown}}}|undefined)?.semio?.execution;
   if(orchestration.buildOrchestrationDelegatesV1(delegation)){
    const context=orchestration.buildOrchestrationContextV1(graph.projects,{project:task.project,target:task.target,...(task.configuration?{configuration:task.configuration}:{})}) as object;
    await authorize(task);
    return withBuildOrchestrationTaskEnvironmentV1(root,invocation,phase,task.definition.execution,task.args,base(task),context,(planned,asked,actual)=>semioDelegatedTaskPlanV1(root,planned,semioAuthorizedRequestV1(asked,(readIssuedScriptProcessEnvelopeV1(invocation).capabilities as {buildMode?:string}).buildMode),invocation,actual),(environment,actual)=>body({...environment,...semioCargoDirectoriesV1(root,task)},actual.signal));
   }
+  const flowGrant=(readIssuedScriptProcessEnvelopeV1(invocation).capabilities as {flowSourceGrant?:{producer:string}}).flowSourceGrant;
+  if(flowGrant&&task.id===flowGrant.producer){
+   const flow=await import("../../../📥️caller/🎯️flow-task/🟦️.ts"),selected={project:task.project,target:task.target,...task.configuration?{configuration:task.configuration}:{}};
+   return flow.withBuildFlowTaskEnvironmentV1(root,invocation,phase,selected,task.definition.execution,task.args,base(task),(planned,asked,actual)=>semioDelegatedTaskPlanV1(root,planned,semioAuthorizedRequestV1(asked,(readIssuedScriptProcessEnvelopeV1(invocation).capabilities as {buildMode?:string}).buildMode),invocation,actual),(environment,actual)=>body({...environment,...semioCargoDirectoriesV1(root,task)},actual.signal));
+  }
+   const grant=(readIssuedScriptProcessEnvelopeV1(invocation).capabilities as {siteSourceGrant?:{target:string}}).siteSourceGrant;
+   if(grant){
+    const site=await import("../../../📥️caller/🎯️site-task/🟦️.ts"),selected={project:task.project,target:task.target,...task.configuration?{configuration:task.configuration}:{}};
+    const [{isStaticArtifactProducerTaskV1},staticTask]=await Promise.all([import("../../../../../../../💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🎫️generation/🟦️.ts"),import("../../../📥️caller/🎯️static-task/🟦️.ts")]);
+    if(isStaticArtifactProducerTaskV1(selected)&&staticTask.isSelectedStaticPrerequisiteV1(grant.target,task.id,plan))return staticTask.withBuildStaticTaskEnvironmentV1(root,invocation,phase,selected,task.definition.execution,task.args,base(task),(planned,asked,actual)=>semioDelegatedTaskPlanV1(root,planned,semioAuthorizedRequestV1(asked,(readIssuedScriptProcessEnvelopeV1(invocation).capabilities as {buildMode?:string}).buildMode),invocation,actual),(environment,actual)=>body({...environment,...semioCargoDirectoriesV1(root,task)},actual.signal));
+    if(site.isExactSiteTaskV1(grant.target,selected)){const {flowPrerequisiteOutcomeV1}=await import("../../../📥️caller/🎯️flow-task/🟦️.ts"),outcome=flowPrerequisiteOutcomeV1(dependencies??[]),staticOutcomes=staticTask.staticPrerequisiteOutcomesV1(dependencies??[]);return site.withBuildSiteTaskEnvironmentV1(root,invocation,phase,selected,task.definition.execution,task.args,base(task),(planned,asked,actual)=>semioDelegatedTaskPlanV1(root,planned,semioAuthorizedRequestV1(asked,(readIssuedScriptProcessEnvelopeV1(invocation).capabilities as {buildMode?:string}).buildMode),invocation,actual),(environment,actual)=>body({...environment,...semioCargoDirectoriesV1(root,task)},actual.signal),outcome,staticOutcomes.length?staticOutcomes:undefined);}
+   }
   return body(issued(task));
  };
  const execute=async(store:SemioStoreV1,controller:AbortController,startWatch?:()=>void)=>{

@@ -11,7 +11,14 @@ export function portableBlobSourceV1(blob: Blob): PagedBlobSource {
   return { size, current: () => blob.size === size, async read(offset, length, signal) {
     signal.throwIfAborted();
     if (!Number.isSafeInteger(offset) || !Number.isSafeInteger(length) || offset < 0 || length < 0 || offset > size || length > size - offset) throw new Error("Invalid portable archive read");
-    const bytes = new Uint8Array(await blob.slice(offset, offset + length).arrayBuffer());
+    const cancelled = Promise.withResolvers<never>();
+    const abort = () => cancelled.reject(signal.reason);
+    signal.addEventListener("abort", abort, { once: true });
+    let buffer: ArrayBuffer;
+    try {
+      buffer = await Promise.race([Promise.resolve().then(() => { signal.throwIfAborted(); return blob.slice(offset, offset + length).arrayBuffer(); }), cancelled.promise]);
+    } finally { signal.removeEventListener("abort", abort); }
+    const bytes = new Uint8Array(buffer);
     signal.throwIfAborted();
     if (blob.size !== size || bytes.length !== length) throw new Error("Portable archive source changed");
     return bytes;

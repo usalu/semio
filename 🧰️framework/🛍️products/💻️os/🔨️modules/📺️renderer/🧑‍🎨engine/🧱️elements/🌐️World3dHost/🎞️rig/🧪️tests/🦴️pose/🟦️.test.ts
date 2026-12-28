@@ -1,6 +1,7 @@
 /** 🦴️ World matrices, morph weights and skinned vertices against three.js: GLTFLoader and AnimationMixer read the same document. */
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { AnimationMixer, LoopOnce, Matrix4, Vector3, type Object3D, type SkinnedMesh } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { readRigLane } from "../../🧬️lane/🟦️.ts";
@@ -11,7 +12,7 @@ import fixture from "../../🧫️fixtures/🎞️rig.json";
 (globalThis as any).self ??= globalThis;
 (globalThis as any).ProgressEvent ??= class extends Event {};
 
-const EXAMPLES = new URL("../../../../../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/📚️examples/", import.meta.url);
+const EXAMPLES = resolve(import.meta.dirname, "../../../../../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/📚️examples/");
 
 async function compare(lane: ReturnType<typeof readRigLane>["lane"] & object, source: string | ArrayBuffer) {
   const gltf = await new GLTFLoader().parseAsync(source, "");
@@ -90,7 +91,7 @@ test("matrix products match three.js", () => {
 });
 
 for (const name of ["🦴️figure-skin/🖼️assets/🧊️figure-skin.glb", "🫧️morph-weight/🖼️assets/🧊️morph-weight.glb", "💡️lights-cameras/🖼️assets/🧊️lights-cameras.glb"]) test(`example ${name.split("/")[0]}`, async () => {
-  const bytes = new Uint8Array(readFileSync(new URL(name, EXAMPLES)));
+  const bytes = new Uint8Array(readFileSync(resolve(EXAMPLES, name)));
   const { lane, problems } = readRigLane(JSON.stringify(laneOfGlb(bytes)));
   expect(problems).toEqual([]);
   expect(lane!.clips.length + lane!.cameras.length).toBeGreaterThan(0);

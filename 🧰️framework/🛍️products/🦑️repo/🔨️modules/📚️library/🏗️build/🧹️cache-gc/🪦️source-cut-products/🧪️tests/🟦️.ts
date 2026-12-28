@@ -7,7 +7,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {checkoutSnapshotBaseV1,checkoutSnapshotIdV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
-import {collectSourceCutProductsForGcV1,liveSourceCutIdsV1,retireSourceCutProductsInDirectoryV1,reclaimDeadSourceCutProductsV1,reclaimSourceCutProductsV1,retiredSourceCutProductsV1,sourceCutProductsNoticeBothV1,unreceiptedProductsDirectoryV1,sourceCutProductsNoticeV1,type SourceCutProductsOutcomeV1,type SourceCutProductsReasonV1,type SourceCutProductsVerdictV1} from "../🟦️.ts";
+import {sourceCutMaintenanceOutcomeV1,collectSourceCutProductsForGcV1,liveSourceCutIdsV1,retireSourceCutProductsInDirectoryV1,reclaimDeadSourceCutProductsV1,reclaimSourceCutProductsV1,retiredSourceCutProductsV1,sourceCutProductsNoticeBothV1,unreceiptedProductsDirectoryV1,sourceCutProductsNoticeV1,type SourceCutProductsOutcomeV1,type SourceCutProductsReasonV1,type SourceCutProductsVerdictV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🔣️.json" with {type:"json"};
 
@@ -100,5 +100,11 @@ test("a retirement that fails is a line of the collection, never its end",async(
 
 test("the collector command calls the retirement",()=>{
  const command=readFileSync(join(import.meta.dir,"..","..","⌨️command","🟦️.ts"),"utf8");
- expect(command).toMatch(/collectSourceCutProductsForGcV1\(cacheArgumentsV1\(args\),\(language,dryRun\)=>reclaimSourceCutProductsV1\(root,dryRun,language,phaseControl,invocation\)/u);
+ expect(command).toMatch(/collectSourceCutProductsForArgsV1\(args,cacheArgumentsV1,\(language,dryRun\)=>reclaimSourceCutProductsV1\(root,dryRun,language,phaseControl,invocation\)/u);
+});
+
+test("nonwaiting maintenance preserves an acquired outcome and reports a busy image",()=>{
+ const result={status:"retired",count:2,bytes:1024} as const;
+ expect(sourceCutMaintenanceOutcomeV1({acquired:true,value:result})).toBe(result);
+ expect(sourceCutMaintenanceOutcomeV1({acquired:false})).toEqual({status:"busy",count:0,bytes:0});
 });

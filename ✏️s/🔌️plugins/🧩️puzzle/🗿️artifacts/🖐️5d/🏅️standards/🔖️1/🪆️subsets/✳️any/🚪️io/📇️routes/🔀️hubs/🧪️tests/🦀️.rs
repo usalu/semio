@@ -68,12 +68,29 @@ async fn kit_graph_and_table_keep_parts_and_fasteners() {
 #[semio_framework_async_macros::async_test]
 async fn a_block_becomes_a_catalog_and_returns_its_kind() {
     let fixture = semio_framework_pack_json::parse(include_str!("../../../../../../../../../../../🧱️block/🔨️modules/🔀️exchange/🖐️5d/🧪️tests/🔣️catalog-geometry.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
-    let block: Block5dSnapshot = semio_framework_pack_json::from_json_str(&fixture["source"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let mut block: Block5dSnapshot = semio_framework_pack_json::from_json_str(&fixture["source"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    block.compatibility = semio_framework_pack_json::from_json_str(&fixture["compatibilityExample"]["rules"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     let (mut puzzle, diagnostics): (Snapshot, _) = run(BLOCK, NATIVE, &block).await;
     assert!(puzzle.parts.is_empty());
     assert!(!diagnostics.contains(&"puzzle5d.block5d.detail-dropped".to_string()));
     let (back, _): (Block5dSnapshot, _) = run(NATIVE, BLOCK, &puzzle).await;
     assert_eq!(back.part_kind, block.part_kind);
+    assert_eq!(back.camera2d.x.to_bits(), block.camera2d.x.to_bits());
+    assert_eq!(back.camera2d, block.camera2d);
+    assert_eq!(back.camera3d, block.camera3d);
+    assert_eq!(back.meta.description, block.meta.description);
+    assert_eq!(back.attributes, block.attributes);
+    assert_eq!(back.authors, block.authors);
+    assert_eq!(back.compatibility, block.compatibility);
+    assert_eq!(puzzle.kind_compatibility.len(), 2);
+    assert!(!puzzle.kind_compatibility[0].bidirectional);
+    assert!(puzzle.kind_compatibility[1].bidirectional);
+    puzzle.kind_compatibility.push(crate::standards::v1::subsets::any::schema::document_records::Puzzle5dKindCompatibility {
+        source: "gk-a".into(), target: "gk-a".into(), bidirectional: true, important: false, specificity: Default::default(),
+    });
+    let (extended, _): (Block5dSnapshot, _) = run(NATIVE, BLOCK, &puzzle).await;
+    assert_eq!(&extended.compatibility[..2], &block.compatibility);
+    assert_eq!(extended.compatibility[2].id.as_str(), fixture["compatibilityExample"]["generatedRuleId"].as_str().unwrap());
     assert_eq!(back.part_2d, block.part_2d);
     assert_eq!(back.part_2d.width.unwrap().to_bits(), (-0.0_f64).to_bits());
     assert_eq!(back.part_3d, block.part_3d);

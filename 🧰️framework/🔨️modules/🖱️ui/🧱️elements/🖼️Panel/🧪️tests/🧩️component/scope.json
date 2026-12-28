@@ -1,0 +1,6 @@
+[
+  { "event": "Escape", "popup": "none", "folds": ["draw"] },
+  { "event": "pointerdown", "popup": "none", "folds": ["draw"] },
+  { "event": "Escape", "popup": "inspect", "folds": ["draw"] },
+  { "event": "Escape", "popup": "draw", "folds": [] }
+]

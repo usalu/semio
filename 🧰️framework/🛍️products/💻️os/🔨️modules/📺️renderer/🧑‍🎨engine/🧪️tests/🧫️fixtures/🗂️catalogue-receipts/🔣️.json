@@ -1,0 +1,8 @@
+{
+  "objectKind": "Object",
+  "origin": [2.5, 3.5, 0],
+  "first": "c0fd6a18-0744-4010-9e21-bea384f210db",
+  "second": "dd1a6ce7-9f22-453d-94af-c081d6484c21",
+  "remote": "275a02ad-a149-45e8-92e9-f06c5b14866a",
+  "invalid": ["", "other", "c0fd6a18-0744-4010-9e21-bea384f210d!", "c0fd6a18-0744-0010-9e21-bea384f210db"]
+}

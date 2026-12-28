@@ -24,7 +24,7 @@ import {boundCargoRequestV1,cargoUnitlessPeakV1,cargoAdmittedFloorV1,cargoGrantC
 import {agentSessionAddressV1,currentAgentSessionV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🪪️agent-sessions/🟦️.ts";
 import {currentWorkerHostV1,planWorkersV1,readWorkerPolicyV1,workerActionKindV1} from "../👷️workers/🟦️.ts";
 import dashboardInstallation from "../../⚡️caching/🚀️bootstrap/🎛️dashboard/📦️installation/🧬️schema/🔣️.json" with {type:"json"};
-import residentServers from "./🛰️resident-servers/🔣️.json";
+import residentServers from "./🛰️resident-servers/🔣️.json" with { type: "json" };
 import {BUILD_HOST_CAPACITY_POLICY_V1,createCapacityControlV1,refuseCapacityV1} from "./🎛️control/🟦️.ts";
 import {grantJobLimitV1,learnedRunAfterOutcomeV1} from "../🧱️job-limits/🎫️admission/🟦️.ts";
 import type {JobLimitPolicyV1,JobOutcomeV1} from "../🧱️job-limits/🟦️.ts";

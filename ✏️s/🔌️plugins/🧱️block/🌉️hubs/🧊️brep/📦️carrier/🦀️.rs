@@ -1,106 +1,54 @@
-//! 📦️ The source carrier shared by file intake and archive storage.
+//! 📦️ Block admission maps the shared source carrier's refusals.
 
-use super::{Frame, MAX_SOURCE_PACK_BYTES, Refusal, Unit};
+use super::Refusal;
+pub use semio_s_artifact_stdio_semio_brep_schema::carrier::{BrepSourceCarrier, SourceCarrierHeader, SOURCE_CARRIER_HEADER_BYTES, MAX_SOURCE_ID_BYTES, MAX_SOURCE_ID_CHARACTERS, parse_header};
+use semio_s_artifact_stdio_semio_brep_schema::carrier::{self as shared, Frame, Unit};
 
-const MAGIC: &[u8; 5] = b"SBRP\x01";
-pub(super) const MAX_SOURCE_ID_BYTES: usize = 1024;
-pub(super) const MAX_SOURCE_ID_CHARACTERS: usize = 256;
-
-/// 📏️ Number of fixed header bytes required before the source identifier or Pack arrive.
-pub const SOURCE_CARRIER_HEADER_BYTES: usize = 13;
-
-/// 📐️ A validated carrier layout, independent of the source identifier and Pack bytes.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct SourceCarrierHeader {
-    pub unit: Unit,
-    pub frame: Frame,
-    pub source_id_bytes: usize,
-    pub pack_bytes: usize,
-}
-
-impl SourceCarrierHeader {
-    /// 📍️ Byte offset at which the exact native Pack starts.
-    pub fn pack_offset(self) -> usize {
-        SOURCE_CARRIER_HEADER_BYTES + self.source_id_bytes
-    }
-
-    pub(super) fn borrow(self, bytes: &[u8]) -> Result<BrepSourceCarrier<'_>, Refusal> {
-        let offset = self.pack_offset();
-        let id = bytes.get(SOURCE_CARRIER_HEADER_BYTES..offset).ok_or(Refusal::Encoding)?;
-        let pack = bytes.get(offset..).filter(|pack| pack.len() == self.pack_bytes).ok_or(Refusal::Encoding)?;
-        let claimed_source_id = std::str::from_utf8(id).map_err(|_| Refusal::Encoding)?;
-        validate_claim(claimed_source_id)?;
-        Ok(BrepSourceCarrier { claimed_source_id, unit: self.unit, frame: self.frame, pack })
+impl From<shared::Refusal> for Refusal {
+    fn from(value: shared::Refusal) -> Self {
+        match value { shared::Refusal::SourceId => Self::SourceId, shared::Refusal::Unit => Self::Unit, shared::Refusal::Frame => Self::Frame, shared::Refusal::Encoding => Self::Encoding }
     }
 }
 
-/// 📎️ Exact Pack bytes with a producer claim and explicit coordinate metadata.
-#[derive(Debug, PartialEq, Eq)]
-pub struct BrepSourceCarrier<'a> {
-    pub claimed_source_id: &'a str,
-    pub unit: Unit,
-    pub frame: Frame,
-    pub pack: &'a [u8],
-}
-
-fn validate_claim(source_id: &str) -> Result<(), Refusal> {
-    if source_id.len() > MAX_SOURCE_ID_BYTES || source_id.chars().count() > MAX_SOURCE_ID_CHARACTERS {
-        return Err(Refusal::Encoding);
-    }
-    if source_id.trim().is_empty() {
-        return Err(Refusal::SourceId);
-    }
-    Ok(())
-}
-
-pub(super) fn parse_header(prefix: &[u8], carrier_bytes: usize, pack_limit: usize) -> Result<SourceCarrierHeader, Refusal> {
-    let header = prefix.get(..SOURCE_CARRIER_HEADER_BYTES).ok_or(Refusal::Encoding)?;
-    if !header.starts_with(MAGIC) { return Err(Refusal::Encoding); }
-    let unit = match header[5] { 1 => Unit::Metre, 2 => Unit::Millimetre, _ => return Err(Refusal::Unit) };
-    let frame = match header[6] { 1 => Frame::YUp, 2 => Frame::ZUp, _ => return Err(Refusal::Frame) };
-    let source_id_bytes = u16::from_le_bytes([header[7], header[8]]) as usize;
-    let pack_bytes = u32::from_le_bytes([header[9], header[10], header[11], header[12]]) as usize;
-    if !(1..=MAX_SOURCE_ID_BYTES).contains(&source_id_bytes) || !(1..=pack_limit).contains(&pack_bytes)
-        || SOURCE_CARRIER_HEADER_BYTES + source_id_bytes + pack_bytes != carrier_bytes
-    {
-        return Err(Refusal::Encoding);
-    }
-    Ok(SourceCarrierHeader { unit, frame, source_id_bytes, pack_bytes })
-}
-
-/// 🔍️ Checks the fixed prefix and exact declared extent without reading the Pack body.
+/// 🔍️ Checks the fixed prefix and exact declared extent.
 pub fn parse_source_header(prefix: &[u8], carrier_bytes: usize) -> Result<SourceCarrierHeader, Refusal> {
-    parse_header(prefix, carrier_bytes, MAX_SOURCE_PACK_BYTES)
+    shared::parse_source_header(prefix, carrier_bytes).map_err(Into::into)
 }
 
-/// 📥️ Borrows a complete carrier without parsing its Pack or authenticating the producer claim.
+/// 📥️ Borrows a complete carrier.
 pub fn parse_source_carrier(bytes: &[u8]) -> Result<BrepSourceCarrier<'_>, Refusal> {
-    parse_source_header(bytes, bytes.len())?.borrow(bytes)
+    shared::parse_source_carrier(bytes).map_err(Into::into)
 }
 
-/// 📤️ Wraps the exact Pack bytes in the file and archive carrier.
+/// 📤️ Wraps the exact Pack bytes.
 pub fn encode_source_carrier(source_id: &str, unit: Unit, frame: Frame, pack: &[u8]) -> Result<Vec<u8>, Refusal> {
-    validate_claim(source_id)?;
-    if !(1..=MAX_SOURCE_PACK_BYTES).contains(&pack.len()) { return Err(Refusal::Encoding); }
-    let mut bytes = Vec::new();
-    bytes.try_reserve_exact(SOURCE_CARRIER_HEADER_BYTES + source_id.len() + pack.len()).map_err(|_| Refusal::Encoding)?;
-    bytes.extend_from_slice(MAGIC);
-    bytes.push(match unit { Unit::Metre => 1, Unit::Millimetre => 2 });
-    bytes.push(match frame { Frame::YUp => 1, Frame::ZUp => 2 });
-    bytes.extend_from_slice(&(source_id.len() as u16).to_le_bytes());
-    bytes.extend_from_slice(&(pack.len() as u32).to_le_bytes());
-    bytes.extend_from_slice(source_id.as_bytes());
-    bytes.extend_from_slice(pack);
-    Ok(bytes)
+    shared::encode_source_carrier(source_id, unit, frame, pack).map_err(Into::into)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::brep::MAX_SOURCE_PACK_BYTES;
+    const MAGIC: &[u8; 5] = b"SBRP\x01";
     use crate::brep::{INLINE_SOURCE_MAX_DECODED_BYTES, parse_inline_carrier};
 
     fn fixture() -> serde_json::Value {
         serde_json::from_str(include_str!("../🧪️tests/🔣️carrier-boundaries.json")).unwrap()
+    }
+
+    #[test]
+    fn shared_codec_matches_fixed_wire_fixture() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🧬️schema/📦️carrier/🧪️wire.json")).unwrap();
+        let bytes = |key: &str| fixture[key].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u8).collect::<Vec<_>>();
+        let expected = bytes("carrier");
+        let pack = bytes("pack");
+        let source = fixture["sourceId"].as_str().unwrap();
+        assert_eq!(encode_source_carrier(source, Unit::Metre, Frame::ZUp, &pack).unwrap(), expected);
+        let parsed = parse_inline_carrier(&expected).unwrap();
+        assert_eq!(parsed.claimed_source_id, source);
+        assert_eq!(parsed.pack, pack);
+        assert_eq!(parsed.unit, Unit::Metre);
+        assert_eq!(parsed.frame, Frame::ZUp);
     }
 
     #[test]

@@ -88,6 +88,7 @@ exclude = [
     "🗿️artifacts/📰️xml",
     "🗿️artifacts/📰️xml/🏅️standards/🔖️1.0/🪆️subsets/🧱️base/🏭️generator/🔁️codec/📦️packages/🦀️rust",
     "🗿️artifacts/📰️xml/🔮️oracles/📦️packages/🦀️rust",
+    "🗿️artifacts/🥞️psd",
     "🗿️artifacts/📷️png",
     "🗿️artifacts/📷️png/🏅️standards/🔖️1.2/🪆️subsets/✳️any/🏭️generator/🔁️codec/📦️packages/🦀️rust",
     "🗿️artifacts/📷️png/🔮️oracles/📦️packages/🦀️rust",

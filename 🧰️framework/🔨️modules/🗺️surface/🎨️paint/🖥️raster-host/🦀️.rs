@@ -108,6 +108,10 @@ impl RasterHost {
     }
     pub fn composite_pixels(&self)->Option<CompositePixels<'_>>{self.composite.output.as_ref().map(|output|CompositePixels {width:output.width,height:output.height,pixels:&output.pixels})}
     pub fn composite_pending(&self)->bool{self.composite.pending||!self.uploads.is_empty()}
+    /// 🖼️ Changes only when the retained composite publishes a visible picture or geometry.
+    pub fn composite_visible_generation(&self)->u64{self.composite.visible_generation()}
+    /// 🖌️ Held or live stroke overlays may change independently of the composite picture.
+    pub fn composite_overlay_active(&self)->bool{self.paint_gesture.is_some()||!self.held.is_empty()}
     pub fn cancel_composite(&mut self){self.composite.cancel();}
     pub fn composite_progress_json(&self)->String{self.composite.progress_json()}
     pub fn set_composite_view(&mut self,mode:&str,id:Option<&str>){self.composite.select(match (mode,id){("layer",Some(id))=>compositing::View::Layer(id.into()),("mask",Some(id))=>compositing::View::Mask(id.into()),_=>compositing::View::Composite});}
@@ -416,7 +420,7 @@ impl RasterHost {
             if matches!(self.composite.view,compositing::View::Mask(_)) {
                 scene.fill(FillRule::NonZero,world,Color::from_rgba8(0,0,0,255),None,&Rect::new(0.0,0.0,f64::from(output.width),f64::from(output.height)));
             }
-            raster::draw_image_arc(&mut scene,image,world);
+            scene.draw_retained_image(image.as_ref().clone(),world);
         }
         let transforming = self.show_selection_chrome && matches!(self.composite.view, compositing::View::Composite);
         if transforming { self.transform_preview(&mut scene); }

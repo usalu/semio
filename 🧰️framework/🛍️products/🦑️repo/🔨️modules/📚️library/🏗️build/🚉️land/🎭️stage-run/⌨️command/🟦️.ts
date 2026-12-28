@@ -58,7 +58,7 @@ export async function runStageCliV1(root:string,args:readonly string[],environme
    result=await ({test:stageTestV1,typecheck:stageTypecheckV1,lock:stageLockV1,cargo:stageCargoV1,quickcheck:(input:Parameters<typeof stageQuickCheckV1>[0])=>stageQuickCheckV1(input)})[options.command](request,ports.run);
   }finally{process.off("SIGINT",abort);process.off("SIGTERM",abort);}
   write(options.json?JSON.stringify(result,null,2):renderStageResultV1(result,shown));
-  return result.status==="passed"?0:result.status==="failed"?1:result.status==="unverified"?3:130;
+  return result.status==="passed"?0:result.status==="failed"?1:result.status==="unverified"?3:result.status==="banned"?5:130;
  }catch(error){
   if(!isRepoErrorV1(error))throw error;
   notice(renderRepoErrorV1(error,language));

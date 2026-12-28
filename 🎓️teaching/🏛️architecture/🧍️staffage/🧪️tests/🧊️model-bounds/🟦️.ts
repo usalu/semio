@@ -438,13 +438,13 @@ const BALCONY: Readonly<Record<Scale, Guard>> = {
   500: { balusters: 2, width: 0.075, centres: [0.33967, 0.33967], reach: 0.8493, words: /two 75 mm balusters a third of a metre either side of the post[\s\S]*the railing member stands on a 150 mm fixing block/ },
 };
 
-/** 🌡️ The radiator pipes of the connection and the plate of the top grille: two 15 mm pipes on 50 mm centres, one pair body 80 mm across, or the pipes inside one connection block; the slotted plate or the closed 30 mm top plate. */
+/** 🌡️ The radiator pipes of the connection and the plate of the top grille: two 15 mm pipes on 50 mm centres, one pair body 80 mm across, or the pipes inside one connection block; the slotted plate or the closed 40 mm top plate. */
 type Radiator = { readonly pipes: readonly number[]; readonly slotted: boolean; readonly words?: RegExp };
 const RADIATOR: Readonly<Record<Scale, Radiator>> = {
   50: { pipes: [0.015, 0.015], slotted: true },
   100: { pipes: [0.015, 0.015], slotted: true },
   200: { pipes: [0.08], slotted: true, words: /the two 15 mm pipes on 50 mm centres are one pair body of 30 x 80 mm/ },
-  500: { pipes: [], slotted: false, words: /closed 30 mm top plate; no side covers and no slots[\s\S]*The connection with its union nuts, nipples and both pipes is one block below the panel end/ },
+  500: { pipes: [], slotted: false, words: /closed 40 mm top plate\. Side covers and slots are omitted\.[\s\S]*The connection with its union nuts, nipples and both pipes is one block below the panel end/ },
 };
 
 /** 🌡️ The fin stack and the tube rows of the finned heat exchanger: every foil, one block, or the sample plates of the structure list; the twelve tubes of both rows, or the hidden core. */

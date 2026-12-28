@@ -1,0 +1,5 @@
+[
+  { "surface": "surface", "writes": ["brush"], "expected": "brush", "cycle": true },
+  { "surface": "surface", "scene": "brush", "writes": ["brush", null], "expected": "select", "cycle": false },
+  { "surface": "other", "writes": ["brush"], "expected": "select", "cycle": false }
+]

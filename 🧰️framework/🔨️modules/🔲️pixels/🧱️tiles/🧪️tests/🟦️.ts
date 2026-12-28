@@ -6,6 +6,25 @@ import sharp from "sharp";
 
 import { EditJob, EncodeJob, ReadJob, TileError, unwrapBlob, type TileRect, type TiledImageRefV1 } from "../🟦️.ts";
 import fixture from "./🧫️fixtures/🔣️.json";
+import large from "./🧫️fixtures/🌅large.json";
+
+test("files and reconstructs pixels above the editor pixel cap", async () => {
+  expect(large.width * large.height).toBeGreaterThan(4_194_304);
+  const image = sharp({ create: { width: large.width, height: large.height, channels: 4, background: { r: large.red, g: large.green, b: large.blue, alpha: large.alpha / 255 } } });
+  const patches = await Promise.all(large.patches.map(async patch => ({
+    input: await sharp({ create: { width: patch.width, height: patch.height, channels: 4, background: { r: patch.red, g: patch.green, b: patch.blue, alpha: 1 } } }).png().toBuffer(),
+    left: patch.left,
+    top: patch.top,
+  })));
+  const expected = await image.composite(patches).raw().toBuffer();
+  const blobs = new Map<string, Uint8Array>();
+  const job = new EncodeJob(large.width, large.height);
+  while (!job.result) job.step(expected, blobs, 64);
+  const output = new Uint8Array(expected.length);
+  const read = new ReadJob(job.result, { x: 0, y: 0, width: large.width, height: large.height });
+  while (!read.progress.done) read.step(output, blobs, 64);
+  expect(Buffer.from(output).equals(expected)).toBe(true);
+}, 120_000);
 
 type Fill = TileRect & { color?: number[]; seed?: number };
 type Picture = { width: number; height: number; background: number[]; fills: Fill[] };

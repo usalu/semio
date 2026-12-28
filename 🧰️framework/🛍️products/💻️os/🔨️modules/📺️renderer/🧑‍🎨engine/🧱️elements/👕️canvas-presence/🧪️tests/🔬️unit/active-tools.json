@@ -1,0 +1,5 @@
+[
+  {"instance":1,"spawned":null,"windows":[{"id":"plan","utility":"pan"},{"id":"scene","utility":"orbit"}],"tool":"draw","expected":"draw"},
+  {"instance":2,"spawned":"second","windows":[{"id":"plan","utility":"brush"}],"tool":"measure","expected":"measure"},
+  {"instance":3,"spawned":"third","windows":[{"id":"plan","utility":"edit"}],"tool":null,"expected":null}
+]

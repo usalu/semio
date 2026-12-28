@@ -4,13 +4,15 @@
 
 extern crate semio_os_kernel as protocol;
 
+#[path = "🔐️planner-custody/🦀️.rs"]
+pub mod planner_custody;
+
 use semio_framework_value::{RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind};
 use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep};
 use semio_s_artifact_raster_raster_editor_commands::commands::flatten_layers::{LayerBakeOwner, LayerBakeWork};
 use semio_s_artifact_raster_raster_editor_commands::commands::work_app::RasterWorkApp;
 use semio_s_artifact_raster_raster_editor_commands::RasterCommand;
 use semio_s_artifact_raster_raster_editor_session::layer_selection::select_layers_effect;
-use semio_s_artifact_raster_raster_editor_session::RASTER_INTERACTION_DOMAIN;
 use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
 use semio_s_artifact_raster_raster_merge_set::{merge_set, MergeNotes};
 use semio_s_artifact_raster_raster_model::layer_node_id;
@@ -52,9 +54,8 @@ impl<A: RasterWorkApp> ArtifactCommandWork<A> for MergeLayersWork {
         if !self.bake.admitted() {
             if cx.is_cancelled() { return Err(ValueError::literal(ValueRefusalKind::Canceled, "raster merge is closing").into()); }
             if cx.retained_grant().maximum_items == 0 || cx.retained_grant().maximum_depth == 0 { return Ok(ArtifactCommandWorkStep::Progress { stage: "merge-prepare", preview: PREPARE }); }
-            let RasterCommand::MergeLayers(command) = input.command else { return Err(refused("raster.bake-command-invalid").into()) };
-            let ids: Vec<String> = if command.layer_ids.is_empty() { input.interaction.selection.get(RASTER_INTERACTION_DOMAIN).map(|selection| selection.ids.iter().map(ToString::to_string).collect()).unwrap_or_default() } else { command.layer_ids.clone() };
-            let (owner, notes) = admit(input.command, input.snapshot, &ids)?;
+            let ids = planner_custody::selection::selected_ids(input.command, input.interaction)?;
+            let (owner, notes) = admit(input.command, input.snapshot, ids)?;
             self.bake.adopt(owner);
             self.notes = notes;
             cx.consume_retained(RetainedCloneProgress { copied_items: 1, ..Default::default() })?;

@@ -156,12 +156,6 @@ impl<R: MailboxRuntime> RuntimeMailbox<R> {
         self.0.world_cursor_wake.close_step() && self.0.world_cursor_wake.terminal_is_empty()
     }
 
-    pub fn close_component_world_step(&self, target: &semio_renderer_wgpu_contracts::ScenePointerTarget, grant: semio_framework_value::retained_clone::RetainedCloneGrant, context: &mut semio_framework_job::StepContext<'_>) -> Result<semio_framework_value::retained_clone::RetainedCloneStep,infinite_world::world::WorldSurfaceCloseFailure> {
-        let Ok(mut runtime)=self.try_lock() else {return Ok(semio_framework_value::retained_clone::RetainedCloneStep::Progress(semio_framework_value::retained_clone::RetainedCloneProgress::default()));};
-        let Some(interaction)=runtime.interaction_mut() else {return Ok(semio_framework_value::retained_clone::RetainedCloneStep::Complete(semio_framework_value::retained_clone::RetainedCloneProgress::default()));};
-        interaction.shell.surfaces.close_component_world_step(target,grant,context)
-    }
-
     pub fn begin_engine_surface_close(&self, token: semio_renderer_wgpu_engine_registry::engine_surface_registry::EngineSurfaceToken) -> Result<bool, ()> {
         semio_renderer_wgpu_engine_registry::engine_surface_registry::begin_engine_surface_close_token(token)
     }

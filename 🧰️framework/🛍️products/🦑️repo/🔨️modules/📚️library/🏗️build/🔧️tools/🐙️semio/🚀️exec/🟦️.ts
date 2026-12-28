@@ -7,12 +7,15 @@ import type {BuildTaskV1} from "../../../🧮️task-model/🟦️.ts";
 import {repoProfileV1} from "../../../⏱️profile/🟨️.mjs";
 import {nativeRepoTaskLaunchV1,NATIVE_REPO_TASK_EXECUTABLE_V1} from "./🪜️native-script/🟦️.ts";
 
+import type {FlowGenerationOutcomeV1} from "../../../📥️caller/🎯️flow-task/🟦️.ts";
+import type {StaticGenerationOutcomeV1} from "../../../📥️caller/🎯️static-task/🟦️.ts";
 /** 🏁️ The result of running one task body. */
-export type SemioExecutionV1=Readonly<{exitCode:number}>;
+export type SemioExecutionV1=Readonly<{exitCode:number;flowGeneration?:FlowGenerationOutcomeV1;staticGeneration?:StaticGenerationOutcomeV1}>;
+export type SemioDependencyGenerationV1=Readonly<{task:string;outcome?:FlowGenerationOutcomeV1;staticOutcome?:StaticGenerationOutcomeV1}>;
 /** 🚀️ Runs the body of a task and stops it, with its whole process tree, when the signal aborts. */
-export type SemioExecutorV1=(task:BuildTaskV1,signal:AbortSignal,write:(chunk:string)=>void,started?:()=>void)=>Promise<SemioExecutionV1>;
+export type SemioExecutorV1=(task:BuildTaskV1,signal:AbortSignal,write:(chunk:string)=>void,started?:()=>void,dependencies?:readonly SemioDependencyGenerationV1[])=>Promise<SemioExecutionV1>;
 /** 🧪️ Runs a body with the environment a task runs in; a scope may hold resources open around it (orchestration authority) and may add its own cancellation. */
-export type SemioEnvironmentScopeV1=<T>(task:BuildTaskV1,body:(environment:NodeJS.ProcessEnv,extra?:AbortSignal)=>Promise<T>)=>Promise<T>;
+export type SemioEnvironmentScopeV1=(task:BuildTaskV1,body:(environment:NodeJS.ProcessEnv,extra?:AbortSignal)=>Promise<SemioExecutionV1>,dependencies?:readonly SemioDependencyGenerationV1[])=>Promise<SemioExecutionV1>;
 /** 🔏️ Holds a task-specific command projection around its actual process lifetime. */
 export type SemioCommandProjectionV1=<T>(task:BuildTaskV1,command:string,args:readonly string[],body:(args:readonly string[],executionRoot?:string,environment?:Readonly<Record<string,string>>)=>Promise<T>)=>Promise<T>;
 
@@ -83,7 +86,7 @@ export function semioLocalExecutorV1(workspace:string,environment:(task:BuildTas
   if(signal.aborted)throw cancelled();
   return {exitCode:first};
  };
- return async(task,signal,write,started)=>withSemioTaskStoreReceiptV1(sourcePath(workspace),task,issued=>scope?scope(task,(env,extra)=>run(task,extra?AbortSignal.any([signal,extra]):signal,write,started,{...env,...issued})):run(task,signal,write,started,{...environment(task),...issued}));
+ return async(task,signal,write,started,dependencies)=>withSemioTaskStoreReceiptV1(sourcePath(workspace),task,issued=>scope?scope(task,(env,extra)=>run(task,extra?AbortSignal.any([signal,extra]):signal,write,started,{...env,...issued}),dependencies):run(task,signal,write,started,{...environment(task),...issued}));
 }
 
 /** 🧮️ Answers the output of a runtime input command, run through the runtime's portable shell in the workspace; a failing command is an error, so a cache never keys on a missing answer. */

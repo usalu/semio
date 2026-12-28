@@ -10,6 +10,9 @@ use std::pin::Pin;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::task::{Context, Poll, Waker};
 
+#[path = "🔐️scoped-byte-read.rs"]
+pub mod scoped_byte_read;
+
 /// 🔏️ The address of one blob.
 pub type BlobHash = [u8; 32];
 /// 🧺️ Most blob bytes kept for reuse.

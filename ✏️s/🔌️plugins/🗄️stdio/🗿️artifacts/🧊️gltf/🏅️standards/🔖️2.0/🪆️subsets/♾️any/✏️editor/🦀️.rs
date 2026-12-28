@@ -83,9 +83,18 @@ const GLTF_ANY_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
     ArtifactToolPublicationContract { tool_id: "gltfDuplicateSelection", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config, ArtifactToolPublicationLane::Interaction] },
     ArtifactToolPublicationContract { tool_id: "gltfGroupSelection", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config, ArtifactToolPublicationLane::Interaction] },
     ArtifactToolPublicationContract { tool_id: "gltfReparentNode", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "gltfSetDefaultScene", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "gltfAddScene", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Interaction] },
     ArtifactToolPublicationContract { tool_id: "gltfAddNode", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config, ArtifactToolPublicationLane::Interaction] },
     ArtifactToolPublicationContract { tool_id: "gltfAddShape", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config, ArtifactToolPublicationLane::Interaction] },
     ArtifactToolPublicationContract { tool_id: "gltfAddLight", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config, ArtifactToolPublicationLane::Interaction] },
+    ArtifactToolPublicationContract { tool_id: "gltfAddTranslationAnimation", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Interaction] },
+    ArtifactToolPublicationContract { tool_id: "gltfAddRotationAnimation", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Interaction] },
+    ArtifactToolPublicationContract { tool_id: "gltfAddScaleAnimation", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Interaction] },
+    ArtifactToolPublicationContract { tool_id: "gltfAppendTranslationTrack", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "gltfAppendRotationTrack", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "gltfAppendScaleTrack", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "gltfDeleteAnimation", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Interaction] },
     ArtifactToolPublicationContract { tool_id: "gltfAddCamera", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config, ArtifactToolPublicationLane::Interaction] },
     ArtifactToolPublicationContract { tool_id: "gltfAddMaterial", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Interaction] },
     ArtifactToolPublicationContract { tool_id: "gltfDuplicateMaterial", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Interaction] },
@@ -126,10 +135,19 @@ const GLTF_ANY_RETAINED_TOOL_IDS: &[&str] = &[
     "gltfDuplicateSelection",
     "gltfGroupSelection",
     "gltfReparentNode",
+    "gltfSetDefaultScene",
+    "gltfAddScene",
     "gltfAddNode",
     "gltfAddShape",
     "gltfAddLight",
     "gltfAddCamera",
+    "gltfAddTranslationAnimation",
+    "gltfAddRotationAnimation",
+    "gltfAddScaleAnimation",
+    "gltfAppendTranslationTrack",
+    "gltfAppendRotationTrack",
+    "gltfAppendScaleTrack",
+    "gltfDeleteAnimation",
     "gltfAddMaterial",
     "gltfDuplicateMaterial",
     "gltfAssignMaterial",
@@ -170,10 +188,19 @@ const GLTF_ANY_DOCUMENT_SCHEMA_COMMAND_TOOL_IDS: &[&str] = &[
     "gltfDuplicateSelection",
     "gltfGroupSelection",
     "gltfReparentNode",
+    "gltfSetDefaultScene",
+    "gltfAddScene",
     "gltfAddNode",
     "gltfAddShape",
     "gltfAddLight",
     "gltfAddCamera",
+    "gltfAddTranslationAnimation",
+    "gltfAddRotationAnimation",
+    "gltfAddScaleAnimation",
+    "gltfAppendTranslationTrack",
+    "gltfAppendRotationTrack",
+    "gltfAppendScaleTrack",
+    "gltfDeleteAnimation",
     "gltfAddMaterial",
     "gltfDuplicateMaterial",
     "gltfAssignMaterial",
@@ -242,25 +269,32 @@ fn gltf_any_editor_retained_extent(command: &GltfAnyEditCommand, _snapshot: &Glt
     (!matches!(command, GltfAnyEditCommand::EditSnapshot { .. })).then_some(1)
 }
 
-fn gltf_any_editor_run(tool: &str, args: &semio_framework_value::DslValue, snapshot: &GltfSnapshot, config: &GltfViewConfig, selected: &[String], instance: u32) -> Result<Emit<GltfMutation, GltfViewConfigMutation, NoDraftMutation>, Fault> {
+fn gltf_any_editor_run(tool: &str, args: &semio_framework_value::DslValue, snapshot: &GltfSnapshot, config: &GltfViewConfig, selected: &[String], instance: u32, document_id: &str) -> Result<Emit<GltfMutation, GltfViewConfigMutation, NoDraftMutation>, Fault> {
     let plan = match tool {
-        GLTF_ANY_IMPORT_TOOL_ID => commands::plan_import(args, snapshot, config, instance)?,
-        "importAbort" => {
-            commands::import::discard(instance);
+        GLTF_ANY_IMPORT_TOOL_ID => commands::plan_import(args, snapshot, config, instance, document_id)?,
+        "importPickBegin" => {
+            let sequence = args.get("pickSequence").and_then(semio_framework_value::DslValue::as_str).ok_or_else(|| Fault::from("a pick sequence is required"))?;
+            if !commands::import::begin_pick(instance, sequence) { return Err(Fault::from("the pick could not begin")); }
             commands::Plan::default()
         }
-        _ => commands::plan(tool, args, snapshot, config, selected)?,
+        "importPickFinish" => {
+            let sequence = args.get("pickSequence").and_then(semio_framework_value::DslValue::as_str).ok_or_else(|| Fault::from("a pick sequence is required"))?;
+            if !commands::import::retire_pick(instance, sequence, "finish") { return Err(Fault::from("the pick could not finish")); }
+            commands::Plan::default()
+        }
+        "importAbort" => {
+            if let Some(sequence) = args.get("pickSequence").and_then(semio_framework_value::DslValue::as_str) {
+                if !commands::import::retire_pick(instance, sequence, "abort") { return Err(Fault::from("the pick could not abort")); }
+            } else { commands::import::discard(instance); }
+            commands::Plan::default()
+        }
+        _ => commands::plan(tool, args, snapshot, config, selected, document_id)?,
     };
     let (transaction, transaction_phase) = match plan.gesture {
         Some((gesture, phase)) => (Some(protocol::TransactionRef::mint(&protocol::ActorId(gesture.into()), &protocol::HybridLogicalTimestamp { actor: 0, physical_ms: 0, logical: 0 }, "s.stdio.gltf#drag")), phase),
         None => (None, Default::default()),
     };
     Ok(Emit { artifact_mutations: plan.mutations, config_mutations: plan.config, effects: plan.effects, interaction_writes: plan.select.map(commands::selection_write).into_iter().collect(), transaction, transaction_phase, ..Default::default() })
-}
-
-/// 🧼️ The view of a replaced document.
-fn gltf_any_editor_fresh_view() -> Vec<GltfViewConfigMutation> {
-    commands::import::fresh_view()
 }
 
 fn gltf_any_editor_retained_reduce(
@@ -276,10 +310,10 @@ fn gltf_any_editor_retained_reduce(
     match command {
         GltfAnyEditCommand::SetActiveExample { example_id } => Ok(Emit {
             effects: vec![semio_s_artifact_stdio_contract::load_example_effect(&gltf_any_editor_example_snapshot(example_id), GLTF_ANY_DOCUMENT_SCHEMA)],
-            config_mutations: gltf_any_editor_fresh_view(),
+            config_mutations: commands::import::fresh_view(Some(config), &operation.parent_document_id),
             ..Default::default()
         }),
-        GltfAnyEditCommand::Run { tool, args } => gltf_any_editor_run(tool, args, snapshot, config, interaction.selection.get(DOMAIN).map_or(&[][..], |selection| selection.ids.as_slice()), operation.app_instance_id),
+        GltfAnyEditCommand::Run { tool, args } => gltf_any_editor_run(tool, args, snapshot, config, interaction.selection.get(DOMAIN).map_or(&[][..], |selection| selection.ids.as_slice()), operation.app_instance_id, &operation.parent_document_id),
         GltfAnyEditCommand::EditSnapshot { .. } => Err(Fault::from("stdio-example-retained-route-mismatch")),
     }
 }
@@ -380,7 +414,7 @@ impl ArtifactEditor for GltfAnyEditor {
     }
 
     fn import_media(port: &str, media: &semio_plugin::app::Media, _doc: &ArtifactView<'_, Self::Snapshot>) -> Result<Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, semio_plugin::MediaError> {
-        semio_s_artifact_stdio_contract::import_media_as_load::<Self>(port, media).map(|emit| Emit { config_mutations: gltf_any_editor_fresh_view(), ..emit })
+        semio_s_artifact_stdio_contract::import_media_as_load::<Self>(port, media).map(|emit| Emit { config_mutations: commands::import::fresh_view(None, ""), ..emit })
     }
 
     fn bounded_first_step_tool_proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> {
@@ -436,6 +470,7 @@ impl ArtifactEditor for GltfAnyEditor {
 
     fn command_from_action(action: &str, args: &mut Option<semio_framework_value::DslValue>, original_fault: &mut Option<Fault>) -> Result<Self::Command, Fault> {
         if let Some(fault) = original_fault.take() { return Err(fault); }
+        if action == GLTF_ANY_IMPORT_TOOL_ID { return Ok(GltfAnyEditCommand::Run { tool: action.to_owned(), args: args.take().unwrap_or(semio_framework_value::DslValue::Null) }); }
         let args = args.as_ref(); gltf_any_editor_command_from_action(action, args) }
 
     fn reference_birth()->Option<fn()->Result<GltfSnapshot, Fault>>{Some(||{
@@ -451,14 +486,18 @@ impl ArtifactEditor for GltfAnyEditor {
         _draft: &DraftView<'_, Self::Draft>,
         _engines: &EngineHandles,
     ) -> Result<Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, Fault> {
+        let document_id = doc.operation_optional().map(|operation| operation.parent_document_id.as_str()).or(doc.parent_document_id()).unwrap_or_default();
         match command {
-            GltfAnyEditCommand::EditSnapshot { event } => <Self as editing::SnapshotEditingEditor>::snapshot_edit_emit(event, doc.snapshot),
+            GltfAnyEditCommand::EditSnapshot { event } => {
+                let emit = <Self as editing::SnapshotEditingEditor>::snapshot_edit_emit(event, doc.snapshot)?;
+                <Self as editing::SnapshotEditingEditor>::finalize_snapshot_view(emit, event, cfg.snapshot, document_id)
+            },
             GltfAnyEditCommand::SetActiveExample { example_id } => Ok(Emit {
                 effects: vec![semio_s_artifact_stdio_contract::load_example_effect(&gltf_any_editor_example_snapshot(example_id), GLTF_ANY_DOCUMENT_SCHEMA)],
-                config_mutations: gltf_any_editor_fresh_view(),
+                config_mutations: commands::import::fresh_view(Some(cfg.snapshot), document_id),
                 ..Default::default()
             }),
-            GltfAnyEditCommand::Run { tool, args } => gltf_any_editor_run(tool, args, doc.snapshot, cfg.snapshot, interaction.selection(DOMAIN).ids.as_slice(), doc.operation_optional().map_or(0, |operation| operation.app_instance_id)),
+            GltfAnyEditCommand::Run { tool, args } => gltf_any_editor_run(tool, args, doc.snapshot, cfg.snapshot, interaction.selection(DOMAIN).ids.as_slice(), doc.operation_optional().map_or(0, |operation| operation.app_instance_id), document_id),
         }
     }
 
@@ -484,7 +523,7 @@ impl ArtifactEditor for GltfAnyEditor {
         if !interaction.selection(DOMAIN).ids.is_empty() {
             menu = menu.command("gltfDuplicateSelection").command("gltfGroupSelection").command("gltfToggleHidden").command("gltfToggleFold").destructive_command("gltfDeleteSelection").separator();
         }
-        menu.command("gltfAddShape").command("gltfAddLight").command("gltfAddCamera").command("gltfAddNode").separator().command("gltfFrameSelection").command("gltfShowAll").command("gltfOpenFiles").build()
+        menu.command("gltfAddShape").command("gltfAddLight").command("gltfAddCamera").command("gltfAddNode").command("gltfAddScene").separator().command("gltfFrameSelection").command("gltfShowAll").command("gltfOpenFiles").build()
     }
 }
 
@@ -493,8 +532,8 @@ fn gltf_any_editor_render(body_key: &str, doc: &ArtifactView<'_, GltfSnapshot>, 
     let locale = view_state.locale;
     let windows = semio_plugin::TreeWindows::for_body(view_state, body_key);
     match body_key {
-        main::BODY_KEY => viewport::render(doc.snapshot, cache::revision(doc), config, selected, hovered, view_state.active_utility_id.as_deref(), view_state, main::SURFACE_ID, main::BODY_KEY),
-        main::OUTLINER_BODY_KEY => panels::outliner(doc.snapshot, config, selected, &windows, locale, controller, true),
+        main::BODY_KEY => viewport::render(doc.snapshot, cache::revision(doc), doc.parent_document_id(), config, selected, hovered, view_state.active_utility_id.as_deref(), view_state, main::SURFACE_ID, main::BODY_KEY),
+        main::OUTLINER_BODY_KEY => panels::outliner(doc.snapshot, doc.parent_document_id().unwrap_or_default(), config, selected, &windows, locale, controller, true),
         main::FINDINGS_BODY_KEY => panels::findings(doc.snapshot, cache::revision(doc), &windows, locale),
         main::INSPECTOR_BODY_KEY => inspection::render(doc.snapshot, selected, &windows, locale, controller),
         editing::ARTIFACT_TREE_BODY_KEY => editing::render_artifact_tree_snapshot(doc, view_state, controller),
@@ -507,7 +546,43 @@ fn gltf_any_editor_render(body_key: &str, doc: &ArtifactView<'_, GltfSnapshot>, 
 //#endregion 🔖️Editor
 
 
+fn snapshot_view_changes(event: &editing::SnapshotEditEvent, config: &GltfViewConfig, document_id: &str) -> Vec<GltfViewConfigMutation> {
+    let node_row = |path: &str| {
+        let parts: Vec<_> = path.trim_start_matches('/').split('/').collect();
+        parts.len() >= 2 && parts.len() <= 3 && parts[0] == "document" && parts[1] == "nodes"
+    };
+    let replace = matches!(event, editing::SnapshotEditEvent::ReplaceSource { .. });
+    let structural = match event {
+        editing::SnapshotEditEvent::SetValue { path, .. } | editing::SnapshotEditEvent::InsertValue { path, .. } | editing::SnapshotEditEvent::RemoveValue { path } | editing::SnapshotEditEvent::RenameKey { path, .. } => node_row(path),
+        editing::SnapshotEditEvent::MoveValue { from, path } => node_row(from) || node_row(path),
+        editing::SnapshotEditEvent::ReplaceSource { .. } => true,
+    };
+    let mut changes = Vec::new();
+    if structural {
+        changes.push(GltfViewConfigMutation::Hidden(crate::viewer::gltf::surface::view::forget_document(&config.hidden, document_id)));
+        changes.push(GltfViewConfigMutation::Collapsed(crate::viewer::gltf::surface::view::forget_document(&config.collapsed, document_id)));
+    }
+    if replace {
+        changes.push(GltfViewConfigMutation::Camera(Vec::new()));
+        changes.push(GltfViewConfigMutation::FrameEpoch(config.frame_epoch + 1.0));
+    }
+    changes
+}
+
 impl editing::SnapshotEditingEditor for GltfAnyEditor {
+    const SNAPSHOT_PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[
+        ArtifactToolPublicationContract { tool_id: editing::SET_SNAPSHOT_VALUE_ACTION_ID, lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config] },
+        ArtifactToolPublicationContract { tool_id: editing::INSERT_SNAPSHOT_VALUE_ACTION_ID, lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config] },
+        ArtifactToolPublicationContract { tool_id: editing::REMOVE_SNAPSHOT_VALUE_ACTION_ID, lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config] },
+        ArtifactToolPublicationContract { tool_id: editing::MOVE_SNAPSHOT_VALUE_ACTION_ID, lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config] },
+        ArtifactToolPublicationContract { tool_id: editing::RENAME_SNAPSHOT_KEY_ACTION_ID, lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config] },
+        ArtifactToolPublicationContract { tool_id: editing::REPLACE_SNAPSHOT_SOURCE_ACTION_ID, lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config] },
+    ];
+    fn finalize_snapshot_view(mut emit: Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, event: &editing::SnapshotEditEvent, config: &Self::Config, document_id: &str) -> Result<Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, Fault> {
+        emit.config_mutations.extend(snapshot_view_changes(event, config, document_id));
+        Ok(emit)
+    }
+
     fn snapshot_edit_event(command: &Self::Command) -> Option<&editing::SnapshotEditEvent> {
         match command { GltfAnyEditCommand::EditSnapshot { event } => Some(event), _ => None }
     }
@@ -572,12 +647,21 @@ pub fn create_gltf_any_editor() -> semio_plugin::AppDefinition {
     let choice = |id: &str, en: &'static str, de: &'static str, options: &[(&str, &'static str, &'static str)]| {
         semio_plugin::ActionArgDef::select(id, LocalizedLabel::native(en, de), options.iter().map(|(value, en, de)| semio_plugin::ActionArgOption::new(*value, LocalizedLabel::native(*en, *de))).collect()).default_value(&options[0].0.to_string())
     };
+    let animation_args = |axes: [(&'static str, &'static str); 3]| {
+        ["x", "y", "z"].into_iter().zip(axes).map(|(axis, (en, de))| (axis, en, de))
+            .chain([("duration", "Duration (seconds)", "Dauer (Sekunden)")])
+            .map(|(id, en, de)| semio_plugin::ActionArgDef::number(id, LocalizedLabel::native(en, de)))
+            .collect::<Vec<_>>()
+    };
     builder = builder
         .command_args("gltfSetViewOption", crate::viewer::gltf::surface::view::view_option_args())
         .command_args("gltfViewPreset", crate::viewer::gltf::surface::view::preset_args())
         .command_args("gltfExportPicture", crate::viewer::gltf::surface::view::picture_args())
         .command_args("gltfAddShape", vec![choice("shape", "Shape", "Form", &[("box", "Box", "Quader"), ("plane", "Plane", "Ebene"), ("sphere", "Sphere", "Kugel"), ("cylinder", "Cylinder", "Zylinder"), ("cone", "Cone", "Kegel"), ("torus", "Torus", "Torus")])])
         .command_args("gltfAddLight", vec![choice("kind", "Kind", "Art", &[("point", "Point", "Punkt"), ("spot", "Spot", "Spot"), ("directional", "Directional", "Richtung")])])
+        .command_args("gltfAddTranslationAnimation", animation_args([("End X", "Ende X"), ("End Y", "Ende Y"), ("End Z", "Ende Z")]))
+        .command_args("gltfAddRotationAnimation", animation_args([("End X (degrees)", "Ende X (Grad)"), ("End Y (degrees)", "Ende Y (Grad)"), ("End Z (degrees)", "Ende Z (Grad)")]))
+        .command_args("gltfAddScaleAnimation", animation_args([("End X scale", "Endskalierung X"), ("End Y scale", "Endskalierung Y"), ("End Z scale", "Endskalierung Z")]))
         .command_args("gltfAddCamera", vec![choice("kind", "Projection", "Projektion", &[("perspective", "Perspective", "Perspektivisch"), ("orthographic", "Orthographic", "Orthografisch")])])
         .command_args("gltfExportFile", vec![choice("format", "Format", "Format", &[("glb", "Binary (.glb)", "Binär (.glb)"), ("gltf", "Text (.gltf)", "Text (.gltf)")])])
         .command_args("gltfOpenFiles", vec![choice("mode", "Action", "Aktion", &[("open", "Open", "Öffnen"), ("add", "Import into scene", "In Szene importieren")])])
@@ -590,6 +674,10 @@ pub fn create_gltf_any_editor() -> semio_plugin::AppDefinition {
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "🎞️retained-import/🦀️.rs"]
+mod retained_import;
 //#endregion 🧪️Tests
 
 #[cfg(test)]

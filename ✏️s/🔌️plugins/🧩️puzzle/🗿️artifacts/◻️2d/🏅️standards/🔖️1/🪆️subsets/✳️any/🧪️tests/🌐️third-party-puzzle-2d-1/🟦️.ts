@@ -277,18 +277,24 @@ function graphCascade(ctx: AdapterContext): AdapterOutcome {
   return report("graph-cascade", rows, failures);
 }
 
-/** 🤝 The kind-compatibility relation as a simple directed graph over KIND LABELS. */
+/** 🤝 Identifies owned rules independently of their endpoints. */
+function compatibilityKey(record: Json, disconnect = false): string {
+  const id = record[disconnect ? "ruleId" : "id"];
+  return JSON.stringify(record.catalogId != null && id != null ? ["catalog", record.catalogId, id] : ["ambient", record.source, record.target]);
+}
+
+/** 🤝 The relation is a directed multigraph of independently owned rules. */
 function relationGraph(document: Json): Graph {
-  const graph = new Graph({ type: "directed", multi: false, allowSelfLoops: true });
+  const graph = new Graph({ type: "directed", multi: true, allowSelfLoops: true });
   for (const record of ((document.meta.kindCompatibility ?? []) as Json[])) {
     graph.mergeNode(record.source as string);
     graph.mergeNode(record.target as string);
-    graph.mergeEdgeWithKey(`pair:${record.source}→${record.target}`, record.source as string, record.target as string, Object.fromEntries(COMPATIBILITY_ATTRS.filter((key) => key in record).map((key) => [key, record[key]])));
+    if (!graph.hasEdge(compatibilityKey(record))) graph.addDirectedEdgeWithKey(compatibilityKey(record), record.source as string, record.target as string, Object.fromEntries(COMPATIBILITY_ATTRS.filter((key) => key in record).map((key) => [key, record[key]])));
   }
   return graph;
 }
 
-/** 🤝 graphology answers the compatibility relation: uniqueness, and the two relation verbs. */
+/** 🤝 Graphology checks the ownership and mutation of compatibility rules. */
 function kindCompatibility(ctx: AdapterContext): AdapterOutcome {
   const rows: Json[] = [];
   const failures: string[] = [];
@@ -297,7 +303,7 @@ function kindCompatibility(ctx: AdapterContext): AdapterOutcome {
     const before = relationGraph(vector.before);
     const records = (vector.before.meta.kindCompatibility ?? []) as Json[];
     let checks = 1;
-    if (before.size !== records.length) failures.push(`${vector.id}: the before-snapshot declares ${records.length} compatibility records but only ${before.size} distinct ordered pairs`);
+    if (new Set(records.map((record) => compatibilityKey(record))).size !== records.length) failures.push(`${vector.id}: duplicate compatibility identities`);
     if (vector.after !== null) {
       const after = relationGraph(vector.after);
       const payload = movesDocument(vector) ? payloadOf(vector) : {};
@@ -305,9 +311,10 @@ function kindCompatibility(ctx: AdapterContext): AdapterOutcome {
       if (vector.kind === "connect-kind-compatibility" && payload.source !== undefined) {
         before.mergeNode(payload.source as string);
         before.mergeNode(payload.target as string);
-        before.mergeEdgeWithKey(`pair:${payload.source}→${payload.target}`, payload.source as string, payload.target as string, Object.fromEntries(COMPATIBILITY_ATTRS.filter((key) => key in payload).map((key) => [key, payload[key]])));
+        before.mergeEdgeWithKey(compatibilityKey(payload), payload.source as string, payload.target as string, Object.fromEntries(COMPATIBILITY_ATTRS.filter((key) => key in payload).map((key) => [key, payload[key]])));
       } else if (vector.kind === "disconnect-kind-compatibility" && payload.source !== undefined) {
-        if (before.hasEdge(payload.source as string, payload.target as string)) before.dropEdge(payload.source as string, payload.target as string);
+        const key = compatibilityKey(payload, true);
+        if (before.hasEdge(key)) before.dropEdge(key);
         for (const vertex of before.filterNodes((candidate) => before.degree(candidate) === 0)) before.dropNode(vertex);
       }
       if (canonical(before) !== canonical(after)) failures.push(`${vector.id}: the compatibility relation graphology computed does not equal the committed after-snapshot's relation`);

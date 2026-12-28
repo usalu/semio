@@ -442,7 +442,7 @@ impl<A: ArtifactApp> ArtifactRetainedCommandJob<A> {
     }
 
     pub fn checkpoint_due(&mut self) {
-        self.checkpoint_pending = self.reports_progress();
+        self.checkpoint_pending = self.work.as_ref().is_none_or(|work| work.publishes_checkpoints());
     }
 
     /// ⏱️ Counts one work callback and raises a checkpoint only when the contract's checkpoint interval elapses, independent of the preview interval.
@@ -658,7 +658,10 @@ impl<A:ArtifactApp> ArtifactRetainedCommandJob<A>{
                     return Ok(None);
                 }
                 self.starved_turns = 0;
-                let step = match work.step_with_instance_owner(&input, self.producer_instance_operation_owner.as_ref(), cx) {
+                let mut publication = self.completion.as_ref().filter(|completion|completion.has_mounted_consumer()).map(ArtifactGenesisPublication::for_mounted);
+                let result = work.step_with_publication(&input, self.producer_instance_operation_owner.as_ref(), publication.as_mut(), cx);
+                let genesis_published = publication.as_ref().is_some_and(ArtifactGenesisPublication::published);
+                let step = match result {
                     Ok(step) => step,
                     Err(failure) => {
                         let Some(fault) = failure.plain_refusal().cloned() else { return Err(failure) };
@@ -668,7 +671,12 @@ impl<A:ArtifactApp> ArtifactRetainedCommandJob<A>{
                 };
                 if cx.retained_progress() == before { Self::metadata(cx)?; }
                 if cx.fuel_remaining() == fuel { cx.consume_fuel(1); }
+                if genesis_published && !matches!(&step, ArtifactCommandWorkStep::CompleteGenesis) { return Err(ValueError::invariant("published genesis requires its completion sentinel").into()); }
                 match step {
+                    ArtifactCommandWorkStep::CompleteGenesis => {
+                        if !genesis_published { return Err(ValueError::invariant("genesis completion sentinel has no published source").into()); }
+                        self.phase = if self.work.as_ref().is_some_and(|work| work.needs_after_publish()) { ArtifactRetainedCommandPhase::AfterPublish } else { ArtifactRetainedCommandPhase::Complete };
+                    }
                     ArtifactCommandWorkStep::Pending { stage, preview } => { cx.set_stage(stage); self.work_checkpoint_due(); self.work_preview(preview); }
                     ArtifactCommandWorkStep::Replay { stage, preview } => { cx.set_stage(stage); self.work_checkpoint_due(); self.work_preview(preview); }
                     ArtifactCommandWorkStep::Progress { stage, preview } => { cx.set_stage(stage); self.work_progress = self.work_progress.saturating_add(1); self.work_checkpoint_due(); self.work_preview(preview); }

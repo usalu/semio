@@ -55,9 +55,10 @@ async function computeShapeVolumeProperty(ctx: PropertyComputeContext): Promise<
 
 // #region 📦️Register
 /** 📦️ Registers spatial.shape stat and property computers on the core engine. */
-export function register(): void {
-  registerStatComputer(SPATIAL_SHAPE_GEOMETRY_STAT_ID, computeShapeGeometryStat);
-  registerPropertyComputer(SPATIAL_SHAPE_VOLUME_PROPERTY_ID, computeShapeVolumeProperty);
+export function register(): () => void {
+  const removeStat = registerStatComputer(SPATIAL_SHAPE_GEOMETRY_STAT_ID, computeShapeGeometryStat);
+  const removeProperty = registerPropertyComputer(SPATIAL_SHAPE_VOLUME_PROPERTY_ID, computeShapeVolumeProperty);
+  return () => { removeProperty(); removeStat(); };
 }
 // #endregion 📦️Register
 

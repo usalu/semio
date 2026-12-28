@@ -1,0 +1,50 @@
+[
+  {
+    "axis": "vertical",
+    "width": 100,
+    "scrollWidth": 200,
+    "height": 100,
+    "scrollHeight": 100,
+    "expected": false
+  },
+  {
+    "axis": "vertical",
+    "width": 100,
+    "scrollWidth": 100,
+    "height": 100,
+    "scrollHeight": 101,
+    "expected": true
+  },
+  {
+    "axis": "horizontal",
+    "width": 100,
+    "scrollWidth": 101,
+    "height": 100,
+    "scrollHeight": 100,
+    "expected": true
+  },
+  {
+    "axis": "horizontal",
+    "width": 100,
+    "scrollWidth": 100,
+    "height": 100,
+    "scrollHeight": 101,
+    "expected": false
+  },
+  {
+    "axis": "both",
+    "width": 100,
+    "scrollWidth": 100,
+    "height": 100,
+    "scrollHeight": 100,
+    "expected": false
+  },
+  {
+    "axis": "both",
+    "width": 100,
+    "scrollWidth": 101,
+    "height": 100,
+    "scrollHeight": 100,
+    "expected": true
+  }
+]

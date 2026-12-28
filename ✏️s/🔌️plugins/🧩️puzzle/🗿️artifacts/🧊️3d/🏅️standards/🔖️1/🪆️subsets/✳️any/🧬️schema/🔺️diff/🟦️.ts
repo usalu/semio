@@ -98,6 +98,7 @@ export interface Puzzle3dReferencePatch {
   hidden?: boolean;
 }
 export interface Puzzle3dKindCompatibilityPatch {
+  id?: string | null;
   bidirectional?: boolean;
   important?: boolean;
   specificity?: Puzzle3dCompatSpecificity;
@@ -279,8 +280,9 @@ export function parsePuzzle3dReferencePatch(value: unknown, at = "$"): Puzzle3dR
 }
 
 export function parsePuzzle3dKindCompatibilityPatch(value: unknown, at = "$"): Puzzle3dKindCompatibilityPatch {
-  const row = puzzlePuzzle3dDiffGuardClosed(puzzlePuzzle3dDiffGuardObject(value, at), at, ["bidirectional", "important", "specificity"]);
+  const row = puzzlePuzzle3dDiffGuardClosed(puzzlePuzzle3dDiffGuardObject(value, at), at, ["bidirectional", "important", "specificity", "id"]);
   return {
+    id: row["id"] === undefined ? undefined : (row["id"] === null ? null : puzzlePuzzle3dDiffGuardString(row["id"], `${at}.id`)),
     bidirectional: row["bidirectional"] === undefined ? undefined : puzzlePuzzle3dDiffGuardBoolean(row["bidirectional"], `${at}.bidirectional`),
     important: row["important"] === undefined ? undefined : puzzlePuzzle3dDiffGuardBoolean(row["important"], `${at}.important`),
     specificity: row["specificity"] === undefined ? undefined : puzzlePuzzle3dDiffGuardMember(row["specificity"], `${at}.specificity`, ["general", "object", "attraction", "vortex", "cable"] as const),

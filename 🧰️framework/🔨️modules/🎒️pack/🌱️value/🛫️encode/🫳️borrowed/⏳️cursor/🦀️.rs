@@ -13,6 +13,13 @@ use semio_framework_value::retained_clone::{RetainedAllocationEffect, RetainedCl
 use semio_framework_value_persistent::list::PagedList;
 use semio_framework_value_paged_text::paged_text::{TextReadCursor, TextReadView};
 
+#[path = "📽️source-turn.rs"]
+mod source_turn;
+use source_turn::{PreparedDiscovery, PreparedExpression};
+
+#[path = "📥️body.rs"]
+mod funded_body;
+
 #[cfg(test)]
 use semio_framework_value_testing_allocator as _;
 
@@ -60,6 +67,18 @@ semio_framework_value::artifact_retire_leaf!(Bucket);
 #[derive(Clone, Copy, Default)]
 struct Sort { width: u32, start: u32, mid: u32, end: u32, a: u32, b: u32, k: u32, flip: bool, take: u8 }
 impl Symbol {
+    fn text_work_demand(&self,source:&dyn FieldProjectionSource)->Result<u64,ValueError>{if let Some(key)=self.key{source.projection_key_work_demand(&self.path[..self.depth],key)}else{source.projection_work_demand(&self.path[..self.depth])}}
+    fn prepare_text<'a>(&self,source:&'a dyn FieldProjectionSource,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<TextReadView<'a>>,ValueError>{
+        let quote=self.text_work_demand(source)?;
+        let demand=quote.checked_add(1).ok_or_else(||invalid("Pack text Work demand overflow"))?;
+        if effect.remaining_work_units()?<demand{return Ok(None)}
+        let before=effect.performed_work();
+        let text=if let Some(key)=self.key{source.projection_key_view_funded(&self.path[..self.depth],key,effect)?}else{source.projection_view_funded(&self.path[..self.depth],effect)?.map(text_view).transpose()?};
+        let spent=effect.performed_work()-before;
+        if spent>u128::from(quote){return Err(invalid("Pack projection exceeded its Work quote"))}
+        if text.is_none()&&spent!=0{return Err(invalid("denied Pack projection consumed Work"))}
+        Ok(text)
+    }
     fn text<'a>(&self, source: &'a dyn FieldProjectionSource) -> Result<TextReadView<'a>, ValueError> {
         if let Some(key)=self.key{source.projection_key_view(&self.path[..self.depth],key)}else{text_view(source.projection_view(&self.path[..self.depth])?)}
     }
@@ -129,6 +148,13 @@ impl Default for BorrowedProjectedPackCursor {
     fn default() -> Self { Self { identity: None, root_spec: None, intrinsic_field: None, phase: Phase::Initialize, symbols: PagedList::empty(), order: PagedList::empty(), frames: PagedList::empty(), path: [0; 64], depth: 0, reset:0, buckets: PagedList::empty(), hash: 0, probe: NONE, sort: Sort::default(), note: None, compare_offset: 0, compare_left: None, compare_readers:Default::default(), output_reader:Default::default(), selected: 0, symbol_index: 0, symbol_offset: 0, pending: [0; 24], pending_length: 0, pending_offset: 0,chunks:PagedList::empty(),chunk_note:None,chunk_index:0,chunking:false,replaying:false,maximum_source_depth:63,expression:Default::default(),expression_state:Default::default() } }
 }
 
+fn prepare_view<'a>(source:&'a dyn FieldProjectionSource,path:&[usize],effect:&mut RetainedAllocationEffect<'_>)->Result<Option<V<'a>>,ValueError>{
+    let quote=source.projection_work_demand(path)?;let demand=quote.checked_add(1).ok_or_else(||invalid("Pack shape Work demand overflow"))?;
+    if effect.remaining_work_units()?<demand{return Ok(None)}
+    let before=effect.performed_work();let view=source.projection_view_funded(path,effect)?;let spent=effect.performed_work()-before;
+    if spent>u128::from(quote){return Err(invalid("Pack shape projection exceeded its Work quote"))}
+    if view.is_none()&&spent!=0{return Err(invalid("denied Pack shape projection consumed Work"))}Ok(view)
+}
 fn invalid(reason: &'static str) -> ValueError { ValueError::literal(ValueRefusalKind::InvariantViolated, reason) }
 fn text_view(view:V<'_>)->Result<TextReadView<'_>,ValueError>{match view{V::Text(text)|V::IntrinsicText(text)=>Ok(TextReadView::from_str(text)),V::TextSource(text)|V::IntrinsicTextSource(text)=>Ok(text),_=>Err(invalid("Pack text source changed"))}}
 fn text_byte(reader:&mut TextReadCursor,text:TextReadView<'_>,offset:usize)->Result<Poll<u8>,ValueError>{
@@ -147,7 +173,16 @@ impl BorrowedProjectedPackCursor {
     pub fn chunk_len(&self,index:usize)->Result<usize,ValueError>{self.chunks.get(index).map(|chunk|chunk.length).ok_or_else(||invalid("Pack chunk ordinal lost original source"))}
     pub fn chunk_depth(&self,index:usize)->Result<usize,ValueError>{Ok(self.chunks.get(index).ok_or_else(||invalid("Pack chunk ordinal lost original source"))?.depth.max(self.chunks.next_pop_depth_demand().map_err(page_error)?)+1)}
     /// 📦️ Reads up to `output.len()` consecutive bytes of chunk `index` from `offset` through one projection of its original field; returns the count read.
-    pub fn chunk_bytes(&self,source:&dyn FieldProjectionSource,index:usize,offset:usize,output:&mut[u8])->Result<usize,ValueError>{let chunk=self.chunks.get(index).ok_or_else(||invalid("Pack chunk ordinal lost original source"))?;if offset>chunk.length{return Err(invalid("Pack chunk byte exceeds original range"));}let count=(chunk.length-offset).min(output.len());let start=chunk.offset+offset;let read=match source.projection_view(&chunk.path[..chunk.depth])?{V::Bytes(bytes)|V::IntrinsicBytes(bytes)=>{let span=bytes.get(start..start+count).ok_or_else(||invalid("Pack chunk byte disappeared"))?;output[..count].copy_from_slice(span);count},V::BytesSource(bytes)|V::IntrinsicBytesSource(bytes)=>bytes.read_bytes(start,&mut output[..count]),_=>return Err(invalid("Pack chunk original shape changed"))};if read!=count{return Err(invalid("Pack chunk byte disappeared"));}Ok(count)}
+    pub fn chunk_work_demand(&self,source:&dyn FieldProjectionSource,index:usize)->Result<u64,ValueError>{let chunk=self.chunks.get(index).ok_or_else(||invalid("Pack chunk ordinal lost original source"))?;source.projection_work_demand(&chunk.path[..chunk.depth])?.checked_add(1).ok_or_else(||invalid("Pack chunk Work demand overflow"))}
+    pub fn chunk_bytes(&self,source:&dyn FieldProjectionSource,index:usize,offset:usize,output:&mut[u8],effect:&mut RetainedAllocationEffect<'_>)->Result<Option<usize>,ValueError>{
+        let chunk=self.chunks.get(index).ok_or_else(||invalid("Pack chunk ordinal lost original source"))?;
+        if offset>chunk.length{return Err(invalid("Pack chunk byte exceeds original range"));}
+        let count=(chunk.length-offset).min(output.len());let start=chunk.offset.checked_add(offset).ok_or_else(||invalid("Pack chunk byte exceeds original range"))?;
+        let Some(view)=prepare_view(source,&chunk.path[..chunk.depth],effect)? else{return Ok(None)};
+        if !effect.performed(1)?{return Err(invalid("Pack chunk Work admission changed"));}
+        let read=match view{V::Bytes(bytes)|V::IntrinsicBytes(bytes)=>{let end=start.checked_add(count).ok_or_else(||invalid("Pack chunk byte exceeds original range"))?;let span=bytes.get(start..end).ok_or_else(||invalid("Pack chunk byte disappeared"))?;output[..count].copy_from_slice(span);count},V::BytesSource(bytes)|V::IntrinsicBytesSource(bytes)=>bytes.read_bytes(start,&mut output[..count]),_=>return Err(invalid("Pack chunk original shape changed"))};
+        if read!=count{return Err(invalid("Pack chunk byte disappeared"));}Ok(Some(count))
+    }
     pub fn section(&self)->BorrowedPackSection { match self.phase {Phase::SymbolsCount|Phase::Symbols|Phase::SymbolBytes|Phase::Reset=>BorrowedPackSection::Symbols,Phase::Body|Phase::Expression|Phase::ChunkReserve=>BorrowedPackSection::Body,Phase::Complete if !self.is_complete()=>BorrowedPackSection::Body,Phase::Complete=>BorrowedPackSection::Complete,Phase::Closing=>BorrowedPackSection::Closing,Phase::Closed=>BorrowedPackSection::Closed,_=>BorrowedPackSection::Discovery} }
     pub fn symbol_count(&self)->Option<usize>{(!matches!(self.section(),BorrowedPackSection::Discovery|BorrowedPackSection::Closing|BorrowedPackSection::Closed)).then_some(self.selected)}
     pub fn field_count(&self)->Option<usize>{self.is_complete().then_some(if self.intrinsic_field.is_some(){1}else{self.frames[0].count})}
@@ -172,7 +207,65 @@ impl BorrowedProjectedPackCursor {
     }
 
     /// 🎟️ Quotes the next projected-record action, including an expression child.
-    pub fn next_advance_work_demand(&self)->Result<u64,ValueError>{if self.phase==Phase::Expression{if self.expression_state.mode!=1&&self.expression_state.pending_comparison.is_none(){self.expression.next_work_demand()}else{Ok(1)}}else{self.next_intrinsic_advance_work_demand()}}
+    pub fn next_advance_work_demand(&self) -> Result<u64, ValueError> {
+        if self.pending_offset != self.pending_length {
+            return Ok(1);
+        }
+        if self.phase != Phase::Expression {
+            return self.next_intrinsic_advance_work_demand();
+        }
+        if self.expression_state.mode == 1 || self.expression_state.pending_comparison.is_some() {
+            return Ok(1);
+        }
+        self.expression.next_work_demand()
+    }
+
+    /// 🪙️ Quotes the funded source selections and the next intrinsic action.
+    pub fn next_advance_work_demand_with_source(&self, source: &dyn FieldProjectionSource) -> Result<u64, ValueError> {
+        let work = self.next_advance_work_demand()?;
+        if self.pending_offset != self.pending_length {
+            return Ok(work);
+        }
+        let extra = match self.phase {
+            Phase::Discover => self.discover_work_demand(source)?,
+            Phase::Hash => self.note.ok_or_else(|| invalid("Pack hash lost its text locator"))?.text_work_demand(source)?,
+            Phase::Expression => self.expression_source_work_demand(source)?,
+            Phase::Body => self.body_work_demand(source)?,
+            _ => {
+                if let Some((left, right)) = self.next_symbol_pair()? {
+                    left.text_work_demand(source)?.checked_add(right.text_work_demand(source)?)
+                        .ok_or_else(|| invalid("Pack symbol pair Work demand overflow"))?
+                } else if let Some(symbol) = self.next_symbol_single()? {
+                    symbol.text_work_demand(source)?
+                } else {
+                    0
+                }
+            }
+        };
+        work.checked_add(extra).ok_or_else(|| invalid("Pack source Work demand overflow"))
+    }
+
+    fn next_symbol_pair(&self)->Result<Option<(Symbol,Symbol)>,ValueError>{
+        if self.pending_offset!=self.pending_length{return Ok(None)}
+        if self.phase==Phase::Merge {
+            let sort=self.sort;let(a,b,mid,end)=(sort.a as usize,sort.b as usize,sort.mid as usize,sort.end as usize);
+            if sort.take!=0||a==mid||b==end{return Ok(None)}
+            let left=*self.symbols.get(self.sort_get(a) as usize).ok_or_else(||invalid("Pack merge lost left symbol"))?;
+            let right=*self.symbols.get(self.sort_get(b) as usize).ok_or_else(||invalid("Pack merge lost right symbol"))?;
+            return Ok(Some((left,right)));
+        }
+        if !matches!(self.phase,Phase::Probe|Phase::Find)||self.probe==UNREAD||self.probe==NONE{return Ok(None)}
+        let note=self.note.ok_or_else(||invalid("Pack comparison lost its text locator"))?;
+        let candidate=*self.symbols.get(self.probe as usize).ok_or_else(||invalid("Pack comparison lost its symbol"))?;
+        Ok(if self.phase==Phase::Find{Some((note,candidate))}else if candidate.hash==note.hash{Some((candidate,note))}else{None})
+    }
+
+    fn next_symbol_single(&self)->Result<Option<Symbol>,ValueError>{
+        if self.pending_offset!=self.pending_length||!matches!(self.phase,Phase::Select|Phase::Symbols|Phase::SymbolBytes)||self.symbol_index>=self.symbols.len(){return Ok(None)}
+        let slot=*self.order.get(self.symbol_index).ok_or_else(||invalid("Pack symbol order lost its slot"))?;
+        let symbol=*self.symbols.get(slot as usize).ok_or_else(||invalid("Pack symbol order lost its source"))?;
+        Ok(match self.phase{Phase::Select if !symbol.forced=>Some(symbol),Phase::Symbols if symbol.selected=>Some(symbol),Phase::SymbolBytes=>Some(symbol),_=>None})
+    }
 
     /// 🍂️ Quotes one child close including an optional page release.
     pub fn next_close_work_demand(&self)->u64{if !self.expression.terminal_is_empty(){1}else if !self.symbols.is_empty()||self.symbols.terminal_is_empty()&&(!self.order.is_empty()||self.order.terminal_is_empty()&&(!self.buckets.is_empty()||self.buckets.terminal_is_empty()&&(!self.frames.is_empty()||self.frames.terminal_is_empty()&&(!self.chunks.is_empty()||self.chunks.terminal_is_empty())))){1}else{2}}
@@ -207,7 +300,7 @@ impl BorrowedProjectedPackCursor {
             Phase::SortBack=>self.symbols.next_pop_depth_demand().map_err(page_error)?.max(self.order.next_pop_depth_demand().map_err(page_error)?)+1,
             Phase::Merge=>{let sort=self.sort;let(a,b)=(sort.a as usize,sort.b as usize);let(mid,end)=(sort.mid as usize,sort.end as usize);if sort.take!=0||a==mid||b==end{self.symbols.next_pop_depth_demand().map_err(page_error)?.max(self.order.next_pop_depth_demand().map_err(page_error)?)+1}else{slot_depth(self.sort_get(a))?.max(slot_depth(self.sort_get(b))?)}},
             Phase::Select|Phase::Symbols|Phase::SymbolBytes if self.symbol_index<self.symbols.len()=>symbol_depth(self.symbol_index)?,
-            Phase::Expression=>{let child=if self.expression_state.pending_comparison.is_some(){source_depth}else{source_depth+self.expression.next_depth_demand()?};if self.expression_state.mode!=0&&self.expression_state.index<self.symbols.len(){child.max(symbol_depth(self.expression_state.index)?)}else{child}},
+            Phase::Expression=>{if self.expression_state.pending_comparison.is_some()||self.expression_state.mode==1{if self.expression_state.index<self.symbols.len(){source_depth.max(symbol_depth(self.expression_state.index)?)}else{source_depth}}else{source_depth+self.expression.next_depth_demand()?}},
             Phase::Body=>{
                 let frame=self.frames[self.depth];
                 let child=match frame.phase {10..=18|30..=59=>source_depth+2,1..=5|20|23=>source_depth+1,_=>source_depth};
@@ -247,14 +340,14 @@ impl BorrowedProjectedPackCursor {
         self.path[self.depth] = ordinal; self.depth += 1;
         self.frames[self.depth] = Frame { shape, table_row, force_text: parent.table_row && matches!(shape, Some(B::Text | B::Ref(_))), intrinsic:parent.intrinsic||matches!(shape,Some(B::Value))||matches!(parent.shape,Some(B::Wire))&&ordinal==8,record:if matches!(parent.shape,Some(B::Statements(_))){parent.record}else{None},bare_record:matches!(parent.shape,Some(B::Statements(_))), ..Default::default() }; Ok(())
     }
-    fn table_cell<'a>(&mut self, source: &'a dyn FieldProjectionSource, row: usize, column: usize) -> Result<V<'a>, ValueError> {
+    fn table_cell<'a>(&mut self, source: &'a dyn FieldProjectionSource, row: usize, column: usize) -> Result<(V<'a>, &'static [u16]), ValueError> {
         if self.depth + 2 >= 64||self.depth+2>self.maximum_source_depth { return Err(ValueError::literal(ValueRefusalKind::DepthLimit, "Pack Table exceeds caller logical source depth")); }
         self.path[self.depth] = row;
         let V::Record(ids) = source.projection_view(&self.path[..self.depth + 1])? else { return Err(invalid("Pack Table row changed declared Record shape")); };
         let spec = self.frames[self.depth].record.ok_or_else(|| invalid("Pack Table lost declared columns"))?;
         if ids.len() != spec.fields.len() || ids.get(column).copied() != spec.fields.get(column).map(|field|field.id) { return Err(invalid("Pack Table column ordinal changed declared identity")); }
         self.path[self.depth + 1] = column;
-        source.projection_view(&self.path[..self.depth + 2])
+        source.projection_view(&self.path[..self.depth + 2]).map(|view| (view, ids))
     }
     fn table_tag(shape: B) -> u8 { match shape { B::Bool=>ELEM_BOOL,B::Int=>ELEM_INT,B::UInt|B::Count=>ELEM_UINT,B::Float|B::Quantity(_)|B::Angle(_)=>ELEM_F64,B::Text|B::Ref(_)=>ELEM_STR,B::Enum(_)=>ELEM_ENUM,_=>ELEM_FALLBACK } }
     fn pop(&mut self) { if self.depth == 0 { self.phase = if self.phase == Phase::Discover { Phase::Order } else { Phase::Complete }; self.symbol_index = 0; } else { self.depth -= 1; } }
@@ -314,10 +407,10 @@ impl BorrowedProjectedPackCursor {
         if valid {if let V::Tuple(length)=view{let expected=match frame.shape{Some(B::Tuple(_,arity))=>arity,Some(B::Coord(width)|B::Dim(width))=>Some(usize::from(width)),Some(B::Dir)=>Some(3),Some(B::Range)=>Some(2),_=>None};if expected.is_some_and(|expected|expected!=*length){return Err(invalid("Pack tuple source changed declared arity"));}}Ok(())} else { Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner, "borrowed Pack requires its exact literal Record/scalar/sequence shape authority")) }
     }
 
-    fn discover(&mut self, source: &dyn FieldProjectionSource,maximum:usize,progress:&mut RetainedCloneProgress) -> Result<(), ValueError> {
+    fn discover(&mut self, input: PreparedDiscovery<'_>, maximum: usize, progress: &mut RetainedCloneProgress) -> Result<(), ValueError> {
         let frame = self.frames[self.depth];
-        let view = source.projection_view(&self.path[..self.depth])?;
         if frame.phase == 0 {
+            let PreparedDiscovery::Shape(view) = input else { return Err(invalid("Pack discovery lost its prepared shape")); };
             self.declare(&view)?;
             match view {
                 V::Text(_) | V::IntrinsicText(_) | V::TextSource(_) | V::IntrinsicTextSource(_) => { self.note = Some(Symbol { path: self.path, depth: self.depth, occurrences: 1, selected: false, forced: frame.force_text,key:None,rank:0,hash:0,next:NONE }); self.frames[self.depth].phase=1; self.pop(); self.lookup(); }
@@ -332,10 +425,11 @@ impl BorrowedProjectedPackCursor {
             }
         } else if frame.phase==30 {
             if frame.index==frame.length{self.pop();}
-            else{self.path[self.depth]=frame.index;if matches!(source.projection_view(&self.path[..self.depth+1])?,V::Absent){self.frames[self.depth].index+=1;}
+            else{let PreparedDiscovery::MemberPresent(present)=input else{return Err(invalid("Pack discovery lost its prepared map member"));};
+            self.path[self.depth]=frame.index;if !present{self.frames[self.depth].index+=1;}
             else{let forced=matches!(frame.shape,Some(B::Statements(_)));self.note=Some(Symbol{path:self.path,depth:self.depth,occurrences:1,selected:false,forced,key:Some(frame.index),rank:0,hash:0,next:NONE});self.frames[self.depth].phase=31;self.frames[self.depth].count=0;self.lookup();}}
         } else if frame.phase==31&&matches!(frame.shape,Some(B::Statements(_))){
-            let Some(B::Statements(variants))=frame.shape else{unreachable!()};let Some((keyword,make))=variants.get(frame.count)else{return Err(invalid("Pack statement keyword lacks authored variant"));};let key=source.projection_key_view(&self.path[..self.depth],frame.index)?;
+            let Some(B::Statements(variants))=frame.shape else{unreachable!()};let Some((keyword,make))=variants.get(frame.count)else{return Err(invalid("Pack statement keyword lacks authored variant"));};let PreparedDiscovery::Keyword(key)=input else{return Err(invalid("Pack discovery lost its prepared statement key"));};
             if let Some((order,copied))=self.compare(key,TextReadView::from_str(keyword),maximum)?{progress.copied_bytes=copied;if let Some(order)=order{if order==Ordering::Equal{self.frames[self.depth].record=Some(make());self.frames[self.depth].phase=30;self.frames[self.depth].index+=1;self.push(frame.index)?;}else{self.frames[self.depth].count+=1;}}}
         } else if frame.phase==31{self.frames[self.depth].phase=30;self.frames[self.depth].index+=1;self.push(frame.index)?;}
         else if frame.index < frame.length { self.frames[self.depth].index += 1; self.push(frame.index)?; }
@@ -353,6 +447,12 @@ impl BorrowedProjectedPackCursor {
         self.advance_root(source,None,Some(field_id),output,effect)
     }
 
+    fn adopt_hash(&mut self,note:Symbol,text:TextReadView<'_>,maximum:usize,progress:&mut RetainedCloneProgress)->Result<(),ValueError>{
+        if self.symbol_offset==text.len(){self.note=Some(Symbol{hash:self.hash,..note});self.compare_readers=Default::default();self.probe=UNREAD;self.phase=Phase::Probe;}
+        else{let mut block=[0u8;64];let count=(text.len()-self.symbol_offset).min(maximum);let Poll::Ready(copied)=self.compare_readers[0].copy_step(text,self.symbol_offset,&mut block[..count])? else{return Ok(())};for byte in &block[..copied]{self.hash=(self.hash^u32::from(*byte)).wrapping_mul(FNV_PRIME);}self.symbol_offset+=copied;progress.copied_bytes=copied;}
+        Ok(())
+    }
+
     fn advance_root(&mut self, source: &dyn FieldProjectionSource, spec: Option<BorrowedRecordSpec>, field_id: Option<u16>, output: &mut [u8], effect: &mut RetainedAllocationEffect<'_>) -> Result<BorrowedProjectedPackProgress, BorrowedProjectedPackFailure> {
         let grant = effect.grant();
         let mut progress = RetainedCloneProgress::default();
@@ -365,8 +465,74 @@ impl BorrowedProjectedPackCursor {
         if self.is_complete() { return Ok(BorrowedProjectedPackProgress { complete: true, ..Default::default() }); }
         if grant.maximum_items == 0 || grant.maximum_copy_bytes < self.next_minimum_copy_bytes() { return Ok(Default::default()); }
         if grant.maximum_depth < self.next_advance_depth_demand()? { return Ok(Default::default()); }
+        if effect.remaining_work_units()? < self.next_advance_work_demand_with_source(source)? { return Ok(Default::default()); }
+        if self.phase==Phase::Discover && self.pending_offset==self.pending_length {
+            let Some(input)=self.prepare_discovery(source,effect)? else{return Ok(Default::default())};
+            if !effect.performed(1)?{return Err(invalid("prepared Pack shape lost its Work"))}
+            self.identity=Some(identity);self.root_spec=spec;self.intrinsic_field=field_id;progress.copied_items=1;
+            self.discover(input,grant.maximum_copy_bytes.min(64),&mut progress)?;
+            return Ok(BorrowedProjectedPackProgress{progress,..Default::default()});
+        }
+        if self.phase==Phase::Hash && self.pending_offset==self.pending_length {
+            let note=self.note.ok_or_else(||invalid("borrowed Pack lost its pending text locator"))?;
+            let Some(text)=note.prepare_text(source,effect)? else{return Ok(Default::default())};
+            if !effect.performed(1)?{return Err(invalid("prepared Pack hash lost its Work"))}
+            self.identity=Some(identity);self.root_spec=spec;self.intrinsic_field=field_id;
+            progress.copied_items=1;
+            self.adopt_hash(note,text,grant.maximum_copy_bytes.min(64),&mut progress)?;
+            return Ok(BorrowedProjectedPackProgress{progress,..Default::default()});
+        }
+        if let Some((note,candidate))=self.next_symbol_pair()? {
+            let Some(left)=note.prepare_text(source,effect)? else{return Ok(Default::default())};
+            let Some(right)=candidate.prepare_text(source,effect)? else{return Ok(Default::default())};
+            if !effect.performed(1)?{return Err(invalid("prepared Pack comparison lost its Work"))}
+            self.identity=Some(identity);self.root_spec=spec;self.intrinsic_field=field_id;progress.copied_items=1;
+            if self.phase==Phase::Probe {
+                progress.copied_bytes=2*size_of::<u32>();
+                if right.len()==left.len(){self.compare_offset=0;self.compare_left=None;self.compare_readers=Default::default();self.phase=Phase::Find;}else{self.probe=note.next;}
+            } else {
+                let maximum=grant.maximum_copy_bytes.min(64);
+                let Some((order,bytes))=self.compare(left,right,maximum)? else{return Ok(Default::default())};
+                progress.copied_bytes=bytes;
+                if self.phase==Phase::Merge {
+                    match order{Some(Ordering::Less)=>self.sort.take=1,Some(Ordering::Greater)=>self.sort.take=2,Some(Ordering::Equal)=>return Err(invalid("Pack symbol table holds a duplicate text")),None=>{}}
+                    if self.sort.take!=0&&bytes+size_of::<u32>()<=maximum{self.sort_take(self.sort.take==2);progress.copied_bytes+=size_of::<u32>();}
+                } else {
+                    let slot=self.probe as usize;
+                    if let Some(order)=order {if order==Ordering::Equal{self.symbols[slot].occurrences=self.symbols[slot].occurrences.checked_add(1).ok_or_else(||invalid("Pack symbol occurrence overflow"))?;self.symbols[slot].forced|=note.forced;self.note=None;self.phase=Phase::Discover;}else{self.probe=candidate.next;self.phase=Phase::Probe;}}
+                }
+            }
+            return Ok(BorrowedProjectedPackProgress{progress,..Default::default()});
+        }
+        if let Some(symbol)=self.next_symbol_single()? {
+            let Some(text)=symbol.prepare_text(source,effect)? else{return Ok(Default::default())};
+            if !effect.performed(1)?{return Err(invalid("prepared Pack symbol lost its Work"))}
+            self.identity=Some(identity);self.root_spec=spec;self.intrinsic_field=field_id;progress.copied_items=1;
+            if self.phase==Phase::Select {
+                let selected=text.len()<=128||symbol.occurrences>=2;let slot=self.order[self.symbol_index] as usize;
+                self.symbols[slot].selected=selected;self.symbols[slot].rank=self.selected;self.selected+=usize::from(selected);self.symbol_index+=1;
+            } else if self.phase==Phase::Symbols {
+                self.queue_number(None,text.len() as u64);self.symbol_offset=0;self.phase=Phase::SymbolBytes;
+            } else {
+                let count=output.len().min(grant.maximum_copy_bytes.min(64)).min(1).min(text.len()-self.symbol_offset);
+                if count==0&&self.symbol_offset<text.len(){return Ok(Default::default())}
+                if count!=0{let Poll::Ready(byte)=text_byte(&mut self.output_reader,text,self.symbol_offset)?else{return Ok(BorrowedProjectedPackProgress{progress,..Default::default()})};output[0]=byte;}
+                self.symbol_offset+=count;progress.copied_bytes=count;if self.symbol_offset==text.len(){self.symbol_index+=1;self.phase=Phase::Symbols;}
+                return Ok(BorrowedProjectedPackProgress{progress,written_bytes:count,complete:false});
+            }
+            return Ok(BorrowedProjectedPackProgress{progress,..Default::default()});
+        }
+        if self.phase==Phase::Expression && self.pending_offset==self.pending_length {
+            if self.expression_state.mode==3 && output.is_empty(){return Ok(Default::default())}
+            let Some(input)=self.prepare_expression(source,effect)? else{return Ok(Default::default())};
+            self.identity=Some(identity);self.root_spec=spec;self.intrinsic_field=field_id;
+            return self.expression_turn(input,output,effect);
+        }
+        if self.phase==Phase::Body && self.pending_offset==self.pending_length {
+            return self.body_funded(source,output,grant.maximum_copy_bytes.min(64),grant.maximum_copy_bytes,&mut progress,effect);
+        }
         self.identity = Some(identity); self.root_spec = spec; self.intrinsic_field = field_id;
-        if (self.phase != Phase::Expression || self.expression_state.mode == 1) && !effect.performed(1)? { return Err(ValueError::literal(ValueRefusalKind::WorkLimit, "borrowed Pack action exceeded its original work")); }
+        if !effect.performed(1)? { return Err(ValueError::literal(ValueRefusalKind::WorkLimit, "borrowed Pack action exceeded its original work")); }
         progress.copied_items = 1;
         let maximum = grant.maximum_copy_bytes.min(64);
         if self.pending_offset < self.pending_length {
@@ -377,7 +543,7 @@ impl BorrowedProjectedPackCursor {
         }
         match self.phase {
             Phase::Initialize=>{if !self.frames.has_reserved_slot(){progress=reserve_list(&mut self.frames,effect)?;}else{self.frames.push_reserved(Frame::default()).map_err(|_|invalid("Pack frame has no admitted initialization slot"))?;progress.copied_bytes=size_of::<Frame>();if self.frames.len()==64{self.phase=Phase::Buckets;}}},
-            Phase::Discover => self.discover(source,maximum,&mut progress)?,
+            Phase::Discover => return Err(invalid("Pack discovery preparation was bypassed")),
             Phase::Buckets => {
                 if self.buckets.len() == BUCKET_ROWS { self.phase = Phase::Discover; }
                 else if !self.buckets.has_reserved_slot() {
@@ -385,34 +551,17 @@ impl BorrowedProjectedPackCursor {
                     progress = reserve_list(&mut self.buckets, effect)?;
                 } else { self.buckets.push_reserved(Bucket([NONE; BUCKET_ROW])).map_err(|_| invalid("Pack bucket row rejected"))?; progress.copied_bytes = size_of::<Bucket>(); }
             }
-            Phase::Hash => {
-                let note = self.note.ok_or_else(|| invalid("borrowed Pack lost its pending text locator"))?;
-                let text = note.text(source)?;
-                if self.symbol_offset == text.len() { self.note = Some(Symbol { hash: self.hash, ..note }); self.compare_readers = Default::default(); self.probe = UNREAD; self.phase = Phase::Probe; }
-                else {
-                    let mut block = [0u8; 64]; let count = (text.len() - self.symbol_offset).min(maximum);
-                    let Poll::Ready(copied) = self.compare_readers[0].copy_step(text, self.symbol_offset, &mut block[..count])? else { return Ok(BorrowedProjectedPackProgress { progress, ..Default::default() }); };
-                    for byte in &block[..copied] { self.hash = (self.hash ^ u32::from(*byte)).wrapping_mul(FNV_PRIME); }
-                    self.symbol_offset += copied; progress.copied_bytes = copied;
-                }
-            }
+            Phase::Hash => return Err(invalid("Pack hash preparation was bypassed")),
             Phase::Probe => {
                 let note = self.note.ok_or_else(|| invalid("borrowed Pack lost its pending text locator"))?;
                 if self.probe == UNREAD { self.probe = self.head(note.hash)?; progress.copied_bytes = size_of::<u32>(); }
                 else if self.probe == NONE { self.phase = Phase::Reserve; }
                 else {
                     let candidate = self.symbols[self.probe as usize]; progress.copied_bytes = 2 * size_of::<u32>();
-                    if candidate.hash == note.hash && candidate.text(source)?.len() == note.text(source)?.len() { self.compare_offset = 0; self.compare_left = None; self.compare_readers = Default::default(); self.phase = Phase::Find; } else { self.probe = candidate.next; }
+                    if candidate.hash == note.hash { return Err(invalid("Pack symbol pair was not prepared")); } self.probe = candidate.next;
                 }
             }
-            Phase::Find => {
-                let note = self.note.ok_or_else(|| invalid("borrowed Pack lost its pending text locator"))?;
-                let slot = self.probe as usize;
-                let left = note.text(source)?; let right = self.symbols[slot].text(source)?;
-                let Some((order, bytes)) = self.compare(left, right, maximum)? else { return Ok(Default::default()); };
-                progress.copied_bytes = bytes;
-                if let Some(order) = order { if order == Ordering::Equal { self.symbols[slot].occurrences = self.symbols[slot].occurrences.checked_add(1).ok_or_else(|| invalid("Pack symbol occurrence overflow"))?; self.symbols[slot].forced |= note.forced; self.note = None; self.phase = Phase::Discover; } else { self.probe = self.symbols[slot].next; self.phase = Phase::Probe; } }
-            }
+            Phase::Find => return Err(invalid("Pack symbol pair was not prepared")),
             Phase::Reserve => {
                 if !self.symbols.has_reserved_slot() {
                     let required = self.symbols.next_allocation_bytes().map_err(page_error)?;
@@ -450,13 +599,7 @@ impl BorrowedProjectedPackCursor {
                     } else { self.sort_run(end); }
                 }
                 else if a == mid || b == end { self.sort_take(a == mid); progress.copied_bytes = size_of::<u32>(); }
-                else {
-                    let left = self.symbols[self.sort_get(a) as usize].text(source)?; let right = self.symbols[self.sort_get(b) as usize].text(source)?;
-                    let Some((order, bytes)) = self.compare(left, right, maximum)? else { return Ok(Default::default()); };
-                    progress.copied_bytes = bytes;
-                    match order { Some(Ordering::Less) => self.sort.take = 1, Some(Ordering::Greater) => self.sort.take = 2, Some(Ordering::Equal) => return Err(invalid("Pack symbol table holds a duplicate text")), None => {} }
-                    if self.sort.take != 0 && bytes + size_of::<u32>() <= maximum { self.sort_take(self.sort.take == 2); progress.copied_bytes += size_of::<u32>(); }
-                }
+                else { return Err(invalid("Pack merge symbol pair was not prepared")); }
             }
             Phase::SortBack => {
                 let n = self.symbols.len();
@@ -464,7 +607,7 @@ impl BorrowedProjectedPackCursor {
                 else { let count = (n - self.symbol_index).min(BUCKET_ROW).min(maximum / size_of::<u32>()); for _ in 0..count { let index = self.symbol_index; self.order[index] = self.symbols[index].next; self.symbol_index += 1; } progress.copied_bytes = count * size_of::<u32>(); }
             }
             Phase::Select => {
-                if self.symbol_index < self.symbols.len() { let selected = self.symbols[self.order[self.symbol_index] as usize].forced || self.symbols[self.order[self.symbol_index] as usize].text(source)?.len() <= 128 || self.symbols[self.order[self.symbol_index] as usize].occurrences >= 2; self.symbols[self.order[self.symbol_index] as usize].selected = selected; self.symbols[self.order[self.symbol_index] as usize].rank = self.selected; self.selected += usize::from(selected); self.symbol_index += 1; }
+                if self.symbol_index < self.symbols.len() { let selected = self.symbols[self.order[self.symbol_index] as usize].forced; if !selected{return Err(invalid("Pack selection symbol was not prepared"));} self.symbols[self.order[self.symbol_index] as usize].selected = selected; self.symbols[self.order[self.symbol_index] as usize].rank = self.selected; self.selected += usize::from(selected); self.symbol_index += 1; }
                 else { self.phase = Phase::SymbolsCount; }
             }
             Phase::SymbolsCount => { self.queue_number(None, self.selected as u64); self.symbol_index = 0; self.phase = Phase::Symbols; }
@@ -472,28 +615,17 @@ impl BorrowedProjectedPackCursor {
                 if self.symbol_index == self.symbols.len() {
                     self.reset=0;self.depth=0;self.phase=Phase::Reset;
                 }
-                else if self.symbols[self.order[self.symbol_index] as usize].selected { self.queue_number(None, self.symbols[self.order[self.symbol_index] as usize].text(source)?.len() as u64); self.symbol_offset = 0; self.phase = Phase::SymbolBytes; }
+                else if self.symbols[self.order[self.symbol_index] as usize].selected { return Err(invalid("Pack output symbol was not prepared")); }
                 else { self.symbol_index += 1; }
             }
-            Phase::SymbolBytes => {
-                let bytes = self.symbols[self.order[self.symbol_index] as usize].text(source)?;
-                let count = output.len().min(maximum).min(1).min(bytes.len() - self.symbol_offset);
-                if count == 0 && self.symbol_offset < bytes.len() { return Ok(Default::default()); }
-                if count!=0{
-                    let Poll::Ready(byte)=text_byte(&mut self.output_reader,bytes,self.symbol_offset)?else{return Ok(BorrowedProjectedPackProgress{progress,..Default::default()})};
-                    output[0]=byte;
-                }
-                self.symbol_offset += count; progress.copied_bytes = count;
-                if self.symbol_offset == bytes.len() { self.symbol_index += 1; self.phase = Phase::Symbols; }
-                return Ok(BorrowedProjectedPackProgress { progress, written_bytes: count, complete: false });
-            }
+            Phase::SymbolBytes => return Err(invalid("Pack output symbol was not prepared")),
             Phase::Reset=>{self.frames[self.reset]=Frame::default();self.reset+=1;progress.copied_bytes=size_of::<Frame>();if self.reset==64{self.phase=Phase::Body;if let Some(field)=self.intrinsic_field{self.queue_number(None,1);self.append_number(u64::from(field));self.pending[self.pending_length]=TAG_VALUE;self.pending_length+=1;}}},
             Phase::ChunkReserve=>{
                 if !self.replaying&&!self.chunks.has_reserved_slot(){progress=reserve_list(&mut self.chunks,effect)?;}
                 else{let chunk=self.chunk_note.ok_or_else(||invalid("Pack chunk reservation lost original locator"))?;let id=if self.replaying{let original=self.chunks.get(self.chunk_index).ok_or_else(||invalid("Pack chunk replay lost original ordinal"))?;if original.depth!=chunk.depth||original.offset!=chunk.offset||original.length!=chunk.length||original.path[..original.depth]!=chunk.path[..chunk.depth]{return Err(invalid("Pack chunk replay original range changed"));}let id=self.chunk_index;self.chunk_index+=1;id}else{let id=self.chunks.len();if id>u32::MAX as usize{return Err(invalid("Pack chunk ID exceeds canonical width"));}self.chunks.push_reserved(chunk).map_err(|_|invalid("Pack chunk has no admitted slot"))?;id};self.frames[self.depth].offset+=chunk.length;self.queue_number(None,id as u64);self.chunk_note=None;self.phase=Phase::Body;progress.copied_bytes=size_of::<ChunkLocator>();}
             },
-            Phase::Body => { return self.body(source, output, maximum, grant.maximum_copy_bytes, &mut progress); }
-            Phase::Expression=>{progress=Default::default();return self.expression_turn(source,output,effect);},
+            Phase::Body => return Err(invalid("Pack Body preparation was bypassed")),
+            Phase::Expression=>return Err(invalid("Pack expression preparation was bypassed")),
             _ => unreachable!(),
         }
         Ok(BorrowedProjectedPackProgress { progress, written_bytes: 0, complete: self.is_complete() })
@@ -603,11 +735,11 @@ impl BorrowedProjectedPackCursor {
                 else if frame.index<fields.len() { let id=u32::from(fields[frame.index].id); if (frame.ordinal==0 || id>frame.previous) && id<frame.candidate { self.frames[self.depth].candidate=id; self.frames[self.depth].offset=frame.index; } self.frames[self.depth].index+=1; }
                 else { if frame.candidate==u32::MAX { return Err(invalid("Pack Table has duplicate column IDs")); } self.frames[self.depth].phase=12;self.frames[self.depth].index=0;self.frames[self.depth].flags=1; }
             }
-            12 => { if frame.index<frame.length { if matches!(self.table_cell(source,frame.index,frame.offset)?,V::Absent) { self.frames[self.depth].flags=0; } self.frames[self.depth].index+=1; } else { self.queue_number(None,u64::from(frame.candidate));self.frames[self.depth].phase=13; } }
+            12 => { if frame.index<frame.length { if matches!(self.table_cell(source,frame.index,frame.offset)?.0,V::Absent) { self.frames[self.depth].flags=0; } self.frames[self.depth].index+=1; } else { self.queue_number(None,u64::from(frame.candidate));self.frames[self.depth].phase=13; } }
             13 => { self.queue(&[u8::from(frame.flags==0)]);self.frames[self.depth].phase=if frame.flags==0 {14}else{16};self.frames[self.depth].index=0;self.frames[self.depth].flags=0; }
             14 => {
                 if frame.index==frame.length { self.frames[self.depth].phase=16; }
-                else { let mut bits=frame.flags;if !matches!(self.table_cell(source,frame.index,frame.offset)?,V::Absent) {bits|=1<<(frame.index%8);}self.frames[self.depth].index+=1;
+                else { let mut bits=frame.flags;if !matches!(self.table_cell(source,frame.index,frame.offset)?.0,V::Absent) {bits|=1<<(frame.index%8);}self.frames[self.depth].index+=1;
                     if frame.index%8==7 || frame.index+1==frame.length { self.queue(&[bits]);self.frames[self.depth].flags=0; } else { self.frames[self.depth].flags=bits; }
                 }
             }
@@ -615,7 +747,7 @@ impl BorrowedProjectedPackCursor {
             17 => {
                 if frame.index==frame.length { self.frames[self.depth].ordinal+=1;self.frames[self.depth].previous=frame.candidate;self.frames[self.depth].candidate=u32::MAX;self.frames[self.depth].index=0;self.frames[self.depth].phase=11; }
                 else {
-                    let cell=self.table_cell(source,frame.index,frame.offset)?;
+                    let (cell,row_ids)=self.table_cell(source,frame.index,frame.offset)?;
                     if frame.packed==ELEM_BOOL { let bits=frame.flags | if matches!(cell,V::Bool(true)) {1<<(frame.index%8)}else{0};self.frames[self.depth].index+=1;if frame.index%8==7 || frame.index+1==frame.length {self.queue(&[bits]);self.frames[self.depth].flags=0;}else{self.frames[self.depth].flags=bits;} }
                     else if matches!(cell,V::Absent) {self.frames[self.depth].index+=1;}
                     else { match (frame.packed,cell) {
@@ -624,13 +756,13 @@ impl BorrowedProjectedPackCursor {
                         (ELEM_UINT,V::UInt(value))=>self.queue_number(None,value),
                         (ELEM_ENUM,V::Enum(value))=>self.queue_number(None,u64::from(value)),
                         (ELEM_STR,V::Text(_)|V::TextSource(_))=>{self.frames[self.depth].phase=18;self.frames[self.depth].count=0;self.frames[self.depth].rank=0;self.compare_offset=0;self.compare_left=None;return Ok(BorrowedProjectedPackProgress{progress: *progress,..Default::default()});},
-                        (ELEM_FALLBACK,_)=>{self.frames[self.depth].index+=1;self.push(frame.index)?;self.declare(&source.projection_view(&self.path[..self.depth])?)?;self.frames[self.depth].phase=19;self.push(frame.offset)?;return Ok(BorrowedProjectedPackProgress{progress: *progress,..Default::default()});},
+                        (ELEM_FALLBACK,_)=>{self.frames[self.depth].index+=1;self.push(frame.index)?;self.declare(&V::Record(row_ids))?;self.frames[self.depth].phase=19;self.push(frame.offset)?;return Ok(BorrowedProjectedPackProgress{progress: *progress,..Default::default()});},
                         _=>return Err(invalid("Pack Table cell changed declared scalar shape")),
                     } self.frames[self.depth].index+=1; }
                 }
             }
             18 => {
-                let text=text_view(self.table_cell(source,frame.index,frame.offset)?)?;
+                let text=text_view(self.table_cell(source,frame.index,frame.offset)?.0)?;
                 let (low,high)=(frame.count,self.symbols.len()-frame.rank);
                 if low==high {return Err(invalid("Pack Table text lost forced symbol"));}
                 let middle=(low+high)/2;let right=self.symbols[self.order[middle] as usize].text(source)?;let Some((order,bytes))=self.compare(text,right,maximum)? else {return Ok(Default::default());};progress.copied_bytes=bytes;
@@ -715,8 +847,7 @@ impl BorrowedProjectedPackCursor {
         self.queue(&[TAG_EXPR,TAG_STR]);self.append_number(self.expression_state.rank as u64);self.pop();self.phase=Phase::Body;
     }
 
-    fn compare_expression_byte(&mut self,source:&dyn FieldProjectionSource,byte:u8,complete:bool,progress:&mut RetainedCloneProgress)->Result<(),ValueError>{
-        let text=self.symbols[self.order[self.expression_state.index] as usize].text(source)?;
+    fn compare_expression_byte(&mut self,text:TextReadView<'_>,byte:u8,complete:bool,progress:&mut RetainedCloneProgress)->Result<(),ValueError>{
         match text_byte(&mut self.output_reader,text,self.expression_state.offset)?{
             Poll::Pending=>self.expression_state.pending_comparison=Some((byte,complete)),
             Poll::Ready(original)=>{
@@ -730,25 +861,27 @@ impl BorrowedProjectedPackCursor {
         Ok(())
     }
 
-    fn expression_turn(&mut self,source:&dyn FieldProjectionSource,output:&mut[u8],effect:&mut RetainedAllocationEffect<'_>)->Result<BorrowedProjectedPackProgress,ValueError>{
+    fn expression_turn(&mut self,input:PreparedExpression<'_>,output:&mut[u8],effect:&mut RetainedAllocationEffect<'_>)->Result<BorrowedProjectedPackProgress,ValueError>{
         let grant=effect.grant();
-        if self.expression_state.mode==3&&output.is_empty(){return Ok(Default::default());}
         if let Some((byte,complete))=self.expression_state.pending_comparison{
+            let PreparedExpression::Comparison(text)=input else{return Err(invalid("Pack expression lost its prepared comparison"));};
             if !effect.performed(1)?{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"borrowed Pack expression comparison exceeded its original work"))}
             let mut progress=RetainedCloneProgress{copied_items:1,..Default::default()};
-            self.compare_expression_byte(source,byte,complete,&mut progress)?;
+            self.compare_expression_byte(text,byte,complete,&mut progress)?;
             return Ok(BorrowedProjectedPackProgress{progress,..Default::default()})
         }
-        let V::Expr(original)=source.projection_view(&self.path[..self.depth])?else{return Err(invalid("original Pack expression field changed"));};
         if self.expression_state.mode==1{
+            let PreparedExpression::Candidate(length)=input else{return Err(invalid("Pack expression lost its prepared candidate"));};
+            if !effect.performed(1)?{return Err(invalid("prepared Pack expression candidate lost its Work"))}
             if self.expression_state.index==self.symbols.len(){self.expression.restart();self.expression_state.mode=3;self.queue(&[TAG_EXPR,TAG_STR_INLINE]);self.append_number(self.expression_state.length as u64);}
-            else{let symbol=&self.symbols[self.order[self.expression_state.index] as usize];if !symbol.selected||symbol.text(source)?.len()!=self.expression_state.length{self.expression_state.rank+=usize::from(symbol.selected);self.expression_state.index+=1;}else{self.expression.restart();self.expression_state.offset=0;self.expression_state.mode=2;}}
+            else{let symbol=&self.symbols[self.order[self.expression_state.index] as usize];if !symbol.selected||length!=Some(self.expression_state.length){self.expression_state.rank+=usize::from(symbol.selected);self.expression_state.index+=1;}else{self.expression.restart();self.expression_state.offset=0;self.expression_state.mode=2;}}
             return Ok(BorrowedProjectedPackProgress{progress:RetainedCloneProgress{copied_items:1,..Default::default()},..Default::default()});
         }
+        let PreparedExpression::Field(V::Expr(original))=input else{return Err(invalid("original Pack expression field changed"));};
         let mut byte=[0;1];let step=self.expression.advance(original,&mut byte,&mut effect.nested(RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-1,maximum_depth:grant.maximum_depth-self.depth-1,..grant})).result?;let mut progress=step.progress;let mut written_bytes=0;
         match self.expression_state.mode{
             0=>{self.expression_state.length=self.expression_state.length.checked_add(step.written_bytes).ok_or_else(||invalid("original expression text length overflow"))?;if step.complete{self.expression_state.mode=1;}},
-            2=>if step.written_bytes!=0{self.compare_expression_byte(source,byte[0],step.complete,&mut progress)?;}else if step.complete{self.expression_match();},
+            2=>if step.written_bytes!=0{self.expression_state.pending_comparison=Some((byte[0],step.complete));}else if step.complete{self.expression_match();},
             3=>{if step.written_bytes!=0{if output.is_empty(){return Err(invalid("original expression lost final byte output custody"));}output[0]=byte[0];progress.copied_bytes+=1;written_bytes=1;}if step.complete{self.pop();self.phase=Phase::Body;}},_=>return Err(invalid("original expression retained mode changed"))
         }
         Ok(BorrowedProjectedPackProgress{progress,written_bytes,complete:false})

@@ -3,7 +3,7 @@
   "emoji": "🏠",
   "status": "open",
   "description": "Extend staffage with a new category: single family houses. Modern asymmetric houses with cantilevers up to 10 m (bridge walls with tiny side windows, glazed front with loggia and glass plate railing), single curved colourful pipes as structure and/or railing, clean polygonal shapes, flat roofs, swing below cantilevers, cantilever roofs as balconies with curved pipe railing, 1-3 storeys, some cellars, pools and/or wooden verandas matching the plan, rooftop sports fields fenced by curved pipes with spanned nets, slope/plain sites, street-facing or garden sites, modelled terrain. Every house with floor plans, sections and elevations. Fable 5.2 for 2D/3D modelling, Sonnet for medium/high tasks, Haiku for read-only audits.",
-  "summary": "Whole-rig planar frame solver (solveFrame, wholeRig) replaces the silent fallback: truss slung, copper coils reinstalled, basketball hoop maintenance now balance by construction; carry-tilt poses are determinate (exact rigid result); guitar/violin played refused as spatial (asset/schema request). Test frame-with-slings against anastruct added. Cantilever oracle fixed. Houses unchanged (residual \u003c= 3.7e-9 N). Report and requests updated.",
+  "summary": "Eight single-family houses finished as EPS shells with thin load-bearing concrete skins, one facade kind each, hand-picked windows and one clean pipe line; five styles with real openings. This round: glass-fibre lattice girders modelled in all floors and roofs and cut in the sections, covered surfaces taken out of the drawings, stair treads in three roof plans, all German sheets at 1:50 looked at, site fault after direct links fixed with tests, all 48 house and style combinations seen on the development site. Checks: 8/8 valid, 32/32 silhouettes, 25/25 house tests, 40 renditions 0 problems, 218 site tests. Open: release build blocked by the build tool (g1-m03-553), structural figures need an engineer. Report: fourth-pass/summary.md.",
   "github": {
     "issue": "https://github.com/usalu/semio/issues/2824"
   },
@@ -245,6 +245,173 @@
       "prompt": "Reopened: the solver sub-agent closed it while work is still open. Remaining work: the house gap audit, the ruling-13 validator, the truss set-down heel tension, the replica daemon rollout, the 2D fixes deferred to Fable, and the final release build.",
       "llm": "opus-5-5",
       "effort": "medium"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-28 07:00:41",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "5b95ae54f99c58879f2de4f040639aa7ec776a0c",
+      "summary": "Fourth pass: all eight houses redesigned as EPS shells with thin load-bearing concrete skins, one facade kind each, windows chosen per room, only cutouts visible in 3D, one clean pipe line per house, corners designed by layer. All five style renditions redrawn (40 renditions, 160 scales, 0 problems). Overwritten staffage and 3D framework versions recovered and landed; viewer draws round contours and creases again. Three 2D drawing faults and two label collisions fixed. House tests agree in 25 of 25 scenarios (run directly, repo test-file is blocked by g1-m03-542). Not done: release build, deployment, stability check of the 60 mm skins. Report: fourth-pass/summary.md; full lists of files: fourth-pass/release.py and fourth-pass/styles/landed.txt.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/corner-football-house/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/courtyard-pool-house/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/garden-veranda-house/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/hillside-badminton-house/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/slope-cantilever-house/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/stacked-box-house/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/street-court-house/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/twin-cantilever-house/🔣️.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/SINGLE-FAMILY-HOUSES-STAFFAGE-CATEGORY/fourth-pass/summary.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/SINGLE-FAMILY-HOUSES-STAFFAGE-CATEGORY/fourth-pass/release.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/SINGLE-FAMILY-HOUSES-STAFFAGE-CATEGORY/fourth-pass/styles/landed.txt"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-28 07:06:24",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "5b95ae54f99c58879f2de4f040639aa7ec776a0c",
+      "prompt": "Close the open points of the fourth pass: real window cutouts in goofy and manga, stability check of the 60 mm skins, modelled shear ties in the corner house roof, review of all German sections and elevations.",
+      "llm": "opus-5-6",
+      "effort": "medium"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-28 09:38:04",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "5b95ae54f99c58879f2de4f040639aa7ec776a0c",
+      "summary": "Fourth pass finished: eight houses as EPS shells with thin load-bearing concrete skins, one facade kind each, windows chosen per room, one clean pipe design per house. All 40 style renditions rebuilt with real cut openings (openings-check: blocked 0 in five styles at four scales). Skin stability checked (assets/shell/stability.py, tested against SciPy): EPS alone is not enough, glass-fibre pins and lattice girders added, at least 3.3 times the design force; girders of the corner roof modelled. Complete German drawing set viewed at 1:100, 1:200 and 1:500 and corrected. Proof: 8 of 8 VALID with volumes, 32 of 32 silhouettes PASS, 25 of 25 house scenarios agree, style check 0 problems. Not done: release build, deployment, engineer's verification; repo test-file blocked by g1-m03-542. Report: fourth-pass/summary.md and fourth-pass/stability.md.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/corner-football-house/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/courtyard-pool-house/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/garden-veranda-house/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/hillside-badminton-house/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/slope-cantilever-house/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/stacked-box-house/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/street-court-house/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/twin-cantilever-house/🔣️.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/SINGLE-FAMILY-HOUSES-STAFFAGE-CATEGORY/fourth-pass/summary.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/SINGLE-FAMILY-HOUSES-STAFFAGE-CATEGORY/fourth-pass/stability.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/SINGLE-FAMILY-HOUSES-STAFFAGE-CATEGORY/fourth-pass/styles/landed.txt"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-28 09:38:45",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "5b95ae54f99c58879f2de4f040639aa7ec776a0c",
+      "prompt": "Finish the open points: view and correct all German sheets at 1:50, model the lattice girders in the slabs of the other seven houses, make the release build of the site and look at every house in every style on it.",
+      "llm": "opus-5-6",
+      "effort": "medium"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-28 15:08:59",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "5b95ae54f99c58879f2de4f040639aa7ec776a0c",
+      "summary": "Eight single-family houses finished as EPS shells with thin load-bearing concrete skins, one facade kind each, hand-picked windows and one clean pipe line; five styles with real openings. This round: glass-fibre lattice girders modelled in all floors and roofs and cut in the sections, covered surfaces taken out of the drawings, stair treads in three roof plans, all German sheets at 1:50 looked at, site fault after direct links fixed with tests, all 48 house and style combinations seen on the development site. Checks: 8/8 valid, 32/32 silhouettes, 25/25 house tests, 40 renditions 0 problems, 218 site tests. Open: release build blocked by the build tool (g1-m03-553), structural figures need an engineer. Report: fourth-pass/summary.md.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/corner-football-house/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/courtyard-pool-house/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/garden-veranda-house/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/hillside-badminton-house/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/slope-cantilever-house/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/stacked-box-house/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/street-court-house/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/twin-cantilever-house/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/📚️catalog/🧩️parts/🧱️asset.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🖼️previews/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🚀️direct-detail/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🚀️direct-detail/🥒️.feature"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-28 15:09:30",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "5b95ae54f99c58879f2de4f040639aa7ec776a0c",
+      "prompt": "Get the release build of the staffage site through and look at the houses on it.",
+      "llm": "opus-5-6"
     }
   ]
 }

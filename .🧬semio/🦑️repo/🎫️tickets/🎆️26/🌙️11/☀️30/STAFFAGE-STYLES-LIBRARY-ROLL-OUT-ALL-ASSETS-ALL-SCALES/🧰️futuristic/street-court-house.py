@@ -1,133 +1,155 @@
-"""🛸 Street court house: a dark tower base, a lit bridge storey reaching over the street, a ball court on the roof under seven magenta facet arches and a net of light"""
-from house_studio import House
-h=House("street-court-house",dict(D="concrete",H="cladding",L="cladding",V="glass",O="glass",C="glass",M="pipe-steel",G="glass"))
+"""🛸 Street court house: a bright hull with dark upright timbers cast into it in an irregular beat over all three storeys, a bridge storey reaching over the street, and a ball court on its roof under seven equal cyan pipe arches and a net of thin lines"""
+import math
+from house_studio import House, bend, beat
+h=House("street-court-house",dict(D="concrete",H="concrete",L="concrete",V="glass",O="skin",C="glass",M="steel",G="glass"))
 h.consts["R"]=(9.54,9.54,9.84,9.9)
-h.cut("""
-plate site soil D@soil 50-500 -8.5 8.5 -22,-2 18,-2 18,-.3 16.15,-.3 16,-.2 -13,-.2 -13,-.5 -22,-.5 g
-box site garden V@lawn 50-500 -22 -13 -.5 -.3 -8.5 8.5 g
-box site lawn-w V@lawn 50-500 -13 10 -.2 0 4.5 8.5 g
-box site lawn-e V@lawn 50-500 -13 10 -.2 0 -8.5 -6.3 g
-slab site paving H@paving 50-500 -.2 0 -13,-6.3 10,-6.3 10,-8.5 16,-8.5 16,8.5 10,8.5 10,4.5 -13,4.5 g
-box site street D@asphalt 50-500 16.15 18 -.3 -.12 -8.5 8.5 g
+h.outline={100:.12,200:.1,500:.05}
+ARCH=[-.75+2.41667*i for i in range(7)]
+arc=lambda x,n=12:" ".join(f"{x:.3f},{9.8+3.64*math.sin(math.pi*k/(2*n)):.3f},{-4.3*math.cos(math.pi*k/(2*n)):.3f}" for k in range(2*n+1))
+arches="\n".join(f"pipe court-fence arch-{i+1} C@pipe-steel 50-500 .06/.07/.1/.16 2 {arc(x)}" for i,x in enumerate(ARCH))
+def strand(deg,lo,hi,t,finish="D@net",name="net"):
+    """🕸️ One line of the net along the tunnel at the angle `deg` of the arch."""
+    y,z=9.8+3.6*math.sin(math.radians(deg)),-4.26*math.cos(math.radians(deg))
+    return f"box court-fence {name}-{deg} {finish} {lo}-{hi} -.75 13.75 {y-t/2:.3f} {y+t/2:.3f} {z-t/2:.3f} {z+t/2:.3f} r=body"
+net="\n".join([strand(a,50,50,.03) for a in (15,30,60,75,105,120,150,165)]+[strand(a,100,100,.045) for a in (22,67,113,158)]+[strand(a,50,50,.07,"C@pipe-steel","purlin") for a in (45,90,135)]+[strand(a,100,100,.09,"C@pipe-steel","purlin") for a in (45,90,135)]+[strand(a,200,200,.13,"C@pipe-steel","purlin") for a in (45,90,135)])
+top=lambda z:9.8+3.6*math.sqrt(1-(z/4.27)**2)
+ends="\n".join(f"box court-fence net-{n}-{k} D@net {s} {x} {x+.03} {9.5 if n=='s' else 9.8} {top(z):.3f} {z-w/2:.3f} {z+w/2:.3f} r=body" for n,x in (("s",-.76),("n",13.73)) for s,w,zs in ((50,.03,(-3.3,-2.4,-1.5,1.5,2.4,3.3)+((0,) if n=="n" else ())),(100,.045,(-2.9,-1.45,1.45,2.9))) for k,z in enumerate(zs))
+ends+="\n"+"\n".join(f"box court-fence net-{n}-row-{k} D@net 50 {x} {x+.03} {y-.015} {y+.015} {-4.27*math.sqrt(1-((y-9.8)/3.6)**2):.3f} {4.27*math.sqrt(1-((y-9.8)/3.6)**2):.3f} r=body" for n,x in (("s",-.76),("n",13.73)) for k,y in enumerate((10.7,11.7,12.6)))
+threepoint=" ".join(f"{11.7-4.05*math.cos(math.radians(a)):.3f},{4.05*math.sin(math.radians(a)):.3f}" for a in range(0,76,15))
+mirror=" ".join(f"{11.7-4.05*math.cos(math.radians(a)):.3f},{-4.05*math.sin(math.radians(a)):.3f}" for a in range(0,76,15))
+rail=bend([(-8.22,6.4,-.3),(-8.22,7.46,-.3),(-8.22,8.99,-2.76),(-8.22,8.99,-4.08),(-6.08,8.99,-4.08),(-6.08,8.99,-3),(-6.08,10.48,-.6),(-6.08,9.5,-.5)],.12,4)
+def light(name,face,a0,a1,y0,y1,first,last=200,tone="C"):
+    """🪟 One opening of the two long walls (face e or w) at its true place, a little larger at 1:200 and 1:500 when it is small."""
+    e=face=="e"
+    rows=[f"box {first} frame-{name} D@frame 50 {a0-.08} {a1+.08} {y0-.08} {y1+.08} {'-4.52 -4.5' if e else '4.5 4.52'} e .1"]
+    grow=(0,.1,.2) if a1-a0<1 else (0,0,0)
+    for span,g in zip(("50-100","200","500"),grow):
+        if int(span.split("-")[0])<=last: rows.append(f"box {first} win-{name} {tone}@glass {span} {a0-g} {a1+g} {y0-g} {y1+g} {'-4.5-P -4.5' if e else '4.5 4.5+P'} e .08")
+    return "\n".join(rows)
+EAST=[("e-kitchen",-3.5,-1.1,1.25,2.45,200,"V"),("e-garage",6.45,8.85,1.55,2.45,200,"V"),("e-bed-1",-8.3,-5.9,4.15,5.55,500,"V"),("e-bath",-3.5,-1.1,4.65,5.55,200,"V"),("e-laundry",.85,1.65,4.65,5.55,100,"C"),("e-shower",3.9,4.7,4.65,5.55,200,"C"),("e-family",6.45,8.85,4.15,5.55,500,"V"),("e-study",-3.3,-1.3,7.25,8.6,500,"V"),("e-shower-2",.85,1.65,7.7,8.6,200,"C"),("e-bath-2",3.45,5.15,7.45,8.6,500,"V"),("e-main",8.25,8.85,7.25,7.85,200,"C"),("e-loggia",12.4,13,7.1,7.7,500,"C")]
+WEST=[("w-living-1",-8.3,-5.9,.15,2.45,500,"V"),("w-living-2",-3.5,-1.1,.15,2.45,500,"V"),("w-wc",5,5.8,1.55,2.45,100,"C"),("w-entrance",6.7,9.1,1.05,2.45,200,"V"),("w-stair",.85,1.65,2.6,4.4,200,"C"),("w-bed-2",-8.3,-5.9,4.15,5.55,500,"V"),("w-bed-3",-3.5,-1.1,4.15,5.55,200,"V"),("w-bed-4a",5,5.8,4.65,5.55,200,"C"),("w-bed-4b",6.7,9.1,4.15,5.55,500,"V"),("w-stair-2",.85,1.65,5.7,7.5,500,"C"),("w-guest",-3.3,-1.3,7.25,8.6,500,"V"),("w-dressing",5,5.8,7.7,8.6,200,"C"),("w-main",7.6,8.2,7.45,8.05,200,"C"),("w-loggia",12.4,13,7.1,7.7,500,"C")]
+lights="\n".join(light(n,n[0],a,b,c,d,"cantilever" if a>10 else "house",last,tone) for n,a,b,c,d,last,tone in EAST+WEST)
+h.ends="^loggia-(glass|slide)"
+h.cut(f"""
+plate site soil D@soil 50-500 -8.5 8.5 -22,-1.15 18,-1.15 18,-.3 16.15,-.3 16,-.2 -22,-.2 g
+box site garden V@lawn 50-500 -22 -13 -.2 0 -8.5 8.5 g
+box site lawn-w V@lawn 50-500 -13 14 -.2 0 4.9 8.5 g
+box site lawn-e V@lawn 50-500 -13 14 -.2 0 -8.5 -6.3 g
+box site paving L@paving 50-500 -13 14 -.2 0 -6.3 4.9 g
+box site street-edge H@asphalt 50-500 14 16.1 -.2 0 -8.5 8.5 g
+box site street D@asphalt 50-500 16.1 18 -.3 -.12 -8.5 8.5 g
 box site street-line C@asphalt 50 17.05 17.05+E -.12 -.12+K -8.5 8.5 g
-slab house block D@concrete 50-100 -.55 5.95 -9.94,-4.14 -9.64,-4.44 9.64,-4.44 9.94,-4.14 9.94,4.14 9.64,4.44 -9.64,4.44 -9.94,4.14
-slab house base H@cladding 200-500 -.55 5.95 -10,-4.2 -9.7,-4.5 9.7,-4.5 10,-4.2 10,4.2 9.7,4.5 -9.7,4.5 -10,4.2
-box house p-e-1 H@cladding 50 -9.64 -.03 0 3.02 -4.5 -4.44 e .15
-box house p-e-2 H@cladding 50 .03 9.64 0 3.02 -4.5 -4.44 e .15
-box house p-e-3 H@cladding 50 -9.64 -.03 3.08 5.95 -4.5 -4.44 e .15
-box house p-e-4 H@cladding 50 .03 9.64 3.08 5.95 -4.5 -4.44 e .15
-box house p-e H@cladding 100 -9.64 9.64 0 5.95 -4.5 -4.44 e .15
-box house p-w-1 H@cladding 50 -9.64 -.03 0 3.02 4.44 4.5 e .15
-box house p-w-2 H@cladding 50 .03 9.64 0 3.02 4.44 4.5 e .15
-box house p-w-3 H@cladding 50 -9.64 -.03 3.08 5.95 4.44 4.5 e .15
-box house p-w-4 H@cladding 50 .03 9.64 3.08 5.95 4.44 4.5 e .15
-box house p-w H@cladding 100 -9.64 9.64 0 5.95 4.44 4.5 e .15
-box house p-s H@cladding 50-100 -10 -9.94 0 5.95 -4.14 4.14 f .15
-box house p-n H@cladding 50-100 9.94 10 0 5.7 -4.14 4.14 f .15
-box house floor-line-e C@cladding 50 -9.6 9.6 3.02 3.08 -4.47 -4.44
-box house floor-line-w C@cladding 50 -9.6 9.6 3.02 3.08 4.44 4.47
-box house glass-e-1 V@glass 50-500 -7.5 -5.55 .15 2.45 -4.5-P -4.5 e .12
-box sliding-door glass-slide V@glass 50-500 -5.65 -3.7 .15 2.45 -4.5-P-P -4.5-P e .12
-box house glass-e-2 V@glass 50-100 1.2 3.6 1.05 2.35 -4.5-P -4.5 e .12
-box house glass-e-3 V@glass 50-500 -8.6 -6.2 4.15 5.65 -4.5-P -4.5 e .12
-box house glass-e-4 V@glass 50 -3.6 -2.4 4.75 5.65 -4.5-P -4.5 e .12
-box house glass-e-5 V@glass 50-500 -.4 2 4.15 5.65 -4.5-P -4.5 e .12
-box house glass-e-6 V@glass 50-100 3.8 5.2 4.15 5.65 -4.5-P -4.5 e .12
-box house glass-e-7 V@glass 50-100 7 8.6 4.15 5.65 -4.5-P -4.5 e .12
-box house glass-w-1 V@glass 50-500 -8.8 -6.6 .65 2.45 4.5 4.5+P e .12
-box house glass-w-2 V@glass 50-500 -3.75 -2.65 1.2 5.2 4.5 4.5+P e .12
-box house glass-w-3 V@glass 50-100 1 2.6 1.05 2.35 4.5 4.5+P e .12
-box house glass-w-4 V@glass 50-100 6.8 8.6 1.05 2.35 4.5 4.5+P e .12
-box house glass-w-5 V@glass 50-100 -8.8 -6.8 4.15 5.65 4.5 4.5+P e .12
-box house glass-w-6 V@glass 50-500 1 3.4 4.15 5.65 4.5 4.5+P e .12
-box house glass-w-7 V@glass 50 7.2 8.4 4.75 5.65 4.5 4.5+P e .12
-box house glass-w-8 V@glass 50-100 -3.75 -2.65 7.15 8.65 4.5 4.5+P e .12
-box house glass-s-1 V@glass 50-500 -10-P -10 .15 2.6 -3.7 3.7 f .12
-box house glass-s-2 V@glass 50-100 -10-P -10 4.15 5.65 -3.4 -1 f .12
-box house glass-s-3 V@glass 50-100 -10-P -10 4.15 5.65 1 3.4 f .12
-box house glass-s-top V@glass 50-500 -6-P -6 6.4 8.75 -3.6 1.5 f .12
-box house door D@door 50-100 10 10+P .15 2.4 1.5 2.6 f .12
-box house door-light C@door 50 10 10+P 2.46 2.46+E 1.5 2.6
-box house glass-n-2 V@glass 50 10 10+P 1.95 2.5 -3.6 -.6 f .12
-box house glass-n-3 V@glass 50-500 10 10+P 4.15 5.35 -3.5 -.5 f .12
-box house glass-n-4 V@glass 50 10 10+P 4.75 5.35 1.6 3.2 f .12
-box house terrace H@court-surface 50-500 -10 -6 5.95 6.4 -4.5 4.5 p .3 0 0 .3
-box house terrace-rail-s O@glass 50-500 -9.8-t -9.8+t 6.4 7.45 -4.3 4.3
-box house terrace-rail-e O@glass 50-500 -9.8 -6 6.4 7.45 -4.3-t -4.3+t
-box house terrace-rail-w O@glass 50-500 -9.8 -6 6.4 7.45 4.3-t 4.3+t
-box house terrace-light C@glass 50 -9.8-t -9.8+t 7.45 7.45+E -4.3 4.3
-slab house block-u D@concrete 50-100 5.95 9.5 -5.94,-4.14 -5.64,-4.44 10,-4.44 10,4.44 -5.64,4.44 -5.94,4.14
-slab house top L@cladding 200-500 5.95 9.8 -6,-4.2 -5.7,-4.5 10,-4.5 10,4.5 -5.7,4.5 -6,4.2
-box house u-e-1 L@cladding 50 -5.64 1.97 6 9.8 -4.5 -4.44 e .15
-box house u-e-2 L@cladding 50 2.03 9.97 6 9.8 -4.5 -4.44 e .15
-box house u-e L@cladding 100 -5.64 9.97 6 9.8 -4.5 -4.44 e .15
-box house u-w-1 L@cladding 50 -5.64 1.97 6 9.8 4.44 4.5 e .15
-box house u-w-2 L@cladding 50 2.03 9.97 6 9.8 4.44 4.5 e .15
-box house u-w L@cladding 100 -5.64 9.97 6 9.8 4.44 4.5 e .15
-box house u-s L@cladding 50-100 -6 -5.94 6.4 9.8 -4.14 4.14 f .15
-box house port-e C@glass 50-200 -3.9 -3.5 7.15 7.55 -4.5-P -4.5 e .08 n=7,x,2.2
-box house port-w C@glass 50-200 .5 .9 7.15 7.55 4.5 4.5+P e .08 n=5,x,2.2
-box house port-e C@glass 500 -3.9 9.7 7.15 7.55 -4.5-P -4.5
-box house port-w C@glass 500 .5 9.7 7.15 7.55 4.5 4.5+P
-plate cantilever beam-e L@cladding 50-500 -4.5 -4.3 10+J,5.75 13.65,5.75 14,6.1 14,9.65 13.85,9.8 10+J,9.8
-plate cantilever beam-w L@cladding 50-500 4.3 4.5 10+J,5.75 13.65,5.75 14,6.1 14,9.65 13.85,9.8 10+J,9.8
-box cantilever block-c D@concrete 50-100 10 11.95 5.75 9.5 -4.3 4.3
-box cantilever block-c H@court-surface 200-500 10 11.95 5.75 9.8 -4.3 4.3
-box cantilever loggia-floor H@concrete 50-500 11.95 14 5.75 6.35 -4.3 4.3 e 0 .35 0 0
-box cantilever loggia-roof H@concrete 50-500 11.95 14 9.05 9.5/9.5/9.8/9.8 -4.3 4.3
-box cantilever tip-upstand L@cladding 50 13.6 14 9.5 9.8 -4.3 4.3
-box cantilever loggia-glass O@glass 50-500 11.97-t 11.97+t 6.35 9.05 -4.3 4.3
-box cantilever loggia-rail O@glass 50-500 13.8-t 13.8+t 6.35 7.4 -4.3 4.3
-box cantilever loggia-rail-light C@glass 50 13.8-t 13.8+t 7.4 7.4+E -4.3 4.3
-box cantilever port-ce-a C@glass 50-200 10.3 10.7 7.15 7.55 -4.5-P -4.5 e .08 n=2,x,.8
-box cantilever port-ce-b C@glass 50-200 12.2 12.6 7.15 7.55 -4.5-P -4.5 e .08 n=2,x,.8
-box cantilever port-cw-a C@glass 50-200 10.3 10.7 7.15 7.55 4.5 4.5+P e .08 n=2,x,.8
-box cantilever port-cw-b C@glass 50-200 12.2 12.6 7.15 7.55 4.5 4.5+P e .08 n=2,x,.8
-box cantilever port-ce C@glass 500 10.3 13.4 7.15 7.55 -4.5-P -4.5
-box cantilever port-cw C@glass 500 10.3 13.4 7.15 7.55 4.5 4.5+P
-box cantilever under-glow C@concrete 50-100 10.5 13.3 5.75-E 5.75 -3.8 3.8
-box cantilever beam-line-e C@cladding 50 10.4 13.5 6.3 6.35 -4.5-K -4.5
-box cantilever beam-line-w C@cladding 50 10.4 13.5 6.3 6.35 4.5 4.5+K
-box house court H@court-surface 50-500 -5.55/-5.55/-5.7/-5.7 9.97 R-.04 R -4.05/-4.05/-4.2/-4.2 4.05/4.05/4.2/4.2 p .15
-box cantilever court-c H@court-surface 50-500 10.03 13.55/13.55/13.7/13.7 R-.04 R -4.05/-4.05/-4.2/-4.2 4.05/4.05/4.2/4.2
-box house line-e C@court-surface 50-200 -.3 13 R R+K -3.6 -3.6+E
-box house line-w C@court-surface 50-200 -.3 13 R R+K 3.6-E 3.6
-box house line-s C@court-surface 50 -.3 -.3+E R R+K -3.6 3.6
-box house line-n C@court-surface 50 13-E 13 R R+K -3.6 3.6
-ribp house line-arc C@court-surface 50-200 R R+K .05/.05/.08/.2 -.3,-3 3.5,-3 6.2,-1.2 6.2,1.2 3.5,3 -.3,3
-box house hoop-post D@pipe-steel 50-200 -.5 -.38 9.5 12.55 -.06 .06
-box house hoop-arm D@pipe-steel 50 -.38 .3 12.43 12.55 -.05 .05
-box house hoop-board O@glass 50-200 .3-t .3+t 12.25 13.15 -.6 .6
-box house hoop-ring M@pipe-steel 50 .34 .95 12.5 12.56 -.23 .23 p .12
-box house frame-e-1 D@aluminium 50 -7.6 -3.6 .05 2.55 -4.5-P*.5 -4.5 e .15
-box house frame-e-3 D@aluminium 50 -8.7 -6.1 4.05 5.75 -4.5-P*.5 -4.5 e .15
-box house frame-e-5 D@aluminium 50 -.5 2.1 4.05 5.75 -4.5-P*.5 -4.5 e .15
-box house frame-w-1 D@aluminium 50 -8.9 -6.5 .55 2.55 4.5 4.5+P*.5 e .15
-box house frame-w-2 D@aluminium 50 -3.85 -2.55 1.1 5.3 4.5 4.5+P*.5 e .15
-box house frame-w-6 D@aluminium 50 .9 3.5 4.05 5.75 4.5 4.5+P*.5 e .15
-box house frame-s-1 D@aluminium 50 -10-P*.5 -10 .05 2.7 -3.8 3.8 f .15
-box house frame-s-top D@aluminium 50 -6-P*.5 -6 6.4 8.85 -3.7 1.6 f .15
-box house frame-n-3 D@aluminium 50 10 10+P*.5 4.05 5.45 -3.6 -.4 f .15
-box cantilever tip-light C@cladding 50 14 14+K 9.6 9.65 -4.1 4.1
-box house roof-seam C@court-surface 50 -5.5 -.4 R R+K -.03 .03
-ribf court-fence arch M@pipe-steel 50-500 -.81 -.69/-.69/-.69/-.66 .12/.12/.12/.15 9.8,-4.3 11.3,-3.75 12.75,-2.3 13.44,-.9 13.44,.9 12.75,2.3 11.3,3.75 9.8,4.3 n=7,x,2.4167
-box court-fence net-ridge C@net 50-200 -.75 13.75 13.38 13.38+E -E*.5 E*.5
-box court-fence net-e C@net 50-200 -.75 13.75 12.72 12.72+E -2.42 -2.42+E
-box court-fence net-w C@net 50-200 -.75 13.75 12.72 12.72+E 2.42-E 2.42
-box court-fence net-low-e C@net 50 -.75 13.75 11.28 11.28+E -3.86 -3.86+E
-box court-fence net-low-w C@net 50 -.75 13.75 11.28 11.28+E 3.86-E 3.86
-box house hatch-up H@concrete 50-100 -4.62 -1.04 9.5 9.8 1.88 4.1 p .12
-box house hatch-lid V@glass 50-500 -4.62 -1.04 9.8/9.8/9.84/9.9 9.86/9.86/9.94/10.05 1.88 4.2 p .12
-box house heat-pump D@casing 50-500 -3.3 -2.2 9.5 10.45 -3.6 -3.1 e .1/.1/.1/0
-box house heat-pump-fan C@casing 50 -3 -2.5 9.75 10.2 -3.6-K -3.6 e .15
-box house deck L@larch 50-500 -13 -10 0 .15 -4.5 4.5
-ribp house deck-light C@larch 50-100 .04 .12 .06/.06/.1/.2 -10,-4.5 -13,-4.5 -13,4.5 -10,4.5
-box house steps H@larch 50-500 -13.6 -13 -.3 0 -4.5 4.5
-box house deck-line C@larch 50 -11.52 -11.47 .15 .16 -4.3 4.3
+box house heart G@concrete 50-500 -9.1 9.1 .1/.1/-.25/-.25 5.7/5.7/6.2/6.2 -3.6 3.88 v=
+box house heart-upper G@concrete 50-500 -5.1 11.45 6.35/6.35/6.55/6.55 9.1 -3.88 3.88 v=
+box house block-g D@concrete 50-100 -9.94 9.94 -.25 6.3 -4.44 4.44
+box house block-u D@concrete 50-100 -5.94 10 6.3 9.5 -4.44 4.44
+box house base O@skin 200-500 -10 10 -.25 6.55 -4.5 4.5
+box house top O@skin 200-500 -6 10 6.55 9.8 -4.5 4.5
+box house wall-e-low O@skin 50-100 -10 -6 -.25 6.55 -4.5 -4.44
+box house wall-e O@skin 50-100 -6 9.98 -.25 9.8 -4.5 -4.44
+box house wall-w-low O@skin 50-100 -10 -6 -.25 6.55 4.44 4.5
+box house wall-w O@skin 50-100 -6 9.98 -.25 9.8 4.44 4.5
+box house wall-s O@skin 50-100 -10 -9.94 -.25 6.55 -4.44 4.44
+box house wall-n O@skin 50-100 9.94 10 -.25 5.75 -4.44 4.44
+box house wall-top-s O@skin 50-100 -6 -5.94 6.4 9.8 -4.44 4.44
+plate cantilever beam-e O@skin 50-500 -4.5 -4.3 10,5.75 13.7,5.75 14,6.05 14,9.8 10,9.8
+plate cantilever beam-w O@skin 50-500 4.3 4.5 10,5.75 13.7,5.75 14,6.05 14,9.8 10,9.8
+box cantilever block-c D@concrete 50-500 10 11.95 5.75 9.45 -4.3 4.3
+box cantilever loggia-floor O@skin 50-500 11.95 14 5.75 6.35 -4.3 4.3 e 0 .3 0 0
+box cantilever loggia-roof O@skin 50-500 11.95 14 9.05 9.45 -4.3 4.3
+box cantilever tip-upstand O@skin 50-500 13.8/13.8/13.7/13.7 14 9.45 9.8 -4.3 4.3
+box cantilever loggia-glass-1 V@glass 50-500 11.97-t 11.97+t 6.35 9.05 -4.3 -2.05
+box cantilever loggia-slide C@glass 50-500 11.97-t 11.97+t 6.35 9.05 -2.05 0
+box cantilever loggia-glass-3 V@glass 50-500 11.97-t 11.97+t 6.35 9.05 0 4.3
+box cantilever loggia-rail V@rail-glass 50-500 13.7-t 13.7+t 6.35 7.4 -4.3 4.3
+box cantilever loggia-rail-light C@rail-glass 50 13.7-t 13.7+t 7.4 7.4+E -4.3 4.3
+box cantilever under-glow C@skin 50-200 10.5 13.3 5.75-E 5.75 -3.8 3.8
+box house terrace L@paving 50-500 -9.7 -6 6.3/6.3/6.55/6.55 6.4/6.4/6.6/6.65 -4.3 4.3
+box house terrace-rail-s V@rail-glass 50-500 -9.8-t -9.8+t 6.55 7.45 -4.3 4.3
+box house terrace-rail-e V@rail-glass 50-500 -9.8 -6 6.55 7.45 -4.3-t -4.3+t
+box house terrace-rail-w V@rail-glass 50-500 -9.8 -6 6.55 7.45 4.3-t 4.3+t
+box house roof-deck L@paving 50-500 -5.8 -1 9.45 R -4.25 4.25
+box house court H@court-surface 50-500 -1 10 9.45 R -4.25 4.25
+box cantilever court-c H@court-surface 50-500 10 13.8/13.8/13.7/13.7 9.45 R -4.25 4.25
+box house line-e G@line-paint 50-200 -.43 13.43 R R+K -3.98 -3.98+E
+box house line-w G@line-paint 50-200 -.43 13.43 R R+K 3.98-E 3.98
+box house line-s G@line-paint 50-200 -.43 -.43+E R R+K -3.98 3.98
+box house line-n G@line-paint 50-200 13.43-E 13.43 R R+K -3.98 3.98
+box house key-s G@line-paint 50-200 7.58 7.58+E R R+K -2.48 2.48
+box house key-e G@line-paint 50-100 7.58 13.4 R R+K -2.48 -2.48+E
+box house key-w G@line-paint 50-100 7.58 13.4 R R+K 2.48-E 2.48
+ribp house arc-w G@line-paint 50-100 R R+K E {threepoint} 13.4,3.92
+ribp house arc-e G@line-paint 50-100 R R+K E {mirror} 13.4,-3.92
+{arches}
+{net}
+{ends}
+bar court-fence gate-1 C@pipe-steel 50-100 -.8 -.72 9.5,-.63 11.63,-.63 11.63,-.55 9.5,-.55
+bar court-fence gate-2 C@pipe-steel 50-100 -.8 -.72 9.5,.55 11.63,.55 11.63,.63 9.5,.63
+bar court-fence gate-3 C@pipe-steel 50-100 -.8 -.72 11.55,-.63 11.63,-.63 11.63,.63 11.55,.63
+box house hoop-post D@steel 50-200 13.45 13.57 9.5 12.55 -.06 .06
+box house hoop-arm D@steel 50-200 12.24 13.45 12.43 12.55 -.05 .05
+box house hoop-board V@rail-glass 50-200 12.22-t 12.22+t 12.25 13.15 -.6 .6
+box house hoop-ring M@steel 50-200 11.6 12.2 12.5 12.56/12.58/12.62 -.23 .23 p .12
+box house roof-rail-e V@rail-glass 50-200 -5.8 -.81 9.8 10.55 -4.3-t -4.3+t
+box house roof-rail-w V@rail-glass 50-200 -5.8 -.81 9.8 10.55 4.3-t 4.3+t
+box house roof-rail-se V@rail-glass 50-200 -5.8-t -5.8+t 9.8 10.55 -4.3 -.5
+box house roof-rail-sw V@rail-glass 50-200 -5.8-t -5.8+t 9.8 10.55 .5 4.3
+{lights}
+box house frame-e-dining D@frame 50-100 -8.4 -5.8 .05 2.55 -4.52 -4.5 e .12
+box house glass-e-dining V@glass 50-500 -8.3 -7.05 .15 2.45 -4.5-P -4.5 e .1
+box sliding-door glass-slide C@glass 50-500 -7.15 -5.9 .15 2.45 -4.5-P-P -4.5-P e .1
+box house frame-s-1 D@frame 50-100 -10.02 -10 .05 2.55 -3.8 -.6 f .12
+box house frame-s-2 D@frame 50-100 -10.02 -10 .05 2.55 .6 3.8 f .12
+box house glass-s-dining V@glass 50-500 -10-P -10 .15 2.45 -3.7 -2.2 f .1
+box house glass-s-dining-2 C@glass 50-200 -10-P -10 .15 2.45 -2.2 -.7 f .1
+box house glass-s-living V@glass 50-500 -10-P -10 .15 2.45 .7 2.2 f .1
+box house glass-s-living-2 C@glass 50-200 -10-P -10 .15 2.45 2.2 3.7 f .1
+box house frame-s-bed-1 D@frame 50 -10.02 -10 4.05 5.65 -3.8 -.6 f .12
+box house frame-s-bed-2 D@frame 50 -10.02 -10 4.05 5.65 .6 3.8 f .12
+box house glass-s-bed-1 V@glass 50-500 -10-P -10 4.15 5.55 -3.7 -.7 f .1
+box house glass-s-bed-2 V@glass 50-500 -10-P -10 4.15 5.55 .7 3.7 f .1
+box house door-terrace C@glass 50-200 -6-P -6 6.4/6.4/6.65 8.45 -.45 .45 f .1
+box house door-guest C@glass 50-200 -6-P -6 6.4/6.4/6.65 8.45 1.75 2.65 f .1
+box house gate D@frame 50-500 10 10+P .15 2.45 -3.9 -1.3 f .1
+box house door L@door 50-200 10 10+P .15 2.45 1.3 2.4 f .1
+box house door-side V@glass 50-200 10 10+P .15 2.45 2.5 3.9 f .1
+box house door-light G@door 50 10 10+P 2.55 2.55+E 1.3 3.9
+box house frame-n-family D@frame 50 10 10.02 4.05 5.65 -4 -1.2 f .12
+box house frame-n-bed D@frame 50 10 10.02 4.05 5.65 1.2 4 f .12
+box house glass-n-family V@glass 50-500 10 10+P 4.15 5.55 -3.9 -1.3 f .1
+box house glass-n-bed V@glass 50-500 10 10+P 4.15 5.55 1.3 3.9 f .1
+bar house stair-low D@steel 50-200 -8.2 -7.2 6.4,-.5 7.8,-2.74 7.8,-4.1 7.95,-4.1 7.95,-2.74 6.55,-.5
+bar house stair-up D@steel 50-200 -7.1 -6.1 7.8,-2.74 9.33,-.5 9.33,.5 9.5,.5 9.5,-.5 7.95,-2.74
+box house stair-landing D@steel 50-200 -7.2 -6.02 7.8 7.95 -4.1 -2.74
+box house stair-post-s D@steel 50-100 -8.18 -8.1 6.4 7.8 -4.06 -3.98
+box house stair-post-n D@steel 50-100 -6.2 -6.12 6.4 7.8 -4.06 -3.98
+bar house stair-guard V@rail-glass 50-200 -8.25 -8.25+t+t 6.45,-.5 7.4,-.5 8.95,-2.74 8.95,-4.1 7.85,-4.1 7.85,-2.74
+bar house stair-guard-up V@rail-glass 50-200 -7.13-t -7.13+t 7.95,-2.74 9.02,-2.95 10.5,-.5 10.5,.5 9.4,.5 9.4,-.5
+pipe house stair-rail C@pipe-steel 50 .03 2 {rail}
+box house heat-pump D@casing 50-500 -4.6 -3.5 9.5 10.45 2.9 3.4 e .1/.1/.1/0
+box house heat-pump-fan C@casing 50 -4.3 -3.8 9.75 10.2 2.9-K 2.9 e .15
+box house deck-arm L@larch 50-500 -10 -5.2 0 .15/.15/.17/.25 -6.3 -4.5
+box house deck L@larch 50-500 -13 -10 0 .15/.15/.17/.25 -6.3 4.5
+box house deck-line D@larch 50-100 -12.98 -10.1 .15 .16/.17 -5.4 -5.36/-5.3 n=9/5,z,1.1/2 r=body
 """)
-h.why=('the roof court keeps its seven magenta arches on the fence bone, the cantilever its wall pair, loggia and port lights, and every remaining window is one pane','der Dachplatz behält seine sieben magentafarbenen Bögen am Zaunknochen, die Auskragung ihr Wandpaar, die Loggia und die Lichtluken, und jedes verbleibende Fenster ist eine Scheibe')
-h.run(["A dark tower base under a lit bridge storey with cyan port lights that reaches over the street, and a ball court on the roof under seven magenta facet arches and a net of light lines","Ein dunkler Turmsockel unter einem beleuchteten Brückengeschoss mit cyanfarbenen Lichtluken, das über die Straße greift, und ein Ballfeld auf dem Dach unter sieben magentafarbenen Facettenbögen und einem Netz aus Lichtlinien","Plan, storey levels, the 4 m cantilever and the arch span of the house; corners cut at 45°, arches as half octagons, tip of the bridge walls chamfered","Grundriss, Geschosshöhen, die 4 m Auskragung und die Bogenspannweite des Hauses; Ecken unter 45° geschnitten, Bögen als halbe Achtecke, Spitze der Brückenwände gefast"],
-[["Facade panels per storey with open seams, proud panes, court lines and hoop, net as five light lines","Fassadenplatten je Geschoss mit offenen Fugen, vorgesetzte Scheiben, Feldlinien und Korb, Netz als fünf Lichtlinien","Rooms, stairs, wall layers, frames, net meshes","Räume, Treppen, Wandschichten, Rahmen, Netzmaschen"],
-["One panel per facade, hoop without lights","Eine Platte je Fassade, Korb ohne Lichter","Storey seams, deck seam, fan light, rail lights","Geschossfugen, Deckfuge, Lüfterlicht, Geländerlichter"],
-["One block per storey group, net as three light lines, court with side lines and arc","Ein Block je Geschossgruppe, Netz als drei Lichtlinien, Feld mit Seitenlinien und Bogen","Panels, small panes, hoop arm and ring, door light","Platten, kleine Scheiben, Korbarm und Ring, Türlicht"],
-["Massing blocks, port lights as cyan bands, arches","Baumassen, Lichtluken als cyanfarbene Bänder, Bögen","Net lines, court lines, hoop, small windows, under-glow","Netzlinien, Feldlinien, Korb, kleine Fenster, Unterlicht"]])
+holes=lambda side:[(a,b,c,d) for _,a,b,c,d,_,_ in side]
+hE,hW=holes(EAST)+[(-8.4,-5.8,.05,2.55)],holes(WEST)
+gaps,widths=(.62,.94,.5,1.12,.7,.56,.98,.8,.46),(.18,.26,.16,.22,.3,.18,.24)
+wide,broad=(1.25,1.7,1,1.95,1.45),(.34,.42,.3,.38)
+foot=lambda x:5.8 if x>10 else .25
+head=lambda x:6.5 if x<-6 else 9.76
+for span,d,g,w in (("50",.04,gaps,widths),("100",.06,wide,broad)):
+    h.ribs("e","house","timber-e","D@larch",span,-4.5-d,-4.5,[m for m in beat(-9.75,9.85,g,w) if abs(m[0]+6)>.2],(foot,head),hE,least=.4)
+    h.ribs("e","cantilever","timber-ce","D@larch",span,-4.5-d,-4.5,beat(10.3,13.5,g,w),(5.8,9.76),hE,least=.4)
+    h.ribs("e","house","timber-w","D@larch",span,4.5,4.5+d,[m for m in beat(-9.7,9.8,g[2:]+g[:2],w) if abs(m[0]+6)>.2],(foot,head),hW,least=.4)
+    h.ribs("e","cantilever","timber-cw","D@larch",span,4.5,4.5+d,beat(10.4,13.5,g[2:]+g[:2],w),(5.8,9.76),hW,least=.4)
+    h.ribs("f","house","timber-s","D@larch",span,-10-d,-10,beat(-4.15,4.2,g,w),(.25,6.5),[(-3.8,-.6,0,2.55),(.6,3.8,0,2.55),(-3.8,-.6,4.05,5.65),(.6,3.8,4.05,5.65)],least=.4)
+    h.ribs("f","house","timber-n","D@larch",span,10,10+d,beat(-4.2,4.2,g,w),(.25,5.7),[(-3.95,-1.25,0,2.5),(1.25,3.95,0,2.6),(-4,-1.2,4.05,5.65),(1.2,4,4.05,5.65)],least=.4)
+    h.ribs("f","house","timber-top-s","D@larch",span,-6-d,-6,beat(-4.1,4.2,g,w),(6.6,9.76),[(-.45,.45,6.4,8.45),(1.75,2.65,6.4,8.45)],least=.4)
+    h.ribs("f","cantilever","timber-tip","D@larch",span,14,14+d*.5,beat(-4.1,4.1,g,w),(9.12,9.76))
+h.why=('the roof court keeps its arches on the fence bone and the hoop, the cantilever its wall pair and loggia, every chosen opening is one pane, and the timbers that make the facade are single parts','der Dachplatz behält seine Bögen am Zaunknochen und den Korb, die Auskragung ihr Wandpaar und die Loggia, jede gewählte Öffnung ist eine Scheibe, und die Hölzer, die die Fassade ausmachen, sind Einzelteile')
+h.run(["A bright hull with thick dark timbers cast upright into it in an irregular beat over all three storeys; the top storey reaches 4 m over the street and ends in a glass loggia, its few lights set for desk, tub, stair, bed and chair; on the roof a ball court with lines of light under seven equal cyan pipe arches and a thin net","Ein heller Rumpf, in den über alle drei Geschosse dicke dunkle Hölzer in unregelmäßigem Takt stehend eingegossen sind; das oberste Geschoss greift 4 m über die Straße und endet in einer gläsernen Loggia, seine wenigen Lichter sind für Schreibtisch, Wanne, Treppe, Bett und Sessel gesetzt; auf dem Dach ein Ballfeld mit Lichtlinien unter sieben gleichen cyanfarbenen Rohrbögen und einem dünnen Netz","Plan, storey levels, the 4 m cantilever, the arch span and every opening of the house at its true place; the lower edge of the bridge tip chamfered, each arch one smooth half ellipse","Grundriss, Geschosshöhen, die 4 m Auskragung, die Bogenspannweite und jede Öffnung des Hauses am wahren Ort; die Unterkante der Brückenspitze gefast, jeder Bogen eine glatte Halbellipse"],
+[["The cast timbers as strips interrupted at the openings, skin walls before a dark core, panes set back in dark frames, court lines, hoop, net as few thin lines","Die eingegossenen Hölzer als Streifen, an den Öffnungen unterbrochen, Hautwände vor dunklem Kern, zurückgesetzte Scheiben in dunklen Rahmen, Feldlinien, Korb, Netz als wenige dünne Linien","Rooms, stairs, wall layers, sills, most net lines, bolts, free throw circle","Räume, Treppen, Wandschichten, Fensterbänke, die meisten Netzlinien, Schrauben, Freiwurfkreis"],
+["About half as many timbers, almost twice as broad, net as four lines and four uprights per end","Etwa halb so viele Hölzer, fast doppelt so breit, Netz als vier Linien und vier Stäbe je Stirn","Frames of the small windows, handrail of the court stair, door light","Rahmen der kleinen Fenster, Handlauf der Platztreppe, Türlicht"],
+["One smooth block per storey group, small windows enlarged at their place, arches and three purlins without the net, the court with its boundary and key line","Ein glatter Block je Geschossgruppe, kleine Fenster an ihrem Ort vergrößert, Bögen und drei Pfetten ohne Netz, das Feld mit Umriss und Zonenlinie","Timbers, frames, net, gate, laundry and toilet window","Hölzer, Rahmen, Netz, Tor, Waschraum- und WC-Fenster"],
+["Massing blocks with the large panes, one enlarged light per bridge wall, the seven arches","Baumassen mit den großen Scheiben, ein vergrößertes Licht je Brückenwand, die sieben Bögen","Purlins, court lines, hoop, small windows, court stair, roof guards, under-glow","Pfetten, Feldlinien, Korb, kleine Fenster, Platztreppe, Dachgeländer, Unterlicht"]])

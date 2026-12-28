@@ -8,7 +8,7 @@ type Gate = { emptyExample(page: Page): Promise<void>; exportPixels(page: Page):
 const composite = '[data-surface-id$=":raster-composite"]';
 
 /** 🖼️ Uses the real file chooser to import a Sharp-encoded TIFF and checks every pixel. */
-export async function verifyRasterTiffChooserPage(page: Page, gate: Gate): Promise<void> {
+export async function verifyRasterTiffChooserPage(page: Page, gate: Gate, filename: "named" | "extensionless" = "named"): Promise<void> {
   await gate.emptyExample(page);
   const layers = JSON.parse(await page.locator(composite).first().getAttribute("data-layers-json") ?? "[]") as { imageKey?: string }[];
   const prior = layers.flatMap(row => row.imageKey ? [row.imageKey] : []);
@@ -21,10 +21,13 @@ export async function verifyRasterTiffChooserPage(page: Page, gate: Gate): Promi
   const decoded = await image.ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   assert.deepEqual([decoded.info.width, decoded.info.height, decoded.info.channels], [width, height, 4]);
   assert.ok(decoded.data.equals(raw), "Sharp must independently decode the TIFF exactly");
-  await page.getByRole("menubar").getByRole("button", { name: "File", exact: true }).click();
-  const chooser = page.waitForEvent("filechooser", { timeout: 180_000 });
-  await page.getByRole("menuitem", { name: /Import Image/u }).click();
-  await (await chooser).setFiles({ name: fixture.name, mimeType: fixture.mime, buffer: bytes });
+  const file = page.getByRole("menubar").getByRole("menuitem", { name: "File", exact: true });
+  if (await file.getAttribute("aria-expanded") !== "true") await file.click();
+  const [chooser] = await Promise.all([
+    page.waitForEvent("filechooser", { timeout: 180_000 }),
+    page.getByRole("menu").getByRole("menuitem", { name: /Import Image/u }).click(),
+  ]);
+  await chooser.setFiles({ name: filename === "extensionless" ? fixture.extensionlessName : fixture.name, mimeType: fixture.mime, buffer: bytes });
   await gate.waitForImport(page, prior);
   const actual = await gate.exportPixels(page);
   assert.deepEqual([actual.info.width, actual.info.height, actual.info.channels], [...fixture.canvas, 4]);

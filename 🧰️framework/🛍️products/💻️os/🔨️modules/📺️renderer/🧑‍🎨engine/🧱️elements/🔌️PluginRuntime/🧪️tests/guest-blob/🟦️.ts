@@ -42,3 +42,12 @@ test("a load of a blob this device lacks answers what a shared source holds", as
   const answer = await answerGuestBlob(store, "guest:actor", load(hash), async (wanted) => (wanted === hash ? bytes : undefined));
   expect("ok" in answer && Array.from(answer.ok)).toEqual(Array.from(bytes));
 });
+
+test("a guest load refuses an oversized or unauthenticated result from a missing source", async () => {
+  const store = browserBlobStore({ factory: new IndexedDbDouble().factory });
+  const oversized = noise(10, GUEST_BLOB_MAXIMUM_BYTES + 1);
+  const hash = Buffer.from(blake3(oversized)).toString("hex");
+  expect("fault" in await answerGuestBlob(store, "guest:actor", load(hash), async () => oversized)).toBe(true);
+  const small = noise(12, 12);
+  expect("fault" in await answerGuestBlob(store, "guest:actor", load(hash), async () => small)).toBe(true);
+});

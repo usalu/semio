@@ -19,6 +19,7 @@ use serde::{Deserialize, Serialize};
 #[value(rename_all = "camelCase")]
 #[derive(Default)]
 #[derive(semio_framework_dsl_record_derive::DslRecord)]
+#[derive(semio_framework_value::NativeReceive)]
 pub struct GltfDocument {
     pub asset: GltfAsset,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
@@ -70,10 +71,10 @@ pub struct GltfDocument {
     #[value(default, skip_serializing_if = "Vec::is_empty", rename = "extensionsRequired")]
     pub extensions_required: Vec<String>,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled", native_receive_with = "super::presence::GltfJsonPresence")]
     pub extensions: Option<GltfJson>,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled", native_receive_with = "super::presence::GltfJsonPresence")]
     pub extras: Option<GltfJson>,
 }
 //#endregion 🔖️Document
@@ -95,13 +96,21 @@ pub enum GltfComponentType {
 #[derive(semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, Clone, Copy, Debug, PartialEq, Eq)]
 #[derive(semio_framework_dsl_record_derive::DslScalar, semio_framework_value::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
+#[derive(semio_framework_value::NativeReceive)]
 pub enum GltfAccessorType {
+    #[value(rename = "SCALAR")]
     Scalar,
+    #[value(rename = "VEC2")]
     Vec2,
+    #[value(rename = "VEC3")]
     Vec3,
+    #[value(rename = "VEC4")]
     Vec4,
+    #[value(rename = "MAT2")]
     Mat2,
+    #[value(rename = "MAT3")]
     Mat3,
+    #[value(rename = "MAT4")]
     Mat4,
 }
 

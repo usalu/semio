@@ -1,0 +1,32 @@
+[
+  {
+    "mode": "published",
+    "outcome": "retired",
+    "events": [
+      "persist:1",
+      "persist:2",
+      "publish",
+      "drain:1",
+      "destroy:1",
+      "drain:2",
+      "destroy:2"
+    ]
+  },
+  {
+    "mode": "stale",
+    "outcome": "retained",
+    "events": [
+      "persist:1",
+      "persist:2"
+    ]
+  },
+  {
+    "mode": "failed",
+    "outcome": "retained",
+    "events": [
+      "persist:1",
+      "persist:2",
+      "publish"
+    ]
+  }
+]

@@ -1,4 +1,5 @@
 import {test,expect} from "bun:test";
+import {Database} from "bun:sqlite";
 import {join} from "node:path";
 import {copyFileSync,existsSync} from "node:fs";
 import Ajv from "ajv";
@@ -34,3 +35,20 @@ test("selected prerequisite closure follows indirect owners and mode against act
   await withRepositoryNxStorageV1(repository.root,original,scriptCompilerAdmissionControlV1(original,"nx:fixture",0),async(bind,nxPhase)=>{const identity=process.env.SEMIO_NX_TOOLING_IDENTITY;if(!identity)throw Error("Original Nx selector SDK required");const namespace=await bind(identity,null,(await import("../../../../🟨️.mjs")).nxBuildDependencyImplementationV1()),code="const sdk=require('node:module').createRequire(process.env.SDK),{findMatchingProjects}=sdk('nx/src/utils/find-matching-projects');const projects=JSON.parse(process.env.PROJECTS),cases=JSON.parse(process.env.CASES);console.log('[TRACE] selectors '+JSON.stringify(cases.map(row=>findMatchingProjects(row.patterns,projects).sort())));",output=await captureOwnedCommandV1("node",["-e",code],process.cwd(),{control:createRequestedIssuedResourceControlV1(nxPhase,30000),env:{...process.env,...namespace.environment,SDK:join(testNxToolkitDirectoryV1(identity),"package.json"),PROJECTS:JSON.stringify(Object.fromEntries(Object.entries(graph.projects).map(([name,data])=>[name,{name,type:"lib",data}]))),CASES:JSON.stringify(fixture.selectors)}}),line=output.split("\n").find(line=>line.startsWith("[TRACE] selectors "));if(!line)throw Error("Actual Nx selectors required");const oracle=JSON.parse(line.slice("[TRACE] selectors ".length));expect(oracle).toEqual(fixture.selectors.map(row=>row.expected));for(const[index,row]of fixture.selectors.entries())expect(selectBuildProjectsV1(graph,row.patterns)).toEqual(oracle[index]);});
   for(const pattern of fixture.unsupportedTargetPatterns)expect(()=>validateBuildTaskArgumentsV1(["run-many","--targets="+pattern])).toThrow("pattern");
  },{maximumElapsedMilliseconds:110000}),120000);
+
+test("qualified prerequisites require the exact owner and target",async()=>repository.invoke(async original=>{
+ const target=(dependsOn:BuildTargetV1["dependsOn"]):BuildTargetV1=>({execution:{kind:"noop"},dependsOn});
+ const request={...fixture.request,version:1 as const,mode:"release" as const};
+ using db=new Database(":memory:");
+ const qualified=db.query<{task:string},[string,string,string,string]>("SELECT projects.key||':'||targets.value||':'||? AS task FROM json_each(?) projects, json_each(projects.value) targets WHERE projects.key=? AND targets.value=?");
+ for(const row of fixture.qualifiedPrerequisites){
+  const declaration=typeof row.dependency==="string"?row.dependency:row.dependency.target;
+  const [owner,goal,mode=request.mode]=declaration.split(":");
+  expect(qualified.get(mode,JSON.stringify(row.targets),owner!,goal!)?.task??null).toEqual(row.expected);
+  const projects:BuildGraphV1["projects"]={app:{name:"app",root:"app",targets:{publish:target([row.dependency])}}};
+  for(const [name,names] of Object.entries(row.targets))projects[name]={name,root:name,targets:Object.fromEntries(names.map(name=>[name,target([])]))};
+  const graph:BuildGraphV1={version:1,projects,dependencies:[]},result=selectedBuildPrerequisitesV1(graph,request,original);
+  if(row.expected===null)await expect(result).rejects.toThrow("Selected prerequisite task missing: "+owner+":"+goal);
+  else expect((await result).slice(1).map(row=>row.project+":"+row.target+":"+row.mode)).toEqual([row.expected]);
+ }
+},{maximumElapsedMilliseconds:10000}),15000);

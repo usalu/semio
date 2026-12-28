@@ -37,7 +37,8 @@ describe("framework renderer hosts", () => {
       }),
     );
     const avatars = [...mounted.container.querySelectorAll<HTMLElement>('[data-slot="avatar"]')];
-    expect(avatars.map((avatar) => avatar.id)).toEqual(graphTimelineAuthorsFixture.authors.map((author) => author.id));
+    expect(avatars.map((avatar) => avatar.dataset.authorId)).toEqual(graphTimelineAuthorsFixture.authors.map((author) => author.id));
+    expect(avatars.every(avatar => !avatar.id)).toBe(true);
     expect(avatars[0]?.parentElement?.classList.contains("-space-x-2")).toBe(true);
     expect(graphTimelineAuthorsFixture.avatarSize - graphTimelineAuthorsFixture.overlap).toBe(graphTimelineAuthorsFixture.advance);
     const image = avatars[0]?.querySelector<HTMLImageElement>('[data-slot="avatar-image"]');
@@ -63,7 +64,7 @@ describe("framework renderer hosts", () => {
         onAction: noopAction,
       }),
     );
-    const replacedImage = mounted.container.querySelector<HTMLImageElement>('#ada [data-slot="avatar-image"]');
+    const replacedImage = mounted.container.querySelector<HTMLImageElement>('[data-author-id="ada"] [data-slot="avatar-image"]');
     expect(replacedImage?.getAttribute("src")).toBe(graphTimelineAuthorsFixture.replacementAvatar);
     expect(replacedImage?.hidden).toBe(true);
   });
@@ -159,6 +160,7 @@ describe("framework renderer hosts", () => {
       setCanvasThemeJson,
       cameraJson: () => '{"x":0,"y":0,"zoom":1}',
       setViewMode: () => {},
+      pickLayerAtScreenJson: () => "null",
       pickTargetsAtScreenJson: () => "[]",
       marqueeHitsJson: () => "[]",
       navigatorFitCameraJson: () => '{"x":0,"y":0,"zoom":1}',
@@ -235,6 +237,7 @@ describe("framework renderer hosts", () => {
       setCanvasThemeJson: () => {},
       cameraJson: () => '{"x":0,"y":0,"zoom":1}',
       setViewMode: () => {},
+      pickLayerAtScreenJson: () => "null",
       pickTargetsAtScreenJson: () => "[]",
       marqueeHitsJson: () => "[]",
       navigatorFitCameraJson: () => '{"x":0,"y":0,"zoom":1}',
@@ -321,6 +324,7 @@ describe("framework renderer hosts", () => {
       setCanvasThemeJson: () => {},
       cameraJson: () => '{"x":0,"y":0,"zoom":1}',
       setViewMode: () => {},
+      pickLayerAtScreenJson: () => "null",
       pickTargetsAtScreenJson: () => "[]",
       marqueeHitsJson: () => "[]",
       navigatorFitCameraJson: () => '{"x":0,"y":0,"zoom":1}',

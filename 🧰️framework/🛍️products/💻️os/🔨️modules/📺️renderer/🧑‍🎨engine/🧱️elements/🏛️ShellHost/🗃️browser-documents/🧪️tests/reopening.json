@@ -1,0 +1,10 @@
+[
+  { "program": "draw#1", "document": "sheet", "request": 1, "attached": null, "states": ["pending", null, null] },
+  { "program": "draw#2", "document": "sheet", "request": 2, "attached": null, "states": ["pending", "pending", null] },
+  { "program": "draw#1", "document": "plan", "request": 3, "attached": null, "states": ["pending", "pending", "pending"] },
+  { "program": "draw#1", "document": "sheet", "request": 4, "attached": null, "states": ["pending", "pending", "pending"] },
+  { "program": "draw#1", "document": "sheet", "request": 1, "attached": false, "states": ["pending", "pending", "pending"] },
+  { "program": "draw#2", "document": "sheet", "request": 2, "attached": false, "states": ["pending", "missed", "pending"] },
+  { "program": "draw#1", "document": "plan", "request": 3, "attached": true, "states": ["pending", "missed", null] },
+  { "program": "draw#1", "document": "sheet", "request": 4, "attached": true, "states": [null, "missed", null] }
+]

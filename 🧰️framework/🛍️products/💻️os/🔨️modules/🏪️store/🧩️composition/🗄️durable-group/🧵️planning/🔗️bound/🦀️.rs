@@ -10,6 +10,24 @@ const HASH_RUN_BYTES:usize=4096;
 const IDS:[u16;15]={let mut ids=[0;15];let mut index=0;while index<15{ids[index]=DurableBoundOneItemOutcomeV1::RECORD.fields[index].id;index+=1;}ids};
 impl FieldProjectionSource for BoundSource<'_>{
     fn projection_identity(&self)->usize{self.wire as *const _ as usize}
+    fn projection_work_demand(&self,path:&[usize])->Result<u64,ValueError>{
+        use semio_framework_dsl_record::native_encoding::{add_projection_work_bound,leaf_projection_work_bound,projection_path_error};
+        fn field<T:DslField>(_:&T,path:&[usize])->Result<u64,ValueError>{T::projection_work_bound(path)}
+        let Some((&head,tail))=path.split_first() else{return Ok(1)};
+        let bound=match head{0|7|9|10|11=>leaf_projection_work_bound(tail),1=>field(&self.wire.recovery_schema,tail),2=>field(&self.wire.operation,tail),3=>field(&self.wire.base_generation,tail),4=>field(&self.wire.base_revision,tail),5=>field(&self.wire.base_applied_edit_count,tail),6=>field(&self.wire.next_sequence_number,tail),8=>field(&self.wire.actor,tail),12=>field(self.digest,tail),13=>field(&self.generation,tail),14=>field(self.revision,tail),_=>Err(projection_path_error())};
+        add_projection_work_bound(1,bound)
+    }
+    fn projection_key_work_demand(&self,path:&[usize],index:usize)->Result<u64,ValueError>{
+        use semio_framework_dsl_record::native_encoding::{add_projection_work_bound,projection_path_error};
+        fn field<T:DslField>(_:&T,path:&[usize],index:usize)->Result<u64,ValueError>{T::projection_key_work_bound(path,index)}
+        let Some((&head,tail))=path.split_first() else{return Err(projection_path_error())};
+        let bound=match head{1=>field(&self.wire.recovery_schema,tail,index),2=>field(&self.wire.operation,tail,index),3=>field(&self.wire.base_generation,tail,index),4=>field(&self.wire.base_revision,tail,index),5=>field(&self.wire.base_applied_edit_count,tail,index),6=>field(&self.wire.next_sequence_number,tail,index),8=>field(&self.wire.actor,tail,index),12=>field(self.digest,tail,index),13=>field(&self.generation,tail,index),14=>field(self.revision,tail,index),_=>Err(projection_path_error())};
+        add_projection_work_bound(1,bound)
+    }
+    fn projection_key_view(&self,path:&[usize],index:usize)->Result<semio_framework_dsl_record::native_encoding::TextReadView<'_>,ValueError>{
+        let Some((&head,tail))=path.split_first() else{return Err(semio_framework_dsl_record::native_encoding::projection_path_error())};
+        match head{1=>DslField::projection_key_view(&self.wire.recovery_schema,tail,index),2=>DslField::projection_key_view(&self.wire.operation,tail,index),3=>DslField::projection_key_view(&self.wire.base_generation,tail,index),4=>DslField::projection_key_view(&self.wire.base_revision,tail,index),5=>DslField::projection_key_view(&self.wire.base_applied_edit_count,tail,index),6=>DslField::projection_key_view(&self.wire.next_sequence_number,tail,index),8=>DslField::projection_key_view(&self.wire.actor,tail,index),12=>DslField::projection_key_view(self.digest,tail,index),13=>DslField::projection_key_view(&self.generation,tail,index),14=>DslField::projection_key_view(self.revision,tail,index),_=>Err(semio_framework_dsl_record::native_encoding::projection_path_error())}
+    }
     fn projection_view(&self,path:&[usize])->Result<View<'_>,ValueError>{if path.is_empty(){return Ok(View::Record(&IDS));}let tail=&path[1..];match path[0]{0 if tail.is_empty()=>Ok(View::Text(DURABLE_OWNED_GROUP_BOUND_OUTCOME_SCHEMA_V1)),1=>DslField::projection_view(&self.wire.recovery_schema,tail),2=>DslField::projection_view(&self.wire.operation,tail),3=>DslField::projection_view(&self.wire.base_generation,tail),4=>DslField::projection_view(&self.wire.base_revision,tail),5=>DslField::projection_view(&self.wire.base_applied_edit_count,tail),6=>DslField::projection_view(&self.wire.next_sequence_number,tail),7 if tail.is_empty()=>Ok(View::Bytes(&self.wire.next_clock_canonical_json)),8=>DslField::projection_view(&self.wire.actor,tail),9 if tail.is_empty()=>Ok(View::Text(self.group)),10 if tail.is_empty()=>Ok(View::Bytes(self.edit)),11 if tail.is_empty()=>Ok(View::Bytes(&self.wire.post_snapshot_pack)),12=>DslField::projection_view(self.digest,tail),13=>DslField::projection_view(&self.generation,tail),14=>DslField::projection_view(self.revision,tail),_=>Err(semio_framework_dsl_record::native_encoding::projection_path_error())}}
 }
 #[derive(Default)]

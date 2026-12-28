@@ -39,7 +39,7 @@ const runCase = async dimensions => {
   const form = await openCommandForm(page, journey.exportCommand);
   await form.arg("format").click({timeout:15000});
   await page.getByRole("option",{name:"PDF",exact:true}).click({timeout:15000});
-  const beganOnPage = await page.evaluate(() => performance.now());
+  const beganOnPage = await page.evaluate(() => { localStorage.setItem("SEMIO_RUNTIME_DIAGNOSTICS_HOP_TRACE", "1"); globalThis.dispatchEvent(new Event("semio-runtime-diagnostics-changed")); return performance.now(); });
   const started = performance.now(), timing = { name };
   (report.pdfExports ??= []).push(timing);
   try {

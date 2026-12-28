@@ -43,6 +43,7 @@
       "shading": null,
       "selectionMode": "mesh",
       "componentIds": [],
+      "componentSelectionIds": ["seed-left-001"],
       "targets": null,
       "hoveredComponent": null,
       "gumballConfig": null

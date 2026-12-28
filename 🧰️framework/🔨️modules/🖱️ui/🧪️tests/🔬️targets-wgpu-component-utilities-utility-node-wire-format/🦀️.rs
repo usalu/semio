@@ -23,15 +23,32 @@ mod utility_node_wire_format_tests {
     }
 
     #[semio_framework_async_macros::async_test]
+    async fn derived_group_keeps_the_owning_window() {
+        let cases: serde_json::Value = serde_json::from_str(include_str!("../../../🎯️action-bus/🧪️tests/⌨️shortcut-tooltip/owners.json")).unwrap();
+        for case in cases.as_array().unwrap() {
+            let nodes = derive_utility_nodes("ctrl", case["window"].as_str().unwrap(), &[spec("line", Some("draw")), spec("rect", Some("draw"))], case["active"].as_str(), 0);
+            let UtilityNode::Collection { children, .. } = &nodes[0] else { panic!("missing collection") };
+            assert_eq!(children.len(), 2);
+            for (index, node) in children.iter().enumerate() {
+                let UtilityNode::Toggle { id, on_change, pressed, .. } = node else { panic!("missing toggle") };
+                let mut expected = case["args"][index].clone();
+                expected["expectedGeneration"] = serde_json::json!(0);
+                assert_eq!(serde_json::to_value(&on_change.args).unwrap(), expected);
+                assert_eq!(*pressed, Some(Some(id.as_str()) == case["active"].as_str()));
+            }
+        }
+    }
+
+    #[semio_framework_async_macros::async_test]
     async fn derive_utility_nodes_marks_the_active_utility_pressed() {
-        let nodes = derive_utility_nodes("ctrl", &[spec("select", None), spec("brush", None)], Some("brush"));
+        let nodes = derive_utility_nodes("ctrl", "canvas", &[spec("select", None), spec("brush", None)], Some("brush"), 0);
         assert_eq!(nodes.len(), 2);
         match &nodes[0] {
             UtilityNode::Toggle { id, pressed, on_change, .. } => {
                 assert_eq!(id, "select");
                 assert_eq!(*pressed, Some(false));
                 assert_eq!(on_change.action, "setActiveUtility");
-                assert_eq!(on_change.args, Some(DslValue::Object(vec![("utilityId".into(), DslValue::String("select".into()))])));
+                assert_eq!(on_change.args, Some(DslValue::Object(vec![("utilityId".into(), DslValue::String("select".into())), ("windowId".into(), DslValue::String("canvas".into())), ("expectedGeneration".into(), DslValue::Number(0_u64.into()))])));
             }
             other => panic!("expected toggle, got {other:?}"),
         }
@@ -47,7 +64,7 @@ mod utility_node_wire_format_tests {
     #[semio_framework_async_macros::async_test]
     async fn derive_utility_nodes_names_a_group_by_its_declared_label() {
         let named = DerivedUtilitySpec { group_label: Some("Shapes".into()), ..spec("rect", Some("shapes")) };
-        match &derive_utility_nodes("ctrl", &[spec("line", Some("shapes")), named], None)[0] {
+        match &derive_utility_nodes("ctrl", "canvas", &[spec("line", Some("shapes")), named], None, 0)[0] {
             UtilityNode::Collection { label, title, .. } => assert_eq!((label.as_deref(), title.as_deref()), (Some("Shapes"), Some("Shapes"))),
             other => panic!("expected collection, got {other:?}"),
         }
@@ -55,7 +72,7 @@ mod utility_node_wire_format_tests {
 
     #[semio_framework_async_macros::async_test]
     async fn derive_utility_nodes_groups_shared_group_into_one_collection() {
-        let nodes = derive_utility_nodes("ctrl", &[spec("select", None), spec("line", Some("shapes")), spec("rect", Some("shapes"))], None);
+        let nodes = derive_utility_nodes("ctrl", "canvas", &[spec("select", None), spec("line", Some("shapes")), spec("rect", Some("shapes"))], None, 0);
         assert_eq!(nodes.len(), 2, "one ungrouped toggle + one shapes collection");
         assert!(matches!(&nodes[0], UtilityNode::Toggle { id, .. } if id == "select"));
         match &nodes[1] {
@@ -71,7 +88,7 @@ mod utility_node_wire_format_tests {
 
     #[semio_framework_async_macros::async_test]
     async fn derive_utility_nodes_hoists_single_child_groups() {
-        let nodes = derive_utility_nodes("ctrl", &[spec("transform", Some("transform")), spec("brush", None)], Some("transform"));
+        let nodes = derive_utility_nodes("ctrl", "canvas", &[spec("transform", Some("transform")), spec("brush", None)], Some("transform"), 0);
         assert_eq!(nodes.len(), 2, "lone group child is hoisted — no nested Transform/Transform pair");
         match &nodes[0] {
             UtilityNode::Toggle { id, pressed, .. } => {

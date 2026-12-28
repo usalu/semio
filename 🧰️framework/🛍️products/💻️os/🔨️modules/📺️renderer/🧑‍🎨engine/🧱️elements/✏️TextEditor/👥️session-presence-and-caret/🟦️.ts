@@ -25,7 +25,7 @@ export function useEditorSessionPresence(core: EditorCore1) {
   const wasmEditorSurfaceShellScope = useShellScopeOptional();
   useCanvasAppearanceSync(
     () => {
-      syncSessionCanvasTheme(sessionRef.current);
+      syncSessionCanvasTheme(sessionRef.current, wasmEditorSurfaceShellScope?.rootRef.current ?? undefined);
     },
     true,
     wasmEditorSurfaceShellScope?.rootRef.current ?? undefined,
@@ -122,7 +122,7 @@ export function useEditorSessionPresence(core: EditorCore1) {
     sink.addEventListener("beforeinput", onBeforeInput);
     return () => sink.removeEventListener("beforeinput", onBeforeInput);
   }, [emitSelection]);
-  return { caretCadenceRef, emitSelection, presenceFrame, presenceWindowId, projectPeerCaret, publishCaretPresence, sessionEpoch, setPresenceFrame, setSessionEpoch, sinkRef, surfaceRef };
+  return { wasmEditorSurfaceShellScope, caretCadenceRef, emitSelection, presenceFrame, presenceWindowId, projectPeerCaret, publishCaretPresence, sessionEpoch, setPresenceFrame, setSessionEpoch, sinkRef, surfaceRef };
 }
 
 export type EditorCore2 = EditorCore1 & ReturnType<typeof useEditorSessionPresence>;

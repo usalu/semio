@@ -2,8 +2,12 @@
 /** 🚚️ A raster surface receives each image once per page, by content, checked against `sharp` pixels and a BigInt FNV-1a written
  * apart from the implementation. */
 import sharp from "sharp";
-import { act, cleanup, render } from "@semio-tech/ui-react/test";
-import { uiI18n } from "@semio-tech/ui-react";
+import { Vector3 } from "three";
+import ledgerScale from "../🧫️fixtures/image-ledger-scale.json";
+import wheelHandoff from "../🧫️fixtures/camera-wheel-handoff.json";
+import rasterBackingStore from "../🧫️fixtures/raster-backing-store.json";
+import { act, cleanup, fireEvent, render, waitFor } from "@semio-tech/ui-react/test";
+import { createShellScope, ShellScopeProvider, uiI18n } from "@semio-tech/ui-react";
 import { WINDOW_RESOURCE, windowResourceOwner, windowResourceTextDigest } from "@semio-tech/ui-contract/window-resource";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "../../../⚛️react-port/🟦️.ts";
@@ -14,6 +18,8 @@ import { TreeWindowContext } from "../../../🗣️Interpreter/🪟️tree-windo
 import { registerComponentSceneHostV1 } from "../../../🗣️Interpreter/🗺️element-host-registry/🟦️.ts";
 import { SCENE_IMAGE_STALL_MILLISECONDS, sceneImageCache, SceneImageCache } from "../../../🗣️Interpreter/🚚️surface-scene-lanes/🗃️images/🟦️.ts";
 import { createTreeWindowSchedulerV1 } from "../../../🛠️ShellHelpers/🌳️tree-windows/🟦️.tsx";
+import { awaitSnapshotGestureReleaseV1, runAfterReleaseV1 } from "../../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
+import historyFixture from "../../✍️editing/🧪️tests/🧫️fixtures/🖱️selection-focus/🔣️.json";
 import { Paint2dHost } from "../../🟦️.tsx";
 import type { RasterWasmSession } from "../../../🪪️WasmSessionLoader/🟦️.tsx";
 import { PixelEditingOverlay } from "../../✍️editing/🟦️.tsx";
@@ -111,6 +117,172 @@ afterEach(() => {
   cleanup();
   fresh();
   vi.useRealTimers();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+it("orders shell history after the mounted raster stroke commits", async () => {
+  const values = new Map<string, string>();
+  const scope = createShellScope({ initialLocale: "en", storage: { getItem: key => values.get(key) ?? null, setItem: (key, value) => { values.set(key, value); }, removeItem: key => { values.delete(key); } } });
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => new DOMRect(0, 0, 100, 100));
+  const events: string[] = [];
+  let finishCommit = () => {};
+  let committed = false;
+  const readSnapshot = vi.fn(() => committed);
+  const onAction = (action: { action: string }) => {
+    if (action.action !== "paintStroke") return;
+    events.push("stroke");
+    return new Promise<void>(resolve => { finishCommit = resolve; });
+  };
+  const paint2d = {
+    documentSyncJson: '{"layers":[{"id":"p","kind":"pixel","width":64,"height":64}]}',
+    assetsJson: "{}", cameraJson: '{"x":0,"y":0,"zoom":1}', selectionJson: '["p"]',
+    activeUtility: "paintBrush", brushSize: 1, brushOpacity: 1, brushColor: "#2878dc", editingOptions: {},
+  };
+  const view = render(<ShellScopeProvider scope={scope}><div ref={scope.rootRef}>
+    <Paint2dHost node={{ type: "componentScene", surfaceId: "history", controllerId: "raster", componentKind: "paint2d", paint2d: paint2d as never }} onAction={onAction as never} />
+  </div></ShellScopeProvider>);
+  const canvas = view.getByRole("application", { name: "Image editor" });
+  canvas.setPointerCapture = () => {};
+  canvas.releasePointerCapture = () => {};
+  canvas.hasPointerCapture = () => true;
+  const point = { pointerId: 1, button: 0, clientX: 50, clientY: 50 };
+  fireEvent.pointerDown(canvas, point);
+  const snapshot = awaitSnapshotGestureReleaseV1(scope.rootRef, new AbortController().signal).then(readSnapshot);
+  const undo = runAfterReleaseV1(scope.rootRef, async () => { events.push("undo"); });
+  await act(async () => { await Promise.resolve(); });
+  expect(events).toEqual([]);
+  expect(readSnapshot).not.toHaveBeenCalled();
+  fireEvent.pointerUp(canvas, point);
+  await waitFor(() => expect(events).toEqual(["stroke"]));
+  expect(readSnapshot).not.toHaveBeenCalled();
+  await act(async () => { committed = true; finishCommit(); await undo; });
+  expect(await snapshot).toBe(true);
+  expect(events).toEqual(historyFixture.historyStrokeOrder);
+});
+
+it("refreshes the raster backing store when display scale alone changes", async () => {
+  await uiI18n.changeLanguage("en");
+  const { width, height } = rasterBackingStore.initial;
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => new DOMRect(0, 0, width, height));
+  vi.stubGlobal("devicePixelRatio", 1);
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  const queries: { query: string; notify?: () => void; active: boolean }[] = [];
+  vi.stubGlobal("matchMedia", (query: string) => {
+    const row: typeof queries[number] = { query, active: false };
+    queries.push(row);
+    return {
+      addEventListener(_type: string, notify: () => void) { row.notify = notify; row.active = true; },
+      removeEventListener() { row.active = false; },
+    };
+  });
+  const navigatorScene = {
+    documentSyncJson: '{"layers":[]}', assetsJson: "{}", cameraJson: '{"x":0,"y":0,"zoom":1}',
+    selectionJson: "[]", activeUtility: "", editingOptions: {}, viewMode: "navigator",
+  } as const;
+  const view = render(<Paint2dHost node={{ type: "componentScene", surfaceId: "scale-only", controllerId: "raster", componentKind: "paint2d", paint2d: navigatorScene as never }} onAction={() => {}} />);
+  await act(async () => {});
+  const canvas = view.container.querySelector("canvas")!;
+  const resolution = () => queries.filter(row => row.active && row.query.startsWith("(resolution:"));
+  expect(resolution().map(row => row.query)).toEqual(["(resolution: 1dppx)"]);
+  for (const scale of rasterBackingStore.scaleOnly) {
+    const [prior] = resolution();
+    vi.stubGlobal("devicePixelRatio", scale);
+    act(() => prior!.notify!());
+    expect(resolution().map(row => row.query)).toEqual([`(resolution: ${scale}dppx)`]);
+    expect(prior!.active).toBe(false);
+    const independent = new Vector3(width, height, 0).multiplyScalar(scale).round();
+    expect([canvas.width, canvas.height]).toEqual([independent.x, independent.y]);
+    vi.stubGlobal("devicePixelRatio", scale + 1);
+    act(() => prior!.notify!());
+    expect([canvas.width, canvas.height]).toEqual([independent.x, independent.y]);
+  }
+  const [last] = resolution();
+  const finalBacking = [canvas.width, canvas.height];
+  view.unmount();
+  expect(resolution()).toEqual([]);
+  act(() => last!.notify!());
+  expect([canvas.width, canvas.height]).toEqual(finalBacking);
+});
+
+for (const wheelCount of wheelHandoff.counts) it(`keeps an active pan private after ${wheelCount} wheel steps`, async () => {
+  await uiI18n.changeLanguage("en");
+  const frames = new Map<number, FrameRequestCallback>();
+  let frameId = 0;
+  vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => { frames.set(++frameId, callback); return frameId; });
+  vi.stubGlobal("cancelAnimationFrame", (id: number) => { frames.delete(id); });
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => new DOMRect(0, 0, wheelHandoff.surface, wheelHandoff.surface));
+  const cameras: { x: number; y: number; zoom: number }[] = [];
+  const paint2d = {
+    documentSyncJson: '{"layers":[]}', assetsJson: "{}", cameraJson: '{"x":0,"y":0,"zoom":1}',
+    selectionJson: "[]", activeUtility: "", editingOptions: {}, viewMode: "navigator",
+  } as const;
+  const view = render(<Paint2dHost node={{ type: "componentScene", surfaceId: "wheel-pan", controllerId: "raster", componentKind: "paint2d", paint2d: paint2d as never }}
+    onAction={action => { if (action.action === "setCamera") cameras.push((action.args as { camera: typeof cameras[number] }).camera); }} />);
+  await act(async () => {});
+  const surface = view.getByRole("application", { name: "Raster navigator" });
+  surface.setPointerCapture = () => {};
+  surface.hasPointerCapture = () => false;
+  const [x, y] = wheelHandoff.anchor, [dx, dy] = wheelHandoff.pan;
+  for (let i = 0; i < wheelCount; i++) fireEvent.wheel(surface, { clientX: x, clientY: y, deltaY: wheelHandoff.delta });
+  expect(cameras).toHaveLength(1);
+  fireEvent.pointerDown(surface, { pointerId: 1, button: 1, clientX: x, clientY: y });
+  fireEvent.pointerMove(surface, { pointerId: 1, buttons: 4, clientX: x + dx, clientY: y + dy });
+  act(() => {
+    const ready = [...frames.values()];
+    frames.clear();
+    ready.forEach(frame => frame(performance.now()));
+  });
+  expect(cameras).toHaveLength(wheelCount);
+  expect(cameras.every(camera => camera.x === 0 && camera.y === 0)).toBe(true);
+  fireEvent.pointerUp(surface, { pointerId: 1, button: 1, clientX: x + dx, clientY: y + dy });
+  expect(cameras).toHaveLength(wheelCount + 1);
+  const prior = cameras[wheelCount - 1]!, last = cameras[wheelCount]!;
+  const independent = new Vector3(dx, dy, 0).divideScalar(prior.zoom).negate();
+  expect(last).toEqual({ x: independent.x, y: independent.y, zoom: prior.zoom });
+});
+
+for (const count of ledgerScale.counts) it(`indexes equivalent image uploads across ${count} raster layers`, () => {
+  const buffers = new Map<string, number>();
+  const upload = vi.fn((key: string, bytes: Uint8Array) => { buffers.set(key, Buffer.from(bytes).readUInt16BE()); });
+  const share = vi.fn((source: string, key: string) => {
+    const value = buffers.get(source);
+    if (value === undefined) return false;
+    buffers.set(key, value);
+    return true;
+  });
+  const sink: Paint2dImageSink = { uploadRasterImageKey: upload, shareRasterImageKey: share, releaseRasterImageKey: key => { buffers.delete(key); }, holdsRasterImageKey: key => buffers.has(key) };
+  const ledger = new Paint2dImageLedger(data => Buffer.from(data, "base64"));
+  const assets = Object.fromEntries(Array.from({ length: count }, (_, index) => {
+    const body = Buffer.alloc(2);
+    body.writeUInt16BE(index);
+    return [`layer-${index}`, { digest: fnv(body), data: body.toString("base64") }];
+  }));
+  let scanned = 0;
+  const iterate = Map.prototype[Symbol.iterator];
+  const visit = vi.spyOn(Map.prototype, Symbol.iterator).mockImplementation(function (this: Map<unknown, unknown>) {
+    scanned += this.size;
+    return iterate.call(this);
+  });
+  try { ledger.sync(sink, assets); }
+  finally { visit.mockRestore(); }
+  expect(scanned).toBeLessThanOrEqual(count);
+  expect(upload).toHaveBeenCalledTimes(count);
+  expect(share).not.toHaveBeenCalled();
+
+  const first = assets["layer-0"]!, last = assets[`layer-${count - 1}`]!;
+  ledger.sync(sink, { "layer-0": first, copy: { digest: first.digest }, other: { digest: last.digest } });
+  expect(share.mock.calls).toEqual([["layer-0", "copy"], [`layer-${count - 1}`, "other"]]);
+  ledger.sync(sink, { copy: { digest: first.digest }, other: { digest: last.digest } });
+  buffers.delete("copy");
+  ledger.forgetUnheld(sink);
+  ledger.sync(sink, { copy: first, other: { digest: last.digest }, duplicate: { digest: last.digest } });
+  expect(upload).toHaveBeenCalledTimes(count + 1);
+  expect(share).toHaveBeenLastCalledWith("other", "duplicate");
+  expect([...buffers]).toEqual([["other", count - 1], ["copy", 0], ["duplicate", count - 1]]);
 });
 
 describe("raster images by content", () => {
@@ -365,13 +537,23 @@ describe("raster images by content", () => {
     expect(view.queryByRole("img", { name: /Sky/ })).toBeNull();
   });
 
-  it("never shows a placeholder for a fast load", () => {
+  it("only watches the camera while a placeholder may be needed", () => {
     vi.useFakeTimers();
     const camera = observedCameraRefV1({ x: 0, y: 0, zoom: 1 });
     const layer = { id: "a", name: "Sky", visible: true, locked: false, width: 1, height: 1, imageKey: "k", matrix: [1, 0, 0, 1, 0, 0], target: "pixels" as const };
-    const view = render(<Paint2dImagePlaceholders layers={[layer]} camera={camera} />);
+    const observe = camera.subscribe;
+    const retire = vi.fn();
+    const subscribe = vi.spyOn(camera, "subscribe").mockImplementation(listener => {
+      const unsubscribe = observe(listener);
+      return () => { unsubscribe(); retire(); };
+    });
+    const view = render(<Paint2dImagePlaceholders layers={[]} camera={camera} />);
+    expect(subscribe).not.toHaveBeenCalled();
+    view.rerender(<Paint2dImagePlaceholders layers={[layer]} camera={camera} />);
+    expect(subscribe).toHaveBeenCalledOnce();
     act(() => { vi.advanceTimersByTime(PAINT2D_PLACEHOLDER_DELAY_MILLISECONDS - 1); });
     view.rerender(<Paint2dImagePlaceholders layers={[]} camera={camera} />);
+    expect(retire).toHaveBeenCalledOnce();
     act(() => { vi.advanceTimersByTime(1000); });
     expect(view.queryByRole("img")).toBeNull();
   });

@@ -133,6 +133,9 @@ function NavbarBandBody({ normalItems, centeredItems, trailing }: { normalItems:
   const centerRef = React.useRef<HTMLDivElement | null>(null);
   const shell = useShellScopeOptional();
   const panels = useShellChromePanelBoxes(shell?.rootRef.current ?? undefined);
+  const panelsRef = React.useRef(panels);
+  panelsRef.current = panels;
+  const scheduleRef = React.useRef<(() => void) | null>(null);
   const [layout, setLayout] = React.useState<{ left: number; width: number; offset: number } | null>(null);
   React.useLayoutEffect(() => {
     const row = rowRef.current;
@@ -146,7 +149,7 @@ function NavbarBandBody({ normalItems, centeredItems, trailing }: { normalItems:
           const rect = child.getBoundingClientRect();
           return { left: rect.left - bounds.left, right: rect.right - bounds.left };
         });
-      occupied.push(...panels.filter(({ key, box }) => key.startsWith("panel:") && box.top < bounds.bottom && box.bottom > bounds.top).map(({ box }) => ({ left: box.left - bounds.left, right: box.right - bounds.left })));
+      occupied.push(...panelsRef.current.filter(({ key, box }) => key.startsWith("panel:") && box.top < bounds.bottom && box.bottom > bounds.top).map(({ box }) => ({ left: box.left - bounds.left, right: box.right - bounds.left })));
       const centerWidth = centerRef.current?.getBoundingClientRect().width ?? 0;
       const free = navbarFreeBandV1(bounds.width, occupied);
       const left = free.left;
@@ -154,24 +157,31 @@ function NavbarBandBody({ normalItems, centeredItems, trailing }: { normalItems:
       const offset = Math.max(0, navbarCenteredLeftV1(bounds.width, free, centerWidth) - left);
       setLayout(previous => previous?.left === left && previous.width === width && previous.offset === offset ? previous : { left, width, offset });
     };
-    const observer = new ResizeObserver(measure);
-    const observe = () => {
-      observer.disconnect();
-      observer.observe(row);
-      for (const child of row.children) observer.observe(child);
-      if (centerRef.current) observer.observe(centerRef.current);
+    let frame: number | null = null, disposed = false;
+    let observed = new Set<Element>();
+    const observer = new ResizeObserver(() => schedule());
+    const sync = () => {
+      const next = new Set<Element>([row, ...row.children, ...(centerRef.current ? [centerRef.current] : [])]);
+      for (const element of observed) if (!next.has(element)) observer.unobserve(element);
+      for (const element of next) if (!observed.has(element)) observer.observe(element);
+      observed = next;
       measure();
     };
-    const mutations = new MutationObserver(observe);
-    mutations.observe(row, { childList: true, subtree: true, characterData: true });
-    row.addEventListener("scroll", measure, { passive: true });
-    observe();
+    const schedule = () => { if (!disposed && frame === null) frame = requestAnimationFrame(() => { frame = null; if (!disposed) sync(); }); };
+    scheduleRef.current = schedule;
+    const mutations = new MutationObserver(schedule);
+    mutations.observe(row.parentElement ?? row, { childList: true, subtree: true, characterData: true });
+    row.addEventListener("scroll", schedule, { passive: true });
+    sync();
     return () => {
-      row.removeEventListener("scroll", measure);
+      disposed = true; scheduleRef.current = null;
+      if (frame !== null) cancelAnimationFrame(frame);
+      row.removeEventListener("scroll", schedule);
       observer.disconnect();
       mutations.disconnect();
     };
-  }, [centeredItems.length, normalItems.length, panels]);
+  }, []);
+  React.useLayoutEffect(() => { scheduleRef.current?.(); }, [centeredItems.length, normalItems.length, panels]);
   return (
     <div data-slot="navbar-band" className="relative h-full min-w-0">
       <div ref={rowRef} data-shared-border-group="" className="flex items-center min-w-0 h-full overflow-x-auto overscroll-x-contain [scrollbar-width:none]">

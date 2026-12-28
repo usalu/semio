@@ -32,7 +32,13 @@
           ]
         },
         "status": {
-          "type": "object"
+          "type": "object",
+          "required": ["persisted", "pendingMutations", "remote"],
+          "properties": {
+            "persisted": { "type": "boolean" },
+            "pendingMutations": { "type": "integer", "minimum": 0 },
+            "remote": { "type": "object", "required": ["kind"] }
+          }
         },
         "observed": {
           "type": "boolean"
@@ -58,7 +64,7 @@
       "status": {
         "persisted": true,
         "pendingMutations": 0,
-        "remote": null
+        "remote": { "kind": "detached" }
       },
       "observed": true,
       "persisted": true,
@@ -73,9 +79,9 @@
       "status": {
         "persisted": true,
         "pendingMutations": 0,
-        "remote": null,
+        "remote": { "kind": "detached" },
         "writeFailure": {
-          "code": "disk-full"
+          "code": "quota-exceeded"
         }
       },
       "observed": true,
@@ -91,7 +97,7 @@
       "status": {
         "persisted": true,
         "pendingMutations": 1,
-        "remote": null
+        "remote": { "kind": "detached" }
       },
       "observed": true,
       "persisted": false,
@@ -106,7 +112,7 @@
       "status": {
         "persisted": true,
         "pendingMutations": 0,
-        "remote": null
+        "remote": { "kind": "detached" }
       },
       "observed": true,
       "persisted": true,
@@ -121,7 +127,7 @@
       "status": {
         "persisted": true,
         "pendingMutations": 0,
-        "remote": null
+        "remote": { "kind": "detached" }
       },
       "observed": true,
       "persisted": true,
@@ -136,7 +142,7 @@
       "status": {
         "persisted": true,
         "pendingMutations": 0,
-        "remote": null
+        "remote": { "kind": "detached" }
       },
       "observed": false,
       "persisted": true,

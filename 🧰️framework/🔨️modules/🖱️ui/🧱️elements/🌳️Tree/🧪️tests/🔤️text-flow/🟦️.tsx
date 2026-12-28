@@ -60,7 +60,7 @@ describe("Tree label reading order", () => {
     const markup = fixture.flows.flatMap(flow => fixture.labels.map((entry, index) => renderToStaticMarkup(
       <section dir={flow} lang={entry.locale} data-case={flow + "-" + index} style={{ width: 300 }}>
         <FlowProvider inline={flow as "ltr" | "rtl"}>
-          <Tree sections={[]} emptyState={<TreeItem id={flow + "-" + index} label={entry.text} />} />
+          <Tree sections={[{ id: "group", label: entry.locale, defaultOpen: true, items: [{ id: flow + "-" + index, label: entry.text }] }]} />
         </FlowProvider>
       </section>,
     ))).join("");
@@ -71,7 +71,7 @@ describe("Tree label reading order", () => {
       for (const flow of fixture.flows) for (const [index, entry] of fixture.labels.entries()) {
         const result = await page.locator('[data-case="' + flow + "-" + index + '"]').evaluate(element => {
           const root = element.querySelector('[role="tree"]')!;
-          const label = root.querySelector('[data-slot="tree-label"]')!;
+          const label = root.querySelectorAll('[data-slot="tree-label"]')[1]!;
           const text = document.createTreeWalker(label, NodeFilter.SHOW_TEXT).nextNode()!;
           const characters = Array.from(label.textContent!, (character, offset) => {
             const range = document.createRange();

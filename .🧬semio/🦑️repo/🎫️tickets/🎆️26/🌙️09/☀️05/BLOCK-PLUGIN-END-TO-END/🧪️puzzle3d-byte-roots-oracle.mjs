@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import Ajv from "ajv";
+const data = JSON.parse(await readFile(process.argv[2], "utf8"));
+const valid = new Ajv().compile({type:"string", pattern:"^semio-blob:[0-9a-f]{64}:[1-9][0-9]*b$"});
+const values = [...data.snapshot.catalog, ...data.snapshot.objects, ...data.forwardCatalog, ...data.inverseCatalog];
+assert.ok(values.every(valid));
+assert.equal(valid(data.invalid), false);
+assert.deepEqual(values, data.expected);
+assert.deepEqual(values.map(url => Number(url.slice(url.lastIndexOf(":")+1,-1))), [750001,4,8,16]);
+console.log("Ajv matched snapshot and forward/inverse catalog byte roots");

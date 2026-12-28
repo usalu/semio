@@ -1,0 +1,307 @@
+{
+  "saved": [
+    {
+      "ordinal": 9,
+      "reference": {
+        "artifact_id": "a",
+        "artifact_kind": "model",
+        "standard": "semio",
+        "subset": "draft"
+      },
+      "owner": {
+        "parent": {
+          "artifact_id": "root",
+          "artifact_kind": "document",
+          "standard": "semio",
+          "subset": "draft"
+        },
+        "slot": "parts",
+        "child_id": "a"
+      },
+      "bytes": 2
+    },
+    {
+      "ordinal": 1,
+      "reference": {
+        "artifact_id": "b",
+        "artifact_kind": "model",
+        "standard": "semio",
+        "subset": "draft"
+      },
+      "owner": {
+        "parent": {
+          "artifact_id": "root",
+          "artifact_kind": "document",
+          "standard": "semio",
+          "subset": "draft"
+        },
+        "slot": "parts",
+        "child_id": "b"
+      },
+      "bytes": 2
+    }
+  ],
+  "cases": [
+    {
+      "id": "the same member references survive ordering and byte changes",
+      "held": [
+        {
+          "ordinal": 1,
+          "reference": {
+            "artifact_id": "b",
+            "artifact_kind": "model",
+            "standard": "semio",
+            "subset": "draft"
+          },
+          "owner": {
+            "parent": {
+              "artifact_id": "root",
+              "artifact_kind": "document",
+              "standard": "semio",
+              "subset": "draft"
+            },
+            "slot": "parts",
+            "child_id": "b"
+          },
+          "bytes": 6
+        },
+        {
+          "ordinal": 9,
+          "reference": {
+            "artifact_id": "a",
+            "artifact_kind": "model",
+            "standard": "semio",
+            "subset": "draft"
+          },
+          "owner": {
+            "parent": {
+              "artifact_id": "root",
+              "artifact_kind": "document",
+              "standard": "semio",
+              "subset": "draft"
+            },
+            "slot": "parts",
+            "child_id": "a"
+          },
+          "bytes": 9
+        }
+      ],
+      "expected": true
+    },
+    {
+      "id": "another owned member cannot hide a missing one",
+      "held": [
+        {
+          "ordinal": 9,
+          "reference": {
+            "artifact_id": "a",
+            "artifact_kind": "model",
+            "standard": "semio",
+            "subset": "draft"
+          },
+          "owner": {
+            "parent": {
+              "artifact_id": "root",
+              "artifact_kind": "document",
+              "standard": "semio",
+              "subset": "draft"
+            },
+            "slot": "parts",
+            "child_id": "a"
+          },
+          "bytes": 2
+        }
+      ],
+      "expected": false
+    },
+    {
+      "id": "the same child under a different parent is not the saved member",
+      "held": [
+        {
+          "ordinal": 9,
+          "reference": {
+            "artifact_id": "a",
+            "artifact_kind": "model",
+            "standard": "semio",
+            "subset": "draft"
+          },
+          "owner": {
+            "parent": {
+              "artifact_id": "root",
+              "artifact_kind": "document",
+              "standard": "semio",
+              "subset": "draft"
+            },
+            "slot": "parts",
+            "child_id": "a"
+          },
+          "bytes": 2
+        },
+        {
+          "ordinal": 1,
+          "reference": {
+            "artifact_id": "b",
+            "artifact_kind": "model",
+            "standard": "semio",
+            "subset": "draft"
+          },
+          "owner": {
+            "parent": {
+              "artifact_id": "root",
+              "artifact_kind": "document",
+              "standard": "semio",
+              "subset": "elsewhere"
+            },
+            "slot": "parts",
+            "child_id": "b"
+          },
+          "bytes": 2
+        }
+      ],
+      "expected": false
+    },
+    {
+      "id": "the same artifact id does not stand for a different standard",
+      "held": [
+        {
+          "ordinal": 9,
+          "reference": {
+            "artifact_id": "a",
+            "artifact_kind": "model",
+            "standard": "semio",
+            "subset": "draft"
+          },
+          "owner": {
+            "parent": {
+              "artifact_id": "root",
+              "artifact_kind": "document",
+              "standard": "semio",
+              "subset": "draft"
+            },
+            "slot": "parts",
+            "child_id": "a"
+          },
+          "bytes": 2
+        },
+        {
+          "ordinal": 1,
+          "reference": {
+            "artifact_id": "b",
+            "artifact_kind": "model",
+            "standard": "other",
+            "subset": "draft"
+          },
+          "owner": {
+            "parent": {
+              "artifact_id": "root",
+              "artifact_kind": "document",
+              "standard": "semio",
+              "subset": "draft"
+            },
+            "slot": "parts",
+            "child_id": "b"
+          },
+          "bytes": 2
+        }
+      ],
+      "expected": false
+    },
+    {
+      "id": "the same member in another slot does not satisfy the saved slot",
+      "held": [
+        {
+          "ordinal": 9,
+          "reference": {
+            "artifact_id": "a",
+            "artifact_kind": "model",
+            "standard": "semio",
+            "subset": "draft"
+          },
+          "owner": {
+            "parent": {
+              "artifact_id": "root",
+              "artifact_kind": "document",
+              "standard": "semio",
+              "subset": "draft"
+            },
+            "slot": "parts",
+            "child_id": "a"
+          },
+          "bytes": 2
+        },
+        {
+          "ordinal": 1,
+          "reference": {
+            "artifact_id": "b",
+            "artifact_kind": "model",
+            "standard": "semio",
+            "subset": "draft"
+          },
+          "owner": {
+            "parent": {
+              "artifact_id": "root",
+              "artifact_kind": "document",
+              "standard": "semio",
+              "subset": "draft"
+            },
+            "slot": "style",
+            "child_id": "b"
+          },
+          "bytes": 2
+        }
+      ],
+      "expected": false
+    },
+    {
+      "id": "duplicate ownership cannot make a partial load whole",
+      "held": [
+        {
+          "ordinal": 9,
+          "reference": {
+            "artifact_id": "a",
+            "artifact_kind": "model",
+            "standard": "semio",
+            "subset": "draft"
+          },
+          "owner": {
+            "parent": {
+              "artifact_id": "root",
+              "artifact_kind": "document",
+              "standard": "semio",
+              "subset": "draft"
+            },
+            "slot": "parts",
+            "child_id": "a"
+          },
+          "bytes": 2
+        },
+        {
+          "ordinal": 9,
+          "reference": {
+            "artifact_id": "a",
+            "artifact_kind": "model",
+            "standard": "semio",
+            "subset": "draft"
+          },
+          "owner": {
+            "parent": {
+              "artifact_id": "root",
+              "artifact_kind": "document",
+              "standard": "semio",
+              "subset": "draft"
+            },
+            "slot": "parts",
+            "child_id": "a"
+          },
+          "bytes": 2
+        }
+      ],
+      "expected": false
+    },
+    {
+      "id": "an unreadable program has established no members",
+      "held": null,
+      "expected": false
+    }
+  ]
+}

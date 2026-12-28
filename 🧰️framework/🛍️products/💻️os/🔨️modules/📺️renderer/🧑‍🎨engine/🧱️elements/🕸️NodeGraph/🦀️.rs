@@ -311,7 +311,13 @@ impl GraphHost {
         if self.last_payload_signature != Some(signature) {
             let shown = &self.dag.graph.host_snapshot.nodes;
             let arrives = shown.is_empty() && payload.nodes.len() > 1;
-            let replaced = !shown.is_empty() && !payload.nodes.is_empty() && !payload.nodes.iter().any(|node| shown.iter().any(|old| old.id == node.id));
+            let replaced = match (shown.first(), payload.nodes.first()) {
+                (Some(previous), Some(incoming)) if previous.id != incoming.id => {
+                    let shown_ids: std::collections::HashSet<&str> = shown.iter().map(|node| node.id.as_str()).collect();
+                    !payload.nodes.iter().any(|node| shown_ids.contains(node.id.as_str()))
+                }
+                _ => false,
+            };
             let viewport = if self.last_payload_signature.is_none() || arrives || replaced { payload.viewport } else { Some(self.viewport()) };
             let fixture = fixture_from_node_graph_records(&payload.nodes, &payload.edges, viewport.as_ref());
             let marks = std::mem::take(&mut self.dag.paint.marks);

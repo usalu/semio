@@ -1,0 +1,72 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "name": "a forecast is priced and never read as a measurement",
+   "writes": [
+    {
+     "megabytes": 34500,
+     "source": "forecast"
+    }
+   ],
+   "measured": null,
+   "priced": 34500
+  },
+  {
+   "name": "a finished unit is remembered as measured",
+   "writes": [
+    {
+     "megabytes": 2500,
+     "source": "measured"
+    }
+   ],
+   "measured": 2500,
+   "priced": 2500
+  },
+  {
+   "name": "the largest measurement wins",
+   "writes": [
+    {
+     "megabytes": 3500,
+     "source": "measured"
+    },
+    {
+     "megabytes": 2500,
+     "source": "measured"
+    }
+   ],
+   "measured": 3500,
+   "priced": 3500
+  },
+  {
+   "name": "a forecast above the measurement raises the price only",
+   "writes": [
+    {
+     "megabytes": 2500,
+     "source": "measured"
+    },
+    {
+     "megabytes": 5941,
+     "source": "forecast"
+    }
+   ],
+   "measured": 2500,
+   "priced": 5941
+  },
+  {
+   "name": "a measurement below the forecast keeps both",
+   "writes": [
+    {
+     "megabytes": 5941,
+     "source": "forecast"
+    },
+    {
+     "megabytes": 2500,
+     "source": "measured"
+    }
+   ],
+   "measured": 2500,
+   "priced": 5941
+  }
+ ]
+}

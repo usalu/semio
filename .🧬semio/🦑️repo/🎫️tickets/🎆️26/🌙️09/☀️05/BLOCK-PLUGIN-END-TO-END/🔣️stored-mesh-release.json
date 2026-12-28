@@ -1,0 +1,27 @@
+{
+  "file": "Stored Grid.glb",
+  "columns": 400,
+  "rows": 100,
+  "minimumBytes": 1048576,
+  "routes": [
+    "block3d",
+    "block5d"
+  ],
+  "catalog": {
+    "id": "stored-grid-handoff",
+    "label": "Stored grid handoff",
+    "publicPicker": "openImportMesh",
+    "member": "meshes/0.glb",
+    "routes": {
+      "block3d": {
+        "consumer": "puzzle3d",
+        "window": "puzzle3d-main"
+      },
+      "block5d": {
+        "consumer": "puzzle5d",
+        "window": "puzzle5d-3d",
+        "board": "puzzle5d-2d"
+      }
+    }
+  }
+}

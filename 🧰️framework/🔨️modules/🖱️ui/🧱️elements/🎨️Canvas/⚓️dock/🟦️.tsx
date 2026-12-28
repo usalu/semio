@@ -232,27 +232,50 @@ interface ModeDockStackProps {
 }
 
 /** 🧭️ How far the top-left tab chips must step down to clear the navbar band painted over the first row of every stack that touches the top edge. Left under the band, Focus, Unfocus and Close of those windows were covered by the navbar controls and unreachable by pointer; the chips now start where the band ends (the window body follows the chips, which it already measures), while stacks below the band keep their own row. */
-function useNavbarBandShift(hostRef: React.RefObject<HTMLElement | null>): number {
+export function useNavbarBandShift(hostRef: React.RefObject<HTMLElement | null>): number {
   const [shift, setShift] = reactHostPort.useState(0);
+  const active = reactHostPort.useRef<{ host: HTMLElement; stop: () => void } | null>(null);
   reactHostPort.useLayoutEffect(() => {
     const host = hostRef.current;
-    if (!host) return;
+    if (active.current?.host === host) return;
+    active.current?.stop();
+    active.current = null;
+    if (!host) { setShift(0); return; }
+    const doc = host.ownerDocument, view = doc.defaultView;
+    if (!view) return;
+    let frame = 0;
+    const selector = '[data-layout-band="start"]';
+    let bands = [...doc.querySelectorAll<HTMLElement>(selector)];
     const measure = () => {
-      const stackTop = host.getBoundingClientRect().top;
-      const bandBottom = Math.max(0, ...[...host.ownerDocument.querySelectorAll<HTMLElement>('[data-layout-band="start"]')].map((band) => band.getBoundingClientRect().bottom));
-      const next = stackTop < bandBottom ? Math.ceil(bandBottom - stackTop) : 0;
-      setShift((previous) => (previous === next ? previous : next));
+      frame = 0;
+      const top = host.getBoundingClientRect().top;
+      const bottom = Math.max(0, ...bands.map((band) => band.getBoundingClientRect().bottom));
+      const next = top < bottom ? Math.ceil(bottom - top) : 0;
+      setShift((previous) => previous === next ? previous : next);
     };
-    measure();
-    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : undefined;
-    observer?.observe(host);
-    host.ownerDocument.querySelectorAll<HTMLElement>('[data-layout-band="start"]').forEach((band) => observer?.observe(band));
-    window.addEventListener("resize", measure);
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener("resize", measure);
+    const schedule = () => { if (!frame) frame = view.requestAnimationFrame(measure); };
+    const resize = typeof ResizeObserver === "function" ? new ResizeObserver(schedule) : undefined;
+    const observe = () => {
+      const next = [...doc.querySelectorAll<HTMLElement>(selector)];
+      for (const band of bands) if (!next.includes(band)) resize?.unobserve(band);
+      for (const band of next) if (!bands.includes(band)) resize?.observe(band);
+      bands = next;
     };
+    const containsBand = (node: Node) => node instanceof view.Element && (node.matches(selector) || node.querySelector(selector) !== null || bands.some((band) => node.contains(band)));
+    const mutation = new MutationObserver((records) => {
+      const topology = records.some((record) => record.attributeName === "data-layout-band" || record.type === "childList" && [...record.addedNodes, ...record.removedNodes].some(containsBand));
+      if (topology) observe();
+      if (topology || records.some((record) => record.target.contains(host) || bands.some((band) => record.target.contains(band) || band.contains(record.target)))) schedule();
+    });
+    resize?.observe(host);
+    bands.forEach((band) => resize?.observe(band));
+    mutation.observe(doc.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "style", "hidden", "data-layout-band"] });
+    view.addEventListener("resize", schedule);
+    doc.addEventListener("scroll", schedule, true);
+    schedule();
+    active.current = { host, stop: () => { if (frame) view.cancelAnimationFrame(frame); mutation.disconnect(); resize?.disconnect(); view.removeEventListener("resize", schedule); doc.removeEventListener("scroll", schedule, true); } };
   });
+  reactHostPort.useLayoutEffect(() => () => { active.current?.stop(); active.current = null; }, []);
   return shift;
 }
 

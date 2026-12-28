@@ -1,0 +1,15 @@
+{
+  "tiles": {
+    "west": { "positions": [{ "id": "stop", "point": [1, 1, 5] }], "routes": [{ "id": "way", "segments": [[[2, 2, 0], [10, 2, 0]]] }], "regions": [] },
+    "east": { "positions": [], "routes": [{ "id": "way", "segments": [[[10, 2, 0], [18, 2, 0]]] }], "regions": [{ "id": "park", "segments": [[[12, 6, 0], [16, 6, 0]], [[16, 6, 0], [16, 9, 0]], [[16, 9, 0], [12, 6, 0]]] }] }
+  },
+  "cases": [
+    { "name": "touching takes a line whose ends lie outside", "box": [5, 1, 7, 3], "coverage": "partial", "ids": ["way"] },
+    { "name": "enclosing half a line takes nothing", "box": [0, 0, 11, 3], "coverage": "full", "ids": ["stop"] },
+    { "name": "enclosing a line across both tiles takes it", "box": [0, 0, 19, 3], "coverage": "full", "ids": ["stop", "way"] },
+    { "name": "touching a corner of an area takes it", "box": [15, 8, 17, 10], "coverage": "partial", "ids": ["park"] },
+    { "name": "everything", "box": [0, 0, 20, 10], "coverage": "full", "ids": ["park", "stop", "way"] },
+    { "name": "empty ground takes nothing", "box": [0, 7, 3, 9], "coverage": "partial", "ids": [] },
+    { "name": "a tile that is gone no longer counts", "gone": "east", "box": [0, 0, 11, 3], "coverage": "full", "ids": ["stop", "way"] }
+  ]
+}

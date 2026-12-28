@@ -66,5 +66,63 @@
       "directory": "🧮️flow-extension-math",
       "packageId": "semio:flow-extension-math"
     }
+  ],
+  "noteTraffic": [
+    {
+      "path": "note.core.wasm.gz.000",
+      "method": "GET",
+      "encodedBodyBytes": 317,
+      "fromWorker": true,
+      "recorded": true,
+      "failure": false
+    },
+    {
+      "path": "note.core2.wasm",
+      "method": "GET",
+      "encodedBodyBytes": null,
+      "fromWorker": false,
+      "recorded": true,
+      "failure": true
+    },
+    {
+      "path": "note.js",
+      "method": "GET",
+      "encodedBodyBytes": 43,
+      "fromWorker": false,
+      "recorded": true,
+      "failure": false
+    },
+    {
+      "path": "note.core.wasm.gz.001",
+      "method": "HEAD",
+      "encodedBodyBytes": 0,
+      "fromWorker": true,
+      "recorded": false,
+      "failure": false
+    },
+    {
+      "path": "../note-other/note.core.wasm",
+      "method": "GET",
+      "encodedBodyBytes": 7,
+      "fromWorker": false,
+      "recorded": false,
+      "failure": false
+    },
+    {
+      "path": "https://other.example/note.core.wasm",
+      "method": "GET",
+      "encodedBodyBytes": 8,
+      "fromWorker": false,
+      "recorded": false,
+      "failure": false
+    },
+    {
+      "path": "/r/other/plugin-modules/%F0%9F%97%92%EF%B8%8Fnote/note.core.wasm",
+      "method": "GET",
+      "encodedBodyBytes": 9,
+      "fromWorker": false,
+      "recorded": false,
+      "failure": false
+    }
   ]
 }

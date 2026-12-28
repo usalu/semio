@@ -46,3 +46,14 @@ test("the buffers of a banded decoding do not grow with the height", async () =>
 test("an interlaced picture is refused at its header", () => {
   expect(() => banded(bytes(fixture.interlaced))).toThrow(/interlaced/);
 });
+
+test("cancellation while holding a row prevents reuse", () => {
+  const data = bytes(fixture.cases[0]!.base64);
+  const job = new PngDecodeJob({ data, maxPixels: 16777216, maxBytes: 67108864, maxChunks: 65536 });
+  job.banded();
+  while (!job.band()) job.advance(grant(job));
+  job.cancel();
+  expect(() => job.band()).toThrow();
+  expect(() => job.resume()).toThrow();
+  expect(() => job.advance(grant(job))).toThrow();
+});

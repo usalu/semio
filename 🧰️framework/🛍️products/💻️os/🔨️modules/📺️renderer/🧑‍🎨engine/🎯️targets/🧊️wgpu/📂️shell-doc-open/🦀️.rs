@@ -77,6 +77,163 @@ mod staged_doc_open__chrome_overlays_and_tour;
 mod staged_doc_open__chrome_paint_and_navbar;
 pub use staged_doc_open__chrome_paint_and_navbar::*;
 
+/// 🏷️ Adds the pick sequence to the file-open arguments while preserving their other fields.
+pub fn pick_sequence_args(args: Option<DslValue>, sequence: &str) -> DslValue {
+    let mut members = match args { Some(DslValue::Object(members)) => members, _ => Vec::new() };
+    members.retain(|(key, _)| key != semio_framework::kernel::IMPORT_ARGUMENT_PICK_SEQUENCE);
+    members.push((semio_framework::kernel::IMPORT_ARGUMENT_PICK_SEQUENCE.to_string(), DslValue::String(sequence.to_string())));
+    DslValue::Object(members)
+}
+
+/// 🚦️ Owner-scoped pick scheduling; a pick admits file callbacks only after its begin action settles.
+#[derive(Default)]
+pub struct PickSchedule {
+    owners: std::collections::BTreeMap<(String, u32), PickScheduleEntry>,
+    operations: std::collections::BTreeMap<(String, u32), PendingPickOperation>,
+}
+
+#[derive(Default)]
+struct PickScheduleEntry {
+    latest: u64,
+    admitted: bool,
+    unconfirmed: bool,
+    lifecycle: semio_framework::kernel::PickLifecycle,
+}
+
+/// ⛳️ The ordered guest action whose terminal receipt a pick is waiting for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PickOperationStage { Begin, File, Finish, Abort }
+
+struct PendingPickOperation {
+    key: (u64, u64),
+    sequence: String,
+    stage: PickOperationStage,
+}
+
+/// 📨️ A receipt releases the owner's lane even when a newer pick superseded the operation.
+#[derive(Debug, PartialEq, Eq)]
+pub struct PickCompletion {
+    pub sequence: String,
+    pub stage: PickOperationStage,
+    pub active: bool,
+}
+
+impl PickSchedule {
+    /// 🪪️ Allocates before picker or drop work, invalidating every older callback for this owner.
+    pub fn allocate(&mut self, owner: &(String, u32), enabled: bool) -> Option<String> {
+        if !enabled { return None; }
+        let entry = self.owners.entry(owner.clone()).or_default();
+        if entry.unconfirmed { return None; }
+        let next = entry.latest.checked_add(1).filter(|value| *value <= 9_999_999_999_999_999_999)?;
+        let sequence = next.to_string();
+        if !entry.lifecycle.apply("begin", &sequence) { return None; }
+        entry.latest = next;
+        entry.admitted = false;
+        Some(sequence)
+    }
+
+    /// 🪪️ Whether this owner opted into pick scheduling during its mounted lifetime.
+    pub fn has_owner(&self, owner: &(String, u32)) -> bool { self.owners.contains_key(owner) }
+
+    /// 🌿️ Releases admission and pending receipts once a mounted owner retires.
+    pub fn retain_owners(&mut self, mut live: impl FnMut(&(String, u32)) -> bool) {
+        self.owners.retain(|owner, _| live(owner));
+        self.operations.retain(|owner, _| self.owners.contains_key(owner));
+    }
+
+    /// ⏳️ Whether an owner is still waiting for its exact terminal receipt.
+    pub fn busy(&self, owner: &(String, u32)) -> bool { self.operations.contains_key(owner) }
+
+    /// 🎫️ The operation and generation to cancel or await on this owner.
+    pub fn pending(&self, owner: &(String, u32)) -> Option<(u64, u64, PickOperationStage)> {
+        self.operations.get(owner).map(|pending| (pending.key.0, pending.key.1, pending.stage))
+    }
+
+    /// 🛑️ A missing identity or result page invalidates all further picks on this mounted owner.
+    pub fn quarantine(&mut self, owner: &(String, u32)) {
+        if let Some(entry) = self.owners.get_mut(owner) {
+            entry.unconfirmed = true;
+            entry.admitted = false;
+        }
+        self.operations.remove(owner);
+    }
+
+    /// 🔎️ Whether a sequence is the current pending or admitted pick.
+    pub fn current(&mut self, owner: &(String, u32), sequence: &str) -> bool {
+        self.owners.get_mut(owner).is_some_and(|entry| !entry.unconfirmed && entry.lifecycle.apply("file", sequence))
+    }
+
+    /// ✅️ Admits callbacks after the begin action has completed successfully.
+    pub fn admit(&mut self, owner: &(String, u32), sequence: &str) -> bool {
+        let Some(entry) = self.owners.get_mut(owner) else { return false };
+        if entry.unconfirmed || entry.admitted || !entry.lifecycle.apply("file", sequence) { return false; }
+        entry.admitted = true;
+        true
+    }
+
+    /// 🧾️ Tracks one retained pick action until its exact terminal publication.
+    pub fn track(&mut self, owner: &(String, u32), operation: u64, generation: u64, sequence: &str, stage: PickOperationStage) -> bool {
+        if self.busy(owner) || !self.current(owner, sequence) { return false; }
+        self.operations.insert(owner.clone(), PendingPickOperation { key: (operation, generation), sequence: sequence.to_string(), stage });
+        true
+    }
+
+    /// 🏁️ Applies the exact terminal outcome and releases the owner's operation lane.
+    pub fn complete(&mut self, owner: &(String, u32), operation: u64, generation: u64, success: bool) -> Option<PickCompletion> {
+        let pending = self.operations.get(owner)?;
+        if pending.key != (operation, generation) { return None; }
+        let PendingPickOperation { sequence, stage, .. } = self.operations.remove(owner)?;
+        let active = self.current(owner, &sequence);
+        if !success && matches!(stage, PickOperationStage::Finish | PickOperationStage::Abort) {
+            self.quarantine(owner);
+        } else if active {
+            match (stage, success) {
+                (PickOperationStage::Begin, true) => { self.admit(owner, &sequence); }
+                (PickOperationStage::File, true) => {}
+                (PickOperationStage::File, false) => {
+                    if let Some(entry) = self.owners.get_mut(owner) { entry.admitted = false; }
+                }
+                _ => { self.retire(owner, &sequence); }
+            }
+        }
+        Some(PickCompletion { sequence, stage, active })
+    }
+
+    /// 📥️ Whether a callback belongs to the currently admitted pick.
+    pub fn accepts(&mut self, owner: &(String, u32), sequence: &str) -> bool {
+        self.owners.get_mut(owner).is_some_and(|entry| !entry.unconfirmed && entry.admitted && entry.lifecycle.apply("file", sequence))
+    }
+
+    /// 🛑️ Retires only the current pick, keeping its sequence to reject late work.
+    pub fn retire(&mut self, owner: &(String, u32), sequence: &str) -> bool {
+        self.owners.get_mut(owner).is_some_and(|entry| {
+            if !entry.lifecycle.apply("abort", sequence) { return false; }
+            entry.admitted = false;
+            true
+        })
+    }
+}
+
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]
 mod tests;
+
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "📥️native-byte-staging.rs"]
+pub mod native_byte_staging;
+
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "📤️native-stored-download.rs"]
+pub mod native_stored_download;
+
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "📦️native-stored-zip.rs"]
+pub mod native_stored_zip;
+
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "🔐️native-current-byte-receipt.rs"]
+pub mod native_current_byte_receipt;
+
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "📋️native-retained-zip-plan.rs"]
+pub mod native_retained_zip_plan;

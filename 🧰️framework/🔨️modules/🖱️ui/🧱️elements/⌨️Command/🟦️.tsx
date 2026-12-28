@@ -7,6 +7,7 @@
 
 // #region 🔌️Adapters
 import * as React from "react";
+import { revealScrollFocus } from "../📜️Scrollable/focus.ts";
 import { cn } from "../../🔨️modules/🏷️class-name-composition/🟦️.ts";
 import { borderNormalBottomClass } from "../../🔨️modules/📏️border-presentation/🟦️.ts";
 import { uiFormControlBrowserDefaultProps } from "../../🔨️modules/📝️form-control-presentation/🟦️.ts";
@@ -28,6 +29,7 @@ export interface CommandProps extends Omit<React.HTMLAttributes<HTMLDivElement>,
   readonly shouldFilter?: boolean;
   readonly filter?: CommandFilter;
   readonly loop?: boolean;
+  readonly activeOptionId?: string;
 }
 
 export interface CommandDialogProps extends DialogProps {
@@ -71,7 +73,6 @@ interface CommandItemRecord {
   readonly authoredHidden: boolean;
   readonly forceMount: boolean;
   readonly groupId?: string;
-  readonly order: number;
   readonly activate: () => void;
 }
 
@@ -89,7 +90,7 @@ interface CommandContextValue {
 }
 
 const CommandContext = React.createContext<CommandContextValue | null>(null);
-const CommandGroupContext = React.createContext<string | undefined>(undefined);
+const CommandGroupContext = React.createContext<{ id: string; hidden: boolean } | null>(null);
 
 function useCommandContext(name: string): CommandContextValue {
   const context = React.useContext(CommandContext);
@@ -152,7 +153,7 @@ export function rankCommandValue(value: string, search: string, keywords: readon
 
 // #region 🪆️Command
 /** ⌨️ Owns command filtering, active-descendant navigation, and exact-once activation. */
-function Command({ className, value, defaultValue = "", onValueChange, shouldFilter = true, filter = rankCommandValue, loop = false, onKeyDown, children, ...props }: CommandProps) {
+function Command({ className, activeOptionId, value, defaultValue = "", onValueChange, shouldFilter = true, filter = rankCommandValue, loop = false, onKeyDown, children, ...props }: CommandProps) {
   const generatedId = React.useId().replaceAll(":", "");
   const listId = `${props.id ?? `command-${generatedId}`}-list`;
   const controlled = value !== undefined;
@@ -161,12 +162,19 @@ function Command({ className, value, defaultValue = "", onValueChange, shouldFil
   const [search, setSearch] = React.useState("");
   const [items, setItems] = React.useState<ReadonlyMap<string, CommandItemRecord>>(() => new Map());
   const [activeIdState, setActiveIdState] = React.useState<string>();
+  const root = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    if (!root.current || items.size < 2) return;
+    const ids = Array.from(root.current.querySelectorAll<HTMLElement>('[data-slot="command-item"]'), item => item.id).filter(id => items.has(id));
+    if (ids.length !== items.size || [...items.keys()].every((id, index) => id === ids[index])) return;
+    setItems(current => current === items ? new Map(ids.map(id => [id, items.get(id)!])) : current);
+  }, [children, items]);
   const score = React.useCallback((item: CommandItemRecord) => (shouldFilter && !item.forceMount ? filter(item.value, search, item.keywords) : 1), [filter, search, shouldFilter]);
   const isVisible = React.useCallback((item: CommandItemRecord) => !item.authoredHidden && (item.forceMount || !shouldFilter || score(item) > 0), [score, shouldFilter]);
-  const visibleItems = React.useMemo(() => [...items.values()].filter(isVisible).sort((left, right) => score(right) - score(left) || left.order - right.order), [isVisible, items, score]);
+  const visibleItems = React.useMemo(() => [...items.values()].filter(isVisible).sort((left, right) => score(right) - score(left)), [isVisible, items, score]);
   const enabledItems = React.useMemo(() => visibleItems.filter((item) => !item.disabled), [visibleItems]);
   const selectedItem = React.useMemo(() => enabledItems.find((item) => item.value === selectedValue), [enabledItems, selectedValue]);
-  const activeId = enabledItems.some((item) => item.id === activeIdState) ? activeIdState : (selectedItem?.id ?? enabledItems[0]?.id);
+  const activeId = activeOptionId ?? (enabledItems.some(item => item.id === activeIdState) ? activeIdState : selectedItem?.id ?? enabledItems[0]?.id);
 
   const registerItem = React.useCallback((item: CommandItemRecord) => {
     setItems((current) => {
@@ -199,7 +207,7 @@ function Command({ className, value, defaultValue = "", onValueChange, shouldFil
       if (kind === "previous") next = index - 1;
       if (kind === "page-next") next = index + 5;
       if (kind === "page-previous") next = index - 5;
-      if (loop) next = (next + enabledItems.length) % enabledItems.length;
+      if (loop) next = ((next % enabledItems.length) + enabledItems.length) % enabledItems.length;
       else next = Math.min(enabledItems.length - 1, Math.max(0, next));
       setActiveIdState(enabledItems[next]?.id);
     },
@@ -224,6 +232,7 @@ function Command({ className, value, defaultValue = "", onValueChange, shouldFil
   return (
     <CommandContext.Provider value={context}>
       <div
+        ref={root}
         data-slot="command"
         data-value={selectedValue || undefined}
         className={cn("bg-transparent text-popover-foreground flex h-full w-full flex-col overflow-hidden", className)}
@@ -260,14 +269,17 @@ function CommandDialog({ title, description, children, className, showCloseButto
   const searchForCommandLabel = useLabel("ui.common.searchForCommand");
   return (
     <Dialog {...props}>
-      <DialogContent className={cn("overflow-hidden p-0", className)} showCloseButton={showCloseButton}>
+      <DialogContent className={cn("grid-rows-[minmax(0,1fr)] overflow-hidden p-0", className)} showCloseButton={showCloseButton}>
         <DialogHeader className="sr-only">
           <DialogTitle>{title ?? commandPaletteLabel}</DialogTitle>
           <DialogDescription>{description ?? searchForCommandLabel}</DialogDescription>
         </DialogHeader>
         <Command
           shouldFilter={shouldFilter}
-          className="[&_[data-slot=command-group-heading]]:text-muted-foreground **:data-[slot=command-input-wrapper]:h-large [&_[data-slot=command-group-heading]]:px-single [&_[data-slot=command-group-heading]]:font-medium [&_[data-slot=command-group]]:px-single [&_[data-slot=command-group]:not([hidden])_~[data-slot=command-group]]:pt-0 [&_[data-slot=command-input-wrapper]_svg]:h-small [&_[data-slot=command-input-wrapper]_svg]:w-small [&_[data-slot=command-input]]:h-large [&_[data-slot=command-item]]:px-single [&_[data-slot=command-item]]:py-tiny [&_[data-slot=command-item]_svg]:h-small [&_[data-slot=command-item]_svg]:w-small"
+          className={cn(
+            "min-h-0 min-w-0 [&_[data-slot=command-input-wrapper]]:min-h-large [&_[data-slot=command-input]]:h-large [&_[data-slot=command-item]]:py-tiny [&_[data-slot=command-item]_svg]:size-small",
+            showCloseButton && "[&_[data-slot=command-input-wrapper]]:min-h-11 [&_[data-slot=command-input-wrapper]]:pe-11",
+          )}
         >
           {children}
         </Command>
@@ -291,7 +303,7 @@ const CommandInput = React.forwardRef<HTMLInputElement, CommandInputProps>(funct
     else if (ref) ref.current = node;
   }, [ref]);
   return (
-    <div data-slot="command-input-wrapper" className={cn("flex h-medium items-center gap-single px-tiny", borderNormalBottomClass)}>
+    <div data-slot="command-input-wrapper" className={cn("flex h-medium shrink-0 items-center gap-single px-tiny", borderNormalBottomClass)}>
       <SearchIcon className="size-small shrink-0 opacity-50" />
       <input
         {...uiFormControlBrowserDefaultProps}
@@ -303,7 +315,7 @@ const CommandInput = React.forwardRef<HTMLInputElement, CommandInputProps>(funct
         aria-controls={context.listId}
         aria-expanded="true"
         aria-activedescendant={context.activeId}
-        className={cn("placeholder:text-muted-foreground flex h-medium w-full bg-transparent text-sm outline-hidden disabled:cursor-not-allowed disabled:opacity-50", className)}
+        className={cn("placeholder:text-muted-foreground flex h-medium min-w-0 w-full bg-transparent text-sm outline-hidden disabled:cursor-not-allowed disabled:opacity-50", className)}
         value={resolvedValue}
         onChange={(event) => {
           onChange?.(event);
@@ -325,7 +337,7 @@ const CommandInput = React.forwardRef<HTMLInputElement, CommandInputProps>(funct
 /** 📜️ Supplies the owned listbox boundary associated with CommandInput. */
 const CommandList = React.forwardRef<HTMLDivElement, CommandListProps>(function CommandList({ className, ...props }, ref) {
   const context = useCommandContext("CommandList");
-  return <div {...props} ref={ref} id={context.listId} role="listbox" data-slot="command-list" data-shared-border-cells="" data-orientation="vertical" className={cn("max-h-layout-command scroll-py-single overflow-x-hidden overflow-y-auto", className)} />;
+  return <div {...props} ref={ref} id={context.listId} role="listbox" data-slot="command-list" data-shared-border-cells="" data-orientation="vertical" className={cn("min-h-0 max-h-layout-command scroll-py-single overflow-x-hidden overflow-y-auto overscroll-contain", className)} />;
 });
 
 /** 🕳️ Stays mounted as a live status and is hidden whenever at least one result remains. */
@@ -339,11 +351,14 @@ const CommandGroup = React.forwardRef<HTMLDivElement, CommandGroupProps>(functio
   const context = useCommandContext("CommandGroup");
   const generatedId = React.useId().replaceAll(":", "");
   const groupId = props.id ?? `command-group-${generatedId}`;
+  const parent = React.useContext(CommandGroupContext);
+  const authoredHidden = Boolean(hidden || parent?.hidden);
+  const group = React.useMemo(() => ({ id: groupId, hidden: authoredHidden }), [groupId, authoredHidden]);
   const headingId = `${groupId}-heading`;
   const registered = [...context.items.values()].filter((item) => item.groupId === groupId);
-  const groupHidden = Boolean(hidden) || (!forceMount && registered.length > 0 && !registered.some(context.isVisible));
+  const groupHidden = authoredHidden || (!forceMount && registered.length > 0 && !registered.some(context.isVisible));
   return (
-    <CommandGroupContext.Provider value={groupId}>
+    <CommandGroupContext.Provider value={group}>
       <div
         {...props}
         ref={ref}
@@ -368,7 +383,6 @@ const CommandGroup = React.forwardRef<HTMLDivElement, CommandGroupProps>(functio
   );
 });
 
-let commandItemOrder = 0;
 const EMPTY_COMMAND_KEYWORDS: readonly string[] = [];
 
 /** 🎯️ Owns one stable option identity and activates it once per accepted gesture. */
@@ -377,25 +391,39 @@ const CommandItem = React.forwardRef<HTMLDivElement, CommandItemProps>(function 
   forwardedRef,
 ) {
   const context = useCommandContext("CommandItem");
-  const groupId = React.useContext(CommandGroupContext);
+  const group = React.useContext(CommandGroupContext);
+  const groupId = group?.id;
+  const authoredHidden = Boolean(hidden || group?.hidden);
   const generatedId = React.useId().replaceAll(":", "");
   const itemId = id ?? `command-item-${generatedId}`;
   const resolvedValue = value ?? commandText(children).trim();
   const keywordKey = keywords.join("\u0000");
   const stableKeywords = React.useMemo(() => (keywordKey ? keywordKey.split("\u0000") : EMPTY_COMMAND_KEYWORDS), [keywordKey]);
-  const orderRef = React.useRef<number>(undefined);
-  if (orderRef.current === undefined) orderRef.current = commandItemOrder++;
   const elementRef = React.useRef<HTMLDivElement>(null);
   const suppressClick = React.useRef(false);
   React.useImperativeHandle(forwardedRef, () => elementRef.current as HTMLDivElement);
   const activate = React.useCallback(() => onSelect?.(resolvedValue), [onSelect, resolvedValue]);
   const record = React.useMemo<CommandItemRecord>(
-    () => ({ id: itemId, value: resolvedValue, keywords: stableKeywords, disabled, authoredHidden: Boolean(hidden), forceMount, groupId, order: orderRef.current!, activate }),
-    [activate, disabled, forceMount, groupId, hidden, itemId, resolvedValue, stableKeywords],
+    () => ({ id: itemId, value: resolvedValue, keywords: stableKeywords, disabled, authoredHidden, forceMount, groupId, activate }),
+    [activate, authoredHidden, disabled, forceMount, groupId, itemId, resolvedValue, stableKeywords],
   );
-  React.useEffect(() => context.registerItem(record), [context.registerItem, record]);
+  React.useLayoutEffect(() => context.registerItem(record), [context.registerItem, record]);
   const visible = context.isVisible(record);
   const active = context.activeId === itemId;
+  const activeIndex = active ? context.visibleItems.findIndex(item => item.id === itemId) : -1;
+  React.useLayoutEffect(() => {
+    if (!active || !visible) return;
+    const item = elementRef.current;
+    const list = item?.closest<HTMLElement>('[role="listbox"]');
+    if (!item || !list) return;
+    const reveal = () => revealScrollFocus(list, item);
+    reveal();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(reveal);
+    observer.observe(list);
+    observer.observe(item);
+    return () => observer.disconnect();
+  }, [active, visible, itemId, activeIndex]);
   return (
     <div
       {...props}

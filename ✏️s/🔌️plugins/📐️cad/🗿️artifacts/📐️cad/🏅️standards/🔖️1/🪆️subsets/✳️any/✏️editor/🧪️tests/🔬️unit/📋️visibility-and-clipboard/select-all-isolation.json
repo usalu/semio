@@ -1,0 +1,14 @@
+{
+  "objects": [
+    {"id": "wall-a", "pane": "building", "pickable": true},
+    {"id": "wall-b", "pane": "building", "pickable": true},
+    {"id": "shape-a", "pane": "shape", "pickable": true}
+  ],
+  "isolatedWindow": "building",
+  "isolate": ["wall-a"],
+  "cases": [
+    {"window": "building", "isolation": true, "selected": ["wall-a"]},
+    {"window": "shape", "isolation": true, "selected": ["shape-a"]},
+    {"window": "building", "isolation": false, "selected": ["wall-a", "wall-b"]}
+  ]
+}

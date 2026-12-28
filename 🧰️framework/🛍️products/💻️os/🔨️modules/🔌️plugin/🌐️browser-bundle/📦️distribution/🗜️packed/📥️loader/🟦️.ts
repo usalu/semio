@@ -26,18 +26,17 @@ export function createPackedCoreLoaderV1(policy: PackedLoaderPolicyV1, scope?: s
   async function readManifest(url: URL) {
     if (url.protocol !== "http:" && url.protocol !== "https:") return null;
     const signal = AbortSignal.timeout(policy.stallMs);
-    try {
-      const response = await fetch(url.href, { cache: "no-cache", signal });
-      if (response.status === 404) return null;
-      if (!response.ok) throw fault("network", policy.manifestFile);
-      if (!(response.headers.get("content-type") ?? "").includes("json")) return null;
-      const value = await response.json();
-      if (value?.schema !== policy.manifestSchema || !Array.isArray(value.files)) throw fault("corrupt", policy.manifestFile);
-      return value.files as readonly PackedFileV1[];
-    } catch (error) {
-      if (signal.aborted) throw fault("network", policy.manifestFile, error);
-      throw error;
-    }
+    const response = await fetch(url.href, { cache: "no-cache", signal }).catch((error) => {
+      throw fault("network", policy.manifestFile, error);
+    });
+    if (response.status === 404) return null;
+    if (!response.ok) throw fault("network", policy.manifestFile);
+    if (!(response.headers.get("content-type") ?? "").includes("json")) return null;
+    const value = await response.json().catch((error) => {
+      throw fault(error instanceof SyntaxError ? "corrupt" : "network", policy.manifestFile, error);
+    });
+    if (value?.schema !== policy.manifestSchema || !Array.isArray(value.files)) throw fault("corrupt", policy.manifestFile);
+    return value.files as readonly PackedFileV1[];
   }
 
   function interruptible<T>(work: Promise<T>, signal: AbortSignal, timeout?: number): Promise<T> {
@@ -174,7 +173,12 @@ export function createPackedCoreLoaderV1(policy: PackedLoaderPolicyV1, scope?: s
         },
       }, { highWaterMark: 0 });
       const unpacked = packed.pipeThrough(new DecompressionStream("gzip") as unknown as ReadableWritablePair<Uint8Array, Uint8Array>).pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
-        transform(chunk, stream) { unpackedBytes += chunk.byteLength; report(false); stream.enqueue(chunk); },
+        transform(chunk, stream) {
+          if (chunk.byteLength > entry.bytes - unpackedBytes) throw (failure = fault("corrupt", entry.path));
+          unpackedBytes += chunk.byteLength;
+          report(false);
+          stream.enqueue(chunk);
+        },
         flush() {
           if (unpackedBytes !== entry.bytes) throw (failure = fault("corrupt", entry.path));
           stage = "preparing";
@@ -231,6 +235,7 @@ export function createPackedCoreLoaderV1(policy: PackedLoaderPolicyV1, scope?: s
       const core = new URL(coreUrl), base = new URL(assetRoot, core);
       const directory = decodeURIComponent(base.pathname), path = decodeURIComponent(core.pathname);
       if (!path.startsWith(directory)) return null;
+      const relativePath = path.slice(directory.length);
       listen();
       const controller = new AbortController();
       running.add(controller);
@@ -244,7 +249,7 @@ export function createPackedCoreLoaderV1(policy: PackedLoaderPolicyV1, scope?: s
         }
         const files = await interruptible(manifest, controller.signal);
         if (!files) return null;
-        entry = files.find((file) => file.path === path.slice(directory.length));
+        entry = files.find((file) => file.path === relativePath);
         if (!entry) return null;
         const found = entry;
         const run = () => { started = true; return compileEntry(url, found, controller, compile, collected); };
@@ -260,6 +265,9 @@ export function createPackedCoreLoaderV1(policy: PackedLoaderPolicyV1, scope?: s
         if (!started && controller.signal.aborted) {
           if (entry) channel?.postMessage({ kind: "load", file: entry.path, stage: "cancelled", loadedBytes: 0, totalBytes: entry.encodedBytes, unpackedBytes: 0, sizeBytes: entry.bytes, code: "cancelled" } satisfies PackedLoadEvent);
           throw fault("cancelled");
+        }
+        if (!entry && error instanceof Error && "code" in error && (error.code === "network" || error.code === "corrupt")) {
+          channel?.postMessage({ kind: "load", file: relativePath, stage: "failed", loadedBytes: 0, totalBytes: 0, unpackedBytes: 0, sizeBytes: 0, code: error.code, part: policy.manifestFile } satisfies PackedLoadEvent);
         }
         throw error;
       } finally {

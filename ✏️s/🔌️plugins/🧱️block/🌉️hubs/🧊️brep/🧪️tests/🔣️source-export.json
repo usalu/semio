@@ -1,0 +1,36 @@
+{
+  "cases": [
+    {
+      "label": "complete",
+      "expected": "exact"
+    },
+    {
+      "label": "noExtension",
+      "expected": "absent"
+    },
+    {
+      "label": "undeclared",
+      "expected": "invalid"
+    },
+    {
+      "label": "foreignBuffer",
+      "expected": "invalid"
+    },
+    {
+      "label": "externalBuffer",
+      "expected": "invalid"
+    },
+    {
+      "label": "pastExtent",
+      "expected": "invalid"
+    },
+    {
+      "label": "truncated",
+      "expected": "invalid"
+    },
+    {
+      "label": "repeatedDataChunk",
+      "expected": "invalid"
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 /** 🖼️ The ink signature control of an `ink-canvas` scene in `signature` view mode: immediate local ink, one committed value per stroke, undo, clear, the typed-name alternative and the read-only preview. */
-import { Button, Input } from "@semio-tech/ui-react";
+import { Button, Input, SharedBorderRow, SharedBorderRowCell } from "@semio-tech/ui-react";
 import { splitUiTextChunks } from "@semio-tech/ui-contract/component";
 import type { ComponentSceneHostProps } from "@semio-tech/framework";
 import * as React from "../../../⚛️react-port/🟦️.ts";
@@ -76,24 +76,24 @@ export function InkSignatureView({ documentJson, onAction }: { readonly document
   };
 
   return (
-    <div
+    <SharedBorderRow orientation="vertical"
       role="group"
       aria-label={document.label}
-      className="flex w-full min-w-0 flex-col gap-2"
+      className="w-full"
       onKeyDown={(event) => {
         if (!drawable || !strokes.length || event.key.toLowerCase() !== "z" || !(event.ctrlKey || event.metaKey) || (event.target as Element).tagName === "INPUT") return;
         event.preventDefault();
         publish(undoInkStroke(current.current));
       }}
     >
-      <svg
+      <svg data-shared-border-cell=""
         viewBox={`0 0 ${width} ${height}`}
         preserveAspectRatio="xMidYMid meet"
         role="img"
         aria-label={`${document.label}: ${status}`}
         tabIndex={drawable ? 0 : -1}
         aria-disabled={document.disabled || undefined}
-        className={`bg-background text-foreground border-border focus-visible:outline-ring w-full border select-none focus-visible:outline-2 ${drawable ? "cursor-crosshair touch-none" : ""} ${document.disabled ? "opacity-50" : ""}`}
+        className={`bg-background text-foreground focus-visible:outline-ring w-full select-none focus-visible:outline-2 ${drawable ? "cursor-crosshair touch-none" : ""} ${document.disabled ? "opacity-50" : ""}`}
         style={{ aspectRatio: `${width} / ${height}` }}
         onPointerDown={(event) => {
           if (!drawable || contact.current || event.button > 0) return;
@@ -118,17 +118,16 @@ export function InkSignatureView({ documentJson, onAction }: { readonly document
           <path key={index} d={inkStrokePath(stroke)} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
         ))}
       </svg>
-      <p role="status" aria-live="polite" className="text-muted-foreground text-xs">
+      <SharedBorderRowCell role="status" aria-live="polite" className="text-muted-foreground text-xs [overflow-wrap:anywhere]">
         {notice ?? (document.reduced && value !== null && commit ? text.reduced : status)}
-      </p>
+      </SharedBorderRowCell>
       {commit ? (
         <>
-          <div className="flex flex-wrap gap-2">
+          <SharedBorderRow wrap framed={false}>
             <Button type="button" variant="outline" icon="undo-2" text={text.undo} disabled={!drawable || !strokes.length} onClick={() => publish(undoInkStroke(current.current))} />
             <Button type="button" variant="outline" icon="trash-2" text={text.clear} disabled={document.disabled || !strokes.length} onClick={() => publish(null)} />
-          </div>
-          <form
-            className="flex flex-wrap gap-2"
+          </SharedBorderRow>
+          <SharedBorderRow as="form" wrap framed={false}
             onSubmit={(event) => {
               event.preventDefault();
               if (document.disabled) return;
@@ -137,11 +136,11 @@ export function InkSignatureView({ documentJson, onAction }: { readonly document
               else if (typed.value) publish(typed.value);
             }}
           >
-            <Input id={inputId} className="min-w-0 flex-1" aria-label={text.name} placeholder={text.name} autoComplete="name" maxLength={INK_SIGNATURE_LIMITS.maxNameLength} disabled={document.disabled} value={name} onChange={(event) => setName(event.target.value)} />
+            <Input id={inputId} rootClassName="min-w-0 flex-auto basis-36" className="min-w-0" aria-label={text.name} placeholder={text.name} autoComplete="name" maxLength={INK_SIGNATURE_LIMITS.maxNameLength} disabled={document.disabled} value={name} onChange={(event) => setName(event.target.value)} />
             <Button type="submit" variant="outline" icon="check" text={text.use} disabled={document.disabled || !name.trim()} />
-          </form>
+          </SharedBorderRow>
         </>
       ) : null}
-    </div>
+    </SharedBorderRow>
   );
 }

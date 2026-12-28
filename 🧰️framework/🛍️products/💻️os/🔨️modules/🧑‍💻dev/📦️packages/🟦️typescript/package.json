@@ -71,6 +71,7 @@
     "./distribution/components/testing/production-browser-artifacts": "./🚚️distribution/🔌️components/🧪️testing/🌐️production-browser-artifacts/🟦️.ts",
     "./testing/fixtures": "./🧪️testing/🧫️fixtures/🟦️.ts",
     "./host-ports": "./🪝️host-ports/🟦️.ts",
+    "./host-ports/document-access": "./🪝️host-ports/📄️document-access/🟦️.ts",
     "./vite-plugins/agent-bridge-rendezvous": "./🔌️vite-plugins/🛰️agent-bridge-rendezvous/🟦️.ts",
     "./vite-plugins/backbone-vite-plugin": "./🔌️vite-plugins/🧱️backbone-vite-plugin/🟦️.ts",
     "./vite-plugins/source-freshness": "./🔌️vite-plugins/🔖️source-freshness/🟦️.ts",

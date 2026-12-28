@@ -1,0 +1,86 @@
+{
+  "valid": {
+    "version": 1,
+    "mode": "release",
+    "outputs": [
+      {
+        "path": "/products/a",
+        "owner": "engine:a"
+      }
+    ]
+  },
+  "invalid": [
+    {},
+    {
+      "version": 1,
+      "mode": "prototype",
+      "outputs": [
+        {
+          "path": "/products/a",
+          "owner": "engine:a"
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "mode": "release",
+      "outputs": []
+    },
+    {
+      "version": 1,
+      "mode": "release",
+      "outputs": [
+        {
+          "path": "/products/a",
+          "owner": "engine:a"
+        }
+      ],
+      "extra": true
+    },
+    {
+      "version": 1,
+      "mode": "release",
+      "outputs": [
+        {
+          "path": "/products/a",
+          "owner": "engine:a",
+          "extra": true
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "mode": "release",
+      "outputs": [
+        {
+          "path": "",
+          "owner": "engine:a"
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "mode": "release",
+      "outputs": [
+        {
+          "path": "/products/a",
+          "owner": ""
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "mode": "release",
+      "outputs": [
+        {
+          "path": "/products/a",
+          "owner": "engine:a"
+        },
+        {
+          "path": "/products/a",
+          "owner": "engine:a"
+        }
+      ]
+    }
+  ]
+}

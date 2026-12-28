@@ -1,0 +1,20 @@
+{
+  "name": "inline.gltf",
+  "payload": "data:application/json;base64,eyJhc3NldCI6eyJ2ZXJzaW9uIjoiMi4wIn0sImJ1ZmZlcnMiOlt7ImJ5dGVMZW5ndGgiOjMsInVyaSI6ImRhdGE6YXBwbGljYXRpb24vb2N0ZXQtc3RyZWFtO2Jhc2U2NCxBUUlEIn0seyJieXRlTGVuZ3RoIjozLCJ1cmkiOiJkYXRhOmFwcGxpY2F0aW9uL29jdGV0LXN0cmVhbSwlRkYlMjBBIn1dfQ==",
+  "originalUris": [
+    "data:application/octet-stream;base64,AQID",
+    "data:application/octet-stream,%FF%20A"
+  ],
+  "bytes": [
+    [
+      1,
+      2,
+      3
+    ],
+    [
+      255,
+      32,
+      65
+    ]
+  ]
+}

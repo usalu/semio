@@ -1,13 +1,16 @@
+import { PACKED_SITE_POLICY_V1, packedSiteManifestTextV1 } from "../../../🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🟦️.ts";
+import type { ScriptInvocation } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 /** 🏷️ Turns a finished distribution into a publishable static release: gzip component cores under content-hashed names, offline service worker, boot page, licences file and release manifest. */
 import { tmpdir } from "node:os";
-import { collectReleaseNoticesV1 } from "../📜️notices/🚪️collect/🟦️.ts";
+import { collectHeldReleaseNoticesV1, collectReleaseNoticesV1 } from "../📜️notices/🚪️collect/🟦️.ts";
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { mkdtemp, copyFile, mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
+import { mkdtemp, copyFile, mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { createGzip } from "node:zlib";
 import sites from "../🪪️site/🔣️.json" with { type: "json" };
+import { sitePromotionReceiptTextV1, SITE_MANIFEST } from "../../🌐️site/📤️publication/🟦️.ts";
 
 export type ReleaseFile = { readonly path: string; readonly bytes: number; readonly sha256: string; readonly content?: { readonly bytes: number; readonly sha256: string }; readonly start?: true };
 export type ReleaseKind = "preview" | "release";
@@ -105,6 +108,7 @@ export function releasePageV1(html: string, boot: string, site: ReleaseSiteV1): 
   const page = html
     .replace(scripts[0]![0], `<script type="module" src="/${boot}"></script>`)
     .replace(/\s*<link\b[^>]*\brel="modulepreload"[^>]*>/gu, "")
+    .replace(/(<link\b[^>]*\bhref=")\.\//gu, "$1/")
     .replace(/<html\b[^>]*>/u, "<html>")
     .replace(/<title>[^<]*<\/title>/u, `<title>${escaped(site.name)}</title>\n    <meta name="description" content="${escaped(Object.values(site.text).map(text => text.summary).join(" / "))}" />${preview(site)}`);
   return { html: page, entry: decodeURIComponent(scripts[0]![1]!).replace(/^\.?\//u, "") };
@@ -115,7 +119,8 @@ export async function stageReleaseV1(options: ReleaseOptions): Promise<Release> 
   const source = resolve(options.source), output = resolve(options.output), limit = options.limit ?? 100 * 1024 * 1024;
   await mkdir(output, { recursive: true });
   if ((await readdir(output)).length) throw new Error("The release folder must be empty: " + output);
-  const files = (await list(source)).filter(path => !path.endsWith(".map"));
+  const generated = new Set([SITE_MANIFEST, "semio-release.json", "semio-offline.js", ".nojekyll"]);
+  const files = (await list(source)).filter(path => !path.endsWith(".map") && !generated.has(path));
   if (!files.includes("index.html")) throw new Error("The distribution has no index.html");
   if (!files.includes("404.html") && options.site.notFound) files.push("404.html");
   const renamed = await compressCores(source, output, files, options);
@@ -141,26 +146,37 @@ export async function stageReleaseV1(options: ReleaseOptions): Promise<Release> 
     }
   }
   if (!files.includes(entry)) throw new Error("The entry module is not part of the distribution: " + entry);
+  if (!files.includes("404.html")) await copyFile(join(output, "index.html"), join(output, "404.html"));
+  if (!files.includes(PACKED_SITE_POLICY_V1.manifestFile)) await writeFile(join(output, PACKED_SITE_POLICY_V1.manifestFile), packedSiteManifestTextV1([]), { flag: "wx", signal: options.signal });
   await writeFile(join(output, boot), bootText);
   if (options.site.readme) await writeFile(join(output, "README.md"), releaseReadmeV1(options.site));
   const notices = await Promise.all((options.licences ?? []).map(async row => `==== ${row.title} ====\n\n${await readFile(row.file, "utf8")}`));
   await writeFile(join(output, "LICENSES.txt"), notices.join("\n\n"));
   const hashed = new Map([...renamed.values()].map(row => [row.path, row.content]));
   const published: ReleaseFile[] = [];
-  const first = options.start && new Set([...options.start.map(path => renamed.get(path)?.path ?? path), "index.html", "404.html", boot, entry]);
+  const first = new Set([...(options.start ?? []).map(path => renamed.get(path)?.path ?? path), "index.html", "404.html", boot, entry, PACKED_SITE_POLICY_V1.manifestFile]);
   for (const path of await list(output)) {
     options.signal?.throwIfAborted();
     const facts = await measure(join(output, path), options.signal);
     if (facts.bytes > limit) throw new Error(`${path} has ${facts.bytes} bytes, over the limit of ${limit}; splitting it into parts is needed`);
     if (path.endsWith(".d.ts") || path === ".nojekyll" || path === "CNAME" || path === "README.md") continue;
     const content = hashed.get(path);
-    published.push({ path, ...facts, ...(content ? { content } : {}), ...(first?.has(path) ? { start: true as const } : {}) });
+    published.push({ path, ...facts, ...(content ? { content } : {}), ...(first.has(path) ? { start: true as const } : {}) });
   }
   const kind: ReleaseKind = options.kind ?? "preview";
   const release: Release = { schema: "semio.release/v1", kind, version: digest(JSON.stringify([kind, published])), entry, files: published };
   const worker = `const RELEASE = ${JSON.stringify(release)};\n${fill}${await readFile(join(MODULE, "../📴️offline/🟨️.js"), "utf8")}`;
-  await writeFile(join(output, "semio-release.json"), JSON.stringify(release));
-  await writeFile(join(output, "semio-offline.js"), worker);
+  const installFiles = [
+    { path: "semio-release.json", content: JSON.stringify(release) },
+    { path: "semio-offline.js", content: worker },
+    { path: ".nojekyll", content: "" },
+  ];
+  await Promise.all(installFiles.map(({ path, content }) => writeFile(join(output, path), content)));
+  const receipt = sitePromotionReceiptTextV1([
+    ...published,
+    ...installFiles.map(({ path, content }) => ({ path, bytes: Buffer.byteLength(content), sha256: digest(content) })),
+  ]);
+  await writeFile(join(output, SITE_MANIFEST), receipt);
   return release;
 }
 
@@ -170,6 +186,16 @@ export async function releaseLicencesV1(workspace: string, variant: string): Pro
   const notices = await collectReleaseNoticesV1(workspace, await mkdtemp(join(tmpdir(), "semio-notices-")), variant, releaseSiteV1(variant).components);
   if (notices.problems.length) throw new Error("Licence notices are incomplete:\n" + notices.problems.join("\n"));
   return [{ title: "semio", file: join(workspace, "LICENSE.md") }, { title: "semio assets", file: join(workspace, "🧰️framework/🔨️modules/🖼️assets/LICENSE.md") }, ...notices.rows];
+}
+
+/** 📚️ Collects licence rows under the issued reader and removes its scratch after the consumer settles. */
+export async function withReleaseHeldLicencesV1<T>(workspace: string, variant: string, invocation: ScriptInvocation, consume: (rows: readonly { title: string; file: string }[]) => Promise<T>): Promise<T> {
+  const output = await mkdtemp(join(tmpdir(), "semio-notices-"));
+  try {
+    const notices = await collectHeldReleaseNoticesV1(workspace, output, variant, releaseSiteV1(variant).components, invocation);
+    if (notices.problems.length) throw new Error("Licence notices are incomplete:\n" + notices.problems.join("\n"));
+    return await consume([{ title: "semio", file: join(workspace, "LICENSE.md") }, { title: "semio assets", file: join(workspace, "🧰️framework/🔨️modules/🖼️assets/LICENSE.md") }, ...notices.rows]);
+  } finally { await rm(output, { recursive: true, force: true }); }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === join(MODULE, "🟦️.ts")) {

@@ -22,6 +22,22 @@ function actionEvents(actions: readonly any[]): any[] {
 describe("InkCanvas text and table-cell editing", () => {
   afterEach(() => cleanup());
 
+  it("keeps the empty drawing in a keyboard-scrollable shared frame and scopes each viewport grid", () => {
+    const node = { type: "componentScene", ...law.scene, inkCanvas: { ...law.scene.inkCanvas, documentJson: JSON.stringify({ ...law.document, gridVisible: true }) } };
+    const host = (scene: typeof node) => createElement(InkCanvasHost, { node: scene, onAction: () => {} });
+    const view = render(host({ ...node, inkCanvas: undefined }));
+    const message = view.container.querySelector<HTMLElement>('[role="status"][tabindex="0"]');
+    expect(message?.querySelector("[data-shared-border-frame] [data-shared-border-cell]")?.textContent?.trim()).toBeTruthy();
+    view.rerender(<>{host(node)}{host({ ...node, surfaceId: "second" })}</>);
+    const patterns = [...view.container.querySelectorAll("pattern")];
+    expect(patterns).toHaveLength(2);
+    expect(new Set(patterns.map(pattern => pattern.id)).size).toBe(2);
+    for (const pattern of patterns) {
+      expect(pattern.querySelector("path")?.getAttribute("stroke")).toBe("var(--border)");
+      expect(pattern.closest("svg")?.querySelector("rect")?.getAttribute("fill")).toBe(`url(#${pattern.id})`);
+    }
+  });
+
   it("uses the containing window for ink blocks and pane glass for the open editor", () => {
     const node = { type: "componentScene", ...law.scene, inkCanvas: { ...law.scene.inkCanvas, documentJson: JSON.stringify(law.document) } };
     const { container } = render(createElement(Surface, { level: "window" }, createElement(InkCanvasHost, { node, onAction: () => {} } as any)));
@@ -90,7 +106,7 @@ describe("InkCanvas text and table-cell editing", () => {
     editor.innerHTML = `<div>${law.gestures.text.replacement}</div>`;
     expect(document.activeElement).toBe(editor);
 
-    fireEvent.pointerDown(rendered.getByRole("button", { name: "B" }), { pointerId: 1, button: 0 });
+    fireEvent.pointerDown(rendered.getByRole("button", { name: "Bold" }), { pointerId: 1, button: 0 });
 
     expect({
       editorOwnsFocus: document.activeElement === editor,
@@ -108,7 +124,7 @@ describe("InkCanvas text and table-cell editing", () => {
     const cell = table.tBodies[0]!.rows[0]!.cells[0]!;
     expect(cell.textContent).toBe("b");
     fireEvent.doubleClick(cell, { clientX: law.gestures.blur.x, clientY: law.gestures.blur.y });
-    const editor = rendered.container.querySelector("#ink-table-cell-editor") as HTMLInputElement | null;
+    const editor = rendered.container.querySelector("[data-ink-editor-overlay] input") as HTMLInputElement | null;
     expect(editor?.value).toBe(cell.textContent);
     expect(actionEvents(actions)).toHaveLength(0);
     fireEvent.change(editor!, { target: { value: law.gestures.table.replacement } });

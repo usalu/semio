@@ -606,6 +606,15 @@ fn cad_selectable(snapshot: &CadSnapshot, object: &CadObject) -> bool {
     object.visible && !snapshot.layers.iter().any(|layer| layer.hidden && object.styling.layer.as_ref() == Some(&layer.id))
 }
 
+/// 🪟️ Whether the addressed window presents any of the selected objects.
+pub fn cad_has_visible_selection(snapshot: &CadSnapshot, objects: &[CadObject], view: &CadWindowView, ids: &[String]) -> bool {
+    if ids.is_empty() {
+        return false;
+    }
+    let selected: std::collections::HashSet<&str> = ids.iter().map(String::as_str).collect();
+    objects.iter().any(|object| selected.contains(object.id.as_str()) && cad_selectable(snapshot, object) && view.shows(&object.id))
+}
+
 /// ✅️ Every object a click could take in `pane`, or in any pane without one.
 pub fn cad_select_all(snapshot: &CadSnapshot, models: &CadPaneModels, pane: Option<CadPaneId>) -> Vec<String> {
     models.0.iter().filter(|(held, _, _)| pane.is_none_or(|pane| *held == pane)).flat_map(|(_, _, model)| &model.elements).map(cad_object_from_model_element).filter(|object| cad_selectable(snapshot, object)).map(|object| object.id).collect()

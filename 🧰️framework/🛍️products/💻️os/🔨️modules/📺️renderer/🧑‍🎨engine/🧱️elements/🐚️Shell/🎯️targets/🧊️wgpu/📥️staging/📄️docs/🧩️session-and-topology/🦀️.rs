@@ -14,6 +14,11 @@ fn exclusive_window_owner(primary: bool, spawned: bool) -> Option<bool> {
 
 //#region ShellLifecycle
 impl DocumentState {
+    /// 🏠 Only the primary program contributes to the shell history projection.
+    pub fn is_primary_session(&self, session: &ActiveSession) -> bool {
+        self.session.as_ref().is_some_and(|owner| owner.plugin_id == session.plugin_id && owner.app.id == session.app.id && owner.instance_id == session.instance_id)
+    }
+
     pub fn chrome_dialog_request(&self, dialog_id: &str, args: Option<DslValue>, prefs: &PrefsState) -> Option<ChromeDialogRequest> {
         let session = self.session.as_ref()?;
         let dialog = session.app.dialogs.iter().find(|dialog| dialog.id == dialog_id)?;
@@ -155,9 +160,19 @@ impl DocumentState {
         std::mem::replace(&mut self.app_labels_overlay, next) != self.app_labels_overlay
     }
 
+    /// 🎯 Resolve a single live activation owner, including a guest that shares its host's controller.
+    pub fn activation_owner(&self, owns: impl Fn(&ActiveSession) -> bool) -> Option<&ActiveSession> {
+        let mut matches = self.session.iter().chain(self.spawned_session.iter()).filter(|session| owns(session));
+        let owner = matches.next()?;
+        matches.next().is_none().then_some(owner)
+    }
+
     /// 🛠️ Writes the active tool on the addressed app instance.
     pub fn write_active_tool(&mut self, owns: impl Fn(&ActiveSession) -> bool, tool_id: Option<&str>) -> Option<UiDirtyScope> {
-        let session = self.session.iter_mut().chain(self.spawned_session.iter_mut()).find(|session| owns(session))?;
+        let owner = self.activation_owner(owns)?;
+        if tool_id.is_some_and(|id| !owner.app.tools.iter().any(|tool| tool.id == id)) { return None; }
+        let primary = self.session.as_ref().is_some_and(|session| std::ptr::eq(session, owner));
+        let session = if primary { self.session.as_mut()? } else { self.spawned_session.as_mut()? };
         if session.view_state.active_tool_id.as_deref() == tool_id {
             return None;
         }

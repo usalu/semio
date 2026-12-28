@@ -1,5 +1,5 @@
 import { parsePixelLayerSelectionV1 } from "@semio-tech/framework/pixels/selection";
-import { createTransformPreviewResourcesV1 } from "./🫙️preview-resources/🟦️.ts";
+import { applyLiftCoverageV1, createTransformPreviewResourcesV1, encodeTransformPreviewV1 } from "./🫙️preview-resources/🟦️.ts";
 /** 🕹️ The React side of the move, free transform and crop tools: handles, pointer and keyboard, the local preview and the one
  * command a commit dispatches. */
 import { unlessHeld } from "../../📏️view-aids/🟦️.tsx";
@@ -45,8 +45,6 @@ async function decode(data: Readonly<{ mime?: string; data: string }>, signal: A
   return createImageBitmap(new Blob([bytes], { type: data.mime ?? "" }));
 }
 
-const encode = (canvas: HTMLCanvasElement): Promise<Uint8Array | null> => new Promise(resolve => canvas.toBlob(blob => { if (blob) void blob.arrayBuffer().then(buffer => resolve(new Uint8Array(buffer))); else resolve(null); }, "image/png"));
-
 /** ✂️ Splits a layer's picture into the selected pixels and what stays behind, a slice of the selection at a time. */
 async function lift(bitmap: ImageBitmap, selection: SelectionSpans, signal: AbortSignal): Promise<Readonly<{ lifted: HTMLCanvasElement; remainder: Uint8Array }> | null> {
   const box = spanBounds(selection);
@@ -70,10 +68,10 @@ async function lift(bitmap: ImageBitmap, selection: SelectionSpans, signal: Abor
       if (signal.aborted) return null;
     }
   }
-  for (let at = 0; at < coverage.length; at++) moves.data[at * 4 + 3] = Math.round((moves.data[at * 4 + 3]! * coverage[at]!) / 255);
+  if (!(await applyLiftCoverageV1(moves.data, coverage, signal))) return null;
   target.putImageData(moves, 0, 0);
   source.putImageData(stays, 0, 0);
-  const remainder = await encode(whole);
+  const remainder = await encodeTransformPreviewV1(whole, signal);
   if (!remainder || signal.aborted) return null;
   retained = true;
   return { lifted, remainder };
@@ -87,28 +85,57 @@ type PreviewSession = Readonly<{ syncDocumentJson(json: string): void; uploadRas
 /** 🖼️ How many frames a punched picture may take to decode before the preview keeps the source pixels. */
 const DECODE_FRAMES = 600;
 
+const remainderOwners = new WeakMap<PreviewSession, object>();
+
 /** 🎭️ Applies an overlay's preview to the composite without blocking: a punched picture shows once the session has decoded it.
  * `synced` is the host's record of the document the session holds. */
 export function useTransformPreview(session: RefObject<PreviewSession | null>, documentJson: string, synced: { current: string | null }): (preview: TransformPreview) => void {
   const latest = useRef(documentJson);
   latest.current = documentJson;
   const turn = useRef(0);
+  const owner = useRef<object>({});
+  const frame = useRef<number | null>(null);
+  const stop = useCallback(() => {
+    turn.current++;
+    if (frame.current !== null) cancelAnimationFrame(frame.current);
+    frame.current = null;
+  }, []);
+  useEffect(() => stop, [stop]);
   return useCallback(({ hidden, punched }: TransformPreview) => {
-    const current = session.current, mine = ++turn.current;
+    stop();
+    const current = session.current, mine = turn.current;
     if (!current) return;
     const show = (json: string) => { current.syncDocumentJson(json); synced.current = latest.current; current.renderFrame(); };
     const plain = () => hidePreviewed(latest.current, hidden);
-    if (!punched) { show(plain()); current.releaseRasterImageKey(REMAINDER_KEY); return; }
+    const ownsRemainder = () => remainderOwners.get(current) === owner.current;
+    const restore = () => {
+      try { show(plain()); }
+      finally {
+        if (ownsRemainder()) {
+          remainderOwners.delete(current);
+          current.releaseRasterImageKey(REMAINDER_KEY);
+        }
+      }
+    };
+    if (!punched) {
+      const currentOwner = remainderOwners.get(current);
+      if (hidden.length === 0 && currentOwner && !ownsRemainder()) return;
+      restore();
+      return;
+    }
     current.uploadRasterImageKey(REMAINDER_KEY, punched.png);
+    remainderOwners.set(current, owner.current);
     let frames = 0;
     const wait = () => {
-      if (turn.current !== mine || session.current !== current) return;
+      if (turn.current !== mine || session.current !== current || !ownsRemainder()) return;
+      frame.current = null;
       if (current.holdsRasterImageKey(REMAINDER_KEY)) { show(punchPreviewed(plain(), punched.layerId)); return; }
+      if (++frames >= DECODE_FRAMES) { restore(); return; }
       current.renderFrame();
-      if (++frames < DECODE_FRAMES) requestAnimationFrame(wait);
+      frame.current = requestAnimationFrame(wait);
     };
     wait();
-  }, [session, synced]);
+  }, [session, stop, synced]);
 }
 
 export function TransformOverlay({ tool, documentJson, assetsJson, assetExtentsJson, selectionJson, pixelSelectionJson, paintTarget, camera, container, dispatch, onWheel, onPreview, snap = point => point, autoSelect, pick }: {
@@ -173,9 +200,10 @@ export function TransformOverlay({ tool, documentJson, assetsJson, assetExtentsJ
   }, [container]);
   const hidden = moved ? subjects.filter(subject => !subject.selection).map(subject => subject.layerId) : [];
   const punchedSubject = moved ? subjects.find(subject => subject.selection === "pixels") : undefined;
-  const png = punchedSubject && resources.current?.remainders.get(`selection:${pixelSelectionJson}`);
+  const selectionSource = punchedSubject ? pixelSelectionJson : undefined;
+  const png = selectionSource && resources.current?.remainders.get(`selection:${selectionSource}`);
   const previewKey = JSON.stringify([documentJson.length, hidden, png ? punchedSubject.layerId : null, pixelSelectionJson?.length]);
-  useEffect(() => { onPreview({ hidden, punched: png ? { layerId: punchedSubject.layerId, png } : null }); }, [previewKey, documentJson, png]);
+  useEffect(() => { onPreview({ hidden, punched: png && punchedSubject ? { layerId: punchedSubject.layerId, png } : null }); }, [previewKey, documentJson, png]);
   useEffect(() => () => onPreview({ hidden: [], punched: null }), []);
   useEffect(() => {
     if (!moved) return;
@@ -186,15 +214,16 @@ export function TransformOverlay({ tool, documentJson, assetsJson, assetExtentsJ
     void (async () => {
       for (const subject of subjects) {
         for (const picture of subject.images) {
-          const key = subject.selection ? `selection:${pixelSelectionJson}` : picture.key, asset = assets[picture.key];
+          const key = subject.selection ? `selection:${selectionSource}` : picture.key, asset = assets[picture.key];
           if (!asset?.data || owned.sources.has(key) || (subject.selection && !selection)) continue;
-          if (await owned.add(key, () => decode({ mime: asset.mime, data: asset.data }, controller.signal), subject.selection && selection ? bitmap => lift(bitmap, selection, controller.signal) : undefined)) setRedraw(value => value + 1);
+          const image = { mime: asset.mime, data: asset.data };
+          if (await owned.add(key, () => decode(image, controller.signal), subject.selection && selection ? bitmap => lift(bitmap, selection, controller.signal) : undefined)) setRedraw(value => value + 1);
           if (controller.signal.aborted) return;
         }
       }
     })().catch(() => {});
     return () => { controller.abort(); owned.dispose(); if (resources.current === owned) resources.current = null; };
-  }, [moved, subjectKey, assetsJson]);
+  }, [moved, subjectKey, assetsJson, selectionSource]);
 
   const view = (): Matrix | null => {
     const area = container.current?.getBoundingClientRect(), at = camera.current;
@@ -233,7 +262,7 @@ export function TransformOverlay({ tool, documentJson, assetsJson, assetExtentsJ
     const onScreen = (subject: Subject) => multiply(screen, multiply(subject.world, multiply(state.delta, subject.frame.placement)));
     for (const subject of moved ? subjects : []) {
       for (const picture of subject.images) {
-        const source = resources.current?.sources.get(subject.selection ? `selection:${pixelSelectionJson}` : picture.key);
+        const source = resources.current?.sources.get(subject.selection ? `selection:${selectionSource}` : picture.key);
         if (!source) continue;
         base();
         context.transform(...(multiply(onScreen(subject), picture.placement) as [number, number, number, number, number, number]));
@@ -272,11 +301,13 @@ export function TransformOverlay({ tool, documentJson, assetsJson, assetExtentsJ
   };
   const send = (action: string, args: Record<string, unknown>) => {
     change({ committed: true });
+    const submitted = latest.current;
     setAnnouncement(text.applied);
+    const refused = () => { if (latest.current === submitted) cancel(); setAnnouncement(text.refused); };
     void Promise.resolve(dispatch(action, args)).then(result => {
       const kind = result && typeof result === "object" && "kind" in result ? result.kind : undefined;
-      if (kind === "refused" || kind === "superseded") { cancel(); setAnnouncement(text.refused); }
-    }, () => { cancel(); setAnnouncement(text.refused); });
+      if (kind === "refused" || kind === "superseded") refused();
+    }, refused);
   };
   const flip = (key: "h" | "v") => {
     const now = latest.current, subject = subjects[0];
@@ -305,7 +336,7 @@ export function TransformOverlay({ tool, documentJson, assetsJson, assetExtentsJ
   };
   const down = (event: PointerEvent<HTMLDivElement>) => {
     const screen = view();
-    if (event.button !== 0 || !screen) return;
+    if (event.button !== 0 || !screen || gesture.current) return;
     event.preventDefault(); event.stopPropagation(); event.currentTarget.focus(); event.currentTarget.setPointerCapture(event.pointerId);
     tabReleased.current = false;
     if (latest.current.committed) cancel();
@@ -364,6 +395,7 @@ export function TransformOverlay({ tool, documentJson, assetsJson, assetExtentsJ
     gesture.current = null;
     change("crop" in active ? { crop: active.start } : { state: active.start });
   };
+  const abortPointer = (event: PointerEvent<HTMLDivElement>) => { if (gesture.current?.pointerId === event.pointerId) abort(); };
   const keyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.ctrlKey || event.metaKey) return;
     const key = event.code === "Comma" ? (event.shiftKey ? "<" : ",") : event.code === "Period" ? (event.shiftKey ? ">" : ".") : event.key;
@@ -371,7 +403,7 @@ export function TransformOverlay({ tool, documentJson, assetsJson, assetExtentsJ
     const handled = () => { event.preventDefault(); event.stopPropagation(); };
     const now = latest.current, subject = subjects[0];
     if (key === "Escape") {
-      const idle = tool === "transformCrop" ? JSON.stringify(now.crop) === JSON.stringify(bounds) : (!now.state || isIdentity(now.state)) && focus === 0 && !gesture.current;
+      const idle = tool === "transformCrop" ? !gesture.current && JSON.stringify(now.crop) === JSON.stringify(bounds) : (!now.state || isIdentity(now.state)) && focus === 0 && !gesture.current;
       tabReleased.current = true;
       if (idle) return;
       handled(); cancel(); setAnnouncement(text.cancelled);
@@ -384,7 +416,7 @@ export function TransformOverlay({ tool, documentJson, assetsJson, assetExtentsJ
       if (ids) select(ids);
       return;
     }
-    if (key === "Enter") { handled(); if (!event.repeat) commit(); return; }
+    if (key === "Enter") { handled(); if (!event.repeat && !gesture.current) commit(); return; }
     if (tool === "transformCrop") {
       const next = now.crop && cropKeyStep(now.crop, key, modifiers);
       if (next) { handled(); change({ crop: next }); setAnnouncement(`${text.transformCrop}: ${next.x}, ${next.y}, ${next.width} × ${next.height}`); }
@@ -413,7 +445,7 @@ export function TransformOverlay({ tool, documentJson, assetsJson, assetExtentsJ
   return <>
     <canvas ref={overlay} aria-hidden="true" data-paint2d-transform-preview="" className="pointer-events-none absolute inset-0 z-30" />
     <div tabIndex={0} role="application" aria-label={text[tool]} aria-description={text.keys[tool]} data-paint2d-transform={tool} {...sharedBorderlessBoxProps} className="absolute inset-0 z-30 touch-none outline-none"
-      onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={abort} onLostPointerCapture={abort} onWheel={onWheel} onKeyDown={keyDown} />
+      onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={abortPointer} onLostPointerCapture={abortPointer} onWheel={onWheel} onKeyDown={keyDown} />
     <p role="status" aria-live="polite" className="sr-only">{announcement}</p>
     {(tool === "transformFree" ? !!subjects[0] : tool === "transformCrop" && !current.committed && !!current.crop) && (
       <SharedBorderRow overlay="chip" className="absolute bottom-2 right-2 z-40 text-sm">

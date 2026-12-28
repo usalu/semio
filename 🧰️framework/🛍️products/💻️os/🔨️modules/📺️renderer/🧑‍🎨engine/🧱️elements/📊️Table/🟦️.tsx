@@ -6,11 +6,12 @@
 // #endregion 🧲️Header
 
 // #region 🔌️Adapters
+import { surfaceActionArgs } from "../🗣️Interpreter/🌉️scene-host-contract/surface-action.ts";
 import { restoreFocusAfterCommitV1 } from "../🎯️focus-return/🟦️.ts";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "../⚛️react-port/🟦️.ts";
 import { Button, ContextMenuController, Input, interactionMergeFromModifiers, SharedBorderRow, Table, Textarea, uiDataLabel, useLabel, useShellScopeOptional, type ContextMenuItem, type IconName, type TableColumn } from "@semio-tech/ui-react";
 import { type ActionDescriptor, type ComponentSceneHostProps } from "@semio-tech/framework";
-import { openSurfaceContextMenu, useShellContextMenuFallback, type SurfaceContextMenuResult, useMapContextMenuSpecs } from "../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
+import { useWindowSurfaceMenuV1, useShellContextMenuFallback, type SurfaceContextMenuResult, useMapContextMenuSpecs } from "../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
 import { parseSceneJsonField, WindowInstanceIdContext } from "../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
 import { usePeerMarksV1 } from "../👥️peer-marks/🟦️.tsx";
 import { createTreeRevealV1 } from "../🗣️Interpreter/🪟️tree-windows/🟦️.ts";
@@ -286,11 +287,12 @@ export function TableHost({ node, onAction, requestContextMenu }: ComponentScene
   const contextMenuTitleLabel = useLabel(contextMenu?.titleKey ?? "ui.surfaceContextMenu.row");
   const dispatch = useCallback(
     (action: string, args?: Record<string, unknown>) => {
-      onAction({ controllerId: node.controllerId, action, args: { surfaceId: node.surfaceId, ...args } });
+      onAction({ controllerId: node.controllerId, action, args: surfaceActionArgs(node.surfaceId, args) });
     },
     [node.controllerId, node.surfaceId, onAction],
   );
   const mapContextMenu = useMapContextMenuSpecs(dispatch);
+  const startMenu = useWindowSurfaceMenuV1(node.controllerId, node.surfaceId, !!scene && !!requestContextMenu, setContextMenu);
   const shellContextMenuFallback = useShellContextMenuFallback();
   const columns = useMemo(() => {
     if (!scene) return [] as TableColumnRecord[];
@@ -453,8 +455,8 @@ export function TableHost({ node, onAction, requestContextMenu }: ComponentScene
           event.preventDefault();
           event.stopPropagation();
           const rowId = String(row.id ?? row.pluginId ?? index);
-          void (async () => {
-            const menu = await openSurfaceContextMenu(
+          void startMenu(event.currentTarget, async (openMenu, _current, bind) => {
+            const menu = await openMenu(
               requestContextMenu,
               {
                 menu: { id: "table", args: null },
@@ -464,20 +466,20 @@ export function TableHost({ node, onAction, requestContextMenu }: ComponentScene
                   hits: [{ domain: "row", id: rowId }],
                   selection: selectedRows && selectedRows.size > 0 ? [{ domain: "row", ids: [...selectedRows] }] : [],
                 },
-                windowInstanceId: windowInstanceId ?? undefined,
                 point: { x: event.clientX, y: event.clientY },
               },
               mapContextMenu,
               shellContextMenuFallback,
             );
-            const menuActions = tableRowMenuPlacementItems(row, onAction);
+            if (!menu) return;
+            const menuActions = bind(tableRowMenuPlacementItems(row, onAction));
             setContextMenu({
               x: event.clientX,
               y: event.clientY,
               ...menu,
               items: menuActions.length ? [...menu.items, ...(menu.items.length ? [{ id: "table-row-action-separator", separator: true } as ContextMenuItem] : []), ...menuActions] : menu.items,
             });
-          })();
+          });
         }}
       />
       <ContextMenuController

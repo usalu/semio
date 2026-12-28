@@ -7,17 +7,32 @@ import {
 import type { ExactWireMutationEnvelope } from "../../../../../../../🔨️modules/📡️replication/🔖️sync-protocol/🟦️.ts";
 import type { ArtifactState } from "../../🧾️document-state/🟦️.ts";
 import { hubBinding } from "../../🧩️actor-wire-helpers/🟦️.ts";
-import { hubSessionFetch } from "../../🔐️hub-session/🟦️.ts";
-import { handleAck } from "../../🧮️hub-ack/🟦️.ts";
 import { setStatus } from "../../🚦️document-status/🟦️.ts";
 import { hubPayloadStore, restoreReferencedBatch, uploadPayloads, type PayloadControl, type PayloadStore } from "../🟦️.ts";
 
-const PAYLOAD_REQUEST_TIMEOUT_MS = 30_000;
+type HubPayloadTransportV1 = Readonly<{
+  request: (state: ArtifactState, path: string, init: RequestInit) => ReturnType<Parameters<typeof hubPayloadStore>[1]>;
+  reject: (state: ArtifactState, batchId: number, error: unknown) => void;
+}>;
 
-function spaceStore(state: ArtifactState): PayloadStore {
+let transport: HubPayloadTransportV1 | undefined;
+
+/** 🔌️ Registers the worker's authenticated payload requests and batch rejection handler. */
+export function bindHubPayloadTransportV1(owner: HubPayloadTransportV1): void {
+  if (transport) throw new Error("payload transfer: document transport already bound");
+  if (typeof owner?.request !== "function" || typeof owner.reject !== "function") throw new Error("payload transfer: invalid document transport");
+  transport = Object.freeze({ request: owner.request, reject: owner.reject });
+}
+
+function requireHubPayloadTransportV1(): HubPayloadTransportV1 {
+  if (!transport) throw new Error("payload transfer: document transport has no owner");
+  return transport;
+}
+
+function spaceStore(state: ArtifactState, owner: HubPayloadTransportV1): PayloadStore {
   const binding = hubBinding(state.config);
   if (binding === null) throw new Error("payload transfer: document has no space");
-  return hubPayloadStore(binding.spaceId, (path, init) => hubSessionFetch(path, init, { timeoutMs: PAYLOAD_REQUEST_TIMEOUT_MS, signal: state.docAbort.signal }));
+  return hubPayloadStore(binding.spaceId, (path, init) => owner.request(state, path, init));
 }
 
 const paused = new WeakSet<ArtifactState>();
@@ -53,15 +68,16 @@ export function submitHubBatch(state: ArtifactState, batchId: number, wire: read
     if (state.socket === socket && socket?.readyState === WebSocket.OPEN) socket.send(encodeClientCommandsFrameExact(batchId, envelopes, "command"));
   };
   if (blobs.size === 0) return send();
+  const owner = requireHubPayloadTransportV1();
   const current = (): boolean => state.socket === socket && state.pendingBatches.get(batchId) === pending;
-  void uploadPayloads(spaceStore(state), blobs, linkControl(state, "upload", current)).then(
+  void uploadPayloads(spaceStore(state, owner), blobs, linkControl(state, "upload", current)).then(
     (stored) => {
-      if (stored) send();
+      if (stored && current()) send();
       else abandoned(state);
     },
     (error: unknown) => {
       abandoned(state);
-      if (current()) void handleAck(state, batchId, [{ Applied: { outcome: { Rejected: { reason: String(error), messages: [] } } } }]);
+      if (current()) owner.reject(state, batchId, error);
     },
   );
 }
@@ -74,7 +90,7 @@ export async function restoreServerBatch(
 ): Promise<Uint8Array | undefined> {
   if (!envelopes.some((row) => row.diff.schema.startsWith(REFERENCED_PAYLOAD_SCHEMA_PREFIX) || row.inverse.schema.startsWith(REFERENCED_PAYLOAD_SCHEMA_PREFIX))) return batch;
   const socket = state.socket;
-  const rows = await restoreReferencedBatch(spaceStore(state), decodeDocumentBackboneEnvelopeBatchExact(batch), (id) => state.ingestedMutationIds.has(id), linkControl(state, "fetch", () => state.socket === socket));
+  const rows = await restoreReferencedBatch(spaceStore(state, requireHubPayloadTransportV1()), decodeDocumentBackboneEnvelopeBatchExact(batch), (id) => state.ingestedMutationIds.has(id), linkControl(state, "fetch", () => state.socket === socket));
   if (rows === undefined) abandoned(state);
   return rows && encodeDocumentBackboneEnvelopeBatchExact(rows);
 }

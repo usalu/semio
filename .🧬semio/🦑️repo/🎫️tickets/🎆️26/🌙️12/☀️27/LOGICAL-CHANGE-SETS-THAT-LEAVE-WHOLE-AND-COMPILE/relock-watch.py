@@ -59,7 +59,8 @@ def main():
             fresh = sorted(set(left) - set(memory["left_out"])) if memory["left_out"] is not None else []
             again = time.time() + QUIET if answer.get("again") or waits else 0
             print(time.strftime("%T"), f"exit {done.returncode}, {time.time() - begin:.0f} s, stages {names(answer.get('stages'))}, again {names(answer.get('again')) + waits}, left out {len(left)}, new among them {fresh}", flush=True)
-            memory = {"judged": begin, "left_out": left}
+            open_now = set(waits) | set(names(answer.get("again")))
+            memory = {"judged": begin, "left_out": sorted(set(left) | (set(memory["left_out"] or []) & open_now))}
             json.dump(memory, open(MEMORY, "w"), ensure_ascii=False)
             if answer.get("stages") or fresh or done.returncode not in (0, 3):
                 print(done.stdout.strip().split("\n")[-1][:4000])

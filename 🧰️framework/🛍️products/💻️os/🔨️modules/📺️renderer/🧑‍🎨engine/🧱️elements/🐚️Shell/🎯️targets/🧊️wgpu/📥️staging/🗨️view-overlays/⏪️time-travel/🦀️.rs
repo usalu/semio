@@ -3,6 +3,7 @@
 //! Members of tier-1 crates are methods of their component struct with the lower components as parameters; use-case members stay `impl ShellState` and address the components as `self.<component>.<field>`; a private item that crossed a module boundary was widened to `pub(super)`.
 
 use super::*;
+use semio_renderer_wgpu_shell_view_chrome::{WindowCellJoin, render_window_cell_step};
 use semio_framework::kernel::{HistoryReprojection, HistoryReprojectionStatus, HistoryTimeTravel, HistoryTimeTravelReview, HistoryTimeTravelStage};
 use semio_framework_time_travel::TimeTravelLabel;
 
@@ -294,11 +295,9 @@ impl<'ctx> OverlaysViewCtx<'ctx> {
         nodes
     }
 
-    /// 🪟️ One paint opportunity of ONE pane's time-travel indicator, painted after the pane's own chips (`index` is
-    /// their count) at the bottom-middle anchor none of them uses — React's `TimeTravelWindowIndicator`: a clock and the
-    /// word "Time travel", announced as a note named by what the window shows. It dispatches nothing.
+    /// 🕰️ Paint the pane’s history note in the space reserved before the chrome walk.
     #[allow(clippy::too_many_arguments, reason = "the chrome walk's own paint context, forwarded unchanged")]
-    pub fn paint_window_time_travel_indicator_step(&mut self, cursor: &mut ShellChromeChildCursor, draw: &mut DrawList, atlas: &mut FontAtlas, icons: &IconAtlas, input: &mut InputState<ActionDescriptor>, theme: &Theme, window_id: &str, window_rect: Rect, index: usize) -> bool {
+    pub fn paint_window_time_travel_indicator_step(&mut self, cursor: &mut ShellChromeChildCursor, draw: &mut DrawList, atlas: &mut FontAtlas, icons: &IconAtlas, input: &mut InputState<ActionDescriptor>, theme: &Theme, window_id: &str, rect: Rect, index: usize) -> bool {
         if cursor.scalar != index {
             return true;
         }
@@ -306,20 +305,17 @@ impl<'ctx> OverlaysViewCtx<'ctx> {
         let tongue = self.prefs.band_tongue(&self.chrome);
         let description = time_travel_indicator_text(status, self.prefs.active_terminology(), tongue);
         let control_id = time_travel_indicator_control_id(window_id);
-        let item = ChromeGroupItem { control_id: control_id.as_str(), icon_id: Some("clock"), label: Some(time_travel_indicator_caption(tongue)), active: true, disabled: false, kind: HitKind::Generic };
-        if cursor.rect.is_none() {
-            let Some(width) = retained_chrome_group_item_width(atlas, theme, &item) else {
-                self.chrome.error = Some("Shell time-travel indicator exceeded the retained chrome boundary".to_string());
-                return true;
-            };
-            cursor.rect = Some(window_pane_chip_rect(theme, window_rect, PanelAnchor::BottomMiddle, width));
-        }
-        let Some(rect) = cursor.rect else { return true };
+        let item = ChromeGroupItem { control_id: control_id.as_str(), icon_id: Some("clock"), label: (rect.w > theme.control_height).then(|| time_travel_indicator_caption(tongue)), active: true, disabled: false, kind: HitKind::Generic };
         if cursor.depth == 0 {
             cursor.depth = draw.push_glass([rect.x, rect.y, rect.w, rect.h], 0.0, theme.chip_glass(Level::Base)).saturating_add(1);
         }
         draw.begin_glass_content(cursor.depth - 1);
-        let step = render_retained_chrome_group_item_step(&mut cursor.group_phase, &mut cursor.glyph, draw, atlas, icons, input, theme, rect, &item, false);
+        let join = match cursor.window_unsaved_cell {
+            Some(marker) if marker.x == rect.x => WindowCellJoin::Top,
+            Some(_) => WindowCellJoin::Left,
+            None => WindowCellJoin::None,
+        };
+        let step = render_window_cell_step(cursor, draw, atlas, icons, input, theme, rect, &item, join);
         draw.end_glass_content();
         match step {
             RetainedChromeGroupStep::Pending => return false,
@@ -337,7 +333,7 @@ impl<'ctx> OverlaysViewCtx<'ctx> {
 
     /// 🔴️ One paint opportunity of ONE pane's unsaved marker — React's `CurrentDocumentUnsavedMarker`: a dot (with the typed save failure beside it) announced as a status "Unsaved changes", shown while the acknowledged saved state is unsaved. It sits at the bottom-middle anchor, one row above the time-travel indicator when that is shown, and dispatches nothing (React passes no retry).
     #[allow(clippy::too_many_arguments, reason = "the chrome walk's own paint context, forwarded unchanged")]
-    pub fn paint_window_unsaved_marker_step(&mut self, cursor: &mut ShellChromeChildCursor, draw: &mut DrawList, atlas: &mut FontAtlas, icons: &IconAtlas, input: &mut InputState<ActionDescriptor>, theme: &Theme, window_id: &str, window_rect: Rect, index: usize) -> bool {
+    pub fn paint_window_unsaved_marker_step(&mut self, cursor: &mut ShellChromeChildCursor, draw: &mut DrawList, atlas: &mut FontAtlas, icons: &IconAtlas, input: &mut InputState<ActionDescriptor>, theme: &Theme, window_id: &str, rect: Rect, index: usize) -> bool {
         if cursor.scalar != index {
             return true;
         }
@@ -348,19 +344,7 @@ impl<'ctx> OverlaysViewCtx<'ctx> {
         let visible = failure_text.as_ref().map_or_else(|| "●".to_string(), |text| format!("● {text}"));
         let description = failure_text.map_or_else(|| unsaved.to_string(), |text| format!("{unsaved} {text}"));
         let control_id = semio_framework::child_element_id(WINDOW_PANE_CHIP_PARENT, &[window_id, "unsaved", "marker"]);
-        let item = ChromeGroupItem { control_id: control_id.as_str(), icon_id: None, label: Some(visible.as_str()), active: true, disabled: false, kind: HitKind::Generic };
-        if cursor.rect.is_none() {
-            let Some(width) = retained_chrome_group_item_width(atlas, theme, &item) else {
-                self.chrome.error = Some("Shell unsaved marker exceeded the retained chrome boundary".to_string());
-                return true;
-            };
-            let mut rect = window_pane_chip_rect(theme, window_rect, PanelAnchor::BottomMiddle, width);
-            if self.history.history_time_travel.is_some() {
-                rect.y -= theme.control_height + theme.gap_standard;
-            }
-            cursor.rect = Some(rect);
-        }
-        let Some(rect) = cursor.rect else { return true };
+        let item = ChromeGroupItem { control_id: control_id.as_str(), icon_id: None, label: Some(if rect.w > theme.control_height { visible.as_str() } else { "●" }), active: true, disabled: false, kind: HitKind::Generic };
         if cursor.depth == 0 {
             cursor.depth = draw.push_glass([rect.x, rect.y, rect.w, rect.h], 0.0, theme.chip_glass(Level::Base)).saturating_add(1);
         }

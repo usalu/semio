@@ -1,7 +1,7 @@
 // #region 🧲️Header
 /** 🎲️ The board-2d twin of `📐️Canvas2dHost/⏯️tool-run-trace`: how a board draws the placement2d subjects of its
  * `Board2dScene.toolRunTrace` lane. A subject's `shape` indexes `glyphCatalogsJson.nodeKinds` — the order a board fill
- * run captures its kinds in — and its footprint is `kindSize × scale`, a square for shape `rectangle`, else a circle.
+ * run captures its kinds in — and its footprint uses explicit board dimensions with `kindSize × scale` as the fallback.
  * Pinned by `🖱️ui/🎬️scene/🧫️fixtures/🚚️board2d-scene-lanes/🔣️.json` `traceShapes`; the wgpu twin is
  * `board2d_tool_run_trace_shapes` (`♾️infinite/🌍️world/⏯️tool-run-trace`).
  * @see ../../📐️Canvas2dHost/⏯️tool-run-trace/🟦️.tsx */
@@ -24,10 +24,13 @@ export function board2dToolRunTraceShapes(glyphCatalogsJson: string): readonly B
   }
   const rows = typeof catalogs === "object" && catalogs !== null ? (catalogs as { readonly nodeKinds?: unknown }).nodeKinds : undefined;
   if (!Array.isArray(rows)) return [];
-  return rows.map((row: { readonly shape?: unknown; readonly scale?: unknown }) => {
-    const scale = typeof row?.scale === "number" && Number.isFinite(row.scale) && row.scale > 0 ? row.scale : 1;
-    const size = BOARD2D_TOOL_RUN_TRACE_KIND_SIZE * scale;
-    return row?.shape === "rectangle" ? { kind: "rectangle", width: size, height: size } : { kind: "circle", radius: size * 0.5 };
+  const positive = (value: unknown): number | undefined =>
+    typeof value === "number" && Number.isFinite(value) && value > 0 ? value : undefined;
+  return rows.map((row: { readonly shape?: unknown; readonly scale?: unknown; readonly width?: unknown; readonly height?: unknown; readonly radius?: unknown } | null) => {
+    const size = positive(BOARD2D_TOOL_RUN_TRACE_KIND_SIZE * (positive(row?.scale) ?? 1)) ?? BOARD2D_TOOL_RUN_TRACE_KIND_SIZE;
+    return row?.shape === "rectangle"
+      ? { kind: "rectangle", width: positive(row.width) ?? size, height: positive(row.height) ?? size }
+      : { kind: "circle", radius: positive(row?.radius) ?? size * 0.5 };
   });
 }
 

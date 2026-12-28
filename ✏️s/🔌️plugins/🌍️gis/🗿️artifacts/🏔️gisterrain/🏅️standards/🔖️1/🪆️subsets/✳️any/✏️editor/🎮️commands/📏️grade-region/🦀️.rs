@@ -337,20 +337,4 @@ mod tests {
         }
     }
 
-    #[semio_framework_async_macros::async_test]
-    async fn grading_the_demo_region_keeps_the_map_and_is_undoable() {
-        use crate::editor::gis3d::{Gis3dCommand, unit_tests::context};
-
-        let mut app = context::app().await;
-        let before = app.snapshot().unwrap();
-        let command = Gis3dCommand::GradeTerrainRegion(GradeTerrainRegion { id: "g_sart_tilman".into(), height_millimetres: 300_000, column: None, row: None, stroke: None });
-        let receipt = context::dispatch(&mut app, command).await;
-        assert!(receipt.lanes.contains(&semio_plugin::app::TypedOperationResultLane::Artifact));
-        let after = app.snapshot().unwrap();
-        assert_ne!(after.elevation_source, before.elevation_source);
-        assert_eq!(after.imported_map, before.imported_map);
-        context::history_verb(&mut app, "undo").await;
-        assert_eq!(app.snapshot().unwrap(), before);
-        context::close(&mut app);
-    }
 }

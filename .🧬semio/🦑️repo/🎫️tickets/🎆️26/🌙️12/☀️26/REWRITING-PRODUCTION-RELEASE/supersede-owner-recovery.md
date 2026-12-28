@@ -1,0 +1,9 @@
+# Supersede owner recovery
+
+Live renderer scope imported missing owner.ts. Authenticated g1-m18 supplied 1,771 bytes, SHA-256 `198c0b62d825c2691858e26303037eb41a116e107917ac820a22181a2aec1545` (mesh receipt 20261228T151424235Z-18560-3ae358). Its caller differs overall from live, but the two imported exports and complete capture call block match. The owner's only dependency, `supersede/🟦️.ts`, matches peer and live byte for byte at `35e96f9236d7378e8a0697504619e42ae628bea2fc9a4349fb0515b906359a4f`. Live caller digest was `e136d9ef1a52f905fbe3557b3207e4b1fd18e1aed1070c837a6b585e283ee899`.
+
+The source, caller and dependency hashes were guarded immediately before exclusive creation; a physical reread verified the source hash. The peer implementation exports both symbols consumed and its only import resolves to the matched type module. Peers g1-m15, m16, m06 and m10 had the live caller but lacked the owner; m01 and m02 also lacked it; m03 refused access, and m21 timed out. No build was started.
+
+## Focused regression
+
+Language-neutral input `supersede-owner-fixture.json` and runner `supersede-owner-check.ts` passed six cases in lightweight repo run `20261228T152250719Z-47825-2kqe6j` (exit 0). Node strict equality and the existing Ajv JSON Schema `const` validator independently checked each expected result. The current check observes instance and parent-document identity, not revision: changing an extra revision field while retaining both identities stays current; changing parent-document identity does not. Wrong instance and retirement while identity is pending reject; abort in the final current check prevents delivery. The success case verifies one delivery before a microtask queued by the final alive check and before promise settlement. No product files were changed and no build was started.

@@ -19,9 +19,8 @@ import { type SortDirection, type TableColumn, type HierarchicalRowData, type Dr
 import { type HistoryColumnAuthor, type HistoryColumn, type HistoryTableProps, HistoryTable } from "@semio-tech/ui/elements/HistoryTable";
 import { VIRTUAL_FILE_SYSTEM_DEMO_DESCRIPTOR_KINDS, VIRTUAL_FILE_SYSTEM_DEMO_FILE_NODE_KINDS, VIRTUAL_FILE_SYSTEM_DEMO_SCHEMA, getVirtualFileSystemOrderedRowIds, normalizeVirtualFileSystemSelectedRowIds, getVirtualFileSystemNextSelectionState, resolveVirtualFileSystemFileNodeKind, resolveVirtualFileSystemDescriptorKind, resolveVirtualFileSystemDescriptorBinding, buildVirtualFileSystemDescriptorValues, formatVirtualFileSystemTime, renderVirtualFileSystemDescriptorCell, buildVirtualFileSystemDescriptorColumns, resolveVirtualFileSystemSchemaIcon, virtualFileSystemKindIcon, isVirtualFileSystemRemoteIcon, buildVirtualFileSystemSceneRows, buildVirtualFileSystemVisibleRows, VirtualFileSystem, type DescriptorKind, type FileNodeDescriptor, type FileNodeKind, type FileNodeDescriptorValue, type VirtualFileSystemSchema, type FileNode, type VirtualFileSystemNode, type VirtualFileSystemRow, type VirtualFileSystemProps } from "@semio-tech/ui/elements/VirtualFileSystem";
 import { Canvas, HorizontalWindows, VerticalWindows, App, Ui, type AppModeDescriptor, type AppProps, type UiAppDescriptor, type UiProps } from "@semio-tech/ui/elements/Canvas";
-import { panelGhostSessionBridge, setPanelGhostSessionBridge } from "@semio-tech/ui/elements/PanelGhost";
 import { MODE_CANVAS_INSET_CLASS, Mode, type ModeProps } from "@semio-tech/ui/elements/Canvas";
-import { COMPOSE_WINDOW_TEMPLATE_MIME, MODE_TEMPLATE_PREVIEW_WINDOW_ID, beginWindowTemplateDrag, endWindowTemplateDrag, readActiveWindowTemplateDragSession, windowTemplatePointerDragRef, beginWindowTemplatePointerDrag, cancelWindowTemplatePointerDrag, windowTemplatePaletteTreeDragController, type ModeWindowDescriptor, type WindowTemplateDragSession, type WindowTemplateDropPayload } from "@semio-tech/ui/elements/Canvas/template-drag";
+import { COMPOSE_WINDOW_TEMPLATE_MIME, MODE_TEMPLATE_PREVIEW_WINDOW_ID, beginWindowTemplateDrag, endWindowTemplateDrag, readActiveWindowTemplateDragSession, windowTemplatePaletteTreeDragController, type ModeWindowDescriptor, type WindowTemplateDragSession, type WindowTemplateDropPayload } from "@semio-tech/ui/elements/Canvas/template-drag";
 import { modeAxisIsPerpendicularChild, modePerpendicularJoinSeparators, modeJoinCornerSpecsForSeparator, modeJoinCornerSpecsForCrossSeparator, MODE_JOIN_CORNER_TOUCH_EPS, resolveJoinCornerPeerCrossAxes, applyAxisResizeDelta, resolveJoinCornerResizeDeltas, applyAxisGroupLayoutDelta, modeAxisGroupLayout, applyModeJoinCornerResize, type ModeJoinCornerCrossAxis } from "@semio-tech/ui/elements/Canvas/join-corners";
 import { applyModeDrop, computeModeDropZone, computeModeSplitPreviewInBody, resolveModeSplitSideInBody, modeDockOutLayout, modeDockTabsWithInsertPreview, modeDockDragInsertTabs, resolveModeTabInsertPreview } from "@semio-tech/ui/elements/Canvas/drop";
 import { modeStackTabsByCorner, modePathKey, modePathFromKey, modePathEquals, resolveModeLayout, collectModeWindows, findModeWindow, applyModeSplitPercents } from "@semio-tech/ui/elements/Canvas/layout";
@@ -162,8 +161,6 @@ export { UI_TERMINOLOGY_NATIVE, UI_CHROME_TERMINOLOGY_STORAGE_KEY, readStoredUiC
 export { interactionMergeFromModifiers, type PanelGhostValue, usePanelGhost, usePanelGhostActive, useInteractionCommands, shouldBeginAutomaticGhostInteraction, GhostProvider, GhostRegionShell, PanelGhostRoot } from "@semio-tech/ui/elements/PanelGhost";
 export {
   Canvas,
-  panelGhostSessionBridge,
-  setPanelGhostSessionBridge,
   MODE_CANVAS_INSET_CLASS,
   HorizontalWindows,
   VerticalWindows,
@@ -172,9 +169,6 @@ export {
   beginWindowTemplateDrag,
   endWindowTemplateDrag,
   readActiveWindowTemplateDragSession,
-  windowTemplatePointerDragRef,
-  beginWindowTemplatePointerDrag,
-  cancelWindowTemplatePointerDrag,
   windowTemplatePaletteTreeDragController,
   modeAxisIsPerpendicularChild,
   modePerpendicularJoinSeparators,

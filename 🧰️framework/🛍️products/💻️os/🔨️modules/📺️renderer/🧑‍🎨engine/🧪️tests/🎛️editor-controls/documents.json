@@ -1,0 +1,34 @@
+{
+  "palette": [
+    { "blockKind": "short", "label": "Short text", "iconId": "plus", "group": "Text" },
+    { "blockKind": "long", "label": "Mehrzeiliges Eingabefeld", "iconId": "plus", "group": "Text" },
+    { "blockKind": "numeric", "label": "Number", "iconId": "plus", "group": "Values" },
+    { "blockKind": "other", "label": "Other", "iconId": "plus" }
+  ],
+  "fold": "Text",
+  "visible": ["Number", "Other"],
+  "add": ["identity", "numeric"],
+  "keys": [
+    { "key": "Delete", "isComposing": true, "intent": null },
+    { "key": "Backspace", "defaultPrevented": true, "intent": null },
+    { "key": "d", "ctrlKey": true, "repeat": true, "intent": null },
+    { "key": "ArrowDown", "repeat": true, "intent": "focusNext" },
+    { "key": "d", "metaKey": true, "intent": "duplicate" },
+    { "key": "Escape", "intent": "clear" }
+  ],
+  "frames": [
+    { "role": "form", "child": "text", "row": true },
+    { "role": "toolbar", "child": "text", "row": true },
+    { "role": "form", "child": "surface", "row": false },
+    { "role": "toolbar", "child": "surface", "row": false }
+  ],
+  "preview": {
+    "title": "Mehrzeiliges Eingabefeld für die Beschreibung des Raumes",
+    "badge": "Erforderliches Feld",
+    "options": ["Langfristige Bewertung", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11"],
+    "controls": ["scale","grid","media","choices","paragraph"]
+  },
+  "widths": [156, 320, 321, 544, 545, 560, 768],
+  "gap": 0,
+  "minTouch": 44
+}

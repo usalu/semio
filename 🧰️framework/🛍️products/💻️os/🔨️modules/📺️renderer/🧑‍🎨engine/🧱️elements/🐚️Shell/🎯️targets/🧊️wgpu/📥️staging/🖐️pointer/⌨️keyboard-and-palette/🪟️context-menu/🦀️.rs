@@ -99,6 +99,7 @@ impl<'ctx> PointerCtx<'ctx> {
                 }
             }
         }
+        let menu_surface = (!items.is_empty() && !surface_id.is_empty()).then_some(surface_id.as_str());
         if items.is_empty() {
             if let Some(session) = self.docs.input_session(window_instance_id.as_deref(), &self.plugins) {
                 let window_kind = window_instance_id.as_deref().and_then(|id| self.dock.menu_window(&self.docs, &self.windows, &self.plugins, Some(id))).map(|(_, kind)| kind);
@@ -122,7 +123,7 @@ impl<'ctx> PointerCtx<'ctx> {
             }
         }
         if let Some(window_id) = window_instance_id.as_deref() {
-            scope_context_menu_items(&mut items, window_id);
+            scope_context_menu_items(&mut items, window_id, menu_surface);
         }
         if kind == "canvas2d" {
             for (id, label, fit) in [("canvas.view.fit", if is_de { "Auf Inhalt zoomen" } else { "Zoom to fit" }, "fitAll"), ("canvas.view.fit-selection", if is_de { "Auf Auswahl zoomen" } else { "Zoom to selection" }, "fitSelection")] {
@@ -158,7 +159,7 @@ impl<'ctx> PointerCtx<'ctx> {
             if let (Some((target, controller_id)), Some(source)) = (suggestion_submenu_target(&items), self.input.suggestion_source(&self.surfaces, window_id)) {
                 let rows = suggestion_rows(source.menu.as_ref(), window_id, &source, is_de);
                 let mut children: Vec<ContextMenuItem> = rows.iter().map(|row| row.item.clone()).collect();
-                scope_context_menu_items(&mut children, window_id);
+                scope_context_menu_items(&mut children, window_id, None);
                 if let Some(row_id) = with_suggestion_submenu(&mut items, &children) {
                     let args = semio_framework::DslValue::from(serde_json::json!({ "fullId": target, "x": x, "y": y, "windowId": window_id, "submenu": true }));
                     search_open = Some(ActionDescriptor { controller_id: controller_id.clone(), action: SUGGESTION_SUBMENU_OPEN_ACTION.into(), args: Some(args) });

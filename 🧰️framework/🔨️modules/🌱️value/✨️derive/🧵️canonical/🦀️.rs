@@ -169,7 +169,7 @@ pub(super) fn expand(input:&DeriveInput)->syn::Result<proc_macro2::TokenStream>{
                     Fields::Unnamed(fields)if fields.unnamed.len()==1=>{
                         let pattern=quote!(Self::#name(payload));
                         if let Some(tag)=attrs.tag.as_deref(){
-                            if let Some(content)=attrs.content.as_deref(){let(n,c,k)=roles(vec![tag_role(tag,&wire),FieldRole{key:content.into(),reference:quote!(payload),present:quote!(true),flatten:false}],&owner);(pattern,n,c,k)}
+                            if let Some(content)=variant_attrs.content.as_deref().or(attrs.content.as_deref()){let(n,c,k)=roles(vec![tag_role(tag,&wire),FieldRole{key:content.into(),reference:quote!(payload),present:quote!(true),flatten:false}],&owner);(pattern,n,c,k)}
                             else{
                                 let n=quote! {
                                     let length = match #owner::ArtifactCanonicalJsonTree::canonical_tree_node(payload)? {

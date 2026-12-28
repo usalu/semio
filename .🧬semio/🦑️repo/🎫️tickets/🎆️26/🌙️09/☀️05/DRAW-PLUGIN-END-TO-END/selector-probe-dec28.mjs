@@ -1,0 +1,37 @@
+import { chromium } from "playwright";
+import { writeFile } from "node:fs/promises";
+const output = new URL("./🗑️generated/j1/selector-probe.json", import.meta.url);
+const browser = await chromium.launch({ headless: true, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--enable-unsafe-webgpu"] });
+try {
+  const context = await browser.newContext({ locale: "en", viewport: { width: 1600, height: 1000 } });
+  const page = await context.newPage();
+  await page.routeWebSocket(address => address.host === "127.0.0.1:6068" && address.searchParams.has("token"), () => undefined);
+  await page.goto("http://127.0.0.1:6068/?plugin=draw", { waitUntil: "domcontentloaded", timeout: 60000 });
+  await page.waitForFunction(() => document.documentElement.dataset.semioOsReady || document.documentElement.dataset.semioOsError, null, { timeout: 90000 });
+  const surface = page.locator("[data-surface-role=editor] [data-ui-node-key=\"drawing.play.composite\"]").first();
+  const canvas = surface.locator("canvas").first();
+  await canvas.waitFor({ state: "visible", timeout: 30000 });
+  const status = page.locator("[id=\"drawing-composite\"] [data-slot=\"engagement-status\"]");
+  const engagement = page.locator("[id^=\"framework.window.\"][id$=\".engagement.toggle\"]").first();
+  if (!await status.isVisible()) await engagement.click();
+  await page.waitForFunction(() => /0 layers/.test(document.querySelector("[id=\"drawing-composite\"] [data-slot=\"engagement-status\"]")?.textContent ?? ""), null, {timeout:30000});
+  await surface.focus(); await page.keyboard.press("r");
+  const box = await canvas.boundingBox(); if (!box) throw Error("canvas unavailable");
+  await page.mouse.move(box.x + box.width * .3, box.y + box.height * .3); await page.mouse.down();
+  await page.mouse.move(box.x + box.width * .45, box.y + box.height * .5, { steps: 12 }); await page.mouse.up();
+  await page.waitForFunction(() => /1 layer.*1 selected/.test(document.querySelector("[id=\"drawing-composite\"] [data-slot=\"engagement-status\"]")?.textContent ?? ""), null, {timeout:30000});
+  const inspection = page.locator("[data-slot=panel][id=\"framework.panelTab.framework.panel.inspection\"]").first();
+  if (!await inspection.isVisible()) await page.locator("button[id=\"framework.panel.inspection\"]").first().click();
+  await inspection.locator("[data-ui-node-key=\"drawing-inspector.fillColor\"]").waitFor({timeout:30000});
+  const select = await inspection.locator("select, [role=combobox]").evaluateAll(nodes => nodes.map(n => ({ id: n.id, role: n.getAttribute("role"), label: n.getAttribute("aria-label"), text: n.textContent, outer: n.outerHTML.slice(0, 1000) })));
+  const inputs = await inspection.locator("input").evaluateAll(nodes => nodes.map(n => ({id:n.id, key:n.getAttribute("data-ui-node-key"), label:n.getAttribute("aria-label"), value:n.value, type:n.type})));
+  const colorRows = await inspection.locator("[data-ui-node-key=\"drawing-inspector.fillColor\"]").evaluateAll(nodes => nodes.map(n => n.outerHTML));
+  const fillRows = await inspection.locator("[role=treeitem]").evaluateAll(nodes => nodes.filter(n => n.textContent?.includes("Fill Type")).map(n => ({id:n.id, outer:n.outerHTML.slice(0,1800)})));
+  const artifact = page.locator("[data-slot=panel][id=\"framework.panelTab.framework.panel.artifact\"]").first();
+  if (!await artifact.isVisible()) await page.locator("button[id=\"framework.panel.artifact\"]").first().click();
+  await page.waitForTimeout(500);
+  const tree = await artifact.locator("[role=treeitem]").evaluateAll(nodes => nodes.map(n => ({ id: n.id, label: n.getAttribute("aria-label"), text: n.textContent?.trim().slice(0,160), outer:n.outerHTML.slice(0,1000) })));
+  await writeFile(output, JSON.stringify({ select, inputs, colorRows, fillRows, tree }, null, 2));
+  console.log(JSON.stringify({select, inputs, colorRows, fillRows, tree}, null, 2));
+  await context.close();
+} finally { await browser.close(); }

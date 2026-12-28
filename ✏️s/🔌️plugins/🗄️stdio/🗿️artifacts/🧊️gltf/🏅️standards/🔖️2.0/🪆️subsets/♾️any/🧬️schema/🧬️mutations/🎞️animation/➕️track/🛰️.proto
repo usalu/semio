@@ -1,0 +1,7 @@
+syntax = "proto3";
+package stdio.gltf.mutation;
+message GltfAnimationTrackSamplerV1 { uint64 input = 1; uint64 output = 2; string interpolation = 3; optional bytes extensions_json = 4; optional bytes extras_json = 5; }
+message GltfAnimationTrackTargetV1 { optional uint64 node = 1; string path = 2; optional bytes extensions_json = 3; optional bytes extras_json = 4; }
+message GltfAnimationTrackChannelV1 { uint64 sampler = 1; GltfAnimationTrackTargetV1 target = 2; optional bytes extensions_json = 3; optional bytes extras_json = 4; }
+message GltfChangeAnimationTrackPayloadV1 { uint64 animation = 1; GltfAnimationTrackSamplerV1 sampler = 2; GltfAnimationTrackChannelV1 channel = 3; bool remove = 4; }
+message GltfChangeAnimationTrackMutationV1 { string id = 1; uint32 version = 2; bool accepted = 3; repeated string touched_paths = 4; string rejection_code = 5; }

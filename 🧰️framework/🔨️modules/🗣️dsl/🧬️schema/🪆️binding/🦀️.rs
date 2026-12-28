@@ -9,12 +9,15 @@ use semio_framework_dsl_record_ownership::clone_expression;
 //#region 🔖️Field
 /// 🔗️ Binds primitive or derived record and enum fields to their declared shape and value.
 pub trait DslField: Sized {
+    fn projection_work_bound(_path:&[usize])->Result<u64,ValueError>{Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"field owner has no projection work bound"))}
+    fn projection_key_work_bound(_path:&[usize],_index:usize)->Result<u64,ValueError>{Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"field owner has no key work bound"))}
     /// 🪪️ Identifies the retained original payload when the field owner moves its inline header but keeps shared original custody.
     fn projection_identity(&self)->usize{self as *const Self as *const () as usize}
     /// 🔎️ Reads a declared field without materializing a mirror or an unbounded projection.
     fn projection_view(&self,_path:&[usize])->Result<native_encoding::FieldProjectionView<'_>,ValueError>{Err(ValueError::new(ValueRefusalKind::UnsupportedOwner,"field owner has no retained source projection"))}
     /// ⌨️ Borrows a dynamic key from the original ranked or indexed field owner.
     fn projection_key(&self,_path:&[usize],_index:usize)->Result<&str,ValueError>{Err(ValueError::new(ValueRefusalKind::UnsupportedOwner,"field owner has no retained ranked key projection"))}
+    fn projection_key_view(&self,path:&[usize],index:usize)->Result<native_encoding::TextReadView<'_>,ValueError>{DslField::projection_key(self,path,index).map(native_encoding::TextReadView::from_str)}
     fn shape() -> Shape;
     /// 🏭️ Constructs only the explicitly declared shape metadata under caller admission.
     fn shape_controlled<C:NativeSchemaControl>(control:&mut C)->Result<Shape,ValueError>{control.checkpoint()?;Err(ValueError::new(ValueRefusalKind::UnsupportedOwner,"field owner has no controlled native schema implementation"))}
@@ -40,6 +43,9 @@ pub trait DslField: Sized {
 
 /// 📦️ Boxed ownership preserves the inner field's schema, value, and decoding errors.
 impl<T: DslField> DslField for Box<T> {
+    fn projection_key_view(&self,path:&[usize],index:usize)->Result<native_encoding::TextReadView<'_>,ValueError>{DslField::projection_key_view(self.as_ref(),path,index)}
+    fn projection_work_bound(path:&[usize])->Result<u64,ValueError>{native_encoding::add_projection_work_bound(1,T::projection_work_bound(path))}
+    fn projection_key_work_bound(path:&[usize],index:usize)->Result<u64,ValueError>{native_encoding::add_projection_work_bound(1,T::projection_key_work_bound(path,index))}
     fn projection_identity(&self)->usize{DslField::projection_identity(self.as_ref())}
     fn projection_view(&self,path:&[usize])->Result<native_encoding::FieldProjectionView<'_>,ValueError>{DslField::projection_view(self.as_ref(),path)}
     fn projection_key(&self,path:&[usize],index:usize)->Result<&str,ValueError>{DslField::projection_key(self.as_ref(),path,index)}
@@ -66,6 +72,8 @@ impl<T: DslField> DslField for Box<T> {
 
 
 impl DslField for ExprValue{
+    fn projection_key_work_bound(_path:&[usize],_index:usize)->Result<u64,ValueError>{Err(native_encoding::projection_path_error())}
+    fn projection_work_bound(path:&[usize])->Result<u64,ValueError>{native_encoding::leaf_projection_work_bound(path)}
  fn projection_view(&self,path:&[usize])->Result<native_encoding::FieldProjectionView<'_>,ValueError>{if path.is_empty(){Ok(native_encoding::FieldProjectionView::Expr(self))}else{Err(native_encoding::projection_path_error())}}
  fn shape()->Shape{Shape::Expr}
  fn shape_controlled<C:NativeSchemaControl>(control:&mut C)->Result<Shape,ValueError>{control.checkpoint()?;Ok(Shape::Expr)}
@@ -78,6 +86,8 @@ impl DslField for ExprValue{
 macro_rules! impl_dsl_field_int {
     ($ty:ty, $shape:expr, $variant:ident, $as_ty:ty) => {
         impl DslField for $ty {
+    fn projection_key_work_bound(_path:&[usize],_index:usize)->Result<u64,ValueError>{Err(native_encoding::projection_path_error())}
+    fn projection_work_bound(path:&[usize])->Result<u64,ValueError>{native_encoding::leaf_projection_work_bound(path)}
             fn projection_view(&self,path:&[usize])->Result<native_encoding::FieldProjectionView<'_>,ValueError>{if !path.is_empty(){return Err(native_encoding::projection_path_error())}Ok(native_encoding::FieldProjectionView::$variant(*self as $as_ty))}
             fn shape() -> Shape {
                 $shape
@@ -113,6 +123,8 @@ impl_dsl_field_int!(u64, Shape::UInt, UInt, u64);
 impl_dsl_field_int!(usize, Shape::UInt, UInt, u64);
 
 impl DslField for bool {
+    fn projection_key_work_bound(_path:&[usize],_index:usize)->Result<u64,ValueError>{Err(native_encoding::projection_path_error())}
+    fn projection_work_bound(path:&[usize])->Result<u64,ValueError>{native_encoding::leaf_projection_work_bound(path)}
     fn projection_view(&self,path:&[usize])->Result<native_encoding::FieldProjectionView<'_>,ValueError>{if !path.is_empty(){return Err(native_encoding::projection_path_error())}Ok(native_encoding::FieldProjectionView::Bool(*self))}
     fn shape() -> Shape {
         Shape::Bool
@@ -132,6 +144,8 @@ impl DslField for bool {
 }
 
 impl DslField for f32 {
+    fn projection_key_work_bound(_path:&[usize],_index:usize)->Result<u64,ValueError>{Err(native_encoding::projection_path_error())}
+    fn projection_work_bound(path:&[usize])->Result<u64,ValueError>{native_encoding::leaf_projection_work_bound(path)}
     fn projection_view(&self,path:&[usize])->Result<native_encoding::FieldProjectionView<'_>,ValueError>{if !path.is_empty(){return Err(native_encoding::projection_path_error())}let FieldValue::Float(value)=self.to_value()else{return Err(native_encoding::projection_path_error())};Ok(native_encoding::FieldProjectionView::Float(value))}
     fn shape() -> Shape {
         Shape::Float
@@ -154,6 +168,8 @@ impl DslField for f32 {
 }
 
 impl DslField for f64 {
+    fn projection_key_work_bound(_path:&[usize],_index:usize)->Result<u64,ValueError>{Err(native_encoding::projection_path_error())}
+    fn projection_work_bound(path:&[usize])->Result<u64,ValueError>{native_encoding::leaf_projection_work_bound(path)}
     fn projection_view(&self,path:&[usize])->Result<native_encoding::FieldProjectionView<'_>,ValueError>{if !path.is_empty(){return Err(native_encoding::projection_path_error())}Ok(native_encoding::FieldProjectionView::Float(*self))}
     fn shape() -> Shape {
         Shape::Float
@@ -174,6 +190,8 @@ impl DslField for f64 {
 
 /// 🔤️ Text accepts bare identifiers or quoted tokens; printing chooses bare or escaped form.
 impl DslField for String {
+    fn projection_key_work_bound(_path:&[usize],_index:usize)->Result<u64,ValueError>{Err(native_encoding::projection_path_error())}
+    fn projection_work_bound(path:&[usize])->Result<u64,ValueError>{native_encoding::leaf_projection_work_bound(path)}
     fn projection_view(&self,path:&[usize])->Result<native_encoding::FieldProjectionView<'_>,ValueError>{if !path.is_empty(){return Err(native_encoding::projection_path_error())}Ok(native_encoding::FieldProjectionView::Text(self))}
     fn shape() -> Shape {
         Shape::Text
@@ -197,6 +215,8 @@ impl DslField for String {
 
 /// 📝️ Shared actors expose their original immutable text and require full authority for construction.
 impl DslField for semio_framework_value::SharedUtf8 {
+    fn projection_key_work_bound(_path:&[usize],_index:usize)->Result<u64,ValueError>{Err(native_encoding::projection_path_error())}
+    fn projection_work_bound(path:&[usize])->Result<u64,ValueError>{native_encoding::leaf_projection_work_bound(path)}
     fn projection_view(&self,path:&[usize])->Result<native_encoding::FieldProjectionView<'_>,ValueError>{if !path.is_empty(){return Err(native_encoding::projection_path_error())}Ok(native_encoding::FieldProjectionView::Text(self.as_str()))}
     fn shape()->Shape{Shape::Text}
     fn shape_controlled<C:NativeSchemaControl>(control:&mut C)->Result<Shape,ValueError>{control.checkpoint()?;Ok(Shape::Text)}
@@ -210,6 +230,8 @@ impl DslField for semio_framework_value::SharedUtf8 {
 mod shared_utf8_tests;
 
 impl<const N: usize> DslField for semio_framework_value::paged::PagedUtf8<N> {
+    fn projection_key_work_bound(_path:&[usize],_index:usize)->Result<u64,ValueError>{Err(native_encoding::projection_path_error())}
+    fn projection_work_bound(path:&[usize])->Result<u64,ValueError>{native_encoding::leaf_projection_work_bound(path)}
     fn projection_view(&self, path: &[usize]) -> Result<native_encoding::FieldProjectionView<'_>, ValueError> {
         if !path.is_empty() { return Err(native_encoding::projection_path_error()); }
         let view = semio_framework_value_paged_text::paged_text::TextReadView::from_chunks(self.retained_chunks(), self.len());
@@ -224,6 +246,9 @@ impl<const N: usize> DslField for semio_framework_value::paged::PagedUtf8<N> {
 }
 
 impl<T: DslField, const N: usize> DslField for semio_framework_value_persistent::list::PagedList<T, N> {
+    fn projection_key_view(&self,path:&[usize],index:usize)->Result<native_encoding::TextReadView<'_>,ValueError>{let(row,rest)=path.split_first().ok_or_else(native_encoding::projection_path_error)?;DslField::projection_key_view(self.get(*row).ok_or_else(native_encoding::projection_path_error)?,rest,index)}
+    fn projection_work_bound(path:&[usize])->Result<u64,ValueError>{native_encoding::sequence_projection_work_bound::<T>(path,u64::from(usize::BITS)*16+1)}
+    fn projection_key_work_bound(path:&[usize],index:usize)->Result<u64,ValueError>{native_encoding::sequence_key_work_bound::<T>(path,index,u64::from(usize::BITS)*16+1)}
     fn shape() -> Shape { Shape::List(Box::new(T::shape())) }
     fn shape_controlled<C: NativeSchemaControl>(control: &mut C) -> Result<Shape, ValueError> { control.scoped_depth(64, |control| Ok(Shape::List(producer::boxed(T::shape_controlled(control)?, control)?))) }
     fn to_value(&self) -> FieldValue { FieldValue::List(self.iter().map(T::to_value).collect()) }
@@ -240,6 +265,9 @@ impl<T: DslField, const N: usize> DslField for semio_framework_value_persistent:
 mod paged_list_projection_tests;
 
 impl<T: DslField, const N: usize> DslField for semio_framework_value::paged::PagedMap<T, N> {
+    fn projection_key_view(&self,path:&[usize],index:usize)->Result<native_encoding::TextReadView<'_>,ValueError>{if path.is_empty(){let(key,_)=self.entry_at(index).ok_or_else(native_encoding::projection_path_error)?;return Ok(native_encoding::TextReadView::from_chunks(key.retained_chunks(),key.len()))}let child=self.entry_at(path[0]).map(|(_,value)|value).ok_or_else(native_encoding::projection_path_error)?;DslField::projection_key_view(child,&path[1..],index)}
+    fn projection_work_bound(path:&[usize])->Result<u64,ValueError>{match path.split_first(){None=>Ok(1),Some((row,rest))=>native_encoding::add_projection_work_bound(u64::from(usize::BITS)*16+1,T::projection_work_bound(rest))}}
+    fn projection_key_work_bound(path:&[usize],index:usize)->Result<u64,ValueError>{match path.split_first(){None=>Ok(u64::from(usize::BITS)*16+1),Some((row,rest))=>native_encoding::add_projection_work_bound(u64::from(usize::BITS)*16+1,T::projection_key_work_bound(rest,index))}}
     fn shape() -> Shape { Shape::Map(Box::new(T::shape())) }
     fn shape_controlled<C: NativeSchemaControl>(control: &mut C) -> Result<Shape, ValueError> { control.scoped_depth(64, |control| Ok(Shape::Map(producer::boxed(T::shape_controlled(control)?, control)?))) }
     fn to_value(&self) -> FieldValue { FieldValue::Map(self.iter().map(|(key, value)| (key.to_string_owner(), value.to_value())).collect()) }
@@ -277,6 +305,9 @@ impl Wire {
 }
 
 impl DslField for Wire {
+    fn projection_key_view(&self,path:&[usize],index:usize)->Result<native_encoding::TextReadView<'_>,ValueError>{match path{[8,rest @ ..]=>DslField::projection_key_view(&self.0.properties,rest,index),_=>Err(native_encoding::projection_path_error())}}
+    fn projection_work_bound(path:&[usize])->Result<u64,ValueError>{match path{[]=>Ok(1),[8,rest @ ..]=>native_encoding::add_projection_work_bound(1,<DslValue as DslField>::projection_work_bound(rest)),[0..=7]=>Ok(1),_=>Err(native_encoding::projection_path_error())}}
+    fn projection_key_work_bound(path:&[usize],index:usize)->Result<u64,ValueError>{match path{[8,rest @ ..]=>native_encoding::add_projection_work_bound(1,<DslValue as DslField>::projection_key_work_bound(rest,index)),_=>Err(native_encoding::projection_path_error())}}
     fn projection_view(&self,path:&[usize])->Result<native_encoding::FieldProjectionView<'_>,ValueError>{use native_encoding::{FieldProjectionView as V,projection_path_error};if path.is_empty(){return Ok(V::Wire(self.0.edge.as_ref().map(|(directed,_)|*directed)))}if path[0]==8{return DslField::projection_view(&self.0.properties,&path[1..])}if path.len()!=1{return Err(projection_path_error())}let text=match path[0]{0=>Some(self.0.from.id.as_str()),1=>self.0.from.kind.as_deref(),2=>self.0.from.port.as_deref(),3=>self.0.edge.as_ref().map(|(_,to)|to.id.as_str()),4=>self.0.edge.as_ref().and_then(|(_,to)|to.kind.as_deref()),5=>self.0.edge.as_ref().and_then(|(_,to)|to.port.as_deref()),6=>self.0.edge_label.id.as_deref(),7=>self.0.edge_label.kind.as_deref(),_=>return Err(projection_path_error())};Ok(text.map(V::Text).unwrap_or(V::Absent))}
     fn projection_key(&self,path:&[usize],index:usize)->Result<&str,ValueError>{match path{[8,rest @ ..]=>DslField::projection_key(&self.0.properties,rest,index),_=>Err(native_encoding::projection_path_error())}}
     fn shape() -> Shape {
@@ -298,6 +329,9 @@ impl DslField for Wire {
 }
 /// 📚️ Blanket sequence bindings allow nested vectors and arrays to retain their element shapes.
 impl<T: DslField> DslField for Vec<T> {
+    fn projection_key_view(&self,path:&[usize],index:usize)->Result<native_encoding::TextReadView<'_>,ValueError>{let(row,rest)=path.split_first().ok_or_else(native_encoding::projection_path_error)?;DslField::projection_key_view(self.get(*row).ok_or_else(native_encoding::projection_path_error)?,rest,index)}
+    fn projection_work_bound(path:&[usize])->Result<u64,ValueError>{native_encoding::sequence_projection_work_bound::<T>(path,1)}
+    fn projection_key_work_bound(path:&[usize],index:usize)->Result<u64,ValueError>{native_encoding::sequence_key_work_bound::<T>(path,index,1)}
     fn projection_view(&self,path:&[usize])->Result<native_encoding::FieldProjectionView<'_>,ValueError>{if path.is_empty(){return Ok(native_encoding::FieldProjectionView::List(self.len()))}self.get(path[0]).ok_or_else(native_encoding::projection_path_error)?.projection_view(&path[1..])}
     fn projection_key(&self,path:&[usize],index:usize)->Result<&str,ValueError>{let child=*path.first().ok_or_else(native_encoding::projection_path_error)?;self.get(child).ok_or_else(native_encoding::projection_path_error)?.projection_key(&path[1..],index)}
     fn to_value_controlled(&self,control:&mut NativeEncodeControl<'_>)->Result<FieldValue,ValueError>{native_encoding::project_list(self,control).map(FieldValue::List)}
@@ -337,6 +371,9 @@ impl<T: DslField> DslField for Vec<T> {
 
 /// 🗺️ Nested ordered maps use the same map shape as directly derived map fields.
 impl<T: DslField> DslField for std::collections::BTreeMap<String, T> {
+    fn projection_key_view(&self,path:&[usize],index:usize)->Result<native_encoding::TextReadView<'_>,ValueError>{if path.is_empty(){return self.keys().nth(index).map(|key|native_encoding::TextReadView::from_str(key)).ok_or_else(native_encoding::projection_path_error)}let child=self.iter().nth(path[0]).map(|(_,value)|value).ok_or_else(native_encoding::projection_path_error)?;DslField::projection_key_view(child,&path[1..],index)}
+    fn projection_work_bound(path:&[usize])->Result<u64,ValueError>{match path.split_first(){None=>Ok(1),Some((row,rest))=>native_encoding::add_projection_work_bound(native_encoding::ordinal_projection_work_bound(*row,u64::from(usize::BITS)+1)?,T::projection_work_bound(rest))}}
+    fn projection_key_work_bound(path:&[usize],index:usize)->Result<u64,ValueError>{match path.split_first(){None=>native_encoding::ordinal_projection_work_bound(index,u64::from(usize::BITS)+1),Some((row,rest))=>native_encoding::add_projection_work_bound(native_encoding::ordinal_projection_work_bound(*row,u64::from(usize::BITS)+1)?,T::projection_key_work_bound(rest,index))}}
     fn projection_view(&self,path:&[usize])->Result<native_encoding::FieldProjectionView<'_>,ValueError>{if path.is_empty(){return Ok(native_encoding::FieldProjectionView::Map(self.len()))}self.iter().nth(path[0]).map(|(_,value)|value).ok_or_else(native_encoding::projection_path_error)?.projection_view(&path[1..])}
     fn projection_key(&self,path:&[usize],index:usize)->Result<&str,ValueError>{if path.is_empty(){return self.keys().nth(index).map(String::as_str).ok_or_else(native_encoding::projection_path_error)}self.iter().nth(path[0]).map(|(_,value)|value).ok_or_else(native_encoding::projection_path_error)?.projection_key(&path[1..],index)}
     fn to_value_controlled(&self,control:&mut NativeEncodeControl<'_>)->Result<FieldValue,ValueError>{native_encoding::project_map(self,control)}
@@ -382,6 +419,9 @@ impl<T: DslField> DslField for std::collections::BTreeMap<String, T> {
 
 /// 🪢️ The retained ordered dictionary binds exactly like `BTreeMap<String, T>`: the same `Shape::Map`, key order and duplicate-key replacement.
 impl<T: DslField> DslField for semio_framework_value::retained_clone::ordered_map::RetainedOrderedMap<String, T> {
+    fn projection_key_view(&self,path:&[usize],index:usize)->Result<native_encoding::TextReadView<'_>,ValueError>{if path.is_empty(){return self.get_index(index).map(|(key,_)|native_encoding::TextReadView::from_str(key)).ok_or_else(native_encoding::projection_path_error)}let child=self.get_index(path[0]).map(|(_,value)|value).ok_or_else(native_encoding::projection_path_error)?;DslField::projection_key_view(child,&path[1..],index)}
+    fn projection_work_bound(path:&[usize])->Result<u64,ValueError>{match path.split_first(){None=>Ok(1),Some((row,rest))=>native_encoding::add_projection_work_bound(1,T::projection_work_bound(rest))}}
+    fn projection_key_work_bound(path:&[usize],index:usize)->Result<u64,ValueError>{match path.split_first(){None=>Ok(1),Some((row,rest))=>native_encoding::add_projection_work_bound(1,T::projection_key_work_bound(rest,index))}}
     fn projection_view(&self,path:&[usize])->Result<native_encoding::FieldProjectionView<'_>,ValueError>{if path.is_empty(){return Ok(native_encoding::FieldProjectionView::Map(self.len()))}self.get_index(path[0]).map(|(_,value)|value).ok_or_else(native_encoding::projection_path_error)?.projection_view(&path[1..])}
     fn projection_key(&self,path:&[usize],index:usize)->Result<&str,ValueError>{if path.is_empty(){return self.get_index(index).map(|(key,_)|key.as_str()).ok_or_else(native_encoding::projection_path_error)}self.get_index(path[0]).map(|(_,value)|value).ok_or_else(native_encoding::projection_path_error)?.projection_key(&path[1..],index)}
     fn to_value_controlled(&self,control:&mut NativeEncodeControl<'_>)->Result<FieldValue,ValueError>{native_encoding::project_entries(self.len(),self.iter(),control)}
@@ -416,6 +456,9 @@ impl<T: DslField> DslField for semio_framework_value::retained_clone::ordered_ma
 
 /// 🔧️ Fixed-arity `Shape::Tuple(_, Some(N))` — a packed `x,y,z`-style literal for any `N`.
 impl<T: DslField, const N: usize> DslField for [T; N] {
+    fn projection_key_view(&self,path:&[usize],index:usize)->Result<native_encoding::TextReadView<'_>,ValueError>{let(row,rest)=path.split_first().ok_or_else(native_encoding::projection_path_error)?;DslField::projection_key_view(self.get(*row).ok_or_else(native_encoding::projection_path_error)?,rest,index)}
+    fn projection_work_bound(path:&[usize])->Result<u64,ValueError>{native_encoding::sequence_projection_work_bound::<T>(path,1)}
+    fn projection_key_work_bound(path:&[usize],index:usize)->Result<u64,ValueError>{native_encoding::sequence_key_work_bound::<T>(path,index,1)}
     fn projection_view(&self,path:&[usize])->Result<native_encoding::FieldProjectionView<'_>,ValueError>{if path.is_empty(){return Ok(native_encoding::FieldProjectionView::Tuple(N))}self.get(path[0]).ok_or_else(native_encoding::projection_path_error)?.projection_view(&path[1..])}
     fn projection_key(&self,path:&[usize],index:usize)->Result<&str,ValueError>{let child=*path.first().ok_or_else(native_encoding::projection_path_error)?;self.get(child).ok_or_else(native_encoding::projection_path_error)?.projection_key(&path[1..],index)}
     fn to_value_controlled(&self,control:&mut NativeEncodeControl<'_>)->Result<FieldValue,ValueError>{native_encoding::project_list(self.as_slice(),control).map(FieldValue::Tuple)}
@@ -455,6 +498,8 @@ impl<T: DslField, const N: usize> DslField for [T; N] {
 
 /// 🌱️ Schema-less dynamic literal — binds as `Shape::Value`.
 impl DslField for DslValue {
+    fn projection_work_bound(path:&[usize])->Result<u64,ValueError>{native_encoding::add_projection_work_bound(1,u64::try_from(path.len()).map_err(|_|ValueError::literal(ValueRefusalKind::WorkLimit,"field projection work bound overflow")))}
+    fn projection_key_work_bound(path:&[usize],_index:usize)->Result<u64,ValueError>{Self::projection_work_bound(path)}
     fn projection_view(&self,path:&[usize])->Result<native_encoding::FieldProjectionView<'_>,ValueError>{use native_encoding::FieldProjectionView as V;Ok(match intrinsic_projection_node(self,path)?{Self::Null=>V::IntrinsicNull,Self::Bool(v)=>V::IntrinsicBool(*v),Self::Number(v)=>V::IntrinsicNumber(*v),Self::String(v)=>V::IntrinsicText(v),Self::Bytes(v)=>V::IntrinsicBytes(v),Self::Array(v)=>V::IntrinsicArray(v.len()),Self::Object(v)=>V::IntrinsicObject(v.len())})}
     fn projection_key(&self,path:&[usize],index:usize)->Result<&str,ValueError>{match intrinsic_projection_node(self,path)?{Self::Object(v)=>v.get(index).map(|(key,_)|key.as_str()).ok_or_else(native_encoding::projection_path_error),_=>Err(native_encoding::projection_path_error())}}
     fn shape() -> Shape {
@@ -480,12 +525,15 @@ fn intrinsic_projection_node<'a>(mut value:&'a DslValue,path:&[usize])->Result<&
 //#region 🔖️Variants
 /// 🌿️ Binds keyword-tagged record variants for statements and derived operations.
 pub trait DslVariants: Sized {
+    fn projected_variant_work_bound(_path:&[usize])->Result<u64,ValueError>{Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"variant owner has no projection work bound"))}
+    fn projected_variant_key_work_bound(_path:&[usize],_index:usize)->Result<u64,ValueError>{Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"variant owner has no key work bound"))}
     /// 🏷️ Reads the current authored variant and its literal ordinal without allocating labels.
     fn projected_variant_identity(&self)->(&'static str,usize,RecordSpecProducer);
     /// 🫳️ Borrows one original variant field by its declared ordinal path.
     fn projected_variant_view(&self,path:&[usize])->Result<native_encoding::FieldProjectionView<'_>,ValueError>;
     /// 🔑️ Borrows a key from the original variant's ranked field source.
     fn projected_variant_key(&self,path:&[usize],index:usize)->Result<&str,ValueError>;
+    fn projected_variant_key_view(&self,path:&[usize],index:usize)->Result<native_encoding::TextReadView<'_>,ValueError>{self.projected_variant_key(path,index).map(native_encoding::TextReadView::from_str)}
 
     /// 🐌️ Lazy function pointers prevent recursive grammars from eagerly rebuilding themselves.
     fn variants() -> Vec<(String, RecordSpecProducer)>;

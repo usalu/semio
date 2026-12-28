@@ -1,3 +1,4 @@
+import { SharedBorderRow, SharedBorderRowField } from "@semio-tech/ui-react";
 import { useMemo, useState } from "../../⚛️react-port/🟦️.ts";
 
 export const DRAFT_PAGE_UNITS = 16_384;
@@ -39,16 +40,19 @@ export function PagedDraft({ value, onChange, readOnly, label, pageLabel, previo
   const [start, end] = ranges[page]!;
   const text = value.slice(start, end);
   const replace = (next: string) => onChange(replaceDraftPage(value, [start, end], next));
-  return <div className="flex min-h-0 flex-1 flex-col">
-    <div className="flex shrink-0 items-center gap-2">
-      <button type="button" aria-label={previousLabel} disabled={page === 0} onClick={() => setSelected(page - 1)}>‹</button>
-      <label>{pageLabel} <select aria-label={pageLabel} value={page} onChange={(event) => setSelected(Number(event.currentTarget.value))}>
-        {ranges.map((_, index) => <option key={index} value={index}>{index + 1} / {ranges.length}</option>)}
-      </select></label>
-      <button type="button" aria-label={nextLabel} disabled={page + 1 === ranges.length} onClick={() => setSelected(page + 1)}>›</button>
-    </div>
-    <textarea className="min-h-0 w-full flex-1 resize-none bg-transparent font-mono text-xs text-foreground" wrap="off" style={{ fieldSizing: "fixed" }} value={text} readOnly={readOnly} spellCheck={false} autoCorrect="off" autoCapitalize="off" aria-label={label} aria-describedby={descriptionId} aria-invalid={invalid || undefined}
+  return <SharedBorderRow framed={false} orientation="vertical" className="min-h-0 flex-1">
+    <SharedBorderRow framed={false} data-shared-border-cell="" role="group" aria-label={pageLabel} className="shrink-0">
+      <button data-shared-border-cell="" type="button" className="min-h-8 min-w-8 shrink-0 disabled:opacity-50" aria-label={previousLabel} disabled={page === 0} onClick={() => setSelected(page - 1)}>‹</button>
+      <SharedBorderRowField className="flex-wrap">
+        <span className="min-w-0 [overflow-wrap:anywhere]">{pageLabel}</span>
+        <select className="min-w-0 flex-1" aria-label={pageLabel} value={page} onChange={(event) => setSelected(Number(event.currentTarget.value))}>
+          {ranges.map((_, index) => <option key={index} value={index}>{index + 1} / {ranges.length}</option>)}
+        </select>
+      </SharedBorderRowField>
+      <button data-shared-border-cell="" type="button" className="min-h-8 min-w-8 shrink-0 disabled:opacity-50" aria-label={nextLabel} disabled={page + 1 === ranges.length} onClick={() => setSelected(page + 1)}>›</button>
+    </SharedBorderRow>
+    <textarea data-shared-border-cell="" className="min-h-0 w-full min-w-0 flex-1 resize-none overflow-auto bg-transparent font-mono text-xs text-foreground" wrap="off" style={{ fieldSizing: "fixed" }} value={text} readOnly={readOnly} spellCheck={false} autoCorrect="off" autoCapitalize="off" aria-label={label} aria-describedby={descriptionId} aria-invalid={invalid || undefined}
       onChange={(event) => { if (!readOnly) replace(event.currentTarget.value); }}
       onPaste={(event) => { if (readOnly) return; const pasted = event.clipboardData.getData("text/plain"); if (pasted.length <= DRAFT_PAGE_UNITS) return; event.preventDefault(); const target = event.currentTarget; replace(text.slice(0, target.selectionStart) + pasted + text.slice(target.selectionEnd)); }} />
-  </div>;
+  </SharedBorderRow>;
 }

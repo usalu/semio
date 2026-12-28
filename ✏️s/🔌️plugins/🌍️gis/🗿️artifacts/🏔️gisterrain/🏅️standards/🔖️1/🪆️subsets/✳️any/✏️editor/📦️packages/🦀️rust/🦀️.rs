@@ -79,8 +79,10 @@ pub mod editor {
             pub mod media;
             #[path = "../../🎮️commands/📂️local-file/🦀️.rs"]
             pub(crate) mod local_file;
-            #[path = "../../🎮️commands/🗺️overlays/🦀️.rs"]
-            pub mod overlays;
+            #[path = "."]
+            pub mod overlays {
+                pub use semio_s_artifact_gis_gisterrain_overlay_commands::*;
+            }
             #[path = "../../🎮️commands/👁️view/🦀️.rs"]
             pub mod view;
         }

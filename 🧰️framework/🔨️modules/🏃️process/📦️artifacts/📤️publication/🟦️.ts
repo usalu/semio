@@ -1,7 +1,7 @@
 import { REAL_REPLACE_FILESYSTEM_V1,processAliveV1,replaceFileV1,type ReplaceHostV1 } from "./⚛️replace/🟦️.ts";
 import { existsSync, lstatSync, readdirSync, constants, mkdirSync, rmSync, renameSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { open,lstat,realpath } from "node:fs/promises";
+import { open,lstat,realpath,opendir } from "node:fs/promises";
 import{withArtifactSourceCaptureV1,artifactCaptureEntriesV1,artifactCaptureDirectoryV1,recheckArtifactCaptureV1,withArtifactCapturedFileV1,commitArtifactCaptureV1,commitArtifactCaptureInPlaceV1,prepareArtifactCaptureCommitV1,drainArtifactCaptureV1,writeArtifactCaptureManifestV1,type ArtifactSourceCaptureV1}from"./📥️sources/📦️capture/🟦️.ts";
 import{withArtifactDescriptorSlotV1}from"./📥️sources/🟦️.ts";
 import{readArtifactPublicationManifestV1,type ArtifactPublicationManifestV1}from"./📋️manifest/🟦️.ts";
@@ -9,13 +9,26 @@ import { waitingDelayV1 as delay } from "../../🧭️routing/📥️invocation/
 import { basename, dirname, resolve, join, isAbsolute, relative } from "node:path";
 import { acquireResourceLease, captureResourceLeaseWriterProofV1, requireResourceLeaseWriterProofV1, requireResourceLeaseReadCustodyV1, resourceLeasePathV1, checkResourceLeaseControl, ResourceLeaseTimeoutErrorV1, type ResourceLease, type ResourceLeaseAdmissionTimeoutV1, type ResourceLeaseControl, type ResourceLeaseWriterProofV1, type LeaseWait } from "../../🔒️leases/🟦️.ts";
 
-import{requireIssuedResourceControlV1,requireAcceptedPhysicalCleanupControlV1,readAcceptedPhysicalCleanupV1,beginAcceptedPhysicalCleanupV1,checkAcceptedPhysicalCleanupV1}from"../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
+import{requireIssuedResourceControlV1,requireIssuedResourceControlInvocationV1,requireAcceptedPhysicalCleanupControlV1,readAcceptedPhysicalCleanupV1,beginAcceptedPhysicalCleanupV1,checkAcceptedPhysicalCleanupV1}from"../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
+import type{ScriptInvocation}from"../../🧭️routing/📥️invocation/🟦️.ts";
 import type{AcceptedPhysicalCleanupV1}from"../../🧭️routing/📥️invocation/🏃️process/🧹️cleanup/🟦️.ts";
 import {refuseProcessV1,PROCESS_TEXTS_V1} from "../../📖️texts/🟦️.ts";
 import {textV1} from "../../🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import freshAdmission from "./🧬️schema/🚪️fresh-admission.json" with {type:"json"};
 
-export type ArtifactPublicationOptions = { readonly control?: ResourceLeaseControl; readonly signal?: AbortSignal; readonly leaseDirectory: string; readonly timeoutMs?: number; readonly immutable?: boolean; readonly onWait?: (progress: LeaseWait) => void; readonly beforeCommit?: () => Promise<void> };
+export type PublishedArtifactGenerationV1=Readonly<{path:string;owner:string;files:readonly Readonly<{path:string;sha256:string;bytes:number}>[]}>;
+declare const publishedProofBrand:unique symbol;
+export type PublishedArtifactProofV1=Readonly<{readonly [publishedProofBrand]:true}>;
+const publishedProofs=new WeakMap<object,{live:boolean;control:ResourceLeaseControl;generation:PublishedArtifactGenerationV1}>();
+/** 🪪️ Resolves only the original live publisher callback under its issued invocation. */
+export function requirePublishedArtifactGenerationV1(proof:unknown,invocation:ScriptInvocation):PublishedArtifactGenerationV1{const scope=proof&&typeof proof==="object"?publishedProofs.get(proof):undefined;if(!scope?.live)throw Error("Live published generation proof required");requireIssuedResourceControlInvocationV1(scope.control,invocation);checkResourceLeaseControl(scope.control);return scope.generation;}
+declare const settledProofBrand:unique symbol;
+/** 🧾️ Observes the inspected generation only during the original held publication callback. */
+export type SettledArtifactProofV1=Readonly<{readonly [settledProofBrand]:true}>;
+const settledProofs=new WeakMap<object,{live:boolean;control:ResourceLeaseControl;generation:PublishedArtifactGenerationV1}>();
+/** 🔐️ Resolves only a live post-inspection observation under its issued invocation. */
+export function requireSettledArtifactGenerationV1(proof:unknown,invocation:ScriptInvocation):PublishedArtifactGenerationV1{const scope=proof&&typeof proof==="object"?settledProofs.get(proof):undefined;if(!scope?.live)throw Error("Live settled generation observation required");requireIssuedResourceControlInvocationV1(scope.control,invocation);checkResourceLeaseControl(scope.control);return scope.generation;}
+export type ArtifactPublicationOptions = { readonly control?: ResourceLeaseControl; readonly signal?: AbortSignal; readonly leaseDirectory: string; readonly timeoutMs?: number; readonly immutable?: boolean; readonly onWait?: (progress: LeaseWait) => void; readonly beforeCommit?: () => Promise<void>; readonly onPublished?: (generation:PublishedArtifactGenerationV1,proof:PublishedArtifactProofV1)=>Promise<void>; readonly onSettled?: (generation:PublishedArtifactGenerationV1,proof:SettledArtifactProofV1)=>Promise<void> };
 
 /** 🧮️ Compares file bytes in bounded async chunks while honoring publication cancellation. */
 async function haveIdenticalBytes(capture:ArtifactSourceCaptureV1,name:string,destination:string,signal:AbortSignal,control?:ResourceLeaseControl):Promise<boolean>{
@@ -153,8 +166,8 @@ export function artifactOwnerRelocatedV1(markerOwner:string,owner:string):boolea
 async function immutablePublicationSettledV1(staging:string,owner:string,capture:ArtifactSourceCaptureV1,options:ArtifactPublicationOptions,signal:AbortSignal,control?:ResourceLeaseControl):Promise<boolean>{
  const marker=".semio-artifact.json";if(!existsSync(join(staging,marker)))return false;
  const lease=await acquireResourceLease({directory:options.leaseDirectory,resource:"artifact:"+staging,mode:"shared",signal,control,onWait:options.onWait});
- try{const metadata=await readArtifactPublicationManifestV1(staging,{control,signal});if(metadata.owner!==owner||!await hasIdenticalArtifacts(staging,marker,owner,capture,metadata,signal,control))return false;await recheckArtifactCaptureV1(capture);return true;}
- catch(error){signal.throwIfAborted();if(control)checkResourceLeaseControl(control);return false;}
+ let handed=false;try{const metadata=await readArtifactPublicationManifestV1(staging,{control,signal});if(metadata.owner!==owner||!await hasIdenticalArtifacts(staging,marker,owner,capture,metadata,signal,control))return false;await recheckArtifactCaptureV1(capture);if(options.onPublished||options.onSettled){handed=true;await reportPublishedGenerationV1(staging,owner,artifactCaptureEntriesV1(capture),signal,control!,options.onPublished,options.onSettled,"shared");}return true;}
+ catch(error){if(handed)throw error;signal.throwIfAborted();if(control)checkResourceLeaseControl(control);return false;}
  finally{lease.release();}
 }
 
@@ -182,17 +195,49 @@ function replaceArtifactFilesInPlaceV1(temporary:string,staging:string,marker:st
  rmSync(temporary,{recursive:true,force:true});
 }
 
+/** 🔎️ Observes exactly the committed captured inventory under its retained destination lease. */
+async function publishedGenerationV1(staging:string,owner:string,entries:readonly Readonly<{name:string;sha256:string;byteLength:number}>[],signal:AbortSignal,control:ResourceLeaseControl,mode:"shared"|"exclusive"):Promise<Readonly<{value:PublishedArtifactGenerationV1;identities:readonly string[]}>>{
+ const identities:string[]=[];const manifest=await readArtifactPublicationManifestV1(staging,{control,signal}),names=entries.map(row=>row.name).sort();
+ if(manifest.owner!==owner||JSON.stringify(manifest.files)!==JSON.stringify(names))throw Error("Published generation manifest disagrees");
+ const paths=new Set([".semio-artifact.json"]);for(const name of names)for(let p=name;p!=="."&&p!=="";p=dirname(p))paths.add(p.replaceAll("\\","/"));
+ const visit=async(dir:string):Promise<void>=>{const stat=await lstat(dir,{bigint:true});if(!stat.isDirectory()||stat.isSymbolicLink())throw Error("Published generation directory changed");identities.push("directory:"+relative(staging,dir)+":"+[stat.dev,stat.ino,stat.mode,stat.mtimeNs].join(":"));const directory=await opendir(dir);for await(const entry of directory){checkResourceLeaseControl(control);const full=join(dir,entry.name),name=relative(staging,full).replaceAll("\\","/");if(!paths.delete(name)||entry.isSymbolicLink())throw Error("Published generation inventory changed");if(entry.isDirectory())await visit(full);else if(!entry.isFile())throw Error("Published generation requires regular files");}};
+ await visit(staging);if(paths.size)throw Error("Published generation inventory incomplete");
+ const result:Readonly<{path:string;sha256:string;bytes:number}>[]=[];
+ for(const entry of [{name:".semio-artifact.json",sha256:undefined,byteLength:undefined},...entries]){
+  signal.throwIfAborted();checkResourceLeaseControl(control);const path=join(staging,entry.name),before=await lstat(path,{bigint:true});
+  if(!before.isFile()||before.isSymbolicLink()||before.nlink!==1n||before.size>BigInt(entry.byteLength??16777216))throw Error("Bounded published generation file required");
+  const file=await open(path,constants.O_RDONLY|(constants.O_NOFOLLOW??0)),hash=createHash("sha256"),buffer=Buffer.allocUnsafe(65536);let size=0,nextProgress=4194304;
+  const same=(row:typeof before)=>row.isFile()&&row.dev===before.dev&&row.ino===before.ino&&row.size===before.size&&row.mode===before.mode&&row.mtimeNs===before.mtimeNs&&row.ctimeNs===before.ctimeNs&&row.nlink===1n;
+  try{if(!same(await file.stat({bigint:true})))throw Error("Published generation identity changed");for(;;){signal.throwIfAborted();checkResourceLeaseControl(control);const {bytesRead}=await file.read(buffer,0,buffer.length,null);if(!bytesRead)break;size+=bytesRead;if(size>Number(before.size))throw Error("Published generation extent changed");hash.update(buffer.subarray(0,bytesRead));if(size>=nextProgress){await control.publish({resource:"artifact:"+staging,mode,elapsedMs:0});await control.yieldContinuation();nextProgress=size+4194304;}}if(size!==Number(before.size)||!same(await file.stat({bigint:true}))||!same(await lstat(path,{bigint:true})))throw Error("Published generation changed while reading");}finally{await file.close();}
+  identities.push("file:"+entry.name+":"+[before.dev,before.ino,before.mode,before.size,before.mtimeNs,before.ctimeNs].join(":"));const sha256=hash.digest("hex");if(entry.sha256!==undefined&&(sha256!==entry.sha256||size!==entry.byteLength))throw Error("Published bytes differ from captured generation");result.push(Object.freeze({path:entry.name,sha256,bytes:size}));
+ }
+ result.sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);identities.sort();return Object.freeze({value:Object.freeze({path:staging,owner,files:Object.freeze(result)}),identities:Object.freeze(identities)});
+}
+
+/** 🧷️ Keeps a generation provisional until its callback and final identity inspection both settle. */
+async function reportPublishedGenerationV1(staging:string,owner:string,entries:readonly Readonly<{name:string;sha256:string;byteLength:number}>[],signal:AbortSignal,control:ResourceLeaseControl,report:ArtifactPublicationOptions["onPublished"],settled:ArtifactPublicationOptions["onSettled"],mode:"shared"|"exclusive"):Promise<void>{
+ const generation=await publishedGenerationV1(staging,owner,entries,signal,control,mode);
+ if(report){const proof=Object.freeze({}) as PublishedArtifactProofV1,scope={live:true,control,generation:generation.value};publishedProofs.set(proof,scope);try{await report(generation.value,proof)}finally{scope.live=false;publishedProofs.delete(proof)}}
+ signal.throwIfAborted();checkResourceLeaseControl(control);
+ if(JSON.stringify(await publishedGenerationV1(staging,owner,entries,signal,control,mode))!==JSON.stringify(generation))throw Error("Published generation changed during callback");
+ signal.throwIfAborted();checkResourceLeaseControl(control);
+ if(settled){const proof=Object.freeze({}) as SettledArtifactProofV1,scope={live:true,control,generation:generation.value};settledProofs.set(proof,scope);try{await settled(generation.value,proof)}finally{scope.live=false;settledProofs.delete(proof)}}
+}
+
 async function executeArtifactPublicationV1(staging:string,owner:string,capture:ArtifactSourceCaptureV1,options:ArtifactPublicationOptions,cleanup?:AcceptedPhysicalCleanupV1,retainedWriter?:ResourceLeaseWriterProofV1):Promise<void>{
- options=Object.freeze({...options});if(!isAbsolute(options.leaseDirectory))throw refuseProcessV1("invalid","publication.lease-directory-required");staging=resolve(staging);const control=options.control,signal=control?.signal??options.signal??new AbortController().signal;if(control){checkResourceLeaseControl(control);if(options.signal&&options.signal!==signal)throw Error("Artifact publication requires original signal");}const resource="artifact:"+staging,started=Date.now(),settled=options.immutable===true&&!options.beforeCommit&&!retainedWriter&&await immutablePublicationSettledV1(staging,owner,capture,options,signal,control),lease=retainedWriter||settled?undefined:await acquireResourceLease({directory:options.leaseDirectory,resource,mode:"exclusive",signal,control,onWait:options.onWait,...options.timeoutMs===undefined?{}:{timeoutMs:options.timeoutMs}});let guardLive=true,temporary:string|undefined,previous:string|undefined,published=false,cleanupStarted=false,parentIdentity:ReturnType<typeof lstatSync>|undefined,temporaryIdentity:ReturnType<typeof lstatSync>|undefined,previousIdentity:ReturnType<typeof lstatSync>|undefined;const failures:unknown[]=[];
+ options=Object.freeze({...options});if(options.onPublished!==undefined||options.onSettled!==undefined){if(options.onPublished!==undefined&&typeof options.onPublished!=="function"||options.onSettled!==undefined&&typeof options.onSettled!=="function"||!options.control)throw Error("Issued publication control required");requireIssuedResourceControlV1(options.control);}if(!isAbsolute(options.leaseDirectory))throw refuseProcessV1("invalid","publication.lease-directory-required");staging=resolve(staging);const control=options.control,signal=control?.signal??options.signal??new AbortController().signal;if(control){checkResourceLeaseControl(control);if(options.signal&&options.signal!==signal)throw Error("Artifact publication requires original signal");}const resource="artifact:"+staging,started=Date.now(),settled=options.immutable===true&&!options.beforeCommit&&!retainedWriter&&await immutablePublicationSettledV1(staging,owner,capture,options,signal,control),lease=retainedWriter||settled?undefined:await acquireResourceLease({directory:options.leaseDirectory,resource,mode:"exclusive",signal,control,onWait:options.onWait,...options.timeoutMs===undefined?{}:{timeoutMs:options.timeoutMs}});let guardLive=true,temporary:string|undefined,previous:string|undefined,published=false,cleanupStarted=false,parentIdentity:ReturnType<typeof lstatSync>|undefined,temporaryIdentity:ReturnType<typeof lstatSync>|undefined,previousIdentity:ReturnType<typeof lstatSync>|undefined;const failures:unknown[]=[];
  const same=(path:string,identity:ReturnType<typeof lstatSync>|undefined)=>{const value=lstatSync(path);if(!identity||!value.isDirectory()||value.isSymbolicLink()||value.dev!==identity.dev||value.ino!==identity.ino)throw Error("Exact retained artifact directory inode required");};
  const cleanupSignal=async():Promise<AbortSignal>=>{try{await drainArtifactCaptureV1(capture);}catch(error){if(!failures.some(value=>Object.is(value,error)))failures.push(error);}if(!cleanup)return new AbortController().signal;if(!guardLive)throw Error("Actual retained artifact writer required");if(!cleanupStarted){cleanupStarted=true;try{await beginAcceptedPhysicalCleanupV1(cleanup);}catch(error){if(!failures.some(value=>Object.is(value,error)))failures.push(error);}}checkAcceptedPhysicalCleanupV1(cleanup);if(parentIdentity)same(dirname(staging),parentIdentity);return readAcceptedPhysicalCleanupV1(cleanup).cleanupSignal;};
  try{
   if(!settled){
   if(cleanup){const proof=captureResourceLeaseWriterProofV1(lease!,options.leaseDirectory,resource,control!);requireResourceLeaseWriterProofV1(proof,{directory:options.leaseDirectory,resource,path:resourceLeasePathV1(options.leaseDirectory,resource)},control!);}
-  const files=artifactCaptureEntriesV1(capture),marker=".semio-artifact.json";for(let parent=staging;dirname(parent)!==parent;parent=dirname(parent))if(existsSync(parent)&&lstatSync(parent).isSymbolicLink())throw Error(`Symlink artifact destination: ${parent}`);
+  const files=artifactCaptureEntriesV1(capture),generationEntries=options.onPublished||options.onSettled?files:undefined,marker=".semio-artifact.json";for(let parent=staging;dirname(parent)!==parent;parent=dirname(parent))if(existsSync(parent)&&lstatSync(parent).isSymbolicLink())throw Error(`Symlink artifact destination: ${parent}`);
   let metadata:ArtifactPublicationManifestV1|undefined;if(existsSync(staging)){const markerPath=join(staging,marker);if(!existsSync(markerPath)){if(!supersededUnmarkedLeftoverV1(staging,files.map(row=>row.name)))throw refuseProcessV1("failed","artifacts.unowned-artifact-directory",{staging:String(staging)});retireUnmarkedLeftoverV1(staging);}else{metadata=await readArtifactPublicationManifestV1(staging,{control,signal});if(metadata.owner!==owner&&!artifactOwnerRelocatedV1(metadata.owner,owner))throw refuseProcessV1("failed","artifacts.unowned-artifact-directory",{staging:String(staging)});}}
   const identical=await hasIdenticalArtifacts(staging,marker,owner,capture,metadata,signal,control);if(identical){await recheckArtifactCaptureV1(capture);await options.beforeCommit?.();}signal.throwIfAborted();if(control)checkResourceLeaseControl(control);
   if(!identical){mkdirSync(dirname(staging),{recursive:true});parentIdentity=lstatSync(dirname(staging));temporary=artifactCaptureDirectoryV1(capture);temporaryIdentity=lstatSync(temporary);previous=temporary+".previous";await writeArtifactCaptureManifestV1(capture,owner);signal.throwIfAborted();if(control)checkResourceLeaseControl(control);const commit=await prepareArtifactCaptureCommitV1(capture,retainedWriter??(control?captureResourceLeaseWriterProofV1(lease!,options.leaseDirectory,resource,control):undefined));const onWait=()=>options.onWait?.({resource,mode:"exclusive",elapsedMs:Date.now()-started});if(metadata&&existsSync(staging)){try{await options.beforeCommit?.();replaceArtifactFilesInPlaceV1(temporary,staging,marker,files.map(row=>row.name),metadata.files);commitArtifactCaptureInPlaceV1(commit);published=true;}catch(error){failures.push(error);}}else{if(existsSync(staging)){previousIdentity=lstatSync(staging);await renameArtifactDirectory(staging,previous,signal,onWait,control,options.beforeCommit);}try{await renameArtifactDirectory(temporary,staging,signal,onWait,control,options.beforeCommit);commitArtifactCaptureV1(commit);published=true;}catch(error){failures.push(error);try{if(existsSync(previous)){const settledSignal=await cleanupSignal();if(cleanup)same(previous,previousIdentity);await renameArtifactDirectory(previous,staging,settledSignal,onWait);}}catch(rollback){failures.push(rollback);}}}}
+  if((options.onPublished||options.onSettled)&&failures.length===0){
+   await reportPublishedGenerationV1(staging,owner,generationEntries!,signal,control!,options.onPublished,options.onSettled,"exclusive");
+  }
   }
  }catch(error){failures.push(error);}
  try{await cleanupSignal();if(published&&previous&&existsSync(previous)){if(cleanup)same(previous,previousIdentity);rmSync(previous,{recursive:true,force:true});}if(cleanup)checkAcceptedPhysicalCleanupV1(cleanup);}catch(error){failures.push(error);}finally{guardLive=false;try{lease?.release();}catch(error){failures.push(error);}}

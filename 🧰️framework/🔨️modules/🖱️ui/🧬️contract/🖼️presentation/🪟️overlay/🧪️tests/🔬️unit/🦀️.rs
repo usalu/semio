@@ -12,7 +12,7 @@ fn anchor() -> OverlayRect {
 fn an_anchored_overlay_sits_on_its_requested_side_with_the_declared_offset() {
     let resolved = resolve_anchored_placement(anchor(), (80.0, 40.0), (1000.0, 1000.0), AnchoredPlacement::POPOVER, FlowInline::Ltr);
     assert_eq!(resolved.side, OverlaySide::Bottom);
-    assert_eq!(resolved.y, 224.0);
+    assert_eq!(resolved.y, anchor().y + anchor().height);
     assert_eq!(resolved.x, 90.0);
     let tooltip = resolve_anchored_placement(anchor(), (80.0, 40.0), (1000.0, 1000.0), AnchoredPlacement::TOOLTIP, FlowInline::Ltr);
     assert_eq!(tooltip.side, OverlaySide::Top);
@@ -65,7 +65,7 @@ fn an_anchored_overlay_is_clamped_inside_the_collision_padding() {
 fn a_placement_with_collisions_off_is_left_exactly_where_it_was_asked_for() {
     let loose = AnchoredPlacement { avoid_collisions: false, ..AnchoredPlacement::POPOVER };
     let resolved = resolve_anchored_placement(OverlayRect::new(-40.0, 190.0, 20.0, 20.0), (60.0, 30.0), (200.0, 200.0), loose, FlowInline::Ltr);
-    assert_eq!((resolved.side, resolved.x, resolved.y), (OverlaySide::Bottom, -60.0, 214.0));
+    assert_eq!((resolved.side, resolved.x, resolved.y), (OverlaySide::Bottom, -60.0, 210.0));
 }
 
 #[test]
@@ -168,6 +168,9 @@ fn the_placement_matches_every_vector_react_s_resolver_produced() {
             _ => OverlayAlign::Center,
         };
         let placement = AnchoredPlacement { side: side(case["side"].as_str().unwrap()), align, side_offset: number(&case["sideOffset"]), align_offset: number(&case["alignOffset"]), collision_padding: number(&case["collisionPadding"]), avoid_collisions: case["avoidCollisions"].as_bool().unwrap() };
+        if case["usePopoverDefaults"].as_bool() == Some(true) {
+            assert_eq!(placement, AnchoredPlacement::default());
+        }
         let flow = if case["rtl"].as_bool().unwrap() { FlowInline::Rtl } else { FlowInline::Ltr };
         let anchor = &case["anchor"];
         let resolved = resolve_anchored_placement(OverlayRect::new(number(&anchor["x"]), number(&anchor["y"]), number(&anchor["width"]), number(&anchor["height"])), (number(&case["content"]["width"]), number(&case["content"]["height"])), (number(&case["viewport"]["width"]), number(&case["viewport"]["height"])), placement, flow);

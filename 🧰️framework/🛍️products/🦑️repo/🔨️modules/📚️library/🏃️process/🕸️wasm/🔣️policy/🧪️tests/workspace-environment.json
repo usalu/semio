@@ -1,0 +1,20 @@
+[
+  {
+    "name": "live",
+    "root": "./workspace",
+    "environment": {
+      "SEMIO_WORKSPACE_ROOT": "/hostile",
+      "SEMIO_SOURCE_SNAPSHOT": "digest"
+    },
+    "expected": "./workspace"
+  },
+  {
+    "name": "held source",
+    "root": "./live",
+    "environment": {
+      "SEMIO_WORKSPACE_ROOT": "/cut",
+      "SEMIO_UNIT_CACHE_SNAPSHOT_ROOT": "/cut"
+    },
+    "expected": "./live"
+  }
+]

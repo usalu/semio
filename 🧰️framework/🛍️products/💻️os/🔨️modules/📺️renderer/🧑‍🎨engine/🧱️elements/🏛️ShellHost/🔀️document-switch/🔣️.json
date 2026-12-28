@@ -15,6 +15,7 @@
   "droppedOrigins": ["tick"],
   "droppedActions": ["noteShellCommand", "noteWorldNavigation"],
   "labels": {"stalled":{"en": "This change could not be carried out. Please try again.", "de": "Diese Änderung konnte nicht ausgeführt werden. Bitte versuche es noch einmal."},"stalledNamed":{"en": "“{name}” could not be carried out. Please try again.", "de": "„{name}“ konnte nicht ausgeführt werden. Bitte versuche es noch einmal."},"interrupted":{"en": "Your last change was not made because the document was being loaded. Make it again.", "de": "Deine letzte Änderung wurde nicht übernommen, weil das Dokument gerade geladen wurde. Mach sie noch einmal."},"refused":{"en": "{name} could not be opened. Choose it again.", "de": "{name} konnte nicht geöffnet werden. Wähle es noch einmal."},"loading":{"en": "The document is still loading. Nothing can be edited until it is shown.", "de": "Das Dokument wird noch geladen. Bearbeiten ist erst wieder möglich, sobald es angezeigt wird."},
+    "exportWaiting": { "en": "The export will start when the document finishes opening.", "de": "Der Export beginnt, sobald das Dokument geöffnet ist." },
     "exportInterrupted": {
       "en": "The export was not finished because the document changed while it ran. Please export again.",
       "de": "Der Export wurde nicht abgeschlossen, weil sich das Dokument währenddessen geändert hat. Bitte exportiere noch einmal."

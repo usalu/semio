@@ -1,0 +1,55 @@
+[
+  {
+    "left": [
+      0,
+      1,
+      7,
+      9
+    ],
+    "offset": 1,
+    "length": 2,
+    "right": [
+      1,
+      7
+    ],
+    "equal": true
+  },
+  {
+    "left": [
+      0,
+      1,
+      7,
+      9
+    ],
+    "offset": 1,
+    "length": 2,
+    "right": [
+      1,
+      8
+    ],
+    "equal": false
+  },
+  {
+    "left": [
+      0,
+      1,
+      7,
+      9
+    ],
+    "offset": 1,
+    "length": 2,
+    "right": [
+      1,
+      7,
+      9
+    ],
+    "equal": false
+  },
+  {
+    "left": [],
+    "offset": 0,
+    "length": 0,
+    "right": [],
+    "equal": true
+  }
+]

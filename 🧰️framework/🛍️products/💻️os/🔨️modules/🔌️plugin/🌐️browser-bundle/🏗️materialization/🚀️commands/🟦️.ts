@@ -1,3 +1,4 @@
+import type {ArtifactPublicationOptions} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/📤️publication/🟦️.ts";
 import {captureBrowserReceiptV1,verifyInspectedBrowserReceiptV1} from "../🧾️browser-receipt/🟦️.ts";
 import {assertComponentCheckoutProvenanceV1} from "../../../📦️model/📸️provenance/🟦️.ts";
 import {requireRetainedBrowserModelV1,type RetainedBrowserModelV1} from "../../../📦️model/👓️reading/🟦️.ts";
@@ -57,7 +58,7 @@ const DESCRIPTOR_PROBE_MAX_OUTPUT_BYTES = 12 * 1024 * 1024;
 
 /** 📦️ `support`: stages the vendor shims, the shard worker and the packed fonts every module of the one plugin-modules root shares. */
 export class SupportScript extends BundleScript {
-  async run(args: string[]): Promise<void> { return this.support(args); }
+  async run(args: string[],onPublished?:ArtifactPublicationOptions["onPublished"]): Promise<void> { return this.support(args,undefined,undefined,undefined,undefined,onPublished); }
 
   async runWithSourceCutV1(args: string[], cut: unknown): Promise<void> {
     const {requireReceivedPlaygroundCutV1}=await import(new URL("../../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts",import.meta.url).href);
@@ -71,7 +72,7 @@ export class SupportScript extends BundleScript {
     return this.support(args,held,()=>{requirePreparedComponentCutV1(proof,this.invocation,control);},control,dependencyRoot);
   }
 
-  private async support(args: string[], cut?: Readonly<{sourceRoot:string;sourceDigest:string}>, check:()=>void = ()=>{}, control?:CompilerAdmissionControl, dependencyRoot?:string): Promise<void> {
+  private async support(args: string[], cut?: Readonly<{sourceRoot:string;sourceDigest:string}>, check:()=>void = ()=>{}, control?:CompilerAdmissionControl, dependencyRoot?:string,onPublished?:ArtifactPublicationOptions["onPublished"]): Promise<void> {
     if (args.length !== 0) throw new Error("Usage: support");
     check();
     const sourceCut=cut===undefined?undefined:{version:1 as const,sourceDigest:cut.sourceDigest},sourceRoot=cut?.sourceRoot??this.repoRoot;
@@ -79,7 +80,7 @@ export class SupportScript extends BundleScript {
     await withRepositoryCacheStoreV1(this.repoRoot,"dependencies",this.invocation,phase,(_store,storePhase)=>withRepositoryCacheStoreV1(this.repoRoot,"products",this.invocation,storePhase,(store,storePhase)=>withArtifactScratchV1({workspace:this.repoRoot,invocation:this.invocation,storage:store.storage,control:store.control,phaseControl:storePhase,request:{version:1,mode,owner:"browser/support"}},token=>withArtifactDestinationTaskV1(token,this.invocation,async sink=>{
       const vendor=join(sink.directory,"vendor"),shard=join(sink.directory,"shard"),root=builtPluginModulesRootIn(this.repoRoot,mode,sourceCut);
       check();if(dependencyRoot)requirePreview2DependencyIdentityV1(sourceRoot,dependencyRoot);ensurePreview2ShimVendorAt(vendor,dependencyRoot??sourceRoot);mkdirSync(shard);writeFileSync(join(shard,SHARD_WORKER_FILE),shardWorkerSource());
-      for(const[directory,owner,source]of[[PREVIEW2_VENDOR_RELATIVE,"browser-support:preview2",vendor],[MODULE_SHARD_DIRECTORY,"browser-support:shard",shard]]as const){check();await withRepositoryArtifactDestinationV1({workspace:this.repoRoot,invocation:this.invocation,storage:store.storage,control:store.control,phaseControl:sink.control,directory:join(root,directory)},destination=>stageRepositoryArtifacts(destination,owner,artifactFiles(source)));}
+      for(const[directory,owner,source]of[[PREVIEW2_VENDOR_RELATIVE,"browser-support:preview2",vendor],[MODULE_SHARD_DIRECTORY,"browser-support:shard",shard]]as const){check();await withRepositoryArtifactDestinationV1({workspace:this.repoRoot,invocation:this.invocation,storage:store.storage,control:store.control,phaseControl:sink.control,directory:join(root,directory)},destination=>stageRepositoryArtifacts(destination,owner,artifactFiles(source),onPublished?{onPublished}:undefined));}
       check();console.log("Browser support: canonical selected-mode vendor shims and shard worker published");
     }))));
   }

@@ -10,7 +10,7 @@ for (const entry of fixture.cases)
     const unfit: string[] = [];
     let listed: number[] | null = null;
     await sendNaturalFilesToActionV1({
-      spec: { accept: fixture.spec.accept.split(","), mediaType: fixture.spec.mediaType, maximumBytes: fixture.spec.maximumBytes, ...(entry.maximumCount === null ? {} : { maximumCount: entry.maximumCount }) },
+      spec: { accept: ("accept" in entry && typeof entry.accept === "string" ? entry.accept : fixture.spec.accept).split(","), mediaType: fixture.spec.mediaType, maximumBytes: fixture.spec.maximumBytes, ...(entry.maximumCount === null ? {} : { maximumCount: entry.maximumCount }) },
       actionId: "importImage",
       args: new Uint8Array(),
       batchArgs: (files: readonly NaturalFileEntryV1[]) => {

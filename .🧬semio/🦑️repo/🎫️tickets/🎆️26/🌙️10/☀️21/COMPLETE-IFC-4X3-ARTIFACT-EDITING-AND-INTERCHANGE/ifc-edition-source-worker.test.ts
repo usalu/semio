@@ -1,12 +1,19 @@
 import { expect,test } from "bun:test";
 import Ajv from "ajv/dist/2020";
 import { readFile,writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright";
 import vectors from "../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition-source-cases.json";
 import schema from "../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition-source.schema.json";
-const directory=resolve(process.env.IFC_EDITION_HARNESS_DIR??resolve(import.meta.dirname,"🗑️generated/edition-source-before"));
+const requested=process.env.IFC_EDITION_HARNESS_DIR,sessionPin=process.env.IFC_EDITION_SESSION_SHA256,workerPin=process.env.IFC_EDITION_WORKER_SHA256;
+if(!requested||!sessionPin||!workerPin||![sessionPin,workerPin].every(pin=>/^[0-9a-f]{64}$/.test(pin))) throw Error("Explicit IFC_EDITION_HARNESS_DIR, IFC_EDITION_SESSION_SHA256 and IFC_EDITION_WORKER_SHA256 are required");
+const directory=resolve(requested);
+for(const [file,pin] of [["edition-session.js",sessionPin],["edition-worker.js",workerPin]] as const) {
+ const digest=createHash("sha256").update(await readFile(resolve(directory,file))).digest("hex");
+ if(digest!==pin) throw Error("Harness pin mismatch: "+file);
+}
 const {serveStaticSite,closeStaticSite}=await import(pathToFileURL(resolve("🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🗄️host/🟦️.ts")).href);
 test("earlier-edition source preservation vectors are closed",()=>expect(new Ajv({strict:true}).compile(schema)(vectors)).toBe(true));
 for(const row of vectors.cases)test(row.edition+" preserves BOM, CRLF and comments across name/title history and recovery",async()=>{
@@ -22,7 +29,7 @@ for(const row of vectors.cases)test(row.edition+" preserves BOM, CRLF and commen
    const original=new Blob([source],{type:"application/x-ifc"}),session=new EditionSession(edition,original);
    const bytes=async()=>[...new Uint8Array(await (await session.save({})).arrayBuffer())];
    try {
-    await session.open(await original.text(),{});
+    await session.open({});
     await session.edit({kind:"set",id:BigInt(id),value:originalName},{});
     const same=await bytes();await session.edit({kind:"undo"},{});
     await session.edit({kind:"set",id:BigInt(id),value:name},{});
@@ -58,22 +65,17 @@ for(const row of vectors.cases)test(row.edition+" preserves BOM, CRLF and commen
  }finally{await browser.close();await closeStaticSite(server);}
 },120000);
 
-test("worker refuses edited malformed UTF-8 while retaining exact no-op bytes",async()=>{
+test("worker refuses malformed UTF-8 on open",async()=>{
  const row=vectors.cases.find(row=>row.edition==="IFC2X3")!,raw=(await readFile(row.fixture,"utf8")).replace("HEADER;","HEADER; /* invalid-byte */"),plain=Buffer.from(raw),at=plain.indexOf("invalid-byte")+3,input=Buffer.concat([plain.subarray(0,at),Buffer.from([255]),plain.subarray(at)]);
  const {server,origin}=await serveStaticSite(directory),browser=await chromium.launch();
  try{
   const page=await browser.newPage();await page.goto(origin+"/404.html");
-  const result=await page.evaluate(async({data,id,originalName})=>{
+  const result=await page.evaluate(async({data})=>{
    const {EditionSession}=await import("./edition-session.js"),original=new Blob([new Uint8Array(data)]),session=new EditionSession("IFC2X3",original);
    try{
-    await session.open(await original.text(),{});
-    await session.edit({kind:"set",id:BigInt(id),value:originalName},{});
-    const unchanged=[...new Uint8Array(await (await session.save({})).arrayBuffer())];
-    await session.edit({kind:"set",id:BigInt(id),value:"Changed"},{});
-    const refused=await session.save({}).then(()=>false,()=>true);
-    return{unchanged,refused};
+    return await session.open({}).then(()=>({refused:false,name:""}),failure=>({refused:true,name:failure instanceof Error?failure.name:"unknown"}));
    }finally{session.close();}
-  },{data:[...input],id:row.id,originalName:row.originalName});
-  expect(Buffer.from(result.unchanged)).toEqual(input);expect(result.refused).toBe(true);
+  },{data:[...input]});
+  expect(result.refused).toBe(true);expect(result.name).toBe("IfcUtf8Error");
  }finally{await browser.close();await closeStaticSite(server);}
 },120000);

@@ -83,22 +83,25 @@ impl BundleWriter {
         while output.len() - start < maximum.max(1) {
             let closing = self.open && self.offset >= length;
             let chunk = if !self.open {
+                let chunk = self.stream.begin_entry(name).map_err(|_| BundleRefusal::Stream)?;
                 self.open = true;
-                self.stream.begin_entry(name)
+                chunk
             } else if !closing {
                 let piece = read(self.offset);
                 let piece = &piece[..piece.len().min(StoredZipStream::MAXIMUM_CHUNK_BYTES).min(length - self.offset)];
                 if piece.is_empty() {
                     return Err(BundleRefusal::Stream);
                 }
+                let chunk = self.stream.write_chunk(piece).map_err(|_| BundleRefusal::Stream)?;
                 self.offset += piece.len();
-                self.stream.write_chunk(piece)
+                chunk
             } else {
+                let chunk = self.stream.end_entry().map_err(|_| BundleRefusal::Stream)?;
                 self.open = false;
                 self.offset = 0;
-                self.stream.end_entry()
+                chunk
             };
-            output.extend_from_slice(&chunk.map_err(|_| BundleRefusal::Stream)?);
+            output.extend_from_slice(&chunk);
             if closing {
                 return Ok(true);
             }

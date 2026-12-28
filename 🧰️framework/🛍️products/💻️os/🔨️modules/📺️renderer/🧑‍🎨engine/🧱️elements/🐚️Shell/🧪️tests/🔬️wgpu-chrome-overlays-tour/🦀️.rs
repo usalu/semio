@@ -568,6 +568,22 @@ fn chrome_tour_complete_interaction_respects_order_and_dedups() {
 
 //#region ElementRects
 #[test]
+fn utility_anchors_follow_the_owner_in_both_paint_orders() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🛠️ShellHelpers/🪟️window-panes/🧪️tests/🗂️catalogue/rail.json")).unwrap();
+    for case in fixture["utilityAnchors"].as_array().unwrap() {
+        let mut chrome = chrome_state();
+        for window in case["order"].as_array().unwrap() {
+            let id = format!("framework.utility.button.4:{}draw", window.as_str().unwrap());
+            let x = if window == "west" { 12.0 } else { 312.0 };
+            chrome.register_utility_rect(&id, "draw", window == &case["active"], Rect::new(x, 24.0, 40.0, 24.0));
+        }
+        assert_eq!(chrome.resolve_element_rect("draw").map(|rect| rect.x as i64), case["expected"].as_i64());
+        assert_eq!(chrome.resolve_element_rect("framework.utility.button.4:westdraw").unwrap().x, 12.0);
+        assert_eq!(chrome.resolve_element_rect("framework.utility.button.4:eastdraw").unwrap().x, 312.0);
+    }
+}
+
+#[test]
 fn element_rect_registers_and_resolves() {
     let mut chrome = chrome_state();
     assert_eq!(chrome.resolve_element_rect("transform"), None);

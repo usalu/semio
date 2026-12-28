@@ -1,0 +1,5 @@
+# Browser editor document lifetime
+
+The current GIS and BIM entries import `mountWhileDocumentActive` from the shared document lifetime module. The live source and three fleet copies only defined the synchronous `onDocumentExit` hook. An isolated run of the shared owner tests reproduced the named-export failure.
+
+The async helper now registers the existing exit hook before mounting. It retains an editor during back-forward cache navigation, aborts work on actual exit, disposes a host that finishes after exit, and aborts failed mounts while preserving their error. The returned dispose action uses the same abort path for hot reload. The shared test suite exercises the original language-neutral event scenarios in JSDOM and adds three async regression cases. All five tests pass. Bun bundled the current GIS boot entry and four local modules with external packages and the Vite virtual session left for the normal release build. The ticket’s 16 landing, offline and lifecycle tests pass under both Node and Bun.

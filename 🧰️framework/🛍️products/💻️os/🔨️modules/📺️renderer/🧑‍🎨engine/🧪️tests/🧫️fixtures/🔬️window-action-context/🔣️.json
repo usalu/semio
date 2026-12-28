@@ -30,6 +30,52 @@
       "args": null
     }
   ],
+  "surfaceCases": [
+    {
+      "surfaceId": "map-right",
+      "args": {
+        "surfaceId": "map-left",
+        "windowId": "editor-left",
+        "featureId": "route-1"
+      },
+      "expected": {
+        "surfaceId": "map-right",
+        "windowId": "editor-right",
+        "featureId": "route-1"
+      },
+      "windowId": "editor-right"
+    },
+    {
+      "surfaceId": "paint-right",
+      "args": {},
+      "expected": {
+        "surfaceId": "paint-right",
+        "windowId": "editor-right"
+      },
+      "windowId": "editor-right"
+    }
+  ],
+  "windowlessSurfaceCases": [
+    {
+      "surfaceId": "draw-right",
+      "args": {
+        "surfaceId": "draw-left",
+        "windowId": "editor-right",
+        "toolId": "rect"
+      },
+      "expected": {
+        "surfaceId": "draw-right",
+        "windowId": "editor-right",
+        "toolId": "rect"
+      }
+    },
+    {
+      "surfaceId": "draw-right",
+      "expected": {
+        "surfaceId": "draw-right"
+      }
+    }
+  ],
   "cases": [
     {
       "args": null,

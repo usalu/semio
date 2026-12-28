@@ -1,0 +1,5 @@
+# History limits admission
+
+The protocol 28 descriptor-emitter build failed in `semio-framework-replication-codec` because `HistoryReadLimits::MAXIMUM_FIELDS` was declared twice in the same live and frozen source file, with values 65,536 and 128. The 65,536 declaration was documented as a list-item count. The saved-history schema and its authored neutral fixture specify a 128 record-field limit, and the receiving identity record compares this limit to the number of present fields. The separate `HISTORY_MAXIMUM_LIST_ITEMS` constant specifies 100,000 items.
+
+Removed only the duplicate list-documented declaration. The existing field constant and document policy remain 128, and the separate list constant remains 100,000. `history-limits-oracle.mjs` validated the authored fixture with AJV, checked the field boundary examples and verified exactly one constant declaration. `git diff --check` passed. No Rust compilation was started for this check; the new managed release must confirm compiler and emitter success.

@@ -1,4 +1,5 @@
 /** 🗂️ Kept documents are listed newest first with their time, open and rename by keyboard, and name the page, in both languages. */
+import surfaceRows from "../../../../../🧪️tests/🎞️editor-feedback/surface-rows.json";
 import { cleanup, render } from "@testing-library/react";
 import { useShellKeydown } from "@semio-tech/ui-react";
 import { keyboardEventMatchesChord } from "../../../../🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
@@ -44,6 +45,8 @@ it("walks, opens and leaves the list by keyboard", async () => {
   const user = userEvent.setup();
   const { view, onOpen, onClose } = dialog("en");
   expect(view.getByRole("dialog", { name: "Documents on this device" })).toBeTruthy();
+  expect(view.getByRole("list").getAttribute("data-shared-border-scroll")).toBe(surfaceRows.documents.axis);
+  for (const row of view.getAllByRole("listitem")) expect(row.querySelectorAll(":scope > [data-shared-border-cell]")).toHaveLength(surfaceRows.documents.actions);
   expect(document.activeElement?.textContent).toContain("School");
   await user.keyboard("{ArrowDown}");
   expect(document.activeElement?.getAttribute("aria-current")).toBe("true");
@@ -59,6 +62,7 @@ it("renames in place, keeping the dialog open on Escape and on an empty name", a
   await user.click(view.getByRole("button", { name: "House umbenennen" }));
   await user.keyboard("{Escape}");
   expect(view.queryByRole("textbox")).toBeNull();
+  expect(document.activeElement?.getAttribute("data-document-open")).toBe(surfaceRows.documents.rename);
   expect(onClose).not.toHaveBeenCalled();
   await user.click(view.getByRole("button", { name: "House umbenennen" }));
   await user.keyboard(" {Enter}");

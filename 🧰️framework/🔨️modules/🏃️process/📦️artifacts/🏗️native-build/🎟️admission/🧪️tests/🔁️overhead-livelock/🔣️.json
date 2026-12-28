@@ -31,5 +31,35 @@
     "peakMiB": 384,
     "overheadMiB": 1800,
     "waitMilliseconds": 100
-  }
+  },
+  "retryCases": [
+    {
+      "name": "unchanged",
+      "firstPeakMiB": 384,
+      "nextPeakMiB": 384,
+      "advanceMilliseconds": 0,
+      "expectedAdditional": 0
+    },
+    {
+      "name": "expired",
+      "firstPeakMiB": 384,
+      "nextPeakMiB": 384,
+      "advanceMilliseconds": 101,
+      "expectedAdditional": 1
+    },
+    {
+      "name": "smaller",
+      "firstPeakMiB": 384,
+      "nextPeakMiB": 256,
+      "advanceMilliseconds": 0,
+      "expectedAdditional": 1
+    },
+    {
+      "name": "hard",
+      "firstPeakMiB": 384,
+      "nextPeakMiB": 1600,
+      "advanceMilliseconds": 0,
+      "expectedAdditional": 1
+    }
+  ]
 }

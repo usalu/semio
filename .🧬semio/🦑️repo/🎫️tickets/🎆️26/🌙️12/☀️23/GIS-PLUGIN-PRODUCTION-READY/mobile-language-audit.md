@@ -1,0 +1,9 @@
+# Pages language and touch audit
+
+Read-only inspection; no browser suite was run for this audit. `site/tests/verify-pages.py:13-53` runs release smoke, acceptance, shell, touch, then Chromium offline reopen against the supplied directory; it clears `ONLY` so all shell parts run. Its success is meaningful only for the fresh candidate supplied to it.
+
+`site/tests/shell.mjs:22-29` clicks German on the start page, opens Karte, and asserts Ansicht and Befehl in the app. English has broad indirect coverage in `acceptance.mjs:20-110` and shell keyboard checks, but no explicit English language selection, document `lang`, German reload persistence, or bilingual accessible-name assertion. `shell.mjs:114-145` checks top-bar center occlusion at widths 768–1280 and keyboard panel opening and Escape focus return, but its opening-focus assertion only checks that focus is not on body.
+
+`site/tests/touch.mjs:8-41` emulates touch at 390×844 in Chromium for map and terrain, checks document width, visual changes after pinch and two-finger movement, and page errors. A tap is issued without an outcome assertion; controls, accessible names, hit targets, and panel focus are not checked on this viewport. Screenshot inequality also does not prove the intended camera effect. `offline-slow-origin.mjs` tests a stalled origin in a separate worker fixture, but is not called by `verify-pages.py`; the latter does call `site/offline.mjs` for offline reopen.
+
+Before publication, run the full verifier on the fresh candidate and inspect its screenshots. Two focused additions to that gate: explicitly select English and German and assert app language plus representative role-based names, including after reload; at phone width, tap a named shell control, assert its panel opens and can close, and verify visible controls have accessible names and unobscured tap centers. These are coverage gaps, not evidence of a current defect.

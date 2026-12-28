@@ -50,6 +50,12 @@
     280
   ],
   "expectedOwner": "upper-world",
+  "cataloguePayload": { "objectKind": "cube" },
+  "catalogueDrops": [
+    { "name": "catalogue-drop", "steps": ["drop"], "owner": "upper-world", "events": [], "menuOpen": false },
+    { "name": "catalogue-chrome", "steps": ["chrome", "drop"], "owner": null, "events": [], "menuOpen": false },
+    { "name": "catalogue-modal", "steps": ["modal", "drop"], "owner": null, "events": [], "menuOpen": false }
+  ],
   "cases": [
     {
       "name": "captured",

@@ -86,7 +86,8 @@
         "SEMIO_SITE_ENGINES": "editor"
       },
       "engines": [
-        "editor"
+        "editor",
+        "graph"
       ],
       "flow": false
     },
@@ -96,7 +97,8 @@
         "SEMIO_SITE_ENGINES": "editor"
       },
       "engines": [
-        "editor"
+        "editor",
+        "graph"
       ],
       "flow": false
     },
@@ -132,7 +134,8 @@
         "SEMIO_SITE_ENGINES": "surface"
       },
       "engines": [
-        "surface"
+        "surface",
+        "graph"
       ],
       "flow": false
     },
@@ -142,7 +145,8 @@
         "SEMIO_SITE_ENGINES": "surface"
       },
       "engines": [
-        "surface"
+        "surface",
+        "graph"
       ],
       "flow": false
     },
@@ -151,7 +155,9 @@
       "environment": {
         "SEMIO_SITE_ENGINES": ""
       },
-      "engines": [],
+      "engines": [
+        "graph"
+      ],
       "flow": false
     }
   ]

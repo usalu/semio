@@ -1,0 +1,6 @@
+{
+  "cases": [
+    "{\"attributes\":{}}",
+    "{\"attributes\":{\"POSITION\":1,\"NORMAL\":3},\"indices\":0,\"material\":2,\"mode\":4,\"targets\":[{\"TANGENT\":5}],\"extensions\":{\"vendor\":true},\"extras\":null}"
+  ]
+}

@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useOverflowTabStop, useScrollFocus } from "../📜️Scrollable/focus.ts";
 import { SurfaceScope, surfaceFillClass, surfaceLevelAbove, useLevel, type Level } from "../🌈️Surface/🟦️.tsx";
 import { cn } from "../../🔨️modules/🏷️class-name-composition/🟦️.ts";
 import { sharedBorderlessBoxProps, useSharedBorderBox, useSharedBorderFrameRef } from "../🗂️WindowChrome/shared-border.ts";
@@ -19,6 +20,7 @@ export type SharedBorderRowElement = "div" | "span" | "ul" | "ol" | "li" | "sect
 export interface SharedBorderRowProps extends Omit<React.ComponentProps<"div">, "ref"> {
   readonly overlay?: "chip" | "dialog" | "menu";
   readonly wrap?: boolean;
+  readonly scrollable?: boolean;
   readonly as?: SharedBorderRowElement;
   readonly ref?: React.Ref<HTMLElement>;
   readonly orientation?: SharedBorderRowOrientation;
@@ -144,12 +146,14 @@ export function useSharedBorderWrap(row: React.RefObject<HTMLElement | null>, en
  * frame, share the row's edges, stretch across the row and keep one divider to their neighbour; plain content goes into a
  * {@link SharedBorderRowCell}, a label into a {@link SharedBorderRowLabel}, a native `select`/`input`/`textarea`/label pair into a
  * {@link SharedBorderRowField}. A scroller belongs INSIDE the row (in a cell), never around it: an `overflow` ancestor clips the painted edges.
+ * `scrollable` keeps the frame stationary and applies the size limit and focus handling to its inner group.
  * `wrap` lets a horizontal row break into lines whose cells stretch to fill each line and share one hairline across lines (see {@link useSharedBorderWrap}).
  *
  * @see ../🗂️WindowChrome/shared-border.ts `isSharedBorderCell`
  * @see ../../🎨️styling/🖌️ui/🎨️.css `data-shared-border-cells`
  */
-export function SharedBorderRow({ overlay, ...props }: SharedBorderRowProps) {
+export function SharedBorderRow({ overlay, scrollable, ...props }: SharedBorderRowProps) {
+  if (scrollable) return <ScrollingRow {...props} overlay={overlay} />;
   return overlay ? <GlassRow {...props} overlay={overlay} /> : <RowCells {...props} />;
 }
 
@@ -160,6 +164,22 @@ function GlassRow({ overlay, className, children, ...props }: SharedBorderRowPro
     <RowCells {...props} className={cn(surfaceFillClass("glass"), className)} data-level={level} data-glass-chip="">
       <SurfaceScope level={level} fill="glass">{children}</SurfaceScope>
     </RowCells>
+  );
+}
+
+function ScrollingRow({ as, framed, edges, tone, overlay, orientation = "horizontal", className, ref, tabIndex, ...props }: SharedBorderRowProps) {
+  const scrollAxis = props.wrap ? "vertical" : orientation;
+  const viewRef = React.useRef<HTMLElement | null>(null);
+  React.useImperativeHandle(ref, () => viewRef.current!, [as]);
+  useScrollFocus(viewRef);
+  useOverflowTabStop(viewRef, scrollAxis, tabIndex, as);
+  return (
+    <SharedBorderRow framed={framed} edges={edges} tone={tone} overlay={overlay} orientation="vertical" className={cn("min-h-0 max-h-full max-w-full", scrollAxis === "horizontal" && "shrink-0")}>
+      <RowCells {...props} as={as} ref={viewRef} tabIndex={tabIndex} orientation={orientation} framed={false}
+        data-shared-border-cell="" data-shared-border-scroll={scrollAxis}
+        className={cn("min-h-0 overscroll-contain focus-visible:outline-2 focus-visible:-outline-offset-2 [&>*]:shrink-0",
+          scrollAxis === "vertical" ? "overflow-y-auto [overflow-wrap:anywhere]" : "overflow-x-auto", className)} />
+    </SharedBorderRow>
   );
 }
 
@@ -238,6 +258,14 @@ export function SharedBorderRowField({ label, className, children, ...props }: S
       {children}
     </label>
   );
+}
+
+/** 💬️ A framed message and its actions, with optional urgent announcement. */
+export function SharedBorderPrompt({ message, alert = false, children }: { readonly message: React.ReactNode; readonly alert?: boolean; readonly children?: React.ReactNode }) {
+  return <SharedBorderRow orientation="vertical" className="max-w-full">
+    <div data-shared-border-cell="" role={alert ? "alert" : undefined} className="min-w-0 px-single py-1 text-sm [overflow-wrap:anywhere]">{message}</div>
+    {children}
+  </SharedBorderRow>;
 }
 
 export { useSharedBorderFrameRef, useSharedBorderBox, sharedBorderlessBoxProps };

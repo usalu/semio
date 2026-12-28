@@ -12,7 +12,7 @@ import * as clean from "../🧼️clean/🟦️.ts";
 type Row=Readonly<{name:string;files:readonly Readonly<{path:string;bytes:number;ageHours:number;sparse?:boolean}>[];link?:string;held?:boolean;mounts?:readonly string[];verdict:string}>;
 const HOUR=3_600_000,rows=vector.entries as readonly Row[],roots:string[]=[],children:ReturnType<typeof Bun.spawn>[]=[];
 const policy=fileURLToPath(new URL("../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json",import.meta.url));
-const fresh=()=>{const root=realpathSync(mkdtempSync(join(tmpdir(),"overlay-mount-")));roots.push(root);return root;};
+const fresh=(directory=tmpdir())=>{const root=realpathSync(mkdtempSync(join(directory,"overlay-mount-")));roots.push(root);return root;};
 afterAll(async()=>{for(const child of children){child.kill();await child.exited;}for(const root of roots)rmSync(root,{recursive:true,force:true});});
 
 /** 🪪️ The rows as a tool would leave them in an overlay base (a stage overlay name and the finished-clone marker), and one aged folder a person named by hand. */
@@ -100,3 +100,27 @@ test("the automatic disk recovery of overlays keeps partitions, fresh and used f
  for(const[index,row]of present.entries())expect(existsSync(built[index]!),row.name).toBe(!removed.includes(row.name));
  for(const name of fillers)expect(readdirSync(base)).toContain(name);
 },120_000);
+
+test("fleet overlay dry-run respects the stage writer beside aged directories",async()=>{
+ const {Database}=await import("bun:sqlite"),{stageOverlayLockV1}=await import("../../../../🚉️land/🎭️stage-run/🟦️.ts"),{landOverlayBaseV1}=await import("../../../../🚉️land/🏠️overlay-base/🟦️.ts"),{realFleetCollectorsV1}=await import("../../../../🧺️fleet-collect/🔌️real/🟦️.ts");
+ const root=fresh(process.env.SEMIO_TEST_ARTIFACT_DIR),environment={SEMIO_LAND_CACHE:join(root,"land")},base=landOverlayBaseV1(root,environment),rows=vector.stageWriters;
+ expect(base.startsWith(root)).toBe(true);
+ using db=new Database(":memory:");
+ const kept=rows.filter(row=>{
+  const expected=Boolean((db.query("select ? and ? in (?, ? || '.real') as kept").get(row.locked?1:0,row.name,row.stem,row.stem) as {kept:number}).kept);
+  expect(expected,row.name).toBe(row.kept);
+  return expected;
+ });
+ for(const row of rows)build(base,{name:row.name,files:[{path:".land-overlay",bytes:1,ageHours:vector.folderAgeHours}],verdict:"aged"});
+ const releases=[...new Set(rows.filter(row=>row.locked).map(row=>row.stem))].map(stem=>stageOverlayLockV1(join(base,stem)));
+ try{
+  const collect=realFleetCollectorsV1({root,environment}).overlays!;
+  const preview=await collect({dryRun:true,signal:new AbortController().signal,report:()=>{},advance:()=>{}});
+  const eligible=rows.filter(row=>!row.kept);
+  const bytes=oracle([],eligible.map(row=>({path:join(base,row.name),mounts:[]}))).surveys.reduce((sum,row)=>sum+row.bytes,0);
+  expect(preview.items?.map(row=>row.path)).toEqual(eligible.map(row=>row.name));
+  expect(preview.keptItems?.filter(row=>kept.some(item=>item.name===row.path)).map(row=>[row.path,row.reason])).toEqual(kept.map(row=>[row.name,"protected"]));
+  expect(preview.bytes).toBe(bytes);
+  for(const row of rows)expect(existsSync(join(base,row.name)),row.name).toBe(true);
+ }finally{for(const release of releases)release();}
+},60_000);

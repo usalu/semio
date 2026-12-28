@@ -27,6 +27,7 @@ export class ReservationOriginalReads {
  private beginClose(entry: Entry): void {
   if (entry.closing) return;
   entry.closing = true;
+  if (entry.latest?.kind === "closed" || entry.latest?.kind === "failed") return;
   entry.latest = null;
   canvasOriginalRequest({kind:"canvas-original-cancel",...this.scope(entry)},entry.sink);
  }

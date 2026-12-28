@@ -14,7 +14,7 @@ pub(super) fn every_command() -> Vec<LowpolyCommand> {
         LowpolyCommand::Triangulate(triangulate::Triangulate {}),
         LowpolyCommand::Mirror(mirror::Mirror { axis: Some("x".into()) }),
         LowpolyCommand::Decimate(decimate::Decimate { decimate_ratio: Some(0.5) }),
-        LowpolyCommand::FlipFaces(flip_faces::FlipFaces { face_ids: vec![0] }),
+        LowpolyCommand::FlipFaces(flip_faces::FlipFaces { face_ids: vec![0], object_id: None, mesh_revision: None }),
         LowpolyCommand::Merge(merge::Merge {}),
         LowpolyCommand::Dissolve(dissolve::Dissolve {}),
         LowpolyCommand::Snap(snap::Snap {}),

@@ -409,26 +409,93 @@ pub fn close_zip_directory(directory: &ZipDirectory, pos: usize) -> Result<(), Z
     Ok(())
 }
 
+#[path = "🧭️member-cursor/🦀️.rs"]
+mod member_cursor;
+pub use member_cursor::ZipMemberCursor;
+
+#[path = "🧵️retained-expansion/🦀️.rs"]
+mod retained_expansion;
+pub use retained_expansion::{ZipExpansion, ZipExpansionGrant, ZipExpansionReceipt, ZipExpansionStorage, expand_zip_selected};
+
 /// 🎒️ Decode ZIP container bytes into a name-keyed logical `ZipSnapshot`.
 pub fn decode_zip(data: &[u8]) -> Result<ZipSnapshot, ZipError> {
+    decode_zip_bounded(data, usize::MAX, usize::MAX)
+}
+
+/// 📦️ Reads an archive within a caller's entry and expanded-byte budgets.
+pub fn decode_zip_bounded(data: &[u8], maximum_entries: usize, maximum_expanded_bytes: usize) -> Result<ZipSnapshot, ZipError> {
+    decode_zip_checked(data, maximum_entries, maximum_expanded_bytes, &mut |_| true)
+}
+
+/// 📊️ Expanded payload and successfully checked entries in a ZIP import.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ZipDecodeProgress {
+    pub expanded_bytes: usize,
+    pub completed_entries: usize,
+    pub total_entries: usize,
+}
+
+/// 🛑️ Observes cancellation while expanding and checking an archive within the caller's limits.
+pub fn decode_zip_checked(
+    data: &[u8], maximum_entries: usize, maximum_expanded_bytes: usize,
+    checkpoint: &mut dyn FnMut(ZipDecodeProgress) -> bool,
+) -> Result<ZipSnapshot, ZipError> {
+    decode_zip_selected_checked(data, maximum_entries, maximum_expanded_bytes, &|_| true, checkpoint)
+}
+
+/// 🧺️ Validates the whole archive and keeps decoded payloads only for matching member names.
+pub fn decode_zip_selected_checked(
+    data: &[u8], maximum_entries: usize, maximum_expanded_bytes: usize,
+    keep: &dyn Fn(&str) -> bool, checkpoint: &mut dyn FnMut(ZipDecodeProgress) -> bool,
+) -> Result<ZipSnapshot, ZipError> {
+    if !checkpoint(ZipDecodeProgress::default()) { return Err(ZipError::Malformed("ZIP decoding cancelled".into())); }
     let directory = open_zip_directory(data)?;
-    let mut entries = Vec::with_capacity(directory.count);
-    let mut pos = directory.offset;
-    for _ in 0..directory.count {
-        let (plan, next) = plan_zip_entry(data, pos)?;
-        pos = next;
+    let mut members = ZipMemberCursor::new(directory, data.len(), maximum_entries, maximum_expanded_bytes)?;
+    let mut entries = Vec::with_capacity(members.entry_count());
+    let mut selected = Vec::with_capacity(members.entry_count());
+    let mut progress = ZipDecodeProgress { total_entries: members.entry_count(), ..Default::default() };
+    loop {
+        if !checkpoint(progress) { return Err(ZipError::Malformed("ZIP decoding cancelled".into())); }
+        let Some(plan) = members.next_entry(data)? else { break };
         let payload = &data[plan.payload.clone()];
         let raw = if plan.deflated {
-            semio_s_artifact_stdio_deflate::standards::v_rfc1950::subsets::any::io::inflate_raw(payload).map_err(ZipError::Malformed)?
+            use semio_s_artifact_stdio_deflate::standards::v_rfc1950::subsets::any::io::inflate_raw_checked;
+            inflate_raw_checked(payload, plan.uncompressed_size, &mut |expanded| {
+                checkpoint(ZipDecodeProgress { expanded_bytes: progress.expanded_bytes + expanded, ..progress })
+            }).map_err(ZipError::Malformed)?
         } else {
-            payload.to_vec()
+            if payload.len() != plan.uncompressed_size {
+                return Err(ZipError::Malformed("stored ZIP entry sizes differ".into()));
+            }
+            let mut raw = Vec::new();
+            raw.try_reserve_exact(payload.len()).map_err(|error| ZipError::Malformed(error.to_string()))?;
+            for chunk in payload.chunks(64 * 1024) {
+                raw.extend_from_slice(chunk);
+                if !checkpoint(ZipDecodeProgress { expanded_bytes: progress.expanded_bytes + raw.len(), ..progress }) {
+                    return Err(ZipError::Malformed("ZIP decoding cancelled".into()));
+                }
+            }
+            raw
         };
-        let crc = crc32(&raw);
-        entries.push(plan.finish(raw, crc)?);
+        let mut crc = Crc32::new();
+        for chunk in raw.chunks(64 * 1024) {
+            if !checkpoint(ZipDecodeProgress { expanded_bytes: progress.expanded_bytes + raw.len(), ..progress }) {
+                return Err(ZipError::Malformed("ZIP decoding cancelled".into()));
+            }
+            crc.update(chunk);
+        }
+        progress.expanded_bytes += raw.len();
+        let mut entry = plan.finish(raw, crc.value())?;
+        let retained = keep(&entry.name);
+        if !retained { entry.data = Vec::new(); }
+        selected.push(retained);
+        entries.push(entry);
+        progress.completed_entries += 1;
     }
-    close_zip_directory(&directory, pos)?;
-    let snapshot = ZipSnapshot { schema: STDIO_ZIP_DOCUMENT_SCHEMA.into(), entries, comment: directory.comment, comment_utf8: directory.comment_utf8 };
-    validate_zip_snapshot_serialization(&snapshot)?;
+    let mut snapshot = members.finish(entries)?;
+    let mut selected = selected.into_iter();
+    snapshot.entries.retain(|_| selected.next() == Some(true));
+    if !checkpoint(progress) { return Err(ZipError::Malformed("ZIP decoding cancelled".into())); }
     Ok(snapshot)
 }
 //#endregion Decode

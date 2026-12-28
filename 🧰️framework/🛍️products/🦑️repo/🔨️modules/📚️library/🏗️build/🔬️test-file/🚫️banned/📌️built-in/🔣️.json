@@ -1,0 +1,181 @@
+{
+ "version": 1,
+ "rows": [
+  {
+   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🧪️tests/🟦️.ts",
+   "reason": {
+    "en": "Emptied the live cache index on 26 December; repaired, only through `repo stage test`",
+    "de": "Hat am 26. Dezember den Live-Cache-Index geleert; repariert, nur über `repo stage test`"
+   },
+   "allowed": {
+    "places": [
+     "stageRun"
+    ]
+   },
+   "requiresText": "requireOwnTestStateV1("
+  },
+  {
+   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🧪️tests/host-independent-fit.test.ts",
+   "reason": {
+    "en": "Wrote live state; repaired, only through `repo stage test`",
+    "de": "Hat Live-Zustand geschrieben; repariert, nur über `repo stage test`"
+   },
+   "allowed": {
+    "places": [
+     "stageRun"
+    ]
+   },
+   "requiresText": "requireOwnTestStateV1("
+  },
+  {
+   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🧪️tests/🔒️lock/lock.test.ts",
+   "reason": {
+    "en": "Wrote live state; repaired, only through `repo stage test`",
+    "de": "Hat Live-Zustand geschrieben; repariert, nur über `repo stage test`"
+   },
+   "allowed": {
+    "places": [
+     "stageRun"
+    ]
+   },
+   "requiresText": "requireOwnTestStateV1("
+  },
+  {
+   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🔒️lock/🧪️tests/🔐️custody/🟦️.test.ts",
+   "reason": {
+    "en": "Wrote live state; repaired, only through `repo stage test`",
+    "de": "Hat Live-Zustand geschrieben; repariert, nur über `repo stage test`"
+   },
+   "allowed": {
+    "places": [
+     "stageRun"
+    ]
+   },
+   "requiresText": "requireOwnTestStateV1("
+  },
+  {
+   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🧪️tests",
+   "reason": {
+    "en": "Care: talks to the live cache; only after asking",
+    "de": "Vorsicht: spricht mit dem Live-Cache; nur nach Rückfrage"
+   },
+   "allowed": "never"
+  },
+  {
+   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🧪️tests/🟦️.ts",
+   "reason": {
+    "en": "Real `tmutil thinlocalsnapshots` in older texts; only one supervised run by lean-builds on live's text",
+    "de": "Echtes `tmutil thinlocalsnapshots` in älteren Fassungen; nur ein beaufsichtigter Lauf durch lean-builds auf der Live-Fassung"
+   },
+   "allowed": "never",
+   "requiresText": "noRealCommands"
+  },
+  {
+   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧹️build-outputs/🧪️tests/🟦️.ts",
+   "reason": {
+    "en": "Real `tmutil thinlocalsnapshots` in older texts; repaired, only through `repo stage test`",
+    "de": "Echtes `tmutil thinlocalsnapshots` in älteren Fassungen; repariert, nur über `repo stage test`"
+   },
+   "allowed": {
+    "places": [
+     "stageRun"
+    ]
+   },
+   "requiresText": "noRealCommands"
+  },
+  {
+   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🟦️.ts",
+   "reason": {
+    "en": "Real `tmutil thinlocalsnapshots` in older texts and could end foreign `fleet-upload` processes; repaired, only through `repo stage test`",
+    "de": "Echtes `tmutil thinlocalsnapshots` in älteren Fassungen und konnte fremde `fleet-upload`-Prozesse beenden; repariert, nur über `repo stage test`"
+   },
+   "allowed": {
+    "places": [
+     "stageRun"
+    ]
+   },
+   "requiresText": "unreal("
+  },
+  {
+   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🧪️tests/🛠️service/🟦️.ts",
+   "reason": {
+    "en": "Loads real background services",
+    "de": "Lädt echte Hintergrunddienste"
+   },
+   "allowed": {
+    "places": [
+     "testFile",
+     "stageRun",
+     "worker"
+    ],
+    "withEnvironment": {
+     "SEMIO_REAL_LAUNCHD_TESTS": "0"
+    }
+   }
+  },
+  {
+   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/🟦️.ts",
+   "reason": {
+    "en": "Starts the entry program with the real home folder; only with a scratch HOME inside the proven sandbox (trial-59-41/box.sh)",
+    "de": "Startet das Einstiegsprogramm mit dem echten Benutzerordner; nur mit einem Wegwerf-HOME in der erprobten Sandbox (trial-59-41/box.sh)"
+   },
+   "allowed": "never"
+  },
+  {
+   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/🐕️liveness.ts",
+   "reason": {
+    "en": "Starts the entry program with the real home folder; only with a scratch HOME inside the proven sandbox (trial-59-41/box.sh)",
+    "de": "Startet das Einstiegsprogramm mit dem echten Benutzerordner; nur mit einem Wegwerf-HOME in der erprobten Sandbox (trial-59-41/box.sh)"
+   },
+   "allowed": "never"
+  },
+  {
+   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/🧬️native.ts",
+   "reason": {
+    "en": "Starts the entry program with the real home folder; only with a scratch HOME inside the proven sandbox (trial-59-41/box.sh)",
+    "de": "Startet das Einstiegsprogramm mit dem echten Benutzerordner; nur mit einem Wegwerf-HOME in der erprobten Sandbox (trial-59-41/box.sh)"
+   },
+   "allowed": "never"
+  },
+  {
+   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/🔬️real-module.ts",
+   "reason": {
+    "en": "Starts the entry program with the real home folder; only with a scratch HOME inside the proven sandbox (trial-59-41/box.sh)",
+    "de": "Startet das Einstiegsprogramm mit dem echten Benutzerordner; nur mit einem Wegwerf-HOME in der erprobten Sandbox (trial-59-41/box.sh)"
+   },
+   "allowed": "never"
+  },
+  {
+   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🧪️tests/🔮️sqlite/🟦️.ts",
+   "reason": {
+    "en": "Line 36 collects the real `~/.l` (`dryRun:false`)",
+    "de": "Zeile 36 sammelt das echte `~/.l` ein (`dryRun:false`)"
+   },
+   "allowed": "never"
+  },
+  {
+   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🪣️stage-sweep/🧪️tests/🟦️.ts",
+   "reason": {
+    "en": "Line 87 collects the real `~/.l`",
+    "de": "Zeile 87 sammelt das echte `~/.l` ein"
+   },
+   "allowed": "never"
+  },
+  {
+   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/🎭️stage-overlays/🟦️.ts",
+   "reason": {
+    "en": "Lines 29 and 126 are suspected of collecting the real `~/.l`",
+    "de": "Die Zeilen 29 und 126 stehen im Verdacht, das echte `~/.l` einzusammeln"
+   },
+   "allowed": "never"
+  },
+  {
+   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/🟦️.ts",
+   "reason": {
+    "en": "Line 262 collects the real `~/.l` with the real clock and deletes unknown entries unused for 7 days",
+    "de": "Zeile 262 sammelt das echte `~/.l` mit der echten Uhr ein und löscht unbekannte Einträge, die 7 Tage ungenutzt sind"
+   },
+   "allowed": "never"
+  }
+ ]
+}

@@ -1,6 +1,7 @@
 {
   "rows": 36,
   "utilityCounts": [1, 36],
+  "focusResize": { "height": 190, "row": 18, "slots": ["window-engagement-body", "window-measures-body", "utility-bar-body"] },
   "edgeInsetPx": 0,
   "seamPx": 0,
   "layouts": [

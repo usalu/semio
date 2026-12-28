@@ -1,0 +1,5 @@
+{
+  "key": "ui.conflict.none.label",
+  "languages": { "en": "No conflicts", "de": "Keine Konflikte" },
+  "terminologies": ["normal", "beginner"]
+}

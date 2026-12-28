@@ -462,7 +462,7 @@ export async function registerContextmenuAndMoreTests(vitest: Tests1Vitest, depe
       expect(chrome?.className).not.toContain("overflow-visible");
       const scroller = chrome?.querySelector<HTMLElement>('[data-slot="context-menu-primary"]');
       expect(scroller?.className).toContain("overflow-auto");
-      expect(scroller?.style.maxHeight).toBe("calc(100dvh - var(--chip-row-height) - 2px)");
+      expect(scroller?.style.maxHeight).toBe("calc(100dvh - var(--window-frame-top-clearance, 0px))");
     });
   });
 

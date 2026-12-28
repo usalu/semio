@@ -50,11 +50,14 @@ function resolveCanvasInteraction(metas: readonly CanvasMetaV1[]) {
 const interactions = new WeakMap<readonly CanvasMetaV1[], ReturnType<typeof resolveCanvasInteraction>>();
 
 /** ✍️ The pointer, keyboard, camera and toolbar read one interaction snapshot per picture. */
-export function canvasInteractionV1(layersJson: string | undefined) {
+export function canvasInteractionV1(layersJson: string | undefined, activeUtility?: string) {
   const metas = canvasMetaV1(layersJson);
-  const cached = interactions.get(metas);
-  if (cached) return cached;
-  const interaction = resolveCanvasInteraction(metas);
-  interactions.set(metas, interaction);
-  return interaction;
+  let interaction = interactions.get(metas);
+  if (!interaction) {
+    interaction = resolveCanvasInteraction(metas);
+    interactions.set(metas, interaction);
+  }
+  if (activeUtility === undefined || activeUtility === (interaction.utility ?? "select")) return interaction;
+  if (interaction.utility === undefined) return { ...interaction, utility: activeUtility };
+  return { ...interaction, utility: activeUtility, localDrag: null, localSelect: false, leftDragPans: false, releaseAfterMove: false };
 }

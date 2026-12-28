@@ -53,8 +53,9 @@ function manualReceiver() {
   };
 }
 
-function session(dispatch: CanvasPointerDispatch): JsonLayersCanvasSession {
-  const live = new JsonLayersCanvasSession(() => "[]", { x: 0, y: 0, zoom: 1 }, () => undefined, dispatch);
+function session(dispatch: CanvasPointerDispatch, meta: { releaseAfterMove?: boolean } = {}): JsonLayersCanvasSession {
+  const picture = JSON.stringify([{ role: "meta", ...meta }]);
+  const live = new JsonLayersCanvasSession(() => picture, { x: 0, y: 0, zoom: 1 }, () => undefined, dispatch);
   live.setSize(640, 480, 1);
   return live;
 }
@@ -261,9 +262,8 @@ describe("🖱️ Canvas2dHost gesture sample lane", () => {
     const none = { shift: false, ctrl: false, meta: false, alt: false };
     for (const [mode, selecting] of [["replace", false], ["additive", true], ["subtractive", true], ["invertive", true]] as const) {
       const receiver = manualReceiver();
-      const live = new JsonLayersCanvasSession(() => "[]", { x: 0, y: 0, zoom: 1 }, () => undefined, receiver.dispatch, undefined, () => mode);
+      const live = new JsonLayersCanvasSession(() => JSON.stringify([{ role: "meta", leftDragPans: true }]), { x: 0, y: 0, zoom: 1 }, () => undefined, receiver.dispatch, undefined, () => mode);
       live.setSize(640, 480, 1);
-      (live as any).leftDragPans = true;
       live.pointerDown(5, 5, 0, false, none);
       live.pointerMove(60, 60, none);
       live.pointerUp(60, 60, none);
@@ -273,11 +273,7 @@ describe("🖱️ Canvas2dHost gesture sample lane", () => {
   });
   describe("a utility that declares releaseAfterMove", () => {
     const none = { shift: false, ctrl: false, meta: false, alt: false };
-    const declared = (dispatch: CanvasPointerDispatch): JsonLayersCanvasSession => {
-      const live = session(dispatch);
-      (live as any).releaseAfterMove = true;
-      return live;
-    };
+    const declared = (dispatch: CanvasPointerDispatch) => session(dispatch, { releaseAfterMove: true });
 
     it("dispatches only the press for a plain click, and the lane is free for the next gesture", async () => {
       const receiver = manualReceiver();

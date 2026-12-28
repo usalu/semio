@@ -59,15 +59,15 @@ impl protocol::InferenceSpec<Block3dSnapshot> for Block3dInference {
 //#endregion 🔖️Inference
 
 //#region 🔖️PuzzleCatalogFragment
-/// 🌐️ Resolves the active representation's mesh url — the first representation whose `tags` all
-/// appear in `wanted_tags`, or the first representation overall, or `None` for an empty catalog.
+/// 🌐️ Resolves the first playable representation matching the requested tags, then the first playable row.
 pub fn resolve_active_mesh_url<'a>(definition: &'a Block3dSnapshot, wanted_tags: &[&str]) -> Option<&'a str> {
-    definition
-        .representations
-        .iter()
-        .find(|representation| wanted_tags.iter().all(|tag| representation.tags.iter().any(|other| other == tag)))
-        .or_else(|| definition.representations.first())
-        .and_then(|representation| representation.mesh_url.as_deref())
+    let mut playable = definition.representations.iter().filter_map(|row| {
+        row.mesh_url.as_deref().filter(|url| !url.trim().is_empty()).map(|url| (row, url))
+    });
+    playable.clone()
+        .find(|(row, _)| wanted_tags.iter().all(|tag| row.tags.iter().any(|other| other == tag)))
+        .or_else(|| playable.next())
+        .map(|(_, url)| url)
 }
 
 //#endregion 🔖️PuzzleCatalogFragment

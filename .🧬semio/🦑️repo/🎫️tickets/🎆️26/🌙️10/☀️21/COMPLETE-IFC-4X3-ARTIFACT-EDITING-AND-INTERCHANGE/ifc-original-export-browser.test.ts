@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { chromium } from "playwright";
+import { restoreProbeDraft } from "./ifc-restore-probe-draft.ts";
 import { readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -36,7 +37,7 @@ test("unmodified IFC4.3 source bytes and the original filename survive undo and 
     const edited = await download();
     const exact = buffer.toString("utf8").replace("'" + vector.before + "'", "'" + vector.after + "'");
     expect(edited).toEqual(Buffer.from(exact, "utf8"));
-    const artifacts = join(import.meta.dirname, "🗑️generated");
+    const artifacts = process.env.IFC_CAPTURE_DIR ?? join(import.meta.dirname, "🗑️generated");
     await writeFile(join(artifacts, "prototype-preserved-original.ifc"), buffer);
     await writeFile(join(artifacts, "prototype-preserved-edited.ifc"), edited);
     await page.locator("#undo").click();
@@ -47,7 +48,7 @@ test("unmodified IFC4.3 source bytes and the original filename survive undo and 
     await page.waitForFunction(() => document.querySelector("#draft-status")?.textContent?.includes("Local draft saved"));
     await page.reload();
     await activate();
-    await page.locator("#draft-resume").click();
+    await restoreProbeDraft(page);
     await entity.selectOption(vector.product);
     expect(await name.inputValue()).toBe(vector.after);
     await page.locator("#undo").click();

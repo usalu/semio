@@ -8,7 +8,7 @@ peak() { awk '/maximum resident set size/ { printf "   peak %d MB\n", $1 / 10485
 T=$(mktemp)
 /usr/bin/time -l -o "$T" "$BUN" check.ts "$slug" 2>&1 | sed -E 's/ real \[[^]]*\]//g'; peak "$T"
 for scale in $scales; do
-  /usr/bin/time -l -o "$T" "$BUN" look.ts "$slug" --scales "$scale" --width 1700 2>&1 | sed -E "s|.*/||"; peak "$T"  # the 2D sheet of one scale per process: all four in one process peaked at 1414 MB
+  /usr/bin/time -l -o "$T" "$BUN" h-look.ts "$slug" --scales "$scale" --width 2400 2>&1 | sed -E "s|.*/||"; peak "$T"  # the 2D sheet of one scale per process: all four in one process peaked at 1414 MB
   px=1.25  # 25 px per metre: a house site of 40 m is 1000 px (the default 8 is 160 px per metre, meant for 2 m figures, and takes gigabytes on a house)
   /usr/bin/time -l -o "$T" "$BUN" look3d.ts --asset "$slug" --scale "$scale" --px-per-mm "$px" --terrain "$(cat "../🗑️generated/aquarell/terrain/$slug.txt" 2>/dev/null)" 2>&1 | grep -E "issue|ENVELOPE|silhouette|like with like|^  |rest:|rror|ok" | sed -E "s/^/  $scale /; s/\(real [^)]*\)//g"; peak "$T"
 done

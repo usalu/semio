@@ -52,6 +52,8 @@ pub mod standards {
                         pub mod change_animation_name;
                         #[path = "../../../../🎞️animation/🛤️change-channel/🦀️.rs"]
                         pub mod change_animation_channel;
+                        #[path = "../../../../🎞️animation/➕️track/🦀️.rs"]
+                        pub mod change_animation_track;
                         #[path = "../../../../🎞️animation/📈️change-sampler/🦀️.rs"]
                         pub mod change_animation_sampler;
                         #[path = "../../../../🦴️skin/📝️change/🦀️.rs"]

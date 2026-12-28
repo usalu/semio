@@ -1,11 +1,14 @@
 use super::frozen_column_origin::fixed_child_shift;
+
 #[test]
-fn fixed_child_origins_follow_the_viewport_not_the_scroll() {
-    for line in include_str!("frozen-column-origin.tsv").lines() {
-        let fields: Vec<_> = line.split('\t').collect();
-        let [id, frame, width, row, child, origin, index, track, rtl, expected] = fields.as_slice() else { panic!("origin fixture") };
-        let n = |value: &str| value.parse::<f32>().unwrap();
-        let actual = fixed_child_shift(n(frame), n(width), n(row), n(child), n(origin), index.parse().unwrap(), n(track), *rtl == "true");
-        assert!((actual - n(expected)).abs() < 0.001, "{id}: {actual}");
+fn editable_cells_keep_their_insets_when_scrolled() {
+    for row in include_str!("frozen-column-origin.tsv").lines() {
+        let fields: Vec<_> = row.split('\t').collect();
+        let number = |i: usize| fields[i].parse::<f32>().unwrap();
+        let shift = fixed_child_shift(number(1), number(2), number(3), number(5), fields[8] == "true");
+        assert_eq!(shift, number(9), "{}", fields[0]);
     }
+    assert_eq!(fixed_child_shift(10., 600., 960., -140., false), 150.);
+    assert_eq!(fixed_child_shift(10., 600., 960., -140., true), -210.);
+    assert_eq!(fixed_child_shift(10., 600., 960., 10., false), 0.);
 }

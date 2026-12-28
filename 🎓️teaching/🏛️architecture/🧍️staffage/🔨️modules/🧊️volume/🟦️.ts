@@ -17,6 +17,7 @@
 import type { Asset, AuthoredVolume, Slug, StyleId, Text } from "../../🧬️schema/🟦️.ts";
 import type { FileStyle } from "../../🧬️schema/🎭️style/🟦️.ts";
 import { CancelledError, silentOperation, type Animation, type Material, type ModelDocument, type Node, type Operation, type Pose, type Primitive, type Scene, type Solid, type TimedTrack, type Track, type TransformPatch, type Variant } from "../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
+import type { SeamLookOf } from "../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/📏️edges/🟦️.ts";
 import { scopedId } from "./🪪️ids/🟦️.ts";
 import { MODES, VIEWS, VIEWS_OF, authoredScales as scalesOf, modeOf, sceneIdOf, type DisplayRange, type EvaluatedState, type EvaluationQuery, type FlowField, type ForceQuantity, type Mode, type Styling, type ThermalQuantity, type Vec3, type View } from "../🔗️contracts/🟦️.ts";
 import { THEMES, type Theme } from "../🎨️depiction/🖍️palette/🟦️.ts";
@@ -27,7 +28,7 @@ import { solveThermalAt, thermalSession, type EnvironmentInput } from "../🌡�
 import { developTransport, developedTimeS } from "../💨️transport/🟦️.ts";
 import { evaluateDrawing } from "../🧮️evaluation/🟦️.ts";
 import { type Local, type NodeSink, animationOf, colourSink, frameTimes, nodeSink } from "./🎞️clips/🟦️.ts";
-import { type LookSpec, type Paint, type Surface, baseMaterial, linearOf, lineLook, materialIds, outlineWidthMm, materialOf, solidLook, styleBaseMaterial, styleEdgeVisible, styleLineLook, styleSolidLook, surfacesOf, variantOf } from "./🎨️looks/🟦️.ts";
+import { type LookSpec, type Paint, type Surface, baseMaterial, finishesOf, linearOf, lineLook, materialIds, outlineWidthMm, materialOf, solidLook, styleBaseMaterial, styleEdgeVisible, styleLineLook, styleSolidLook, surfacesOf, variantOf } from "./🎨️looks/🟦️.ts";
 import { type Triple } from "./🧭️frame/🟦️.ts";
 import { FLOW_TAG, flowParts } from "./🌊️flow/🟦️.ts";
 import { type Analytic, type FrameSetup, Slots, frameDataOf, glyphOf, glyphPaintOf } from "./🧷️frames/🟦️.ts";
@@ -44,7 +45,7 @@ export { SCALE_KEYS, authoredAt, authoredScales, listOf, solidOf, styledAt, type
 export { MODES, VIEWS_OF, modeOf, sceneIdOf, type Mode } from "../🔗️contracts/🟦️.ts";
 export { toNeutral, pseudoToNeutral, basisOf, quaternionOf } from "./🧭️frame/🟦️.ts";
 export { skeletonOf, restPlacements, placementsOf, outOfPlaneBones, jointOf } from "./🦴️skeleton/🟦️.ts";
-export { hexOf, linearOf, surfacesOf, type Surface, type Paint } from "./🎨️looks/🟦️.ts";
+export { hexOf, linearOf, surfacesOf, finishesOf, METAL_CONDUCTIVITY_WMK, type Finish, type Surface, type Paint } from "./🎨️looks/🟦️.ts";
 export { FLOW_MODEL, FLOW_TAG, flowParts, flowUnitOf, tubeStations, tubesOf, type FlowMaterial, type FlowParts } from "./🌊️flow/🟦️.ts";
 
 /** ⚙️ What the analytic looks of any model read besides the asset.
@@ -295,7 +296,7 @@ function fragmentPlan(asset: Asset, volume: AuthoredVolume, mode: Mode, instants
   const theme: Theme = options.theme ?? "light";
   const views = VIEWS_OF[mode];
   const list = listOf(volume, mode);
-  const { surfaces, of } = surfacesOf(list);
+  const { surfaces, of } = surfacesOf(list, mode === "body" && style === undefined ? finishesOf(asset.materials) : undefined);
   const mm = scale / 1000;
   const range: DisplayRange = options.thermalSpanK === undefined ? { mode: "shared" } : { mode: "span", spanK: options.thermalSpanK };
   const eligible = eligibleBones(asset, asset.dimensions.heightM);
@@ -392,7 +393,8 @@ function fragmentPlan(asset: Asset, volume: AuthoredVolume, mode: Mode, instants
     for (const s of surfaces) bindings[s.id] = ids.get(look.keyOf(s))!;
     for (const [key, id] of ids) {
       const rep = surfaces.find((s) => look.keyOf(s) === key)!;
-      materials.push(materialOf(id, look.titleOf(key, rep), paints!.get(key)!, look.unlit));
+      const paint = paints!.get(key)!;
+      materials.push({ ...materialOf(id, look.titleOf(key, rep), paint, look.unlit), ...(rep.finish !== undefined && !look.unlit ? { doubleSided: false } : {}) });
     }
     const edgeVisible = style === undefined ? view.endsWith("-line") || ANALYTIC_VIEWS.has(view) || scale <= 100 : styleEdgeVisible(style, view);
     const edgeTheme: Theme = view.startsWith("dark") ? "dark" : view.startsWith("light") ? "light" : theme;
@@ -607,6 +609,19 @@ export async function modelOfAsset(asset: Asset, options: AssetModelOptions, ope
     poses,
     animations,
     scenes,
+  };
+}
+
+/** 🧵️ Where the feature edges of a procedural document are seams: within one body scene, the flush surfaces of solids that are painted alike run on (the base material holds the colour, or the tone, and the gloss), so no line is drawn across a lawn, a roof or a wall built of several solids. Other scenes and glyphs keep every edge. */
+export function seamsOf(document: ModelDocument): SeamLookOf {
+  const scenes = (document.scenes ?? []).map((scene) => scene.id);
+  const materials = new Map(document.materials.map((material) => [material.id, material]));
+  const glyphs = new Set(document.solids.filter((solid) => solid.tags?.includes("glyph") === true || solid.tags?.includes(FLOW_TAG) === true).map((solid) => solid.material));
+  return (source) => {
+    const domain = scenes.find((id) => source.material.startsWith(`${id}-`)) ?? "";
+    const material = materials.get(source.material);
+    if (material === undefined || glyphs.has(source.material) || (domain !== "" && !domain.endsWith("-body"))) return undefined;
+    return { domain, group: JSON.stringify([material.baseColor, material.roughness, material.metallic]) };
   };
 }
 

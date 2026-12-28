@@ -1,0 +1,28 @@
+{
+  "rootNames": [
+    "z",
+    "a",
+    "z"
+  ],
+  "rootOrdinals": [
+    1,
+    2,
+    3
+  ],
+  "arrayOrdinals": [
+    4,
+    5
+  ],
+  "innerOrdinal": 6,
+  "kinds": [
+    5,
+    4,
+    3,
+    1,
+    5,
+    2,
+    0
+  ],
+  "text": "retained",
+  "wire": "{\"z\":[{\"inner\":null},1.5],\"a\":\"retained\",\"z\":true}"
+}

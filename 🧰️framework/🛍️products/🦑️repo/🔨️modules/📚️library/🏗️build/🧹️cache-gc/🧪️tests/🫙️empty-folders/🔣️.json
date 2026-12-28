@@ -1,0 +1,164 @@
+{
+ "$comment": "🫙️ Unknown entries of every cache root: which a collection removes (wholly empty folder trees older than the age), which it keeps and names, and which carry the mark of a build output. The ledger of the test lies wholly inside a temporary folder.",
+ "ageDays": 30,
+ "limitDays": 7,
+ "entries": [
+  {
+   "name": "empty",
+   "folders": [
+    "a"
+   ],
+   "files": [],
+   "links": [],
+   "young": false,
+   "mounted": false
+  },
+  {
+   "name": "nested-empty",
+   "folders": [
+    "n/a/b",
+    "n/c"
+   ],
+   "files": [],
+   "links": [],
+   "young": false,
+   "mounted": false
+  },
+  {
+   "name": "deep-file",
+   "folders": [
+    "d/a/b"
+   ],
+   "files": [
+    "d/a/b/x"
+   ],
+   "links": [],
+   "young": false,
+   "mounted": false
+  },
+  {
+   "name": "only-ds-store",
+   "folders": [
+    "s"
+   ],
+   "files": [
+    "s/.DS_Store"
+   ],
+   "links": [],
+   "young": false,
+   "mounted": false
+  },
+  {
+   "name": "holds-link",
+   "folders": [
+    "l"
+   ],
+   "files": [],
+   "links": [
+    "l/out"
+   ],
+   "young": false,
+   "mounted": false
+  },
+  {
+   "name": "young-inside",
+   "folders": [
+    "y/a"
+   ],
+   "files": [],
+   "links": [],
+   "young": true,
+   "mounted": false
+  },
+  {
+   "name": "mounted-inside",
+   "folders": [
+    "m/v"
+   ],
+   "files": [],
+   "links": [],
+   "young": false,
+   "mounted": true
+  },
+  {
+   "name": "loose-file",
+   "folders": [],
+   "files": [
+    "f"
+   ],
+   "links": [],
+   "young": false,
+   "mounted": false
+  },
+  {
+   "name": "tagged",
+   "folders": [
+    "t"
+   ],
+   "files": [
+    "t/CACHEDIR.TAG"
+   ],
+   "links": [],
+   "young": false,
+   "mounted": false,
+   "tag": "Signature: 8a477f597d28d172789f06886806bc55\n"
+  },
+  {
+   "name": "tag-without-signature",
+   "folders": [
+    "u"
+   ],
+   "files": [
+    "u/CACHEDIR.TAG"
+   ],
+   "links": [],
+   "young": false,
+   "mounted": false,
+   "tag": "notes\n"
+  }
+ ],
+ "shortRoot": [
+  {
+   "case": "an empty saved-work folder",
+   "folders": [
+    ".r"
+   ],
+   "removed": false
+  },
+  {
+   "case": "empty folders inside the saved-work folder",
+   "folders": [
+    ".r/saved/run"
+   ],
+   "removed": false
+  },
+  {
+   "case": "an empty lease folder",
+   "folders": [
+    ".snapshot-leases"
+   ],
+   "removed": false
+  },
+  {
+   "case": "empty folders inside the lease folder",
+   "folders": [
+    ".snapshot-leases/base"
+   ],
+   "removed": false
+  },
+  {
+   "case": "a dot folder below a plain name",
+   "folders": [
+    "work/.r"
+   ],
+   "removed": false
+  },
+  {
+   "case": "a plain empty tree",
+   "folders": [
+    "plain/a"
+   ],
+   "removed": true
+  }
+ ]
+}

@@ -36,9 +36,8 @@ impl Puzzle2dBoardProjection {
     pub fn is_projected(&self) -> bool { self.0.board.get().is_some() }
     fn catalogs(&self, snapshot: &Value) -> Option<&(String, Value)> {
         self.0.catalogs.get_or_init(|| {
-            let json = super::board_kind_catalogs_json_or_inferred(snapshot)?;
-            let parsed = semio_framework_pack_json::from_json_str(&json, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_or(Value::Null);
-            Some((json, parsed))
+            let catalogs = super::board_kind_catalogs_or_inferred(snapshot)?;
+            Some((catalogs.to_string(), catalogs))
         }).as_ref()
     }
     pub fn kind_catalogs_json(&self, snapshot: &Value) -> Option<&str> { self.catalogs(snapshot).map(|(json, _)| json.as_str()) }

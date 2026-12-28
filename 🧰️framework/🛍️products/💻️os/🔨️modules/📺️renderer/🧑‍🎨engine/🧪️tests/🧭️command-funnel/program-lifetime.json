@@ -1,0 +1,7 @@
+[
+  {"name":"same program", "pluginId":"p", "appId":"editor", "instanceId":1, "spawnedId":null, "expected":"applied"},
+  {"name":"replaced instance", "pluginId":"p", "appId":"editor", "instanceId":2, "spawnedId":null, "expected":"refused"},
+  {"name":"closed guest", "pluginId":"p", "appId":"editor", "instanceId":1, "spawnedId":"child", "expected":"refused"},
+  {"name":"different plugin", "pluginId":"other", "appId":"editor", "instanceId":1, "spawnedId":null, "expected":"refused"},
+  {"name":"different app", "pluginId":"p", "appId":"other", "instanceId":1, "spawnedId":null, "expected":"refused"}
+]

@@ -253,6 +253,7 @@ fn shared_layout_contract_drives_paint_hit_accessibility_and_mutation_badge_geom
     assert_eq!(graph_timeline_painted_label_track(&scene.host_id), label_track, "the paint keeps the track it measured — the geometry hit test and accessibility read");
     let layout = graph_timeline_layout(bounds, &columns, &theme, label_track);
     let close = |actual: f32, expected: &serde_json::Value| (actual - expected.as_f64().unwrap() as f32).abs() < 0.001;
+    assert_eq!(layout.inner, bounds);
     assert!(close(layout.inner.x, &expected["hostPaddingPx"]));
     assert!(close(layout.row_height, &expected["rowHeightPx"]));
     assert!(close(layout.graph_width, &expected["graphWidthPx"]));
@@ -314,7 +315,7 @@ fn row_press_dispatches_checkout_checkpoint_for_the_row_under_the_pointer() {
     let theme = Theme::default();
     let bounds = Rect::new(0.0, 0.0, 400.0, 200.0);
     let row_h = theme.tree_row_height;
-    let hit = graph_timeline_hit(&scene, bounds, 20.0, theme.padding_standard + row_h * 1.5, &theme).expect("second row hit");
+    let hit = graph_timeline_hit(&scene, bounds, 20.0, row_h * 1.5, &theme).expect("second row hit");
     assert_eq!(hit.control_id, "timeline-press-test.history.a");
     let action = hit.action.expect("checkoutCheckpoint action");
     assert_eq!(action.action, "checkoutCheckpoint");
@@ -349,7 +350,7 @@ fn checkpoint_regions_match_react_without_activating_descriptions() {
     assert_eq!([scroll_hit.rect.x, scroll_hit.rect.y, scroll_hit.rect.w, scroll_hit.rect.h], [bounds.x, bounds.y, bounds.w, bounds.h]);
     for sample in fixture["cases"].as_array().unwrap() {
         let x = sample["x"].as_f64().unwrap() as f32;
-        let y = bounds.y + theme.padding_standard + (sample["row"].as_f64().unwrap() as f32 + 0.5) * theme.tree_row_height;
+        let y = bounds.y + (sample["row"].as_f64().unwrap() as f32 + 0.5) * theme.tree_row_height;
         let hit = scene_list_hit(&scene, bounds, x, y, &theme, true, SceneModifiers::default(), UiDriverDrag::default());
         let action = hit.and_then(|hit| hit.action).map(|action| json!({ "controllerId": action.controller_id, "action": action.action, "args": action.args })).unwrap_or(serde_json::Value::Null);
         assert_eq!(action, sample["action"], "generic Scene route: {}", sample["id"]);
@@ -376,9 +377,10 @@ fn accepted_checkpoint_accessibility_uses_selectable_geometry_and_exact_action()
     assert_eq!(control.key, expected["key"].as_str().unwrap());
     assert_eq!(control.label, expected["accessibleName"].as_str().unwrap());
     assert_eq!(serde_json::to_value(&control.action).expect("action json"), expected["action"]);
+    assert!((control.rect.w - fixture["selectableWidth"].as_f64().unwrap() as f32).abs() <= 1.0);
     let selectable = fixture["cases"].as_array().unwrap().iter().find(|sample| sample["id"] == "graph-select").unwrap();
     let description = fixture["cases"].as_array().unwrap().iter().find(|sample| sample["id"] == "description-text-inert").unwrap();
-    let y = bounds.y + theme.padding_standard + 1.5 * theme.tree_row_height;
+    let y = bounds.y + 1.5 * theme.tree_row_height;
     assert!(control.rect.contains(selectable["x"].as_f64().unwrap() as f32, y));
     assert!(!control.rect.contains(description["x"].as_f64().unwrap() as f32, y), "description is outside the virtual checkpoint button");
 
@@ -394,4 +396,59 @@ fn accepted_checkpoint_accessibility_uses_selectable_geometry_and_exact_action()
     scene.graph_timeline.as_mut().unwrap().columns_json = json!([{ "checkpointId": "checkpoint-b", "labels": ["Head"], "lane": 0 }]).to_string();
     assert!(graph_timeline_accessibility_activate(&scene, &control.key, &mut input).is_none(), "a removed accepted checkpoint cannot activate");
     assert!(drain_actions(&mut input).is_empty());
+}
+
+#[test]
+fn history_rows_reserve_the_last_author_and_join_adjacent_labels() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🌳️GraphTimelineHost/🧪️tests/🧫️fixtures/history-rows.json")).unwrap();
+    let columns: Vec<HistoryColumnJson> = serde_json::from_value(fixture["columns"].clone()).unwrap();
+    let theme = Theme::default();
+    let mut atlas = semio_ui_text::FontAtlas::shaped_default();
+    let width = graph_timeline_label_track_width(&columns, &theme, &mut atlas);
+    let bounds = Rect::new(0.0, 0.0, fixture["viewport"]["width"].as_f64().unwrap() as f32, 55.0);
+    let layout = graph_timeline_layout(bounds, &columns, &theme, width);
+    assert_eq!(layout.label_track_width, width);
+    assert_eq!(layout.graph_column_width, fixture["graphColumnWidth"].as_f64().unwrap() as f32);
+    let mut first: HistoryColumnJson = serde_json::from_value(fixture["columns"][0].clone()).unwrap();
+    let second = first.labels.pop().unwrap();
+    let left = graph_timeline_label_track_width(std::slice::from_ref(&first), &theme, &mut atlas);
+    first.labels = vec![second];
+    let right = graph_timeline_label_track_width(&[first], &theme, &mut atlas);
+    let gap = width - left - right + 2.0 * theme.padding_standard;
+    assert!((gap - fixture["labelGap"].as_f64().unwrap() as f32).abs() < 0.01);
+}
+
+#[test]
+fn narrow_history_scroll_clips_checkout_to_the_visible_track_and_stops_at_the_last_row() {
+    use semio_renderer_wgpu_scene_render::passive_scene_wheel;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🌳️GraphTimelineHost/🧪️tests/🧫️fixtures/history-rows.json")).unwrap();
+    let mut scene = author_scene(json!([]));
+    scene.host_id = "history-scroll".into();
+    scene.graph_timeline.as_mut().unwrap().columns_json = fixture["columns"].to_string();
+    let theme = Theme::default();
+    let mut atlas = semio_ui_text::FontAtlas::shaped_default();
+    let bounds = Rect::new(4.0, 5.0, fixture["viewport"]["width"].as_f64().unwrap() as f32, fixture["viewport"]["height"].as_f64().unwrap() as f32);
+    paint_timeline_scene(&scene, bounds, &mut atlas);
+    let track = graph_timeline_painted_label_track(&scene.host_id);
+    let end = track + fixture["graphColumnWidth"].as_f64().unwrap() as f32;
+    let x = bounds.x + 10.0;
+    let y = bounds.y + bounds.h - 1.0;
+    assert!(passive_scene_wheel(&scene, bounds, x, y, (end - 30.0) * 2.0, 5000.0));
+    paint_timeline_scene(&scene, bounds, &mut atlas);
+    let controls = graph_timeline_accessibility_controls(&scene, bounds, &theme, track);
+    let last = controls.last().unwrap();
+    assert_eq!(last.checkpoint_id, "c1");
+    assert!((last.rect.w - 30.0).abs() < 0.01);
+    assert_eq!(last.rect.y + last.rect.h, bounds.y + bounds.h);
+    assert!(graph_timeline_hit(&scene, bounds, x, y, &theme).is_some());
+    assert!(graph_timeline_hit(&scene, bounds, x + 21.0, y, &theme).is_none());
+    assert!(passive_scene_wheel(&scene, bounds, x, y, 5000.0, 0.0));
+    paint_timeline_scene(&scene, bounds, &mut atlas);
+    assert!(graph_timeline_accessibility_controls(&scene, bounds, &theme, track).is_empty());
+    assert!(graph_timeline_hit(&scene, bounds, x, y, &theme).is_none());
+    let wide = Rect::new(bounds.x, bounds.y, 1600.0, 500.0);
+    paint_timeline_scene(&scene, wide, &mut atlas);
+    let restored = graph_timeline_accessibility_controls(&scene, wide, &theme, track);
+    assert_eq!(restored.len(), 4);
+    assert_eq!(restored[0].rect, Rect::new(wide.x, wide.y, end, theme.tree_row_height));
 }

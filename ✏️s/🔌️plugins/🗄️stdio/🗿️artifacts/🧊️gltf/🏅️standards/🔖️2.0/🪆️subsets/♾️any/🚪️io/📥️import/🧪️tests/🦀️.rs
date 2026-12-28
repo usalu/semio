@@ -1,0 +1,91 @@
+//! 🧪️ GLB BIN, inline data and external addresses remain distinct during resource assembly.
+use super::*;
+
+#[test]
+fn gltf_buffer_sources_match_exact_wire_intent() {
+    let corpus: serde_json::Value = serde_json::from_str(include_str!("buffer-source.json")).unwrap();
+    for case in corpus.as_array().unwrap() {
+        let wire = &case["buffer"];
+        let buffer: GltfBuffer = semio_framework_pack_json::from_json_str(
+            &wire.to_string(),
+            semio_framework_pack_json::JsonMemberPolicy::Reject,
+        ).unwrap();
+        let ordinal = case["ordinal"].as_u64().unwrap() as usize;
+        let kind = match BufferSource::for_buffer(&buffer, ordinal) {
+            BufferSource::GlbBin => "bin",
+            BufferSource::Missing => "unresolved",
+            BufferSource::DataUri(uri) => {
+                assert_eq!(uri, wire["uri"].as_str().unwrap());
+                "data"
+            }
+            BufferSource::External(uri) => {
+                assert_eq!(uri, wire["uri"].as_str().unwrap());
+                "external"
+            }
+        };
+        assert_eq!(kind, case["input"].as_str().unwrap());
+    }
+}
+
+#[test]
+fn glb_bin_matches_the_declared_first_buffer_extent() {
+    let corpus: serde_json::Value = serde_json::from_str(include_str!("glb-buffer.json")).unwrap();
+    for case in corpus["cases"].as_array().unwrap() {
+        let mut json = case["document"].to_string().into_bytes();
+        while json.len() % 4 != 0 { json.push(b' '); }
+        let bin: Option<Vec<u8>> = if case["bin"].is_null() { None } else {
+            Some(case["bin"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u8).collect())
+        };
+        let total = 20 + json.len() + bin.as_ref().map_or(0, |bytes| 8 + bytes.len());
+        let mut glb = Vec::new();
+        glb.extend_from_slice(b"glTF"); glb.extend_from_slice(&2u32.to_le_bytes()); glb.extend_from_slice(&(total as u32).to_le_bytes());
+        glb.extend_from_slice(&(json.len() as u32).to_le_bytes()); glb.extend_from_slice(b"JSON"); glb.extend_from_slice(&json);
+        if let Some(bin) = bin { glb.extend_from_slice(&(bin.len() as u32).to_le_bytes()); glb.extend_from_slice(b"BIN\0"); glb.extend_from_slice(&bin); }
+        let result = decode_glb(&glb);
+        assert_eq!(result.is_ok(), case["accept"].as_bool().unwrap(), "{}", case["name"]);
+        if let Ok(snapshot) = result {
+            let expected: Vec<u8> = case["resolved"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u8).collect();
+            if snapshot.document.buffers.is_empty() { assert!(snapshot.buffers.is_empty()); }
+            else { assert_eq!(snapshot.buffers[0], expected, "{}", case["name"]); }
+            if case["name"] == "secondary-external" { assert_eq!(snapshot.document.buffers[1].uri.as_deref(), Some("other.bin")); assert!(snapshot.buffers[1].is_empty()); }
+        }
+    }
+}
+
+#[test]
+fn bounded_file_set_resolves_external_buffers_and_refuses_ambiguous_or_missing_members() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("file-set.json")).unwrap();
+    let document = fixture["document"].to_string();
+    let row = &fixture["resources"][0];
+    let bytes: Vec<u8> = row["bytes"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u8).collect();
+    let file = GltfCompanionFile { path: row["path"].as_str().unwrap(), bytes: &bytes };
+    let limits = GltfFileSetLimits { maximum_files: 2, maximum_total_bytes: document.len() + bytes.len() + file.path.len(), maximum_resolved_bytes: bytes.len() };
+    let snapshot = parse_gltf_file_set(document.as_bytes(), &[file], limits).unwrap();
+    assert!(snapshot.document.buffers[0].uri.is_none());
+    let actual = crate::standards::v2_0::subsets::any::io::decode_accessor(&snapshot.document, &snapshot.buffers, 0).unwrap().components;
+    let expected: Vec<f64> = fixture["positions"].as_array().unwrap().iter().map(|value| value.as_f64().unwrap()).collect();
+    assert_eq!(actual, expected);
+    assert!(parse_gltf_file_set(document.as_bytes(), &[], limits).is_err());
+    assert!(parse_gltf_file_set(document.as_bytes(), &[file, file], GltfFileSetLimits { maximum_files: 3, maximum_total_bytes: usize::MAX, ..limits }).is_err());
+    assert!(parse_gltf_file_set(document.as_bytes(), &[file], GltfFileSetLimits { maximum_resolved_bytes: bytes.len() - 1, ..limits }).is_err());
+    assert!(parse_gltf_file_set(document.as_bytes(), &[file], GltfFileSetLimits { maximum_total_bytes: limits.maximum_total_bytes - 1, ..limits }).is_err());
+    assert!(parse_gltf_file_set(document.as_bytes(), &[file], GltfFileSetLimits { maximum_files: 1, ..limits }).is_err());
+    assert!(parse_gltf_file_set(document.as_bytes(), &[GltfCompanionFile { path: "../mesh data.bin", bytes: &bytes }], limits).is_err());
+}
+
+#[test]
+fn bounded_file_set_embeds_images_and_refuses_missing_or_escaping_resources() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("file-set.json")).unwrap();
+    let mut document = fixture["document"].clone();
+    document["images"] = serde_json::json!([{ "uri": "textures/a%20b.png" }]);
+    let document = document.to_string();
+    let bytes: Vec<u8> = fixture["resources"][0]["bytes"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u8).collect();
+    let image = [137, 80, 78, 71];
+    let files = [GltfCompanionFile { path: "mesh data.bin", bytes: &bytes }, GltfCompanionFile { path: "textures/a b.png", bytes: &image }];
+    let limits = GltfFileSetLimits { maximum_files: 3, maximum_total_bytes: document.len() + bytes.len() + image.len() + files.iter().map(|file| file.path.len()).sum::<usize>(), maximum_resolved_bytes: 256 };
+    let snapshot = parse_gltf_file_set(document.as_bytes(), &files, limits).unwrap();
+    assert_eq!(snapshot.document.images[0].uri.as_deref(), Some("data:image/png;base64,iVBORw=="));
+    assert!(parse_gltf_file_set(document.as_bytes(), &files[..1], limits).is_err());
+    let escaping = document.replace("textures/a%20b.png", "%2e%2e/a.png");
+    assert!(parse_gltf_file_set(escaping.as_bytes(), &files, GltfFileSetLimits { maximum_total_bytes: usize::MAX, ..limits }).is_err());
+}

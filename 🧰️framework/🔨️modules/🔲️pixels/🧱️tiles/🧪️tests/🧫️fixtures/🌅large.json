@@ -1,0 +1,12 @@
+{
+  "width": 2051,
+  "height": 2047,
+  "red": 47,
+  "green": 139,
+  "blue": 211,
+  "alpha": 255,
+  "patches": [
+    { "left": 125, "top": 127, "width": 19, "height": 21, "red": 201, "green": 17, "blue": 42 },
+    { "left": 2046, "top": 2042, "width": 5, "height": 5, "red": 3, "green": 247, "blue": 81 }
+  ]
+}

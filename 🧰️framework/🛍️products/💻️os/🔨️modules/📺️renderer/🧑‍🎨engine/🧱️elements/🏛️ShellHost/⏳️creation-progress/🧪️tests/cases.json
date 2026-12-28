@@ -1,0 +1,26 @@
+[
+  {
+    "id": "fast completion stays hidden",
+    "finish": "success",
+    "show": false,
+    "entered": true,
+    "visible": 0,
+    "expected": "finished"
+  },
+  {
+    "id": "cancel waits for discarded work to settle",
+    "finish": "cancel",
+    "show": true,
+    "entered": true,
+    "visible": 1,
+    "expected": "cancelled"
+  },
+  {
+    "id": "an already aborted caller starts nothing",
+    "finish": "before",
+    "show": false,
+    "entered": false,
+    "visible": 0,
+    "expected": "cancelled"
+  }
+]

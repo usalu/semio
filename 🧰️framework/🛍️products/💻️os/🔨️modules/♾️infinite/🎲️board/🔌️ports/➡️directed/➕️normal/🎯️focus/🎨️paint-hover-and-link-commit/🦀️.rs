@@ -365,7 +365,7 @@ pub fn try_commit_link_edge(scene: &mut BoardSceneState, style_state: &mut Board
         }
         n = n.saturating_add(1);
     };
-    let edge_kind = style_state.default_edge_kind_for_created_link(source_row, target_row);
+    let edge_kind = style_state.resolve_default_edge_kind_for_wire_kind(&style_state.resolve_default_wire_kind_for_handle_scoped(scene.nodes.get(&source_row.node_id).map_or("", |n| n.node_kind.as_str()), source_row));
     let Some(reservation) = outbox.reserve_owned_batch(BoardOwnedEvent::edge(BoardEventKind::EdgeCreate, &id, source_handle_id, target_handle_id), also_emit.map(|kind| BoardOwnedEvent::edge(kind, &id, source_handle_id, target_handle_id)))
     else {
         return false;

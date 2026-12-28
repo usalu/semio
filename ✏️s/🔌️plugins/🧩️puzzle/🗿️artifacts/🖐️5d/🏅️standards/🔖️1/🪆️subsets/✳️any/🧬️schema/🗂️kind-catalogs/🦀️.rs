@@ -1,6 +1,6 @@
 //! 🗂️ Kind catalog composition of the puzzle 5d artifact: the puzzle-owned extra halves of the part, grip, fastener and rope kind rows and the converters that split and join them with the shared kit types.
 
-use crate::standards::v1::subsets::any::schema::document_records::{Puzzle5dAttribute, Puzzle5dAuthor, Puzzle5dCatalogFastenerKind, Puzzle5dCatalogGripKind, Puzzle5dCatalogPartKind, Puzzle5dCatalogRopeKind, Puzzle5dGripTemplate, Puzzle5dKindCatalogs, Puzzle5dKindPresentation2d, Puzzle5dKindPresentation3d, Puzzle5dRepresentation};
+use crate::standards::v1::subsets::any::schema::document_records::{Puzzle5dAttribute, Puzzle5dAuthor, Puzzle5dBlockSource, Puzzle5dCatalogFastenerKind, Puzzle5dCatalogGripKind, Puzzle5dCatalogPartKind, Puzzle5dCatalogRopeKind, Puzzle5dGripTemplate, Puzzle5dKindCatalogs, Puzzle5dKindPresentation2d, Puzzle5dKindPresentation3d, Puzzle5dRepresentation};
 use semio_s_artifact_stdio_semio_kit::schema::snapshot::{SemioKitSnapshot, SemioKitType};
 
 //#region 🔖️KindCatalogComposition
@@ -56,6 +56,9 @@ pub struct Puzzle5dCatalogPartKindExtra {
     #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Option::is_none"))]
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub presentation_3d: Option<Puzzle5dKindPresentation3d>,
+    #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub block_source: Option<Puzzle5dBlockSource>,
 }
 
 /// 🧩️ Puzzle5d-owned overflow for one grip-kind catalog row (`category = "grip"`). `SemioKitType` has
@@ -181,6 +184,7 @@ pub fn part_kind_extra_from_part_kind(k: &Puzzle5dCatalogPartKind) -> Puzzle5dCa
         authors: k.authors.clone(),
         presentation_2d: k.presentation_2d.clone(),
         presentation_3d: k.presentation_3d.clone(),
+        block_source: k.block_source.clone(),
     }
 }
 
@@ -201,6 +205,7 @@ pub fn part_kind_from_parts(kit_type: &SemioKitType, extra: &Puzzle5dCatalogPart
         authors: extra.authors.clone(),
         presentation_2d: extra.presentation_2d.clone(),
         presentation_3d: extra.presentation_3d.clone(),
+        block_source: extra.block_source.clone(),
     }
 }
 
@@ -381,7 +386,7 @@ pub fn split_and_seed_kind_catalogs(catalogs: Option<Puzzle5dKindCatalogs>) -> (
 /// full reassembled kind-catalogs bundle back in its original `Puzzle5dKindCatalogs` shape.
 pub fn kind_catalogs_of(handle: &Option<store::os_store::artifact_child::ArtifactChild<SemioKitSnapshot>>, extra: &Option<Puzzle5dKindCatalogsExtra>) -> Option<Puzzle5dKindCatalogs> {
     let _ = handle.as_ref()?;
-    let extra = extra.clone().unwrap_or_default();
+    let Some(extra) = extra.as_ref() else { return Some(Puzzle5dKindCatalogs::default()); };
     Some(Puzzle5dKindCatalogs {
         parts: extra
             .parts
@@ -400,8 +405,9 @@ pub fn kind_catalogs_of(handle: &Option<store::os_store::artifact_child::Artifac
                 grips: row.grips.clone(),
                 attributes: row.attributes.clone(),
                 authors: row.authors.clone(),
-        presentation_2d: row.presentation_2d.clone(),
-        presentation_3d: row.presentation_3d.clone(),
+                presentation_2d: row.presentation_2d.clone(),
+                presentation_3d: row.presentation_3d.clone(),
+                block_source: row.block_source.clone(),
             })
             .collect(),
         grips: extra

@@ -1,0 +1,5 @@
+{
+  "initial": {"pending": true, "completed": 2, "total": 12, "error": null},
+  "repeat": 4,
+  "later": {"pending": true, "completed": 9, "total": 12, "error": null}
+}

@@ -1,0 +1,96 @@
+//! 📋 Admits a bounded retained ZIP plan before an owner-bound native transaction.
+
+use super::native_stored_download::{StoredDownloadContent, StoredDownloadEntry};
+use super::native_stored_zip::{stage_current_stored_zip, StagedStoredZip};
+use semio_framework_blob_port::scoped_byte_read::ByteReadScope;
+use semio_framework_replication_mutation::{parse_address_text, parse_byte_file_url, ByteReference};
+use std::{future::Future, path::Path};
+
+const MAXIMUM_PLAN: usize = 256 * 1024;
+const MAXIMUM_ARCHIVE: u64 = 3 * 1024 * 1024;
+const MAXIMUM_MEMBER: u64 = 750_000;
+
+enum Content { Text(String), Bytes(Vec<u8>), Reference(ByteReference) }
+struct Entry { path: String, content: Content }
+
+/// 🗂 A fully bounded plan whose byte references still require current-actor authorization.
+pub struct NativeRetainedZipPlan { revision: [u8; 32], entries: Vec<Entry> }
+
+fn safe_path(path: &str) -> bool {
+    if path.is_empty() || path.len() > 256 || !path.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'/' | b'-')) { return false; }
+    path.split('/').all(|part| {
+        if part.is_empty() || part == "." || part == ".." || part.ends_with('.') { return false; }
+        let name = part.split('.').next().unwrap_or("").to_ascii_uppercase();
+        if matches!(name.as_str(), "CON" | "PRN" | "AUX" | "NUL") { return false; }
+        let bytes = name.as_bytes();
+        !(bytes.len() == 4 && (bytes.starts_with(b"COM") || bytes.starts_with(b"LPT")) && matches!(bytes[3], b'1'..=b'9'))
+    })
+}
+
+impl NativeRetainedZipPlan {
+    /// 📥 Rejects malformed plans and computes the exact ZIP32 stored size before any I/O.
+    pub fn parse(data: &str, filename: &str, mime: &str) -> Result<Self, &'static str> {
+        let invalid = "retained-zip.invalid-plan";
+        if mime != "application/zip" || filename.len() <= 4 || filename.len() > 255 || !filename.to_ascii_lowercase().ends_with(".zip")
+            || filename.chars().any(|c| c.is_control() || matches!(c, '/' | '\\' | ':')) { return Err("retained-zip.invalid-download"); }
+        if data.len() > MAXIMUM_PLAN { return Err(invalid); }
+        let value: serde_json::Value = serde_json::from_str(data).map_err(|_| invalid)?;
+        let object = value.as_object().filter(|value| value.len() == 3).ok_or(invalid)?;
+        if object.get("version").and_then(serde_json::Value::as_u64) != Some(1) { return Err(invalid); }
+        let revision = object.get("revision").and_then(serde_json::Value::as_str).and_then(parse_address_text).ok_or(invalid)?;
+        let rows = object.get("entries").and_then(serde_json::Value::as_array).filter(|rows| !rows.is_empty() && rows.len() <= 33).ok_or(invalid)?;
+        let mut entries = Vec::with_capacity(rows.len());
+        let mut names: Vec<String> = Vec::new();
+        let mut archive = 22u64;
+        for row in rows {
+            let row = row.as_object().filter(|row| row.len() == 2).ok_or(invalid)?;
+            let path = row.get("path").and_then(serde_json::Value::as_str).filter(|path| safe_path(path)).ok_or(invalid)?;
+            let folded = path.to_ascii_lowercase();
+            if names.iter().any(|prior| prior == &folded || prior.strip_prefix(folded.as_str()).is_some_and(|tail| tail.starts_with('/')) || folded.strip_prefix(prior.as_str()).is_some_and(|tail| tail.starts_with('/'))) { return Err(invalid); }
+            names.push(folded);
+            let (content, size) = if let Some(text) = row.get("text").and_then(serde_json::Value::as_str) {
+                (Content::Text(text.to_owned()), text.len() as u64)
+            } else if let Some(encoded) = row.get("base64").and_then(serde_json::Value::as_str) {
+                let bytes = semio_framework_io_base64::base64_standard_decode(encoded).map_err(|_| invalid)?;
+                if semio_framework_io_base64::base64_standard_encode(&bytes) != encoded { return Err(invalid); }
+                let size = bytes.len() as u64; (Content::Bytes(bytes), size)
+            } else if let Some(url) = row.get("reference").and_then(serde_json::Value::as_str) {
+                let reference = parse_byte_file_url(url).ok_or(invalid)?;
+                (Content::Reference(reference), reference.byte_size)
+            } else { return Err(invalid); };
+            if size > MAXIMUM_MEMBER { return Err("retained-zip.extent"); }
+            archive = archive.checked_add(92 + 2 * path.len() as u64).and_then(|value| value.checked_add(size)).filter(|value| *value <= MAXIMUM_ARCHIVE).ok_or("retained-zip.extent")?;
+            entries.push(Entry { path: path.to_owned(), content });
+        }
+        Ok(Self { revision, entries })
+    }
+
+    /// 🔐 Stages only after the caller's exact actor query authorizes this plan's current revision.
+    pub async fn stage<F, Fut>(&self, directory: &Path, scope: ByteReadScope, current: &dyn Fn() -> Option<ByteReadScope>, cancelled: &dyn Fn() -> bool, progress: &mut dyn FnMut(u64, u64), query: F) -> Result<StagedStoredZip, String>
+    where F: FnMut(String) -> Fut, Fut: Future<Output = Result<Vec<u8>, String>> {
+        if scope.revision != self.revision { return Err("current-byte-references.changed".into()); }
+        let entries: Vec<_> = self.entries.iter().map(|entry| StoredDownloadEntry { path: &entry.path, content: match &entry.content {
+            Content::Text(text) => StoredDownloadContent::Text(text), Content::Bytes(bytes) => StoredDownloadContent::Bytes(bytes), Content::Reference(reference) => StoredDownloadContent::Reference(*reference),
+        }}).collect();
+        stage_current_stored_zip(directory, &entries, scope, current, MAXIMUM_ARCHIVE, MAXIMUM_ARCHIVE, 2048, cancelled, progress, query).await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn accepts_canonical_entries_and_refuses_unsafe_or_ambiguous_names() {
+        let revision = "04".repeat(32);
+        let plan = |entries| serde_json::json!({"version":1,"revision":revision,"entries":entries}).to_string();
+        let valid = plan(serde_json::json!([{"path":"catalog.json","text":"{}"},{"path":"meshes/1.glb","base64":"AQID"}]));
+        assert!(NativeRetainedZipPlan::parse(&valid, "catalog.zip", "application/zip").is_ok());
+        let aliases = plan(serde_json::json!([{"path":"A","text":"x"},{"path":"a/b","text":"y"}]));
+        assert!(NativeRetainedZipPlan::parse(&aliases, "catalog.zip", "application/zip").is_err());
+        let device = plan(serde_json::json!([{"path":"CON.txt","text":"x"}]));
+        assert!(NativeRetainedZipPlan::parse(&device, "catalog.zip", "application/zip").is_err());
+        let noncanonical = plan(serde_json::json!([{"path":"x","base64":"AB=="}]));
+        assert!(NativeRetainedZipPlan::parse(&noncanonical, "catalog.zip", "application/zip").is_err());
+    }
+}

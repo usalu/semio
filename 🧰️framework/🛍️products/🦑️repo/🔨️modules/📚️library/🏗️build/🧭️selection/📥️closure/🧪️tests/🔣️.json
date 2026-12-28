@@ -108,5 +108,41 @@
     "build[12]",
     "{build,publish}",
     "@(build|publish)"
+  ],
+  "qualifiedPrerequisites": [
+    {
+      "dependency": "composition:generate",
+      "targets": {},
+      "expected": null
+    },
+    {
+      "dependency": {
+        "target": "composition:generate"
+      },
+      "targets": {
+        "composition": [
+          "check"
+        ]
+      },
+      "expected": null
+    },
+    {
+      "dependency": "composition:generate",
+      "targets": {
+        "composition": [
+          "generate"
+        ]
+      },
+      "expected": "composition:generate:release"
+    },
+    {
+      "dependency": "composition:generate:prototype",
+      "targets": {
+        "composition": [
+          "generate"
+        ]
+      },
+      "expected": "composition:generate:prototype"
+    }
   ]
 }

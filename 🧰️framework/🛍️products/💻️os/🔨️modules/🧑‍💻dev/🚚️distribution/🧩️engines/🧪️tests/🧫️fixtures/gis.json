@@ -11,5 +11,15 @@
   "profiles": [
     "prototype",
     "release"
+  ],
+  "sites": [
+    {
+      "path": "✏️s/🧑‍💻dev/🎭️variants/🌍️gis/🌐️site/🗺️map.json",
+      "variant": "gis2d"
+    },
+    {
+      "path": "✏️s/🧑‍💻dev/🎭️variants/🌍️gis/🌐️site/🏔️terrain.json",
+      "variant": "gis3d"
+    }
   ]
 }

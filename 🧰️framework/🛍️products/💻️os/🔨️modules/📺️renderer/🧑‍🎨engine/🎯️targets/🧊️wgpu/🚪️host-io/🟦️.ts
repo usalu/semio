@@ -20,7 +20,7 @@
 import { openExternalLinkV1 } from "../../../../../../../../🔨️modules/🖱️ui/🖥️host/🔗️external-link/🟦️.ts";
 import { FileOpenSizeRefusalV1, readSelectedFilesBoundedV1, requestFileSelectionV1 } from "../../../🧱️elements/🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
 import type { WgpuLocalCatalog } from "../🗂️local-catalog/🟦️.ts";
-import { createWgpuPickedFiles, wgpuFormatClaimsJson, type WgpuPickedFiles } from "../🛬️picked-files/🟦️.ts";
+import { createWgpuPickedFiles, wgpuFormatClaimsJson, WGPU_PICKED_FILE_CAPACITY, type WgpuPickedFiles } from "../🛬️picked-files/🟦️.ts";
 import type { PickedFileFormatCatalogPortV1 } from "../../../🧱️elements/🏛️ShellHost/📂️picked-file-opening/🟦️.ts";
 import { WGPU_HOST_STORAGE_VALUE_MAX_BYTES, wgpuHostStorageCarriesKey, type WgpuHostStorageScope } from "../🧭️boot-descriptor/🟦️.ts";
 import type { LocalizedLabel } from "@semio-tech/framework-manifest/generated/ui-axes";
@@ -59,6 +59,7 @@ export type WgpuHostIoRequest =
   | { readonly op: "download-media-export"; readonly filename: string; readonly mimeType: string }
   | { readonly op: "write-clipboard"; readonly text: string }
   | { readonly op: "open-external-url"; readonly url: string }
+  | { readonly op: "select-held-files"; readonly accept: string; readonly multiple: boolean }
   | { readonly op: "request-file-open"; readonly accept: string; readonly readAs?: string; readonly multiple?: boolean; readonly maxFileBytes?: number }
   | { readonly op: "import-held-file"; readonly token: number; readonly readAs?: string; readonly maxFileBytes: number }
   | { readonly op: "format-claims" }
@@ -635,6 +636,11 @@ export function createWgpuPageHostIo(pickedFiles: WgpuPickedFiles = createWgpuPi
     if (request.op === "open-external-url") {
       if (!openExternalLinkV1(request.url)) throw new Error("wgpu-host-io.open-external-url: refused address");
       return "";
+    }
+    if (request.op === "select-held-files") {
+      const files = await requestFileSelectionV1(request.accept, request.multiple);
+      if (files.length > WGPU_PICKED_FILE_CAPACITY) throw new Error("wgpu-picked-files.capacity");
+      return JSON.stringify(files.map((file) => pickedFiles.hold(file)));
     }
     if (request.op === "request-file-open") {
       try {

@@ -42,7 +42,7 @@ pub fn editor_clipboard_emit<E:ArtifactEditor>(tool:&str,args:Option<&DslValue>,
    let Some(args)=args else{return Err(paste_empty_refusal())};
    let Some(fragment)=args.get("fragment").and_then(|value|ClipboardFragment::from_value(value.clone()).ok()) else{return Err(paste_empty_refusal())};
    let placement=PastePlacement::from_action_args(args).map_err(|error|Fault::from(error.to_string()))?;
-   let placement=E::paste_placement(document,config,&view,placement);
+   let placement=E::paste_placement(document,config,&view,placement).map_err(paste_refusal)?;
    E::paste_emit_into(document,config,&view,&fragment,&placement).map_err(paste_refusal)
   },
   tool=>{

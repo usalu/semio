@@ -287,7 +287,7 @@ export function casCollectionOutcomeV1(result:Pick<CasCollectionV1,"status"|"loc
 
 /** 🗄️ The outcome of a collection plus what stayed: first the store itself (its status, the bytes of its objects, its root as the one kept item), then objects and bytes per protection class. */
 export function casStoreOutcomeV1(root:string,result:CasCollectionV1):FleetCollectClassOutcomeV1{
- const outcome=casCollectionOutcomeV1(result),classes=Object.entries(result.classes??{}).filter(([,row])=>row.objects>0).map(([reason,row])=>({reason,count:row.objects,bytes:row.bytes}));
+ const outcome=casCollectionOutcomeV1(result),classes=Object.entries(result.classes??{}).filter(([,row])=>row.objects>0).map(([reason,row])=>({reason:reason==="held"?"unit-cache-held":reason,count:row.objects,bytes:row.bytes}));
  if(result.classes===undefined||outcome.refusal!==undefined)return outcome;
  const reason=`store-${result.status}`,bytes=classes.reduce((sum,row)=>sum+row.bytes,0);
  return{...outcome,kept:[{reason,count:1,bytes},...classes.sort((first,second)=>second.bytes-first.bytes)],keptItems:[{path:root,bytes,reason}]};

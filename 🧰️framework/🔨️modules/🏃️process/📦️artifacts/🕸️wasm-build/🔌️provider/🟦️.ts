@@ -1,3 +1,4 @@
+import type {ArtifactPublicationOptions} from "../../📤️publication/🟦️.ts";
 import { defineScriptProviderV1, loadScriptProviderV1 } from "../../../🔌️providers/🟦️.ts";
 import type { ScriptInvocation } from "../../../🧭️routing/📥️invocation/🟦️.ts";
 import { retryArtifactCompilerTempfailV1 } from "../../🏗️native-build/🎟️admission/🔁️tempfail/🟦️.ts";
@@ -5,7 +6,7 @@ import { runContainedComponentPassV1 } from "../../🏗️native-build/🧯️wa
 import type { WasmPackWebBuildOptions } from "../🟦️.ts";
 
 /** 📨️ Carries one browser WASM package production request; the provider completes it with its selected storage, toolchain and dependency authority. */
-export type WasmWebBuildRequestV1 = Omit<WasmPackWebBuildOptions, "postLink" | "storage" | "environment" | "cargoConfigurationSelectors" | "withCargoInputs"> & Readonly<{ invocation: ScriptInvocation; producer: "browser-canvas" | "browser-module" }>;
+export type WasmWebBuildRequestV1 = Omit<WasmPackWebBuildOptions, "postLink" | "storage" | "environment" | "cargoConfigurationSelectors" | "withCargoInputs"> & Readonly<{ invocation: ScriptInvocation; producer: "browser-canvas" | "browser-module"; onPublished?:ArtifactPublicationOptions["onPublished"] }>;
 
 /** 🔌️ Produces and captures browser WASM packages under the authority an issuing parent selected for the whole script process. */
 export interface WasmBuildProviderV1 {

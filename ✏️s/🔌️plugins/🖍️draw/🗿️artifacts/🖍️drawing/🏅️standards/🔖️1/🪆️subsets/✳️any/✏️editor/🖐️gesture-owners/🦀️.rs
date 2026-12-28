@@ -480,7 +480,23 @@ impl DrawingInstanceOperationOwner {
         let cfg = ConfigView { snapshot: config, window: None };
         let emit = match command {
             DrawingCommand::CanvasPointerDown(payload) => canvas_pointer_down::handle(payload, &doc, &cfg, session),
-            DrawingCommand::CanvasPointerMove(payload) => canvas_pointer_move::handle(payload, &doc, &cfg, session),
+            DrawingCommand::CanvasPointerMove(payload) => {
+                use semio_framework::kernel::UiDirtyScope;
+                let pencil_preview = session.tool.matches("sketching");
+                let mut emit = canvas_pointer_move::handle(payload, &doc, &cfg, session)?;
+                if pencil_preview && matches!(&emit.ui_scope, UiDirtyScope::Full) {
+                    emit.ui_scope = UiDirtyScope::Partial {
+                        window_bodies: vec![DRAWING_PLAY_BODY_COMPOSITE.to_string()],
+                        panel_bodies: Vec::new(),
+                        utilities: false,
+                        tools: false,
+                        engagements: false,
+                        measures: false,
+                        labels: false,
+                    };
+                }
+                Ok(emit)
+            }
             DrawingCommand::CanvasPointerUp(_) | DrawingCommand::CanvasDoubleClick(_) | DrawingCommand::CanvasCommitDraft(_) => unreachable!("retained Drawing gesture commands returned above"),
             DrawingCommand::CanvasDraftBackspace(payload) => canvas_draft_backspace::handle(payload, &doc, &cfg, session),
             DrawingCommand::CanvasEscape(payload) => canvas_escape::handle(payload, &doc, &cfg, session),

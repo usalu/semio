@@ -35,13 +35,43 @@ export function useAppCatalogue(): AppCatalogue {
  * host can't otherwise tell which pane it is; provided per-pane around each `<InterpretedUiNode>` call. */
 export const WindowInstanceIdContext = createContext<string | null>(null);
 
+/** 🪪️ The active program instance shared by all panes owned by that program. */
+export const WindowProgramIdContext = createContext<string | null>(null);
+
+/** 🔑️ Identifies a mounted program independently of its retained-renderer records and document. */
+export function windowProgramIdV1(pluginId: string, appId: string, instanceId: number): string {
+  return JSON.stringify([pluginId, appId, instanceId]);
+}
+
 /** 🧮️ One versioned register's value as an input surface reads it: the register's value and generation, how many inputs were ever submitted against it, and whether any of them is still unsettled. */
 export type ActiveInputReadV1<T> = Readonly<{ value: T; generation: number; revision: number; pending: boolean }>;
 
 /** 🗃️ Any register cell whose committed value an input gate reads. */
-export type ActiveInputCellV1<T> = { read(): { readonly value: T; readonly generation: number } };
+type SubscribeInputV1 = (notify: () => void) => () => void;
+export type ActiveInputCellV1<T> = { read(): { readonly value: T; readonly generation: number }; readonly subscribe?: SubscribeInputV1 };
+export type ActiveInputReaderV1<T> = (() => ActiveInputReadV1<T>) & { readonly subscribe?: SubscribeInputV1 };
 
 const activeInputs = new WeakMap<object, { revision: number; open: number }>();
+const inputListeners = new WeakMap<object, Set<() => void>>();
+
+function announceInput(cell: object) {
+  inputListeners.get(cell)?.forEach(notify => notify());
+}
+
+/** 🔔 Follow submitted inputs and committed changes for precisely one register. */
+export function activeInputReaderV1<T>(cell: ActiveInputCellV1<T>) {
+  const subscribe: SubscribeInputV1 = notify => {
+    const listeners = inputListeners.get(cell) ?? new Set<() => void>();
+    inputListeners.set(cell, listeners);
+    listeners.add(notify);
+    const stop = cell.subscribe?.(notify);
+    return () => {
+      listeners.delete(notify);
+      stop?.();
+    };
+  };
+  return Object.assign(() => readActiveInput(cell), { subscribe });
+}
 
 /** 🚪️ Opens one submitted input against `cell` and answers its idempotent settle: the cell reads pending until every opened input settled; see {@link readActiveInput}. */
 export function beginActiveInput<T>(cell: ActiveInputCellV1<T>): () => void {
@@ -49,11 +79,13 @@ export function beginActiveInput<T>(cell: ActiveInputCellV1<T>): () => void {
   activeInputs.set(cell, entry);
   entry.revision += 1;
   entry.open += 1;
+  announceInput(cell);
   let settled = false;
   return () => {
     if (settled) return;
     settled = true;
     entry.open -= 1;
+    if (!entry.open) announceInput(cell);
   };
 }
 
@@ -69,7 +101,13 @@ export function readActiveInput<T>(cell: ActiveInputCellV1<T>): ActiveInputReadV
 export type ChosenToolReaderV1 = () => Readonly<{ value: string | null; generation: number }>;
 
 /** 🎚️ The shell utility register scoped to the owning window's surface, including explicit deactivation, plus the gated reads of the window's utility and tool registers. */
-export const WindowActiveUtilityContext = createContext<Readonly<{ surfaceId: string; utilityId: string | null | undefined; read?: () => ActiveInputReadV1<string | null>; readTool?: () => ActiveInputReadV1<string | null>; readChosenTool?: ChosenToolReaderV1 }> | null>(null);
+export const WindowActiveUtilityContext = createContext<Readonly<{ surfaceId: string; utilityId: string | null | undefined; read?: ActiveInputReaderV1<string | null>; readTool?: ActiveInputReaderV1<string | null>; readChosenTool?: ChosenToolReaderV1 }> | null>(null);
+
+/** 🪟 A scene can only use the input registers supplied for its own surface. */
+export function useWindowInputRegisterV1(surfaceId: string) {
+  const context = useContext(WindowActiveUtilityContext);
+  return context?.surfaceId === surfaceId ? context : null;
+}
 
 export function parseSceneJsonField<T>(encoded: string): T {
   if (encoded.startsWith("pk:")) return decodeScenePackField(encoded) as T;

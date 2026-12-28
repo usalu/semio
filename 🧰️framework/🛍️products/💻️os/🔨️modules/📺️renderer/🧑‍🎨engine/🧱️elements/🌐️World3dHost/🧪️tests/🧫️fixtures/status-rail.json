@@ -1,0 +1,13 @@
+{
+  "layouts": [
+    { "width": 184, "height": 240, "locale": "de", "touch": true, "target": 44 },
+    { "width": 356, "height": 330, "locale": "en", "touch": false, "target": 24 }
+  ],
+  "statuses": ["pending", "cancelled", "failed"],
+  "actions": ["cancel", "resume", "retry", "abort"],
+  "events": ["pointerdown", "pointermove", "pointerup", "pointercancel", "click", "dblclick", "contextmenu", "wheel"],
+  "inlineClearance": 12,
+  "rows": 4,
+  "elevation": 124.5,
+  "labels": { "de": "124,5 m", "en": "124.5 m" }
+}

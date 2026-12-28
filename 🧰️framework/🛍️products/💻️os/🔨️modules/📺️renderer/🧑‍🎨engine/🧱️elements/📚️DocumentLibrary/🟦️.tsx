@@ -43,16 +43,29 @@ function thumbnailType(bytes: Uint8Array): string {
   return bytes[0] === 0x89 ? "image/png" : bytes[0] === 0xff ? "image/jpeg" : bytes[0] === 0x52 ? "image/webp" : "image/svg+xml";
 }
 
-function Thumbnail({ library, entry }: Readonly<{ library: BrowserLibraryV1; entry: BrowserEntryV1 }>): React.ReactElement {
+function Thumbnail({ library, id }: Readonly<{ library: BrowserLibraryV1; id: string }>): React.ReactElement {
   const [address, setAddress] = React.useState<string | null>(null);
   React.useEffect(() => {
-    let live = true;
-    library.thumbnail(entry.id).then((bytes) => {
-      if (live) setAddress(bytes === null ? null : URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: thumbnailType(bytes) })));
-    }, () => undefined);
-    return () => { live = false; };
-  }, [library, entry]);
-  React.useEffect(() => () => { if (address !== null) URL.revokeObjectURL(address); }, [address]);
+    let revision = 0, owned: string | null = null;
+    const refresh = () => {
+      const request = ++revision;
+      void library.thumbnail(id).then((bytes) => {
+        if (request !== revision) return;
+        const next = bytes === null ? null : URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: thumbnailType(bytes) }));
+        if (owned !== null) URL.revokeObjectURL(owned);
+        owned = next;
+        setAddress(next);
+      }, () => undefined);
+    };
+    const stop = library.subscribe(change => { if (change.id === id) refresh(); });
+    setAddress(null);
+    refresh();
+    return () => {
+      revision++;
+      stop();
+      if (owned !== null) URL.revokeObjectURL(owned);
+    };
+  }, [library, id]);
   return <span data-shared-border-cell="" aria-hidden="true" className="flex min-h-12 w-16 max-w-[25%] shrink-0 items-center justify-center bg-muted/40" data-semio-document-thumbnail={address === null ? "none" : "image"}>
     {address === null ? null : <img src={address} alt="" className="max-h-12 max-w-full" />}
   </span>;
@@ -248,7 +261,7 @@ export function DocumentLibraryV1(props: DocumentLibraryPropsV1): React.ReactEle
           const name = title(entry), tabIndex = entry.id === tabbed ? 0 : -1;
           const act = (action: Action, label: string, accessible: string, onClick: () => void) => button(`${action}:${entry.id}`, label, onClick, { "data-semio-action": action, "aria-label": accessible, tabIndex, disabled: busy && action === "open" ? true : undefined });
           return <SharedBorderRow as="li" framed={false} wrap data-shared-border-cell="" key={entry.id} data-semio-document-id={entry.id} onFocus={() => setCurrent(entry.id)} onKeyDown={(event) => rowKey(event, entry, index)}>
-            <Thumbnail library={library} entry={entry} />
+            <Thumbnail library={library} id={entry.id} />
             <div data-shared-border-cell="" className="flex min-w-0 flex-[1_1_min(16rem,70%)] flex-col">
               {renaming?.id === entry.id
                 ? <SharedBorderRow as="form" framed={false} wrap onSubmit={(event) => { event.preventDefault(); rename(entry, renaming.value); }}>

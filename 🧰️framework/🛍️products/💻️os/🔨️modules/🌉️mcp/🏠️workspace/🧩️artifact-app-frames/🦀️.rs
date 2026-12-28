@@ -494,7 +494,7 @@ impl PluginArtifactChannel {
     fn run_history_verb(&mut self, instance: u32, verb: &str, args: &serde_json::Value, scope: &ActivationScope) -> Result<(), Fault> {
         let command = if matches!(verb, "revertToCommand" | "setHistoryCommandFilter") {
             let arguments = action_input_arguments(args).map_err(|detail| Self::not_wired("HistoryVerb", detail))?;
-            let invocation = self.addressed_action_invocation(&format!("framework.{verb}"), || Ok(arguments))?;
+            let invocation = self.addressed_action_invocation(&format!("framework.{verb}"), None, || Ok(arguments))?;
             let mut view = semio_framework::ViewModel::new(semio_framework::Locale::En, semio_framework::Terminology::Native);
             view.active_mode_id = Some(invocation.address.mode_id.clone());
             view.window_instances = vec![semio_framework::ViewWindowInstance { id: invocation.address.window_instance_id.clone(), window_kind_id: invocation.address.window_instance_id.clone() }];
@@ -600,7 +600,7 @@ impl ArtifactChannel for PluginArtifactChannel {
                     let invocation = if let Some(invocation) = self.addressed_command_invocation(&capability_id, arguments.clone()) {
                         semio_framework::kernel::PureInvocation::Command(invocation)
                     } else {
-                        let invocation = self.addressed_action_invocation(&capability_id, || Ok(arguments))?;
+                        let invocation = self.addressed_action_invocation(&capability_id, view_state.as_deref(), || Ok(arguments))?;
                         semio_framework::kernel::PureInvocation::Action(invocation)
                     };
                     let mut request = semio_framework::kernel::PureCommandRequest { invocation, view_state: view_state.as_deref().cloned(), expected_document_witness: None };

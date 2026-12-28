@@ -16,16 +16,17 @@ use serde::{Deserialize, Serialize};
 #[cfg_attr(any(test, feature = "testing"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
 #[derive(semio_framework_dsl_record_derive::DslRecord)]
+#[derive(semio_framework_value::NativeReceive)]
 pub struct GltfTextureInfo {
     pub index: usize,
     #[cfg_attr(any(test, feature = "testing"), serde(default = "default_zero_u64", skip_serializing_if = "is_zero_u64", rename = "texCoord"))]
     #[value(default = "default_zero_u64", skip_serializing_if = "is_zero_u64", rename = "texCoord")]
     pub tex_coord: u64,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled", native_receive_with = "super::presence::GltfJsonPresence")]
     pub extensions: Option<GltfJson>,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled", native_receive_with = "super::presence::GltfJsonPresence")]
     pub extras: Option<GltfJson>,
 }
 
@@ -35,6 +36,7 @@ pub struct GltfTextureInfo {
 #[cfg_attr(any(test, feature = "testing"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
 #[derive(semio_framework_dsl_record_derive::DslRecord)]
+#[derive(semio_framework_value::NativeReceive)]
 pub struct GltfNormalTextureInfo {
     pub index: usize,
     #[cfg_attr(any(test, feature = "testing"), serde(default = "default_zero_u64", skip_serializing_if = "is_zero_u64", rename = "texCoord"))]
@@ -44,10 +46,10 @@ pub struct GltfNormalTextureInfo {
     #[value(default = "default_one_f64", skip_serializing_if = "is_one_f64")]
     pub scale: f64,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled", native_receive_with = "super::presence::GltfJsonPresence")]
     pub extensions: Option<GltfJson>,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled", native_receive_with = "super::presence::GltfJsonPresence")]
     pub extras: Option<GltfJson>,
 }
 
@@ -57,6 +59,7 @@ pub struct GltfNormalTextureInfo {
 #[cfg_attr(any(test, feature = "testing"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
 #[derive(semio_framework_dsl_record_derive::DslRecord)]
+#[derive(semio_framework_value::NativeReceive)]
 pub struct GltfOcclusionTextureInfo {
     pub index: usize,
     #[cfg_attr(any(test, feature = "testing"), serde(default = "default_zero_u64", skip_serializing_if = "is_zero_u64", rename = "texCoord"))]
@@ -66,10 +69,10 @@ pub struct GltfOcclusionTextureInfo {
     #[value(default = "default_one_f64", skip_serializing_if = "is_one_f64")]
     pub strength: f64,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled", native_receive_with = "super::presence::GltfJsonPresence")]
     pub extensions: Option<GltfJson>,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled", native_receive_with = "super::presence::GltfJsonPresence")]
     pub extras: Option<GltfJson>,
 }
 
@@ -79,6 +82,7 @@ pub struct GltfOcclusionTextureInfo {
 #[cfg_attr(any(test, feature = "testing"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
 #[derive(semio_framework_dsl_record_derive::DslRecord)]
+#[derive(semio_framework_value::NativeReceive)]
 pub struct GltfPbrMetallicRoughness {
     #[cfg_attr(any(test, feature = "testing"), serde(default = "default_vec4_one", skip_serializing_if = "is_vec4_one"))]
     #[value(default = "default_vec4_one", skip_serializing_if = "is_vec4_one")]
@@ -96,10 +100,10 @@ pub struct GltfPbrMetallicRoughness {
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub metallic_roughness_texture: Option<GltfTextureInfo>,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled", native_receive_with = "super::presence::GltfJsonPresence")]
     pub extensions: Option<GltfJson>,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled", native_receive_with = "super::presence::GltfJsonPresence")]
     pub extras: Option<GltfJson>,
 }
 
@@ -114,6 +118,7 @@ impl Default for GltfPbrMetallicRoughness {
 #[cfg_attr(any(test, feature = "testing"), derive(Serialize, Deserialize))]
 #[derive(semio_framework_dsl_record_derive::DslScalar, semio_framework_value::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
+#[derive(semio_framework_value::NativeReceive)]
 pub enum GltfAlphaMode {
     #[default]
     #[cfg_attr(any(test, feature = "testing"), serde(rename = "OPAQUE"))]
@@ -138,6 +143,7 @@ pub(super) fn is_opaque(v: &GltfAlphaMode) -> bool {
 #[cfg_attr(any(test, feature = "testing"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
 #[derive(semio_framework_dsl_record_derive::DslRecord)]
+#[derive(semio_framework_value::NativeReceive)]
 pub struct GltfMaterial {
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
     #[value(default, skip_serializing_if = "Option::is_none")]
@@ -167,10 +173,10 @@ pub struct GltfMaterial {
     #[value(default, skip_serializing_if = "is_false")]
     pub double_sided: bool,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled", native_receive_with = "super::presence::GltfJsonPresence")]
     pub extensions: Option<GltfJson>,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled", native_receive_with = "super::presence::GltfJsonPresence")]
     pub extras: Option<GltfJson>,
 }
 
@@ -199,6 +205,7 @@ impl Default for GltfMaterial {
 #[cfg_attr(any(test, feature = "testing"), derive(Serialize, Deserialize))]
 #[cfg_attr(any(test, feature = "testing"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
+#[derive(semio_framework_value::NativeReceive)]
 pub struct GltfTexture {
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
     #[value(default, skip_serializing_if = "Option::is_none")]
@@ -210,10 +217,10 @@ pub struct GltfTexture {
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled", native_receive_with = "super::presence::GltfJsonPresence")]
     pub extensions: Option<GltfJson>,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled", native_receive_with = "super::presence::GltfJsonPresence")]
     pub extras: Option<GltfJson>,
 }
 
@@ -223,6 +230,7 @@ pub struct GltfTexture {
 #[cfg_attr(any(test, feature = "testing"), derive(Serialize, Deserialize))]
 #[cfg_attr(any(test, feature = "testing"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
+#[derive(semio_framework_value::NativeReceive)]
 pub struct GltfImage {
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
     #[value(default, skip_serializing_if = "Option::is_none")]
@@ -237,10 +245,10 @@ pub struct GltfImage {
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled", native_receive_with = "super::presence::GltfJsonPresence")]
     pub extensions: Option<GltfJson>,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled", native_receive_with = "super::presence::GltfJsonPresence")]
     pub extras: Option<GltfJson>,
 }
 
@@ -250,6 +258,7 @@ pub struct GltfImage {
 #[cfg_attr(any(test, feature = "testing"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
 #[derive(semio_framework_dsl_record_derive::DslRecord)]
+#[derive(semio_framework_value::NativeReceive)]
 pub struct GltfSampler {
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
     #[value(default, skip_serializing_if = "Option::is_none")]
@@ -267,10 +276,10 @@ pub struct GltfSampler {
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled", native_receive_with = "super::presence::GltfJsonPresence")]
     pub extensions: Option<GltfJson>,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled", native_receive_with = "super::presence::GltfJsonPresence")]
     pub extras: Option<GltfJson>,
 }
 

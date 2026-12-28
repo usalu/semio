@@ -1,0 +1,356 @@
+{
+ "rule": {
+  "reclaimFloorBytes": 1073741824,
+  "reclaimRatioPercent": 200,
+  "reclaimTightHostFreeBytes": 51539607552,
+  "minimumInsideFreeBytes": 1073741824,
+  "maximumContainerBytes": 34359738368,
+  "minimumHostFreeBytes": 10737418240,
+  "minimumSlackPercent": 20,
+  "backOffHours": [
+   1,
+   6,
+   24,
+   168
+  ]
+ },
+ "cases": [
+  {
+   "name": "no image is mounted",
+   "rows": [
+    {
+     "partition": "dependencies",
+     "backedOff": false,
+     "verdict": "unmounted"
+    },
+    {
+     "partition": "products",
+     "backedOff": false,
+     "verdict": "unmounted",
+     "facts": {
+      "allocatedBytes": 26843545600,
+      "mounted": false
+     }
+    }
+   ],
+   "choice": null
+  },
+  {
+   "name": "the largest slack wins",
+   "rows": [
+    {
+     "partition": "products",
+     "backedOff": false,
+     "verdict": "due",
+     "facts": {
+      "allocatedBytes": 8589934592,
+      "mounted": true,
+      "inside": {
+       "capacityBytes": 25769803776,
+       "usedBytes": 2147483648,
+       "hostFreeBytes": 107374182400
+      }
+     }
+    },
+    {
+     "partition": "dependencies",
+     "backedOff": false,
+     "verdict": "due",
+     "facts": {
+      "allocatedBytes": 26843545600,
+      "mounted": true,
+      "inside": {
+       "capacityBytes": 34359738368,
+       "usedBytes": 4294967296,
+       "hostFreeBytes": 107374182400
+      }
+     }
+    }
+   ],
+   "choice": "dependencies"
+  },
+  {
+   "name": "an ample host asks for twice the contents",
+   "rows": [
+    {
+     "partition": "dependencies",
+     "backedOff": false,
+     "verdict": "nothing",
+     "facts": {
+      "allocatedBytes": 26843545600,
+      "mounted": true,
+      "inside": {
+       "capacityBytes": 34359738368,
+       "usedBytes": 13958643712,
+       "hostFreeBytes": 107374182400
+      }
+     }
+    }
+   ],
+   "choice": null
+  },
+  {
+   "name": "a tight host drops the ratio",
+   "rows": [
+    {
+     "partition": "dependencies",
+     "backedOff": false,
+     "verdict": "due",
+     "facts": {
+      "allocatedBytes": 26843545600,
+      "mounted": true,
+      "inside": {
+       "capacityBytes": 34359738368,
+       "usedBytes": 21474836480,
+       "hostFreeBytes": 12884901888
+      }
+     }
+    }
+   ],
+   "choice": "dependencies"
+  },
+  {
+   "name": "a tight host drops the floor to an eighth",
+   "rows": [
+    {
+     "partition": "products",
+     "backedOff": false,
+     "verdict": "due",
+     "facts": {
+      "allocatedBytes": 671088640,
+      "mounted": true,
+      "inside": {
+       "capacityBytes": 25769803776,
+       "usedBytes": 536870912,
+       "hostFreeBytes": 12884901888
+      }
+     }
+    }
+   ],
+   "choice": "products"
+  },
+  {
+   "name": "below the floor on an ample host",
+   "rows": [
+    {
+     "partition": "tools",
+     "backedOff": false,
+     "verdict": "nothing",
+     "facts": {
+      "allocatedBytes": 939524096,
+      "mounted": true,
+      "inside": {
+       "capacityBytes": 8589934592,
+       "usedBytes": 134217728,
+       "hostFreeBytes": 107374182400
+      }
+     }
+    }
+   ],
+   "choice": null
+  },
+  {
+   "name": "a backed off image yields to the next",
+   "rows": [
+    {
+     "partition": "dependencies",
+     "backedOff": true,
+     "verdict": "backed-off",
+     "facts": {
+      "allocatedBytes": 26843545600,
+      "mounted": true,
+      "inside": {
+       "capacityBytes": 34359738368,
+       "usedBytes": 4294967296,
+       "hostFreeBytes": 107374182400
+      }
+     }
+    },
+    {
+     "partition": "products",
+     "backedOff": false,
+     "verdict": "due",
+     "facts": {
+      "allocatedBytes": 8589934592,
+      "mounted": true,
+      "inside": {
+       "capacityBytes": 25769803776,
+       "usedBytes": 2147483648,
+       "hostFreeBytes": 107374182400
+      }
+     }
+    }
+   ],
+   "choice": "products"
+  },
+  {
+   "name": "a full image keeps no room for the canary",
+   "rows": [
+    {
+     "partition": "dependencies",
+     "backedOff": false,
+     "verdict": "full",
+     "facts": {
+      "allocatedBytes": 42949672960,
+      "mounted": true,
+      "inside": {
+       "capacityBytes": 34359738368,
+       "usedBytes": 33822867456,
+       "hostFreeBytes": 12884901888
+      }
+     }
+    }
+   ],
+   "choice": null
+  },
+  {
+   "name": "a container above the kick limit is left out",
+   "rows": [
+    {
+     "partition": "rust",
+     "backedOff": false,
+     "verdict": "oversize",
+     "facts": {
+      "allocatedBytes": 64424509440,
+      "mounted": true,
+      "inside": {
+       "capacityBytes": 103079215104,
+       "usedBytes": 4294967296,
+       "hostFreeBytes": 107374182400
+      }
+     }
+    }
+   ],
+   "choice": null
+  },
+  {
+   "name": "equal slack goes by name",
+   "rows": [
+    {
+     "partition": "products",
+     "backedOff": false,
+     "verdict": "due",
+     "facts": {
+      "allocatedBytes": 8589934592,
+      "mounted": true,
+      "inside": {
+       "capacityBytes": 25769803776,
+       "usedBytes": 2147483648,
+       "hostFreeBytes": 107374182400
+      }
+     }
+    },
+    {
+     "partition": "graph",
+     "backedOff": false,
+     "verdict": "due",
+     "facts": {
+      "allocatedBytes": 8589934592,
+      "mounted": true,
+      "inside": {
+       "capacityBytes": 25769803776,
+       "usedBytes": 2147483648,
+       "hostFreeBytes": 107374182400
+      }
+     }
+    }
+   ],
+   "choice": "graph"
+  },
+  {
+   "name": "unreadable use gives no verdict on slack",
+   "rows": [
+    {
+     "partition": "dependencies",
+     "backedOff": false,
+     "facts": {
+      "allocatedBytes": 26843545600,
+      "mounted": true
+     },
+     "verdict": "unmeasured"
+    }
+   ],
+   "choice": null
+  },
+  {
+   "name": "a host one byte below three gibibytes never starts",
+   "rows": [
+    {
+     "partition": "dependencies",
+     "backedOff": false,
+     "facts": {
+      "allocatedBytes": 26843545600,
+      "mounted": true,
+      "inside": {
+       "capacityBytes": 34359738368,
+       "usedBytes": 4294967296,
+       "hostFreeBytes": 10737418239
+      }
+     },
+     "verdict": "host-low"
+    }
+   ],
+   "choice": null
+  },
+  {
+   "name": "a host with three gibibytes starts",
+   "rows": [
+    {
+     "partition": "dependencies",
+     "backedOff": false,
+     "facts": {
+      "allocatedBytes": 26843545600,
+      "mounted": true,
+      "inside": {
+       "capacityBytes": 34359738368,
+       "usedBytes": 4294967296,
+       "hostFreeBytes": 10737418240
+      }
+     },
+     "verdict": "due"
+    }
+   ],
+   "choice": "dependencies"
+  },
+  {
+   "name": "g1-m17 28 December: 2.4 GiB slack of 19.9 GiB stayed away, an eighth of the file",
+   "rows": [
+    {
+     "partition": "dependencies",
+     "backedOff": false,
+     "verdict": "small",
+     "facts": {
+      "allocatedBytes": 21367462297,
+      "mounted": true,
+      "inside": {
+       "capacityBytes": 34359738368,
+       "usedBytes": 18790481920,
+       "hostFreeBytes": 29409788559
+      }
+     }
+    }
+   ],
+   "choice": null
+  },
+  {
+   "name": "g1-m20 28 December: graph, 1.05 GiB with 725 MiB used, a third of the file",
+   "rows": [
+    {
+     "partition": "graph",
+     "backedOff": false,
+     "verdict": "due",
+     "facts": {
+      "allocatedBytes": 1127428915,
+      "mounted": true,
+      "inside": {
+       "capacityBytes": 4294967296,
+       "usedBytes": 760217600,
+       "hostFreeBytes": 28991029248
+      }
+     }
+    }
+   ],
+   "choice": "graph"
+  }
+ ]
+}

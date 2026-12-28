@@ -40,17 +40,16 @@ export interface RuntimeAssetBindings {
   readonly semioSetEmojiOutlineFace?: (face: Uint8Array) => boolean;
 }
 
-/** 📥️ Fetches the seven asset files relative to `base` and installs them in one call, so the module never resolves an icon or
- * label without them. Answers `false` without fetching when the bindings carry no door; any failed fetch rejects. */
-export async function installRuntimeAssets(bindings: object, base: string, fetchAsset: (url: string) => Promise<Response>): Promise<boolean> {
+async function readRuntimeAsset(url: string, fetchAsset: (url: string) => Promise<Response>): Promise<Uint8Array> {
+  const response = await fetchAsset(url);
+  if (!response.ok) throw new Error(`runtime-assets: ${response.status} for ${url}`);
+  return new Uint8Array(await response.arrayBuffer());
+}
+
+async function installRuntimeAssetBytes(bindings: object, base: string, readAsset: (url: string) => Promise<Uint8Array>): Promise<boolean> {
   const install = (bindings as RuntimeAssetBindings).semioSetRuntimeAssets;
   if (!install) return false;
-  const read = async (route: string, file: string): Promise<Uint8Array> => {
-    const url = new URL(`${route}/${encodeURIComponent(file)}`, base).href;
-    const response = await fetchAsset(url);
-    if (!response.ok) throw new Error(`runtime-assets: ${response.status} for ${url}`);
-    return new Uint8Array(await response.arrayBuffer());
-  };
+  const read = (route: string, file: string): Promise<Uint8Array> => readAsset(new URL(`${route}/${encodeURIComponent(file)}`, base).href);
   const installOutline = (bindings as RuntimeAssetBindings).semioSetEmojiOutlineFace;
   const outline = installOutline
     ? Promise.all(RUNTIME_ASSET_CHANNELS.filter(({ optional }) => optional).flatMap(({ route, files }) => files.map((file) => read(route, file)))).catch((error: unknown) => {
@@ -64,11 +63,29 @@ export async function installRuntimeAssets(bindings: object, base: string, fetch
   return true;
 }
 
-/** 🌐️ [`installRuntimeAssets`] for a page host: fetches from the page's own origin and reports a failure instead of failing the
+/** 📥️ Fetches the seven asset files relative to `base` and installs them in one call, so the module never resolves an icon or
+ * label without them. Answers `false` without fetching when the bindings carry no door; any failed fetch rejects. */
+export function installRuntimeAssets(bindings: object, base: string, fetchAsset: (url: string) => Promise<Response>): Promise<boolean> {
+  return installRuntimeAssetBytes(bindings, base, (url) => readRuntimeAsset(url, fetchAsset));
+}
+
+const pageReads = new Map<string, Promise<Uint8Array>>();
+function readPageRuntimeAsset(url: string): Promise<Uint8Array> {
+  let pending = pageReads.get(url);
+  if (pending === undefined) {
+    pending = readRuntimeAsset(url, (address) => fetch(address));
+    pageReads.set(url, pending);
+    const held = pending;
+    void held.then(() => { if (pageReads.get(url) === held) pageReads.delete(url); }, () => { if (pageReads.get(url) === held) pageReads.delete(url); });
+  }
+  return pending.then((bytes) => bytes.slice());
+}
+
+/** 🌐️ [`installRuntimeAssets`] for a page host: shares concurrent reads and reports a failure instead of failing the
  * module, because only icons and labels depend on the assets. */
 export async function installPageRuntimeAssets(bindings: object): Promise<void> {
   try {
-    await installRuntimeAssets(bindings, globalThis.location.href, (url) => fetch(url));
+    await installRuntimeAssetBytes(bindings, globalThis.location.href, readPageRuntimeAsset);
   } catch (error) {
     console.error(`[runtime-assets] icons and labels will not render: ${error instanceof Error ? error.message : String(error)}`);
   }

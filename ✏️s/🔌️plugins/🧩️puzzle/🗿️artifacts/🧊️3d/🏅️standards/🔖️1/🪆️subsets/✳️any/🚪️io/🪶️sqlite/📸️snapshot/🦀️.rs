@@ -15,22 +15,23 @@ use semio_framework_value::ValueError;
 use semio_framework_value::ValueRefusalKind;
 fn invalid(message: impl Into<String>) -> ValueError { ValueError::new(ValueRefusalKind::InvalidValue, message) }
 
-const TABLES: [(&str, usize); 23] = [
+const REPRESENTATION_ATTRIBUTE_TABLE: usize = 23;
+const TABLES: [(&str, usize); 24] = [
     ("puzzle3_document", 3),
     ("puzzle3_meta", 2),
     ("puzzle3_catalog", 2),
-    ("puzzle3_object_kind", 11),
+    ("puzzle3_object_kind", 12),
     ("puzzle3_object_kind_base", 4),
     ("puzzle3_representation", 9),
     ("puzzle3_representation_tag", 4),
     ("puzzle3_vortex_template", 34),
     ("puzzle3_attribute", 7),
     ("puzzle3_author", 8),
-    ("puzzle3_vortex_kind", 11),
+    ("puzzle3_vortex_kind", 12),
     ("puzzle3_vortex_kind_compatible", 4),
     ("puzzle3_cable_kind", 7),
     ("puzzle3_attraction_kind", 6),
-    ("puzzle3_compatibility", 8),
+    ("puzzle3_compatibility", 9),
     ("puzzle3_object", 31),
     ("puzzle3_object_scale", 15),
     ("puzzle3_vortex", 29),
@@ -39,6 +40,7 @@ const TABLES: [(&str, usize); 23] = [
     ("puzzle3_target_scale", 15),
     ("puzzle3_reference", 18),
     ("puzzle3_reference_source", 4),
+    ("puzzle3_representation_attribute", 7),
 ];
 fn class(value: f64) -> &'static str {
     if value.is_nan() {
@@ -169,6 +171,7 @@ fn forecast(v: &Puzzle3dSnapshot, c: &mut SqliteSnapshotControl<'_>, phase: Sqli
             for (i, r) in k.representations.iter().enumerate() {
                 add(&mut total, 1, c)?;
                 add(&mut total, r.tags.len(), c)?;
+                add(&mut total, r.attributes.len(), c)?;
                 if i % 256 == 0 {
                     c.checkpoint(phase, i, k.representations.len())?;
                 }
@@ -235,6 +238,7 @@ fn admit_native_rows(record: &semio_framework_dsl_record::RecordValue, maximum: 
                                 let r = native_record(Some(representation))?.ok_or_else(|| invalid("Puzzle3d representation missing"))?;
                                 native_add(&mut count, 1, maximum)?;
                                 native_add(&mut count, native_list(r.get(4))?.len(), maximum)?;
+                                native_add(&mut count, native_list(r.get(7))?.len(), maximum)?;
                                 native.step()?;
                             }
                             Ok(())
@@ -459,6 +463,7 @@ fn to_sqlite_database(&self, c: &mut SqliteSnapshotControl<'_>) -> Result<Sqlite
                         Cell::Text(&k.image),
                         Cell::Text(&k.unit),
                         Cell::Integer(i64::from(k.is_abstract)),
+                        optional_text(&k.variant),
                     ],
                 )?;
                 for (i, value) in k.base_kinds.iter().enumerate() {
@@ -468,6 +473,12 @@ fn to_sqlite_database(&self, c: &mut SqliteSnapshotControl<'_>) -> Result<Sqlite
                     let rid = out.insert(TABLES[5].0, &[Cell::Integer(id), ordinal(i)?, Cell::Text(&r.id), Cell::Text(&r.name), Cell::Text(&r.url), Cell::Text(&r.mime), optional_text(&r.lod), Cell::Text(&r.description)])?;
                     for (j, tag) in r.tags.iter().enumerate() {
                         out.insert(TABLES[6].0, &[Cell::Integer(rid), ordinal(j)?, Cell::Text(tag)])?;
+                    }
+                    for (ordinal_index, attribute) in r.attributes.iter().enumerate() {
+                        out.insert(TABLES[REPRESENTATION_ATTRIBUTE_TABLE].0, &[
+                            Cell::Integer(rid), ordinal(ordinal_index)?, Cell::Text(&attribute.id),
+                            Cell::Text(&attribute.key), Cell::Text(&attribute.value), optional_text(&attribute.definition),
+                        ])?;
                     }
                 }
                 for (i, t) in k.vortices.iter().enumerate() {
@@ -500,6 +511,7 @@ fn to_sqlite_database(&self, c: &mut SqliteSnapshotControl<'_>) -> Result<Sqlite
                         Cell::Text(&k.icon),
                         Cell::Text(&k.color),
                         Cell::Text(&k.default_cable_kind),
+                        optional_text(&k.name),
                     ],
                 )?;
                 for (i, value) in k.compatible_with.iter().enumerate() {
@@ -521,7 +533,7 @@ fn to_sqlite_database(&self, c: &mut SqliteSnapshotControl<'_>) -> Result<Sqlite
                 Puzzle3dCompatSpecificity::Cable => "cable",
                 Puzzle3dCompatSpecificity::Vortex => "vortex",
             };
-            out.insert(TABLES[14].0, &[Cell::Integer(meta), ordinal(n)?, Cell::Text(&k.source), Cell::Text(&k.target), Cell::Integer(i64::from(k.bidirectional)), Cell::Integer(i64::from(k.important)), Cell::Text(kind)])?;
+            out.insert(TABLES[14].0, &[Cell::Integer(meta), ordinal(n)?, Cell::Text(&k.source), Cell::Text(&k.target), Cell::Integer(i64::from(k.bidirectional)), Cell::Integer(i64::from(k.important)), Cell::Text(kind), optional_text(&k.id)])?;
         }
         for (n, o) in self.objects.iter().enumerate() {
             let mut row = Cells::new(&[
@@ -596,13 +608,13 @@ fn from_sqlite_database(d: &SqliteDatabase, c: &mut SqliteSnapshotControl<'_>) -
     }
 }
 struct Rows<'a> {
-    groups: [BTreeMap<i64, BTreeMap<i64, &'a SqliteRow>>; 23],
+    groups: [BTreeMap<i64, BTreeMap<i64, &'a SqliteRow>>; TABLES.len()],
 }
 impl<'a> Rows<'a> {
     pub fn new(d: &'a SqliteDatabase, c: &mut SqliteSnapshotControl<'_>) -> Result<Self, ValueError> {
         store::sqlite_snapshot::validate_sqlite_database_schema(d, Puzzle3dSnapshot::SQLITE_SCHEMA, c.limits())?;
         c.check_database(d, SqliteSnapshotPhase::ReconstructSnapshot)?;
-        let mut ids: [BTreeSet<i64>; 23] = std::array::from_fn(|_| BTreeSet::new());
+        let mut ids: [BTreeSet<i64>; TABLES.len()] = std::array::from_fn(|_| BTreeSet::new());
         let mut groups = std::array::from_fn(|_| BTreeMap::<i64, BTreeMap<i64, &SqliteRow>>::new());
         for (table, (name, width)) in TABLES.iter().enumerate() {
             let rows = &d.table(name)?.rows;
@@ -615,7 +627,7 @@ impl<'a> Rows<'a> {
                 }
             }
         }
-        let parents: [usize; 23] = [0, 0, 1, 2, 3, 3, 5, 3, 3, 3, 2, 10, 2, 2, 1, 0, 15, 15, 0, 0, 19, 0, 21];
+        let parents: [usize; TABLES.len()] = [0, 0, 1, 2, 3, 3, 5, 3, 3, 3, 2, 10, 2, 2, 1, 0, 15, 15, 0, 0, 19, 0, 21, 5];
         for (table, (name, _)) in TABLES.iter().enumerate() {
             let rows = &d.table(name)?.rows;
             for (n, row) in rows.iter().enumerate() {
@@ -676,6 +688,18 @@ impl<'a> Rows<'a> {
         }
         Ok(result)
     }
+    fn attributes(&mut self, table: usize, parent: i64, control: &mut SqliteSnapshotControl<'_>) -> Result<Vec<Puzzle3dAttribute>, ValueError> {
+        let mut attributes = Vec::new();
+        for row in self.take(table, parent, control)? {
+            let mut cells = Cursor::new(row, 3, control);
+            attributes.push(Puzzle3dAttribute {
+                id: cells.text()?, key: cells.text()?, value: cells.text()?, definition: cells.optional_text()?,
+            });
+            cells.done()?;
+        }
+        Ok(attributes)
+    }
+
     pub fn scale(&mut self, table: usize, parent: i64, c: &mut SqliteSnapshotControl<'_>) -> Result<Option<Puzzle3dScale>, ValueError> {
         if let Some(row) = self.one(table, parent, false)? {
             let mut value = Cursor::new(row, 2, c);
@@ -715,9 +739,10 @@ fn reconstruct(d: &SqliteDatabase, c: &mut SqliteSnapshotControl<'_>) -> Result<
             let image = value.text()?;
             let unit = value.text()?;
             let is_abstract = value.boolean()?;
+            let variant = value.optional_text()?;
             value.done()?;
             let base_kinds = rows.strings(4, row.rowid, c)?;
-            let (mut representations, mut templates, mut attributes, mut authors) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+            let (mut representations, mut templates, mut authors) = (Vec::new(), Vec::new(), Vec::new());
             for row in rows.take(5, row.rowid, c)? {
                 let mut value = Cursor::new(row, 3, c);
                 let id = value.text()?;
@@ -728,7 +753,8 @@ fn reconstruct(d: &SqliteDatabase, c: &mut SqliteSnapshotControl<'_>) -> Result<
                 let description = value.text()?;
                 value.done()?;
                 let tags = rows.strings(6, row.rowid, c)?;
-                representations.push(Puzzle3dRepresentation { id, name, url, mime, tags, lod, description });
+                let attributes = rows.attributes(REPRESENTATION_ATTRIBUTE_TABLE, row.rowid, c)?;
+                representations.push(Puzzle3dRepresentation { id, name, url, mime, tags, lod, description, attributes });
             }
             for row in rows.take(7, row.rowid, c)? {
                 let mut value = Cursor::new(row, 3, c);
@@ -747,17 +773,13 @@ fn reconstruct(d: &SqliteDatabase, c: &mut SqliteSnapshotControl<'_>) -> Result<
                 });
                 value.done()?;
             }
-            for row in rows.take(8, row.rowid, c)? {
-                let mut value = Cursor::new(row, 3, c);
-                attributes.push(Puzzle3dAttribute { id: value.text()?, key: value.text()?, value: value.text()?, definition: value.optional_text()? });
-                value.done()?;
-            }
+            let attributes = rows.attributes(8, row.rowid, c)?;
             for row in rows.take(9, row.rowid, c)? {
                 let mut value = Cursor::new(row, 3, c);
                 authors.push(Puzzle3dAuthor { id: value.text()?, name: value.text()?, email: value.text()?, role: value.optional_text()?, rank: value.optional_i32()? });
                 value.done()?;
             }
-            objects.push(Puzzle3dCatalogObjectKind { id, name, label, description, icon, image, unit, is_abstract, base_kinds, representations, vortices: templates, attributes, authors });
+            objects.push(Puzzle3dCatalogObjectKind { id, name, label, description, icon, image, unit, is_abstract, base_kinds, representations, vortices: templates, attributes, authors, variant });
         }
         for row in rows.take(10, catalog.rowid, c)? {
             let mut value = Cursor::new(row, 3, c);
@@ -769,9 +791,10 @@ fn reconstruct(d: &SqliteDatabase, c: &mut SqliteSnapshotControl<'_>) -> Result<
             let icon = value.text()?;
             let color = value.text()?;
             let default_cable_kind = value.text()?;
+            let name = value.optional_text()?;
             value.done()?;
             let compatible_with = rows.strings(11, row.rowid, c)?;
-            vortices.push(Puzzle3dCatalogVortexKind { id, code, label, order, description, icon, color, default_cable_kind, compatible_with });
+            vortices.push(Puzzle3dCatalogVortexKind { id, code, label, order, description, icon, color, default_cable_kind, compatible_with, name });
         }
         for row in rows.take(12, catalog.rowid, c)? {
             let mut value = Cursor::new(row, 3, c);
@@ -802,8 +825,9 @@ fn reconstruct(d: &SqliteDatabase, c: &mut SqliteSnapshotControl<'_>) -> Result<
             "vortex" => Puzzle3dCompatSpecificity::Vortex,
             _ => return Err(invalid("Puzzle3d compatibility variant differs")),
         };
+        let id = value.optional_text()?;
         value.done()?;
-        kind_compatibility.push(Puzzle3dKindCompatibility { source, target, bidirectional, important, specificity });
+        kind_compatibility.push(Puzzle3dKindCompatibility { source, target, bidirectional, important, specificity, id });
     }
     for row in rows.take(15, doc.rowid, c)? {
         let mut value = Cursor::new(row, 3, c);

@@ -1,0 +1,475 @@
+{
+ "cases": [
+  {
+   "name": "a whole macOS table",
+   "platform": "darwin",
+   "run": {
+    "status": 0,
+    "signal": null,
+    "stdout": "/dev/disk3s1s1 on / (apfs, sealed, local, read-only, journaled)\n/dev/disk9s1 on /x/b/r/m (apfs, local, nodev, nosuid, journaled)\n/dev/disk10s1 on /x/b/r/m/in (one) (hfs, local)\n"
+   },
+   "table": {
+    "kind": "read",
+    "rows": [
+     {
+      "device": "/dev/disk3s1s1",
+      "path": "/",
+      "type": "apfs"
+     },
+     {
+      "device": "/dev/disk9s1",
+      "path": "/x/b/r/m",
+      "type": "apfs"
+     },
+     {
+      "device": "/dev/disk10s1",
+      "path": "/x/b/r/m/in (one)",
+      "type": "hfs"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a whole Linux table",
+   "platform": "linux",
+   "run": {
+    "status": 0,
+    "signal": null,
+    "stdout": "/dev/sda1 on / type ext4 (rw,relatime)\n"
+   },
+   "table": {
+    "kind": "read",
+    "rows": [
+     {
+      "device": "/dev/sda1",
+      "path": "/",
+      "type": "ext4"
+     }
+    ]
+   }
+  },
+  {
+   "name": "mount fails",
+   "platform": "darwin",
+   "run": {
+    "status": 1,
+    "signal": null,
+    "stdout": ""
+   },
+   "table": {
+    "kind": "unknown",
+    "reason": "failed"
+   }
+  },
+  {
+   "name": "mount fails after printing a table",
+   "platform": "darwin",
+   "run": {
+    "status": 1,
+    "signal": null,
+    "stdout": "/dev/disk3s1s1 on / (apfs, sealed, local, read-only, journaled)\n"
+   },
+   "table": {
+    "kind": "unknown",
+    "reason": "failed"
+   }
+  },
+  {
+   "name": "mount is not there",
+   "platform": "linux",
+   "run": {
+    "status": null,
+    "signal": null,
+    "stdout": null,
+    "error": {
+     "code": "ENOENT"
+    }
+   },
+   "table": {
+    "kind": "unknown",
+    "reason": "failed"
+   }
+  },
+  {
+   "name": "mount times out",
+   "platform": "darwin",
+   "run": {
+    "status": null,
+    "signal": "SIGKILL",
+    "stdout": "/dev/disk3s1s1 on / (apfs, sealed, local, read-only, journaled)\n",
+    "error": {
+     "code": "ETIMEDOUT"
+    }
+   },
+   "table": {
+    "kind": "unknown",
+    "reason": "timeout"
+   }
+  },
+  {
+   "name": "mount prints nothing",
+   "platform": "darwin",
+   "run": {
+    "status": 0,
+    "signal": null,
+    "stdout": ""
+   },
+   "table": {
+    "kind": "unknown",
+    "reason": "empty"
+   }
+  },
+  {
+   "name": "the table is cut off inside a line",
+   "platform": "darwin",
+   "run": {
+    "status": 0,
+    "signal": null,
+    "stdout": "/dev/disk3s1s1 on / (apfs, sealed, local, read-only, journaled)\n/dev/disk9s1 on /x/b/r/m (apfs"
+   },
+   "table": {
+    "kind": "unknown",
+    "reason": "cut-off"
+   }
+  },
+  {
+   "name": "a line is torn",
+   "platform": "darwin",
+   "run": {
+    "status": 0,
+    "signal": null,
+    "stdout": "/dev/disk3s1s1 on / (apfs, sealed, local, read-only, journaled)\n/dev/disk9s1 on /x/b\n"
+   },
+   "table": {
+    "kind": "unknown",
+    "reason": "cut-off"
+   }
+  },
+  {
+   "name": "the table has no root",
+   "platform": "darwin",
+   "run": {
+    "status": 0,
+    "signal": null,
+    "stdout": "/dev/disk9s1 on /x/b/r/m (apfs, local, nodev, nosuid, journaled)\n"
+   },
+   "table": {
+    "kind": "unknown",
+    "reason": "no-root"
+   }
+  },
+  {
+   "name": "a Windows listing",
+   "platform": "win32",
+   "run": {
+    "status": 0,
+    "signal": null,
+    "stdout": "Creates, deletes, or lists a volume mount point.\r\n\r\nMOUNTVOL [drive:]path VolumeName\r\n\r\nPossible values for VolumeName along with current mount points are:\r\n\r\n    \\\\?\\Volume{00000001-0000-0000-0000-100000000000}\\\r\n        C:\\\r\n\r\n    \\\\?\\Volume{00000002-0000-0000-0000-100000000000}\\\r\n        C:\\x\\b\\r\\m\\\r\n        D:\\\r\n\r\n    \\\\?\\Volume{00000003-0000-0000-0000-100000000000}\\\r\n        *** NO MOUNT POINTS ***\r\n\r\n"
+   },
+   "table": {
+    "kind": "read",
+    "rows": [
+     {
+      "device": "\\\\?\\Volume{00000001-0000-0000-0000-100000000000}\\",
+      "path": "C:\\",
+      "type": "volume"
+     },
+     {
+      "device": "\\\\?\\Volume{00000002-0000-0000-0000-100000000000}\\",
+      "path": "C:\\x\\b\\r\\m",
+      "type": "volume"
+     },
+     {
+      "device": "\\\\?\\Volume{00000002-0000-0000-0000-100000000000}\\",
+      "path": "D:\\",
+      "type": "volume"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a German Windows listing",
+   "platform": "win32",
+   "run": {
+    "status": 0,
+    "signal": null,
+    "stdout": "Creates, deletes, or lists a volume mount point.\r\n\r\nMOUNTVOL [drive:]path VolumeName\r\n\r\nMögliche Werte für VolumeName mit aktuellen Bereitstellungspunkten:\r\n\r\n    \\\\?\\Volume{00000001-0000-0000-0000-100000000000}\\\r\n        C:\\\r\n\r\n    \\\\?\\Volume{00000002-0000-0000-0000-100000000000}\\\r\n        C:\\x\\b\\r\\m\\\r\n        D:\\\r\n\r\n    \\\\?\\Volume{00000003-0000-0000-0000-100000000000}\\\r\n        *** KEINE BEREITSTELLUNGSPUNKTE ***\r\n\r\n"
+   },
+   "table": {
+    "kind": "read",
+    "rows": [
+     {
+      "device": "\\\\?\\Volume{00000001-0000-0000-0000-100000000000}\\",
+      "path": "C:\\",
+      "type": "volume"
+     },
+     {
+      "device": "\\\\?\\Volume{00000002-0000-0000-0000-100000000000}\\",
+      "path": "C:\\x\\b\\r\\m",
+      "type": "volume"
+     },
+     {
+      "device": "\\\\?\\Volume{00000002-0000-0000-0000-100000000000}\\",
+      "path": "D:\\",
+      "type": "volume"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a Windows listing without a volume line",
+   "platform": "win32",
+   "run": {
+    "status": 0,
+    "signal": null,
+    "stdout": "Creates, deletes, or lists a volume mount point.\r\n\r\nMOUNTVOL [drive:]path VolumeName\r\n\r\nPossible values for VolumeName along with current mount points are:\r\n\r\n"
+   },
+   "table": {
+    "kind": "unknown",
+    "reason": "no-root"
+   }
+  },
+  {
+   "name": "a Windows listing cut off after a volume line",
+   "platform": "win32",
+   "run": {
+    "status": 0,
+    "signal": null,
+    "stdout": "Creates, deletes, or lists a volume mount point.\r\n\r\nMOUNTVOL [drive:]path VolumeName\r\n\r\nPossible values for VolumeName along with current mount points are:\r\n\r\n    \\\\?\\Volume{00000001-0000-0000-0000-100000000000}\\\r\n"
+   },
+   "table": {
+    "kind": "unknown",
+    "reason": "cut-off"
+   }
+  },
+  {
+   "name": "a Windows listing without a drive root",
+   "platform": "win32",
+   "run": {
+    "status": 0,
+    "signal": null,
+    "stdout": "Creates, deletes, or lists a volume mount point.\r\n\r\nMOUNTVOL [drive:]path VolumeName\r\n\r\nPossible values for VolumeName along with current mount points are:\r\n\r\n    \\\\?\\Volume{00000003-0000-0000-0000-100000000000}\\\r\n        *** NO MOUNT POINTS ***\r\n\r\n"
+   },
+   "table": {
+    "kind": "unknown",
+    "reason": "no-root"
+   }
+  },
+  {
+   "name": "mountvol fails",
+   "platform": "win32",
+   "run": {
+    "status": 1,
+    "signal": null,
+    "stdout": ""
+   },
+   "table": {
+    "kind": "unknown",
+    "reason": "failed"
+   }
+  },
+  {
+   "name": "nothing can ask on another system",
+   "platform": "aix",
+   "run": {
+    "status": 0,
+    "signal": null,
+    "stdout": "x\n"
+   },
+   "table": {
+    "kind": "unknown",
+    "reason": "platform"
+   }
+  }
+ ],
+ "queries": [
+  {
+   "name": "mounted",
+   "case": 0,
+   "path": "/x/b/r/m",
+   "real": "/x/b/r/m",
+   "state": {
+    "kind": "mounted"
+   },
+   "below": [
+    "/x/b/r/m/in (one)"
+   ]
+  },
+  {
+   "name": "not mounted",
+   "case": 0,
+   "path": "/x/b/u/m",
+   "real": "/x/b/u/m",
+   "state": {
+    "kind": "not-mounted"
+   },
+   "below": []
+  },
+  {
+   "name": "mounted under the resolved spelling",
+   "case": 0,
+   "path": "/link/m",
+   "real": "/x/b/r/m",
+   "state": {
+    "kind": "mounted"
+   },
+   "below": [
+    "/x/b/r/m/in (one)"
+   ]
+  },
+  {
+   "name": "deepest first",
+   "case": 0,
+   "path": "/x",
+   "real": "/x",
+   "state": {
+    "kind": "not-mounted"
+   },
+   "below": [
+    "/x/b/r/m/in (one)",
+    "/x/b/r/m"
+   ]
+  },
+  {
+   "name": "an unread table answers nothing",
+   "case": 7,
+   "path": "/x/b/r/m",
+   "real": "/x/b/r/m",
+   "state": {
+    "kind": "unknown",
+    "reason": "cut-off"
+   },
+   "below": null
+  },
+  {
+   "name": "a mounted Windows folder, any case and slash",
+   "case": 10,
+   "path": "c:/X/B/R/M/",
+   "real": "c:/X/B/R/M/",
+   "state": {
+    "kind": "mounted"
+   },
+   "below": []
+  },
+  {
+   "name": "a folder above a Windows mount",
+   "case": 10,
+   "path": "C:\\x",
+   "real": "C:\\x",
+   "state": {
+    "kind": "not-mounted"
+   },
+   "below": [
+    "C:\\x\\b\\r\\m"
+   ]
+  },
+  {
+   "name": "a volume that answers EIO is not known to be unmounted",
+   "case": 0,
+   "path": "/x/b/r/m",
+   "real": "/x/b/r/m",
+   "fails": {
+    "/x/b/r/m": "EIO"
+   },
+   "links": {},
+   "state": {
+    "kind": "unknown",
+    "reason": "unresolved"
+   },
+   "below": null
+  },
+  {
+   "name": "a volume that answers ENXIO is not known to be unmounted",
+   "case": 0,
+   "path": "/x/b/r/m",
+   "real": "/x/b/r/m",
+   "fails": {
+    "/x/b/r/m": "ENXIO"
+   },
+   "links": {},
+   "state": {
+    "kind": "unknown",
+    "reason": "unresolved"
+   },
+   "below": null
+  },
+  {
+   "name": "a volume that answers EACCES is not known to be unmounted",
+   "case": 0,
+   "path": "/x/b/r/m",
+   "real": "/x/b/r/m",
+   "fails": {
+    "/x/b/r/m": "EACCES"
+   },
+   "links": {},
+   "state": {
+    "kind": "unknown",
+    "reason": "unresolved"
+   },
+   "below": null
+  },
+  {
+   "name": "a symlinked parent with a missing last part",
+   "case": 0,
+   "path": "/link/m",
+   "real": "/link/m",
+   "fails": {
+    "/link/m": "ENOENT"
+   },
+   "links": {
+    "/link": "/x/b/r"
+   },
+   "state": {
+    "kind": "mounted"
+   },
+   "below": [
+    "/x/b/r/m/in (one)"
+   ]
+  },
+  {
+   "name": "a missing folder is not mounted",
+   "case": 0,
+   "path": "/x/b/u/m",
+   "real": "/x/b/u/m",
+   "fails": {
+    "/x/b/u/m": "ENOENT",
+    "/x/b/u": "ENOENT"
+   },
+   "links": {},
+   "state": {
+    "kind": "not-mounted"
+   },
+   "below": []
+  },
+  {
+   "name": "a path through a file is not mounted",
+   "case": 0,
+   "path": "/x/b/file/m",
+   "real": "/x/b/file/m",
+   "fails": {
+    "/x/b/file/m": "ENOTDIR"
+   },
+   "links": {},
+   "state": {
+    "kind": "not-mounted"
+   },
+   "below": []
+  },
+  {
+   "name": "a parent that does not answer is unknown",
+   "case": 0,
+   "path": "/x/dead/m",
+   "real": "/x/dead/m",
+   "fails": {
+    "/x/dead/m": "ENOENT",
+    "/x/dead": "EIO"
+   },
+   "links": {},
+   "state": {
+    "kind": "unknown",
+    "reason": "unresolved"
+   },
+   "below": null
+  }
+ ]
+}

@@ -1,0 +1,2 @@
+import {test,expect} from "bun:test";import Ajv from "ajv";import schema from "../🧬️schema/🔣️.json";import rows from "./🌳️static.json";import {isStaticSiteReceiptRecordV1} from "../🟦️.ts";
+test("static site receipt is closed and bounded",()=>{const valid=new Ajv({strict:false}).compile(schema);for(const row of rows){expect(valid(row.value)).toBe(row.expected);expect(isStaticSiteReceiptRecordV1(row.value)).toBe(row.expected)}});

@@ -81,6 +81,8 @@ export interface Puzzle2dKindCompatibility {
   bidirectional: boolean;
   important: boolean;
   specificity: Puzzle2dCompatSpecificity;
+  id?: string;
+  catalogId?: string;
 }
 
 export interface Puzzle2dAttribute {
@@ -93,7 +95,7 @@ export interface Puzzle2dAttribute {
 export interface Puzzle2dAuthor {
   id: string;
   name: string;
-  email: string;
+  email?: string;
   role?: string;
   rank?: number;
 }
@@ -121,23 +123,35 @@ export interface Puzzle2dHandleTemplate {
   radius?: number;
 }
 
+export interface Puzzle2dNodeKindPresentation {
+  shape?: string;
+  radius?: number;
+  width?: number;
+  height?: number;
+  color?: string;
+  iconKind?: string;
+}
+
 export interface Puzzle2dCatalogNodeKind {
   id: string;
   name: string;
   label: string;
   description: string;
-  icon: string;
+  icon?: string;
   image: string;
-  unit: string;
+  unit?: string;
   abstract: boolean;
   baseKinds: string[];
   representations: Puzzle2dRepresentation[];
   handles: Puzzle2dHandleTemplate[];
   attributes: Puzzle2dAttribute[];
   authors: Puzzle2dAuthor[];
+  presentation?: Puzzle2dNodeKindPresentation;
+  variant?: string;
 }
 
 export interface Puzzle2dCatalogHandleKind {
+  catalogId?: string;
   id: string;
   code?: string;
   label?: string;
@@ -147,6 +161,7 @@ export interface Puzzle2dCatalogHandleKind {
   icon: string;
   color: string;
   defaultWireKind: string;
+  name?: string;
 }
 
 export interface Puzzle2dCatalogEdgeKind {

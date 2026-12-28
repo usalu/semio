@@ -303,6 +303,15 @@ impl ShellState {
                 pending_shell_uri_apply: false,
                 #[cfg(target_arch = "wasm32")]
                 pending_file_opens: Vec::new(),
+                #[cfg(target_arch = "wasm32")]
+                pending_pick_begins: Vec::new(),
+                #[cfg(target_arch = "wasm32")]
+                pending_pick_selections: Vec::new(),
+                #[cfg(not(target_arch = "wasm32"))]
+                pending_guarded_file_opens: Vec::new(),
+                #[cfg(not(target_arch = "wasm32"))]
+                pending_guarded_drops: Vec::new(),
+                pick_schedule: Default::default(),
                 import_transfers: VecDeque::new(),
                 import_transfer_next: 1,
                 #[cfg(not(target_arch = "wasm32"))]
@@ -313,6 +322,10 @@ impl ShellState {
                 native_media_save: None,
                 #[cfg(not(target_arch = "wasm32"))]
                 native_original_media: Vec::new(),
+                #[cfg(not(target_arch = "wasm32"))]
+                native_drop_arm: None,
+                #[cfg(not(target_arch = "wasm32"))]
+                native_drop_loans: Vec::new(),
                 last_envelope_dsl: None,
                 #[cfg(not(target_arch = "wasm32"))]
                 document_services: Vec::new(),
@@ -363,6 +376,8 @@ impl ShellState {
                 window_measures_minted: HashMap::new(),
                 window_catalogues: HashMap::new(),
                 window_catalogue_queries: HashMap::new(),
+                utility_page_start: HashMap::new(),
+                utility_generations: HashMap::new(),
                 utility_collection_expanded: HashMap::new(),
                 contributor_instances: HashMap::new(),
             },
@@ -403,6 +418,8 @@ impl ShellState {
                 split_resize_secondary_origin: Vec::new(),
                 mobile_panel_visible: false,
                 mobile_panel_path: Vec::new(),
+                mobile_panel_page: None,
+                mobile_panel_folded: None,
                 layout_save_label: String::new(),
                 user_layouts: Vec::new(),
                 window_content_rects: HashMap::new(),

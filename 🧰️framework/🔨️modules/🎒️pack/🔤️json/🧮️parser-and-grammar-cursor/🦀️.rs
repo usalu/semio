@@ -13,22 +13,44 @@ pub fn parse(input: &str, policy: JsonMemberPolicy) -> Result<Value, JsonError> 
 
 /// 🛑️ Decodes a document and observes cancellation between bounded work slices.
 pub fn parse_observing(input: &str, policy: JsonMemberPolicy, cancelled: &dyn Fn() -> bool) -> Result<Value, JsonError> {
+    parse_reporting(input, policy, usize::MAX, &mut |_| {
+        if cancelled() { Err(ValueError::literal(ValueRefusalKind::Canceled, "JSON parse cancelled")) }
+        else { Ok(()) }
+    })
+}
+
+/// 📊️ Decodes directly into intrinsic values, reporting the authenticated source prefix between bounded turns.
+pub fn parse_dsl_value_reporting(
+    input: &str, policy: JsonMemberPolicy, maximum_capacity_bytes: usize,
+    observe: &mut dyn FnMut(usize) -> Result<(), ValueError>,
+) -> Result<DslValue, JsonError> {
+    parse_reporting(input, policy, maximum_capacity_bytes, observe)
+}
+
+fn parse_reporting<V: JsonParsedValue>(
+    input: &str, policy: JsonMemberPolicy, maximum_capacity_bytes: usize,
+    observe: &mut dyn FnMut(usize) -> Result<(), ValueError>,
+) -> Result<V, JsonError> {
     let nodes = input.len().saturating_add(16);
     let bytes = nodes.saturating_mul(4096).min(isize::MAX as usize);
     let stock = RetainedCloneGrant {
         maximum_items: nodes.saturating_mul(64), maximum_copy_bytes: bytes,
-        maximum_capacity_bytes: bytes, maximum_release_bytes: bytes, maximum_depth: MAX_DEPTH as usize + 4,
+        maximum_capacity_bytes: bytes.min(maximum_capacity_bytes), maximum_release_bytes: bytes,
+        maximum_depth: MAX_DEPTH as usize + 4,
     };
-    parse_with_budget(input, policy, stock, (nodes as u128).saturating_mul(64), cancelled)
+    parse_with_budget(input, policy, stock, (nodes as u128).saturating_mul(64), observe)
 }
 
-fn parse_with_budget(input: &str, policy: JsonMemberPolicy, stock: RetainedCloneGrant, work: u128, cancelled: &dyn Fn() -> bool) -> Result<Value, JsonError> {
-    let mut cursor = JsonParseCursor::new(policy);
+fn parse_with_budget<V: JsonParsedValue>(
+    input: &str, policy: JsonMemberPolicy, stock: RetainedCloneGrant, work: u128,
+    observe: &mut dyn FnMut(usize) -> Result<(), ValueError>,
+) -> Result<V, JsonError> {
+    let mut cursor = JsonGrammarCursor::<V>::new(policy);
     let mut accepted = |_| true;
     let mut control = semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(stock.maximum_capacity_bytes, &mut accepted);
     let mut wallet = semio_framework_value::retained_clone::AuthoringWallet::new(stock, work);
+    observe(0)?;
     loop {
-        if cancelled() { return Err(ValueError::literal(ValueRefusalKind::Canceled, "JSON parse cancelled").into()); }
         let remaining = wallet.remaining();
         let units = wallet.remaining_work().min(4096) as u64;
         if units == 0 || remaining.maximum_items == 0 {
@@ -38,7 +60,9 @@ fn parse_with_budget(input: &str, policy: JsonMemberPolicy, stock: RetainedClone
         let turn = wallet.run(grant, units, |effect| cursor.step(input, units as usize, &mut control, effect))?
             .ok_or_else(|| ValueError::literal(ValueRefusalKind::WorkLimit, "JSON parse work quote was not admitted"))?;
         wallet.post(cursor.normal_step_progress())?;
-        if let Some(value) = turn.output? { return Ok(value); }
+        let output = turn.output?;
+        observe(cursor.position())?;
+        if let Some(value) = output { return Ok(value); }
         if cursor.last_turn_work() == 0 && cursor.normal_step_progress() == RetainedCloneProgress::default() {
             return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit, "Remaining JSON parse grant cannot admit the next step").into());
         }
@@ -55,7 +79,7 @@ fn one_shot_parser_finishes_or_refuses_its_remaining_budget() {
         let bytes = case["bytes"].as_u64().unwrap() as usize;
         let stock = RetainedCloneGrant { maximum_items: case["items"].as_u64().unwrap() as usize,
             maximum_copy_bytes: bytes, maximum_capacity_bytes: bytes, maximum_release_bytes: bytes, maximum_depth: MAX_DEPTH as usize + 4 };
-        let result = parse_with_budget(input, JsonMemberPolicy::Reject, stock, case["work"].as_u64().unwrap().into(), &|| false);
+        let result = parse_with_budget(input, JsonMemberPolicy::Reject, stock, case["work"].as_u64().unwrap().into(), &mut |_| Ok(()));
         match case["outcome"].as_str().unwrap() {
             "value" => assert_eq!(crate::to_string(&result.unwrap()), oracle.to_string()),
             "work" => assert!(matches!(result, Err(JsonError::Native(ref error)) if error.kind == ValueRefusalKind::WorkLimit), "{result:?}"),
@@ -98,7 +122,7 @@ fn unsorted_members_have_bounded_work_and_preserve_original_order() {
     source.push('}');
     let stock = RetainedCloneGrant { maximum_items: 1 << 20, maximum_copy_bytes: 1 << 26,
         maximum_capacity_bytes: 1 << 26, maximum_release_bytes: 1 << 26, maximum_depth: MAX_DEPTH as usize + 4 };
-    let parsed = parse_with_budget(&source, JsonMemberPolicy::Reject, stock, budget["maximumWork"].as_u64().unwrap().into(), &|| false).unwrap();
+    let parsed = parse_with_budget(&source, JsonMemberPolicy::Reject, stock, budget["maximumWork"].as_u64().unwrap().into(), &mut |_| Ok(())).unwrap();
     assert_eq!(crate::to_string(&parsed), source);
     assert_eq!(serde_json::from_str::<serde_json::Value>(&source).unwrap().as_object().unwrap().len(), count);
 }
@@ -141,12 +165,14 @@ const OWNED_TURN_UNITS: usize = 256;
 
 pub struct JsonGrammarCursor<V:JsonParsedValue> {
     #[doc(hidden)] pub position: usize, validated_position:usize, #[doc(hidden)] pub limits:JsonReadLimits, #[doc(hidden)] pub policy: JsonMemberPolicy, #[doc(hidden)] pub frames: JsonCandidates<JsonFrame<V>>, #[doc(hidden)] pub lexeme: Option<JsonLexeme>,
-    #[doc(hidden)] pub pending: Option<V>, #[doc(hidden)] pub result: Option<V>, retired: JsonCandidates<V>, obsolete:Option<V>, pub(super) complete: bool, pub(super) normal_step_progress:RetainedCloneProgress, normal_step_work:u64, copy_ceiling:usize,
+    #[doc(hidden)] pub pending: Option<V>, #[doc(hidden)] pub result: Option<V>, retired: JsonCandidates<V>, obsolete:Option<V>, pub(super) complete: bool, pub(super) normal_step_progress:RetainedCloneProgress, normal_step_work:u64, copy_ceiling:usize, maximum_bulk_bytes:usize,
 }
 
 impl<V:JsonParsedValue> JsonGrammarCursor<V> {
-    pub fn new(policy: JsonMemberPolicy) -> Self { Self { position:0, validated_position:0, limits:JsonReadLimits{maximum_bytes:u64::MAX,maximum_allocation_bytes:usize::MAX,maximum_depth:MAX_DEPTH as usize,maximum_items:u64::MAX}, policy, frames:Default::default(), lexeme:None, pending:None, result:None, retired:Default::default(),obsolete:None,complete:false,normal_step_progress:Default::default(),normal_step_work:0,copy_ceiling:usize::MAX } }
+    pub fn new(policy: JsonMemberPolicy) -> Self { Self { position:0, validated_position:0, limits:JsonReadLimits{maximum_bytes:u64::MAX,maximum_allocation_bytes:usize::MAX,maximum_depth:MAX_DEPTH as usize,maximum_items:u64::MAX}, policy, frames:Default::default(), lexeme:None, pending:None, result:None, retired:Default::default(),obsolete:None,complete:false,normal_step_progress:Default::default(),normal_step_work:0,copy_ceiling:usize::MAX,maximum_bulk_bytes:usize::MAX } }
     /// 🧮️ Bounds one normal turn's copied bytes by the caller's own grant, which a widened effect grant may exceed.
+    /// ⏱️ Caps each bulk run and ends the current turn after one bounded run.
+    pub fn bound_bulk_bytes(&mut self, maximum: usize) { self.maximum_bulk_bytes = maximum.max(1); }
     pub fn bound_copy_bytes(&mut self,ceiling:usize){self.copy_ceiling=ceiling}
     pub fn position(&self) -> usize { self.position }
     /// 🔬️ Reports how many source bytes the scalar validation frontier has already covered.
@@ -283,6 +309,7 @@ impl<V:JsonParsedValue> JsonGrammarCursor<V> {
                 normal_remaining(grant,self.normal_step_progress)?;
                 control.advance(run)?;
                 left-=run_items;
+                if self.maximum_bulk_bytes != usize::MAX { break; }
                 continue;
             }
             left-=1;
@@ -316,7 +343,7 @@ impl<V:JsonParsedValue> JsonGrammarCursor<V> {
         let limit=limit.min(remaining.maximum_items);
         if limit==0||remaining.maximum_depth<self.frames.len()+1||self.complete||self.obsolete.is_some()||self.pending.is_some()||self.result.is_some()||self.frames.last().is_some_and(|frame|matches!(frame.state,8)){return (0,0,0);}
         if self.validated_position<input.byte_len(){
-            let end=input.byte_len().min(self.validated_position.saturating_add(limit.saturating_mul(page)));
+            let end=input.byte_len().min(self.validated_position.saturating_add(limit.saturating_mul(page).min(self.maximum_bulk_bytes)));
             let mut count=0;
             while self.validated_position+count<end&&input.byte_at(self.validated_position+count).is_some_and(|byte|byte<0x80){count+=1;}
             self.validated_position+=count;
@@ -325,14 +352,14 @@ impl<V:JsonParsedValue> JsonGrammarCursor<V> {
         match &mut self.lexeme{
             Some(JsonLexeme::String(scan)) if scan.writing=>{
                 if !scan.admitted||scan.pending_index<scan.pending_width{return (0,0,0);}
-                let limit=limit.saturating_mul(page).min(remaining.maximum_copy_bytes).min(scan.bytes.saturating_sub(scan.output.len()));
+                let limit=limit.saturating_mul(page).min(self.maximum_bulk_bytes).min(remaining.maximum_copy_bytes).min(scan.bytes.saturating_sub(scan.output.len()));
                 let mut count=0;
                 while count<limit{match input.byte_at(scan.position){Some(byte) if ordinary_string_byte(byte)=>{scan.output.push(byte);scan.position+=1;count+=1;scan.pending_scalar=u32::from(byte);},_=>break}}
                 if count>0{scan.pending_width=1;scan.pending_index=1;}
                 (count,count,count.div_ceil(page))
             },
             Some(JsonLexeme::String(scan))=>{
-                let limit=limit.saturating_mul(page);let mut count=0;
+                let limit=limit.saturating_mul(page).min(self.maximum_bulk_bytes);let mut count=0;
                 while count<limit&&input.byte_at(self.position+count).is_some_and(ordinary_string_byte){count+=1;}
                 scan.bytes+=count;self.position+=count;
                 (count,0,count.div_ceil(page))

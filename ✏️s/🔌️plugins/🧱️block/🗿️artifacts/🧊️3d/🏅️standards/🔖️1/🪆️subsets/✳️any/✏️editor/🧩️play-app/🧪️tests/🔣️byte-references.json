@@ -1,0 +1,39 @@
+[
+  {
+    "urls": [
+      "https://example.test/a.glb",
+      "data:model/gltf-binary;base64,AA=="
+    ],
+    "expected": []
+  },
+  {
+    "urls": [
+      "semio-blob:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:5b",
+      "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:3b",
+      "semio-blob:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:5b"
+    ],
+    "expected": [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:3b",
+      "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:5b"
+    ]
+  },
+  {
+    "urls": [
+      "semio-blob:broken"
+    ],
+    "expected": null
+  },
+  {
+    "urls": [
+      "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:1x1"
+    ],
+    "expected": null
+  },
+  {
+    "urls": [
+      "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:3b",
+      "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:4b"
+    ],
+    "expected": null
+  }
+]

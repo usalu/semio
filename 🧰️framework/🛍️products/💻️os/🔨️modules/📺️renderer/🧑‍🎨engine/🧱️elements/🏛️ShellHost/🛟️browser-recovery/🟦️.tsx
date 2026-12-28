@@ -1,6 +1,6 @@
 /** 🛟️ The recovery of a shell without a server: a restart reloads the page, which opens the last saved document from the browser; a document that stops the program on every open is offered as a download, a new document or its last working copy. */
 import * as React from "../../⚛️react-port/🟦️.ts";
-import { Button, SharedBorderRow } from "@semio-tech/ui-react";
+import { Button, SharedBorderRow, sharedBorderlessBoxProps } from "@semio-tech/ui-react";
 import { useLastPictureShownV1 } from "../../🌐️World3dHost/🖼️last-picture/🟦️.tsx";
 import { browserDocumentKeyV1, type BrowserFolderV1 } from "../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
 import { pluginActorTraps } from "../../🔌️PluginRuntime/🟦️.tsx";
@@ -172,7 +172,7 @@ export function DocumentOpeningGateV1({ folder, path, appId, locale, onForget, c
   const state = React.useSyncExternalStore(opening.subscribe, opening.get, opening.get);
   const text = (label: Readonly<Record<string, string>>) => localizedLabelTextV1(label, locale);
   const pictured = useLastPictureShownV1();
-  const held = state !== null && (state.kind !== "loading" || !pictured);
+  const held = state !== null && (state.kind !== "loading" || state.cancel !== undefined || !pictured);
   const gate = React.useRef<HTMLDivElement>(null);
   const editorFocus = React.useRef<HTMLElement | null>(null);
   React.useLayoutEffect(() => {
@@ -201,8 +201,9 @@ export function DocumentOpeningGateV1({ folder, path, appId, locale, onForget, c
         <div ref={gate} tabIndex={-1} onKeyDown={(event) => event.stopPropagation()} className="absolute inset-0 z-50 flex min-w-0 flex-col items-center justify-center-safe overflow-y-auto overscroll-contain bg-background p-double text-center text-foreground [overflow-wrap:anywhere]" role={state.kind === "failed" ? "alert" : "status"} data-semio-document-opening={state.kind} data-semio-browser-recovery="">
           {state.kind === "loading" ? (
             <>
-              <p className="text-sm font-medium">{openingPhaseTextV1(state, locale)}</p>
-              <progress className="max-w-full shrink-0" aria-label={openingPhaseTextV1(state, locale)} />
+              <p className="text-sm font-medium">{state.cancelling ? text(DOCUMENT_OPENING_TEXT_V1.cancelling) : openingPhaseTextV1(state, locale)}</p>
+              <progress className="max-w-full shrink-0" aria-label={openingPhaseTextV1(state, locale)} {...(Number.isFinite(state.total) && state.total > 0 && Number.isFinite(state.completed) ? { value: Math.max(0, Math.min(state.completed, state.total)), max: state.total } : {})} />
+              {state.cancel === undefined ? null : <button type="button" {...sharedBorderlessBoxProps} className="min-h-[24px] max-w-full px-single py-single text-sm pointer-coarse:min-h-[44px] [overflow-wrap:anywhere]" data-semio-document-opening-cancel="" disabled={state.cancelling === true} onClick={opening.cancel}>{text(DOCUMENT_OPENING_TEXT_V1.cancel)}</button>}
               <p aria-live="off" className="text-sm text-muted-foreground">
                 {[text(DOCUMENT_OPENING_TEXT_V1.seconds).replace("{seconds}", String(Math.max(0, Math.floor((now - state.startedAtMs) / 1_000)))), state.steps === null ? null : text(DOCUMENT_OPENING_TEXT_V1.steps).replace("{steps}", String(state.steps))].filter(Boolean).join(" · ")}
               </p>

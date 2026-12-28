@@ -11,7 +11,6 @@ use super::*;
 /// picker is asynchronous (it ends on a user gesture) and `queue_host_effects` is deliberately a
 /// plain `fn`. `drain_deferred_actions` owns `&mut self`, so it can await the pick AND dispatch the
 /// import chunks it produces through the normal action path, folding each one's own effects back in.
-#[cfg(target_arch = "wasm32")]
 pub struct PendingFileOpen {
     pub owner: (String, u32),
     pub controller_id: String,
@@ -21,6 +20,7 @@ pub struct PendingFileOpen {
     pub args: Option<semio_framework::DslValue>,
     pub multiple: bool,
     pub max_file_bytes: Option<u32>,
+    pub pick_guarded: bool,
 }
 
 //#endregion ShellTypes

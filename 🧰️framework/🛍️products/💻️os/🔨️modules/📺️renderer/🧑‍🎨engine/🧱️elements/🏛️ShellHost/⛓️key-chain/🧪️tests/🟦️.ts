@@ -29,12 +29,24 @@ describe("key chain", () => {
 
   test("every queued command and history chord dispatches through the chain, after the gesture lanes of its own shell", () => {
     const source = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx"), "utf8");
-    const waits = [...source.matchAll(/runAfterGestureLanesV1\(([^,()]+),/g)].map((call) => call[1]);
+    const waits = [...source.matchAll(/runAfter(?:GestureLanes|Release)V1\(([^,()]+),/g)].map((call) => call[1]);
     expect(waits.length).toBeGreaterThanOrEqual(8);
     expect(new Set(waits)).toEqual(new Set(["core.scope.rootRef"]));
     expect(source).toContain('if (binding.action.action === "canvasEscape") void dispatchKey(); else chainKeyDispatch(dispatchKey);');
-    expect(source).toContain("void chainKeyDispatch(() => runAfterGestureLanesV1(core.scope.rootRef, () => onAction({ controllerId: keyApp.controllerId, action: historyVerb })));");
+    expect(source).toContain("void chainKeyDispatch(() => runAfterReleaseV1(core.scope.rootRef, () => onAction({ controllerId: keyApp.controllerId, action: historyVerb })));");
     expect(source).not.toMatch(/^\s*(?:void )?onAction\(\{ controllerId: keyApp\.controllerId, action: historyVerb \}\);/m);
+  });
+
+  test("clipboard shortcuts capture paste during the trusted key and wait for the current edit", () => {
+    const source = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx"), "utf8");
+    const start = source.indexOf('["copy", "cut", "paste"].includes(commandAddress.commandId)');
+    const end = source.indexOf("const target = route.target;", start);
+    const clipboard = source.slice(start, end);
+    const capture = clipboard.indexOf("captureSystemMediaPaste(document)");
+    expect(capture).toBeGreaterThan(-1);
+    expect(clipboard.indexOf("runAfterReleaseV1", capture)).toBeGreaterThan(capture);
+    expect(clipboard.match(/runAfterReleaseV1/g)).toHaveLength(2);
+    expect(clipboard).toContain("isCurrentEffectOwner(clipboardOwner)");
   });
 
   test("a tool button takes the same turn as a tool key", () => {

@@ -1,6 +1,7 @@
 [
  {"name":"store settling occupies the deadline","hang":["store"],"started":["store"],"pending":["store"]},
  {"name":"an idle scheduler and divergence read proceed while readiness is stuck","hang":["reader"],"started":["store","attestation","reader","scheduler","divergence"],"pending":["reader"]},
+ {"name":"a completed cold divergence observation admits the ready worker","hang":[],"started":["store","attestation","reader","scheduler","divergence"],"pending":[],"completeAfter":6901},
  {"name":"a stalled divergence report without an earlier judgement trusts no worker","hang":["divergence"],"started":["store","attestation","reader","scheduler","divergence"],"pending":["divergence"],"unjudged":true},
  {"name":"a stalled divergence report without an earlier judgement fails the observation whatever else is pending","hang":["scheduler","divergence"],"started":["store","attestation","reader","scheduler","divergence"],"pending":["scheduler"],"abandoned":["divergence"],"unjudged":true}
 ]

@@ -18,7 +18,7 @@ import {createCpuProgressV1,readTreeCpuMillisecondsV1,STALL_LOAD_POLICY_V1,stall
 import {preparePrivateDirectoryV1} from "../../📨️protocol/📍️endpoint/🔐️directory/🟨️.mjs";
 import {ownedSliceReportSinkV1} from "../../../🧠️memory/📋️slice-report/🏷️owner/🟦️.ts";
 import {LEASE_OWNER_ENVIRONMENT_V1} from "../../../../../../../../🔨️modules/🏃️process/🔒️leases/🧭️order/🗂️registry/🟦️.ts";
-import {snapshotPlanRootsV1,snapshotRefreshV1} from "../../../📸️snapshot/📌️read/🟦️.ts";
+import {snapshotPlanRootsV1,snapshotRefresherAvailableV1,snapshotRefreshV1} from "../../../📸️snapshot/📌️read/🟦️.ts";
 
 /** 🚨 The host service could not answer; `reason` is a refusal code or `down`, `timeout`, `protocol`. */
 export class HostUnavailableErrorV1 extends Error{
@@ -469,7 +469,7 @@ export async function requestPlanV1(options){
     const{reply,welcome}=await profilePhaseV1("graph.host.plan",()=>exchange({socket,runtime,implementation:connected??implementation,frame,agent,workspace,languages,signal,onProgress,sliceReport,retainForRetry:canRetry?retainForRetry:undefined,onJobProgress:releasePrevious,...silenceMilliseconds===undefined?{}:{silenceMilliseconds},...probe===undefined?{}:{probe},...quietHoldMilliseconds===undefined?{}:{quietHoldMilliseconds},...replacedQuietMilliseconds===undefined?{}:{replacedQuietMilliseconds},replaced:async()=>{const current=await(settled??identify)?.();return typeof current==="string"&&current!==(connected??implementation);},...ignorePids?{ignorePids}:{}}));
     return{reply,welcome,runtime,plan:resolvePlanV1(reply,runtime)};
    }catch(error){
-    if(error instanceof PlanRefusedErrorV1&&error.code==="snapshot-stale"&&snapshotRetryAllowedV1(frame.snapshot,targets,batch,refreshes,snapshotRefresh.maximum)){
+    if(error instanceof PlanRefusedErrorV1&&error.code==="snapshot-stale"&&(options.refreshSnapshot!==undefined||snapshotRefresherAvailableV1(environment))&&snapshotRetryAllowedV1(frame.snapshot,targets,batch,refreshes,snapshotRefresh.maximum)){
      refreshes++;attempt--;
      frame={...frame,snapshot:await refreshStaleSnapshotV1({error,count:refreshes,refresh:refreshSnapshot,onProgress,signal,policy:snapshotRefresh})};
      continue;

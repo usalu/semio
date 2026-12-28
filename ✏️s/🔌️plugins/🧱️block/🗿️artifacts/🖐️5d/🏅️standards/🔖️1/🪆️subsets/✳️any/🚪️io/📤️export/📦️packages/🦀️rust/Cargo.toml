@@ -32,4 +32,5 @@ semio-s-artifact-stdio-json = { workspace = true }
 semio-s-artifact-stdio-zip = { workspace = true }
 
 [dev-dependencies]
+semio-framework-io-base64 = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }

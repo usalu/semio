@@ -1,0 +1,44 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": [
+    "graph",
+    "prepared",
+    "native"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "graph": {
+      "type": "boolean"
+    },
+    "prepared": {
+      "type": "boolean"
+    },
+    "native": {
+      "type": "boolean"
+    }
+  },
+  "not": {
+    "properties": {
+      "native": {
+        "const": true
+      }
+    },
+    "anyOf": [
+      {
+        "properties": {
+          "graph": {
+            "const": true
+          }
+        }
+      },
+      {
+        "properties": {
+          "prepared": {
+            "const": true
+          }
+        }
+      }
+    ]
+  }
+}

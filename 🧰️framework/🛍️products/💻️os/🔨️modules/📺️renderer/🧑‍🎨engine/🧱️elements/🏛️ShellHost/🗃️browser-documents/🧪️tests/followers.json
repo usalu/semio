@@ -1,0 +1,8 @@
+[
+  { "program": "draw#1", "attached": true, "writer": false, "shown": "starting" },
+  { "program": "draw#1", "attached": false, "writer": null, "shown": "diverged" },
+  { "program": "draw#2", "attached": false, "writer": null, "shown": "fresh" },
+  { "program": "draw#1", "attached": false, "writer": null, "shown": "diverged" },
+  { "program": "draw#1", "attached": true, "writer": true, "shown": "starting" },
+  { "program": "draw#1", "attached": false, "writer": null, "shown": "fresh" }
+]

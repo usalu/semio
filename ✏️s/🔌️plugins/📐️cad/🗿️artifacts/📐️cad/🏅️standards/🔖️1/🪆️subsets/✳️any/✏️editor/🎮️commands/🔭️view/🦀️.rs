@@ -283,14 +283,14 @@ view_command!(isolate_selection, IsolateSelection, "isolate-selection", {}, |_pa
     let pane = invoking_pane(ctx)?;
     let view = pane_view(doc);
     let objects = &view.panes.pane(pane).objects;
-    if !objects.iter().any(|object| ctx.interaction.is_selected(&object.id)) {
-        return Err(refusal("cad.view.selection-required", "nothing is selected in this window"));
+    let mut config = window_config::current(cfg);
+    if !semio_s_artifact_cad_cad_kit::cad_has_visible_selection(doc.snapshot, objects, &config.view, &ctx.interaction.ids) {
+        return Err(refusal("cad.view.selection-required", "nothing visible is selected in this window"));
     }
     let hidden: Vec<String> = objects.iter().filter(|object| !ctx.interaction.is_selected(&object.id)).map(|object| object.id.clone()).collect();
     if hidden.len() > CAD_ISOLATION_MAXIMUM_IDS {
         return Err(refusal("cad.view.isolation-too-large", "this window holds too many objects to isolate"));
     }
-    let mut config = window_config::current(cfg);
     config.view.isolation_hidden_ids = hidden;
     window_emit(ctx, config)
 });

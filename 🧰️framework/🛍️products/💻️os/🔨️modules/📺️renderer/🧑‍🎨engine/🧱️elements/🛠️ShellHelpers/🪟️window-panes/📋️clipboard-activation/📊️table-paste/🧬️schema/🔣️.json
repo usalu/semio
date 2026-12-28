@@ -1,0 +1,49 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "htmlCodeUnits",
+    "clipboardBytes",
+    "clipboardItems",
+    "rows",
+    "columns",
+    "cells",
+    "nodes",
+    "outputCodeUnits"
+  ],
+  "properties": {
+    "htmlCodeUnits": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "clipboardBytes": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "clipboardItems": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "rows": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "columns": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "cells": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "nodes": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "outputCodeUnits": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

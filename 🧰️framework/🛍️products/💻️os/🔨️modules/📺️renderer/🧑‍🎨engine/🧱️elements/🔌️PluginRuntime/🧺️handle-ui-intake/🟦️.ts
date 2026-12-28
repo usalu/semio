@@ -1,3 +1,4 @@
+import { markInstanceLifecycleTurnV1, markRetirementV1 } from "./🔍️retirement-trace/🟦️.ts";
 /** 🧺️ Phase 4 of `loadPluginModule`: retained-UI patch intake, surface projection and the instance close ladder of one plugin handle.
  *
  * 🧱️ Child module of {@link ../🟦️.tsx | PluginRuntime}, which re-exports every public name below so import specifiers stay unchanged.
@@ -402,24 +403,30 @@ function createUiInstanceClose(scope: PluginHandleScope, admission: ReturnType<t
   const retireInstanceLifecycle = async (instanceId: number, lease: ShardInstanceLifecycleLease, owner: OwnedUiInstance): Promise<void> => {
     const captured = lease.pendingReceipt;
     if (captured?.kind === "captured") {
+      markInstanceLifecycleTurnV1(scope.pluginId, instanceId, 0, "captured-ack");
       const acknowledged = await submitPluginLifecycleTurn(lease, { kind: "receipt-ack", receipt: captured }, "Interactive");
       assertClosingTurn(acknowledged.turn);
     }
+    markInstanceLifecycleTurnV1(scope.pluginId, instanceId, 0, "begin-close");
     lease.beginClose();
     const slice = createUiIntakeSliceV1();
     for (let step = 1; lease.progress().kind !== "complete"; step += 1) {
       if (step > PLUGIN_UI_CONTINUATION_LIMIT) throw new Error("plugin-ui.lifecycle-close-budget-exhausted");
       const receipt = lease.pendingReceipt;
       if (receipt?.kind === "accepted") {
+        markInstanceLifecycleTurnV1(scope.pluginId, instanceId, step, "accepted-ack");
         const acknowledged = await submitPluginLifecycleTurn(lease, { kind: "receipt-ack", receipt }, "Interactive");
         assertClosingTurn(acknowledged.turn);
       } else if (receipt?.kind === "retired") {
+        markInstanceLifecycleTurnV1(scope.pluginId, instanceId, step, "owner-close");
         const retirement = await closeUiOwner(instanceId, owner);
+        markInstanceLifecycleTurnV1(scope.pluginId, instanceId, step, "retired-ack");
         const acknowledged = await submitPluginLifecycleTurn(lease, { kind: "receipt-ack", receipt, retirement }, "Interactive");
         assertClosingTurn(acknowledged.turn);
       } else {
         const progress = lease.progress();
         if (progress.kind === "blocked") throw new Error(`plugin-ui.lifecycle-close-blocked:${progress.failure ?? "unknown"}`);
+        markInstanceLifecycleTurnV1(scope.pluginId, instanceId, step, progress.kind === "closing" ? "close" : "poll");
         const current = progress.kind === "closing"
           ? await submitPluginLifecycleTurn(lease, { kind: "close" }, "Interactive")
           : await submitPluginLifecycleTurn(lease, { kind: "poll" }, "Interactive");
@@ -427,14 +434,9 @@ function createUiInstanceClose(scope: PluginHandleScope, admission: ReturnType<t
       }
       if (slice.owes(step)) await yieldPluginUiContinuation();
     }
+    markInstanceLifecycleTurnV1(scope.pluginId, instanceId, 0, "dispose");
     lease.dispose();
-    try {
-      if (globalThis.localStorage?.getItem("SEMIO_RUNTIME_DIAGNOSTICS") === "1" || globalThis.localStorage?.getItem("SEMIO_RUNTIME_DIAGNOSTICS_INSTANCE_RETIREMENT") === "1") {
-        const name = "semio.instance.lifecycle.retired";
-        if (performance.getEntriesByName(name, "mark").length >= 128) performance.clearMarks(name);
-        performance.mark(name, { detail: { pluginId: scope.pluginId, instanceId } });
-      }
-    } catch {}
+    markRetirementV1("semio.instance.lifecycle.retired", scope.pluginId, instanceId);
   };
   return { retireInstanceLifecycle };
 }

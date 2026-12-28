@@ -28,18 +28,21 @@ impl ArtifactCanonicalRecordDigest{
   if self.phase==1{self.cursor=Default::default();self.phase=2;return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))}
   if self.phase==2{
    let domain_length=(domain.len()as u64).to_be_bytes();let prefix_length=(prefix.len()as u64).to_be_bytes();let length=self.length.to_be_bytes();let mut at=self.offset;let mut copied=0;
-   for part in [b"semio.artifact.cursor.v2".as_slice(),domain_length.as_slice(),domain,prefix_length.as_slice(),prefix,length.as_slice()]{if at<part.len(){self.hash.update(&part[at..]);copied+=part.len()-at;at=0}else{at-=part.len()}}
-   self.offset+=copied;self.phase=3;
+   let parts=[b"semio.artifact.cursor.v2".as_slice(),domain_length.as_slice(),domain,prefix_length.as_slice(),prefix,length.as_slice()];
+   let frame_len=parts.iter().try_fold(0usize,|sum,part|sum.checked_add(part.len())).ok_or_else(||ValueError::literal(ValueRefusalKind::OwnershipLimit,"canonical record frame extent overflow"))?;
+   let limit=grant.maximum_copy_bytes.min(ARTIFACT_CANONICAL_JSON_BULK_BYTES);
+   for part in parts{if at>=part.len(){at-=part.len();continue}let count=(part.len()-at).min(limit-copied);self.hash.update(&part[at..at+count]);copied+=count;at=0;if copied==limit{break}}
+   self.offset+=copied;if self.offset==frame_len{self.phase=3;}
    return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:copied,..Default::default()}))
   }
-  let mut output=[0];let mut total=RetainedCloneProgress::default();
+  let mut output=[0;ARTIFACT_CANONICAL_JSON_BULK_BYTES];let mut emitted=0;let mut total=RetainedCloneProgress::default();
   for _ in 0..ARTIFACT_CANONICAL_RECORD_UNIT_STEPS{
    let left=RetainedCloneGrant{maximum_items:grant.maximum_items.saturating_sub(total.copied_items),maximum_copy_bytes:grant.maximum_copy_bytes.saturating_sub(total.copied_bytes),maximum_capacity_bytes:grant.maximum_capacity_bytes.saturating_sub(total.retained_capacity_bytes),maximum_release_bytes:grant.maximum_release_bytes.saturating_sub(total.released_bytes),..grant};
-   let step=self.cursor.encode_chunk_admitted(source,&mut output,left).map_err(|error|error.reason)?;
+   let step=self.cursor.encode_chunk_admitted(source,&mut output[..ARTIFACT_CANONICAL_JSON_BULK_BYTES-emitted],left).map_err(|error|error.reason)?;
    if self.phase==0{self.length=self.length.checked_add(step.written_bytes as u64).ok_or_else(||ValueError::literal(ValueRefusalKind::OwnershipLimit,"canonical record byte extent overflow"))?}else{self.hash.update(&output[..step.written_bytes])}
-   let progress=step.ownership.progress();total=total.saturating_add(progress);
+   emitted+=step.written_bytes;let progress=step.ownership.progress();total=total.saturating_add(progress);
    if matches!(step.ownership,RetainedCloneStep::Complete(_)){self.phase=if self.phase==0{1}else{4};break}
-   if progress==RetainedCloneProgress::default()||total.copied_items>=grant.maximum_items{break}
+   if progress==RetainedCloneProgress::default()||total.copied_items>=grant.maximum_items||emitted==ARTIFACT_CANONICAL_JSON_BULK_BYTES{break}
   }
   Ok(RetainedCloneStep::Progress(total))
   })();semio_framework_value::RetainedWorkOutcome{result,work}

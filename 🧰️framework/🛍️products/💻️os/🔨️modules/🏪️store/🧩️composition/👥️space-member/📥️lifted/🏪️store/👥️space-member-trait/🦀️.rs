@@ -36,6 +36,11 @@ use super::*;
 #[derive(Clone,Copy)]
 pub struct MemberIdentityRef<'a>{pub artifact_id:&'a str,pub dialect:&'a semio_framework_artifact_reference::ArtifactDialect,pub owner:Option<&'a OwnerRef>}
 pub trait SpaceMember {
+    /// 📚️ Proves that no member history can retain other byte-file references.
+    fn archive_byte_reference_history_empty(&self) -> bool { false }
+
+    /// 🪪️ Queries byte files only from a read retained by this exact member.
+    fn archive_byte_references_for_read(&self, _read: &ErasedSnapshotRead, _output: &mut [semio_os_spr::ByteReference], _admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> { None }
     /// 📤️ Borrows the actual materialized native Pack fields without a reference codec or copied snapshot.
     fn native_head_pack_source(&self)->Option<semio_os_store_text_io::OriginalSnapshotPackView<'_>>;
     fn native_pack_generation(&self)->u64;

@@ -191,6 +191,50 @@ function sparseVertical(source: Uint8Array, nx: number, ny: number, g: Int32Arra
   return true;
 }
 
+/** 🪟️ The cells a windowed transform has to sweep: the columns within the margin of any span and the rows within the cap of a row that has one; a source outside them is farther than the cap from every value that is read. */
+function sweptBy({ from, to, margin, cap }: DistanceWindow, nx: number, ny: number): { readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number } {
+  let x0 = nx, x1 = -1, y0 = ny, y1 = -1;
+  for (let y = 0; y < ny; y++) {
+    if (from[y]! > to[y]!) continue;
+    if (from[y]! < x0) x0 = from[y]!;
+    if (to[y]! > x1) x1 = to[y]!;
+    if (y < y0) y0 = y;
+    y1 = y;
+  }
+  return y1 < 0 ? { x0: 0, x1: -1, y0: 0, y1: 0 } : { x0: Math.max(0, x0 - margin), x1: Math.min(nx - 1, x1 + margin), y0: Math.max(0, y0 - cap), y1: Math.min(ny - 1, y1 + cap) };
+}
+
+/** 🎈️ Which cells of the spans `from[y]..to[y]` lie within the squared distance `limit` (pixels) of a cell where `source` is 1: `hit` is 1 there and 0 elsewhere in the spans. The threshold of a distance transform without the transform: the column distances within the radius, then one sweep each way per row over how far every column reaches. */
+function reachedWithin(source: Uint8Array, nx: number, ny: number, from: Int32Array, to: Int32Array, limit: number, g: Int32Array, hit: Uint8Array): void {
+  const radius = Math.floor(Math.sqrt(limit));
+  const half = new Int32Array(radius + 1);
+  for (let dy = 0, w = radius; dy <= radius; dy++) {
+    while (w * w + dy * dy > limit) w--;
+    half[dy] = w;
+  }
+  const far = radius + 1;
+  const { x0, x1, y0, y1 } = sweptBy({ from, to, margin: radius, cap: radius }, nx, ny);
+  for (let y = y0; y <= y1; y++)
+    for (let x = x0, i = y * nx + x0; x <= x1; x++, i++) g[i] = source[i] === 1 ? 0 : y === y0 || g[i - nx]! >= far ? far : g[i - nx]! + 1;
+  for (let y = y1 - 1; y >= y0; y--)
+    for (let x = x0, i = y * nx + x0; x <= x1; x++, i++) if (g[i + nx]! + 1 < g[i]!) g[i] = g[i + nx]! + 1;
+  for (let y = 0; y < ny; y++) {
+    const xa = from[y]!, xb = to[y]!;
+    if (xa > xb) continue;
+    const row = y * nx;
+    for (let x = Math.max(x0, xa - radius), right = -1; x <= xb; x++) {
+      const d = g[row + x]!;
+      if (d <= radius && x + half[d]! > right) right = x + half[d]!;
+      if (x >= xa) hit[row + x] = right >= x ? 1 : 0;
+    }
+    for (let x = Math.min(x1, xb + radius), left = nx; x >= xa; x--) {
+      const d = g[row + x]!;
+      if (d <= radius && x - half[d]! < left) left = x - half[d]!;
+      if (x <= xb && left <= x) hit[row + x] = 1;
+    }
+  }
+}
+
 export function makeScratch(nx: number, ny: number): DistanceScratch {
   return { grid: new Float64Array(nx * ny), vertical: new Int32Array(nx * ny), stack: new Int32Array(nx), bounds: new Int32Array(nx) };
 }
@@ -292,9 +336,15 @@ export function squaredDistanceTransform(source: Uint8Array, nx: number, ny: num
 }
 
 function rasterize(rings: readonly Ring[], pitch: number, minX: number, minY: number, nx: number, ny: number, mask: Uint8Array = new Uint8Array(nx * ny)): Uint8Array {
-  for (let row = 0; row < ny; row++) {
+  let low = Infinity, high = -Infinity;
+  for (const ring of rings) for (const p of ring) {
+    if (p.y < low) low = p.y;
+    if (p.y > high) high = p.y;
+  }
+  const xs: number[] = [];
+  for (let row = Math.max(0, Math.floor((low - minY) / pitch - 0.5)), last = Math.min(ny - 1, Math.ceil((high - minY) / pitch - 0.5)); row <= last; row++) {
     const y = minY + (row + 0.5) * pitch;
-    const xs: number[] = [];
+    xs.length = 0;
     for (const ring of rings)
       for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
         const a = ring[i]!;
@@ -318,6 +368,25 @@ const FEATURE_MEMO_LIMIT = 1024;
 const MEMO_KEY_LIMIT = 20000;
 const featureMemo = new Map<string, number>();
 const visibleMemo = new Map<string, VisibleFeature | null>();
+const MEASURED_CHARS_LIMIT = 1 << 25;
+const measuredMemo = new Map<string, ReturnType<typeof measureFeatureWidthMm>>();
+let measuredChars = 0;
+
+/** 🗃️ {@link measureFeatureWidthMm} remembered by everything it depends on, `shapes` being the text of the minimum, rings and covers: the parts that hold still from pose to pose are measured once, early exits included; the oldest answers make room once the keys reach their limit of characters. */
+function measuredOnce(shapes: string, rings: readonly Ring[], minFeatureMm: number, atLeastMm: number, covers: readonly Cover[]): ReturnType<typeof measureFeatureWidthMm> {
+  const key = `${atLeastMm}|${shapes}`;
+  const known = measuredMemo.get(key);
+  if (known !== undefined) return known;
+  const result = measureFeatureWidthMm(rings, minFeatureMm, atLeastMm, covers);
+  for (const old of measuredMemo.keys()) {
+    if (measuredChars + key.length <= MEASURED_CHARS_LIMIT) break;
+    measuredMemo.delete(old);
+    measuredChars -= old.length;
+  }
+  measuredMemo.set(key, result);
+  measuredChars += key.length;
+  return result;
+}
 
 /** 🪡️ The feature width in millimetres of a filled shape (closed rings, even-odd), see the module description; `minFeatureMm` sets the raster pitch and the tip tolerance.
  * Pure in its arguments: a bounded memo (1024 shapes) answers the shapes that repeat unchanged across poses, casts and frames.
@@ -326,7 +395,7 @@ export function featureWidthMm(rings: readonly Ring[], minFeatureMm: number, atL
   const key = `${minFeatureMm}|${JSON.stringify(rings)}`;
   const known = featureMemo.get(key);
   if (known !== undefined) return known;
-  const { widthMm, exact } = measureFeatureWidthMm(rings, minFeatureMm, atLeastMm, []);
+  const { widthMm, exact } = measuredOnce(key, rings, minFeatureMm, atLeastMm, []);
   if (!exact) return widthMm;
   if (featureMemo.size >= FEATURE_MEMO_LIMIT) featureMemo.delete(featureMemo.keys().next().value!);
   featureMemo.set(key, widthMm);
@@ -345,7 +414,7 @@ export type VisibleFeature = { readonly widthMm: number; readonly boxMinMm: numb
 export function visibleFeatureWidthMm(rings: readonly Ring[], covers: readonly Cover[], minFeatureMm: number, atLeastMm = Infinity): VisibleFeature | null {
   const key = `${minFeatureMm}|${JSON.stringify(rings)}|${JSON.stringify(covers)}`;
   if (visibleMemo.has(key)) return visibleMemo.get(key)!;
-  const { widthMm, exact, boxMinMm } = measureFeatureWidthMm(rings, minFeatureMm, atLeastMm, covers);
+  const { widthMm, exact, boxMinMm } = measuredOnce(key, rings, minFeatureMm, atLeastMm, covers);
   const result = boxMinMm === undefined ? null : { widthMm, boxMinMm };
   if (!exact || key.length > MEMO_KEY_LIMIT) return result;
   if (visibleMemo.size >= FEATURE_MEMO_LIMIT) visibleMemo.delete(visibleMemo.keys().next().value!);
@@ -353,31 +422,125 @@ export function visibleFeatureWidthMm(rings: readonly Ring[], covers: readonly C
   return result;
 }
 
+/** 🧹️ Clears every 8-connected piece of the mask with fewer than `minCells` cells, piece by piece as the union of the runs of set cells of adjacent rows that overlap or meet at a corner. */
 function dropSmallPieces(mask: Uint8Array, nx: number, ny: number, minCells: number): void {
-  const seen = lease("drop:seen", Uint8Array, mask.length);
-  const queue = lease("drop:queue", Int32Array, mask.length);
-  for (let start = 0; start < mask.length; start++) {
-    if (mask[start] !== 1 || seen[start] === 1) continue;
-    let head = 0;
-    let tail = 0;
-    queue[tail++] = start;
-    seen[start] = 1;
-    while (head < tail) {
-      const cur = queue[head++]!;
-      const cx = cur % nx;
-      const cy = (cur - cx) / nx;
-      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-        const x = cx + dx;
-        const y = cy + dy;
-        if (x < 0 || y < 0 || x >= nx || y >= ny) continue;
-        const nb = y * nx + x;
-        if (mask[nb] === 1 && seen[nb] === 0) {
-          seen[nb] = 1;
-          queue[tail++] = nb;
+  const starts: number[] = [], ends: number[] = [], parent: number[] = [];
+  const find = (i: number): number => {
+    while (parent[i] !== i) i = parent[i] = parent[parent[i]!]!;
+    return i;
+  };
+  let above = 0;
+  for (let y = 0; y < ny; y++) {
+    const row = y * nx;
+    const line = mask.subarray(row, row + nx);
+    const first = starts.length;
+    let prior = above;
+    for (let x = line.indexOf(1); x >= 0; ) {
+      let end = line.indexOf(0, x);
+      if (end < 0) end = nx;
+      const run = starts.length;
+      starts.push(row + x);
+      ends.push(row + end);
+      parent.push(run);
+      while (prior < first && ends[prior]! - (row - nx) < x) prior++;
+      for (let other = prior; other < first && starts[other]! - (row - nx) <= end; other++) parent[find(other)] = find(run);
+      x = line.indexOf(1, end);
+    }
+    above = first;
+  }
+  const sizes = new Int32Array(starts.length);
+  for (let run = 0; run < starts.length; run++) sizes[find(run)]! += ends[run]! - starts[run]!;
+  for (let run = 0; run < starts.length; run++) if (sizes[find(run)]! < minCells) mask.fill(0, starts[run]!, ends[run]!);
+}
+
+/** ✂️ The mask cut down to the box of its set cells with two clear cells around it: what lies farther out is farther from every set cell than that rim, so every measure of the piece is unchanged. */
+function cropped(mask: Uint8Array, nx: number, ny: number): { readonly mask: Uint8Array; readonly nx: number; readonly ny: number } {
+  let x0 = nx, x1 = -1, y0 = ny, y1 = -1;
+  for (let y = 0; y < ny; y++) {
+    const line = mask.subarray(y * nx, (y + 1) * nx);
+    const first = line.indexOf(1);
+    if (first < 0) continue;
+    x0 = Math.min(x0, first);
+    x1 = Math.max(x1, line.lastIndexOf(1));
+    y0 = Math.min(y0, y);
+    y1 = y;
+  }
+  if (y1 < 0) return { mask, nx, ny };
+  const [w, h] = [x1 - x0 + 5, y1 - y0 + 5];
+  if (w * h >= nx * ny) return { mask, nx, ny };
+  const out = lease("crop", Uint8Array, w * h);
+  for (let y = y0; y <= y1; y++) out.set(mask.subarray(y * nx + x0, y * nx + x1 + 1), (y - y0 + 2) * w + 2);
+  return { mask: out, nx: w, ny: h };
+}
+
+/** 🎯️ The squared distance in pixels from every set cell of the mask to the nearest clear one, written to `out` for the set cells of `box` (which holds them all, with clear cells all around it). Along a row a set run only looks as far as the two clear cells that end it, and where the whole run lies equally deep the answer needs no envelope. */
+function innerDistances(mask: Uint8Array, nx: number, { x0, x1, y0, y1 }: { readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number }, g: Int32Array, s: Int32Array, t: Int32Array, out: Int32Array): void {
+  for (let y = y0; y <= y1; y++)
+    for (let x = x0, i = y * nx + x0; x <= x1; x++, i++) g[i] = mask[i] === 1 ? (y === y0 ? 1 : g[i - nx]! + 1) : 0;
+  for (let y = y1; y >= y0; y--)
+    for (let x = x0, i = y * nx + x0; x <= x1; x++, i++) {
+      const below = y === y1 ? 1 : g[i + nx]! + 1;
+      if (below < g[i]!) g[i] = below;
+    }
+  for (let y = y0; y <= y1; y++) {
+    const row = y * nx;
+    for (let p = x0; p <= x1; ) {
+      if (mask[row + p] !== 1) {
+        p++;
+        continue;
+      }
+      const deep = g[row + p]!;
+      let end = p + 1;
+      let level = true;
+      for (; end <= x1 && mask[row + end] === 1; end++) if (g[row + end] !== deep) level = false;
+      if (level) {
+        for (let x = p; x < end; x++) {
+          const across = x - p < end - 1 - x ? x - p + 1 : end - x;
+          out[row + x] = across < deep ? across * across : deep * deep;
+        }
+      } else {
+        const lo = p - 1;
+        const length = end - p + 2;
+        let q = 0;
+        let gs = 0;
+        s[0] = 0;
+        t[0] = 0;
+        for (let u = 1; u < length; u++) {
+          const gu = g[row + lo + u]!;
+          while (q >= 0) {
+            const i = s[q]!;
+            const left = t[q]! - i;
+            const right = t[q]! - u;
+            if (left * left + gs * gs > right * right + gu * gu) {
+              q--;
+              if (q >= 0) gs = g[row + lo + s[q]!]!;
+            } else break;
+          }
+          if (q < 0) {
+            q = 0;
+            s[0] = u;
+            t[0] = 0;
+            gs = gu;
+          } else {
+            const i = s[q]!;
+            const w = 1 + Math.floor((u * u + gu * gu - i * i - gs * gs) / (2 * (u - i)));
+            if (w < length) {
+              q++;
+              s[q] = u;
+              t[q] = w;
+              gs = gu;
+            }
+          }
+        }
+        for (let u = length - 2; u >= 1; u--) {
+          while (t[q]! > u) q--;
+          const i = s[q]!;
+          const gi = g[row + lo + i]!;
+          out[row + lo + u] = (u - i) * (u - i) + gi * gi;
         }
       }
+      p = end;
     }
-    if (tail < minCells) for (let k = 0; k < tail; k++) mask[queue[k]!] = 0;
   }
 }
 
@@ -412,11 +575,11 @@ function measureFeatureWidthMm(rings: readonly Ring[], minFeatureMm: number, atL
   if (minX === Infinity || maxX - minX <= 0 || maxY - minY <= 0) return minX !== Infinity && covers.length > 0 && !lineVisible(rings, covers) ? { widthMm: 0, exact: true } : { widthMm: 0, exact: true, boxMinMm: 0 };
   const boxArea = (maxX - minX) * (maxY - minY);
   const pitch = Math.max(Math.min(minFeatureMm / 6, Math.sqrt(boxArea / REFINE_CELLS)), Math.sqrt(boxArea / 2.5e6), 0.002);
-  const nx = Math.ceil((maxX - minX) / pitch) + 4;
-  const ny = Math.ceil((maxY - minY) / pitch) + 4;
+  let nx = Math.ceil((maxX - minX) / pitch) + 4;
+  let ny = Math.ceil((maxY - minY) / pitch) + 4;
   const x0 = minX - 2 * pitch;
   const y0 = minY - 2 * pitch;
-  const mask = rasterize(rings, pitch, x0, y0, nx, ny, lease("mask", Uint8Array, nx * ny));
+  let mask = rasterize(rings, pitch, x0, y0, nx, ny, lease("mask", Uint8Array, nx * ny));
   const cut = covers.length > 0;
   if (cut) {
     const cutScratch = leaseScratch(nx, ny, "dt");
@@ -435,45 +598,46 @@ function measureFeatureWidthMm(rings: readonly Ring[], minFeatureMm: number, atL
           cutTo[y] = x;
         }
     for (const [penMm, union] of byPen) {
-      const span = Math.ceil(penMm / 2 / pitch + 0.5) + 1;
-      const reach = penMm > 0 ? squaredDistanceTransform(union, nx, ny, cutScratch, { from: cutFrom, to: cutTo, margin: span, cap: span }) : union;
-      const limit = penMm > 0 ? ((penMm / 2) / pitch + 0.5) ** 2 : 0;
-      for (let i = 0; i < mask.length; i++) if (mask[i] === 1 && (penMm > 0 ? reach[i]! <= limit : union[i] === 1)) mask[i] = 0;
+      let inked = union;
+      if (penMm > 0) {
+        inked = lease("cut:inked", Uint8Array, nx * ny);
+        reachedWithin(union, nx, ny, cutFrom, cutTo, ((penMm / 2) / pitch + 0.5) ** 2, cutScratch.vertical, inked);
+      }
+      for (let y = 0; y < ny; y++)
+        for (let i = y * nx + cutFrom[y]!, end = y * nx + cutTo[y]!; i <= end; i++) if (inked[i] === 1) mask[i] = 0;
     }
     dropSmallPieces(mask, nx, ny, Math.ceil((minFeatureMm / 2) ** 2 / (pitch * pitch)));
+    ({ mask, nx, ny } = cropped(mask, nx, ny));
   }
+  const cells = lease("cells", Int32Array, mask.length);
+  const from = lease("from", Int32Array, ny).fill(nx);
+  const to = lease("to", Int32Array, ny).fill(-1);
   let inside = 0;
-  const outside = lease("outside", Uint8Array, mask.length);
-  for (let i = 0; i < mask.length; i++) {
-    if (mask[i] === 1) inside++;
-    else outside[i] = 1;
-  }
-  if (inside === 0) return { widthMm: 0, exact: true };
-  const cells = lease("cells", Int32Array, inside);
   let cellMinX = nx;
   let cellMaxX = -1;
   let cellMinY = ny;
   let cellMaxY = -1;
-  const from = lease("from", Int32Array, ny).fill(nx);
-  const to = lease("to", Int32Array, ny).fill(-1);
-  for (let i = 0, k = 0; i < mask.length; i++)
-    if (mask[i] === 1) {
-      cells[k++] = i;
-      const y = Math.floor(i / nx);
-      const x = i - y * nx;
-      if (x < from[y]!) from[y] = x;
-      if (x > to[y]!) to[y] = x;
-      if (x < cellMinX) cellMinX = x;
-      if (x > cellMaxX) cellMaxX = x;
-      if (y < cellMinY) cellMinY = y;
-      if (y > cellMaxY) cellMaxY = y;
-    }
+  for (let y = 0, i = 0; y < ny; y++) {
+    for (let x = 0; x < nx; x++, i++)
+      if (mask[i] === 1) {
+        cells[inside++] = i;
+        if (x < from[y]!) from[y] = x;
+        to[y] = x;
+      }
+    if (to[y]! < 0) continue;
+    if (from[y]! < cellMinX) cellMinX = from[y]!;
+    if (to[y]! > cellMaxX) cellMaxX = to[y]!;
+    if (y < cellMinY) cellMinY = y;
+    cellMaxY = y;
+  }
+  if (inside === 0) return { widthMm: 0, exact: true };
   const boxMinMm = Math.min(cellMaxX - cellMinX + 1, cellMaxY - cellMinY + 1) * pitch;
-  const scratch = leaseScratch(nx, ny, "dt");
-  const toOutside = squaredDistanceTransform(outside, nx, ny, scratch, { from, to, margin: 1, cap: nx + ny });
+  const vertical = lease("dt:vertical", Int32Array, nx * ny);
+  const toOutside = lease("dt:inner", Int32Array, nx * ny);
+  innerDistances(mask, nx, { x0: cellMinX, x1: cellMaxX, y0: cellMinY, y1: cellMaxY }, vertical, lease("dt:stack", Int32Array, nx), lease("dt:bounds", Int32Array, nx), toOutside);
   const radius = lease("radius", Float64Array, mask.length);
   let rMax = 0;
-  for (let c = 0; c < cells.length; c++) {
+  for (let c = 0; c < inside; c++) {
     const i = cells[c]!;
     radius[i] = (Math.sqrt(toOutside[i]!) - 0.5) * pitch;
     if (radius[i]! > rMax) rMax = radius[i]!;
@@ -484,19 +648,26 @@ function measureFeatureWidthMm(rings: readonly Ring[], minFeatureMm: number, atL
   const queue = lease("queue", Int32Array, mask.length);
   const exceeds = (width: number, allowedMm2: number): boolean => {
     const r = width / 2;
-    for (let c = 0; c < cells.length; c++) core[cells[c]!] = radius[cells[c]!]! >= r - 1e-9 ? 1 : 0;
+    let narrow = 0;
+    for (let c = 0; c < inside; c++) {
+      const i = cells[c]!;
+      const wide = radius[i]! >= r - 1e-9;
+      core[i] = wide ? 1 : 0;
+      if (!wide && radius[i]! > pitch) narrow++;
+    }
+    if (!(narrow * pitch * pitch > allowedMm2)) return false;
     const limit = (r / pitch) ** 2;
-    const span = Math.ceil(r / pitch) + 1;
-    const reach = squaredDistanceTransform(core, nx, ny, scratch, { from, to, margin: span, cap: span, sparse: true });
+    const near = lease("near", Uint8Array, mask.length);
+    reachedWithin(core, nx, ny, from, to, limit, vertical, near);
     let total = 0;
-    for (let c = 0; c < cells.length; c++) {
-      const on = radius[cells[c]!]! > pitch && reach[cells[c]!]! > limit ? 1 : 0;
+    for (let c = 0; c < inside; c++) {
+      const on = radius[cells[c]!]! > pitch && near[cells[c]!] === 0 ? 1 : 0;
       thinMask[cells[c]!] = on;
       total += on;
     }
     let found = false;
     if (total * pitch * pitch > allowedMm2)
-      for (let c = 0; c < cells.length && !found; c++) {
+      for (let c = 0; c < inside && !found; c++) {
         const i = cells[c]!;
         if (thinMask[i] !== 1) continue;
         thinMask[i] = 0;

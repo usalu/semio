@@ -147,7 +147,7 @@ test("the owner runner starts a child only after it fits beside the retained gra
   const capacity=async(input:{children:number;childMegabytes:number})=>ownerPoolSizingV1({host:ownerPoolHostOfV1(await readRemoteExecutionHostViewV1(env)),...input});
   const status={update(patch:Partial<OwnerPoolStatusV1>){
    if(patch.target===0&&patch.reason==="nothing-fits"&&!seenBlocked){
-    seenBlocked=true;writeFileSync(file,JSON.stringify(retainedView(fitting)));
+    seenBlocked=true;writeFileSync(file,JSON.stringify(retainedView({...fitting,available:fitting.available-retained.childMegabytes+P.childMegabytesDefault})));
    }
   }};
   const running=runOwnerPoolV1({root,environment:env,totalMegabytes:retained.hostMegabytes,signal:AbortSignal.any([controller.signal,AbortSignal.timeout(5000)]),

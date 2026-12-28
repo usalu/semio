@@ -154,6 +154,7 @@ pub fn enc_cell_value(v: &XlsxCellValue) -> String {
         XlsxCellValue::Number(n) => format!("N[{}]", enc_f64(*n)),
         XlsxCellValue::SharedString(i) => format!("S[{i}]"),
         XlsxCellValue::InlineString(s) => format!("I[{}]", enc_str(s)),
+        XlsxCellValue::IsoDate(s) => format!("D[{}]", enc_str(s)),
         XlsxCellValue::Boolean(b) => format!("B[{}]", if *b { "1" } else { "0" }),
         XlsxCellValue::Error(error) => format!("R[{}]", enc_str(error)),
         XlsxCellValue::Formula { expr, cached } => format!("F[{},{}]", enc_str(expr), encode_option(cached, |c| enc_cell_value(c))),
@@ -169,6 +170,7 @@ pub fn dec_cell_value(s: &str) -> Result<XlsxCellValue, String> {
         "N" => Ok(XlsxCellValue::Number(dec_f64(inner)?)),
         "S" => Ok(XlsxCellValue::SharedString(parse_usize(inner)?)),
         "I" => Ok(XlsxCellValue::InlineString(dec_str(inner)?)),
+        "D" => Ok(XlsxCellValue::IsoDate(dec_str(inner)?)),
         "B" => Ok(XlsxCellValue::Boolean(inner == "1")),
         "R" => Ok(XlsxCellValue::Error(dec_str(inner)?)),
         "F" => {

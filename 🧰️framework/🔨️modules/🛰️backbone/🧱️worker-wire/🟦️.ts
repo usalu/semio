@@ -1,3 +1,5 @@
+import archiveReceiptSchema from "./🧬️archive-application.json" with { type: "json" };
+import { validateJsonSchemaSubset } from "../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import { parseBrowserDocumentQuery } from "../../🌐️browser-bundle/🔍️document-query/🟦️.ts";
 /** 🧱️ Backbone worker wire: the framed request and response encoders and decoders of the backbone worker protocol. */
 
@@ -8,7 +10,7 @@ import { documentCheckInStatusFromValueV1 } from "../../📄️document/📌️c
 import { parseInferencePortClosedV1, parseInferencePortOpeningResultV1 } from "../../💡️inference/🚪️opening/🟦️.ts";
 import { DIRECTORY_EVENT_PAGE_MAX_RAW_ROWS } from "../../📇️directory/🧬️schema/📄️event-page/🟦️.ts";
 import { parseBrowserActorUiPatchOfferV1, parseBrowserActorUiPatchResultV1 } from "../../🌐️browser-bundle/🩹️patch-handoff/🟦️.ts";
-import { parseBrowserActorActionRequestV1, parseBrowserActorActionResultV1, parseBrowserActorClaimedDownloadOfferV1, parseBrowserActorOperationCompletionV1 } from "../../🌐️browser-bundle/🎯️action-handoff/🟦️.ts";
+import { parseBrowserActorActionRequestV1, parseBrowserActorPublicationReceiptV1, parseBrowserActorActionResultV1, parseBrowserActorClaimedDownloadOfferV1, parseBrowserActorOperationCompletionV1 } from "../../🌐️browser-bundle/🎯️action-handoff/🟦️.ts";
 import { parseBrowserActorViewStateRequest } from "../../🌐️browser-bundle/🪟️view-context/🟦️.ts";
 import { decodePackValue, encodePackValue } from "../../🎁️packs/🟦️.ts";
 import { parseArtifactActorMsg, parseArtifactEvent, wireArtifactActorMsg, wireArtifactEvent } from "../🎭️artifact-actor/🟦️.ts";
@@ -48,6 +50,19 @@ function workerDocumentTransferOwner(parsed: Readonly<Record<string, unknown>>, 
   return { scope, clientInstanceId, requestId };
 }
 
+/** 🎯️ Extracts only a valid archive-page owner from a bounded malformed wire; payload validity is not implied. */
+export function inspectArchivePageOwnerV1(wire: Uint8Array): { scope: NonNullable<ReturnType<typeof workerWireScopeV1>>; clientInstanceId: string; requestId: string } | null {
+  if (!(wire instanceof Uint8Array) || wire.byteLength > 128 * 1024) return null;
+  try {
+    const parsed = parseBackboneWorkerWire(wire, value => value as Record<string, unknown>);
+    if (parsed === null || typeof parsed !== "object" || parsed.kind !== "document-archive-page") return null;
+    const documentId = typeof parsed.scope === "object" && parsed.scope !== null ? workerWireIdV1((parsed.scope as Record<string, unknown>).documentId) : null;
+    const scope = documentId === null ? null : workerWireScopeV1(parsed.scope, documentId);
+    const clientInstanceId = workerWireClientInstanceIdV1(parsed.clientInstanceId), requestId = workerWireCreationRequestIdV1(parsed.requestId);
+    return scope === null || clientInstanceId === null || requestId === null ? null : { scope, clientInstanceId, requestId };
+  } catch { return null; }
+}
+
 /** 🧵️ Encodes a {@link BackboneWorkerRequest} for the wasm `store_worker` (`handleRequestBytes`). */
 /** 🧵️ Prefixes the magic byte with one exactly sized copy; a spread of a large pack would overflow the argument limit. */
 function withWireMagic(packed: Uint8Array): Uint8Array<ArrayBuffer> {
@@ -75,13 +90,19 @@ export function postBackboneWorkerRequest(worker: Readonly<{ postMessage(message
 /** 🧵️ Decodes a {@link BackboneWorkerRequest} from the wasm actor or structured-clone twin. */
 export function decodeBackboneWorkerRequest(wire: Uint8Array): BackboneWorkerRequest {
   const parsed = parseBackboneWorkerWire(wire, (value) => value as Record<string, unknown>);
-  if (parsed.kind === "prepareClose") return parseCloseWireV1(parsed) as Extract<BackboneWorkerRequest, { kind: "prepareClose" }>;
+  if (parsed.kind === "prepareClose" || parsed.kind === "cancelClose" || parsed.kind === "commitClose") return parseCloseWireV1(parsed) as ClosePreparationV1;
   if (typeof parsed.kind === "string" && parsed.kind.startsWith("signed-original-media-")) return parseSignedOriginalMediaWorkerRequest(parsed);
   if (parsed.kind === "browser-actor-witness-answer" || parsed.kind === "browser-actor-witness-cancel") return parseWitnessExchangeV1(parsed) as Extract<BackboneWorkerRequest, { kind: "browser-actor-witness-answer" | "browser-actor-witness-cancel" }>;
   if (parsed.kind === "service-contributions") return parseInstalledServiceContributionsV1(parsed);
   if (parsed.kind === "service-operation") return parseInstalledServiceOperationV1(parsed);
   if (typeof parsed.kind === "string" && parsed.kind.startsWith("directory-administration-")) return parseDirectoryAdministrationWorkerRequestV1(parsed);
   if (parsed.kind === "browser-actor-document-query" || parsed.kind === "browser-actor-document-query-cancel") return parseBrowserDocumentQuery(parsed) as Extract<BackboneWorkerRequest, { kind: "browser-actor-document-query" | "browser-actor-document-query-cancel" }>;
+  if (parsed.kind === "browser-actor-publication-receipt") {
+    const clientInstanceId = workerWireClientInstanceIdV1(parsed.clientInstanceId);
+    if (clientInstanceId === null) throw new Error("backbone worker request: invalid client instance id");
+    const { clientInstanceId: _client, ...receipt } = parsed;
+    return { ...parseBrowserActorPublicationReceiptV1(receipt), clientInstanceId };
+  }
   if (parsed.kind === "browser-actor-action") {
     const clientInstanceId = workerWireClientInstanceIdV1(parsed.clientInstanceId);
     if (clientInstanceId === null) throw new Error("backbone worker request: invalid client instance id");
@@ -91,6 +112,14 @@ export function decodeBackboneWorkerRequest(wire: Uint8Array): BackboneWorkerReq
   if (parsed.kind === "browser-actor-view-state") return parseBrowserActorViewStateRequest(parsed);
   if (parsed.kind === "space-artifact-create" || parsed.kind === "space-artifact-create-cancel") {
     return parseSpaceArtifactCreationWorkerRequestV1(parsed);
+  }
+  if (parsed.kind === "document-archive-application-receipt") {
+    if (validateJsonSchemaSubset(archiveReceiptSchema, parsed).length || workerWireIdV1(parsed.documentId) === null || workerWireClientInstanceIdV1(parsed.clientInstanceId) === null || (parsed.spaceId !== undefined && workerWireIdV1(parsed.spaceId) === null)) throw new Error("backbone worker: invalid archive application receipt");
+    return parsed as Extract<BackboneWorkerRequest, { kind: "document-archive-application-receipt" }>;
+  }
+  if (parsed.kind === "document-archive-read" && Object.hasOwn(parsed, "snapshot")) {
+    if (parsed.snapshot !== true) throw new Error("backbone worker: invalid archive snapshot request");
+    return { kind: parsed.kind, ...workerDocumentTransferOwner(parsed, "clientInstanceId,kind,requestId,scope,snapshot"), snapshot: true };
   }
   if (parsed.kind === "document-settle" || parsed.kind === "document-archive-read" || parsed.kind === "document-archive-read-cancel") return { kind: parsed.kind, ...workerDocumentTransferOwner(parsed, "clientInstanceId,kind,requestId,scope") };
   if (parsed.kind === "document-check-in" || parsed.kind === "document-check-in-cancel") {
@@ -206,18 +235,24 @@ export function decodeBackboneWorkerResponse(wire: Uint8Array): BackboneWorkerRe
     return { kind: "directory-space-events", spaceId, events, ...(clientInstanceId === undefined ? {} : { clientInstanceId }) };
   }
   if (parsed.kind === "document-archive-page") {
-    const owner = workerDocumentTransferOwner(parsed, "bytes,clientInstanceId,kind,offset,requestId,scope,total");
-    const { offset, total, bytes } = parsed;
-    if (typeof offset !== "number" || !Number.isSafeInteger(offset) || offset < 0 || offset % DOCUMENT_ARCHIVE_WORKER_PAGE_BYTES_V1 !== 0
-      || typeof total !== "number" || !Number.isSafeInteger(total) || total < 0 || total > DOCUMENT_ARCHIVE_MAXIMUM_BYTES || offset > total
-      || (offset === total && total !== 0) || typeof bytes !== "string") {
-      throw new Error("backbone worker: invalid archive page extent");
+    const snapshot = Object.hasOwn(parsed, "revision");
+    const owner = workerDocumentTransferOwner(parsed, snapshot ? "bytes,clientInstanceId,kind,offset,requestId,revision,scope,total" : "bytes,clientInstanceId,kind,offset,requestId,scope,total");
+    try {
+      const { offset, total, bytes, revision } = parsed;
+      if (snapshot && !(revision === null && total === 0) && !(typeof revision === "string" && /^(0|[1-9][0-9]{0,19})$/.test(revision) && BigInt(revision) <= 18446744073709551615n && total !== 0)) throw new Error("backbone worker: invalid archive revision");
+      if (typeof offset !== "number" || !Number.isSafeInteger(offset) || offset < 0 || offset % DOCUMENT_ARCHIVE_WORKER_PAGE_BYTES_V1 !== 0
+        || typeof total !== "number" || !Number.isSafeInteger(total) || total < 0 || total > DOCUMENT_ARCHIVE_MAXIMUM_BYTES || offset > total
+        || (offset === total && total !== 0) || typeof bytes !== "string") {
+        throw new Error("backbone worker: invalid archive page extent");
+      }
+      const expected = Math.min(total - offset, DOCUMENT_ARCHIVE_WORKER_PAGE_BYTES_V1);
+      if (bytes.length !== Math.ceil(expected / 3) * 4) throw new Error("backbone worker: invalid archive payload extent");
+      const decoded = expected === 0 ? new Uint8Array() : base64StandardDecodeControlled(bytes, { maximumOutputBytes: expected, progress: () => true });
+      if (decoded.byteLength !== expected) throw new Error("backbone worker: invalid archive payload extent");
+      return { kind: parsed.kind, ...owner, offset, total, bytes: decoded, ...(snapshot ? { revision: revision as string | null } : {}) };
+    } catch (error) {
+      throw new Error(error instanceof Error ? error.message : "backbone worker: invalid archive page", { cause: { kind: parsed.kind, ...owner } });
     }
-    const expected = Math.min(total - offset, DOCUMENT_ARCHIVE_WORKER_PAGE_BYTES_V1);
-    if (bytes.length !== Math.ceil(expected / 3) * 4) throw new Error("backbone worker: invalid archive payload extent");
-    const decoded = expected === 0 ? new Uint8Array() : base64StandardDecodeControlled(bytes, { maximumOutputBytes: expected, progress: () => true });
-    if (decoded.byteLength !== expected) throw new Error("backbone worker: invalid archive payload extent");
-    return { kind: parsed.kind, ...owner, offset, total, bytes: decoded };
   }
   if (parsed.kind === "document-settled") {
     if (typeof parsed.settled !== "boolean") throw new Error("backbone worker: invalid document settle receipt");
@@ -269,6 +304,11 @@ export function decodeBackboneWorkerResponse(wire: Uint8Array): BackboneWorkerRe
     if (clientInstanceId === null) throw new Error("backbone worker response: invalid client instance id");
     const event = parseArtifactEvent(parsed.event as Record<string, unknown>);
     const scope = workerWireScopeV1(parsed.scope, documentId);
+    if (parsed.archiveReceiptId !== undefined) {
+      const fields = ["clientInstanceId", "documentId", "event", "kind", "archiveReceiptId", ...(parsed.scope === undefined ? [] : ["scope"])];
+      if (event.kind !== "documentArchiveReplaced" || Object.keys(parsed).sort().join(",") !== fields.sort().join(",") || !Number.isSafeInteger(parsed.archiveReceiptId) || (parsed.archiveReceiptId as number) < 1 || (parsed.scope !== undefined && scope === null)) throw new Error("backbone worker response: invalid archive application owner");
+      return { kind: "event", documentId, clientInstanceId, event, archiveReceiptId: parsed.archiveReceiptId as number, ...(scope === null ? {} : { scope }) };
+    }
     if (event.kind === "documentBackbone") {
       const fields = ["clientInstanceId", "documentId", "event", "kind", ...(parsed.scope === undefined ? [] : ["scope"])];
       if (Object.keys(parsed).sort().join(",") !== fields.sort().join(",") || parsed.verifiedSurfaceId !== undefined || (parsed.scope !== undefined && scope === null)) throw new Error("backbone worker response: invalid document backbone owner");
@@ -320,4 +360,4 @@ export function decodeBackboneWorkerResponse(wire: Uint8Array): BackboneWorkerRe
 }
 //#endregion 🔖️EnvelopeCodec
 //#endregion 🔖️BackboneWorkerProtocol
-import { parseCloseWireV1 } from "../📨️worker-messages/🛑️close-receipt/🟦️.ts";
+import { parseCloseWireV1, type ClosePreparationV1 } from "../📨️worker-messages/🛑️close-receipt/🟦️.ts";

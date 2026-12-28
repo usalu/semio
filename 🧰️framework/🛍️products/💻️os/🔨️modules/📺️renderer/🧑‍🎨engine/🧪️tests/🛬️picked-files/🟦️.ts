@@ -75,6 +75,25 @@ describe("a dropped file the shell imports", () => {
   });
 });
 
+describe("the split picker", () => {
+  it("holds selection without reading bytes until the import request", async () => {
+    const selected = file("a.step", "content");
+    let reads = 0;
+    const original = selected.slice.bind(selected);
+    selected.slice = (...args) => { reads += 1; return original(...args); };
+    const input: Record<string, unknown> = { remove() {}, click() { (input as { files: readonly File[] }).files = [selected]; (input.onchange as () => void)(); } };
+    (globalThis as { document?: unknown }).document = { createElement: () => input };
+    try {
+      const io = createWgpuPageHostIo();
+      const rows = JSON.parse(await io(JSON.stringify({ op: "select-held-files", accept: ".step", multiple: true }), null));
+      expect(reads).toBe(0);
+      expect(rows).toEqual([{ token: 1, name: "a.step", size: 7, mime: "" }]);
+      expect(JSON.parse(await io(JSON.stringify({ op: "import-held-file", token: rows[0].token, readAs: "text", maxFileBytes: 64 }), null))).toEqual([{ name: "a.step", contents: "content" }]);
+      expect(reads).toBe(1);
+    } finally { delete (globalThis as { document?: unknown }).document; }
+  });
+});
+
 describe("the Open file catalog the Worker routes by", () => {
   it("flattens claims, owners, revision sniffs and package claims into one document", async () => {
     const claim = { kindId: "s.doc@1", shortId: "doc", aliases: [], mimes: ["application/x-doc"], extensions: [".doc"] };

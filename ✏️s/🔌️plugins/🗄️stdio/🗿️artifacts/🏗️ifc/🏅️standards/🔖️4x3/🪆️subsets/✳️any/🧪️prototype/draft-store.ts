@@ -39,6 +39,9 @@ function requireDraft(value: unknown, capture = false): StoredIfcDraft {
   return { version: 1, edition: row.edition as StoredIfcDraft['edition'], source, filename: row.filename, commands: capture ? structuredClone(row.commands) : row.commands };
 }
 
+/** 🔐 Validates and captures a draft at the IndexedDB boundary. */
+export function captureIfcDraft(value: unknown): StoredIfcDraft { return requireDraft(value, true); }
+
 function openDraftDatabase(signal?: AbortSignal): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) { reject(cancelled(signal)); return; }
@@ -107,6 +110,22 @@ async function transact(mode: IDBTransactionMode, value: IndexedIfcDraft | undef
   } finally { database.close(); }
 }
 
+/** 🫙 Captures the transport fallback in cancellable chunks using the draft schema. */
+async function encodeDraft(draft: StoredIfcDraft, signal?: AbortSignal, progress?: (completed: number, total: number) => void): Promise<IndexedIfcDraft> {
+  const { encoding, chunkBytes } = storage.sourceFallback;
+  const parts: ArrayBuffer[] = [];
+  for (let offset = 0; offset < draft.source.size; offset += chunkBytes) {
+    signal?.throwIfAborted();
+    const end = Math.min(draft.source.size, offset + chunkBytes);
+    parts.push(await draft.source.slice(offset, end).arrayBuffer());
+    if (end === draft.source.size || parts.length % 16 === 0) progress?.(end, draft.source.size);
+  }
+  signal?.throwIfAborted();
+  return { ...draft, source: { encoding, type: draft.source.type, parts } };
+}
+
+export const ifcDraftStorageEncoding = { encode: encodeDraft, restore: (value: unknown) => requireDraft(value) } as const;
+
 /** 💾 Stores the explicitly chosen original IFC bytes and acknowledged commands in one local transaction. */
 export async function saveIfcDraft(record: StoredIfcDraft, signal?: AbortSignal, progress?: (completed: number, total: number) => void): Promise<void> {
   if (signal?.aborted) throw cancelled(signal);
@@ -114,16 +133,7 @@ export async function saveIfcDraft(record: StoredIfcDraft, signal?: AbortSignal,
   try { await transact('readwrite', draft, signal); }
   catch (failure) {
     if (signal?.aborted || !(failure instanceof DOMException) || !['UnknownError', 'DataCloneError', 'NotSupportedError'].includes(failure.name)) throw failure;
-    const { encoding, chunkBytes } = storage.sourceFallback;
-    const parts: ArrayBuffer[] = [];
-    for (let offset = 0; offset < draft.source.size; offset += chunkBytes) {
-      signal?.throwIfAborted();
-      const end = Math.min(draft.source.size, offset + chunkBytes);
-      parts.push(await draft.source.slice(offset, end).arrayBuffer());
-      if (end === draft.source.size || parts.length % 16 === 0) progress?.(end, draft.source.size);
-    }
-    signal?.throwIfAborted();
-    await transact('readwrite', { ...draft, source: { encoding, type: draft.source.type, parts } }, signal);
+    await transact('readwrite', await encodeDraft(draft, signal, progress), signal);
   }
 }
 

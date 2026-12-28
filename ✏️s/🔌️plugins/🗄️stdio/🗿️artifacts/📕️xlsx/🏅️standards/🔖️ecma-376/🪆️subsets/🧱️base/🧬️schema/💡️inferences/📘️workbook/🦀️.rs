@@ -448,24 +448,65 @@ pub fn project_worksheet_index(snapshot: &XlsxSnapshot) -> Result<Vec<(String, S
     Ok(workbook_sheets_from_xml(document, &path)?.into_iter().map(|sheet| (sheet.r_id, sheet.name)).collect())
 }
 
+fn worksheet_is_visible(state: Option<&str>, path: &str) -> Result<bool, XlsxError> {
+    match state {
+        None | Some("visible") => Ok(true),
+        Some("hidden" | "veryHidden") => Ok(false),
+        Some(_) => Err(XlsxError::Xml { part: path.into(), detail: "invalid worksheet visibility".into() }),
+    }
+}
+
 /// 👁️ Reads worksheet visibility in workbook order, refusing unknown authored states.
 pub fn project_worksheet_visibility(snapshot: &XlsxSnapshot) -> Result<Vec<bool>, XlsxError> {
     let path = snapshot.workbook_part_path().ok_or(XlsxError::MissingWorkbookRelationship)?;
     let document = &snapshot.xml_part(&path).ok_or_else(|| XlsxError::MissingPart(path.clone()))?.document;
-    workbook_sheets_from_xml(document, &path)?.into_iter().map(|sheet| match sheet.state.as_deref() {
-        None | Some("visible") => Ok(true),
-        Some("hidden" | "veryHidden") => Ok(false),
-        Some(_) => Err(XlsxError::Xml { part: path.clone(), detail: "invalid worksheet visibility".into() }),
-    }).collect()
+    workbook_sheets_from_xml(document, &path)?.iter().map(|sheet| worksheet_is_visible(sheet.state.as_deref(), &path)).collect()
 }
 
 /// 🧭️ Resolves the saved active tab, falling back to the first visible worksheet.
 pub fn project_initial_worksheet(snapshot: &XlsxSnapshot) -> Result<Option<usize>, XlsxError> {
-    let visible = project_worksheet_visibility(snapshot)?;
     let path = snapshot.workbook_part_path().ok_or(XlsxError::MissingWorkbookRelationship)?;
     let document = &snapshot.xml_part(&path).ok_or_else(|| XlsxError::MissingPart(path.clone()))?.document;
-    let bad = |detail: String| XlsxError::Xml { part: path.clone(), detail };
-    let (root, root_scope, namespace) = spreadsheet_root(document, &path, "workbook")?;
+    let visible: Vec<_> = workbook_sheets_from_xml(document, &path)?.iter().map(|sheet| worksheet_is_visible(sheet.state.as_deref(), &path)).collect::<Result<_, _>>()?;
+    Ok(active_tab::select(&visible, saved_active_tab(document, &path)?))
+}
+
+/// 📚️ The worksheet catalogue in physical workbook order and the initially displayed sheet.
+pub struct WorksheetCatalogue<'a> {
+    snapshot: &'a XlsxSnapshot,
+    workbook_path: String,
+    pub sheets: Vec<(String, String)>,
+    pub visible: Vec<bool>,
+    pub initial: Option<usize>,
+}
+
+impl<'a> WorksheetCatalogue<'a> {
+    /// 🎫️ Prepares a declared worksheet from the catalogue's original workbook.
+    pub fn prepare(&self, relationship_id: &str) -> Result<PreparedWorksheet<'a>, XlsxError> {
+        let (_, name) = self.sheets.iter().find(|(id, _)| id == relationship_id)
+            .ok_or_else(|| XlsxError::Malformed(format!("unknown worksheet relationship id {relationship_id}")))?;
+        prepare_worksheet_source(self.snapshot, &self.workbook_path, relationship_id, name.clone())
+    }
+}
+
+/// 🚀️ Reads sheet declarations once for a viewer render, retaining the visible order and active worksheet.
+pub fn project_worksheet_catalogue(snapshot: &XlsxSnapshot) -> Result<WorksheetCatalogue<'_>, XlsxError> {
+    let path = snapshot.workbook_part_path().ok_or(XlsxError::MissingWorkbookRelationship)?;
+    let document = &snapshot.xml_part(&path).ok_or_else(|| XlsxError::MissingPart(path.clone()))?.document;
+    let declarations = workbook_sheets_from_xml(document, &path)?;
+    let mut sheets = Vec::with_capacity(declarations.len());
+    let mut visible = Vec::with_capacity(declarations.len());
+    for sheet in declarations {
+        visible.push(worksheet_is_visible(sheet.state.as_deref(), &path)?);
+        sheets.push((sheet.r_id, sheet.name));
+    }
+    let initial = active_tab::select(&visible, saved_active_tab(document, &path).ok().flatten());
+    Ok(WorksheetCatalogue { snapshot, workbook_path: path, sheets, visible, initial })
+}
+
+fn saved_active_tab(document: &XmlDocument, path: &str) -> Result<Option<usize>, XlsxError> {
+    let bad = |detail: String| XlsxError::Xml { part: path.into(), detail };
+    let (root, root_scope, namespace) = spreadsheet_root(document, path, "workbook")?;
     let XmlNode::Element { children, .. } = root else { unreachable!() };
     let mut active = None;
     for child in children {
@@ -481,7 +522,7 @@ pub fn project_initial_worksheet(snapshot: &XlsxSnapshot) -> Result<Option<usize
         }
         break;
     }
-    Ok(active_tab::select(&visible, active))
+    Ok(active)
 }
 
 #[derive(Clone, Copy)]
@@ -627,17 +668,22 @@ pub fn prepare_selected_worksheet<'a>(snapshot: &'a XlsxSnapshot, relationship_i
     let workbook_xml = &snapshot.xml_part(&workbook_path).ok_or_else(|| XlsxError::MissingPart(workbook_path.clone()))?.document;
     let sheet = workbook_sheets_from_xml(workbook_xml, &workbook_path)?.into_iter().find(|sheet| sheet.r_id == relationship_id)
         .ok_or_else(|| XlsxError::Malformed(format!("unknown worksheet relationship id {relationship_id}")))?;
-    let relationships = snapshot.opc.relationships_for(&workbook_path);
+    prepare_worksheet_source(snapshot, &workbook_path, &sheet.r_id, sheet.name)
+}
+
+fn prepare_worksheet_source<'a>(snapshot: &'a XlsxSnapshot, workbook_path: &str, relationship_id: &str, name: String) -> Result<PreparedWorksheet<'a>, XlsxError> {
+    let relationships = snapshot.opc.relationships_for(workbook_path);
     let shared_strings = match relationships.iter().find(|rel| rel.rel_type == REL_TYPE_SHARED_STRINGS || rel.rel_type == REL_TYPE_SHARED_STRINGS_STRICT) {
         Some(rel) => {
-            let path = opc::resolve_relationship_target(&workbook_path, &rel.target);
+            let path = opc::resolve_relationship_target(workbook_path, &rel.target);
             let document = &snapshot.xml_part(&path).ok_or_else(|| XlsxError::MissingPart(path.clone()))?.document;
             shared_strings_from_xml(document, &path, true)?.0
         }
         None => Vec::new(),
     };
-    let relationship = relationships.iter().find(|rel| rel.id == sheet.r_id).ok_or_else(|| XlsxError::Malformed(format!("sheet {:?} references unknown relationship id {}", sheet.name, sheet.r_id)))?;
-    let path = opc::resolve_relationship_target(&workbook_path, &relationship.target);
+    let relationship = relationships.iter().find(|rel| rel.id == relationship_id)
+        .ok_or_else(|| XlsxError::Malformed(format!("sheet {name:?} references unknown relationship id {relationship_id}")))?;
+    let path = opc::resolve_relationship_target(workbook_path, &relationship.target);
     let document = &snapshot.xml_part(&path).ok_or_else(|| XlsxError::MissingPart(path.clone()))?.document;
     let (root, _, _) = spreadsheet_root(document, &path, "worksheet")?;
     let bad = |detail: String| XlsxError::Xml { part: path.clone(), detail };
@@ -664,7 +710,7 @@ pub fn prepare_selected_worksheet<'a>(snapshot: &'a XlsxSnapshot, relationship_i
     })?;
     if !found { return Err(bad("missing SpreadsheetML <sheetData>".into())); }
     value_result?;
-    Ok(PreparedWorksheet { root, path, name: sheet.name, shared_strings, masters, row_index, max_row, columns_used })
+    Ok(PreparedWorksheet { root, path, name, shared_strings, masters, row_index, max_row, columns_used })
 }
 
 /// 🔬️ Runs workbook interpretation and validation without retaining worksheet cells.

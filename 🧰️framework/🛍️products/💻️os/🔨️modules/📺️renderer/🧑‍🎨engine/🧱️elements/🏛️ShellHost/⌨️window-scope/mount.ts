@@ -5,8 +5,8 @@ export function reconcileWindowMountsV1(previous: ReadonlyMap<string, symbol>, m
 }
 
 /** 🪟️ Captures the current mount of the window that submitted an input. */
-export function captureWindowMountV1(current: () => ReadonlyMap<string, symbol>, window: string | null): () => boolean {
+export function captureWindowMountV1(current: () => ReadonlyMap<string, symbol>, window: string | null, issued?: symbol | null): () => boolean {
   if (window === null) return () => true;
-  const mount = current().get(window);
-  return () => mount !== undefined && current().get(window) === mount;
+  const mount = issued === undefined ? current().get(window) : issued;
+  return () => mount != null && current().get(window) === mount;
 }

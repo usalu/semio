@@ -66,5 +66,114 @@ test("a file nobody holds fails and can be asked again", async () => {
   const url = byteFileUrl({ root, byteSize: 70_000 })!;
   await assert.rejects(settle(sources, url), { code: "blob.missing" });
   await store.pin("test", blobs);
+  sources.resetFailed(url);
   assert.match(await settle(sources, url), /^blob:/);
+});
+
+test("releasing one viewport keeps shared mesh bytes live and releasing the last cancels the read", async () => {
+  const size = 17;
+  const { bytes, root } = tree(size, 3);
+  const url = byteFileUrl({ root, byteSize: size })!;
+  const started = Promise.withResolvers<AbortSignal>();
+  let requests = 0;
+  const sources = byteFileSources(() => ({
+    store: { get: async () => undefined },
+    missing: async (_hash, _stored, signal) => {
+      requests++;
+      if (requests > 1) return bytes;
+      assert.ok(signal);
+      started.resolve(signal);
+      return new Promise<never>((_, reject) => signal.addEventListener("abort", () => reject(signal.reason), { once: true }));
+    },
+  }));
+  const releaseModel = sources.retain(url);
+  const releaseViewer = sources.retain(url);
+  const suspendUntilLoaded = () => {
+    try {
+      sources.suspend(url);
+    } catch (pending) {
+      assert.ok(pending instanceof Promise);
+      return pending;
+    }
+    throw new Error("expected a pending mesh read");
+  };
+  const model = suspendUntilLoaded();
+  const viewer = suspendUntilLoaded();
+  assert.equal(model, viewer);
+  const signal = await started.promise;
+  assert.equal(requests, 1);
+  assert.deepEqual(sources.downloading(url), { key: url, read: 0, total: size });
+  releaseModel();
+  await Promise.resolve();
+  assert.equal(signal.aborted, false);
+  releaseViewer();
+  await Promise.all([model, viewer]);
+  assert.equal(signal.aborted, true);
+  assert.equal(sources.downloading(url), undefined);
+
+  const releaseResumed = sources.retain(url);
+  try {
+    const loadable = await sources.load(url);
+    assert.deepEqual(Buffer.from(await (await fetch(loadable)).arrayBuffer()), bytes);
+  } finally {
+    releaseResumed();
+  }
+});
+
+test("releasing a mesh during read completion leaves a ready URL or a typed cancellation", async () => {
+  const size = 17;
+  const { bytes, root } = tree(size, 3);
+  const url = byteFileUrl({ root, byteSize: size })!;
+  for (let delay = 0; delay < 15; delay++) {
+    const released = Promise.withResolvers<void>();
+    const sources = byteFileSources(() => ({
+      store: { get: async () => undefined },
+      missing: async () => {
+        void (async () => {
+          for (let turn = 0; turn < delay; turn++) await Promise.resolve();
+          release();
+          released.resolve();
+        })();
+        return bytes;
+      },
+    }));
+    const release = sources.retain(url);
+    await sources.load(url).then(async loadable => {
+      try {
+        assert.deepEqual(Buffer.from(await (await fetch(loadable)).arrayBuffer()), bytes);
+      } finally {
+        URL.revokeObjectURL(loadable);
+      }
+    }, error => assert.equal(error?.name, "AbortError"));
+    await released.promise;
+  }
+});
+
+test("preview delivery assembles verified leaf blobs without a full-file typed array", async () => {
+  const size = 2 * 65536 + 31;
+  const { bytes, blobs, root } = tree(size, 6);
+  const remote = new Map(blobs.map(blob => [blob.hash, blob.bytes]));
+  const sources = byteFileSources(() => ({
+    store: { get: async () => undefined },
+    missing: async hash => remote.get(hash),
+  }));
+  const NativeBlob = globalThis.Blob;
+  const assembly: number[][] = [];
+  class TracedBlob extends NativeBlob {
+    constructor(parts: BlobPart[] = [], options?: BlobPropertyBag) {
+      super(parts, options);
+      assembly.push(parts.map(part => part instanceof NativeBlob ? -part.size : ArrayBuffer.isView(part) ? part.byteLength : 0));
+    }
+  }
+  let loadable: string | undefined;
+  try {
+    globalThis.Blob = TracedBlob;
+    const url = byteFileUrl({ root, byteSize: size })!;
+    loadable = await sources.load(url);
+    assert.deepEqual(assembly, [[65536], [65536], [31], [-65536, -65536, -31]]);
+    assert.ok(Buffer.from(await (await fetch(loadable)).arrayBuffer()).equals(bytes));
+  } finally {
+    globalThis.Blob = NativeBlob;
+    if (loadable) URL.revokeObjectURL(loadable);
+  }
 });

@@ -1,0 +1,10 @@
+{
+  "id": "s.stdio.gltf.mutation.change-animation-track.v1",
+  "laws": [
+    "atomic sampler and channel append",
+    "duplicate node/path rejected",
+    "exact-base inverse",
+    "apply/replay/undo determinism"
+  ],
+  "referencePolicy": "reject"
+}

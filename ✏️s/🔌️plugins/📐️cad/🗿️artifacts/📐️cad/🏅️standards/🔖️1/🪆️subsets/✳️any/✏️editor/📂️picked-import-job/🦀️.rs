@@ -152,8 +152,8 @@ impl CadPickedImportWork {
             let doc = ArtifactView::with_children(request.snapshot.as_ref(), request.history.as_ref(), request.children.clone()).bound_to_operation(operation);
             cx.set_stage("cad-import-place");
             let emit = match (self.converting.take(), self.ready.take()) {
-                (Some((format, import)), _) => import_cad_file::import_objects_emit(format, import.into_objects(), pane, &doc, request.ui_axes),
-                (None, Some((format, bytes))) => import_cad_file::import_value_emit(format, &semio_framework_value::DslValue::Bytes(bytes), pane, &doc, request.ui_axes).map(|(emit, _)| emit),
+                (Some((format, import)), _) => import_cad_file::import_objects_emit(format, import.into_objects(), pane, &doc, &request.config.contributions_json, request.ui_axes),
+                (None, Some((format, bytes))) => import_cad_file::import_value_emit(format, &semio_framework_value::DslValue::Bytes(bytes), pane, &doc, &request.config.contributions_json, request.ui_axes).map(|(emit, _)| emit),
                 (None, None) => return Err(invalid("the picked file was not read before its edit is decided")),
             };
             drop(doc);

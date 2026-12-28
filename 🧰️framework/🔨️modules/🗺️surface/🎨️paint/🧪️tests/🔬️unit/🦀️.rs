@@ -47,6 +47,53 @@ fn complete_composite(host: &mut RasterHost) {
 }
 
 #[test]
+fn retained_composite_scene_keeps_shared_image_and_oracle_pixels() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🔲️pixels/🧩️compositing/🗂️layers/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    let case = &fixture["cases"][0];
+    let mut host = RasterHost::new();
+    host.set_size(100, 100, 1.0);
+    host.sync_document_json(&serde_json::json!({"schema":"raster.document","layers":case["layers"]}).to_string()).unwrap();
+    for (key,value) in fixture["images"].as_object().unwrap() {
+        let image = semio_framework_pixels::RasterImage { width:value["width"].as_u64().unwrap() as u32, height:value["height"].as_u64().unwrap() as u32, pixels:value["pixels"].as_array().unwrap().iter().map(|p|p.as_u64().unwrap() as u8).collect() };
+        host.upload_raster_image_key(key, &semio_framework_pixels::encode_png(&image).unwrap()).unwrap();
+    }
+    complete_composite(&mut host);
+    let image = host.composite.image.as_ref().unwrap().clone();
+    let expected = case["alpha"].as_array().unwrap().iter().map(|p|p.as_u64().unwrap() as u8).collect::<Vec<_>>();
+    for _ in 0..2 {
+        assert!(!host.build_render_scene().is_empty());
+        assert!(Arc::ptr_eq(&image, host.composite.image.as_ref().unwrap()));
+        assert_eq!(host.composite_pixels().unwrap().pixels.chunks_exact(4).map(|p|p[3]).collect::<Vec<_>>(), expected);
+    }
+}
+
+#[test]
+fn composite_publication_generation_changes_only_when_a_picture_is_published() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🔲️pixels/🧩️compositing/🗂️layers/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    let case = &fixture["cases"][0];
+    let mut host = RasterHost::new();
+    host.sync_document_json(&serde_json::json!({"schema":"raster.document","layers":case["layers"]}).to_string()).unwrap();
+    for (key,value) in fixture["images"].as_object().unwrap() {
+        let image = semio_framework_pixels::RasterImage { width:value["width"].as_u64().unwrap() as u32, height:value["height"].as_u64().unwrap() as u32, pixels:value["pixels"].as_array().unwrap().iter().map(|p|p.as_u64().unwrap() as u8).collect() };
+        host.upload_raster_image_key(key, &semio_framework_pixels::encode_png(&image).unwrap()).unwrap();
+    }
+    let mut unchanged = false;
+    for _ in 0..1000 {
+        let before = host.composite.visible_generation();
+        let progress = host.advance_composite(1).unwrap();
+        if !progress.done && host.composite_pixels().is_none() { assert_eq!(host.composite.visible_generation(), before); unchanged = true; }
+        if progress.done { break; }
+    }
+    assert!(unchanged);
+    let output = host.composite_pixels().unwrap();
+    assert_eq!(output.pixels.chunks_exact(4).map(|p|p[3]).collect::<Vec<_>>(), case["alpha"].as_array().unwrap().iter().map(|p|p.as_u64().unwrap() as u8).collect::<Vec<_>>());
+    let generation = host.composite.visible_generation();
+    assert!(generation > 0);
+    host.advance_composite(1).unwrap();
+    assert_eq!(host.composite.visible_generation(), generation);
+}
+
+#[test]
 fn retained_composite_matches_shared_mask_oracles(){
     let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../🔲️pixels/🧩️compositing/🗂️layers/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     for case in fixture["cases"].as_array().unwrap(){

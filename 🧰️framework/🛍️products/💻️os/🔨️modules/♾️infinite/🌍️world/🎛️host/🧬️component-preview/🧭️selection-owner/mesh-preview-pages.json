@@ -1,0 +1,72 @@
+{
+  "capacity": 64,
+  "cases": [
+    {
+      "count": 1,
+      "pages": [
+        1
+      ]
+    },
+    {
+      "count": 64,
+      "pages": [
+        64
+      ]
+    },
+    {
+      "count": 65,
+      "pages": [
+        64,
+        1
+      ]
+    },
+    {
+      "count": 129,
+      "pages": [
+        64,
+        64,
+        1
+      ]
+    }
+  ],
+  "stride": 3,
+  "translation": [
+    2,
+    -3,
+    4
+  ],
+  "progress": [
+    {
+      "phase": "geometry",
+      "language": "en",
+      "completed": 2,
+      "total": 8,
+      "label": "Preparing geometry",
+      "fraction": 0.25
+    },
+    {
+      "phase": "geometry",
+      "language": "de",
+      "completed": 7,
+      "total": 6,
+      "label": "Geometrie wird vorbereitet",
+      "fraction": 1
+    },
+    {
+      "phase": "upload",
+      "language": "en",
+      "completed": 0,
+      "total": 0,
+      "label": "Updating preview",
+      "fraction": 0
+    },
+    {
+      "phase": "upload",
+      "language": "de",
+      "completed": 3,
+      "total": 4,
+      "label": "Vorschau wird aktualisiert",
+      "fraction": 0.75
+    }
+  ]
+}

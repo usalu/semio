@@ -70,19 +70,19 @@ fn recover_default<'reply>(_:&mut Option<Self>,_:&mut ::semio_framework_value::R
 
 shooting_native_default!(ShootingCamera);
 
-pub fn default_camera_position() -> [f64; 3] {
+pub const fn default_camera_position() -> [f64; 3] {
     [420.0, -420.0, 320.0]
 }
 
-pub fn default_camera_target() -> [f64; 3] {
+pub const fn default_camera_target() -> [f64; 3] {
     [0.0, 0.0, 40.0]
 }
 
-pub fn default_fov() -> f64 {
+pub const fn default_fov() -> f64 {
     50.0
 }
 
-pub fn one_f64() -> f64 {
+pub const fn one_f64() -> f64 {
     1.0
 }
 
@@ -111,7 +111,7 @@ pub struct ShootingAsset {
     pub name: String,
     pub url: String,
     #[cfg_attr(test, serde(default = "default_glb_format"))]
-    #[value(default = "default_glb_format")]
+    #[value(default_text = "glb")]
     pub format: String,
     #[cfg_attr(test, serde(default))]
     #[value(default)]
@@ -295,7 +295,7 @@ pub struct ShootingLayerMapping {
     pub visible: bool,
 }
 
-pub fn default_layer_visible() -> bool {
+pub const fn default_layer_visible() -> bool {
     true
 }
 

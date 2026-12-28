@@ -1,3 +1,5 @@
+import { captureEditorSurfaceOwner, isEditorControlTarget } from "../⌨️editor-input/🟦️.ts";
+
 /** 👆️ A long press: holding one pointer still for `holdMs` fires once; moving beyond `slopPx`, releasing early or cancelling disarms it. */
 export type LongPressV1 = Readonly<{ down: (x: number, y: number) => void; move: (x: number, y: number) => void; up: () => void; cancel: () => void }>;
 
@@ -32,7 +34,8 @@ export function createLongPressV1(options: Readonly<{ holdMs: number; slopPx: nu
  * select or click. A browser that raises its own `contextmenu` on a long press (Android) does not open a second menu. */
 export function attachTouchContextMenuV1(surface: HTMLElement, options: Readonly<{ holdMs: number; slopPx: number; claim?: (x: number, y: number) => boolean; held?: () => void }>): () => void {
   const touches = new Set<number>();
-  let target: EventTarget = surface;
+  let target: Element = surface;
+  let current: (() => boolean) | null = null;
   let opened = false;
   let raising = false;
   const press = createLongPressV1({
@@ -40,21 +43,28 @@ export function attachTouchContextMenuV1(surface: HTMLElement, options: Readonly
     slopPx: options.slopPx,
     setTimer: (callback, milliseconds) => { const handle = setTimeout(callback, milliseconds); return () => clearTimeout(handle); },
     onLongPress: (x, y) => {
+      const original = current;
+      if (!original?.()) return;
       opened = true;
       options.held?.();
-      if (options.claim?.(x, y)) return;
+      if (current !== original || !original() || options.claim?.(x, y)) return;
+      if (current !== original || !original()) return;
       raising = true;
       target.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2, clientX: x, clientY: y }));
       raising = false;
     },
   });
   const down = (event: PointerEvent): void => {
-    if (event.pointerType !== "touch" || (event.target as Element | null)?.closest?.("[data-gesture-bar], [data-text-edit], [data-canvas-outline], [data-shell-fault-boundary]")) return;
+    if (event.pointerType !== "touch" || !(event.target instanceof Element) || isEditorControlTarget(event.target, surface) || event.target.closest("[data-gesture-bar], [data-text-edit], [data-canvas-outline], [data-shell-fault-boundary]")) return;
     touches.add(event.pointerId);
     opened = false;
-    target = event.target ?? surface;
-    if (touches.size > 1) press.cancel();
-    else press.down(event.clientX, event.clientY);
+    if (touches.size > 1) {
+      current = null;
+      return press.cancel();
+    }
+    target = event.target;
+    current = captureEditorSurfaceOwner(surface, target);
+    press.down(event.clientX, event.clientY);
   };
   const move = (event: PointerEvent): void => {
     if (event.pointerType === "touch" && touches.size === 1) press.move(event.clientX, event.clientY);
@@ -62,10 +72,12 @@ export function attachTouchContextMenuV1(surface: HTMLElement, options: Readonly
   const end = (event: PointerEvent): void => {
     if (!touches.delete(event.pointerId)) return;
     press.up();
+    current = null;
+    target = surface;
   };
   const menu = (event: MouseEvent): void => {
     if (raising || touches.size === 0) return;
-    if (opened) {
+    if (opened || !current?.()) {
       event.preventDefault();
       event.stopImmediatePropagation();
       return;
@@ -77,6 +89,7 @@ export function attachTouchContextMenuV1(surface: HTMLElement, options: Readonly
   const listeners = [["pointerdown", down], ["pointermove", move], ["pointerup", end], ["pointercancel", end], ["contextmenu", menu]] as const;
   for (const [kind, listener] of listeners) surface.addEventListener(kind, listener as EventListener, true);
   return () => {
+    current = null;
     press.cancel();
     for (const [kind, listener] of listeners) surface.removeEventListener(kind, listener as EventListener, true);
   };

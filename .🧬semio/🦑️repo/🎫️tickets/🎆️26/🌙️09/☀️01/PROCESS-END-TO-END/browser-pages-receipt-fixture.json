@@ -1,0 +1,12 @@
+{
+  "unoptimized": {
+    "hex": "0061736d0100000000020161",
+    "bytes": 12,
+    "sha256": "ad7e07012b3bc61e217e1dddbba916d27799bc198c2f1d066a4562dd22513734"
+  },
+  "optimized": {
+    "hex": "0061736d01000000",
+    "bytes": 8,
+    "sha256": "93a44bbb96c751218e4c00d479e4c14358122a389acca16205b1e4d0dc5f9476"
+  }
+}

@@ -5,7 +5,7 @@ import { lstat, mkdir, open, readFile, readdir, realpath, rmdir, unlink } from "
 import { join, resolve } from "node:path";
 import { inspectIfcPagesCandidate } from "./ifc-pages-size.ts";
 
-const [candidateArgument, checkoutArgument, previousDigest] = process.argv.slice(2);
+const [candidateArgument, checkoutArgument, previousDigest, candidateDigest] = process.argv.slice(2);
 assert.ok(candidateArgument && checkoutArgument, "Pass the accepted proof-of-concept candidate and Pages checkout");
 const { root: candidate } = await inspectIfcPagesCandidate(candidateArgument);
 const checkout = resolve(checkoutArgument);
@@ -80,6 +80,7 @@ async function inventory(directory: string, prefix: string): Promise<void> {
 await inventory(candidate, "");
 assert.equal((await readFile(join(candidate, "CNAME"), "utf8")).trim(), "ifc.semio-tech.com");
 const manifest = JSON.stringify({ version: 1, build: "ifc-proof-of-concept", files }, null, 2) + "\n";
+if (candidateDigest !== undefined) assert.equal(digest(Buffer.from(manifest)), candidateDigest, "The tested candidate inventory changed");
 const previous = await previousPublication();
 const removed: Previous[] = [];
 const createdFolders: string[] = [];

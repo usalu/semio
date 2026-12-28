@@ -1,3 +1,5 @@
+import activation from "../♿️surface-focus/activation.json";
+
 type TestSource = { readonly url: string };
 
 /** 📊️ The interpreter's windowed table (ticket 26/09/18 U5 §6b): the language-neutral conformance fixture
@@ -76,6 +78,14 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       expect(report.violations.map((violation) => violation.id)).toEqual([]);
     });
 
+    it.each(activation)("respects the row activation contract for %j", ({ activates, ...key }) => {
+      const intents: any[] = [];
+      mount(intent => intents.push(intent));
+      const rows = screen.getByRole("grid", { name: "Spaces" }).querySelectorAll<HTMLElement>("[role='row']");
+      expect(fireEvent.keyDown(rows[2]!, key)).toBe(!activates);
+      expect(intents.map(intent => intent.action.name)).toEqual(activates ? ["openSpace"] : []);
+    });
+
     it("keeps one tab stop and fires a row's own activation on Enter", () => {
       const intents: any[] = [];
       mount((intent) => intents.push(intent));
@@ -149,6 +159,7 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       mount(() => {}, { bodyKey: "framework.window.table", openStates: {}, setOpen: () => {}, reportWindows: (requests: unknown, viewportRows: number) => reports.push({ requests, viewportRows }) });
       const grid = screen.getByRole("grid", { name: "Spaces" });
       const scroller = grid.querySelector<HTMLElement>("[data-slot='table-window-scroll']")!;
+      expect(scroller.getAttribute("role")).toBe("rowgroup");
       const container = grid.querySelector<HTMLElement>("[data-tree-window-key]")!;
       let scrollTop = 0;
       const rect = (top: number, height: number) => ({ top, bottom: top + height, left: 0, right: 0, width: 0, height, x: 0, y: top, toJSON: () => ({}) }) as DOMRect;

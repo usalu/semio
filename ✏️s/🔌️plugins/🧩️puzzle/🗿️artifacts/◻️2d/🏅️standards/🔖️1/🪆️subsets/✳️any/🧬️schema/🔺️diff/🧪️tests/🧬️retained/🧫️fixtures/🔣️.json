@@ -638,5 +638,65 @@
         "specificity": "node"
       }
     }
-  ]
+  ],
+  "ownedCompatibility": {
+    "before": [
+      {
+        "id": "shared.ω",
+        "catalogId": "Block-A.α",
+        "source": "port.x",
+        "target": "port.y",
+        "bidirectional": false,
+        "important": false,
+        "specificity": "handle"
+      },
+      {
+        "id": "widen.α",
+        "catalogId": "Block-A.α",
+        "source": "port.x",
+        "target": "port.y",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "handle"
+      },
+      {
+        "id": "shared.ω",
+        "catalogId": "Block-B.β",
+        "source": "port.x",
+        "target": "port.y",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "handle"
+      }
+    ],
+    "after": [
+      {
+        "id": "widen.α",
+        "catalogId": "Block-A.α",
+        "source": "port.y",
+        "target": "port.x",
+        "bidirectional": false,
+        "important": false,
+        "specificity": "handle"
+      },
+      {
+        "id": "shared.ω",
+        "catalogId": "Block-A.α",
+        "source": "port.x",
+        "target": "port.y",
+        "bidirectional": false,
+        "important": false,
+        "specificity": "handle"
+      },
+      {
+        "id": "shared.ω",
+        "catalogId": "Block-B.β",
+        "source": "port.x",
+        "target": "port.y",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "handle"
+      }
+    ]
+  }
 }

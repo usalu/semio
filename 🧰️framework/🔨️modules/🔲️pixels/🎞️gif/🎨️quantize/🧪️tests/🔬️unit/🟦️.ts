@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import sharp from "sharp";
 import fixture from "../🧫️fixtures/🔣️.json";
 import { GIF_QUANTIZE_BUFFERS, GifQuantizeJob, quantizeGif } from "../../🟦️";
-import { encodeGif } from "../../../✍️encode/🟦️";
+import { encodeGif } from "../../../🧵️encode-job/🟦️";
 
 function source(rule: string, width: number, height: number): Uint8Array {
   const pixels = new Uint8Array(width * height * 4);

@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "target": "component-describe-release",
+  "cases": [
+    {
+      "id": "alpha",
+      "kind": "plugin",
+      "crateTypes": [
+        "cdylib"
+      ],
+      "admitted": true
+    },
+    {
+      "id": "beta",
+      "kind": "extension",
+      "crateTypes": [
+        "cdylib"
+      ],
+      "admitted": true
+    },
+    {
+      "id": "gamma",
+      "kind": "library",
+      "crateTypes": [
+        "cdylib"
+      ],
+      "admitted": false
+    }
+  ],
+  "dependsOn": [
+    "@semio-tech/os-plugin-describe-rs:build",
+    "@semio-tech/os-plugin-native-transpile-rs:build",
+    "@semio-tech/framework-plugin-web:support",
+    "workspace:deps-wasm-opt"
+  ],
+  "contracts": {
+    "selected": {
+      "ownership": "owned",
+      "target": "selected:generate",
+      "nativeConsumers": [
+        "components/alpha"
+      ]
+    },
+    "unrelated": {
+      "ownership": "owned",
+      "target": "unrelated:generate",
+      "nativeConsumers": [
+        "components/beta"
+      ]
+    }
+  }
+}

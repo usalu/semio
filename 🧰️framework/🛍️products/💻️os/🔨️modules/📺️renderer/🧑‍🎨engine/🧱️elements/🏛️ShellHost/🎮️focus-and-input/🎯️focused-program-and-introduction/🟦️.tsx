@@ -1,4 +1,7 @@
 /** 🎯️ The focused program, history, time travel, introduction and tutorial state of the focus and input hook. */
+import { bindingRosterKeyV1, retiredBindingsV1, spawnedIdOfWindowInstanceV1 } from "../../../🐚️Shell/🗃️state-shapes/program-owner.ts";
+import { windowKeyRetiredV1 } from "../../../🐚️Shell/🗃️state-shapes/🟦️.ts";
+import { bindWorldOverlayProgramsV1, retireWorldOverlaysV1 } from "../../../🌐️World3dHost/🔗️instance-selection/🟦️.ts";
 import { shouldStartIntroduction } from "@semio-tech/ui/introduction";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "../../../⚛️react-port/🟦️.ts";
 import { FRAMEWORK_PANEL_TAB_TOOL_RUN_ID, type TutorialDefinition } from "@semio-tech/framework";
@@ -58,9 +61,7 @@ export function useFocusedProgramAndIntroductionState({ core }: { readonly core:
   const spawnedWorkspacesRef = core.spawnedWorkspacesRef;
   const workspaceBindingsRef = useRef<readonly SpawnedAppEntry[]>([]);
   const liveBindings = panel?.spawnedApps ?? [];
-  for (const prior of workspaceBindingsRef.current) {
-    if (!liveBindings.some(entry => entry.id === prior.id && entry.pluginId === prior.pluginId && entry.appId === prior.appId && entry.instanceId === prior.instanceId)) spawnedWorkspacesRef.current.retire(prior);
-  }
+  for (const prior of retiredBindingsV1(workspaceBindingsRef.current, liveBindings)) spawnedWorkspacesRef.current.retire(prior);
   workspaceBindingsRef.current = liveBindings;
   for (const entry of liveBindings) {
     if (spawnedWorkspacesRef.current.read(entry)) continue;
@@ -77,8 +78,9 @@ export function useFocusedProgramAndIntroductionState({ core }: { readonly core:
   const spawnedIdsRef = useRef<readonly string[]>([]);
   core.spawnedIdsRef = spawnedIdsRef;
   spawnedIdsRef.current = spawnedIds;
+  bindWorldOverlayProgramsV1(scope.rootRef, useCallback((id: string) => spawnedIdOfWindowInstanceV1(id, spawnedIdsRef.current), []));
   /** 🏁️ Identity of the live spawned ROSTER — what a per-instance subscription must re-run on. */
-  const spawnedRosterKey = (panel?.spawnedApps ?? []).map((entry) => `${entry.id}:${entry.pluginId}:${entry.instanceId}`).join("|");
+  const spawnedRosterKey = useMemo(() => bindingRosterKeyV1(liveBindings), [liveBindings]);
   /** 🪟️ The focused spawned instance's own `AppDefinition` — the manifest the canvas, the Display
    * menu, the Actions rail and the chord loop must read once a foreign program owns the canvas. */
   const activeSpawnedApp = useMemo(
@@ -173,18 +175,6 @@ export function useFocusedProgramAndIntroductionState({ core }: { readonly core:
     for (const key of core.committedExamplesByProgramRef.current.keys()) if (!live.includes(key)) core.committedExamplesByProgramRef.current.delete(key);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [spawnedRosterKey, session?.pluginId, session?.instanceId]);
-  /** 🪦️ A program that left the live roster (its last window closed, it was replaced or its plugin retired) takes its
-   * per-window shell state with it, in the same commit: one `WINDOWS_RETIRED` event for its `${id}::` namespace, and the
-   * utility register cells of those windows go too, so neither the store nor the cells grow with every program ever opened. */
-  const rosterProgramIdsRef = useRef<readonly string[]>(spawnedIds);
-  useEffect(() => {
-    const retired = rosterProgramIdsRef.current.filter((id) => !spawnedIds.includes(id));
-    rosterProgramIdsRef.current = spawnedIds;
-    if (retired.length === 0) return;
-    for (const windowId of [...utilityGenerationByWindowRef.current.keys()]) if (retired.some((id) => windowId.startsWith(`${id}::`))) utilityGenerationByWindowRef.current.delete(windowId);
-    dispatch({ type: "WINDOWS_RETIRED", windowIds: [], programIds: retired });
-    if (activeWindowId !== null && retired.some((id) => activeWindowId.startsWith(`${id}::`))) dispatch({ type: "SET_ACTIVE_WINDOW_ID", value: null });
-  }, [spawnedRosterKey]);
   /** 🪟️ The focused program's live window instances, in the ONE shape every consumer reads: a spawned
    * program contributes one per declared window kind under its own `${spawnedId}::` namespace; the
    * session's own app contributes its base kinds plus the user's split/extra instances. */
@@ -271,6 +261,30 @@ export function useFocusedProgramAndIntroductionState({ core }: { readonly core:
    * store slices (`activeUtilityByWindowId`, `activeToolId`) stay the RENDERED value; these cells carry
    * the generation. One cell per window instance, minted lazily off the current value. */
   const utilityGenerationByWindowRef = useRef(new Map<string, VersionedRegisterCellV1<string | null>>());
+  const primaryKey = JSON.stringify([session?.pluginId, session?.app.id, session?.instanceId]);
+  const committedOwners = useRef({ primaryKey, liveBindings });
+  useLayoutEffect(() => {
+    const previous = committedOwners.current;
+    committedOwners.current = { primaryKey, liveBindings };
+    const expired = retiredBindingsV1(previous.liveBindings, liveBindings);
+    const primaryChanged = previous.primaryKey !== primaryKey;
+    if (!expired.length && !primaryChanged) return;
+    const roster = [...new Set([...previous.liveBindings.map(entry => entry.id), ...spawnedIds])];
+    const retirement = { windowIds: [], programIds: expired.map(entry => entry.id), roster };
+    for (const id of utilityGenerationByWindowRef.current.keys()) {
+      if (windowKeyRetiredV1(id, retirement) || (primaryChanged && spawnedIdOfWindowInstanceV1(id, roster) === null)) utilityGenerationByWindowRef.current.delete(id);
+    }
+    const removed: string[] = [];
+    for (const prior of expired) {
+      retireWorldOverlaysV1(scope.rootRef, prior.id);
+      if (spawnedIds.includes(prior.id)) dispatch({ type: "PROGRAM_INSTANCE_REPLACED", programId: prior.id, replacedInstanceId: prior.instanceId, liveWindowIds: [], roster });
+      else removed.push(prior.id);
+    }
+    if (!removed.length) return;
+    const closed = { ...retirement, programIds: removed };
+    dispatch({ type: "WINDOWS_RETIRED", ...closed });
+    if (activeWindowId !== null && windowKeyRetiredV1(activeWindowId, closed)) dispatch({ type: "SET_ACTIVE_WINDOW_ID", value: null });
+  }, [primaryKey, spawnedRosterKey, liveBindings, spawnedIds, scope.rootRef, dispatch, activeWindowId]);
   const toolRegisters = useMemo(createToolRegistersV1, []);
   const focusedKey = focusedProgramKeyV1(focusedProgram);
   const toolCell = toolRegisters.forApp(focusedKey);

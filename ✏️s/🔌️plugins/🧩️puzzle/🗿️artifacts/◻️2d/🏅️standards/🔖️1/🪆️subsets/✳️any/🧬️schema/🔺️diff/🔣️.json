@@ -72,7 +72,19 @@
         },
         "target": {
           "type": "string"
+        },
+        "catalogId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ruleId": {
+          "type": "string",
+          "minLength": 1
         }
+      },
+      "dependencies": {
+        "catalogId": ["ruleId"],
+        "ruleId": ["catalogId"]
       }
     },
     "Puzzle2dHandlesDelta": {

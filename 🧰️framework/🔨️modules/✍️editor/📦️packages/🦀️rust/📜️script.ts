@@ -1,4 +1,6 @@
 #!/usr/bin/env repo
+import {withStaticProducerDispatchV1} from "../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️caller/🎯️static-dispatch/🟦️.ts";
+import type {ArtifactPublicationOptions} from "../../../🏃️process/📦️packages/🟦️typescript/📦️artifacts/📤️publication/🟦️.ts";
 import { isMainModuleV1 } from "../../../⚙️runtime/🏁️main/🟦️.ts";
 import {verifyProducedWasmPackageV1, buildAdmittedWasmWebV1} from "../../../🏃️process/📦️packages/🟦️typescript/📦️artifacts/🕸️wasm-build/🟦️.ts";
 import { buildBudgetMs } from '../../../🏃️process/📦️packages/🟦️typescript/⏱️budget/🟦️.ts';
@@ -14,8 +16,8 @@ import { runScriptMain } from "../../../🏃️process/📦️packages/🟦️ty
 import { runOwnedErrorScript } from "../../🧪️tests/🔬️rust-package-commands/🟦️.ts";
 
 export class WasmScript extends BundleScript {
-  async run(): Promise<void> {
-    await buildAdmittedWasmWebV1({producer:"browser-canvas",invocation:this.invocation,consume:verifyProducedWasmPackageV1,control:scriptCompilerAdmissionControlV1(this.invocation,"wasm:build",buildBudgetMs()),
+  async run(_segments:string[]=[],onPublished?:ArtifactPublicationOptions["onPublished"]): Promise<void> {
+    const control=scriptCompilerAdmissionControlV1(this.invocation,"wasm:build",buildBudgetMs());await withStaticProducerDispatchV1(this.invocation,control,onPublished,(actual,published)=>buildAdmittedWasmWebV1({onPublished:published,producer:"browser-canvas",invocation:this.invocation,consume:verifyProducedWasmPackageV1,control:actual,
       rsDir: this.root,
       componentDir: resolve(this.root, "../../🧩️component/📦️packages/🦀️rust"),
       logPrefix: "framework/editor/rs",
@@ -27,7 +29,7 @@ export class WasmScript extends BundleScript {
         module: "framework_editor.js",
         types: "framework_editor.d.ts",
       },
-    });
+    }));
   }
 }
 

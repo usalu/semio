@@ -4,10 +4,10 @@ use crate::standards::v1::subsets::any::schema::mutations::disconnect_kind_compa
 use semio_framework_value::paged::PagedUtf8;
 
 use crate::standards::v1::subsets::any::schema::diff::Puzzle2dDiff;
-use {crate::standards::v1::subsets::any::schema::records::Puzzle2dCompatSpecificity, crate::Puzzle2dSnapshot};
+use {crate::standards::v1::subsets::any::schema::records::{Puzzle2dCompatSpecificity, Puzzle2dCompatibilityIdentity, Puzzle2dKindCompatibility}, crate::Puzzle2dSnapshot};
 
 //#region 🔖️Mutation
-/// 🤝 `connect-kind-compatibility` payload. A duplicate `(source, target)` pair is a no-op.
+/// 🤝 Connects a kind pair or updates its authored rule in place.
 #[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, dsl::MutationLeaf, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
 #[canonical_json(owner=semio_framework_pack_json)]
 #[cfg_attr(any(test, feature = "testkit"), derive(serde::Serialize, serde::Deserialize))]
@@ -22,11 +22,44 @@ pub struct ConnectKindCompatibility {
     pub important: bool,
     pub specificity: Puzzle2dCompatSpecificity,
     pub index: Option<usize>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Option::is_none"))]
+    pub id: Option<PagedUtf8<{ usize::MAX }>>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Option::is_none"))]
+    pub catalog_id: Option<PagedUtf8<{ usize::MAX }>>,
 }
 
-/// 🏗️ Builder — wraps the payload in its dispatch variant.
-pub fn connect_kind_compatibility<Op: From<ConnectKindCompatibility>>(source: PagedUtf8<{ usize::MAX }>, target: PagedUtf8<{ usize::MAX }>, bidirectional: bool, important: bool, specificity: Puzzle2dCompatSpecificity, index: Option<usize>) -> Op {
-    Op::from(ConnectKindCompatibility { source, target, bidirectional, important, specificity, index })
+impl ConnectKindCompatibility {
+    /// 🛂️ Checks that an authored target has both a catalog and a rule ID.
+    pub fn ownership_error(&self) -> Option<&'static str> {
+        let valid = self.catalog_id.as_ref().is_none_or(|catalog| !catalog.is_empty() && self.id.as_ref().is_some_and(|id| !id.is_empty()));
+        (!valid).then_some("an authored compatibility rule needs both a catalog ID and a rule ID")
+    }
+
+    /// 🔑️ Resolves the owned rule ID or the ambient pair.
+    pub fn identity(&self) -> Puzzle2dCompatibilityIdentity<'_> {
+        Puzzle2dCompatibilityIdentity::from_parts(&self.source, &self.target, self.catalog_id.as_ref(), self.id.as_ref())
+    }
+
+    /// 🧱️ Reconstructs every persisted field from the mutation.
+    pub fn record(&self) -> Puzzle2dKindCompatibility {
+        Puzzle2dKindCompatibility {
+            source: self.source.clone(),
+            target: self.target.clone(),
+            bidirectional: self.bidirectional,
+            important: self.important,
+            specificity: self.specificity,
+            id: self.id.clone(),
+            catalog_id: self.catalog_id.clone(),
+        }
+    }
+}
+
+/// 🏗️ Builds an edit that writes the complete authored compatibility rule.
+pub fn connect_kind_compatibility<Op: From<ConnectKindCompatibility>>(row: Puzzle2dKindCompatibility, index: Option<usize>) -> Op {
+    let Puzzle2dKindCompatibility { source, target, bidirectional, important, specificity, id, catalog_id } = row;
+    Op::from(ConnectKindCompatibility { source, target, bidirectional, important, specificity, index, id, catalog_id })
 }
 
 impl<Op> protocol::MutationKind<Puzzle2dSnapshot, Op> for ConnectKindCompatibility

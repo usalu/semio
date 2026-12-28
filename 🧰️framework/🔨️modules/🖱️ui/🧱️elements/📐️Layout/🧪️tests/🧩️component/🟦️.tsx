@@ -12,6 +12,9 @@ import { describe, expect, it, vi } from "vitest";
 import { Canvas, Footer, Layout, Mode, Navbar, Toggle, uiDataLabel } from "@semio-tech/ui-react";
 import reserveFixture from "../../../../🧪️tests/🧫️fixtures/🛟️panel-window-reservation/🔣️.json";
 import scrollFixture from "./scroll-canvas.cases.json";
+import mobileTabs from "./mobile-tabs.json";
+import type { PanelTabNode } from "../../../🧭️PanelTabBar/🟦️.tsx";
+import { Icon } from "../../../🔣️Icons/🟦️.tsx";
 import bandsFixture from "./shell-borders.cases.json";
 import { launchChromium } from "../../../../🧪️tests/🌐️chromium-launch/🟦️";
 import { createShellScope, ShellScopeProvider, type ShellScope } from "../../../🐚️ShellScope/🟦️.tsx";
@@ -262,6 +265,35 @@ describe("Layout subfooter row", () => {
 });
 
 describe("Layout scroll canvas", () => {
+  it("allocates room between bands in auto height and shrinks inside short hosts", async () => {
+    const { autoCanvasRem, boundedHeight, bandHeight } = scrollFixture.hostSizes;
+    const cases = [false, true].flatMap(mobile => [false, true].map(scrollCanvas => ({ mobile, scrollCanvas })));
+    const markup = cases.map(props => renderToStaticMarkup(
+      <Layout {...props} canvas={<div />} navbar={<div style={{ height: bandHeight }} />} footer={<div style={{ height: bandHeight }} />} />,
+    ));
+    const cssPath = resolve(import.meta.dirname, "../../../../🎨️styling/🖌️ui/🎨️.css");
+    const compiler = await compile(readFileSync(cssPath, "utf8"), { base: dirname(cssPath), onDependency() {} });
+    const css = compiler.build([...markup.join("").matchAll(/class="([^"]*)"/g)].flatMap(match => match[1].split(" ")));
+    const browser = await launchChromium();
+    try {
+      const page = await browser.newPage();
+      for (const [index, { scrollCanvas, mobile }] of cases.entries()) {
+        await page.setContent(`<!doctype html><style>${css}</style><main>${markup[index]}</main>`);
+        const heights = await page.evaluate(height => {
+          const root = document.querySelector<HTMLElement>('[data-slot="layout"]')!;
+          const auto = root.offsetHeight;
+          document.querySelector("main")!.style.height = height + "px";
+          return { auto, bounded: root.offsetHeight, rem: parseFloat(getComputedStyle(document.documentElement).fontSize) };
+        }, boundedHeight);
+        const context = JSON.stringify({ mobile, scrollCanvas });
+        expect(heights.auto, context).toBe(autoCanvasRem * heights.rem + (scrollCanvas ? 0 : 2 * bandHeight));
+        expect(heights.bounded, context).toBe(boundedHeight);
+      }
+    } finally {
+      await browser.close();
+    }
+  });
+
   it("keeps tinted bars in reach as the canvas scrolls underneath them", async () => {
     const markup = scrollFixture.cases.map(({ canvasHeight, mobile, auxiliaryRows }) =>
       renderToStaticMarkup(
@@ -424,7 +456,52 @@ it("shared UI examples have one neutral owner and no corpus contracts", async ()
 });
 
 describe("narrow panel sheet", () => {
-  const tabs = [{ kind: "branch", id: "command", icon: "layers", name: "Command", order: 0, children: [{ kind: "leaf", id: "transfer", icon: "layers", name: "Transfer", order: 0, trees: [] }] }] as unknown as React.ComponentProps<typeof Layout>["mobilePanel"] extends infer Panel ? (Panel extends { tabs: infer Tabs } ? Tabs : never) : never;
+  const Layers = () => <Icon icon="layers" size="small" />;
+  const leaf = ({ id, name, order }: { id: string; name: string; order: number }): PanelTabNode => ({ kind: "leaf", id, name, order, icon: Layers, trees: [] });
+  const tabs: PanelTabNode[] = mobileTabs.tabs.map(tab => tab.children
+    ? { ...tab, kind: "branch", icon: Layers, children: tab.children.map(leaf) }
+    : leaf(tab));
+
+  it("uses the displayed order and restores the last selected child without a controlled path", () => {
+    const changed = vi.fn();
+    const sheet = render(<Layout mobile canvas={<div />} mobilePanel={{ visible: true, tabs, onActiveTabPathChange: changed }} />);
+    const selected = () => sheet.container.querySelector('[data-panel="mobilePanel"]')?.getAttribute("data-active-tab-id");
+    expect(selected()).toBe(mobileTabs.initial.at(-1));
+    for (const [pressed, expected] of mobileTabs.steps) {
+      fireEvent.click(sheet.container.querySelector(`[data-tab-id="${pressed}"]`)!);
+      expect(selected()).toBe(expected);
+    }
+    expect(changed).toHaveBeenLastCalledWith(mobileTabs.remembered);
+    fireEvent.click(sheet.container.querySelector('[data-tab-id="view"]')!);
+    expect(selected()).toBe("command");
+    expect(changed).toHaveBeenLastCalledWith(["command"]);
+  });
+
+  it("returns keyboard focus to the opener when the sheet folds", () => {
+    const Host = () => {
+      const [visible, setVisible] = React.useState(false);
+      return <Layout mobile navbar={<button data-opener onClick={() => setVisible(true)}>Menu</button>} canvas={<div />} mobilePanel={{ visible, tabs, onVisibleChange: setVisible }} />;
+    };
+    const { container } = render(<Host />);
+    const opener = container.querySelector<HTMLButtonElement>("[data-opener]")!;
+    opener.focus();
+    fireEvent.click(opener);
+    const root = container.querySelector<HTMLButtonElement>('[data-tab-id="command"]')!;
+    root.focus();
+    fireEvent.click(root);
+    expect(container.querySelector('[data-panel="mobilePanel"]')).toBeNull();
+    expect(document.activeElement === opener).toBe(true);
+  });
+
+  it("announces one remembered leaf in strict mode and folds on an active root press", () => {
+    const opened = vi.fn();
+    const visible = vi.fn();
+    const sheet = render(<React.StrictMode><Layout mobile canvas={<div />} mobilePanel={{ visible: true, tabs, activeTabPath: [], pathMemory: mobileTabs.memory, onActiveTabPathChange: opened, onVisibleChange: visible }} /></React.StrictMode>);
+    expect(opened.mock.calls).toEqual([[mobileTabs.remembered]]);
+    fireEvent.click(sheet.container.querySelector('[data-tab-id="command"]')!);
+    expect(visible.mock.calls).toEqual([[false]]);
+    expect(opened).toHaveBeenCalledTimes(1);
+  });
 
   it("tells the shell once which tab it opened by itself, so the shell fetches that body", () => {
     const opened = vi.fn();

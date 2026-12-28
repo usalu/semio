@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "channel": "a",
+      "x": 10,
+      "y": 5,
+      "expected": true
+    },
+    {
+      "channel": "a",
+      "x": 110,
+      "y": 5,
+      "expected": true
+    },
+    {
+      "channel": "a",
+      "x": 210,
+      "y": 5,
+      "expected": false
+    },
+    {
+      "channel": "b",
+      "x": 10,
+      "y": 5,
+      "expected": false
+    }
+  ]
+}

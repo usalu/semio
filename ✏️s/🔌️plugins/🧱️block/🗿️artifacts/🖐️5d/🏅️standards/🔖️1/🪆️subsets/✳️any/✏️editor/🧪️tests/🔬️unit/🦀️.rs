@@ -109,6 +109,7 @@ fn every_command() -> Vec<Block5dCommand> {
         Block5dCommand::ExportSnapshot(export_snapshot::ExportSnapshot { format: "glb".into() }),
         Block5dCommand::OpenImportSnapshot(open_import_snapshot::OpenImportSnapshot {}),
         Block5dCommand::ImportSnapshot(import_snapshot::ImportSnapshot { name: "part.glb".into(), payload: "data:model/gltf-binary;base64,Z2xURg==".into() }),
+        Block5dCommand::ExportPuzzleCatalog(export_puzzle_catalog::ExportPuzzleCatalog { retained_zip_transport: None }),
     ]
 }
 
@@ -120,7 +121,7 @@ async fn command_ids_are_unique_and_cover_every_row() {
     sorted.sort_unstable();
     sorted.dedup();
     assert_eq!(sorted.len(), ids.len(), "duplicate command ids in {ids:?}");
-    assert_eq!(ids.len(), 10, "every Block5dCommand row must be covered by every_command()");
+    assert_eq!(ids, BLOCK5D_RETAINED_TOOL_IDS, "every Block5dCommand row has a retained owner in wire order");
 }
 
 #[semio_framework_async_macros::async_test]
@@ -393,4 +394,27 @@ fn surface_import_command_creates_a_representation() {
     let input = import_snapshot::ImportSnapshot { name: "triangle.obj".into(), payload: "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n".into() };
     let result = import_snapshot::import_emit(&input, &Block5dSnapshot::default()).expect("surface import");
     assert_eq!(result.mutations.len(), 1);
+}
+
+#[path = "../../../../../../../../../🔨️modules/🔀️exchange/🎒️catalog-bundles/🦀️.rs"]
+mod catalog_bundle_fixture;
+
+#[test]
+fn exact_geometry_media_uses_intrinsic_zip_when_mesh_exceeds_json_budget() {
+    use semio_s_artifact_block_5d_io_write::puzzle_catalog::{PUZZLE5D_BUNDLE_SCHEMA, PUZZLE5D_GEOMETRY_SCHEMA};
+    let fixture = semio_framework_pack_json::parse(include_str!("../../../../../../../../../🔨️modules/🔀️exchange/🖐️5d/🧪️tests/🔣️catalog-geometry.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let mut snapshot: Block5dSnapshot = semio_framework_pack_json::from_json_str(&fixture["source"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let history = semio_plugin::HistoryView::empty();
+    let small = Block5dPlayApp::export_media(BLOCK5D_GEOMETRY_OUTPUT, &ArtifactView::new(&snapshot, &history)).unwrap();
+    assert!(matches!(small.payload, MediaPayload::Intrinsic { schema, value: semio_framework_value::DslValue::String(_) } if schema == PUZZLE5D_GEOMETRY_SCHEMA));
+    let mesh = catalog_bundle_fixture::fixture_mesh();
+    snapshot.representations[1].mesh_url = Some(format!("{}{}", catalog_bundle_fixture::GLB_DATA_PREFIX, semio_framework_io_base64::base64_standard_encode(&mesh)));
+    let large = Block5dPlayApp::export_media(BLOCK5D_GEOMETRY_OUTPUT, &ArtifactView::new(&snapshot, &history)).unwrap();
+    assert_eq!(large.media_type, MediaType { class: MediaClass::Kit, form: MediaForm::Type });
+    let MediaPayload::Intrinsic { schema, value: semio_framework_value::DslValue::Bytes(bytes) } = large.payload else {
+        panic!("geometry must supply an owned archive");
+    };
+    assert_eq!(schema, PUZZLE5D_BUNDLE_SCHEMA);
+    let restored = catalog_bundle_fixture::CatalogBundle::decode(&bytes, 16 * 1024).unwrap();
+    assert_eq!(restored.meshes[&1], mesh.as_slice());
 }

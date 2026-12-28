@@ -14,6 +14,7 @@ import decisionFixture from "./🧫️fixtures/🔣️.json";
 import upgradeFixture from "./🔼️upgrade/🧫️fixtures/🔣️.json";
 import fixture from "./🧾️blockers/🧫️fixtures/🔣️.json";
 import waiting from "./🧾️blockers/🧫️fixtures/⏳️waiting.json";
+import projected from "./🧾️blockers/🧫️fixtures/projected.json";
 import {hostWaitingLineV1} from "../🎫️gate/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 
@@ -24,6 +25,23 @@ type World={name:string;host:HostSampleV1;ledger:HostGrantV1[];queue:HostWaiterV
 const machine=(availableMegabytes:number):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:2,openFiles:8000,openFilesMaximum:245760,attachedImages:null});
 const running=(id:string,label:string,reservedMegabytes:number,pid:number,bootAtMs:number,admittedAtMs:number):HostGrantV1=>({id,operation:"run",label,jobs:8,cpu:8,reservedMegabytes,admittedAtMs,observedMegabytes:400,pid,startMs:ownProcessIdentityV1().startMs,bootAtMs,rampMilliseconds:600_000});
 const control=(signal:AbortSignal)=>({signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined});
+
+test("A predicted admission is not reported as a running grant",()=>{
+ const database=new Database(":memory:"),now=Date.now();
+ try{for(const row of projected){
+  const expected=database.query("select case when ?1 then 'running' else 'projected' end as state").get(Number(row.held)) as {state:string};
+  expect(expected.state).toBe(row.state);
+  const request:HostRequestV1={id:"ahead00000000001",operation:"command",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:2048,perJobMegabytes:0,cpuPerJob:1,rampSlot:true};
+  const target={...request,id:"behind0000000001"};
+  const grant={...running(request.id,"ahead",2048,process.pid,1,now),jobs:1,cpu:1,rampSlot:true};
+  const ledger=row.held?[grant]:[],queue=[{request,pid:1,arrivedAtMs:now,startMs:1},{request:target,pid:2,arrivedAtMs:now,startMs:1}];
+  const decisions=[{id:request.id,verdict:"admit",jobs:1,reservedMegabytes:2048,reason:"fits"},{id:target.id,verdict:"wait",jobs:0,reservedMegabytes:0,reason:row.reason}];
+  const blockers=hostBlockersV1(policy,ledger,queue as HostWaiterV1[],{decisions} as never,target.id,now);
+  expect(blockers).toHaveLength(1);
+  expect(blockers[0]!.state).toBe(expected.state);
+  if(!row.held)for(const [language,text] of [["en","admission pending"],["de","Zulassung ausstehend"]] as const)expect(describeHostBlockersV1(language,blockers)).toContain(text);
+ }}finally{database.close();}
+});
 
 test("What a waiting request stands behind equals the independent Python model on every stored world, and the vectors reach every reason that names runs of ours and the host's own",()=>{
  const stored=upgradeFixture as unknown as {decisions:World[];agents:World[]},worlds=new Map([...stored.decisions,...stored.agents].map(world=>[world.name,world]));

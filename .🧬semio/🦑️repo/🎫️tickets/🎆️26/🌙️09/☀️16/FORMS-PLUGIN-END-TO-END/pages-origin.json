@@ -1,0 +1,5 @@
+[
+  { "origin": "http://127.0.0.1:4123", "inherited": "https://forms.example/" },
+  { "origin": "http://127.0.0.1:4123", "inherited": "//forms.example/" },
+  { "origin": "http://127.0.0.1:4123", "inherited": "/?plugin=forms" }
+]

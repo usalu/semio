@@ -8,15 +8,22 @@ if (!stage || !/^[0-9a-f]{12}$/.test(release) || !/^[0-9a-f]{64}$/.test(core)) {
 async function sha256(name) {
   return new Bun.CryptoHasher("sha256").update(await Bun.file(join(stage, name)).arrayBuffer()).digest("hex");
 }
+const manifestName = "semio-site.json";
+const manifest = await Bun.file(join(stage, manifestName)).json();
+const cadCore = manifest.files?.find(file => /\/semio_hub_cad_component\.core\.wasm$/u.test(file.path));
+if (manifest.release !== release || cadCore?.sha256 !== core) {
+  throw new Error("The candidate release or CAD core differs from the requested identity");
+}
 const ticket = join(import.meta.dirname, "..");
 const pins = {
   CAD_NATIVE_STATIC_SITE: "1",
   CAD_EXPECTED_RELEASE: release,
   CAD_EXPECTED_INDEX_SHA256: await sha256("index.html"),
-  CAD_EXPECTED_PACKED_SHA256: await sha256("semio-site.json"),
+  CAD_EXPECTED_PACKED_SHA256: await sha256(manifestName),
 };
 const {server, origin} = await serveStaticSite(stage);
 const web = new URL("/", origin).href;
+const cad = new URL("/?plugin=cad&role=editor&example=default", origin).href;
 const gates = {
   unsupported: ["production/unsupported-browser-run.mjs", [web], {}],
   pointer: ["cad-materials-planes-browser-dec26.mjs", [stage, "--reuse-example", "--require-artifact-aria", "--require-pointer-fold"], {...pins, ONLY: "material,plane,layer"}],
@@ -26,7 +33,7 @@ const gates = {
   camera: ["cad-release-workflows-dec26.mjs", [stage, release, "--core-sha256=" + core, "--window-camera"], {}],
   workspace: ["cad-workspaces-browser-dec26.mjs", [stage, release], {}],
   preview: ["production/preview-commit-run.mjs", [web], {}],
-  responsive: ["cad-responsive-browser-dec26.mjs", [stage, release], {}],
+  responsive: ["cad-responsive-browser-dec26.mjs", [stage, release], {CAD_VERIFY_TOUCH_TARGETS: "1"}],
   keyboard: ["production/numeric-line-sphere-run.mjs", [web, "--reuse-example", "--require-keyboard"], {}],
   step: ["production/reimport-run.mjs", [web, "step"], {CAD_STRICT_ROUNDTRIP: "1"}],
   formats: ["production/reimport-run.mjs", [web, "dxf,dwg,ifc,gltf,glb,stl,ply,png,svg"], {CAD_STRICT_ROUNDTRIP: "1"}],
@@ -37,19 +44,38 @@ const gates = {
   large: ["production/full-copy-edge-run.mjs", [web, join(ticket, "production/full-copy-500.json"), "400", "example"], {VERIFY_RELOAD: "1"}],
   stress: ["production/full-copy-edge-run.mjs", [web, join(ticket, "production/full-copy-500.json"), "400", "example"], {VERIFY_RELOAD: "1", FRESH_DUPLICATE: "1"}],
 };
-const names = selected.length ? selected : Object.keys(gates);
+const optionalGates = {
+  "brep-artifact": ["cad-brep-artifact-browser.mjs", [stage], pins],
+  "building-step": ["production/cad-building-step-run.mjs", [web, release], pins],
+  "extension-runtime": ["production/cad-extension-runtime-gate.mjs", [cad], {...pins, CAD_REQUIRE_EXTENSIONS: "1", CAD_REQUIRE_EXTENSION_AUTOLOAD: "1"}],
+  "extension-inspector": ["production/native-extension-inspector-run.mjs", [cad], pins],
+  startup: ["production/cad-startup-resources.mjs", [cad], pins],
+  "action-inventory": ["production/actions-run.mjs", [cad], { ...pins, LIST: "1", PANEL: "1" }],
+  "tool-starts": ["production/cad-tool-starts-run.mjs", [cad], pins],
+  "boolean-preview": ["production/cad-boolean-preview-run.mjs", [cad], pins],
+  "isolated-select-all": ["production/cad-isolated-select-all-run.mjs", [cad], pins],
+};
+const fullRelease = [...Object.keys(gates), ...Object.keys(optionalGates)];
+const names = selected.length ? [...new Set(selected.flatMap(name => name === "production" ? fullRelease : [name]))] : Object.keys(gates);
+const production = selected.includes("production")
+  ? { CAD_REQUIRE_EMPTY_NEW: "1", CAD_PREVIEW_HOPS: "0", CAD_PREVIEW_CONFIRM_DIAGNOSTIC: "0" }
+  : {};
 let failures = 0;
 try {
   for (const name of names) {
-    if (!Object.hasOwn(gates, name)) throw new Error("Unknown gate " + name);
-    const [script, args, env] = gates[name];
+    const catalogue = Object.hasOwn(optionalGates, name) ? optionalGates : gates;
+    if (!Object.hasOwn(catalogue, name)) throw new Error("Unknown gate " + name);
+    const [script, args, env] = catalogue[name];
     console.log("Browser gate", release, name, "starting");
     const child = Bun.spawn([process.execPath, join(ticket, script), ...args], {
-      env: {...process.env, ...env}, stdout: "inherit", stderr: "inherit",
+      env: {...process.env, ...production, ...env}, stdout: "inherit", stderr: "inherit",
     });
     const code = await child.exited;
     console.log("Browser gate", release, name, "exit", code);
     if (code !== 0) failures++;
+  }
+  if (await sha256("index.html") !== pins.CAD_EXPECTED_INDEX_SHA256 || await sha256(manifestName) !== pins.CAD_EXPECTED_PACKED_SHA256) {
+    throw new Error("The candidate changed during browser qualification");
   }
 } finally {
   server.closeAllConnections();

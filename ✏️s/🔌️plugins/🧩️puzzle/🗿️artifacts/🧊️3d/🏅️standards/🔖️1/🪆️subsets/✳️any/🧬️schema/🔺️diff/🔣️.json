@@ -973,6 +973,16 @@
       "additionalProperties": false,
       "required": [],
       "properties": {
+        "id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "bidirectional": {
           "type": "boolean"
         },

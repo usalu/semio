@@ -638,7 +638,10 @@ if stage==0{return match self.shared().maintenance_tool_selection(){MaintenanceT
             Ok(displaced) => displaced,
             Err(_) => unreachable!("prevalidated publication cannot reject inside its non-suspending commit boundary"),
         };
-        self.child_composition.document_incarnation = next_document_incarnation.expect("incarnation exhaustion was rejected before commit");
+        let committed_incarnation = next_document_incarnation.expect("incarnation exhaustion was rejected before commit");
+        self.child_composition.document_incarnation = committed_incarnation;
+        let mounted_receipt = active.mounted_genesis.is_some() || active.mounted_archive.is_some();
+        if mounted_receipt { active.committed_incarnation = Some(committed_incarnation); }
         assert_eq!(self.stores.store.local_actor_id(), &local_actor, "document replacement retains its opened actor");
         self.stores.store.enable_convergence_early_exit();
         self.stores.store.defer_remote_replays(Some(time_travel::time_travel_replay_turn_budget()));
@@ -673,7 +676,7 @@ if stage==0{return match self.shared().maintenance_tool_selection(){MaintenanceT
         self.history.invalidate_cache();
         self.history.retire_displaced_document_rows();
         self.time_travel.set_history_unavailable(false);
-        Ok(PluginLifecycleStep::Progress(RetainedCloneProgress { retained_capacity_bytes: store_replacement_commit_capacity(), ..item }))
+        Ok(PluginLifecycleStep::Progress(RetainedCloneProgress { copied_bytes: if mounted_receipt { size_of::<Option<u64>>() } else { 0 }, retained_capacity_bytes: store_replacement_commit_capacity(), ..item }))
     }
 
     /// 🧾️ Retires one exact, settled archive response after its publication was abandoned.
@@ -1160,7 +1163,7 @@ pub(crate) fn store_replacement_unit_demands<A: ArtifactApp, M: ReferenceSpaceMe
         State::ValidatingClosure => active.closure_demands(),
         State::PreparingCandidateViews => active.candidate_views_demands(),
         State::RetiringRejectedMembers | State::RetiringCommittedMembers | State::RetiringCommittedStore | State::RetiringRejectedCandidate => active.retirement_demands(body).map_err(at("store-replacement.retirement"))?,
-        State::CandidateReady => RetirementDemand { capacity_bytes: store_replacement_commit_capacity(), depth: 1, ..Default::default() },
+        State::CandidateReady => RetirementDemand { copy_bytes: if active.mounted_genesis.is_some() || active.mounted_archive.is_some() { size_of::<Option<u64>>() } else { 0 }, capacity_bytes: store_replacement_commit_capacity(), depth: 1, ..Default::default() },
         State::Complete => if closing { item_demand() } else { RetirementDemand::default() },
     })
 }

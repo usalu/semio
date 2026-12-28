@@ -1,0 +1,13 @@
+{
+  "initialRows": [0, 20, 21],
+  "initialColumns": ["A", "AE", "AF"],
+  "arrivedRows": [0, 49, 50],
+  "arrivedColumns": ["A", "AX", "AY"],
+  "targetRow": 50,
+  "targetColumn": 50,
+  "sheet": "Sheet1",
+  "keyboardOrigin": "Sheet1!AE21",
+  "pointerSelection": "Sheet1!A1",
+  "rowKeyboardOrigin": 20,
+  "rowArrivedRows": [0, 98, 99]
+}

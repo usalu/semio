@@ -265,7 +265,13 @@ pub fn fitted_extent(width: u32, height: u32) -> (u32, u32) {
     }
     let scale = (IMPORT_FIT_PIXELS as f64 / area as f64).sqrt();
     let side = |value: u32| ((f64::from(value) * scale) as u32).max(1);
-    (side(width), side(height))
+    let (width, height) = (side(width), side(height));
+    let longest_allowed = |shorter: u32| (IMPORT_FIT_PIXELS / u64::from(shorter)) as u32;
+    if width >= height {
+        (width.min(longest_allowed(height)), height)
+    } else {
+        (width, height.min(longest_allowed(width)))
+    }
 }
 
 /// 📣️ Says that an image was scaled down on import, followed by any other notice about it.

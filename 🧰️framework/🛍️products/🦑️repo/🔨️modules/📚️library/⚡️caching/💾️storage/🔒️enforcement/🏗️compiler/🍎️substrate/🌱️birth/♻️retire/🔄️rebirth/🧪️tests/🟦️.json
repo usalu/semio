@@ -60,7 +60,7 @@
     {"id": "waiting: still held at the bound, the child stays and the holder is named", "mode": "waiting", "facts": {"committed": true, "pinnedMiB": 11776, "quotedMiB": 15259}, "gates": ["timeout"], "holders": [[{"pid": 96383, "command": "repo cargo"}], [{"pid": 96383, "command": "repo cargo"}]], "verdict": "busy", "progress": true,
      "events": ["holders", "say:waiting", "gate:true", "holders", "say:busy"]},
     {"id": "unknown content: kept, lease released, no retirement", "mode": "waiting", "facts": {"committed": true, "pinnedMiB": 11776, "quotedMiB": 15259}, "gates": ["granted"], "holders": [[], []], "content": ["u", "notes.txt"], "verdict": "unknown-content", "progress": true,
-     "events": ["holders", "say:waiting", "gate:true", "holders", "content", "say:unknown", "release"]},
+     "events": ["holders", "say:waiting", "gate:true", "holders", "content", "room", "cleanup", "content", "say:unknown", "release"]},
     {"id": "no host room: kept, lease released", "mode": "opportunistic", "facts": {"committed": true, "pinnedMiB": 11776, "quotedMiB": 15259}, "gates": ["granted"], "holders": [[]], "content": ["u"], "fits": false, "verdict": "no-room", "events": ["gate:false", "holders", "content", "room", "say:room", "release"]},
     {"id": "another command reborn the child while this one waited: nothing is retired twice", "mode": "waiting", "facts": {"committed": true, "pinnedMiB": 11776, "quotedMiB": 15259}, "later": {"committed": true, "pinnedMiB": 15259, "quotedMiB": 15259}, "gates": ["granted"], "holders": [[], []], "content": ["u"], "verdict": "fit", "progress": true,
      "events": ["holders", "say:waiting", "gate:true", "holders", "content", "release"]},

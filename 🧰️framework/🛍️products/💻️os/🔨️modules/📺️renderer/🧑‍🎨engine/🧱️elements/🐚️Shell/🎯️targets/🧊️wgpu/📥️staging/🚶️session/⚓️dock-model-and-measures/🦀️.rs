@@ -55,9 +55,8 @@ pub fn move_tab_in_dock(dock: &mut ShellDock, tab_id: &str, target: &DockTabMove
     false
 }
 
-/// 📱️ Trims a remembered mobile-panel path onto the flattened tab list and drills a branch to its
-/// first leaf — the mobile twin of [`ShellDock::reconcile_path`], over one flat list instead of eight.
-pub fn mobile_panel_reconcile_path(tabs: &[DockTabNode], path: &[String]) -> Vec<String> {
+/// 📱 Resolve the longest valid prefix, then follow remembered children or display order.
+pub fn mobile_panel_reconcile_path(tabs: &[DockTabNode], path: &[String], memory: &std::collections::HashMap<String, String>) -> Vec<String> {
     let mut kept = Vec::new();
     let mut nodes = tabs;
     for id in path {
@@ -65,10 +64,7 @@ pub fn mobile_panel_reconcile_path(tabs: &[DockTabNode], path: &[String]) -> Vec
         kept.push(node.id.clone());
         nodes = &node.children;
     }
-    if kept.is_empty() {
-        nodes = tabs;
-    }
-    while let Some(node) = nodes.first() {
+    while let Some(node) = kept.last().and_then(|id| memory.get(id)).and_then(|id| nodes.iter().find(|node| &node.id == id)).or_else(|| nodes.iter().min_by_key(|node| node.order)) {
         kept.push(node.id.clone());
         nodes = &node.children;
     }

@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "appId",
+    "predecessor",
+    "successor",
+    "actor",
+    "cases",
+    "spawned"
+  ],
+  "properties": {
+    "appId": {
+      "type": "string"
+    },
+    "predecessor": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "successor": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "actor": {
+      "type": "string",
+      "pattern": "^hub[.:]"
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "under",
+          "steps",
+          "trace",
+          "actorOfSuccessor"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "under": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "commit",
+                "rollback"
+              ]
+            }
+          },
+          "trace": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(read|create|load|adopt|publish|destroy)( |$)"
+            }
+          },
+          "actorOfSuccessor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "staleAfter": {
+            "type": "string"
+          },
+          "failAt": {
+            "type": "string"
+          },
+          "refusal": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "spawned": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "case",
+          "entries",
+          "shown",
+          "instanceId",
+          "instanceIds"
+        ],
+        "properties": {
+          "case": {
+            "type": "string"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "pluginId",
+                "appId",
+                "instanceId"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "pluginId": {
+                  "type": "string"
+                },
+                "appId": {
+                  "type": "string"
+                },
+                "instanceId": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "shown": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "pluginId",
+              "appId",
+              "instanceId"
+            ],
+            "properties": {
+              "pluginId": {
+                "type": "string"
+              },
+              "appId": {
+                "type": "string"
+              },
+              "instanceId": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "instanceId": {
+            "type": "integer"
+          },
+          "instanceIds": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        }
+      }
+    }
+  }
+}

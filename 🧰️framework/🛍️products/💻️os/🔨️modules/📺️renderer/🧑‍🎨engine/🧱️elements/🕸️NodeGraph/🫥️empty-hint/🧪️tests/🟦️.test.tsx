@@ -33,3 +33,18 @@ describe("empty graph hint", () => {
     expect(view.container.firstElementChild!.className).toContain("pointer-events-none");
   });
 });
+
+it("offers every example through the same expandable row as the other surfaces", () => {
+  const calls: string[] = [];
+  const view = render(<SurfaceStartsContextV1.Provider value={{
+    examples: [{ id: "one", label: "First" }, { id: "two", label: "Second" }],
+    loadExample: id => calls.push(id), openRecent: { label: "Recent", run: () => calls.push("recent") },
+  }}>
+    <GraphEmptyHint language="en" onSearch={() => calls.push("search")} />
+  </SurfaceStartsContextV1.Provider>);
+  fireEvent.click(view.getByRole("button", { name: labels.example.en }));
+  expect(calls).toEqual([]);
+  fireEvent.click(view.getByRole("button", { name: "Second" }));
+  fireEvent.click(view.getByRole("button", { name: "Recent" }));
+  expect(calls).toEqual(["two", "recent"]);
+});

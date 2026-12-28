@@ -1,8 +1,8 @@
 /** 🧊️ The axonometric depiction: the 3D volume of an evaluated state drawn as an orthographic axonometric view in the seven representations, as clean vector items of a {@link DrawingScene} (no raster).
  *
  * Pipeline, one source for every step: the bone frames of `evaluate` pose the tessellated solids of the volume (./🧱️mesh, the kernel tessellator at a chord tolerance of 0.04 paper millimetres, the same glyph placements as `modelOf` in ../../🧊️volume/🧷️frames); the camera is the fourth camera of ../🔭️views (isometric, ISO 5456-3 dimetric or free, the vertical axis true to scale);
- * exact hidden-surface removal (./📐️visibility) leaves, per solid, the visible faces as convex polygons that ./🖇️stitch merges per solid and shading band into one clean outline path; the visible silhouette, crease and interpenetration lines come from ./🧭️edges and the same exact hidden-line removal and are stroked with the pens of the authored representation of the scale.
- * Level of detail is the individually authored volume of the scale (its own `body`, `thermal` and `structure` solids, never a filtered copy of another scale) and the role pens of the representation (a role whose pen is `null` at that scale is not drawn), nothing else. The seven views use the colours, ramps, hatch patterns, values and legends of the planar views (`baseStyle`, `thermalView`, `memberView`); the arrows, arcs and centre of mass of the analytic views are the 3D glyph solids of the model; the air flow of the thermal view is not a solid here but the flow layers of `flowView`, projected through this camera.
+ * exact hidden-surface removal (./📐️visibility) leaves, per solid, the visible faces as convex polygons that ./🖇️stitch merges per solid and shading band into one clean outline path; the visible silhouette, crease and interpenetration lines come from ./🧭️edges and the same exact hidden-line removal and are stroked with the pens of the authored representation of the scale (of the style registry for a styled body).
+ * Level of detail is the individually authored volume of the scale (its own `body`, `thermal` and `structure` solids, never a filtered copy of another scale) and the role pens of the representation (a realistic role whose pen is `null` at that scale is not drawn; a styled body keeps every solid, and a role the style has no pen for is filled and only lacks its outline), nothing else. The seven views use the colours, ramps, hatch patterns, values and legends of the planar views (`baseStyle`, `thermalView`, `memberView`); the arrows, arcs and centre of mass of the analytic views are the 3D glyph solids of the model; the air flow of the thermal view is not a solid here but the flow layers of `flowView`, projected through this camera.
  *
  * What is to scale: see {@link axonometricCamera}. Deterministic in `(state, options, analysis)`. Expensive: progress and cancellation go through the checkpoints of the generator ({@link Checkpoint}), driven by `depict(..., control)` or `depictAsync`.
  *
@@ -23,13 +23,14 @@ import { magnitude } from "../../🏗️structure/📽️projection/🟦️.ts";
 import { type Canvas, type Ctx } from "../🧱️canvas/🟦️.ts";
 import { commandsOf } from "../📐️geometry/🟦️.ts";
 import { legendOf, overlayColours, tx } from "../🖍️palette/🟦️.ts";
-import { type AnalyticView, type Prepared, type Source, type Style, baseStyle } from "../🧩️shapes/🟦️.ts";
+import { type AnalyticView, type Prepared, type Source, type Style, baseStyle, shapePaints, surfaceKey } from "../🧩️shapes/🟦️.ts";
+import { paintsOf } from "../🖌️paint/🟦️.ts";
 import { thermalView } from "../🌡️thermal-view/🟦️.ts";
 import { ViewMissingError, type AxonometricCamera } from "../🔭️views/🟦️.ts";
 import type { Checkpoint } from "../⏳️steps/🟦️.ts";
 import { type Soup, type Part, poseSoup, surfacesAt } from "./🧱️mesh/🟦️.ts";
 import { modeOf } from "../../🔗️contracts/🟦️.ts";
-import { type Candidate, edgesOf, joinsOf } from "./🧭️edges/🟦️.ts";
+import { type Candidate, edgesOf, joinsOf, seamsOf, subtractIntervals } from "./🧭️edges/🟦️.ts";
 import { type Path, chainOf, unionOf } from "./🖇️stitch/🟦️.ts";
 import { Visibility, toleranceOf } from "./📐️visibility/🟦️.ts";
 import { bandOf, shaded } from "./🌗️shading/🟦️.ts";
@@ -49,6 +50,9 @@ const LABELS = {
 } as const;
 const STEP = 400;
 const QUANTUM = 1e-7;
+
+/** 🌍️ How far in metres modelled ground may fall short of the footprint and still count as the whole ground. */
+const SITE_TOLERANCE_M = 1e-3;
 const SEAM_MM = 0.05;
 const GLYPH_PEN_MM = 0.18;
 
@@ -58,7 +62,7 @@ export type AxonometricFigure = { readonly camera: AxonometricCamera; readonly l
 /** 🧮️ The analyses the analytic views read. */
 export type Analysis3d = { readonly thermal?: ThermalField; readonly structure?: StructuralResult };
 
-/** ⚙️ How the figure is drawn besides the context: whether glyph bodies get outlines (for CAD scenes) and the overhang of the ground outline in metres (`null` draws no ground). */
+/** ⚙️ How the figure is drawn besides the context: whether glyph bodies get outlines (for CAD scenes) and the overhang of the ground outline in metres (`null` draws no ground; solids of role `ground` that span the whole footprint are the ground, so no outline is added). */
 export type FigureOptions = { readonly glyphEdges?: boolean; readonly groundOverhangM: number | null; readonly framing?: boolean };
 
 const SHAPE_STUB = { kind: "polygon", points: [] } as const;
@@ -142,8 +146,11 @@ export function* drawAxonometric(canvas: Canvas, ctx: Ctx, source: Source, analy
   const soup: Soup = poseSoup(asset, frame, slots.map, denominator, mode);
   const parts = soup.parts;
   const pens = source.pens;
-  const drawn = parts.map((p) => p.kind === "glyph" || pens[p.role] !== null);
-  const glazing = parts.map((p) => style === undefined && p.kind === "solid" && p.role === "glazing");
+  const drawn = parts.map((p) => p.kind === "glyph" || style !== undefined || pens[p.role] !== null);
+  const paints = paintsOf(asset);
+  const materialOfPart = (p: Part): Slug | undefined => (style === undefined && p.kind === "solid" ? p.solid?.material : undefined);
+  const translucent = parts.map((p) => (options.paint !== "tone" && view.endsWith("-solid") ? (paints.get(materialOfPart(p) ?? "")?.opacity ?? 1) < 1 : false));
+  const glazing = parts.map((p, i) => translucent[i]! || (style === undefined && p.kind === "solid" && p.role === "glazing"));
 
   const nrm = camera.normalisation;
   const { right, up, toward } = camera;
@@ -213,9 +220,11 @@ export function* drawAxonometric(canvas: Canvas, ctx: Ctx, source: Source, analy
     const p = parts[part]!;
     if (p.kind !== "solid") return;
     const regions = p.regions;
-    const shape = { ...SHAPE_STUB, id: p.id, bone: (p.solid?.part === "support" || p.solid?.part === "mass" ? "" : (p.solid?.member ?? p.bone))!, role: p.role, z: order, filled: true, tone: p.tone, ...(regions.length === 1 ? { region: regions[0]! } : regions.length > 1 ? { regions } : {}) } as unknown as Shape;
-    prepared.set(part, { shape, rings: [], closed: true, box: { minX: 0, minY: 0, maxX: 0, maxY: 0 }, order, occluder: null, weightMm: pens[p.role] ?? 0, hatch: null, parent: parents.get(p.bone!) ?? null });
+    const shape = { ...SHAPE_STUB, id: p.id, bone: (p.solid?.part === "support" || p.solid?.part === "mass" ? "" : (p.solid?.member ?? p.bone))!, role: p.role, z: order, filled: true, tone: p.tone, ...(regions.length === 1 ? { region: regions[0]! } : regions.length > 1 ? { regions } : {}), ...(materialOfPart(p) === undefined ? {} : { material: materialOfPart(p) }) } as unknown as Shape;
+    prepared.set(part, { shape, rings: [], closed: true, box: { minX: 0, minY: 0, maxX: 0, maxY: 0 }, order, occluder: null, weightMm: pens[p.role] ?? 0, hatch: null, parent: parents.get(p.bone!) ?? null, paint: null, surface: paints.has(materialOfPart(p) ?? "") && (p.role === "body" || p.role === "ground") ? surfaceKey(shape, paints.get(materialOfPart(p)!)!.ground) : null });
   });
+  const painted = shapePaints(asset, [...prepared.values()].map((p) => p.shape));
+  [...prepared].forEach(([part, p], i) => prepared.set(part, { ...p, paint: painted[i]! }));
   const visibleSolids = [...prepared.values()];
 
   const legends: Legend[] = [];
@@ -244,7 +253,7 @@ export function* drawAxonometric(canvas: Canvas, ctx: Ctx, source: Source, analy
   const styleOf: (p: Prepared) => Style =
     style !== undefined ? (p) => ({ fill: { color: view.endsWith("-line") ? style.paper[theme] : style.swatches[swatches.get(p.shape.id)!]![theme] }, outlineMm: null })
     : analyticView ? analyticView.styleOf
-    : baseStyle(view, theme, denominator <= 100);
+    : baseStyle(view, theme, denominator <= 100, options.paint);
 
   yield { done: 600, total: PERMILLE, label: LABELS.paint };
   const order = [...pieces.keys()].sort((a, b) => Number(glazing[a]) - Number(glazing[b]) || a - b);
@@ -292,10 +301,13 @@ export function* drawAxonometric(canvas: Canvas, ctx: Ctx, source: Source, analy
     return pen > 0 && outline !== undefined && view.endsWith("-solid") ? outline : pen;
   };
   const group = (key: string, id: string, layer: LayerId, widthMm: number, bone: Slug | null): Segment[] => (groups.get(key) ?? groups.set(key, { id, layer, widthMm, segments: [], bone }).get(key)!).segments;
+  const surfaceOf = (part: number): string | null => prepared.get(part)?.surface ?? null;
+  const seams = candidates.length > 0 && paints.size > 0 ? seamsOf({ vertices, indices: soup.indices, part: soup.part }, surfaceOf) : null;
   for (let i = 0; vis !== null && i < candidates.length; i++) {
     if (i % STEP === 0) yield { done: Math.round(600 + (300 * i) / Math.max(1, candidates.length)), total: PERMILLE, label: LABELS.lines };
     const c = candidates[i]!;
-    const intervals = vis.visible(c.a, c.b, new Set(c.triangles));
+    const seen = vis.visible(c.a, c.b, new Set(c.triangles));
+    const intervals = seams === null || seen.length === 0 ? seen : subtractIntervals(seen, seams(c));
     if (intervals.length === 0) continue;
     let owner = c.part;
     if (c.kind === "join") owner = penOf(c.part) <= penOf(c.other) ? c.part : c.other;
@@ -314,15 +326,20 @@ export function* drawAxonometric(canvas: Canvas, ctx: Ctx, source: Source, analy
 
   if (figure.groundOverhangM !== null && count > 0) {
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    const site = [Infinity, -Infinity, Infinity, -Infinity];
     parts.forEach((p, index) => {
       if (p.kind !== "solid" || !drawn[index]) return;
       for (let t = p.first; t < p.first + p.count; t++) for (let c = 0; c < 3; c++) {
         const v = soup.indices[3 * t + c]!;
         x0 = Math.min(x0, soup.vertices[3 * v]!); x1 = Math.max(x1, soup.vertices[3 * v]!);
         z0 = Math.min(z0, soup.vertices[3 * v + 2]!); z1 = Math.max(z1, soup.vertices[3 * v + 2]!);
+        if (p.role !== "ground") continue;
+        site[0] = Math.min(site[0]!, soup.vertices[3 * v]!); site[1] = Math.max(site[1]!, soup.vertices[3 * v]!);
+        site[2] = Math.min(site[2]!, soup.vertices[3 * v + 2]!); site[3] = Math.max(site[3]!, soup.vertices[3 * v + 2]!);
       }
     });
-    if (Number.isFinite(x0)) {
+    const modelled = site[0]! <= x0 + SITE_TOLERANCE_M && site[1]! >= x1 - SITE_TOLERANCE_M && site[2]! <= z0 + SITE_TOLERANCE_M && site[3]! >= z1 - SITE_TOLERANCE_M;
+    if (Number.isFinite(x0) && !modelled) {
       const o = figure.groundOverhangM;
       const { x: ahead = 0, z: left = 0 } = ctx.state.groundGrade ?? {};
       const corner = (X: number, Z: number): [number, number, number] => {

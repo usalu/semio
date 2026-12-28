@@ -11,6 +11,50 @@ use semio_s_artifact_raster_raster_editor::{raster_mounted_owner_policy, RasterC
 
 const TURN_LIMIT: usize = 1_000_000;
 
+#[derive(Debug, PartialEq, Eq)]
+struct Observation {
+    phase: String,
+    hydration: Option<String>,
+    owners: u8,
+}
+
+fn observation_bucket(before: &Observation, after: &Observation) -> String {
+    if before != after { return "boundary".into(); }
+    format!("{}|{}|{}", before.phase, before.hydration.as_deref().unwrap_or("-"), before.owners)
+}
+
+fn observe(app: &context::RasterApp) -> Observation {
+    let Some(load) = app.ingest.document_archive_loads.get(LAW_DOCUMENT_LOAD_OPERATION) else {
+        return Observation { phase: "absent".into(), hydration: None, owners: 0 };
+    };
+    let owners = u8::from(load.archive.is_some())
+        | (u8::from(load.paged_parent.is_some()) << 1)
+        | (u8::from(load.history.is_some()) << 2)
+        | (u8::from(load.decoded_history.is_some()) << 3)
+        | (u8::from(load.head.is_some()) << 4)
+        | (u8::from(load.hydration.is_some()) << 5)
+        | (u8::from(load.replacement.is_some()) << 6);
+    Observation { phase: format!("{:?}", load.phase), hydration: load.hydration.as_ref().map(|hydration| format!("{:?}", hydration.phase)), owners }
+}
+
+#[test]
+fn reopen_observation_keeps_transition_time_unattributed() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
+    let mut totals = std::collections::BTreeMap::new();
+    for row in fixture["observationCases"].as_array().unwrap() {
+        let parse = |value: &serde_json::Value| Observation {
+            phase: value["phase"].as_str().unwrap().into(),
+            hydration: value["hydration"].as_str().map(str::to_owned),
+            owners: value["owners"].as_u64().unwrap() as u8,
+        };
+        let bucket = observation_bucket(&parse(&row["before"]), &parse(&row["after"]));
+        assert_eq!(bucket, row["bucket"].as_str().unwrap());
+        *totals.entry(bucket).or_insert(0u64) += row["nanos"].as_u64().unwrap();
+    }
+    assert_eq!(totals.values().sum::<u64>(), 139);
+    assert_eq!(totals.get("boundary"), Some(&89));
+}
+
 #[semio_framework_async_macros::async_test]
 async fn a_painted_document_above_the_paged_threshold_reopens_with_the_same_picture() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
@@ -125,6 +169,8 @@ async fn open(fixture: &mut context::RasterAppFixture, files: &ArtifactPackFiles
         })
         .unwrap_or_else(|failure| panic!("{label}: decode failed: {failure:?}"));
     }
+    let decode_elapsed = started.elapsed();
+    let admission_started = std::time::Instant::now();
     let owner = decoded.as_mut().expect("the decoded command");
     let Some(AppCommand::LoadDocumentArchive { archive, .. }) = owner.original_command_mut() else { panic!("{label}: another command was decoded") };
     let mut archive = std::mem::take(archive);
@@ -146,6 +192,8 @@ async fn open(fixture: &mut context::RasterAppFixture, files: &ArtifactPackFiles
         })
         .unwrap_or_else(|failure| panic!("{label}: admission failed: {failure:?}"));
     }
+    let admission_elapsed = admission_started.elapsed();
+    let close_started = std::time::Instant::now();
     for turn in 0.. {
         assert!(turn < TURN_LIMIT, "{label}: never closed");
         fixture_next_host_turn(cx).expect("a command close turn");
@@ -161,6 +209,10 @@ async fn open(fixture: &mut context::RasterAppFixture, files: &ArtifactPackFiles
         }
     }
 
+    let close_elapsed = close_started.elapsed();
+    let mut phases = std::collections::BTreeMap::<String, (usize, u128)>::new();
+    let mut boundaries = std::collections::BTreeMap::<(String, String), (usize, u128)>::new();
+    let mut poll_elapsed = std::time::Duration::ZERO;
     let mut turns = 0;
     loop {
         turns += 1;
@@ -174,14 +226,28 @@ async fn open(fixture: &mut context::RasterAppFixture, files: &ArtifactPackFiles
             maximum_release_bytes: policy.maximum_release_bytes.min(held.maximum_release_bytes).min(turn_release),
             maximum_depth: policy.maximum_depth.min(held.maximum_depth),
         };
+        let before = observe(app);
+        let step_started = std::time::Instant::now();
         cx.with_retained_loan(loan, |cx| {
             PluginApp::maintenance_step(app, cx, loan)?;
             Ok(())
         })
         .unwrap_or_else(|failure| panic!("{label}, turn {turns}: maintenance failed: {failure:?}"));
+        let elapsed = step_started.elapsed();
+        let after = observe(app);
+        if before != after {
+            let row = boundaries.entry((format!("{before:?}"), format!("{after:?}"))).or_default();
+            row.0 += 1;
+            row.1 += elapsed.as_nanos();
+        }
+        let row = phases.entry(observation_bucket(&before, &after)).or_default();
+        row.0 += 1;
+        row.1 += elapsed.as_nanos();
+        let poll_started = std::time::Instant::now();
         fixture_next_host_turn(cx).expect("a poll turn");
         cx.consume_fuel(1);
         let status = PluginApp::poll_document_archive_load(app, LAW_DOCUMENT_LOAD_OPERATION, &mut artifact_app_laws::bare_identity(), cx).await.unwrap_or_else(|failure| panic!("{label}, turn {turns}: poll failed: {failure:?}"));
+        poll_elapsed += poll_started.elapsed();
         match status.state {
             DocumentArchiveLoadState::Ready => break,
             DocumentArchiveLoadState::Running | DocumentArchiveLoadState::Pending => {
@@ -193,5 +259,7 @@ async fn open(fixture: &mut context::RasterAppFixture, files: &ArtifactPackFiles
         }
     }
     PluginApp::acknowledge_document_archive_load(app, LAW_DOCUMENT_LOAD_OPERATION).expect("acknowledge the load");
-    println!("{label}: ready after {turns} maintenance turns ({decoding} decode turns) in {:?}", started.elapsed());
+    assert_eq!(phases.values().map(|(count, _)| count).sum::<usize>(), turns);
+    assert_eq!(boundaries.values().map(|(count, _)| count).sum::<usize>(), phases.get("boundary").map_or(0, |row| row.0));
+    println!("{label}: ready after {turns} maintenance turns ({decoding} decode turns) in {:?}; command decode={decode_elapsed:?} admission={admission_elapsed:?} command close={close_elapsed:?} poll={poll_elapsed:?}; pack={} spr={} turn_release={turn_release}; phase endpoints and ownership mask (archive=1 paged=2 history=4 decoded=8 head=16 hydration=32 replacement=64): {phases:?}; boundaries={boundaries:?}", started.elapsed(), files.pack.len(), files.spr.len());
 }

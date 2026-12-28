@@ -1,0 +1,4 @@
+[
+  {"name":"loading another shell leaves the current editor alone","initial":"other","focus":"other","cancel":false},
+  {"name":"a focused editor can cancel its own opening","initial":"own","focus":"cancel","cancel":true}
+]

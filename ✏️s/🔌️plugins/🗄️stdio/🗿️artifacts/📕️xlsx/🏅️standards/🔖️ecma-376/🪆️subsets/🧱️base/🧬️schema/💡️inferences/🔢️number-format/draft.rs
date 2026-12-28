@@ -35,6 +35,7 @@ pub fn render_xlsx_cell_value(value: &XlsxCellValue, shared_strings: &(impl Shar
         XlsxCellValue::Number(n) => format_xlsx_number(*n, locale),
         XlsxCellValue::SharedString(index) => shared_strings.text(*index).map_or_else(|| format!("#{index}"), |text| spell_xlsx_text(&text, locale)),
         XlsxCellValue::InlineString(text) => spell_xlsx_text(text, locale),
+        XlsxCellValue::IsoDate(text) => text.clone(),
         XlsxCellValue::Boolean(flag) => flag.to_string(),
         XlsxCellValue::Error(error) => error.clone(),
         XlsxCellValue::Formula { expr, .. } => format!("={expr}"),

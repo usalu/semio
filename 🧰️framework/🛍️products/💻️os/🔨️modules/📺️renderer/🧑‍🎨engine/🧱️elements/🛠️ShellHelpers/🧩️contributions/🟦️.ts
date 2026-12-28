@@ -31,6 +31,8 @@ export type ContributionsPublisherPorts<E> = {
   readonly registryGeneration: (environment: E) => string;
   readonly buildPack: (session: ContributionsSessionKey, environment: E) => string;
   readonly install: (session: ContributionsSessionKey, json: string, environment: E) => Promise<void>;
+  readonly onInstalled?: (session: ContributionsSessionKey, json: string, environment: E) => void;
+  readonly onRetired?: (receiver: { readonly pluginId: string; readonly appId: string; readonly instanceId: number }) => void;
 };
 
 /** 🎟️ The owner of a contributor mounted inside another app's surface. */
@@ -75,7 +77,7 @@ let lastManifestSerial = 0;
 export function createContributionsPublisher<E>(ports: ContributionsPublisherPorts<E>): ContributionsPublisher<E> {
   const scopedPackLimit = 8;
   const packsByApp = new Map<string, { revision: string; json: string }>();
-  type Delivery = { installed?: string; pending?: { json: string; done: Promise<"installed" | "unchanged" | "retired"> } };
+  type Delivery = { appId?: string; installed?: string; pending?: { json: string; done: Promise<"installed" | "unchanged" | "retired"> } };
   const deliveries = new Map<string, Delivery>();
   const receiverKey = ({ pluginId, instanceId }: ContributionsReceiverKey) => JSON.stringify([pluginId, instanceId]);
   const leasedDeliveries = new WeakMap<object, Delivery>();
@@ -114,6 +116,8 @@ export function createContributionsPublisher<E>(ports: ContributionsPublisherPor
           await ports.install(session, pack, environment);
           if (!isCurrent()) return "retired" as const;
           delivery.installed = pack;
+          delivery.appId = session.appId;
+          ports.onInstalled?.(session, pack, environment);
           return "installed" as const;
         };
         const done = previous ? previous.done.then(install, install) : Promise.resolve().then(install);
@@ -129,7 +133,10 @@ export function createContributionsPublisher<E>(ports: ContributionsPublisherPor
       }
     },
     retire(receiver) {
-      deliveries.delete(receiverKey(receiver));
+      const id = receiverKey(receiver);
+      const delivery = deliveries.get(id);
+      if (delivery?.installed !== undefined && delivery.appId !== undefined) ports.onRetired?.({ ...receiver, appId: delivery.appId });
+      deliveries.delete(id);
     },
     installedFor: (receiver) => deliveries.get(receiverKey(receiver))?.installed ?? null,
   };

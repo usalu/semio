@@ -27,7 +27,7 @@ impl<A: ArtifactApp> MediaTransfers<A> {
         if let Some(owner)=pending.retirement.as_ref(){return owner.retirement_demands(tools.tool_cancellations.handle().ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original pending lease lost its issuer"))?,body)}
         if pending.lease.is_some(){return Ok(RetirementDemand{copy_bytes:size_of::<ToolCancellationLease>(),depth:1,..Default::default()})}
         if let Some(verb)=pending.verb.as_ref(){return Ok(RetirementDemand{release_bytes:verb.capacity(),depth:1,..Default::default()})}
-        if pending.operation.is_some(){return Ok(RetirementDemand{copy_bytes:size_of::<semio_framework_job::Operation>(),depth:1,..Default::default()})}
+        if pending.operation.is_some(){return Ok(RetirementDemand{copy_bytes:size_of::<semio_framework_job::Operation>()+size_of::<Option<u64>>(),depth:1,..Default::default()})}
         if let Some(source)=pending.source.as_ref(){return Ok(source.retirement_demands())}
         Ok(RetirementDemand{copy_bytes:size_of::<OriginalToolLeaseAdmission>(),depth:1,..Default::default()})
     }
@@ -36,8 +36,8 @@ impl<A: ArtifactApp> MediaTransfers<A> {
         let demand=self.original_tool_lease_close_demands(tools, grant.maximum_copy_bytes)?;
         if grant.maximum_items==0||!semio_plugin_ownership::bounded_ownership::plugin_grant_funds(demand,grant){return Ok(RetainedCloneStep::Progress(Default::default()))}
         if tools.pending_tool_lease_admission.is_none(){if let Some((permit,identity))=self.pending_reserved_producer_permit.take(){
-            let FrameworkReservedCommitPermit{operation,lease,..}=permit;let instance=lease.key.app_instance_id;
-            *tools.pending_tool_lease_admission=Some(OriginalToolLeaseAdmission{source:ManuallyDrop::new(None),verb:ManuallyDrop::new(None),operation:Some(operation),lease:ManuallyDrop::new(Some(lease.into_lease())),retirement:ManuallyDrop::new(None),instance,identity,keyed:true,copied:true,returning:true});
+            let FrameworkReservedCommitPermit{operation,lease,document_incarnation,..}=permit;let instance=lease.key.app_instance_id;
+            *tools.pending_tool_lease_admission=Some(OriginalToolLeaseAdmission{source:ManuallyDrop::new(None),verb:ManuallyDrop::new(None),operation:Some(operation),document_incarnation:Some(document_incarnation.value()),lease:ManuallyDrop::new(Some(lease.into_lease())),retirement:ManuallyDrop::new(None),instance,identity,keyed:true,copied:true,returning:true});
             return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))
         }}
         let Some(pending)=tools.pending_tool_lease_admission.as_mut()else{return Ok(RetainedCloneStep::Complete(Default::default()))};
@@ -49,7 +49,7 @@ impl<A: ArtifactApp> MediaTransfers<A> {
         }
         if let Some(lease)=pending.lease.take(){lease.cancel();*pending.retirement=Some(semio_plugin_operation::ToolCancellationLeaseRetirement::new(lease));return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))}
         if pending.verb.is_some(){drop(pending.verb.take());return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,released_bytes:demand.release_bytes,..Default::default()}))}
-        if let Some(operation)=pending.operation.take(){tools.release_reserved_emit_slot(operation.operation.0);return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))}
+        if let Some(operation)=pending.operation.take(){pending.document_incarnation=None;tools.release_reserved_emit_slot(operation.operation.0);return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))}
         if let Some(source)=pending.source.as_mut(){pending.returning=true;let step=source.close_step(cx.original_source_parent()?,cx)?;if source.terminal_is_empty(){pending.source.take();}return Ok(RetainedCloneStep::Progress(step.progress()))}
         tools.pending_tool_lease_admission.take();Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))
     }

@@ -6,13 +6,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SurfaceView } from "../../🖼️surface-views/🟦️.tsx";
 import { Canvas2dHost } from "../../../📐️Canvas2dHost/🟦️.tsx";
 
+import activation from "./activation.json";
+
 const focusScenarios = JSON.parse(readFileSync(resolve(__dirname, "focus-handoff.json"), "utf8")) as { name: string; from: string; to: string; focus: string }[];
 
 const host = vi.hoisted(() => ({ render: (() => null) as () => unknown, activated: [] as string[] }));
 
 vi.mock("../../🔌️surface-bridge/🟦️.tsx", () => ({ renderComponentSceneHost: () => host.render(), surfaceKindSceneLanes: () => undefined, surfaceKindSceneFromLanes: () => ({}) }));
 vi.mock("../../⚡️action-dispatch/🟦️.tsx", () => ({ dispatchTrigger: (_context: unknown, _record: unknown, trigger: string) => host.activated.push(trigger) }));
-vi.mock("../../../📐️Canvas2dHost/🔶️scene/🟦️.tsx", () => ({ useSceneState: () => ({ windowInstanceId: "plan", containerRef: { current: null }, cameraRef: { current: { x: 0, y: 0, zoom: 1 } }, sessionRef: { current: null }, scene: { layersJson: "[]" }, viewportSize: { width: 1, height: 1 } }) }));
+vi.mock("../../../📐️Canvas2dHost/🔶️scene/🟦️.tsx", () => ({ useSceneState: () => ({ gestureOwner: {}, windowInstanceId: "plan", containerRef: { current: null }, cameraRef: { current: { x: 0, y: 0, zoom: 1 } }, sessionRef: { current: null }, scene: { layersJson: "[]" }, viewportSize: { width: 1, height: 1 } }) }));
 vi.mock("../../../📐️Canvas2dHost/🔸️publish-catalogue-drag/🟦️.tsx", () => ({ usePublishCatalogueDragState: () => ({}) }));
 vi.mock("../../../📐️Canvas2dHost/🟠️context-menu/🟦️.tsx", () => ({ useContextMenu: () => ({}) }));
 vi.mock("../../../📐️Canvas2dHost/🧭️gumball/🟦️.tsx", () => ({ Canvas2dGumballOverlay: () => null }));
@@ -53,7 +55,7 @@ describe("one focusable element per surface", () => {
   it("hands its focus to a host that arrives later", async () => {
     host.render = () => null;
     const { container, rerender } = render(view("canvas-2d"));
-    shellOf(container).focus();
+    act(() => shellOf(container).focus());
     host.render = drawing;
     rerender(view("canvas-2d"));
     await act(async () => {});
@@ -69,6 +71,46 @@ describe("one focusable element per surface", () => {
     expect(host.activated).toEqual([]);
     fireEvent.keyDown(container.querySelector("[data-drawing-surface]")!, { key: " " });
     expect(host.activated).toEqual(["activate"]);
+  });
+
+  it.each(activation)("respects the activation contract for %j", async ({ activates, ...key }) => {
+    host.render = drawing;
+    const { container } = render(view("world-3d"));
+    await act(async () => {});
+    const target = container.querySelector("[data-drawing-surface]")!;
+    expect(fireEvent.keyDown(target, key)).toBe(!activates);
+    expect(host.activated).toEqual(activates ? ["activate"] : []);
+  });
+
+  it("keeps a nested editor's activation inside its own shell", () => {
+    host.render = () => <div data-ui-surface-shell=""><canvas tabIndex={0} /></div>;
+    const { container } = render(view("board-2d"));
+    fireEvent.keyDown(container.querySelector("canvas")!, { key: "Enter" });
+    expect(host.activated).toEqual([]);
+    expect(shellOf(container).tabIndex).toBe(0);
+  });
+
+  it("hands focus to the visible drawing target ahead of tools and hidden surfaces", async () => {
+    host.render = () => null;
+    const { container, rerender } = render(view("canvas-2d"));
+    act(() => shellOf(container).focus());
+    host.render = () => <><button type="button">Zoom</button><div hidden><canvas tabIndex={0} /></div>{drawing()}</>;
+    rerender(view("canvas-2d"));
+    await act(async () => {});
+    expect(document.activeElement).toBe(container.querySelector("[data-drawing-surface]"));
+  });
+
+  it("keeps the shell reachable while a drawing target is hidden or excluded from Tab", async () => {
+    host.render = () => <div hidden><canvas tabIndex={0} /></div>;
+    const { container } = render(view("world-3d"));
+    const shell = shellOf(container);
+    expect(shell.tabIndex).toBe(0);
+    act(() => shell.focus());
+    const canvas = container.querySelector("canvas")!;
+    await act(async () => { canvas.tabIndex = -1; canvas.parentElement!.hidden = false; });
+    expect(document.activeElement).toBe(shell);
+    await act(async () => { canvas.tabIndex = 0; });
+    expect(document.activeElement).toBe(canvas);
   });
 
   it("draws the focus line for both possible tab stops", () => {
@@ -110,8 +152,8 @@ describe("renderer kind focus handoff", () => {
       const { container, rerender } = render(view(scenario.from));
       await act(async () => {});
       const previous = container.querySelector<HTMLElement>("[data-drawing-surface]")!;
-      previous.focus();
-      if (scenario.focus === "outside") outside.focus();
+      act(() => previous.focus());
+      if (scenario.focus === "outside") act(() => outside.focus());
       host.render = () => <div data-drawing-surface="" tabIndex={0} key={scenario.to} />;
       rerender(view(scenario.to));
       await act(async () => {});
@@ -124,7 +166,7 @@ describe("renderer kind focus handoff", () => {
     host.render = drawing;
     const { container, rerender } = render(view("world-3d"));
     await act(async () => {});
-    container.querySelector<HTMLElement>("[data-drawing-surface]")!.focus();
+    act(() => container.querySelector<HTMLElement>("[data-drawing-surface]")!.focus());
     host.render = () => null;
     rerender(view("canvas-2d"));
     expect(document.activeElement === shellOf(container)).toBe(true);
@@ -139,7 +181,7 @@ describe("renderer kind focus handoff", () => {
     const { container, rerender } = render(view("world-3d"));
     await act(async () => {});
     const previous = container.querySelector<HTMLElement>("[data-drawing-surface]")!;
-    previous.focus();
+    act(() => previous.focus());
     previous.blur();
     await act(async () => {});
     host.render = () => <div data-drawing-surface="" tabIndex={0} />;

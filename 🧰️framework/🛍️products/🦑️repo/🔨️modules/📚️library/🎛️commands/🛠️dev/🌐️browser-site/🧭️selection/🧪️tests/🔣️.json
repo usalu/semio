@@ -1,0 +1,188 @@
+[
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-site",
+      "draw",
+      "release"
+    ],
+    "expected": {
+      "version": 1,
+      "variant": "draw",
+      "placement": "registered"
+    }
+  },
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-site",
+      "draw",
+      "release",
+      "--compiler-placement=repository"
+    ],
+    "expected": {
+      "version": 1,
+      "variant": "draw",
+      "placement": "repository"
+    }
+  },
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-site",
+      "draw",
+      "release",
+      "--component-source=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "expected": {
+      "version": 1,
+      "variant": "draw",
+      "placement": "registered",
+      "componentSource": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-site",
+      "draw",
+      "release",
+      "--compiler-placement=repository",
+      "--component-source=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "expected": {
+      "version": 1,
+      "variant": "draw",
+      "placement": "repository",
+      "componentSource": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-site",
+      "draw",
+      "release",
+      "--component-source=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "--compiler-placement=repository"
+    ],
+    "expected": {
+      "version": 1,
+      "variant": "draw",
+      "placement": "repository",
+      "componentSource": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-site",
+      "draw",
+      "release",
+      "--component-source=GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG"
+    ],
+    "expected": null
+  },
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-site",
+      "draw",
+      "release",
+      "--component-source=abc"
+    ],
+    "expected": null
+  },
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-site",
+      "draw",
+      "release",
+      "--component-source=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "--component-source=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "expected": null
+  },
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-site",
+      "draw",
+      "release",
+      "--compiler-placement=repository",
+      "--compiler-placement=repository"
+    ],
+    "expected": null
+  },
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-site",
+      "draw",
+      "release",
+      "--compiler-placement=foreign"
+    ],
+    "expected": null
+  },
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-site",
+      "draw",
+      "release",
+      "--unknown"
+    ],
+    "expected": null
+  },
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-site",
+      "../draw",
+      "release"
+    ],
+    "expected": null
+  },
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-site",
+      "draw",
+      "prototype"
+    ],
+    "expected": null
+  },
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-build",
+      "draw",
+      "release"
+    ],
+    "expected": null
+  },
+  {
+    "args": [
+      "dev",
+      "browser-site",
+      "draw",
+      "release"
+    ],
+    "expected": null
+  }
+]

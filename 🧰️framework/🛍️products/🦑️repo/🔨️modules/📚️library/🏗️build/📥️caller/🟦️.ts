@@ -7,6 +7,8 @@ import { canonicalArchitectureEnvironment } from "../../⚡️caching/🦀️car
 import { validateJsonSchemaSubset } from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import { resolve } from "node:path";
 import {frozenOriginOfV1,machineRootOfV1} from "../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🧊️frozen-origin/🟦️.ts";
+import {snapshotSiteSelectionV1,SNAPSHOT_SITE_GRANT_ENVIRONMENT_V1} from "../📸️snapshot/🪪️site-grant/🟦️.ts";
+import {snapshotFlowCallerReferenceV1,SNAPSHOT_FLOW_GRANT_ENVIRONMENT_V1} from "../📸️snapshot/🪪️flow-grant/📥️reference/🟦️.ts";
 
 /** 🔎️ Reports bounded schema diagnostics without serializing caller capabilities. */
 function nativeCapabilityRefusalV1(label:string,errors:readonly string[]):Error {
@@ -19,7 +21,9 @@ export function createNativeBuildCallerCapabilitiesV1(root:string,args:readonly 
   const policyErrors=validateJsonSchemaSubset(nativeSchema.$defs.NativeOwnerExecutionPolicyV1,executionPolicy);if(policyErrors.length)throw nativeCapabilityRefusalV1("Build native execution policy refused",policyErrors);
   const original=frozenOriginOfV1(root,environment),canonical=canonicalArchitectureEnvironment(original??root,environment),offline=canonical.CARGO_NET_OFFLINE??"false";
   if(!["true","false"].includes(offline))throw Error("Build native network selection refused");
-  const capabilities={tool,workspaceRoot:resolve(root),codeRoot:resolve(root),...original===undefined||original===resolve(root)?{}:{originalRoot:original},arguments:["repo",...args],selection:["repo",...args],buildMode:(environment.SEMIO_BUILD_MODE??"prototype") as "prototype"|"release",native:{artifactDirectory:canonical.CARGO_TARGET_DIR!,transport:executionPolicy.transport,child:executionPolicy.child,network:{offline:offline==="true"}},launches:[["repo",...args]]};
+  const selection=["repo",...args],site=snapshotSiteSelectionV1(selection),holder=environment[SNAPSHOT_SITE_GRANT_ENVIRONMENT_V1],siteSourceGrant=original!==undefined&&original!==resolve(root)&&environment.SEMIO_BUILD_MODE==="release"&&site&&holder&&/^[a-f0-9]{32}$/u.test(holder)?{version:1 as const,holder,target:site.target}:undefined;
+  const flowSourceGrant=snapshotFlowCallerReferenceV1(resolve(root),original,selection,environment.SEMIO_BUILD_MODE??"prototype",environment[SNAPSHOT_FLOW_GRANT_ENVIRONMENT_V1]);
+  const capabilities={tool,workspaceRoot:resolve(root),codeRoot:resolve(root),...original===undefined||original===resolve(root)?{}:{originalRoot:original},arguments:selection,selection,buildMode:(environment.SEMIO_BUILD_MODE??"prototype") as "prototype"|"release",native:{artifactDirectory:canonical.CARGO_TARGET_DIR!,transport:executionPolicy.transport,child:executionPolicy.child,network:{offline:offline==="true"}},launches:[selection],...siteSourceGrant?{siteSourceGrant}:{},...flowSourceGrant?{flowSourceGrant}:{}};
   const issues=validateJsonSchemaSubset(schema,capabilities);if(issues.length)throw nativeCapabilityRefusalV1("Build native caller capabilities refused",issues);
   return capabilities;
 }

@@ -56,7 +56,6 @@
       ],
       "omitted": [
         "surface",
-        "graph",
         "puzzle",
         "flow"
       ]
@@ -68,7 +67,6 @@
       ],
       "omitted": [
         "editor",
-        "graph",
         "puzzle",
         "flow"
       ]

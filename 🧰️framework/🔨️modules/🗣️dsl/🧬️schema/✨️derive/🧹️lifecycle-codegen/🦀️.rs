@@ -109,25 +109,128 @@ pub(super) fn retained_record_codegen(fields:&Fields,from_bindings:bool)->proc_m
     quote!{if path.is_empty(){return Ok(::semio_framework_dsl_record::native_encoding::FieldProjectionView::Record(&[#(#ids),*]))}match path[0]{#(#arms,)*_=>Err(::semio_framework_dsl_record::native_encoding::projection_path_error())}}
 }
 
-pub(super) fn retained_record_key_codegen(fields:&Fields,from_bindings:bool)->proc_macro2::TokenStream{
+pub(super) fn retained_record_key_codegen(fields:&Fields,from_bindings:bool,paged:bool)->proc_macro2::TokenStream{
+    let field_key=if paged{quote::format_ident!("projection_key_view")}else{quote::format_ident!("projection_key")};
+    let variant_key=if paged{quote::format_ident!("projected_variant_key_view")}else{quote::format_ident!("projected_variant_key")};
+    let identity=|inner:&Type, value:proc_macro2::TokenStream|{
+        let name=quote!(<#inner as ::semio_framework_dsl_record::DslVariants>::projected_variant_identity(#value).0);
+        if paged{quote!(::semio_framework_dsl_record::native_encoding::TextReadView::from_str(#name))}else{name}
+    };
     let plans=plan_fields(fields);let arms=plans.iter().filter(|plan|!plan.skip).enumerate().map(|(ordinal,plan)|{
         let FieldPlan{ident,kind,elem_ty,block,..}=plan;
         let value=if from_bindings{let local=field_local(ident);quote!{#local}}else{quote!{&self.#ident}};
         let projection=match kind{
-            FieldKind::Scalar=>quote!{<#elem_ty as ::semio_framework_dsl_record::DslField>::projection_key(value,path,index)},
-            FieldKind::OptionScalar(inner)=>quote!{match value{Some(value)=><#inner as ::semio_framework_dsl_record::DslField>::projection_key(value,path,index),None=>Err(::semio_framework_dsl_record::native_encoding::projection_path_error())}},
-            FieldKind::VecList(inner)|FieldKind::VecTable(inner)|FieldKind::VecTuple(inner)=>quote!{let child=*path.first().ok_or_else(::semio_framework_dsl_record::native_encoding::projection_path_error)?;<#inner as ::semio_framework_dsl_record::DslField>::projection_key(value.get(child).ok_or_else(::semio_framework_dsl_record::native_encoding::projection_path_error)?,&path[1..],index)},
-            FieldKind::MapField(inner)=>quote!{<::std::collections::BTreeMap<String,#inner> as ::semio_framework_dsl_record::DslField>::projection_key(value,path,index)},
-            FieldKind::VecStatements(inner)=>quote!{if path.is_empty(){Ok(<#inner as ::semio_framework_dsl_record::DslVariants>::projected_variant_identity(value.get(index).ok_or_else(::semio_framework_dsl_record::native_encoding::projection_path_error)?).0)}else{<#inner as ::semio_framework_dsl_record::DslVariants>::projected_variant_key(value.get(path[0]).ok_or_else(::semio_framework_dsl_record::native_encoding::projection_path_error)?,&path[1..],index)}},
-            FieldKind::VecBlockStatements(inner)=>quote!{if path.first()==Some(&0){let path=&path[1..];if path.is_empty(){Ok(<#inner as ::semio_framework_dsl_record::DslVariants>::projected_variant_identity(value.get(index).ok_or_else(::semio_framework_dsl_record::native_encoding::projection_path_error)?).0)}else{<#inner as ::semio_framework_dsl_record::DslVariants>::projected_variant_key(value.get(path[0]).ok_or_else(::semio_framework_dsl_record::native_encoding::projection_path_error)?,&path[1..],index)}}else{Err(::semio_framework_dsl_record::native_encoding::projection_path_error())}},
-            FieldKind::OptionStatements(inner)=>quote!{let value=value.as_ref().ok_or_else(::semio_framework_dsl_record::native_encoding::projection_path_error)?;if path.is_empty()&&index==0{Ok(<#inner as ::semio_framework_dsl_record::DslVariants>::projected_variant_identity(value).0)}else if path.first()==Some(&0){<#inner as ::semio_framework_dsl_record::DslVariants>::projected_variant_key(value,&path[1..],index)}else{Err(::semio_framework_dsl_record::native_encoding::projection_path_error())}},
-            FieldKind::RequiredStatements(inner)=>quote!{if path.is_empty()&&index==0{Ok(<#inner as ::semio_framework_dsl_record::DslVariants>::projected_variant_identity(value.as_ref()).0)}else if path.first()==Some(&0){<#inner as ::semio_framework_dsl_record::DslVariants>::projected_variant_key(value.as_ref(),&path[1..],index)}else{Err(::semio_framework_dsl_record::native_encoding::projection_path_error())}},
-            FieldKind::RequiredInlineStatements(inner)=>quote!{if path.is_empty()&&index==0{Ok(<#inner as ::semio_framework_dsl_record::DslVariants>::projected_variant_identity(value).0)}else if path.first()==Some(&0){<#inner as ::semio_framework_dsl_record::DslVariants>::projected_variant_key(value,&path[1..],index)}else{Err(::semio_framework_dsl_record::native_encoding::projection_path_error())}},
+            FieldKind::Scalar=>quote!{<#elem_ty as ::semio_framework_dsl_record::DslField>::#field_key(value,path,index)},
+            FieldKind::OptionScalar(inner)=>quote!{match value{Some(value)=><#inner as ::semio_framework_dsl_record::DslField>::#field_key(value,path,index),None=>Err(::semio_framework_dsl_record::native_encoding::projection_path_error())}},
+            FieldKind::VecList(inner)|FieldKind::VecTable(inner)|FieldKind::VecTuple(inner)=>quote!{let child=*path.first().ok_or_else(::semio_framework_dsl_record::native_encoding::projection_path_error)?;<#inner as ::semio_framework_dsl_record::DslField>::#field_key(value.get(child).ok_or_else(::semio_framework_dsl_record::native_encoding::projection_path_error)?,&path[1..],index)},
+            FieldKind::MapField(inner)=>quote!{<::std::collections::BTreeMap<String,#inner> as ::semio_framework_dsl_record::DslField>::#field_key(value,path,index)},
+            FieldKind::VecStatements(inner)=>{let name=identity(inner,quote!(value.get(index).ok_or_else(::semio_framework_dsl_record::native_encoding::projection_path_error)?));quote!{if path.is_empty(){Ok(#name)}else{<#inner as ::semio_framework_dsl_record::DslVariants>::#variant_key(value.get(path[0]).ok_or_else(::semio_framework_dsl_record::native_encoding::projection_path_error)?,&path[1..],index)}}},
+            FieldKind::VecBlockStatements(inner)=>{let name=identity(inner,quote!(value.get(index).ok_or_else(::semio_framework_dsl_record::native_encoding::projection_path_error)?));quote!{if path.first()==Some(&0){let path=&path[1..];if path.is_empty(){Ok(#name)}else{<#inner as ::semio_framework_dsl_record::DslVariants>::#variant_key(value.get(path[0]).ok_or_else(::semio_framework_dsl_record::native_encoding::projection_path_error)?,&path[1..],index)}}else{Err(::semio_framework_dsl_record::native_encoding::projection_path_error())}}},
+            FieldKind::OptionStatements(inner)=>{let name=identity(inner,quote!(value));quote!{let value=value.as_ref().ok_or_else(::semio_framework_dsl_record::native_encoding::projection_path_error)?;if path.is_empty()&&index==0{Ok(#name)}else if path.first()==Some(&0){<#inner as ::semio_framework_dsl_record::DslVariants>::#variant_key(value,&path[1..],index)}else{Err(::semio_framework_dsl_record::native_encoding::projection_path_error())}}},
+            FieldKind::RequiredStatements(inner)=>{let name=identity(inner,quote!(value.as_ref()));quote!{if path.is_empty()&&index==0{Ok(#name)}else if path.first()==Some(&0){<#inner as ::semio_framework_dsl_record::DslVariants>::#variant_key(value.as_ref(),&path[1..],index)}else{Err(::semio_framework_dsl_record::native_encoding::projection_path_error())}}},
+            FieldKind::RequiredInlineStatements(inner)=>{let name=identity(inner,quote!(value));quote!{if path.is_empty()&&index==0{Ok(#name)}else if path.first()==Some(&0){<#inner as ::semio_framework_dsl_record::DslVariants>::#variant_key(value,&path[1..],index)}else{Err(::semio_framework_dsl_record::native_encoding::projection_path_error())}}},
             _=>quote!{Err(::semio_framework_dsl_record::native_encoding::projection_path_error())},
         };
         let projection=if *block{quote!{if path.first()==Some(&0){let path=&path[1..];#projection}else{Err(::semio_framework_dsl_record::native_encoding::projection_path_error())}}}else{projection};
         quote!{#ordinal=>{let value=#value;let path=&path[1..];#projection}}
     });quote!{if path.is_empty(){return Err(::semio_framework_dsl_record::native_encoding::projection_path_error())}match path[0]{#(#arms,)*_=>Err(::semio_framework_dsl_record::native_encoding::projection_path_error())}}
+}
+
+/// 📏️ Bounds a derived record lookup using its field types and ordinal path.
+pub(super) fn retained_record_work_bound_codegen(fields: &Fields, key: bool) -> proc_macro2::TokenStream {
+    let path_error = quote!(::semio_framework_dsl_record::native_encoding::projection_path_error());
+    let bound = quote!(::semio_framework_dsl_record::native_encoding::add_projection_work_bound);
+    let no_path = quote!(Err(#path_error));
+    let root = if key { no_path.clone() } else { quote!(Ok(1)) };
+    let arms = plan_fields(fields).into_iter().filter(|plan| !plan.skip).enumerate().map(|(ordinal, plan)| {
+        let field = retained_field_work_bound_codegen(&plan, key);
+        let work = if plan.block && key {
+            quote!(match path { [0, path @ ..] => #bound(1, #field), _ => #no_path })
+        } else if plan.block {
+            quote!(match path { [] | [0, ..] => {
+                let path = path.get(1..).unwrap_or(path);
+                #bound(1, #field)
+            }, _ => #no_path })
+        } else {
+            field
+        };
+        quote!(#ordinal => #bound(1, #work))
+    });
+    quote!({
+        match path.split_first() {
+            None => #root,
+            Some((ordinal, path)) => match *ordinal { #(#arms,)* _ => #no_path },
+        }
+    })
+}
+
+fn retained_field_work_bound_codegen(plan: &FieldPlan, key: bool) -> proc_macro2::TokenStream {
+    let no_path = quote!(Err(::semio_framework_dsl_record::native_encoding::projection_path_error()));
+    let bound = quote!(::semio_framework_dsl_record::native_encoding::add_projection_work_bound);
+    let root = if key { no_path.clone() } else { quote!(Ok(1)) };
+    let field = |ty: &Type| {
+        if key {
+            quote!(<#ty as ::semio_framework_dsl_record::DslField>::projection_key_work_bound(path, index))
+        } else {
+            quote!(<#ty as ::semio_framework_dsl_record::DslField>::projection_work_bound(path))
+        }
+    };
+    let variant = |ty: &Type| {
+        if key {
+            quote!(<#ty as ::semio_framework_dsl_record::DslVariants>::projected_variant_key_work_bound(path, index))
+        } else {
+            quote!(<#ty as ::semio_framework_dsl_record::DslVariants>::projected_variant_work_bound(path))
+        }
+    };
+    let indexed = |inner: proc_macro2::TokenStream, root: proc_macro2::TokenStream| {
+        quote!(match path { [] => #root, [_, path @ ..] => #bound(1, #inner) })
+    };
+    match &plan.kind {
+        FieldKind::Scalar => field(&plan.elem_ty),
+        FieldKind::OptionScalar(inner) => {
+            let child = field(inner);
+            quote!(#bound(1, #child))
+        }
+        FieldKind::VecList(inner) | FieldKind::VecTable(inner) | FieldKind::VecTuple(inner) => indexed(field(inner), root),
+        FieldKind::OptionBytes64 | FieldKind::Bytes64 => quote!(match path { [] => #root, _ => #no_path }),
+        FieldKind::MapField(inner) => {
+            let ty: Type = syn::parse_quote!(::std::collections::BTreeMap<String, #inner>);
+            field(&ty)
+        }
+        FieldKind::VecStatements(inner) | FieldKind::VecBlockStatements(inner) => {
+            let root = if key {
+                quote!(#bound(1, <#inner as ::semio_framework_dsl_record::DslVariants>::projected_variant_work_bound(&[])))
+            } else {
+                root
+            };
+            let list = indexed(variant(inner), root);
+            if matches!(&plan.kind, FieldKind::VecBlockStatements(_)) {
+                if key {
+                    quote!(match path { [0, path @ ..] => #bound(1, #list), _ => #no_path })
+                } else {
+                    quote!(match path { [] => Ok(1), [0, path @ ..] => #bound(1, #list), _ => #no_path })
+                }
+            } else {
+                list
+            }
+        }
+        FieldKind::OptionStatements(inner) | FieldKind::RequiredStatements(inner) | FieldKind::RequiredInlineStatements(inner) => {
+            let child = variant(inner);
+            if key {
+                quote!(match path {
+                    [] if index == 0 => #bound(1, <#inner as ::semio_framework_dsl_record::DslVariants>::projected_variant_work_bound(&[])),
+                    [0, path @ ..] => #bound(1, #child),
+                    _ => #no_path,
+                })
+            } else {
+                quote!(match path { [] => Ok(1), [0, path @ ..] => #bound(1, #child), _ => #no_path })
+            }
+        }
+        _ => quote!(Err(::semio_framework_value::ValueError::new(
+            ::semio_framework_value::ValueRefusalKind::UnsupportedOwner,
+            "tagged source owner has no retained projection",
+        ))),
+    }
 }
 
 /// 🫴️ Keeps skipped custody optional so decoding creates absence without an unfinanced default owner.

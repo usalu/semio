@@ -1,0 +1,31 @@
+{
+  "windows": ["front", "top", "side::detail"],
+  "programs": ["paint", "paint::detail"],
+  "tool": "transform",
+  "utilities": ["brush", "orbit"],
+  "outputs": [
+    {"instance":1, "addressed":null, "published":"front", "target":{"program":null,"windowId":"front"}},
+    {"instance":2, "addressed":null, "published":"front", "target":{"program":"paint","windowId":"paint::front"}},
+    {"instance":3, "addressed":null, "published":null, "target":{"program":"paint::detail"}},
+    {"instance":3, "addressed":"paint::detail::top", "published":"front", "target":{"program":"paint::detail","windowId":"paint::detail::top"}},
+    {"instance":2, "addressed":"paint::detail::top", "published":"front", "target":null},
+    {"instance":4, "addressed":null, "published":"front", "target":null},
+    {"instance":1, "addressed":null, "published":"paint::front", "target":null},
+    {"instance":2, "addressed":null, "published":"detail::top", "target":null}
+  ],
+  "retirement": [
+    {"removed":"paint","window":"paint::front","cleared":true},
+    {"removed":"paint","window":"paint::detail::top","cleared":false},
+    {"removed":"paint::detail","window":"paint::detail::top","cleared":true},
+    {"removed":"paint::detail","window":"paint::front","cleared":false},
+    {"removed":"paint","window":"front","cleared":false}
+  ],
+  "replacement": [
+    {"change":{},"expired":false},
+    {"change":{"appId":"other"},"expired":true},
+    {"change":{"pluginId":"other"},"expired":true},
+    {"change":{"instanceId":54},"expired":true}
+  ],
+  "picked": ["piece-a"],
+  "hovered": "piece-b"
+}

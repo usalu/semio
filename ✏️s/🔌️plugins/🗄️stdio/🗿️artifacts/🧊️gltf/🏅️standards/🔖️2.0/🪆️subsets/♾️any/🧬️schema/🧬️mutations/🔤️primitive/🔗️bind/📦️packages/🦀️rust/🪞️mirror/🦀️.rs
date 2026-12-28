@@ -62,6 +62,7 @@ pub mod standards {
                         pub use semio_s_artifact_stdio_gltf_mutations_mut_any_11::standards::v2_0::subsets::any::schema::mutations::change_camera;
                         pub use semio_s_artifact_stdio_gltf_mutations_mut_any_11::standards::v2_0::subsets::any::schema::mutations::change_animation_name;
                         pub use semio_s_artifact_stdio_gltf_mutations_mut_any_11::standards::v2_0::subsets::any::schema::mutations::change_animation_channel;
+                        pub use semio_s_artifact_stdio_gltf_mutations_mut_any_11::standards::v2_0::subsets::any::schema::mutations::change_animation_track;
                         pub use semio_s_artifact_stdio_gltf_mutations_mut_any_11::standards::v2_0::subsets::any::schema::mutations::change_animation_sampler;
                         pub use semio_s_artifact_stdio_gltf_mutations_mut_any_11::standards::v2_0::subsets::any::schema::mutations::change_skin;
                         pub use semio_s_artifact_stdio_gltf_mutations_mut_any_11::standards::v2_0::subsets::any::schema::mutations::change_accessor_name;

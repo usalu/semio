@@ -1,0 +1,9 @@
+[
+  {"receiver": 701, "operation": 4, "generation": 21, "sequence": 3, "attempt": 0, "lane": 10, "body": "typed-operation-complete", "status": "succeeded"},
+  {"receiver": 701, "operation": 5, "generation": 21, "sequence": 4, "attempt": 1, "lane": 10, "body": "", "status": "cancelled"},
+  {"receiver": 701, "operation": 6, "generation": 22, "sequence": 5, "attempt": 0, "lane": 10, "body": "{\"version\":1,\"kind\":\"terminal\",\"operationId\":\"6\",\"generation\":\"22\",\"outcome\":\"fault\"}", "status": "faulted"},
+  {"receiver": 701, "operation": 7, "generation": 22, "sequence": 6, "attempt": 0, "lane": 10, "body": "{\"version\":1,\"kind\":\"terminal\",\"operationId\":\"7\",\"generation\":\"21\",\"outcome\":\"complete\"}", "status": "unconfirmed"},
+  {"receiver": 701, "operation": 8, "generation": 22, "sequence": 7, "attempt": 0, "lane": 10, "body": "{\"version\":1,\"kind\":\"terminal\",\"operationId\":\"8\",\"generation\":\"22\",\"outcome\":\"complete\"}", "status": "succeeded"},
+  {"receiver": 701, "operation": 9, "generation": 22, "sequence": 8, "attempt": 0, "lane": 10, "body": "{\"version\":2,\"kind\":\"terminal\",\"operationId\":\"9\",\"generation\":\"22\",\"outcome\":\"complete\"}", "status": "unconfirmed"},
+  {"receiver": 702, "operation": 4, "generation": 21, "sequence": 3, "attempt": 0, "lane": 10, "body": "typed-operation-complete", "status": "other-owner"}
+]

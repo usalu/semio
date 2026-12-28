@@ -246,7 +246,7 @@ pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<Lowp
         "triangulate" => LowpolyCommand::Triangulate(decode(action, none())?),
         "mirror" => LowpolyCommand::Mirror(decode(action, fold(args, &[("value", "axis")], &[]))?),
         "decimate" => LowpolyCommand::Decimate(decode(action, fold(args, &[("value", "decimate_ratio"), ("ratio", "decimate_ratio")], &[]))?),
-        "flipFaces" => LowpolyCommand::FlipFaces(decode(action, fold(args, &[("ids", "face_ids")], &[("face_ids", DslValue::Array(Vec::new()))]))?),
+        "flipFaces" => LowpolyCommand::FlipFaces(decode(action, fold(args, &[("ids", "face_ids"), ("objectId", "object_id"), ("meshRevision", "mesh_revision")], &[("face_ids", DslValue::Array(Vec::new()))]))?),
         "merge" => LowpolyCommand::Merge(decode(action, none())?),
         "dissolve" => LowpolyCommand::Dissolve(decode(action, none())?),
         "snap" => LowpolyCommand::Snap(decode(action, none())?),

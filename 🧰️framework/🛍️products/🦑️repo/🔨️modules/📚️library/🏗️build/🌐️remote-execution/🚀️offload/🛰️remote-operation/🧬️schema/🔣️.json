@@ -8,10 +8,11 @@
     "Policy": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "limits", "budget", "headroom", "cancel", "deadline", "states", "registry", "clean", "capabilities", "dedicatedCommandTokens", "faults", "fallback", "waiting", "implementationFloor", "pins", "recovery", "workspaceMeasured"],
+      "required": ["version", "limits", "budget", "headroom", "cancel", "deadline", "states", "registry", "clean", "capabilities", "dedicatedCommandTokens", "faults", "fallback", "waiting", "implementationFloor", "pins", "recovery", "workspaceMeasured", "reservationOperations"],
       "properties": {
         "states": {"$ref": "#/definitions/States"},
         "workspaceMeasured": {"$ref": "#/definitions/WorkspaceMeasured"},
+        "reservationOperations": {"description": "Cargo entry points that consume the worker's own live capacity reservation.", "type": "array", "uniqueItems": true, "items": {"enum": ["cargo build", "cargo check", "cargo carried"]}},
         "version": {"const": 1},
         "limits": {
           "type": "object",
@@ -234,6 +235,29 @@
         "capture": {"$ref": "#/definitions/Capture"}
       }
     },
+    "ProgressFixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["samples"],
+      "properties": {
+        "samples": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["at", "chunk", "done", "total", "rateKnown"],
+            "properties": {
+              "at": {"type": "integer", "minimum": 0},
+              "chunk": {"type": "string", "minLength": 1},
+              "done": {"type": "integer", "minimum": 0},
+              "total": {"type": "integer", "minimum": 1},
+              "rateKnown": {"type": "boolean"}
+            }
+          }
+        }
+      }
+    },
     "Progress": {
       "type": "object",
       "additionalProperties": false,
@@ -263,6 +287,7 @@
   },
   "policy": {
     "workspaceMeasured": {"cargo check": {"argument": "workspace", "unmeasuredMegabytes": 3072, "minimumMegabytes": 2176}},
+    "reservationOperations": ["cargo build", "cargo check", "cargo carried"],
     "version": 1,
     "limits": {"maximumRequestBytes": 65536, "maximumTailCharacters": 6000, "maximumResultBytes": 8388608, "maximumArgumentCharacters": 1024, "maximumWords": 64, "maximumPaths": 512, "maximumArtifactFiles": 64, "maximumArtifactBytes": 1073741824, "maximumRefusalMessageCharacters": 800},
     "budget": {"defaultSeconds": 1800, "maximumSeconds": 86400, "defaultMemoryMegabytes": 1024, "maximumMemoryMegabytes": 65536},
@@ -346,7 +371,6 @@
       "fault.refused-operation": "the operation {operation} is not marked remote: allowed in the catalogue of this worker",
       "fault.required-argument": "a required argument is missing for {operation}: {detail}",
       "fault.refused-argument": "the argument is not allowed for {operation}: {detail}",
-      "fault.required-argument": "a required argument is missing for {operation}: {detail}",
       "fault.refused-overlay": "the changeset overlay is not allowed: {detail}",
       "fault.no-capability": "this machine lacks the capability {capability}",
       "fault.installer-held": "{operation} is refused on this worker: it would install {install}, which the hold {hold} forbids here. A person at the machine can still run it.", "fault.no-headroom": "this machine has {available} MB free, the operation needs {needed} MB",
@@ -485,7 +509,6 @@
       "fault.refused-operation": "die Operation {operation} ist im Katalog dieses Workers nicht als remote: allowed markiert",
       "fault.required-argument": "ein erforderliches Argument fehlt für {operation}: {detail}",
       "fault.refused-argument": "das Argument ist für {operation} nicht erlaubt: {detail}",
-      "fault.required-argument": "ein erforderliches Argument fehlt für {operation}: {detail}",
       "fault.refused-overlay": "das Overlay des Änderungssatzes ist nicht erlaubt: {detail}",
       "fault.no-capability": "diesem Rechner fehlt die Fähigkeit {capability}",
       "fault.installer-held": "{operation} wird auf diesem Arbeiter abgelehnt: es würde {install} installieren, was die Sperre {hold} hier verbietet. Eine Person an der Maschine kann es weiterhin ausführen.", "fault.no-headroom": "dieser Rechner hat {available} MB frei, die Operation braucht {needed} MB",

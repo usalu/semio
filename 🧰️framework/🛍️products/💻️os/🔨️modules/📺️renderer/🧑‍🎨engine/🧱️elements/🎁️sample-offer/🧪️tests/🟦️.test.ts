@@ -33,6 +33,20 @@ describe("sample manifest", () => {
     const abort = new AbortController();
     await expect(fetchSampleFilesV1(samples[0]!, (path) => path, { signal: abort.signal, progress: () => abort.abort(), request })).rejects.toThrow();
   });
+  it("never republishes progress from a read completed after cancellation", async () => {
+    const abort = new AbortController();
+    const seen: number[] = [];
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        abort.abort();
+        controller.enqueue(Uint8Array.from(cases.cancelDuringRead.bytes));
+        controller.close();
+      },
+    }, { highWaterMark: 0 });
+    const request = (async () => new Response(body)) as unknown as typeof fetch;
+    await expect(fetchSampleFilesV1(samples[0]!, path => path, { signal: abort.signal, progress: received => seen.push(received), request })).rejects.toMatchObject({ name: "AbortError" });
+    expect(seen).toEqual(cases.cancelDuringRead.progress);
+  });
   it("refuses a truncated file", async () => {
     await expect(fetchSampleFilesV1(samples[0]!, (path) => path, { signal: new AbortController().signal, progress: () => {}, request: (async () => new Response(new Uint8Array(2))) as unknown as typeof fetch })).rejects.toThrow("sample-file-truncated");
   });

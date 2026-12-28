@@ -1,5 +1,6 @@
 // #region 🔌️Adapters
 import * as React from "react";
+import viewport from "./viewport.json";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut, rankCommandValue } from "../../🟦️.tsx";
@@ -9,6 +10,31 @@ import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, Comma
 afterEach(() => cleanup());
 
 describe("Command", () => {
+  for (const row of viewport.navigation) {
+    it(`navigates the visible host order with ${row.key} to ${row.expected}`, async () => {
+      const picked = vi.fn();
+      const menu = (order: string[]) => (
+        <Command shouldFilter={false} loop>
+          <CommandInput aria-label="Commands" />
+          <CommandList>
+            {order.map(id => (
+              <CommandGroup key={id} hidden={id === "a" && row.hiddenGroup}>
+                <CommandItem value={id} onSelect={picked}>{id}</CommandItem>
+              </CommandGroup>
+            ))}
+          </CommandList>
+        </Command>
+      );
+      const { getByRole, rerender } = render(menu(["a", "b", "c"]));
+      const input = getByRole("combobox");
+      rerender(menu(row.order));
+      fireEvent.keyDown(input, { key: row.key });
+      if (row.key !== "Enter") fireEvent.keyDown(input, { key: "Enter" });
+      await waitFor(() => expect(picked).toHaveBeenCalledWith(row.expected));
+      expect(picked).toHaveBeenCalledTimes(1);
+      expect(input.getAttribute("aria-activedescendant")).toBe(getByRole("option", { name: row.expected }).id);
+    });
+  }
   it("folds Turkish-sensitive I forms without inheriting the host locale", () => {
     const localeSensitive = "Istanbul"
       .normalize("NFKD")

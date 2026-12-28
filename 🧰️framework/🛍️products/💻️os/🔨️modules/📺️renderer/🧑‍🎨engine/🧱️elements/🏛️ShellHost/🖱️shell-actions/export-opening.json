@@ -1,0 +1,5 @@
+[
+  { "name": "one click during persistence", "states": [{ "current": true, "opening": true }, { "current": true, "opening": false }], "expected": "ready", "exports": 1 },
+  { "name": "document owner retired", "states": [{ "current": true, "opening": true }, { "current": false, "opening": false }], "expected": "retired", "exports": 0 },
+  { "name": "opening stalls", "states": [{ "current": true, "opening": true }], "expected": "timeout", "exports": 0 }
+]

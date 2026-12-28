@@ -20,6 +20,27 @@ pub struct ExportSnapshot {
 /// 📤️ The file of one format and how it leaves the editor, with the notice of what it does not hold in the view's language.
 pub fn export_publication(snapshot: &Block5dSnapshot, format: &str, locale: &str) -> Result<Publication, Fault> {
     let format = requested_format(format);
+    if format == "puzzle-catalog" {
+        let filename = format!("{}.puzzle-catalog.json", file_stem(&snapshot.part_kind.name));
+        return match semio_s_artifact_block_5d_io_write::puzzle_catalog::puzzle5d_geometry_json(snapshot) {
+            Ok(json) => publication(filename, "json", json.as_bytes(), None),
+            Err(error) => {
+                let error = if error == "encoded-budget-exceeded" {
+                    match semio_s_artifact_block_5d_io_write::puzzle_catalog::puzzle5d_geometry_bundle(snapshot) {
+                        Ok(archive) => return publication(format!("{}.puzzle-catalog.zip", file_stem(&snapshot.part_kind.name)), "zip", &archive, None),
+                        Err(error) => error,
+                    }
+                } else { error };
+                use semio_s_plugin_block_exchange::Language;
+                let message = match language(locale) {
+                    Some(Language::De) => format!("Der Block kann nicht als Puzzle-Geometriekatalog exportiert werden ({error})."),
+                    Some(Language::En) => format!("This block cannot be exported as a Puzzle geometry catalog ({error})."),
+                    None => error.into(),
+                };
+                Ok(Publication::Refused(message))
+            }
+        };
+    }
     let filename = format!("{}.{format}", file_stem(&snapshot.part_kind.name));
     let mesh = match format.as_str() {
         "glb" => Some(gltf::serialize_bytes(snapshot)),
@@ -53,4 +74,31 @@ pub fn handle(payload: &ExportSnapshot, doc: &ArtifactView<'_, Block5dSnapshot>,
         Publication::Refused(message) => Emit::effect(Effect::Notify { message }),
         Publication::Segmented(_) => Emit::effect(Effect::Notify { message: format!("{}: {}", payload.format, "streamed download requires the editor window") }),
     })
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use semio_framework_pack_json::{JsonMemberPolicy, from_json_str, parse};
+
+    #[test]
+    fn puzzle_catalog_download_publishes_exact_geometry_or_a_localized_refusal() {
+        let law = parse(include_str!("../../../../../../../../../🔨️modules/🔀️exchange/🖐️5d/🧪️tests/🔣️catalog-geometry.json"), JsonMemberPolicy::Reject).unwrap();
+        let mut block: Block5dSnapshot = from_json_str(&law["source"].to_string(), JsonMemberPolicy::Reject).unwrap();
+        let Publication::Inline(effects) = export_publication(&block, "puzzle-catalog", "en").unwrap() else { panic!("expected inline UTF-8 catalog"); };
+        let [Effect::DownloadMediaExport { filename, mime_type, data, encoding }] = effects.as_slice() else { panic!("expected a single catalog download"); };
+        assert_eq!(filename, law["download"]["filename"].as_str().unwrap());
+        assert_eq!(mime_type, law["download"]["mimeType"].as_str().unwrap());
+        assert_eq!(encoding.as_deref(), law["download"]["encoding"].as_str());
+        assert!(data.len() <= law["download"]["maximumBytes"].as_u64().unwrap() as usize);
+        assert_eq!(parse(data, JsonMemberPolicy::Reject).unwrap(), law["wire"]);
+
+        block.representations[1].mesh_url = Some("x".repeat(16 * 1024));
+        for (locale, term) in [("en", "Puzzle geometry catalog"), ("de", "Puzzle-Geometriekatalog")] {
+            let Publication::Refused(message) = export_publication(&block, "puzzle-catalog", locale).unwrap() else { panic!("oversized catalog must produce a notice"); };
+            assert!(message.contains(term));
+            assert!(message.contains("encoded-budget-exceeded"));
+        }
+    }
 }

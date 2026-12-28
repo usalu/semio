@@ -1,0 +1,30 @@
+const fs=require("node:fs"),path=require("node:path");
+const loader=fs.readFileSync(path.join(__dirname,"navigation-browser.cjs"),"utf8").split('Function("require"')[0];
+const source=Function("require","__dirname",loader+"return head+check")(require,__dirname);
+const {window}=new (require("jsdom").JSDOM)("<!doctype html><body></body>",{pretendToBeVisual:true,url:"http://localhost/"});
+for(const key of ["window","document","Node","Element","HTMLElement","MutationObserver","getComputedStyle","KeyboardEvent","requestAnimationFrame","cancelAnimationFrame","CustomEvent","Event","SVGElement","HTMLInputElement","HTMLButtonElement","ShadowRoot"])global[key]=window[key];
+global.ResizeObserver=window.ResizeObserver=class{observe(){}unobserve(){}disconnect(){}};
+const {getByRole,getByTestId,waitFor}=require("@testing-library/dom");
+const click=get=>({click:async()=>{const el=await waitFor(get);el.focus();el.click();await new Promise(r=>setTimeout(r,20))}});
+const page={setDefaultTimeout(){},on(){},setContent:markup=>document.body.innerHTML=markup,evaluate:(fn,args)=>fn(args),getByRole:(role,params)=>click(()=>getByRole(document.body,role,params)),getByTestId:id=>click(()=>getByTestId(document.body,id)),locator:s=>click(()=>document.querySelector(s)),waitForSelector:s=>waitFor(()=>{if(!document.querySelector(s))throw Error(s)})};
+const check=async()=>{
+ const assert=require("node:assert/strict"),axe=require("axe-core");
+ const audit=async element=>{
+  const result=await axe.run(element,{rules:{"color-contrast":{enabled:false},region:{enabled:false}}});
+  for(const entry of result.violations)console.log(entry.id,entry.nodes[0].html.slice(0,164),entry.nodes[0].failureSummary.slice(0,155));
+  assert.equal(result.violations.length,0);
+ };
+ const dialog=document.querySelector("[role=dialog]");
+ assert.equal(document.querySelectorAll("h3 button").length,5);
+ assert.equal(document.querySelectorAll("nav input").length,16);
+ await audit(dialog);
+ const trigger=document.querySelector("h3 button");
+ trigger.click();
+ await waitFor(()=>assert.equal(trigger.getAttribute("aria-expanded"),"false"));
+ trigger.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true,cancelable:true}));
+ await waitFor(()=>assert.ok(document.activeElement.hasAttribute("data-graph-shortcut-help")));
+ await audit(document.querySelector("[data-graph-controls]"));
+ console.log("Graph mount, disclosure, focus return and axe passed");
+};
+const code=source.slice(0,source.indexOf(' const compiler='))+' const hasTouch=false;'+source.slice(source.indexOf('  page.setDefaultTimeout'))+'await check(); } run().then(()=>process.exit(0)).catch(e=>{console.error(e.message.slice(0,270));process.exit(1)})';
+Function("require","page","check",code)(require,page,check);

@@ -6,6 +6,9 @@ extern crate semio_os_kernel as store;
 
 pub use semio_s_artifact_cad_cad_spatial_archive as spatial;
 
+#[path = "📤️export/🧊️native-brep.rs"]
+pub mod native_brep;
+
 #[path = "🕸️hubs/🦀️.rs"]
 pub mod hubs;
 
@@ -616,6 +619,14 @@ pub struct CadImportedObject {
     pub assumed_unit: bool,
     /// 🕳️ Whether the object's mesh is not closed, so it arrives as a surface instead of a solid.
     pub open_mesh: bool,
+}
+
+impl CadImportedObject {
+    /// 🏷️ Applies a pane import profile using the same class representation as an authored CAD object.
+    pub fn classify(&mut self, typology: &str) {
+        use semio_s_artifact_stdio_semio_model::schema::snapshot::ElementClass;
+        self.element.class = ElementClass::Other { name: typology.into() };
+    }
 }
 
 /// 🗂️ One layer as a foreign file names it, with its `#rrggbb` colour when the file says one.

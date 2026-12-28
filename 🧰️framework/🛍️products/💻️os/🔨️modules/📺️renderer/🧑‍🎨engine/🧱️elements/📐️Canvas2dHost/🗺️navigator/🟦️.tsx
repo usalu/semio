@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useReducer, useRef, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "../../⚛️react-port/🟦️.ts";
 import { canvas2dLayerRecords } from "@semio-tech/framework";
 import { navigatorKey, navigatorLayout, navigatorPress, navigatorDrag, navigatorToMap, navigatorView, type ContentBox, type NavigatorDrag } from "../../../../../../../../🔨️modules/🖼️canvas/📷️camera/🗺️navigator/🟦️.ts";
-import { SharedBorderRow } from "@semio-tech/ui-react";
+import { SharedBorderRow, useTranslation } from "@semio-tech/ui-react";
 import { localizedLabelTextV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import { canvasMetaValueV1 } from "../🧾️meta/🟦️.ts";
 import type { CanvasLayerRecord } from "../🖍️layer-paint/🟦️.ts";
@@ -18,6 +18,7 @@ const WORDS = {
 
 /** 🧭️ Mounts the map while the scene asks for it; it moves with the live camera. */
 export function CanvasNavigatorV1({ layersJson, camera, viewport, onMove }: Readonly<{ layersJson: string | undefined; camera: ObservedCameraRefV1; viewport: { readonly width: number; readonly height: number }; onMove: (x: number, y: number) => void }>) {
+  const locale = useTranslation().i18n.language ?? "";
   const shown = canvasMetaValueV1(layersJson, "navigator") === true;
   const content = useMemo((): ContentBox | null => {
     if (!shown) return null;
@@ -66,7 +67,6 @@ export function CanvasNavigatorV1({ layersJson, camera, viewport, onMove }: Read
     drag.current = null;
     repaint();
   };
-  const locale = typeof document === "undefined" ? "" : document.documentElement.lang;
   return (
     <SharedBorderRow className="absolute end-0 z-10 w-[min(200px,45%,50cqh)] bg-background" style={{ bottom: "var(--window-frame-bottom-clearance, 0px)" }}>
       <svg className="block h-auto w-full touch-none" viewBox={`0 0 ${MAP[0]} ${MAP[1]}`} tabIndex={0} role="application" aria-label={localizedLabelTextV1(WORDS, locale)} data-slot="canvas-navigator" onPointerDown={press} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish} onKeyDown={key}>

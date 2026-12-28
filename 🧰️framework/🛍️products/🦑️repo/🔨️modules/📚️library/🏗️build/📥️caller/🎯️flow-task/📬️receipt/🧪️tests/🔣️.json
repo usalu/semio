@@ -1,0 +1,83 @@
+[
+  {
+    "value": {
+      "version": 1,
+      "holder": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "issuer": {
+        "pid": 42,
+        "startMs": 21
+      },
+      "siteHolder": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "target": "@semio-tech/framework-os-dev:build-local-site-shooting-react-release",
+      "graph": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "sourceDigest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "lock": [
+        "1",
+        "2"
+      ],
+      "receipt": {}
+    },
+    "expected": true
+  },
+  {
+    "value": {
+      "version": 1,
+      "holder": "x",
+      "issuer": {
+        "pid": 42,
+        "startMs": 21
+      },
+      "siteHolder": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "target": "@semio-tech/framework-os-dev:build-local-site-shooting-react-release",
+      "graph": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "sourceDigest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "lock": [
+        "1",
+        "2"
+      ],
+      "receipt": {}
+    },
+    "expected": false
+  },
+  {
+    "value": {
+      "version": 1,
+      "holder": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "issuer": {
+        "pid": 42,
+        "startMs": 21
+      },
+      "siteHolder": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "target": "@semio-tech/framework-os-dev:build-local-site-shooting-react-release",
+      "graph": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+      "sourceDigest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "lock": [
+        "1",
+        "2"
+      ],
+      "receipt": {}
+    },
+    "expected": false
+  },
+  {
+    "value": {
+      "version": 1,
+      "holder": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "issuer": {
+        "pid": 42,
+        "startMs": 21
+      },
+      "siteHolder": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "target": "@semio-tech/framework-os-dev:build-local-site-shooting-react-release",
+      "graph": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "sourceDigest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "lock": [
+        "1",
+        "2"
+      ],
+      "receipt": {},
+      "extra": 1
+    },
+    "expected": false
+  }
+]

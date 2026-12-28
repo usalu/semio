@@ -276,7 +276,7 @@ pub use semio_os_semio as semio_format;
 /// a `Pack`-prefixed name (not a plain re-export — `dsl_derive`'s emitted `ArtifactPack` impl and
 /// every downstream caller spell them `crate::os_store::PackEncodeOptions`/`crate::os_store::PackDecodeOptions`/
 /// `crate::os_store::PackVerificationLevel`, so there is exactly one spelling repo-wide).
-pub use semio_os_pack::{PackDecodeOptions, PackEncodeOptions, PackError, PackRefusal, VerificationLevel as PackVerificationLevel};
+pub use semio_os_pack::{PackDecodeOptions, PackEncodeOptions, PackError, PackRefusal, PackVerificationLevel};
 
 use semio_os_pack::pack_rt;
 

@@ -92,6 +92,57 @@ describe("checked media export lifecycle", () => {
     for (const name of names) expect(name).toEqual([declarations.defaults.filename, declarations.defaults.mediaType]);
     if (delivered) expect([...Buffer.concat(written)]).toEqual(fixture.chunks.flat());
   });
+  for (const row of declarations.interruptedDelivery) it(`cancels while awaiting sink ${row.stage}`, async () => {
+    const declaration = { ...declarations.defaults, portMediaType: { class: "threeD" as const, form: "mesh" as const } };
+    const identity = { app_instance_id: fixture.instanceId, parent_document_id: fixture.documentId, base_revision: BigInt(fixture.revision) };
+    const handle: MediaExportHandle = { ...identity, operation_id: 9n, generation: BigInt(fixture.generation) };
+    const controller = new AbortController();
+    const suspended = Promise.withResolvers<void>(), entered = Promise.withResolvers<void>(), cleanup = Promise.withResolvers<void>();
+    let takes = 0, writes = 0, producerCancels = 0, sinkAborts = 0, closes = 0;
+    const model = createActor(createMachine({ initial: "active", states: {
+      active: { on: { cancel: "retiring" } },
+      retiring: { on: { abort: "retired" } },
+      retired: { type: "final" },
+    } })).start();
+    const stall = async (stage: string) => {
+      if (row.stage === stage) { entered.resolve(); await suspended.promise; }
+    };
+    const port: MediaTransportPort & { readAppDocumentIdentity: () => Promise<typeof identity> } = {
+      readAppDocumentIdentity: async () => identity,
+      submitMediaExport: async () => handle,
+      pollMediaExport: async () => ({ handle, state: "complete", applied_progress: 4n, checkpoint_available: false, mime_type: fixture.mediaType, total_bytes: 4n, detail: "", descriptor: [...encodePackValue(declarations.descriptor)] }),
+      cancelMediaExport: async (_instance, cancelledHandle) => { expect(cancelledHandle).toEqual(handle); producerCancels += 1; },
+      takeMediaExportChunk: async () => ({ handle, data: Uint8Array.from(fixture.chunks[takes++] ?? []), terminal: takes > fixture.chunks.length }),
+    };
+    const delivery = downloadDeclaredMediaFileV1({
+      instanceId: fixture.instanceId, declaration, port, signal: controller.signal, current: () => true,
+      progress: () => {}, beforeDelivery: () => stall("prepare"), sinkFactory: async () => {
+        await stall("open");
+        return {
+          write: async () => { writes += 1; await stall("write"); },
+          close: async () => { closes += 1; },
+          abort: async () => { sinkAborts += 1; model.send({ type: "abort" }); await cleanup.promise; },
+        };
+      },
+    });
+    try {
+      await entered.promise;
+      model.send({ type: "cancel" });
+      controller.abort(null);
+      const nextTurn = new Promise<"pending">(resolve => setTimeout(() => resolve("pending"), 0));
+      expect(await Promise.race([delivery, nextTurn])).toBe(false);
+      expect({ producerCancels, takes, writes, closes, sinkAborts }).toEqual({ producerCancels: row.producerCancels, takes: row.takes, writes: row.writes, closes: 0, sinkAborts: row.stage === "open" ? 0 : 1 });
+      suspended.resolve();
+      await nextTurn;
+      expect(model.getSnapshot().value).toBe("retired");
+      expect({ sinkAborts, closes, writes }).toEqual({ sinkAborts: 1, closes: 0, writes: row.writes });
+    } finally {
+      suspended.resolve();
+      cleanup.resolve();
+      await delivery.catch(() => {});
+      model.stop();
+    }
+  });
   for (const row of fixture.cases) it(row.id, async () => {
     const handle: MediaExportHandle = { app_instance_id: fixture.instanceId, parent_document_id: fixture.documentId, base_revision: BigInt(fixture.revision), generation: BigInt(fixture.generation), operation_id: 9n };
     const calls: string[] = [];

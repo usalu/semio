@@ -219,9 +219,37 @@ pub fn surface_overlay_row_box(theme: &Theme, bounds: Rect) -> Rect {
 /// a fault, not a slow frame.
 pub const WORLD_PROJECTION_PANE_PAINT_OPPORTUNITIES: usize = 4096;
 
+/// 📏 Keep window status outside the regions owned by interactive panes.
+pub fn window_status_layout(theme: &Theme, body: Rect, history: bool, unsaved: bool) -> (Rect, Option<Rect>, Option<Rect>) {
+    if !history && !unsaved {
+        return (body, None, None);
+    }
+    let unit = theme.control_height;
+    let below = Rect::new(body.x, body.y + unit, body.w, body.h - unit);
+    let beside = Rect::new(body.x, body.y, body.w - unit, body.h);
+    let count = if history && unsaved { 2.0 } else { 1.0 };
+    if surface_fits_overlay(theme, below) {
+        let w = body.w / count;
+        let clock = Rect::new(body.x + body.w - w, body.y, w, unit);
+        let marker = Rect::new(body.x, body.y, w, unit);
+        (below, history.then_some(clock), unsaved.then_some(marker))
+    } else if surface_fits_overlay(theme, beside) {
+        let h = body.h / count;
+        let clock = Rect::new(body.x + beside.w, body.y + body.h - h, unit, h);
+        let marker = Rect::new(body.x + beside.w, body.y, unit, h);
+        (beside, history.then_some(clock), unsaved.then_some(marker))
+    } else {
+        (body, None, None)
+    }
+}
+
 /// 📐️ Anchor each chip to the same window edge as its pane body.
 pub fn window_pane_chip_rect(theme: &Theme, body: Rect, anchor: PanelAnchor, width: f32) -> Rect {
-    let width = width.clamp(0.0, body.w.max(0.0));
+    let limit = match anchor {
+        PanelAnchor::BottomLeft | PanelAnchor::BottomRight if surface_fits_overlay(theme, body) => body.w * 0.5 - theme.control_height,
+        _ => body.w,
+    };
+    let width = width.clamp(0.0, limit.max(0.0));
     let height = theme.control_height.min(body.h.max(0.0) * 0.5);
     let x = match anchor.horizontal() {
         "left" => body.x,

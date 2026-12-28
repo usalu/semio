@@ -45,3 +45,11 @@ fn oversized_previews_keep_every_nth_point() {
     let points = segments[0].iter().filter_map(|segment| match segment { PathSegment::Move { to } | PathSegment::Line { to } => Some(*to), _ => None }).collect::<Vec<_>>();
     assert_eq!(points, rings_of(&serde_json::Value::Array(vec![case["points"].clone()]))[0]);
 }
+
+#[test]
+fn point_budget_spans_all_rings() {
+    let case = &fixture()["budget"];
+    let segments = outline_segments(&rings_of(&case["rings"]), case["limit"].as_u64().unwrap() as usize);
+    let points = segments.iter().map(|ring| ring.iter().filter_map(|segment| match segment { PathSegment::Move { to } | PathSegment::Line { to } => Some(*to), _ => None }).collect::<Vec<_>>()).collect::<Vec<_>>();
+    assert_eq!(points, rings_of(&case["points"]));
+}

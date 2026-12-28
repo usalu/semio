@@ -44,7 +44,7 @@ impl ShellInputState {
     }
 
     /// 👻️ Catalogue ghosts while dragging from a retained document tree (panel catalogue) — not shell `tree_drag`.
-    pub fn sync_world3d_catalogue_drop_preview_from_retained_ui(&mut self, surfaces: &mut SurfaceState) {
+    pub fn sync_world3d_catalogue_drop_preview_from_retained_ui(&mut self, surfaces: &mut SurfaceState, input: &InputState<ActionDescriptor>, theme: &Theme) {
         let sessions = semio_renderer_wgpu_ui_engine::retained_ui_engine::active_retained_drag_sessions();
         if sessions.is_empty() {
             if self.tree_drag.is_none() && self.pending_tree_drag.is_none() {
@@ -54,8 +54,12 @@ impl ShellInputState {
         }
         for (window_id, local_x, local_y, drag_data) in sessions {
             let Some(body) = self.retained_window_body_rect(&window_id) else { continue };
-            surfaces.sync_world3d_catalogue_drop_preview(body.x + local_x, body.y + local_y, &drag_data);
+            let (x, y) = (body.x + local_x, body.y + local_y);
+            let target = self.scene_pointer_target_at(x, y, input, theme);
+            surfaces.sync_world3d_catalogue_drop_preview(target.as_ref(), x, y, &drag_data);
+            return;
         }
+        surfaces.clear_world3d_catalogue_drop_previews();
     }
 
     pub fn retained_scene_point(&self, x: f32, y: f32, input: &InputState<ActionDescriptor>) -> Option<(String, f32, f32)> {

@@ -21,6 +21,22 @@ pub struct ExportSnapshot {
 /// 📤️ The file of one format and how it leaves the editor, with the notices of what it does not hold in the view's language.
 pub fn export_publication(snapshot: &Block2dSnapshot, format: &str, locale: &str) -> Result<Publication, Fault> {
     let format = requested_format(format);
+    if format == "puzzle-catalog" {
+        use semio_s_artifact_block_2d_io_write::puzzle_catalog::puzzle2d_manifest_fragment;
+        use semio_s_plugin_block_exchange::{Language, language};
+        let within_rows = snapshot.handle_kinds.len() <= 64 && snapshot.compatibility.len() <= 64;
+        let json = within_rows.then(|| puzzle2d_manifest_fragment(snapshot).to_string());
+        let Some(json) = json.filter(|content| content.len() <= 256 * 1024) else {
+            let message = match language(locale) {
+                Some(Language::De) => "Der Puzzle-2D-Katalog überschreitet die Importgrenze.",
+                Some(Language::En) => "The Puzzle 2D catalog exceeds the import limit.",
+                None => "block2d.puzzle-catalog.capacity",
+            };
+            return Ok(Publication::Refused(message.into()));
+        };
+        let name = file_stem(&snapshot.node_kind.name);
+        return publication(format!("{name}.puzzle2d-catalog.json"), "json", json.as_bytes(), None);
+    }
     let filename = format!("{}.{format}", file_stem(&snapshot.node_kind.name));
     let drawing = |kind| write_drawing(snapshot, kind);
     let written = match format.as_str() {

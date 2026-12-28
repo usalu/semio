@@ -6,6 +6,8 @@ use crate::editor::gltf::commands::{hex_of_linear, node_fields};
 use crate::viewer::gltf::surface::panels::{input_row, label};
 #[path = "🖼️thumbnail/🦀️.rs"]
 mod thumbnail;
+#[path = "🎞️keyframes/🦀️.rs"]
+mod keyframes;
 use crate::viewer::gltf::surface::view::variants_of_material;
 use crate::viewer::gltf::surface::{entity_index, text};
 use semio_plugin::plugin_app_close_prelude::{InputKind, Trigger};
@@ -60,16 +62,31 @@ fn picture(snapshot: &GltfSnapshot, key: &str, index: usize, locale: Locale) -> 
             let bytes = snapshot.buffers.get(view.buffer)?.get(view.byte_offset..view.byte_offset.checked_add(view.byte_length)?)?;
             thumbnail::of_bytes(bytes, image.mime_type.as_deref().unwrap_or("image/png"))?
         }
+        (Some(uri), None) if uri.starts_with("data:") => {
+            let mime = image.mime_type.as_deref().filter(|mime| mime.starts_with("image/"))?;
+            let bytes = semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::decode_data_uri(uri).ok()?;
+            thumbnail::of_bytes(&bytes, mime)?
+        }
         _ => return None,
     };
     Some(Row::Picture { key: key.to_string(), caption: image.name.clone().unwrap_or_else(|| format!("{} {index}", text(locale, "Image", "Bild"))), source })
+}
+
+fn texture_picture(snapshot: &GltfSnapshot, key: &str, texture: usize, locale: Locale) -> Option<Row> {
+    let (index, bytes, mime) = semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::scene_assembly::texture_image_data(snapshot, texture)?;
+    if let Some(source) = thumbnail::of_bytes(&bytes, &mime) {
+        let image = snapshot.document.images.get(index)?;
+        return Some(Row::Picture { key: key.to_string(), caption: image.name.clone().unwrap_or_else(|| format!("{} {index}", text(locale, "Image", "Bild"))), source });
+    }
+    let core = snapshot.document.textures.get(texture)?.source.filter(|core| *core != index)?;
+    picture(snapshot, key, core, locale)
 }
 
 fn slot_rows(snapshot: &GltfSnapshot, id: &str, locale: Locale, slot: &str, en: &str, de: &str, texture: Option<usize>) -> Vec<Row> {
     let target = || vec![("id", id.to_string()), ("slot", slot.to_string())];
     let caption = text(locale, en, de);
     let mut rows = vec![input(format!("slot.{slot}"), format!("{caption} ({})", text(locale, "texture number", "Texturnummer")), InputKind::Number, optional(texture), "gltfSetTexture", target())];
-    rows.extend(texture.and_then(|texture| snapshot.document.textures.get(texture)?.source).and_then(|image| picture(snapshot, &format!("slot.{slot}"), image, locale)));
+    rows.extend(texture.and_then(|texture| texture_picture(snapshot, &format!("slot.{slot}"), texture, locale)));
     let mut open = target();
     open.push(("mode", "image".to_string()));
     rows.push(Row::Button { key: format!("slot.{slot}.file"), caption: format!("{caption}: {}", text(locale, "from a file", "aus Datei")), action: "gltfOpenFiles", args: open });
@@ -114,6 +131,15 @@ fn node_rows(document: &GltfDocument, id: &str, index: usize, locale: Locale) ->
     for ((field, caption), values) in captions.into_iter().zip(node_fields(node)) {
         for (axis, value) in ["x", "y", "z"].into_iter().zip(values) {
             rows.push(Row::Input { key: format!("{field}.{axis}"), caption: format!("{caption} {}", axis.to_uppercase()), kind: InputKind::Number, value: number(value), action: "gltfSetTransform", args: vec![("id", id.into()), ("field", field.into()), ("axis", axis.into())] });
+        }
+    }
+    if node.matrix.is_none() {
+        for (key, en, de, action) in [
+            ("animate-translation", "Animate translation", "Position animieren", "gltfAddTranslationAnimation"),
+            ("animate-rotation", "Animate rotation", "Drehung animieren", "gltfAddRotationAnimation"),
+            ("animate-scale", "Animate scale", "Skalierung animieren", "gltfAddScaleAnimation"),
+        ] {
+            rows.push(button(locale, key, en, de, action, vec![("id", id.into())]));
         }
     }
     if let Some(mesh) = node.mesh {
@@ -219,6 +245,7 @@ fn camera_rows(document: &GltfDocument, index: usize, locale: Locale) -> Vec<Row
     match &camera.projection {
         GltfCameraProjection::Perspective(lens) => rows.extend([
             field("yfov", "Vertical field of view (degrees)", "Vertikaler Bildwinkel (Grad)", number(lens.yfov.to_degrees())),
+            field("aspectRatio", "Aspect ratio (blank for automatic)", "Seitenverhältnis (leer für automatisch)", lens.aspect_ratio.map_or_else(String::new, number)),
             field("znear", "Near plane", "Nahe Ebene", number(lens.znear)),
             field("zfar", "Far plane", "Ferne Ebene", lens.zfar.map_or_else(String::new, number)),
         ]),
@@ -283,7 +310,7 @@ fn texture_rows(snapshot: &GltfSnapshot, id: &str, index: usize, locale: Locale)
         property(id, "source", text(locale, "Image number", "Bildnummer"), InputKind::Number, optional(texture.source)),
         property(id, "sampler", text(locale, "Sampler number", "Samplernummer"), InputKind::Number, optional(texture.sampler)),
     ];
-    rows.extend(texture.source.and_then(|image| picture(snapshot, "texture", image, locale)));
+    rows.extend(texture_picture(snapshot, "texture", index, locale));
     if let Some((at, sampler)) = texture.sampler.and_then(|at| snapshot.document.samplers.get(at).map(|sampler| (at, sampler))) {
         let id = format!("sampler-{at}");
         let wraps = vec![("10497", text(locale, "Repeat", "Wiederholen")), ("33071", text(locale, "Clamp to edge", "Am Rand festhalten")), ("33648", text(locale, "Mirrored repeat", "Gespiegelt wiederholen"))];
@@ -312,15 +339,20 @@ fn animation_rows(document: &GltfDocument, id: &str, index: usize, locale: Local
     for (at, channel) in animation.channels.iter().enumerate() {
         rows.push(edit(format!("channel.{at}"), format!("{} {at}: {}", text(locale, "Channel", "Kanal"), text(locale, "target node number", "Zielknotennummer")), InputKind::Number, optional(channel.target.node), "target", at));
     }
+    for (key, en, de, action) in [
+        ("add-translation", "Add translation channel — node name or number", "Positionskanal hinzufügen — Knotenname oder Nummer", "gltfAppendTranslationTrack"),
+        ("add-rotation", "Add rotation channel — node name or number", "Drehungskanal hinzufügen — Knotenname oder Nummer", "gltfAppendRotationTrack"),
+        ("add-scale", "Add scale channel — node name or number", "Skalierungskanal hinzufügen — Knotenname oder Nummer", "gltfAppendScaleTrack"),
+    ] {
+        rows.push(input(key, text(locale, en, de), InputKind::Text, "", action, vec![("id", id.into())]));
+    }
+    rows.push(button(locale, "delete-animation", "Delete animation", "Animation löschen", "gltfDeleteAnimation", vec![("id", id.into())]));
     rows
 }
 
-/// ➕️ What can be added or opened while nothing is selected.
+/// ➕️ What can be added while nothing is selected.
 fn creation_rows(locale: Locale) -> Vec<Row> {
-    let mut rows = vec![
-        button(locale, "open", "Open files", "Dateien öffnen", "gltfOpenFiles", vec![("mode", "open".into())]),
-        button(locale, "import", "Import into scene", "In Szene importieren", "gltfOpenFiles", vec![("mode", "add".into())]),
-    ];
+    let mut rows = Vec::new();
     for (shape, en, de) in [("box", "Add box", "Quader hinzufügen"), ("plane", "Add plane", "Ebene hinzufügen"), ("sphere", "Add sphere", "Kugel hinzufügen"), ("cylinder", "Add cylinder", "Zylinder hinzufügen"), ("cone", "Add cone", "Kegel hinzufügen"), ("torus", "Add torus", "Torus hinzufügen")] {
         rows.push(button(locale, shape, en, de, "gltfAddShape", vec![("shape", shape.into())]));
     }
@@ -330,8 +362,17 @@ fn creation_rows(locale: Locale) -> Vec<Row> {
     for (kind, en, de) in [("perspective", "Add perspective camera", "Perspektivkamera hinzufügen"), ("orthographic", "Add orthographic camera", "Orthografische Kamera hinzufügen")] {
         rows.push(button(locale, kind, en, de, "gltfAddCamera", vec![("kind", kind.into())]));
     }
+    rows.push(button(locale, "scene", "Add scene", "Szene hinzufügen", "gltfAddScene", Vec::new()));
     rows.push(button(locale, "node", "Add empty node", "Leeren Knoten hinzufügen", "gltfAddNode", Vec::new()));
     rows.push(button(locale, "material", "Add material", "Material hinzufügen", "gltfAddMaterial", Vec::new()));
+    rows
+}
+
+fn document_rows(locale: Locale) -> Vec<Row> {
+    let mut rows = vec![
+        button(locale, "open", "Open files", "Dateien öffnen", "gltfOpenFiles", vec![("mode", "open".into())]),
+        button(locale, "import", "Import into scene", "In Szene importieren", "gltfOpenFiles", vec![("mode", "add".into())]),
+    ];
     for (format, en, de) in [("glb", "Save as .glb", "Als .glb speichern"), ("gltf", "Save as .gltf", "Als .gltf speichern")] {
         rows.push(button(locale, format, en, de, "gltfExportFile", vec![("format", format.into())]));
     }
@@ -349,8 +390,10 @@ fn rows(snapshot: &GltfSnapshot, id: &str, locale: Locale) -> Vec<Row> {
         material_rows(snapshot, id, index, locale)
     } else if let Some(index) = at("camera") {
         camera_rows(document, index, locale)
-    } else if let Some(scene) = at("scene").and_then(|index| document.scenes.get(index)) {
-        vec![name_row(id, &scene.name, locale), fact(locale, "Root nodes", "Wurzelknoten", scene.nodes.len())]
+    } else if let Some((index, scene)) = at("scene").and_then(|index| document.scenes.get(index).map(|scene| (index, scene))) {
+        let mut rows = vec![name_row(id, &scene.name, locale), fact(locale, "Root nodes", "Wurzelknoten", scene.nodes.len()), fact(locale, "Default scene", "Standardszene", if document.scene == Some(index) { text(locale, "Yes", "Ja") } else { text(locale, "No", "Nein") })];
+        if document.scene != Some(index) { rows.push(button(locale, format!("{id}.default"), "Set as default scene", "Als Standardszene festlegen", "gltfSetDefaultScene", vec![("id", id.into())])); }
+        rows
     } else if let Some(index) = at("texture") {
         texture_rows(snapshot, id, index, locale)
     } else if let Some((index, image)) = at("image").and_then(|index| document.images.get(index).map(|image| (index, image))) {
@@ -373,8 +416,10 @@ fn rows(snapshot: &GltfSnapshot, id: &str, locale: Locale) -> Vec<Row> {
     }
 }
 
-fn control(id: &str, caption: &str, child: BuiltNode) -> UiAssemblyResult<BuiltNode> {
-    semio_ui_contract::tree_item(label(caption)?).try_id(id).map_err(|_| full())?.try_child(child).map_err(|_| full())?.try_build().map_err(|_| full())
+fn control(id: &str, caption: &str, mut child: BuiltNode) -> UiAssemblyResult<BuiltNode> {
+    let caption = label(caption)?;
+    child.accessibility.label = Some(caption.clone());
+    semio_ui_contract::tree_item(caption).try_id(id).map_err(|_| full())?.try_child(child).map_err(|_| full())?.try_build().map_err(|_| full())
 }
 
 /// 🎯️ The entity the inspector shows: a selected material before the first selected entity, so that it can be assigned to the selected nodes.
@@ -383,13 +428,29 @@ pub fn focus(selected: &[String]) -> String {
 }
 
 /// 🔍️ The inspector body for the focused entity; only the visible window of its rows is built.
+fn required_extension_notices(document: &GltfDocument, locale: Locale) -> Vec<String> {
+    use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::scene_assembly::SUPPORTED_EXTENSIONS;
+
+    document.extensions_required.iter()
+        .filter(|name| !SUPPORTED_EXTENSIONS.contains(&name.as_str()))
+        .map(|name| format!("{}: {} {name} {}",
+            text(locale, "Error", "Fehler"),
+            text(locale, "The required extension", "Die erforderliche Erweiterung"),
+            text(locale,
+                "is not supported; the content is kept unchanged but may show incompletely.",
+                "wird nicht unterstützt; der Inhalt bleibt unverändert, wird aber womöglich unvollständig angezeigt.",
+            ),
+        ))
+        .collect()
+}
+
 pub fn render(snapshot: &GltfSnapshot, selected: &[String], windows: &TreeWindows<'_>, locale: Locale, controller: &'static str) -> UiAssemblyResult<BuiltNode> {
     let id = focus(selected);
-    let title = if id.is_empty() { text(locale, "Add or open", "Hinzufügen oder öffnen") } else { text(locale, "Properties", "Eigenschaften") };
+    let title = if id.is_empty() { text(locale, "Add", "Hinzufügen") } else { text(locale, "Properties", "Eigenschaften") };
     let fields: Vec<(usize, Row)> = rows(snapshot, &id, locale).into_iter().enumerate().collect();
+    let document: Vec<(usize, Row)> = document_rows(locale).into_iter().enumerate().collect();
     let arguments_of = |args: &[(&'static str, String)]| arguments(&args.iter().map(|(key, value)| (*key, value.as_str())).collect::<Vec<_>>());
-    PanelTreeBuilder::new("gltf-inspector")?
-        .window_section(windows, "gltf-inspector.fields", Some(label(title)?), true, &fields, |(position, row)| match row {
+    let render_row = |(position, row): &(usize, Row)| match row {
             Row::Fact(name, value) => tree_item_desc(format!("gltf-inspector.fact:{position}"), label(&format!("{name}: {value}"))?, None),
             Row::Input { key, caption, kind, value, action, args } => input_row(&format!("gltf-inspector.{key}"), caption, *kind, value, controller, action, arguments_of(args)?),
             Row::Button { key, caption, action, args } => tree_item_with_action(format!("gltf-inspector.action:{key}"), label(caption)?, None, ActionFactory::new(controller).action(action, arguments_of(args)?)?),
@@ -433,8 +494,17 @@ pub fn render(snapshot: &GltfSnapshot, selected: &[String], windows: &TreeWindow
                 .map_err(|_| full())?
                 .try_build()
                 .map_err(|_| full()),
+    };
+    let notices: Vec<_> = required_extension_notices(&snapshot.document, locale).into_iter().enumerate().collect();
+    let builder = PanelTreeBuilder::new("gltf-inspector")?;
+    let builder = if notices.is_empty() { builder } else {
+        builder.window_section(windows, "gltf-inspector.required-extensions", Some(label(text(locale, "Required extensions", "Erforderliche Erweiterungen"))?), true, &notices, |(index, notice)| {
+            tree_item_desc(format!("gltf-inspector.required-extension:{index}"), label(notice)?, Some("/extensionsRequired".into()))
         })?
-        .build()
+    };
+    let builder = builder.window_section(windows, "gltf-inspector.fields", Some(label(title)?), true, &fields, &render_row)?;
+    let builder = if let Some(animation) = entity_index(&id, "animation") { keyframes::append(builder, windows, snapshot, &id, animation, locale, &render_row)? } else { builder };
+    builder.window_section(windows, "gltf-inspector.document", Some(label(text(locale, "Document", "Dokument"))?), true, &document, render_row)?.build()
 }
 
 #[cfg(test)]

@@ -274,6 +274,295 @@
             }
           },
           {
+            "id": "toggleShotSelection",
+            "label": {
+              "native": {
+                "en": "Toggle Shot Selection",
+                "de": "Aufnahmeauswahl umschalten"
+              },
+              "reuse": {
+                "en": "Toggle Shot Selection",
+                "de": "Aufnahmeauswahl umschalten"
+              }
+            },
+            "kind": "view",
+            "iconId": "eye",
+            "args": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Adds a shot to the selection or removes it; only the editor's view state changes.",
+                  "de": "Fügt eine Aufnahme zur Auswahl hinzu oder entfernt sie; nur der Ansichtszustand des Editors ändert sich."
+                },
+                "reuse": {
+                  "en": "Adds a shot to the selection or removes it; only the editor's view state changes.",
+                  "de": "Fügt eine Aufnahme zur Auswahl hinzu oder entfernt sie; nur der Ansichtszustand des Editors ändert sich."
+                }
+              }
+            }
+          },
+          {
+            "id": "setStandardView",
+            "label": {
+              "native": {
+                "en": "Set Standard View",
+                "de": "Standardansicht festlegen"
+              },
+              "reuse": {
+                "en": "Set Standard View",
+                "de": "Standardansicht festlegen"
+              }
+            },
+            "kind": "view",
+            "iconId": "eye",
+            "args": [
+              {
+                "id": "view",
+                "label": {
+                  "native": {
+                    "en": "View",
+                    "de": "Ansicht"
+                  },
+                  "reuse": {
+                    "en": "View",
+                    "de": "Ansicht"
+                  }
+                },
+                "schema": {
+                  "kind": "string",
+                  "options": [
+                    {
+                      "value": "top",
+                      "label": {
+                        "native": {
+                          "en": "Top",
+                          "de": "Oben"
+                        },
+                        "reuse": {
+                          "en": "Top",
+                          "de": "Oben"
+                        }
+                      }
+                    },
+                    {
+                      "value": "bottom",
+                      "label": {
+                        "native": {
+                          "en": "Bottom",
+                          "de": "Unten"
+                        },
+                        "reuse": {
+                          "en": "Bottom",
+                          "de": "Unten"
+                        }
+                      }
+                    },
+                    {
+                      "value": "front",
+                      "label": {
+                        "native": {
+                          "en": "Front",
+                          "de": "Vorne"
+                        },
+                        "reuse": {
+                          "en": "Front",
+                          "de": "Vorne"
+                        }
+                      }
+                    },
+                    {
+                      "value": "back",
+                      "label": {
+                        "native": {
+                          "en": "Back",
+                          "de": "Hinten"
+                        },
+                        "reuse": {
+                          "en": "Back",
+                          "de": "Hinten"
+                        }
+                      }
+                    },
+                    {
+                      "value": "left",
+                      "label": {
+                        "native": {
+                          "en": "Left",
+                          "de": "Links"
+                        },
+                        "reuse": {
+                          "en": "Left",
+                          "de": "Links"
+                        }
+                      }
+                    },
+                    {
+                      "value": "right",
+                      "label": {
+                        "native": {
+                          "en": "Right",
+                          "de": "Rechts"
+                        },
+                        "reuse": {
+                          "en": "Right",
+                          "de": "Rechts"
+                        }
+                      }
+                    },
+                    {
+                      "value": "isometric",
+                      "label": {
+                        "native": {
+                          "en": "Isometric",
+                          "de": "Isometrisch"
+                        },
+                        "reuse": {
+                          "en": "Isometric",
+                          "de": "Isometrisch"
+                        }
+                      }
+                    },
+                    {
+                      "value": "perspective",
+                      "label": {
+                        "native": {
+                          "en": "Perspective",
+                          "de": "Perspektive"
+                        },
+                        "reuse": {
+                          "en": "Perspective",
+                          "de": "Perspektive"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "required": true
+              }
+            ],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Turns the scene camera to a standard view (top, bottom, front, back, left, right, isometric, parallel) or back to perspective, and frames the model; only the view changes.",
+                  "de": "Dreht die Szenenkamera in eine Standardansicht (oben, unten, vorne, hinten, links, rechts, isometrisch, parallel) oder zurück zur Perspektive und rahmt das Modell; nur die Ansicht ändert sich."
+                },
+                "reuse": {
+                  "en": "Turns the scene camera to a standard view (top, bottom, front, back, left, right, isometric, parallel) or back to perspective, and frames the model; only the view changes.",
+                  "de": "Dreht die Szenenkamera in eine Standardansicht (oben, unten, vorne, hinten, links, rechts, isometrisch, parallel) oder zurück zur Perspektive und rahmt das Modell; nur die Ansicht ändert sich."
+                }
+              }
+            }
+          },
+          {
+            "id": "viewThroughShot",
+            "label": {
+              "native": {
+                "en": "View Through Shot",
+                "de": "Durch Aufnahme blicken"
+              },
+              "reuse": {
+                "en": "View Through Shot",
+                "de": "Durch Aufnahme blicken"
+              }
+            },
+            "kind": "view",
+            "iconId": "eye",
+            "args": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Moves the scene camera to the camera of a shot; only the view changes, not the document.",
+                  "de": "Setzt die Szenenkamera auf die Kamera einer Aufnahme; nur die Ansicht ändert sich, nicht das Dokument."
+                },
+                "reuse": {
+                  "en": "Moves the scene camera to the camera of a shot; only the view changes, not the document.",
+                  "de": "Setzt die Szenenkamera auf die Kamera einer Aufnahme; nur die Ansicht ändert sich, nicht das Dokument."
+                }
+              }
+            }
+          },
+          {
             "id": "setShotSelection",
             "label": {
               "native": {
@@ -332,12 +621,12 @@
             "id": "setCenterModel",
             "label": {
               "native": {
-                "en": "Set Center Model",
-                "de": "Modellzentrierung festlegen"
+                "en": "Center Model",
+                "de": "Modell zentrieren"
               },
               "reuse": {
-                "en": "Set Center Model",
-                "de": "Modellzentrierung festlegen"
+                "en": "Center Model",
+                "de": "Modell zentrieren"
               }
             },
             "kind": "view",
@@ -471,6 +760,62 @@
                 "cancellable": true,
                 "class": "interactive",
                 "interactiveJob": "migrated"
+              },
+              "audience": "input"
+            }
+          },
+          {
+            "id": "registerSourceLayers",
+            "label": {
+              "native": {
+                "en": "Register Source Layers",
+                "de": "Quellebenen registrieren"
+              },
+              "reuse": {
+                "en": "Register Source Layers",
+                "de": "Quellebenen registrieren"
+              }
+            },
+            "kind": "view",
+            "iconId": "eye",
+            "args": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Reports the source layers a scene view read from a model, so the inspector can list them; nothing in the document changes.",
+                  "de": "Meldet die Quellebenen, die eine Szenenansicht aus einem Modell gelesen hat, damit der Inspektor sie auflisten kann; am Dokument ändert sich nichts."
+                },
+                "reuse": {
+                  "en": "Reports the source layers a scene view read from a model, so the inspector can list them; nothing in the document changes.",
+                  "de": "Meldet die Quellebenen, die eine Szenenansicht aus einem Modell gelesen hat, damit der Inspektor sie auflisten kann; am Dokument ändert sich nichts."
+                }
               },
               "audience": "input"
             }
@@ -2860,22 +3205,23 @@
             }
           },
           {
-            "id": "clearSelection",
+            "id": "selectAll",
             "label": {
               "native": {
-                "en": "Clear Selection",
-                "de": "Auswahl aufheben"
+                "en": "Select All",
+                "de": "Alles auswählen"
               },
               "reuse": {
-                "en": "Clear Selection",
-                "de": "Auswahl aufheben"
+                "en": "Select All",
+                "de": "Alles auswählen"
               }
             },
             "kind": "interaction",
-            "iconId": "mouse-pointer-2",
+            "iconId": "maximize-2",
             "args": [],
-            "keys": "escape",
+            "keys": "mod+a",
             "inPalette": true,
+            "category": "selection",
             "semantics": {
               "effects": {
                 "reads": [
@@ -2906,22 +3252,23 @@
             }
           },
           {
-            "id": "selectAll",
+            "id": "clearSelection",
             "label": {
               "native": {
-                "en": "Select All",
-                "de": "Alles auswählen"
+                "en": "Clear Selection",
+                "de": "Auswahl aufheben"
               },
               "reuse": {
-                "en": "Select All",
-                "de": "Alles auswählen"
+                "en": "Clear Selection",
+                "de": "Auswahl aufheben"
               }
             },
             "kind": "interaction",
-            "iconId": "maximize-2",
+            "iconId": "mouse-pointer-2",
             "args": [],
-            "keys": "mod+a",
+            "keys": "escape",
             "inPalette": true,
+            "category": "selection",
             "semantics": {
               "effects": {
                 "reads": [
@@ -3314,6 +3661,96 @@
                 }
               }
             }
+          },
+          {
+            "id": "beginFileImportStaging",
+            "label": {
+              "native": {
+                "en": "Begin File Import Staging",
+                "de": "Dateiimport beginnen"
+              },
+              "reuse": {
+                "en": "Begin File Import Staging",
+                "de": "Dateiimport beginnen"
+              }
+            },
+            "kind": "view",
+            "iconId": "file",
+            "args": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
+          },
+          {
+            "id": "cancelFileImportStaging",
+            "label": {
+              "native": {
+                "en": "Cancel File Import Staging",
+                "de": "Dateiimport abbrechen"
+              },
+              "reuse": {
+                "en": "Cancel File Import Staging",
+                "de": "Dateiimport abbrechen"
+              }
+            },
+            "kind": "view",
+            "iconId": "square",
+            "args": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
           }
         ],
         "panelTabs": [
@@ -3396,6 +3833,142 @@
         ],
         "keybindings": [
           {
+            "keys": "mod+i",
+            "action": {
+              "controllerId": "s.shooting.shooting@1/*#editor",
+              "action": "importAssetRequest"
+            }
+          },
+          {
+            "keys": "mod+shift+c",
+            "action": {
+              "controllerId": "s.shooting.shooting@1/*#editor",
+              "action": "copyActiveShot"
+            }
+          },
+          {
+            "keys": "delete,backspace",
+            "action": {
+              "controllerId": "s.shooting.shooting@1/*#editor",
+              "action": "removeSelection"
+            }
+          },
+          {
+            "keys": "mod+d",
+            "action": {
+              "controllerId": "s.shooting.shooting@1/*#editor",
+              "action": "duplicateSelection"
+            }
+          },
+          {
+            "keys": "mod+e",
+            "action": {
+              "controllerId": "s.shooting.shooting@1/*#editor",
+              "action": "exportActiveShot"
+            }
+          },
+          {
+            "keys": "mod+shift+e",
+            "action": {
+              "controllerId": "s.shooting.shooting@1/*#editor",
+              "action": "exportAllShots"
+            }
+          },
+          {
+            "keys": "shift+c",
+            "action": {
+              "controllerId": "s.shooting.shooting@1/*#editor",
+              "action": "useCurrentView"
+            }
+          },
+          {
+            "keys": "shift+v",
+            "action": {
+              "controllerId": "s.shooting.shooting@1/*#editor",
+              "action": "viewThroughShot"
+            }
+          },
+          {
+            "keys": "1",
+            "action": {
+              "controllerId": "s.shooting.shooting@1/*#editor",
+              "action": "setStandardView",
+              "args": {
+                "view": "top"
+              }
+            }
+          },
+          {
+            "keys": "2",
+            "action": {
+              "controllerId": "s.shooting.shooting@1/*#editor",
+              "action": "setStandardView",
+              "args": {
+                "view": "bottom"
+              }
+            }
+          },
+          {
+            "keys": "3",
+            "action": {
+              "controllerId": "s.shooting.shooting@1/*#editor",
+              "action": "setStandardView",
+              "args": {
+                "view": "front"
+              }
+            }
+          },
+          {
+            "keys": "4",
+            "action": {
+              "controllerId": "s.shooting.shooting@1/*#editor",
+              "action": "setStandardView",
+              "args": {
+                "view": "back"
+              }
+            }
+          },
+          {
+            "keys": "5",
+            "action": {
+              "controllerId": "s.shooting.shooting@1/*#editor",
+              "action": "setStandardView",
+              "args": {
+                "view": "left"
+              }
+            }
+          },
+          {
+            "keys": "6",
+            "action": {
+              "controllerId": "s.shooting.shooting@1/*#editor",
+              "action": "setStandardView",
+              "args": {
+                "view": "right"
+              }
+            }
+          },
+          {
+            "keys": "7",
+            "action": {
+              "controllerId": "s.shooting.shooting@1/*#editor",
+              "action": "setStandardView",
+              "args": {
+                "view": "isometric"
+              }
+            }
+          },
+          {
+            "keys": "8",
+            "action": {
+              "controllerId": "s.shooting.shooting@1/*#editor",
+              "action": "setStandardView",
+              "args": {
+                "view": "perspective"
+              }
+            }
+          },
+          {
             "keys": "mod+z",
             "action": {
               "controllerId": "s.shooting.shooting@1/*#editor",
@@ -3417,17 +3990,17 @@
             }
           },
           {
-            "keys": "mod+c",
-            "action": {
-              "controllerId": "s.shooting.shooting@1/*#editor",
-              "action": "copy"
-            }
-          },
-          {
             "keys": "mod+x",
             "action": {
               "controllerId": "s.shooting.shooting@1/*#editor",
               "action": "cut"
+            }
+          },
+          {
+            "keys": "mod+c",
+            "action": {
+              "controllerId": "s.shooting.shooting@1/*#editor",
+              "action": "copy"
             }
           },
           {
@@ -3438,17 +4011,17 @@
             }
           },
           {
-            "keys": "escape",
-            "action": {
-              "controllerId": "s.shooting.shooting@1/*#editor",
-              "action": "clearSelection"
-            }
-          },
-          {
             "keys": "mod+a",
             "action": {
               "controllerId": "s.shooting.shooting@1/*#editor",
               "action": "selectAll"
+            }
+          },
+          {
+            "keys": "escape",
+            "action": {
+              "controllerId": "s.shooting.shooting@1/*#editor",
+              "action": "clearSelection"
             }
           }
         ],
@@ -3508,12 +4081,12 @@
             "id": "importSnapshotJson",
             "label": {
               "native": {
-                "en": "Set Fixture Json",
-                "de": "Fixture-JSON festlegen"
+                "en": "Load Document from JSON",
+                "de": "Dokument aus JSON laden"
               },
               "reuse": {
-                "en": "Set Fixture Json",
-                "de": "Fixture-JSON festlegen"
+                "en": "Load Document from JSON",
+                "de": "Dokument aus JSON laden"
               }
             },
             "category": "document",
@@ -4114,12 +4687,12 @@
             "id": "setShadowEnabled",
             "label": {
               "native": {
-                "en": "Set Shadow Enabled",
-                "de": "Schatten aktivieren"
+                "en": "Toggle Shadows",
+                "de": "Schatten umschalten"
               },
               "reuse": {
-                "en": "Set Shadow Enabled",
-                "de": "Schatten aktivieren"
+                "en": "Toggle Shadows",
+                "de": "Schatten umschalten"
               }
             },
             "category": "settings",
@@ -4394,12 +4967,12 @@
             "id": "patchShots",
             "label": {
               "native": {
-                "en": "Patch Shots",
-                "de": "Aufnahmen aktualisieren"
+                "en": "Change Shots",
+                "de": "Aufnahmen ändern"
               },
               "reuse": {
-                "en": "Patch Shots",
-                "de": "Aufnahmen aktualisieren"
+                "en": "Change Shots",
+                "de": "Aufnahmen ändern"
               }
             },
             "category": "document",
@@ -4450,12 +5023,12 @@
             "id": "patchAssets",
             "label": {
               "native": {
-                "en": "Patch Assets",
-                "de": "Objekte aktualisieren"
+                "en": "Change Assets",
+                "de": "Objekte ändern"
               },
               "reuse": {
-                "en": "Patch Assets",
-                "de": "Objekte aktualisieren"
+                "en": "Change Assets",
+                "de": "Objekte ändern"
               }
             },
             "category": "document",
@@ -4562,7 +5135,7 @@
                   ]
                 },
                 "required": false,
-                "default": "png"
+                "default": "svg"
               },
               {
                 "id": "shape",
@@ -4655,12 +5228,65 @@
             "id": "addAsset",
             "label": {
               "native": {
-                "en": "Add Asset",
-                "de": "Objekt hinzufügen"
+                "en": "Add Asset…",
+                "de": "Objekt hinzufügen …"
               },
               "reuse": {
-                "en": "Add Asset",
-                "de": "Objekt hinzufügen"
+                "en": "Add Asset…",
+                "de": "Objekt hinzufügen …"
+              }
+            },
+            "category": "transfer",
+            "iconId": "code",
+            "kind": "shell",
+            "args": [],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "shell.navigate"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Choose a 3D model to add to the scene.",
+                  "de": "Ein 3D-Modell auswählen und zur Szene hinzufügen."
+                },
+                "reuse": {
+                  "en": "Choose a 3D model to add to the scene.",
+                  "de": "Ein 3D-Modell auswählen und zur Szene hinzufügen."
+                }
+              }
+            }
+          },
+          {
+            "id": "importAsset",
+            "label": {
+              "native": {
+                "en": "Import Asset",
+                "de": "Objekt importieren"
+              },
+              "reuse": {
+                "en": "Import Asset",
+                "de": "Objekt importieren"
               }
             },
             "category": "document",
@@ -4668,37 +5294,220 @@
             "kind": "mutation",
             "args": [
               {
-                "id": "format",
+                "id": "fileDrop",
                 "label": {
                   "native": {
-                    "en": "Format",
-                    "de": "Format"
+                    "en": "Dropped file type",
+                    "de": "Typ der abgelegten Datei"
                   },
                   "reuse": {
-                    "en": "Format",
-                    "de": "Format"
+                    "en": "Dropped file type",
+                    "de": "Typ der abgelegten Datei"
                   }
                 },
                 "schema": {
                   "kind": "string",
                   "options": [
                     {
-                      "value": "glb",
+                      "value": ".glb",
                       "label": {
                         "native": {
-                          "en": "GLB",
-                          "de": "GLB"
+                          "en": ".glb",
+                          "de": ".glb"
                         },
                         "reuse": {
-                          "en": "GLB",
-                          "de": "GLB"
+                          "en": ".glb",
+                          "de": ".glb"
+                        }
+                      }
+                    },
+                    {
+                      "value": "model/gltf-binary",
+                      "label": {
+                        "native": {
+                          "en": "model/gltf-binary",
+                          "de": "model/gltf-binary"
+                        },
+                        "reuse": {
+                          "en": "model/gltf-binary",
+                          "de": "model/gltf-binary"
+                        }
+                      }
+                    },
+                    {
+                      "value": ".gltf",
+                      "label": {
+                        "native": {
+                          "en": ".gltf",
+                          "de": ".gltf"
+                        },
+                        "reuse": {
+                          "en": ".gltf",
+                          "de": ".gltf"
+                        }
+                      }
+                    },
+                    {
+                      "value": "model/gltf+json",
+                      "label": {
+                        "native": {
+                          "en": "model/gltf+json",
+                          "de": "model/gltf+json"
+                        },
+                        "reuse": {
+                          "en": "model/gltf+json",
+                          "de": "model/gltf+json"
+                        }
+                      }
+                    },
+                    {
+                      "value": ".obj",
+                      "label": {
+                        "native": {
+                          "en": ".obj",
+                          "de": ".obj"
+                        },
+                        "reuse": {
+                          "en": ".obj",
+                          "de": ".obj"
+                        }
+                      }
+                    },
+                    {
+                      "value": "model/obj",
+                      "label": {
+                        "native": {
+                          "en": "model/obj",
+                          "de": "model/obj"
+                        },
+                        "reuse": {
+                          "en": "model/obj",
+                          "de": "model/obj"
+                        }
+                      }
+                    },
+                    {
+                      "value": ".stl",
+                      "label": {
+                        "native": {
+                          "en": ".stl",
+                          "de": ".stl"
+                        },
+                        "reuse": {
+                          "en": ".stl",
+                          "de": ".stl"
+                        }
+                      }
+                    },
+                    {
+                      "value": "model/stl",
+                      "label": {
+                        "native": {
+                          "en": "model/stl",
+                          "de": "model/stl"
+                        },
+                        "reuse": {
+                          "en": "model/stl",
+                          "de": "model/stl"
+                        }
+                      }
+                    },
+                    {
+                      "value": ".ply",
+                      "label": {
+                        "native": {
+                          "en": ".ply",
+                          "de": ".ply"
+                        },
+                        "reuse": {
+                          "en": ".ply",
+                          "de": ".ply"
+                        }
+                      }
+                    },
+                    {
+                      "value": "model/ply",
+                      "label": {
+                        "native": {
+                          "en": "model/ply",
+                          "de": "model/ply"
+                        },
+                        "reuse": {
+                          "en": "model/ply",
+                          "de": "model/ply"
                         }
                       }
                     }
                   ]
                 },
-                "required": false,
-                "default": "glb"
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false
+              },
+              {
+                "id": "fileDropBytes",
+                "label": {
+                  "native": {
+                    "en": "Dropped file byte limit",
+                    "de": "Größengrenze abgelegter Dateien"
+                  },
+                  "reuse": {
+                    "en": "Dropped file byte limit",
+                    "de": "Größengrenze abgelegter Dateien"
+                  }
+                },
+                "schema": {
+                  "kind": "number",
+                  "max": 134217728.0,
+                  "integer": true
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false
+              },
+              {
+                "id": "fileReferenceAbove",
+                "label": {
+                  "native": {
+                    "en": "Model kept beside the document above",
+                    "de": "Modell ab dieser Größe neben dem Dokument"
+                  },
+                  "reuse": {
+                    "en": "Model kept beside the document above",
+                    "de": "Modell ab dieser Größe neben dem Dokument"
+                  }
+                },
+                "schema": {
+                  "kind": "number",
+                  "max": 193512.0,
+                  "integer": true
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false
+              },
+              {
+                "id": "fileModelAsGlb",
+                "label": {
+                  "native": {
+                    "en": "Model files as GLB",
+                    "de": "Modelldateien als GLB"
+                  },
+                  "reuse": {
+                    "en": "Model files as GLB",
+                    "de": "Modelldateien als GLB"
+                  }
+                },
+                "schema": {
+                  "kind": "boolean"
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false
               }
             ],
             "keybindings": [],
@@ -4731,26 +5540,193 @@
               },
               "description": {
                 "native": {
-                  "en": "Adds a new placeholder asset of the given format to the scene.",
-                  "de": "Fügt der Szene ein neues Platzhalterobjekt des angegebenen Formats hinzu."
+                  "en": "Imports a GLB, glTF, OBJ, STL or PLY model (data-URL payload, file name) as a new asset in the scene.",
+                  "de": "Importiert ein GLB-, glTF-, OBJ-, STL- oder PLY-Modell (Data-URL-Inhalt, Dateiname) als neues Objekt in die Szene."
                 },
                 "reuse": {
-                  "en": "Adds a new placeholder asset of the given format to the scene.",
-                  "de": "Fügt der Szene ein neues Platzhalterobjekt des angegebenen Formats hinzu."
+                  "en": "Imports a GLB, glTF, OBJ, STL or PLY model (data-URL payload, file name) as a new asset in the scene.",
+                  "de": "Importiert ein GLB-, glTF-, OBJ-, STL- oder PLY-Modell (Data-URL-Inhalt, Dateiname) als neues Objekt in die Szene."
                 }
               }
             }
           },
           {
-            "id": "importAsset",
+            "id": "setShotView",
             "label": {
               "native": {
-                "en": "Import Asset",
-                "de": "Objekt importieren"
+                "en": "Set Shot View",
+                "de": "Aufnahmeansicht festlegen"
               },
               "reuse": {
-                "en": "Import Asset",
-                "de": "Objekt importieren"
+                "en": "Set Shot View",
+                "de": "Aufnahmeansicht festlegen"
+              }
+            },
+            "category": "document",
+            "iconId": "sparkles",
+            "kind": "mutation",
+            "args": [
+              {
+                "id": "view",
+                "label": {
+                  "native": {
+                    "en": "View",
+                    "de": "Ansicht"
+                  },
+                  "reuse": {
+                    "en": "View",
+                    "de": "Ansicht"
+                  }
+                },
+                "schema": {
+                  "kind": "string",
+                  "options": [
+                    {
+                      "value": "top",
+                      "label": {
+                        "native": {
+                          "en": "Top",
+                          "de": "Oben"
+                        },
+                        "reuse": {
+                          "en": "Top",
+                          "de": "Oben"
+                        }
+                      }
+                    },
+                    {
+                      "value": "bottom",
+                      "label": {
+                        "native": {
+                          "en": "Bottom",
+                          "de": "Unten"
+                        },
+                        "reuse": {
+                          "en": "Bottom",
+                          "de": "Unten"
+                        }
+                      }
+                    },
+                    {
+                      "value": "front",
+                      "label": {
+                        "native": {
+                          "en": "Front",
+                          "de": "Vorne"
+                        },
+                        "reuse": {
+                          "en": "Front",
+                          "de": "Vorne"
+                        }
+                      }
+                    },
+                    {
+                      "value": "back",
+                      "label": {
+                        "native": {
+                          "en": "Back",
+                          "de": "Hinten"
+                        },
+                        "reuse": {
+                          "en": "Back",
+                          "de": "Hinten"
+                        }
+                      }
+                    },
+                    {
+                      "value": "left",
+                      "label": {
+                        "native": {
+                          "en": "Left",
+                          "de": "Links"
+                        },
+                        "reuse": {
+                          "en": "Left",
+                          "de": "Links"
+                        }
+                      }
+                    },
+                    {
+                      "value": "right",
+                      "label": {
+                        "native": {
+                          "en": "Right",
+                          "de": "Rechts"
+                        },
+                        "reuse": {
+                          "en": "Right",
+                          "de": "Rechts"
+                        }
+                      }
+                    },
+                    {
+                      "value": "isometric",
+                      "label": {
+                        "native": {
+                          "en": "Isometric",
+                          "de": "Isometrisch"
+                        },
+                        "reuse": {
+                          "en": "Isometric",
+                          "de": "Isometrisch"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "required": true
+              }
+            ],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "writes": [
+                  "artifact:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": true
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                },
+                "idempotency": "none",
+                "expectedRevision": true,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Turns the cameras of the given shots (else the selected or active ones) to a standard view and fits them to the model.",
+                  "de": "Dreht die Kameras der angegebenen Aufnahmen (sonst der ausgewählten oder aktiven) in eine Standardansicht und passt sie an das Modell an."
+                },
+                "reuse": {
+                  "en": "Turns the cameras of the given shots (else the selected or active ones) to a standard view and fits them to the model.",
+                  "de": "Dreht die Kameras der angegebenen Aufnahmen (sonst der ausgewählten oder aktiven) in eine Standardansicht und passt sie an das Modell an."
+                }
+              }
+            }
+          },
+          {
+            "id": "useCurrentView",
+            "label": {
+              "native": {
+                "en": "Use Current View",
+                "de": "Aktuelle Ansicht übernehmen"
+              },
+              "reuse": {
+                "en": "Use Current View",
+                "de": "Aktuelle Ansicht übernehmen"
               }
             },
             "category": "document",
@@ -4787,12 +5763,754 @@
               },
               "description": {
                 "native": {
-                  "en": "Imports a GLB model (data-URL payload, optional name) as a new asset in the scene.",
-                  "de": "Importiert ein GLB-Modell (Data-URL-Inhalt, optionaler Name) als neues Objekt in die Szene."
+                  "en": "Writes the scene camera to the given shots (else the selected or active ones).",
+                  "de": "Schreibt die Szenenkamera in die angegebenen Aufnahmen (sonst die ausgewählten oder aktiven)."
                 },
                 "reuse": {
-                  "en": "Imports a GLB model (data-URL payload, optional name) as a new asset in the scene.",
-                  "de": "Importiert ein GLB-Modell (Data-URL-Inhalt, optionaler Name) als neues Objekt in die Szene."
+                  "en": "Writes the scene camera to the given shots (else the selected or active ones).",
+                  "de": "Schreibt die Szenenkamera in die angegebenen Aufnahmen (sonst die ausgewählten oder aktiven)."
+                }
+              }
+            }
+          },
+          {
+            "id": "replaceAsset",
+            "label": {
+              "native": {
+                "en": "Replace Asset Model",
+                "de": "Objektmodell ersetzen"
+              },
+              "reuse": {
+                "en": "Replace Asset Model",
+                "de": "Objektmodell ersetzen"
+              }
+            },
+            "category": "document",
+            "iconId": "sparkles",
+            "kind": "mutation",
+            "args": [
+              {
+                "id": "fileReferenceAbove",
+                "label": {
+                  "native": {
+                    "en": "Model kept beside the document above",
+                    "de": "Modell ab dieser Größe neben dem Dokument"
+                  },
+                  "reuse": {
+                    "en": "Model kept beside the document above",
+                    "de": "Modell ab dieser Größe neben dem Dokument"
+                  }
+                },
+                "schema": {
+                  "kind": "number",
+                  "max": 193512.0,
+                  "integer": true
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false
+              },
+              {
+                "id": "fileModelAsGlb",
+                "label": {
+                  "native": {
+                    "en": "Model files as GLB",
+                    "de": "Modelldateien als GLB"
+                  },
+                  "reuse": {
+                    "en": "Model files as GLB",
+                    "de": "Modelldateien als GLB"
+                  }
+                },
+                "schema": {
+                  "kind": "boolean"
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false
+              }
+            ],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "writes": [
+                  "artifact:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": true
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                },
+                "idempotency": "none",
+                "expectedRevision": true,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Replaces the model of an asset with a GLB, glTF, OBJ, STL or PLY file (data-URL payload); its name, placement and the shots stay.",
+                  "de": "Ersetzt das Modell eines Objekts durch eine GLB-, glTF-, OBJ-, STL- oder PLY-Datei (Data-URL-Inhalt); Name, Lage und Aufnahmen bleiben erhalten."
+                },
+                "reuse": {
+                  "en": "Replaces the model of an asset with a GLB, glTF, OBJ, STL or PLY file (data-URL payload); its name, placement and the shots stay.",
+                  "de": "Ersetzt das Modell eines Objekts durch eine GLB-, glTF-, OBJ-, STL- oder PLY-Datei (Data-URL-Inhalt); Name, Lage und Aufnahmen bleiben erhalten."
+                }
+              }
+            }
+          },
+          {
+            "id": "deleteAsset",
+            "label": {
+              "native": {
+                "en": "Delete Asset",
+                "de": "Objekt löschen"
+              },
+              "reuse": {
+                "en": "Delete Asset",
+                "de": "Objekt löschen"
+              }
+            },
+            "category": "document",
+            "iconId": "sparkles",
+            "kind": "mutation",
+            "args": [],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "writes": [
+                  "artifact:{self}"
+                ],
+                "external": false,
+                "destructive": true,
+                "reversible": true
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                },
+                "idempotency": "none",
+                "expectedRevision": true,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Removes an asset from the scene; shots stay, and another asset becomes active.",
+                  "de": "Entfernt ein Objekt aus der Szene; Aufnahmen bleiben, und ein anderes Objekt wird aktiv."
+                },
+                "reuse": {
+                  "en": "Removes an asset from the scene; shots stay, and another asset becomes active.",
+                  "de": "Entfernt ein Objekt aus der Szene; Aufnahmen bleiben, und ein anderes Objekt wird aktiv."
+                }
+              }
+            }
+          },
+          {
+            "id": "duplicateShots",
+            "label": {
+              "native": {
+                "en": "Duplicate Shots",
+                "de": "Aufnahmen duplizieren"
+              },
+              "reuse": {
+                "en": "Duplicate Shots",
+                "de": "Aufnahmen duplizieren"
+              }
+            },
+            "category": "document",
+            "iconId": "sparkles",
+            "kind": "mutation",
+            "args": [],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "writes": [
+                  "artifact:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": true
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                },
+                "idempotency": "none",
+                "expectedRevision": true,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Copies the given shots (else the selected or active ones), each behind its source; the copies become the selection.",
+                  "de": "Kopiert die angegebenen Aufnahmen (sonst die ausgewählten oder die aktive) jeweils hinter ihre Vorlage; die Kopien werden ausgewählt."
+                },
+                "reuse": {
+                  "en": "Copies the given shots (else the selected or active ones), each behind its source; the copies become the selection.",
+                  "de": "Kopiert die angegebenen Aufnahmen (sonst die ausgewählten oder die aktive) jeweils hinter ihre Vorlage; die Kopien werden ausgewählt."
+                }
+              }
+            }
+          },
+          {
+            "id": "deleteShots",
+            "label": {
+              "native": {
+                "en": "Delete Shots",
+                "de": "Aufnahmen löschen"
+              },
+              "reuse": {
+                "en": "Delete Shots",
+                "de": "Aufnahmen löschen"
+              }
+            },
+            "category": "document",
+            "iconId": "sparkles",
+            "kind": "mutation",
+            "args": [],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "writes": [
+                  "artifact:{self}"
+                ],
+                "external": false,
+                "destructive": true,
+                "reversible": true
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                },
+                "idempotency": "none",
+                "expectedRevision": true,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Removes the given shots (else the selected or active ones); a neighbouring shot becomes active.",
+                  "de": "Entfernt die angegebenen Aufnahmen (sonst die ausgewählten oder die aktive); eine benachbarte Aufnahme wird aktiv."
+                },
+                "reuse": {
+                  "en": "Removes the given shots (else the selected or active ones); a neighbouring shot becomes active.",
+                  "de": "Entfernt die angegebenen Aufnahmen (sonst die ausgewählten oder die aktive); eine benachbarte Aufnahme wird aktiv."
+                }
+              }
+            }
+          },
+          {
+            "id": "moveShots",
+            "label": {
+              "native": {
+                "en": "Move Shots",
+                "de": "Aufnahmen verschieben"
+              },
+              "reuse": {
+                "en": "Move Shots",
+                "de": "Aufnahmen verschieben"
+              }
+            },
+            "category": "document",
+            "iconId": "sparkles",
+            "kind": "mutation",
+            "args": [
+              {
+                "id": "direction",
+                "label": {
+                  "native": {
+                    "en": "Direction",
+                    "de": "Richtung"
+                  },
+                  "reuse": {
+                    "en": "Direction",
+                    "de": "Richtung"
+                  }
+                },
+                "schema": {
+                  "kind": "string",
+                  "options": [
+                    {
+                      "value": "up",
+                      "label": {
+                        "native": {
+                          "en": "Up",
+                          "de": "Nach oben"
+                        },
+                        "reuse": {
+                          "en": "Up",
+                          "de": "Nach oben"
+                        }
+                      }
+                    },
+                    {
+                      "value": "down",
+                      "label": {
+                        "native": {
+                          "en": "Down",
+                          "de": "Nach unten"
+                        },
+                        "reuse": {
+                          "en": "Down",
+                          "de": "Nach unten"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "required": true
+              }
+            ],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "writes": [
+                  "artifact:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": true
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                },
+                "idempotency": "none",
+                "expectedRevision": true,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Moves the given shots (else the selected or active ones) one place up or down the shot list.",
+                  "de": "Verschiebt die angegebenen Aufnahmen (sonst die ausgewählten oder die aktive) in der Aufnahmeliste um eine Stelle nach oben oder unten."
+                },
+                "reuse": {
+                  "en": "Moves the given shots (else the selected or active ones) one place up or down the shot list.",
+                  "de": "Verschiebt die angegebenen Aufnahmen (sonst die ausgewählten oder die aktive) in der Aufnahmeliste um eine Stelle nach oben oder unten."
+                }
+              }
+            }
+          },
+          {
+            "id": "applyShotStyle",
+            "label": {
+              "native": {
+                "en": "Apply Drawing Style",
+                "de": "Zeichenstil anwenden"
+              },
+              "reuse": {
+                "en": "Apply Drawing Style",
+                "de": "Zeichenstil anwenden"
+              }
+            },
+            "category": "document",
+            "iconId": "sparkles",
+            "kind": "mutation",
+            "args": [
+              {
+                "id": "preset",
+                "label": {
+                  "native": {
+                    "en": "Style preset",
+                    "de": "Stilvorlage"
+                  },
+                  "reuse": {
+                    "en": "Style preset",
+                    "de": "Stilvorlage"
+                  }
+                },
+                "schema": {
+                  "kind": "string",
+                  "options": [
+                    {
+                      "value": "lineDrawing",
+                      "label": {
+                        "native": {
+                          "en": "Line drawing",
+                          "de": "Strichzeichnung"
+                        },
+                        "reuse": {
+                          "en": "Line drawing",
+                          "de": "Strichzeichnung"
+                        }
+                      }
+                    },
+                    {
+                      "value": "hiddenLine",
+                      "label": {
+                        "native": {
+                          "en": "Hidden line",
+                          "de": "Verdeckte Kanten"
+                        },
+                        "reuse": {
+                          "en": "Hidden line",
+                          "de": "Verdeckte Kanten"
+                        }
+                      }
+                    },
+                    {
+                      "value": "tones",
+                      "label": {
+                        "native": {
+                          "en": "Tones",
+                          "de": "Tonstufen"
+                        },
+                        "reuse": {
+                          "en": "Tones",
+                          "de": "Tonstufen"
+                        }
+                      }
+                    },
+                    {
+                      "value": "shaded",
+                      "label": {
+                        "native": {
+                          "en": "Shaded",
+                          "de": "Schattiert"
+                        },
+                        "reuse": {
+                          "en": "Shaded",
+                          "de": "Schattiert"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "required": true
+              }
+            ],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "writes": [
+                  "artifact:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": true
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                },
+                "idempotency": "none",
+                "expectedRevision": true,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Applies a style preset (line drawing, hidden line, tones, shaded) to the given shots (else the selected or active ones).",
+                  "de": "Wendet eine Stilvorlage (Strichzeichnung, verdeckte Kanten, Tonstufen, schattiert) auf die angegebenen Aufnahmen an (sonst die ausgewählten oder die aktive)."
+                },
+                "reuse": {
+                  "en": "Applies a style preset (line drawing, hidden line, tones, shaded) to the given shots (else the selected or active ones).",
+                  "de": "Wendet eine Stilvorlage (Strichzeichnung, verdeckte Kanten, Tonstufen, schattiert) auf die angegebenen Aufnahmen an (sonst die ausgewählten oder die aktive)."
+                }
+              }
+            }
+          },
+          {
+            "id": "copyShotStyle",
+            "label": {
+              "native": {
+                "en": "Copy Drawing Style",
+                "de": "Zeichenstil übertragen"
+              },
+              "reuse": {
+                "en": "Copy Drawing Style",
+                "de": "Zeichenstil übertragen"
+              }
+            },
+            "category": "document",
+            "iconId": "sparkles",
+            "kind": "mutation",
+            "args": [],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "writes": [
+                  "artifact:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": true
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                },
+                "idempotency": "none",
+                "expectedRevision": true,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Gives the given shots (else the selected ones) the drawing settings of one shot.",
+                  "de": "Gibt den angegebenen Aufnahmen (sonst den ausgewählten) die Zeichnungseinstellungen einer Aufnahme."
+                },
+                "reuse": {
+                  "en": "Gives the given shots (else the selected ones) the drawing settings of one shot.",
+                  "de": "Gibt den angegebenen Aufnahmen (sonst den ausgewählten) die Zeichnungseinstellungen einer Aufnahme."
+                }
+              }
+            }
+          },
+          {
+            "id": "setShotSection",
+            "label": {
+              "native": {
+                "en": "Set Section Cut",
+                "de": "Schnitt festlegen"
+              },
+              "reuse": {
+                "en": "Set Section Cut",
+                "de": "Schnitt festlegen"
+              }
+            },
+            "category": "document",
+            "iconId": "sparkles",
+            "kind": "mutation",
+            "args": [
+              {
+                "id": "preset",
+                "label": {
+                  "native": {
+                    "en": "Cut",
+                    "de": "Schnitt"
+                  },
+                  "reuse": {
+                    "en": "Cut",
+                    "de": "Schnitt"
+                  }
+                },
+                "schema": {
+                  "kind": "string",
+                  "options": [
+                    {
+                      "value": "horizontal",
+                      "label": {
+                        "native": {
+                          "en": "Plan",
+                          "de": "Grundriss"
+                        },
+                        "reuse": {
+                          "en": "Plan",
+                          "de": "Grundriss"
+                        }
+                      }
+                    },
+                    {
+                      "value": "verticalX",
+                      "label": {
+                        "native": {
+                          "en": "Vertical cut along X",
+                          "de": "Vertikalschnitt entlang X"
+                        },
+                        "reuse": {
+                          "en": "Vertical cut along X",
+                          "de": "Vertikalschnitt entlang X"
+                        }
+                      }
+                    },
+                    {
+                      "value": "verticalY",
+                      "label": {
+                        "native": {
+                          "en": "Vertical cut along Y",
+                          "de": "Vertikalschnitt entlang Y"
+                        },
+                        "reuse": {
+                          "en": "Vertical cut along Y",
+                          "de": "Vertikalschnitt entlang Y"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "required": true
+              },
+              {
+                "id": "height",
+                "label": {
+                  "native": {
+                    "en": "Plan height above the lowest point (m)",
+                    "de": "Schnitthöhe über dem tiefsten Punkt (m)"
+                  },
+                  "reuse": {
+                    "en": "Plan height above the lowest point (m)",
+                    "de": "Schnitthöhe über dem tiefsten Punkt (m)"
+                  }
+                },
+                "schema": {
+                  "kind": "number",
+                  "integer": false
+                },
+                "required": false
+              }
+            ],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "writes": [
+                  "artifact:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": true
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                },
+                "idempotency": "none",
+                "expectedRevision": true,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Cuts the given shots (else the selected or active ones) with a plan 1 m above the lowest point of the model, or with a vertical cut through its centre.",
+                  "de": "Schneidet die angegebenen Aufnahmen (sonst die ausgewählten oder die aktive) als Grundriss 1 m über dem tiefsten Punkt des Modells oder mit einem Vertikalschnitt durch dessen Mitte."
+                },
+                "reuse": {
+                  "en": "Cuts the given shots (else the selected or active ones) with a plan 1 m above the lowest point of the model, or with a vertical cut through its centre.",
+                  "de": "Schneidet die angegebenen Aufnahmen (sonst die ausgewählten oder die aktive) als Grundriss 1 m über dem tiefsten Punkt des Modells oder mit einem Vertikalschnitt durch dessen Mitte."
+                }
+              }
+            }
+          },
+          {
+            "id": "clearShotSection",
+            "label": {
+              "native": {
+                "en": "Clear Section Cut",
+                "de": "Schnitt entfernen"
+              },
+              "reuse": {
+                "en": "Clear Section Cut",
+                "de": "Schnitt entfernen"
+              }
+            },
+            "category": "document",
+            "iconId": "sparkles",
+            "kind": "mutation",
+            "args": [],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "writes": [
+                  "artifact:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": true
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                },
+                "idempotency": "none",
+                "expectedRevision": true,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Draws the given shots (else the selected or active ones) uncut again.",
+                  "de": "Zeichnet die angegebenen Aufnahmen (sonst die ausgewählten oder die aktive) wieder ungeschnitten."
+                },
+                "reuse": {
+                  "en": "Draws the given shots (else the selected or active ones) uncut again.",
+                  "de": "Zeichnet die angegebenen Aufnahmen (sonst die ausgewählten oder die aktive) wieder ungeschnitten."
                 }
               }
             }
@@ -4801,12 +6519,12 @@
             "id": "resetSnapshot",
             "label": {
               "native": {
-                "en": "Reset Fixture",
-                "de": "Vorgabe zurücksetzen"
+                "en": "Reset Document",
+                "de": "Dokument zurücksetzen"
               },
               "reuse": {
-                "en": "Reset Fixture",
-                "de": "Vorgabe zurücksetzen"
+                "en": "Reset Document",
+                "de": "Dokument zurücksetzen"
               }
             },
             "category": "document",
@@ -5078,12 +6796,12 @@
             "id": "importAssetRequest",
             "label": {
               "native": {
-                "en": "Import Asset Request",
-                "de": "Objekt-Importanfrage"
+                "en": "Import 3D model…",
+                "de": "3D-Modell importieren …"
               },
               "reuse": {
-                "en": "Import Asset Request",
-                "de": "Objekt-Importanfrage"
+                "en": "Import 3D model…",
+                "de": "3D-Modell importieren …"
               }
             },
             "category": "transfer",
@@ -5117,12 +6835,65 @@
               },
               "description": {
                 "native": {
-                  "en": "Opens the host's file picker for a GLB model; the chosen file is then imported as a new asset.",
-                  "de": "Öffnet die Dateiauswahl des Hosts für ein GLB-Modell; die gewählte Datei wird dann als neues Objekt importiert."
+                  "en": "Opens the host's file picker for a GLB, glTF, OBJ, STL or PLY model; the chosen file is then imported as a new asset.",
+                  "de": "Öffnet die Dateiauswahl des Hosts für ein GLB-, glTF-, OBJ-, STL- oder PLY-Modell; die gewählte Datei wird dann als neues Objekt importiert."
                 },
                 "reuse": {
-                  "en": "Opens the host's file picker for a GLB model; the chosen file is then imported as a new asset.",
-                  "de": "Öffnet die Dateiauswahl des Hosts für ein GLB-Modell; die gewählte Datei wird dann als neues Objekt importiert."
+                  "en": "Opens the host's file picker for a GLB, glTF, OBJ, STL or PLY model; the chosen file is then imported as a new asset.",
+                  "de": "Öffnet die Dateiauswahl des Hosts für ein GLB-, glTF-, OBJ-, STL- oder PLY-Modell; die gewählte Datei wird dann als neues Objekt importiert."
+                }
+              }
+            }
+          },
+          {
+            "id": "replaceAssetRequest",
+            "label": {
+              "native": {
+                "en": "Replace model…",
+                "de": "Modell ersetzen …"
+              },
+              "reuse": {
+                "en": "Replace model…",
+                "de": "Modell ersetzen …"
+              }
+            },
+            "category": "transfer",
+            "iconId": "code",
+            "kind": "shell",
+            "args": [],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "shell.navigate"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Opens the host's file picker for a GLB, glTF, OBJ, STL or PLY model that replaces the model of an asset.",
+                  "de": "Öffnet die Dateiauswahl des Hosts für ein GLB-, glTF-, OBJ-, STL- oder PLY-Modell, das das Modell eines Objekts ersetzt."
+                },
+                "reuse": {
+                  "en": "Opens the host's file picker for a GLB, glTF, OBJ, STL or PLY model that replaces the model of an asset.",
+                  "de": "Öffnet die Dateiauswahl des Hosts für ein GLB-, glTF-, OBJ-, STL- oder PLY-Modell, das das Modell eines Objekts ersetzt."
                 }
               }
             }
@@ -5148,14 +6919,14 @@
             "semantics": {
               "effects": {
                 "external": false,
-                "destructive": true,
+                "destructive": false,
                 "reversible": false
               },
               "policy": {
                 "scopes": [
                   "shell.navigate"
                 ],
-                "approval": "whenDestructive"
+                "approval": "never"
               },
               "execution": {
                 "preview": "none",
@@ -5201,14 +6972,14 @@
             "semantics": {
               "effects": {
                 "external": false,
-                "destructive": true,
+                "destructive": false,
                 "reversible": false
               },
               "policy": {
                 "scopes": [
                   "shell.navigate"
                 ],
-                "approval": "whenDestructive"
+                "approval": "never"
               },
               "execution": {
                 "preview": "none",
@@ -5223,14 +6994,342 @@
               },
               "description": {
                 "native": {
-                  "en": "Renders every shot and writes each as a PNG or SVG file named after its shot to the user's machine.",
-                  "de": "Rendert alle Aufnahmen und schreibt jede als PNG- oder SVG-Datei mit dem Namen ihrer Aufnahme auf den Rechner des Nutzers."
+                  "en": "Renders every shot and writes each as a PNG or SVG file named after its shot, several as one ZIP, to the user's machine.",
+                  "de": "Rendert alle Aufnahmen und schreibt jede als PNG- oder SVG-Datei mit dem Namen ihrer Aufnahme, mehrere als ein ZIP, auf den Rechner des Nutzers."
                 },
                 "reuse": {
-                  "en": "Renders every shot and writes each as a PNG or SVG file named after its shot to the user's machine.",
-                  "de": "Rendert alle Aufnahmen und schreibt jede als PNG- oder SVG-Datei mit dem Namen ihrer Aufnahme auf den Rechner des Nutzers."
+                  "en": "Renders every shot and writes each as a PNG or SVG file named after its shot, several as one ZIP, to the user's machine.",
+                  "de": "Rendert alle Aufnahmen und schreibt jede als PNG- oder SVG-Datei mit dem Namen ihrer Aufnahme, mehrere als ein ZIP, auf den Rechner des Nutzers."
                 }
               }
+            }
+          },
+          {
+            "id": "exportActiveShotPdf",
+            "label": {
+              "native": {
+                "en": "Export Active Shot as PDF",
+                "de": "Aktive Aufnahme als PDF exportieren"
+              },
+              "reuse": {
+                "en": "Export Active Shot as PDF",
+                "de": "Aktive Aufnahme als PDF exportieren"
+              }
+            },
+            "category": "transfer",
+            "iconId": "code",
+            "kind": "shell",
+            "args": [],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "shell.navigate"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Draws the active shot as vectors and writes a PDF sheet of its millimetre size to the user's machine.",
+                  "de": "Zeichnet die aktive Aufnahme als Vektoren und schreibt ein PDF-Blatt in ihrer Millimetergröße auf den Rechner des Nutzers."
+                },
+                "reuse": {
+                  "en": "Draws the active shot as vectors and writes a PDF sheet of its millimetre size to the user's machine.",
+                  "de": "Zeichnet die aktive Aufnahme als Vektoren und schreibt ein PDF-Blatt in ihrer Millimetergröße auf den Rechner des Nutzers."
+                }
+              }
+            }
+          },
+          {
+            "id": "exportAllShotsPdf",
+            "label": {
+              "native": {
+                "en": "Export All Shots as PDF",
+                "de": "Alle Aufnahmen als PDF exportieren"
+              },
+              "reuse": {
+                "en": "Export All Shots as PDF",
+                "de": "Alle Aufnahmen als PDF exportieren"
+              }
+            },
+            "category": "transfer",
+            "iconId": "code",
+            "kind": "shell",
+            "args": [],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "shell.navigate"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Draws every shot as vectors and writes one PDF with a page per shot, each at its millimetre size, to the user's machine.",
+                  "de": "Zeichnet alle Aufnahmen als Vektoren und schreibt ein PDF mit einer Seite je Aufnahme in deren Millimetergröße auf den Rechner des Nutzers."
+                },
+                "reuse": {
+                  "en": "Draws every shot as vectors and writes one PDF with a page per shot, each at its millimetre size, to the user's machine.",
+                  "de": "Zeichnet alle Aufnahmen als Vektoren und schreibt ein PDF mit einer Seite je Aufnahme in deren Millimetergröße auf den Rechner des Nutzers."
+                }
+              }
+            }
+          },
+          {
+            "id": "copyActiveShot",
+            "label": {
+              "native": {
+                "en": "Copy Drawing",
+                "de": "Zeichnung kopieren"
+              },
+              "reuse": {
+                "en": "Copy Drawing",
+                "de": "Zeichnung kopieren"
+              }
+            },
+            "category": "transfer",
+            "iconId": "code",
+            "kind": "shell",
+            "args": [],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "shell.navigate"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Puts the active shot's drawing on the system clipboard as a PNG image and as SVG text.",
+                  "de": "Legt die Zeichnung der aktiven Aufnahme als PNG-Bild und als SVG-Text in die Zwischenablage des Systems."
+                },
+                "reuse": {
+                  "en": "Puts the active shot's drawing on the system clipboard as a PNG image and as SVG text.",
+                  "de": "Legt die Zeichnung der aktiven Aufnahme als PNG-Bild und als SVG-Text in die Zwischenablage des Systems."
+                }
+              }
+            }
+          },
+          {
+            "id": "removeSelection",
+            "label": {
+              "native": {
+                "en": "Remove Selection",
+                "de": "Auswahl entfernen"
+              },
+              "reuse": {
+                "en": "Remove Selection",
+                "de": "Auswahl entfernen"
+              }
+            },
+            "category": "document",
+            "iconId": "sparkles",
+            "kind": "mutation",
+            "args": [],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "writes": [
+                  "artifact:{self}"
+                ],
+                "external": false,
+                "destructive": true,
+                "reversible": true
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                },
+                "idempotency": "none",
+                "expectedRevision": true,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Removes the picked assets while the scene window has the focus, else the selected or active shots.",
+                  "de": "Entfernt die gewählten Objekte, solange das Szenenfenster den Fokus hat, sonst die ausgewählten oder die aktive Aufnahme."
+                },
+                "reuse": {
+                  "en": "Removes the picked assets while the scene window has the focus, else the selected or active shots.",
+                  "de": "Entfernt die gewählten Objekte, solange das Szenenfenster den Fokus hat, sonst die ausgewählten oder die aktive Aufnahme."
+                }
+              }
+            }
+          },
+          {
+            "id": "duplicateSelection",
+            "label": {
+              "native": {
+                "en": "Duplicate Selection",
+                "de": "Auswahl duplizieren"
+              },
+              "reuse": {
+                "en": "Duplicate Selection",
+                "de": "Auswahl duplizieren"
+              }
+            },
+            "category": "document",
+            "iconId": "sparkles",
+            "kind": "mutation",
+            "args": [],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "writes": [
+                  "artifact:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": true
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                },
+                "idempotency": "none",
+                "expectedRevision": true,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Copies the picked assets while the scene window has the focus, else the selected or active shots.",
+                  "de": "Kopiert die gewählten Objekte, solange das Szenenfenster den Fokus hat, sonst die ausgewählten oder die aktive Aufnahme."
+                },
+                "reuse": {
+                  "en": "Copies the picked assets while the scene window has the focus, else the selected or active shots.",
+                  "de": "Kopiert die gewählten Objekte, solange das Szenenfenster den Fokus hat, sonst die ausgewählten oder die aktive Aufnahme."
+                }
+              }
+            }
+          },
+          {
+            "id": "dropShots",
+            "label": {
+              "native": {
+                "en": "Drop Shots",
+                "de": "Aufnahmen ablegen"
+              },
+              "reuse": {
+                "en": "Drop Shots",
+                "de": "Aufnahmen ablegen"
+              }
+            },
+            "category": "document",
+            "iconId": "sparkles",
+            "kind": "mutation",
+            "args": [],
+            "keybindings": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "writes": [
+                  "artifact:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": true
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                },
+                "idempotency": "none",
+                "expectedRevision": true,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Moves dragged shots before or after the shot row they are dropped on.",
+                  "de": "Verschiebt gezogene Aufnahmen vor oder hinter die Aufnahmezeile, auf der sie abgelegt werden."
+                },
+                "reuse": {
+                  "en": "Moves dragged shots before or after the shot row they are dropped on.",
+                  "de": "Verschiebt gezogene Aufnahmen vor oder hinter die Aufnahmezeile, auf der sie abgelegt werden."
+                }
+              },
+              "audience": "input"
             }
           },
           {
@@ -5360,63 +7459,6 @@
             }
           },
           {
-            "id": "copy",
-            "label": {
-              "native": {
-                "en": "Copy",
-                "de": "Kopieren"
-              },
-              "reuse": {
-                "en": "Copy",
-                "de": "Kopieren"
-              }
-            },
-            "category": "edit",
-            "iconId": "copy",
-            "kind": "clipboard",
-            "args": [],
-            "keybindings": [
-              {
-                "chord": "mod+c"
-              }
-            ],
-            "inPalette": true,
-            "semantics": {
-              "effects": {
-                "external": false,
-                "destructive": false,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "shell.clipboard"
-                ],
-                "approval": "never"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": false,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Copies the current selection of the focused window onto the workspace clipboard.",
-                  "de": "Kopiert die aktuelle Auswahl des fokussierten Fensters in die Zwischenablage."
-                },
-                "reuse": {
-                  "en": "Copies the current selection of the focused window onto the workspace clipboard.",
-                  "de": "Kopiert die aktuelle Auswahl des fokussierten Fensters in die Zwischenablage."
-                }
-              }
-            }
-          },
-          {
             "id": "cut",
             "label": {
               "native": {
@@ -5469,6 +7511,63 @@
                 "reuse": {
                   "en": "Removes the current selection from the artifact and puts it on the workspace clipboard.",
                   "de": "Entfernt die aktuelle Auswahl aus dem Artefakt und legt sie in der Zwischenablage ab."
+                }
+              }
+            }
+          },
+          {
+            "id": "copy",
+            "label": {
+              "native": {
+                "en": "Copy",
+                "de": "Kopieren"
+              },
+              "reuse": {
+                "en": "Copy",
+                "de": "Kopieren"
+              }
+            },
+            "category": "edit",
+            "iconId": "copy",
+            "kind": "clipboard",
+            "args": [],
+            "keybindings": [
+              {
+                "chord": "mod+c"
+              }
+            ],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "shell.clipboard"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Copies the current selection of the focused window onto the workspace clipboard.",
+                  "de": "Kopiert die aktuelle Auswahl des fokussierten Fensters in die Zwischenablage."
+                },
+                "reuse": {
+                  "en": "Copies the current selection of the focused window onto the workspace clipboard.",
+                  "de": "Kopiert die aktuelle Auswahl des fokussierten Fensters in die Zwischenablage."
                 }
               }
             }
@@ -5725,14 +7824,14 @@
             "semantics": {
               "effects": {
                 "external": false,
-                "destructive": false,
+                "destructive": true,
                 "reversible": false
               },
               "policy": {
                 "scopes": [
                   "shell.navigate"
                 ],
-                "approval": "never"
+                "approval": "whenDestructive"
               },
               "execution": {
                 "preview": "none",
@@ -5813,11 +7912,11 @@
         "defaultLayout": {
           "root": {
             "kind": "split",
-            "axis": "horizontal",
+            "axis": "vertical",
             "children": [
               {
                 "kind": "stack",
-                "size": 0.68,
+                "size": 0.55,
                 "children": [
                   {
                     "kind": "window",
@@ -5828,7 +7927,7 @@
               },
               {
                 "kind": "stack",
-                "size": 0.32,
+                "size": 0.45,
                 "children": [
                   {
                     "kind": "window",
@@ -5842,6 +7941,7 @@
         },
         "terminologies": [],
         "terminologyBreadcrumbs": {},
+        "utilityGroups": {},
         "tutorials": [],
         "dialogs": [
           {
@@ -6069,7 +8169,7 @@
                 ]
               },
               "required": false,
-              "default": "png"
+              "default": "svg"
             },
             {
               "id": "defaultShotShape",
@@ -6193,7 +8293,47 @@
             "componentKind": "shooting"
           }
         },
-        "faultNotices": []
+        "faultNotices": [
+          {
+            "code": "shooting.shot.value-invalid",
+            "label": {
+              "native": {
+                "en": "\"{value}\" is not a valid value for this shot setting.",
+                "de": "„{value}“ ist kein gültiger Wert für diese Aufnahme-Einstellung."
+              },
+              "reuse": {
+                "en": "\"{value}\" is not a valid value for this shot setting.",
+                "de": "„{value}“ ist kein gültiger Wert für diese Aufnahme-Einstellung."
+              }
+            }
+          },
+          {
+            "code": "shooting.export.nothing-to-export",
+            "label": {
+              "native": {
+                "en": "There is nothing to export. Import an asset and add a shot first.",
+                "de": "Es gibt nichts zu exportieren. Importiere zuerst ein Asset und füge eine Aufnahme hinzu."
+              },
+              "reuse": {
+                "en": "There is nothing to export. Import an asset and add a shot first.",
+                "de": "Es gibt nichts zu exportieren. Importiere zuerst ein Asset und füge eine Aufnahme hinzu."
+              }
+            }
+          },
+          {
+            "code": "shooting.view.unknown",
+            "label": {
+              "native": {
+                "en": "\"{view}\" is not a standard view.",
+                "de": "„{view}“ ist keine Standardansicht."
+              },
+              "reuse": {
+                "en": "\"{view}\" is not a standard view.",
+                "de": "„{view}“ ist keine Standardansicht."
+              }
+            }
+          }
+        ]
       },
       {
         "id": "s.shooting.shooting@1/*#viewer",
@@ -6725,6 +8865,96 @@
                 }
               }
             }
+          },
+          {
+            "id": "beginFileImportStaging",
+            "label": {
+              "native": {
+                "en": "Begin File Import Staging",
+                "de": "Dateiimport beginnen"
+              },
+              "reuse": {
+                "en": "Begin File Import Staging",
+                "de": "Dateiimport beginnen"
+              }
+            },
+            "kind": "view",
+            "iconId": "file",
+            "args": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
+          },
+          {
+            "id": "cancelFileImportStaging",
+            "label": {
+              "native": {
+                "en": "Cancel File Import Staging",
+                "de": "Dateiimport abbrechen"
+              },
+              "reuse": {
+                "en": "Cancel File Import Staging",
+                "de": "Dateiimport abbrechen"
+              }
+            },
+            "kind": "view",
+            "iconId": "square",
+            "args": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
           }
         ],
         "panelTabs": [
@@ -6882,14 +9112,14 @@
             "semantics": {
               "effects": {
                 "external": false,
-                "destructive": false,
+                "destructive": true,
                 "reversible": false
               },
               "policy": {
                 "scopes": [
                   "shell.navigate"
                 ],
-                "approval": "never"
+                "approval": "whenDestructive"
               },
               "execution": {
                 "preview": "none",
@@ -6922,6 +9152,7 @@
         },
         "terminologies": [],
         "terminologyBreadcrumbs": {},
+        "utilityGroups": {},
         "tutorials": [],
         "dialogs": [],
         "mediaInputs": [],
@@ -6966,7 +9197,7 @@
           }
         },
         "iconId": "file",
-        "artifactJson": "semio shooting.shooting.dsl v1\nschema=shooting.shooting active-shot-id=overview-svg active-asset-id=base\nscene {\n  background=\"\"\n  sun {\n    enabled=false azimuth=45deg elevation=35deg intensity=2.4 color=\"#ffffff\"\n  }\n  ambient {\n    intensity=1.15 color=\"#ffffff\"\n  }\n  shadow {\n    enabled=true opacity=0.35 softness=1\n  }\n  material {\n    color=\"#9aa0ab\" metalness=0 roughness=1 emissive=\"#000000\" emissive-intensity=0 stroke=\"#000000\"\n  }\n}\nassets [id:TEXT name:TEXT url:TEXT format:TEXT origin:CRD orientation:TUPLE scale:TUPLE] {\n  base Base \"/mesh/🧊️base.glb\" glb @0,0,0 _ _\n}\nsaved-cameras [id:TEXT label:TEXT camera:BLOCK] {\n}\nshots [id:TEXT label:TEXT width:UINT height:UINT format:TEXT shape:TEXT background:TEXT camera-id:REF drawing:BLOCK auto-fit:BOOL] {\n  overview-svg \"Overview Svg\" 256 256 svg rectangle _ _ _ _\n  overview-png \"Overview Png\" 256 256 png rectangle _ _ _ _\n}\n",
+        "artifactJson": "semio shooting.shooting.dsl v1\nschema=shooting.shooting active-shot-id=overview-svg active-asset-id=base\nscene {\n  background=\"\"\n  sun {\n    enabled=false azimuth=45deg elevation=35deg intensity=2.4 color=\"#ffffff\"\n  }\n  ambient {\n    intensity=1.15 color=\"#ffffff\"\n  }\n  shadow {\n    enabled=true opacity=0.35 softness=1\n  }\n  material {\n    color=\"#9aa0ab\" metalness=0 roughness=1 emissive=\"#000000\" emissive-intensity=0 stroke=\"#000000\"\n  }\n}\nassets [id:TEXT name:TEXT url:TEXT format:TEXT origin:CRD orientation:TUPLE scale:TUPLE] {\n  base Base \"/mesh/🧊️base.glb\" glb @0,0,0 _ _\n}\nsaved-cameras [id:TEXT label:TEXT camera:BLOCK] {\n}\nshots [id:TEXT label:TEXT width:UINT height:UINT format:TEXT shape:TEXT background:TEXT camera-id:REF drawing:BLOCK auto-fit:BOOL resolution:NUM scale:NUM section:BLOCK] {\n  overview-svg \"Overview Svg\" 256 256 svg rectangle _ _ _ _ _ _ _\n  overview-png \"Overview Png\" 256 256 png rectangle _ _ _ _ _ _ _\n}\n",
         "dialect": {
           "artifactKind": "s.shooting.shooting",
           "standard": "1",
@@ -6986,7 +9217,7 @@
           }
         },
         "iconId": "list-tree",
-        "artifactJson": "semio shooting.shooting.dsl v1\nschema=shooting.shooting active-shot-id=overview-svg active-asset-id=forest-left\nscene {\n  background=\"\"\n  sun {\n    enabled=false azimuth=45deg elevation=35deg intensity=2.4 color=\"#ffffff\"\n  }\n  ambient {\n    intensity=1.15 color=\"#ffffff\"\n  }\n  shadow {\n    enabled=true opacity=0.35 softness=1\n  }\n  material {\n    color=\"#9aa0ab\" metalness=0 roughness=1 emissive=\"#000000\" emissive-intensity=0 stroke=\"#000000\"\n  }\n}\nassets [id:TEXT name:TEXT url:TEXT format:TEXT origin:CRD orientation:TUPLE scale:TUPLE] {\n  forest-left \"Hexagonal Cut Concrete Forest Left\" \"/mesh/🧊️hexagonal-cut-concrete-forest-left.glb\" glb @0,0,0 _ _\n}\nsaved-cameras [id:TEXT label:TEXT camera:BLOCK] {\n}\nshots [id:TEXT label:TEXT width:UINT height:UINT format:TEXT shape:TEXT background:TEXT camera-id:REF drawing:BLOCK auto-fit:BOOL] {\n  overview-svg \"Overview Svg\" 256 256 svg rectangle _ _ _ _\n  overview-png \"Overview Png\" 256 256 png rectangle _ _ _ _\n}\n",
+        "artifactJson": "semio shooting.shooting.dsl v1\nschema=shooting.shooting active-shot-id=overview-svg active-asset-id=forest-left\nscene {\n  background=\"\"\n  sun {\n    enabled=false azimuth=45deg elevation=35deg intensity=2.4 color=\"#ffffff\"\n  }\n  ambient {\n    intensity=1.15 color=\"#ffffff\"\n  }\n  shadow {\n    enabled=true opacity=0.35 softness=1\n  }\n  material {\n    color=\"#9aa0ab\" metalness=0 roughness=1 emissive=\"#000000\" emissive-intensity=0 stroke=\"#000000\"\n  }\n}\nassets [id:TEXT name:TEXT url:TEXT format:TEXT origin:CRD orientation:TUPLE scale:TUPLE] {\n  forest-left \"Hexagonal Cut Concrete Forest Left\" \"/mesh/🧊️hexagonal-cut-concrete-forest-left.glb\" glb @0,0,0 _ _\n}\nsaved-cameras [id:TEXT label:TEXT camera:BLOCK] {\n}\nshots [id:TEXT label:TEXT width:UINT height:UINT format:TEXT shape:TEXT background:TEXT camera-id:REF drawing:BLOCK auto-fit:BOOL resolution:NUM scale:NUM section:BLOCK] {\n  overview-svg \"Overview Svg\" 256 256 svg rectangle _ _ _ _ _ _ _\n  overview-png \"Overview Png\" 256 256 png rectangle _ _ _ _ _ _ _\n}\n",
         "dialect": {
           "artifactKind": "s.shooting.shooting",
           "standard": "1",
@@ -7027,7 +9258,7 @@
   ],
   "execution": "isolated",
   "executionProtocol": {
-    "appChannelVersion": 25
+    "appChannelVersion": 28
   },
   "quotas": {},
   "contributions": {
@@ -7128,45 +9359,28 @@
         "children": []
       }
     ],
-    "ioEntries": [
+    "inferenceServices": [
       {
-        "owner": {
-          "artifactKind": "s.shooting.shooting",
-          "standard": "1",
-          "subset": "*"
-        },
-        "counterpart": {
-          "artifactKind": "s.shooting.shooting",
-          "standard": "1",
-          "subset": "*"
-        },
-        "direction": "import"
-      },
-      {
-        "owner": {
-          "artifactKind": "s.shooting.shooting",
-          "standard": "1",
-          "subset": "*"
-        },
-        "counterpart": {
-          "artifactKind": "s.stdio.json",
-          "standard": "rfc8259",
-          "subset": "*"
-        },
-        "direction": "import"
-      },
-      {
-        "owner": {
-          "artifactKind": "s.shooting.shooting",
-          "standard": "1",
-          "subset": "*"
-        },
-        "counterpart": {
-          "artifactKind": "s.stdio.txt",
-          "standard": "utf-8",
-          "subset": "*"
-        },
-        "direction": "import"
+        "owner": "shooting",
+        "artifactKind": "s.shooting.shooting",
+        "artifactSchema": "s.shooting.shooting",
+        "artifactSchemaVersion": 1,
+        "inferenceSchema": "s.shooting.shooting.inference",
+        "inferenceSchemaVersion": 1,
+        "algorithmVersion": 1,
+        "policyVersion": 1,
+        "contributor": "shooting",
+        "payload": {
+          "payloadSchemaId": "s.shooting.shooting.inference",
+          "inputSchema": "{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"title\": \"PackBoundInferenceRequest\",\n  \"description\": \"No caller payload: the gateway binds the artifact named by `artifactId` as the whole request body (its canonical pack bytes). Send `payload` omitted or `{}`.\",\n  \"type\": \"object\",\n  \"additionalProperties\": false,\n  \"maxProperties\": 0\n}\n",
+          "outputSchema": "{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://json.schemas.assets.semio-tech.com/s/shooting/shooting/inference.json\",\n  \"title\": \"ShootingInference\",\n  \"type\": \"object\",\n  \"additionalProperties\": false,\n  \"required\": [\n    \"topology\"\n  ],\n  \"properties\": {\n    \"topology\": {\n      \"$ref\": \"#/$defs/ShootingTopology\",\n      \"x-semio-derived\": true\n    }\n  },\n  \"$defs\": {\n    \"ShootingTopology\": {\n      \"type\": \"object\",\n      \"additionalProperties\": false,\n      \"required\": [\n        \"topoOrder\",\n        \"depth\",\n        \"cycleFree\",\n        \"nodeCount\"\n      ],\n      \"properties\": {\n        \"topoOrder\": {\n          \"type\": \"array\",\n          \"items\": {\n            \"type\": \"string\"\n          }\n        },\n        \"depth\": {\n          \"type\": \"object\",\n          \"additionalProperties\": {\n            \"type\": \"integer\"\n          }\n        },\n        \"cycleFree\": {\n          \"type\": \"boolean\"\n        },\n        \"nodeCount\": {\n          \"type\": \"integer\"\n        }\n      }\n    }\n  }\n}\n",
+          "progressUnit": "step",
+          "artifactBinding": {
+            "field": "",
+            "encoding": "artifact-pack-bytes",
+            "required": true
+          }
+        }
       }
     ],
     "composerEntries": [

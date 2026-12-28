@@ -1,0 +1,64 @@
+{
+  "cases": [
+    {
+      "uri": "data:application/octet-stream;base64,SGVsbG8=",
+      "bytes": [
+        72,
+        101,
+        108,
+        108,
+        111
+      ]
+    },
+    {
+      "uri": "data:;base64,S=G V=sbG8===",
+      "bytes": [
+        72,
+        101,
+        108,
+        108,
+        111
+      ]
+    },
+    {
+      "uri": "data:;base64,A",
+      "bytes": []
+    },
+    {
+      "uri": "data:;base64,AB",
+      "bytes": [
+        0
+      ]
+    },
+    {
+      "uri": "data:,a%20%ff+é",
+      "bytes": [
+        97,
+        32,
+        255,
+        43,
+        195,
+        169
+      ]
+    },
+    {
+      "uri": "data:,%00%41%2f",
+      "bytes": [
+        0,
+        65,
+        47
+      ]
+    },
+    {
+      "uri": "data:,",
+      "bytes": []
+    }
+  ],
+  "invalid": [
+    "data:;base64,A$==",
+    "data:,%",
+    "data:,%G0",
+    "data:missing-comma"
+  ],
+  "outputLimit": 2
+}

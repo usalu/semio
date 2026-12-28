@@ -18,8 +18,6 @@ import { activeModeChip, surfaceRoleChipText, viewerReadOnlyNoticeText } from ".
 import type { ShellCoreAfterDockAssembly } from "../../🏗️dock-assembly/🟦️.ts";
 import { setLocale } from "@semio-tech/framework/config/mutations";
 import { ShellLanguageSwitchV1 } from "../../../🌐️LanguageSwitch/🟦️.tsx";
-import { shellBrowserDocumentsV1 } from "../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx";
-import { readViteSEnv } from "../../🔐️identity-binding/🟦️.ts";
 import { usePanelSelectionPropsV1 } from "../🗂️panel-selection/🟦️.ts";
 
 /** 🔷 Builds brand, localDocumentOwnerRegistry, hostMode, mobile of usePanelHosting. */
@@ -28,7 +26,7 @@ export function useBrandState({ core }: { readonly core: ShellCoreAfterDockAssem
     localDataDir, scope, brand, navbarTrailingItems, commitUiPreferenceRef, localDocumentOwnerRegistry, hostMode, mobile, locks, defaults, dispatch, loadedPlugins, session,
     instanceFault, localPrograms, uiLocale, uiTerminology, landingAppId, hostAppId, hostControllerId, spacePrograms,
     windowUiByWindowId, windowEngagementsByWindowId, windowMeasuresByWindowId, appLabelsOverlay,
-    spawnedWindowActivityByWindowId, spawnedWindowFault, spawnedWindowEngagements, spawnedWindowMeasures,
+    spawnedWindowActivityByWindowId, spawnedWindowFaults, spawnedWindowEngagements, spawnedWindowMeasures,
     actionPaneFoldedByWindowId, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, activeUtilityByWindowId,
     activeToolId, panels, panelPathMemory, treeOpenStates, activeWindowId, shellLayout, activeExampleId, mobilePanelPath,
     mobilePanelVisible, extraWindowInstances, windowTitlesById, windowIconsById, world3dWindowViewRegistry,
@@ -170,20 +168,22 @@ export function useBrandState({ core }: { readonly core: ShellCoreAfterDockAssem
       </>
     );
     const showExampleSelect = exampleOptions.length > 0 && !locks.exampleId && (!hostMode || focusedApp?.id !== landingAppId);
-    const languageSwitchItem: NavbarItem = { key: "languageSwitch", content: <ShellLanguageSwitchV1 locale={uiLocale} locked={Boolean(locks.locale)} onChange={(value) => commitUiPreferenceRef.current(setLocale(value))} /> };
-    const saveStateItems: NavbarItem[] = shellBrowserDocumentsV1(readViteSEnv("VITE_S_BROWSER_STORE")) ? [{ key: "documentSaveState", className: "min-w-0 shrink", content: <core.documents.ShellDocumentSaveStateV1 locale={uiLocale} /> }] : [];
+    const languageSwitchItem: NavbarItem = { key: "languageSwitch", content: <ShellLanguageSwitchV1 locale={uiLocale} mobile={mobile} locked={Boolean(locks.locale)} onChange={(value) => commitUiPreferenceRef.current(setLocale(value))} /> };
     if (mobile) {
       return [
         {
           key: "logoAndTitle",
-          className: "shrink",
-          content: <SharedBorderRow framed={false} className="h-full">{brandCells}{mobileModeMenuElement}{roleSwitcherElement}</SharedBorderRow>,
+          className: "min-w-[2.75rem] shrink overflow-hidden",
+          content: <SharedBorderRow framed={false} className="h-full">{brandCells}</SharedBorderRow>,
         },
+        ...(mobileModeMenuElement || roleSwitcherElement ? [{
+          key: "mobileModesAndRoles",
+          content: <SharedBorderRow framed={false} className="h-full">{mobileModeMenuElement}{roleSwitcherElement}</SharedBorderRow>,
+        }] : []),
         navbarFillItem("navbarTrailingFill"),
-        ...saveStateItems,
         {
           key: "mobilePanelToggle",
-          content: <Toggle id="ui.mobilePanel.toggle" pressed={mobilePanelVisible} onPressedChange={(value) => dispatch({ type: "SET_MOBILE_PANEL_VISIBLE", value })} icon="panel-left" className="min-h-[2.75rem] min-w-[2.75rem]" />,
+          content: <Toggle id="ui.mobilePanel.toggle" pressed={mobilePanelVisible} onPressedChange={(value) => dispatch({ type: "SET_MOBILE_PANEL_VISIBLE", value })} icon="panel-left" className={`${navbarIconLabelsClassName} [&_button]:min-h-11 [&_button]:min-w-11`} />,
         },
         languageSwitchItem,
         ...(navbarTrailingItems ?? []),
@@ -192,7 +192,6 @@ export function useBrandState({ core }: { readonly core: ShellCoreAfterDockAssem
     return [
       { key: "topLeftPanelTabs", content: <PanelChromeTabBar anchor="top-left" className={navbarIconLabelsClassName} {...buildPanelSelectionProps("top-left")} /> },
       navbarFillItem("navbarTrailingFill"),
-      ...saveStateItems,
       { key: "topRightPanelTabs", content: <PanelChromeTabBar anchor="top-right" className={navbarIconLabelsClassName} {...buildPanelSelectionProps("top-right")} /> },
       {
         key: "center",
@@ -211,5 +210,5 @@ export function useBrandState({ core }: { readonly core: ShellCoreAfterDockAssem
       ...(navbarTrailingItems ?? []),
     ];
   }, [brand, commitUiPreferenceRef, locks.locale, navbarTrailingItems, buildPanelSelectionProps, exampleOptions, exampleSelectElement, locks.exampleId, mobile, mobilePanelVisible, modeSwitcherElement, mobileModeMenuElement, roleSwitcherElement, session, focusedApp, appLabelsOverlay, uiLocale, uiTerminology, hostMode, landingAppId]);
-  return { session, appLabelsOverlay, uiTerminology, uiLocale, onAction, dispatch, resolvedCommands, mobile, onCommand, hostMode, panel, spacePrograms, loadedPlugins, spawnProgram, hostControllerId, activeWindowId, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, activeUtilityByWindowId, introductionActionWindowSegment, actionPaneFoldedByWindowId, introductionUtilityWindowId, introductionMeasureWindowId, activeSpawnedEntry, activeSpawnedApp, focusedSpawnedId, localDocumentOwnerRegistry, world3dWindowViewRegistry, spawnedWindowEngagements, spawnedWindowMeasures, onActionStable, utilityGenerationFor, spawnedWindowActivityByWindowId, builtNodeStoreCacheRef, windowIconsById, timeTravelIndicator, introductionUtilityId, localPrograms, selectedSpaceArtifactKinds, onIntentStable, spawnedWindowFault, currentBrowserActorUi, builtNodeStoreFor, windowMeasuresByWindowId, windowEngagementsByWindowId, windowTitlesById, windowUiByWindowId, primaryWorld3dOwner, world3dWindowViews, instanceFault, windowTreeContext, currentLocalDocumentOwner, currentDocumentRuntimeKey, onBrowserActorIntent, extraWindowInstances, registerRevision, browserActorUiVersion, shellLayout, effectiveModeLayoutRef, mountedWindowIdsRef, sessionRef, unmountedSkippedWindowBodiesRef, refreshUi, dropForRetiredInstance, noteShellCommand, mobilePanel, initialExampleReady, buildPanelSelectionProps, navbarItems };
+  return { session, appLabelsOverlay, uiTerminology, uiLocale, onAction, dispatch, resolvedCommands, mobile, onCommand, hostMode, panel, spacePrograms, loadedPlugins, spawnProgram, hostControllerId, activeWindowId, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, activeUtilityByWindowId, introductionActionWindowSegment, actionPaneFoldedByWindowId, introductionUtilityWindowId, introductionMeasureWindowId, activeSpawnedEntry, activeSpawnedApp, focusedSpawnedId, localDocumentOwnerRegistry, world3dWindowViewRegistry, spawnedWindowEngagements, spawnedWindowMeasures, onActionStable, utilityGenerationFor, spawnedWindowActivityByWindowId, builtNodeStoreCacheRef, windowIconsById, timeTravelIndicator, introductionUtilityId, localPrograms, selectedSpaceArtifactKinds, onIntentStable, spawnedWindowFaults, currentBrowserActorUi, builtNodeStoreFor, windowMeasuresByWindowId, windowEngagementsByWindowId, windowTitlesById, windowUiByWindowId, primaryWorld3dOwner, world3dWindowViews, instanceFault, windowTreeContext, currentLocalDocumentOwner, currentDocumentRuntimeKey, onBrowserActorIntent, extraWindowInstances, registerRevision, browserActorUiVersion, shellLayout, effectiveModeLayoutRef, mountedWindowIdsRef, sessionRef, unmountedSkippedWindowBodiesRef, refreshUi, dropForRetiredInstance, noteShellCommand, mobilePanel, initialExampleReady, buildPanelSelectionProps, navbarItems };
 }

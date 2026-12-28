@@ -7,6 +7,7 @@ import projectSchema from "../../../🧬️schema/📋️project/🔣️.json";
 import fixture from "./🧪️release-source.json";
 import bimContribution from "../../../../../../../../../✏️s/🧑‍💻dev/🎭️variants/🏙️bim/🧬️schema/🔣️.json" with { type: "json" };
 import { Database } from "bun:sqlite";
+import processContribution from "../../../../../../../../../✏️s/🧑‍💻dev/🎭️variants/🏭️process/🧬️schema/🔣️.json" with { type: "json" };
 import flowContribution from "../../../../../../../../../✏️s/🧑‍💻dev/🎭️variants/🌊️flow/🧬️schema/🔣️.json" with { type: "json" };
 import { playgroundReleaseSourceScopeV1 } from "./🎯️release-source.mjs";
 
@@ -77,4 +78,34 @@ test("the canonical build and graph observer select the same authored release co
   expect(fallback).toBe(bimContribution.viteConfig);
   const entries = playgroundReleaseSourceScopeV1(bimContribution, fixture.rendererRoot).metadata.semio.runtimeSourceEntries;
   expect(entries).toContain("{workspaceRoot}/" + selected);
+});
+
+test("Process declares its factory-free browser release closure", () => {
+  const scope = playgroundReleaseSourceScopeV1(processContribution, fixture.rendererRoot);
+  expect(processContribution.browserSessionFactories).toEqual([]);
+  expect(project(scope.metadata.semio)).toBe(true);
+  expect(scope.metadata.semio).toEqual({ sourceInputObservation: "freshness", runtimeSourceEntries: [
+    "{workspaceRoot}/" + processContribution.viteConfig,
+    "{workspaceRoot}/" + processContribution.browserEntry,
+    "{workspaceRoot}/" + fixture.rendererRoot + "/" + "🖥️renderer/⚛️react.ts",
+  ] });
+});
+
+
+test("Process Vite and graph use the same authored session factories", () => {
+  const path = processContribution.viteConfig;
+  const tree = ts.createSourceFile(path, readFileSync(path, "utf8"), ts.ScriptTarget.Latest, true);
+  let factoryExpression: ts.Expression | undefined;
+  const visit = (node: ts.Node): void => {
+    if (ts.isCallExpression(node) && node.expression.getText(tree) === "createFrameworkOsDevConfig") {
+      const options = node.arguments[0];
+      if (options && ts.isObjectLiteralExpression(options)) {
+        const factories = options.properties.find(property => property.name?.getText(tree) === "browserSessionFactories");
+        if (factories && ts.isPropertyAssignment(factories)) factoryExpression = factories.initializer;
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(tree);
+  expect(factoryExpression?.getText(tree)).toBe("contribution.browserSessionFactories");
 });

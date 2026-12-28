@@ -27,7 +27,7 @@ export function Paint2dNoPixelLayer({ notice, onAdd }: { readonly notice: Exclud
   const text = language ? PAINT2D_NO_LAYER_LABELS[language] : undefined;
   if (!text) return null;
   return (
-    <SharedBorderRow overlay="chip" className="absolute left-1/2 top-2 z-50 -translate-x-1/2 p-2 text-sm" data-paint2d-no-layer={notice}>
+    <SharedBorderRow overlay="chip" className="absolute left-1/2 top-2 z-50 -translate-x-1/2 p-2 text-sm max-sm:top-1/2 max-sm:-translate-y-1/2" data-paint2d-no-layer={notice}>
       <SharedBorderRowCell><span role="status">{text[notice]}</span></SharedBorderRowCell>
       <SharedBorderRowCell><button type="button" onClick={onAdd}>{text.add}</button></SharedBorderRowCell>
     </SharedBorderRow>

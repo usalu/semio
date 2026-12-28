@@ -60,7 +60,7 @@ export function decideStageMemoryV1(input:StageMemoryDecisionInputV1):StageMemor
 /** 🎫️ One stage that asks for memory. */
 export type StageMemoryRequestV1=Readonly<{component:string;stage:string;inputBytes:number}>;
 /** 🪣️ Admits the stages of one component run against a memory budget before they start. */
-export interface StageMemoryV1{hold<T>(request:StageMemoryRequestV1,signal:AbortSignal,body:()=>Promise<T>):Promise<T>;stats():Readonly<{running:number;waiting:number;peakRunning:number;peakBytes:number}>}
+export interface StageMemoryV1{predict(request:StageMemoryRequestV1):number;hold<T>(request:StageMemoryRequestV1,signal:AbortSignal,body:()=>Promise<T>):Promise<T>;stats():Readonly<{running:number;waiting:number;peakRunning:number;peakBytes:number}>}
 /** 🔌️ The ports of a ledger: the budget the job holds, how to sample the host, the peaks learned so far and the report sink. */
 export type StageMemoryOptionsV1=Readonly<{budgetBytes:number;allowanceBytes?:number;host:()=>StageMemoryHostV1;peaks?:(stage:string,inputBytes:number)=>readonly number[];log:(line:string)=>void;now?:()=>number;pollMilliseconds?:number}>;
 
@@ -69,6 +69,7 @@ type EntryV1={request:StageMemoryRequestV1;predictedBytes:number;requestMs:numbe
 /** 🪣️ Creates the ledger of one driver run: `hold` waits for the admission of its stage, runs `body` while the stage holds its predicted bytes and releases them whatever `body` does; a cancelled wait leaves the queue.
  * @see {@link decideStageMemoryV1} */
 export function createStageMemoryV1(options:StageMemoryOptionsV1):StageMemoryV1{
+ const predict=(request:StageMemoryRequestV1):number=>stageMemoryBytesV1(request.stage,request.inputBytes,options.peaks?.(request.stage,request.inputBytes));
  const now=options.now??Date.now,poll=options.pollMilliseconds??ADMISSION_POLICY_V1.available.pollMilliseconds,waiting:EntryV1[]=[],running=new Set<EntryV1>();
  let timer:ReturnType<typeof setTimeout>|undefined,peakRunning=0,peakBytes=0;
  const say=(entry:EntryV1,reason:"grant"|"available"|"warden"|"swap",host:StageMemoryHostV1,atMs:number):void=>{
@@ -93,9 +94,10 @@ export function createStageMemoryV1(options:StageMemoryOptionsV1):StageMemoryV1{
   if(waiting.length){timer=setTimeout(schedule,poll);}
  };
  return{
+  predict,
   async hold(request,signal,body){
    signal.throwIfAborted();
-   const predictedBytes=stageMemoryBytesV1(request.stage,request.inputBytes,options.peaks?.(request.stage,request.inputBytes)),entry:EntryV1={request,predictedBytes,requestMs:now(),heldLoggedMs:0,start:()=>undefined};
+   const predictedBytes=predict(request),entry:EntryV1={request,predictedBytes,requestMs:now(),heldLoggedMs:0,start:()=>undefined};
    await new Promise<void>((start,stop)=>{
     const abort=():void=>{const index=waiting.indexOf(entry);if(index>=0)waiting.splice(index,1);stop(signal.reason);schedule();};
     entry.start=()=>{signal.removeEventListener("abort",abort);start();};

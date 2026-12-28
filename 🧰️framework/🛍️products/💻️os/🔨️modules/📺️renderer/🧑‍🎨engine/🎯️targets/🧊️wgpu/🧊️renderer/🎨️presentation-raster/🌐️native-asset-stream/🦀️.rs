@@ -2,6 +2,10 @@
 use super::*;
 
 #[cfg(not(target_arch = "wasm32"))]
+#[path = "🔗️byte-file/🦀️.rs"]
+mod byte_file;
+
+#[cfg(not(target_arch = "wasm32"))]
 #[path = "🧬️data-url/🦀️.rs"]
 mod data_url;
 
@@ -42,6 +46,9 @@ pub async fn stream_native_renderer_asset<R: MailboxRuntime>(mailbox: &RuntimeMa
             semio_framework_async::yield_once().await;
         }
         return Ok(());
+    }
+    if fetch.url().starts_with(replication::BYTE_FILE_URL_SCHEME) {
+        return byte_file::stream_native_byte_file(mailbox, fetch).await;
     }
     let proxy_url = match fetch.kind() {
         WorldAssetRequestKind::MapTile { .. } => tile_proxy_url::native_map_tile_proxy_url(fetch.url(), std::env::var("SEMIO_ASSET_BASE_URL").ok().as_deref()),

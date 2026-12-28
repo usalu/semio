@@ -18,6 +18,8 @@ impl<E:ArtifactEditor> EditorApp<E>{
 }
 
 impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
+    fn snapshot_byte_references(snapshot: &Self::Snapshot, output: &mut [protocol::ByteReference], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> { E::snapshot_byte_references(snapshot, output, admit) }
+    fn mutation_byte_references(mutation: &Self::Mutation, output: &mut [protocol::ByteReference], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> { E::mutation_byte_references(mutation, output, admit) }
     fn document_query(snapshot: &Self::Snapshot, revision: u64, capability: &str, payload: &[u8], output: &mut [u8], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> { E::document_query(snapshot, revision, capability, payload, output, admit) }
     fn owned_mutation_batch_birth_bytes() -> Option<usize> { E::owned_mutation_batch_birth_bytes() }
     fn completion_retirement_demand(value:&ArtifactToolCompletionValue<Self>)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{E::completion_retirement_demand(value)}
@@ -333,6 +335,9 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
     }
     fn interaction_select_all(doc: &ArtifactView<'_, Self::Snapshot>, view: Option<&semio_framework::ViewModel>, domain_id: &str, selected: &[String]) -> Option<Vec<String>> {
         E::interaction_select_all(doc, view, domain_id, selected)
+    }
+    fn interaction_select_all_with_config(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view: Option<&semio_framework::ViewModel>, domain_id: &str, selected: &[String]) -> Option<Vec<String>> {
+        E::interaction_select_all_with_config(doc, cfg, view, domain_id, selected)
     }
     fn interaction_closed_groups(doc: &ArtifactView<'_, Self::Snapshot>, domain_id: &str) -> std::collections::BTreeMap<String, String> {
         E::interaction_closed_groups(doc, domain_id)

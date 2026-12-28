@@ -76,6 +76,11 @@ export function snapshotRefresherSetV1(receiptFile:string,refresher:((signal:Abo
  if(refresher===undefined)refreshers.delete(receiptFile);else refreshers.set(receiptFile,refresher);
 }
 
+/** 🔎️ Whether this process holds the refresher registered for the invocation’s exact receipt. */
+export function snapshotRefresherAvailableV1(environment:EnvironmentV1):boolean{
+ const file=environment[names.receipt];return file!==undefined&&refreshers.has(file);
+}
+
 /** 🔁️ Obtains the replacement registered for the receipt in the environment and returns the snapshot a repeated graph read is bound to; nothing when this process holds no snapshot to refresh (the read then fails as it did). */
 export async function snapshotRefreshV1(environment:EnvironmentV1,signal?:AbortSignal):Promise<SnapshotReadV1|undefined>{
  const file=environment[names.receipt];

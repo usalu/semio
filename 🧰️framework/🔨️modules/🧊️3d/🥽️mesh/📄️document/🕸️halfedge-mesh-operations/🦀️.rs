@@ -1,6 +1,7 @@
 //! 🕸️ Halfedge mesh operations: the primitives, transforms, edits and UV operations of the halfedge mesh. See [`super`].
 
 use super::*;
+use semio_framework_3d_mesh_triangulation::NewellNormal;
 
 //#region HalfedgeMesh
 impl HalfedgeMesh {
@@ -82,15 +83,30 @@ impl HalfedgeMesh {
     }
 
     pub fn face_normal(&self, face: FaceId) -> MeshResult<Vec3> {
-        let verts = self.face_vertex_ids(face)?;
-        if verts.len() < 3 {
-            return Err(MeshKernelError::DegenerateOperation);
+        let record = self.faces.get(face.0 as usize).ok_or(MeshKernelError::InvalidHandle)?;
+        let start = record.halfedge;
+        let mut edge = self.halfedges.get(start as usize).ok_or(MeshKernelError::InvalidHandle)?;
+        let first = self.vertex_position(VertexId(edge.vertex))?;
+        let mut previous = first;
+        let mut normal = NewellNormal::new(first);
+        for corners in 1..=self.halfedges.len() {
+            if edge.face != Some(face.0) {
+                return Err(MeshKernelError::InvalidHandle);
+            }
+            if edge.next == start {
+                if corners < 3 {
+                    return Err(MeshKernelError::DegenerateOperation);
+                }
+                normal.add_edge(previous, first);
+                let direction = normal.finish().normalize();
+                return Ok(if record.flipped { Vec3(direction.0.map(|axis| 0.0 - axis)) } else { direction });
+            }
+            edge = self.halfedges.get(edge.next as usize).ok_or(MeshKernelError::InvalidHandle)?;
+            let position = self.vertex_position(VertexId(edge.vertex))?;
+            normal.add_edge(previous, position);
+            previous = position;
         }
-        let mut positions: Vec<Vec3> = Vec::with_capacity(verts.len());
-        for v in &verts {
-            positions.push(self.vertex_position(*v)?);
-        }
-        Ok(newell_normal(&positions).normalize())
+        Err(MeshKernelError::InvalidHandle)
     }
 
     /// 📍️ Every vertex position in id order.

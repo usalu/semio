@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import chromeParityConstants from "../../🧬️schema/📐️chrome-parity-constants/🧮️values.json";
 import { type IconName } from "@semio-tech/assets";
 import { reactHostPort } from "../🔌️Ports/⚛️react/🟦️.ts";
+import { useScrollFocus } from "../📜️Scrollable/focus.ts";
 import { cn } from "../../🔨️modules/🏷️class-name-composition/🟦️.ts";
 import { type UiLabel } from "../🎗️UiLabel/🟦️.tsx";
 import { LevelProvider, getLevelZClass, useSurfaceActive } from "../🌈️Surface/🟦️.tsx";
@@ -208,6 +209,8 @@ export const Pane: React.FC<PaneProps> = ({
   );
   const [surfaceActive, surfaceActiveProps] = useSurfaceActive(paneRootRef);
   const effectiveFolded = folded;
+  const bodyRef = reactHostPort.useRef<HTMLDivElement>(null);
+  useScrollFocus(bodyRef, !effectiveFolded);
   const flow = flowFromAnchor(anchor);
   const horizontal = anchorHorizontal(anchor);
   const [drag, setDrag] = reactHostPort.useState<{ readonly x: number; readonly y: number; readonly anchor: Anchor } | null>(null);
@@ -308,6 +311,7 @@ export const Pane: React.FC<PaneProps> = ({
             level="pane"
             capDock={flow.block === "up" ? "bottom" : "top"}
             stackClassName={cn("bg-transparent", !effectiveFolded && "w-full min-h-0 flex-1", expanded && "h-full max-h-full min-h-0", stackClassName)}
+            bodyRef={bodyRef}
             bodyClassName={bodyClassName}
             bodySlot={bodySlot}
             bodyStyle={bodyStyle}

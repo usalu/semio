@@ -1,0 +1,11 @@
+{
+  "initial": 300,
+  "min": 200,
+  "max": 600,
+  "cases": [
+    { "anchor": "top-left", "side": "right", "index": 0, "direction": "ArrowRight", "next": 301, "overshoot": 500, "limit": 600 },
+    { "anchor": "bottom-right", "side": "left", "index": 0, "direction": "ArrowRight", "next": 299, "overshoot": 500, "limit": 200 },
+    { "anchor": "top-middle", "side": "left", "index": 0, "direction": "ArrowLeft", "next": 302, "overshoot": -500, "limit": 600 },
+    { "anchor": "top-middle", "side": "right", "index": 1, "direction": "ArrowLeft", "next": 298, "overshoot": -500, "limit": 200 }
+  ]
+}

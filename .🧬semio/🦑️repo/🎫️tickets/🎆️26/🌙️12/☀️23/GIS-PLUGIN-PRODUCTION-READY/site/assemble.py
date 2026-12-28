@@ -168,22 +168,75 @@ def publish(staged, destination):
         if target.is_symlink() or (target.exists() and not target.is_file()):
             raise SystemExit(f"Cannot publish over {target}")
 
-    for path in sorted(files, key=lambda path: (path in ENTRY_POINTS, path.name == "offline.js", path)):
-        source, target = staged / path, destination / path
-        if target.is_file() and filecmp.cmp(source, target, shallow=False):
-            continue
+    def identity(path):
+        try:
+            stat = path.lstat()
+        except FileNotFoundError:
+            return None
+        return (stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_mode)
+
+    def install(source, target, expected, installed):
         target.parent.mkdir(parents=True, exist_ok=True)
-        with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as pending:
+        with tempfile.NamedTemporaryFile(prefix="p-", dir=target.parent, delete=False) as pending:
             temporary = pathlib.Path(pending.name)
         try:
-            shutil.copyfile(source, temporary)
-            shutil.copymode(source, temporary)
+            shutil.copy2(source, temporary)
+            prepared = identity(temporary)
+            if identity(target) != expected:
+                raise OSError(f"Publication target changed: {target}")
             temporary.replace(target)
+            installed(prepared)
         finally:
             temporary.unlink(missing_ok=True)
 
-    for path in sorted(stale):
-        (destination / path).unlink(missing_ok=True)
+    backup = pathlib.Path(tempfile.mkdtemp(prefix="r-", dir=staged.parent))
+    changed = []
+    retain = False
+    try:
+        for path in sorted(files, key=lambda path: (path in ENTRY_POINTS, path.name == "offline.js", path)):
+            source, target = staged / path, destination / path
+            if target.is_file() and filecmp.cmp(source, target, shallow=False):
+                continue
+            before = identity(target)
+            saved = backup / path
+            if before is not None:
+                saved.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(target, saved)
+                if identity(target) != before:
+                    raise OSError(f"Publication target changed: {target}")
+            install(source, target, before, lambda published: changed.append((target, saved if before is not None else None, published)))
+
+        for path in sorted(stale):
+            target = destination / path
+            before = identity(target)
+            if before is None:
+                continue
+            saved = backup / path
+            saved.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(target, saved)
+            if identity(target) != before:
+                raise OSError(f"Publication target changed: {target}")
+            target.unlink()
+            changed.append((target, saved, None))
+    except OSError as failure:
+        errors = []
+        for target, saved, published in reversed(changed):
+            try:
+                if identity(target) != published:
+                    raise OSError(f"Rollback conflict: {target}")
+                if saved is None:
+                    target.unlink()
+                else:
+                    install(saved, target, published, lambda _: None)
+            except OSError as error:
+                errors.append(error)
+        if errors:
+            retain = True
+            raise ExceptionGroup("Publication failed and rollback was incomplete", [failure, *errors, OSError(f"Recovery backups: {backup}")])
+        raise
+    finally:
+        if not retain:
+            shutil.rmtree(backup)
 
 
 def main(args):

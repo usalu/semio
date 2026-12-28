@@ -1,0 +1,5 @@
+# EPW writer source recovery
+
+The live EPW natural-format source declared `#[path = "⏳️writer.rs"] mod writer`, but the file was absent. The recovered file is 6,181 bytes with SHA-256 `21a39daa2a8e1f6cec1c5c49fb8d6d984c24050b1b81c17e111f990bc7212f`. Independent replicas g1-m02, g1-m14 and g1-m16 supplied identical bytes. A different 3,375-byte implementation was present on g1-m08. The selected version retains the existing `EpwWriter` interface used by the live source and uses `field_at`, which is present in the live EPW snapshot. The bounded peer helper created only the absent source file and did not overwrite existing files.
+
+The repository’s `readRustSourceClosureV1` accepted both the EPW snapshot and IO-registry entries under `wasm32-wasip2` after recovery. The snapshot closure contains 20 source files and 8 embedded files, with 109,455 source bytes and 2,006 active lines. The IO-registry closure contains 3 source files and 2 embedded files. Run `20261228T034233747Z-67053-cxy7v2` exited 0. Target compilation and runtime behavior remain to be verified by the managed release.

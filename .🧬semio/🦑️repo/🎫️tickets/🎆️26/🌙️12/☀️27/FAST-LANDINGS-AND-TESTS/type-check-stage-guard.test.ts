@@ -5,7 +5,7 @@ import {existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFi
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {test} from "node:test";
-import {grantedMegabytesV1,holdTypeCheckV1,insideHubSlotV1,listedRankV1,processStartV1,TYPE_CHECK_LOCK_V1,TYPE_CHECK_WAITING_V1} from "./type-check-stage-guard.ts";
+import {bookedMegabytesV1,grantedMegabytesV1,holdTypeCheckV1,insideHubSlotV1,listedRankV1,processStartV1,TYPE_CHECK_LOCK_V1,TYPE_CHECK_WAITING_V1} from "./type-check-stage-guard.ts";
 
 const folder=()=>mkdtempSync(join(tmpdir(),"type-check-guard-"));
 const ports=(at:string,said:string[],environment:Record<string,string>={},tick:()=>void=()=>{})=>({folder:at,environment,say:(line:string)=>{said.push(line);},sleep:async()=>{tick();}});
@@ -146,5 +146,13 @@ test("listed ones go first in the order of the list, then a hub slot, then the o
   const all=[wait("other",process.pid,{}),wait("slot",process.ppid,{slot:true}),wait("second",others[0]!.pid!,{rank:2}),wait("first",others[1]!.pid!,{rank:1,slot:true})];
   await new Promise(done=>setTimeout(done,150));first();await Promise.all(all);for(const child of others)child.kill();
   assert.deepEqual(order,["first","second","slot","other"]);
+ }finally{rmSync(at,{recursive:true,force:true});}
+});
+
+test("more than 100 files in all book more memory; an unreadable stage counts as small",()=>{
+ const at=folder(),stage=(name:string,files:number)=>{mkdirSync(join(at,name));writeFileSync(join(at,name,"stage.json"),JSON.stringify({bases:Object.fromEntries(Array.from({length:files},(_,index)=>["f"+index,null]))}));return join(at,name);};
+ try{
+  const small=stage("small",60),half=stage("half",50),large=stage("large",101);
+  assert.deepEqual([[small],[small,half],[large],[join(at,"none")],[]].map(bookedMegabytesV1),[5120,7168,7168,5120,5120]);
  }finally{rmSync(at,{recursive:true,force:true});}
 });

@@ -1,6 +1,6 @@
 //! 🧊️ Admission of an exact Semio BRep source with explicit frame and unit metadata.
 
-use semio_s_artifact_stdio_semio_brep_schema::schema::snapshot::{body::body_from_snapshot_with_face_ids, BrepCurve, BrepSurface, STDIO_SEMIOBREP_DOCUMENT_SCHEMA};
+use semio_s_artifact_stdio_semio_brep_schema::schema::snapshot::{body::{body_from_snapshot_with_face_ids, bounded_spline_polyline}, BrepCurve, BrepSurface, STDIO_SEMIOBREP_DOCUMENT_SCHEMA};
 pub use semio_s_artifact_stdio_semio_brep_schema::schema::snapshot::SemioBrepSnapshot;
 use std::collections::{HashMap, HashSet};
 
@@ -22,6 +22,9 @@ pub use carrier_preparation::{PreparedSourceCarrier, SourceCarrierPreparation};
 mod inline_receiving;
 pub use inline_receiving::InlineBrepReceiving;
 
+#[path = "📐️inline-planar/🦀️.rs"]
+mod inline_planar;
+
 #[path = "🖼️inline-preview/🦀️.rs"]
 mod inline_preview;
 pub use inline_preview::InlineBrepPreview;
@@ -30,13 +33,7 @@ pub use inline_preview::InlineBrepPreview;
 mod inline_budget;
 pub use inline_budget::{admit_inline_source_and_event, InlineAdmissionRefusal, INLINE_SOURCE_MAX_DECODED_BYTES};
 
-/// 📏️ Units admitted for a retained BRep source.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Unit { Metre, Millimetre }
-
-/// 🧭️ Source frames with an explicit conversion to the Block world.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Frame { YUp, ZUp }
+pub use semio_s_artifact_stdio_semio_brep_schema::carrier::{Frame, Unit, MAX_SOURCE_PACK_BYTES};
 
 /// 🚫️ The input cannot be retained for this admission path.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -76,8 +73,35 @@ pub struct PackedBrepSource {
     pub snapshot_pack: Vec<u8>,
 }
 
-/// 📏️ The maximum native source pack accepted by this bounded seam.
-pub const MAX_SOURCE_PACK_BYTES: usize = 4 * 1024 * 1024;
+/// 📎️ The glTF extension whose buffer view carries the original Semio BRep file.
+pub const SOURCE_GLB_EXTENSION: &str = "SEMIO_brep";
+
+const MAX_SOURCE_CARRIER_BYTES: usize = MAX_SOURCE_PACK_BYTES + carrier::MAX_SOURCE_ID_BYTES + SOURCE_CARRIER_HEADER_BYTES;
+
+/// 🗺️ Locates the exact source in a GLB using only bounded reads of headers and metadata.
+pub fn source_carrier_range(
+    length: usize, mut read: impl FnMut(std::ops::Range<usize>) -> Result<Vec<u8>, Refusal>,
+) -> Result<Option<std::ops::Range<usize>>, Refusal> {
+    use semio_framework_mesh_engine::io::binary::glb_document::GlbAttachmentLocator;
+
+    let mut locator = GlbAttachmentLocator::new(length).map_err(|_| Refusal::Encoding)?;
+    while let Some(range) = locator.next_header() {
+        locator.accept_header(&read(range)?).map_err(|_| Refusal::Encoding)?;
+    }
+    let metadata = read(locator.metadata_range().map_err(|_| Refusal::Encoding)?)?;
+    locator.locate(&metadata, SOURCE_GLB_EXTENSION, MAX_SOURCE_CARRIER_BYTES).map_err(|_| Refusal::Encoding)
+}
+
+/// 📥️ Borrows and validates a Semio BRep source carrier embedded in a binary preview.
+pub fn source_carrier_from_glb(bytes: &[u8]) -> Result<Option<(&[u8], BrepSourceCarrier<'_>)>, Refusal> {
+    use semio_framework_mesh_engine::io::binary::glb_document::embedded_attachment;
+
+    let Some(source) = embedded_attachment(bytes, SOURCE_GLB_EXTENSION, MAX_SOURCE_CARRIER_BYTES).map_err(|_| Refusal::Encoding)? else {
+        return Ok(None);
+    };
+    Ok(Some((source, parse_source_carrier(source)?)))
+}
+
 
 fn encode_snapshot_pack(source: &AdmittedBrep) -> Result<Vec<u8>, Refusal> {
     use crate::pack::snapshot::ArtifactPack;
@@ -155,7 +179,16 @@ pub async fn reopen_archived_source(member: &semio_os_channel::OwnedDocumentMemb
 #[path = "🕸️topology/🦀️.rs"]
 mod topology;
 
-/// 📥️ Admit bounded planar faces with linear edges as a surface or a closed solid, retaining the exact source.
+#[path = "📐️conic-trims/🦀️.rs"]
+mod conic_trims;
+
+#[path = "🪟️axial-sheet/🦀️.rs"]
+mod axial_sheet;
+
+#[path = "🐚️mixed-shell/🦀️.rs"]
+mod mixed_shell;
+
+/// 📥️ Admit bounded planar and analytic curved faces as sheets or closed solids, retaining the exact source.
 pub fn admit(source_id: &str, unit: &str, frame: &str, snapshot: SemioBrepSnapshot) -> Result<AdmittedBrep, Refusal> {
     if source_id.trim().is_empty() { return Err(Refusal::SourceId); }
     let unit = match unit { "m" => Unit::Metre, "mm" => Unit::Millimetre, _ => return Err(Refusal::Unit) };
@@ -164,14 +197,152 @@ pub fn admit(source_id: &str, unit: &str, frame: &str, snapshot: SemioBrepSnapsh
 }
 
 fn admit_snapshot(source_id: &str, unit: Unit, frame: Frame, snapshot: SemioBrepSnapshot) -> Result<AdmittedBrep, Refusal> {
+    if snapshot.faces.iter().all(|face| matches!(&face.surface, BrepSurface::Plane { .. })) {
+        validate_planar_snapshot(&snapshot, |_, _, _| Ok(()))?;
+    } else if snapshot.faces.len() == 1 {
+        axial_sheet::bounded_axial_sheet(&snapshot, inline_planar::MAX_PREVIEW_VERTICES, inline_planar::MAX_INDICES / 3)?;
+    } else {
+        mixed_shell::indexed_shell(&snapshot, inline_planar::MAX_PREVIEW_VERTICES, inline_planar::MAX_INDICES / 3)?;
+    }
+    Ok(AdmittedBrep { source_id: source_id.into(), unit, frame, snapshot })
+}
+
+struct PlanarFaceMesh {
+    points: Vec<[f64; 3]>,
+    triangles: Vec<[u32; 3]>,
+}
+
+fn validate_planar_snapshot(
+    snapshot: &SemioBrepSnapshot,
+    project: impl FnMut(&semio_s_artifact_stdio_semio_brep_schema::schema::snapshot::BrepFace, &[[f64; 3]], &[[u32; 3]]) -> Result<(), Refusal>,
+) -> Result<(), Refusal> {
+    validate_planar_boundaries(snapshot, &HashMap::new(), project)
+}
+
+fn validate_planar_boundaries(
+    snapshot: &SemioBrepSnapshot,
+    shared: &HashMap<&str, Vec<[f64; 3]>>,
+    mut project: impl FnMut(&semio_s_artifact_stdio_semio_brep_schema::schema::snapshot::BrepFace, &[[f64; 3]], &[[u32; 3]]) -> Result<(), Refusal>,
+) -> Result<(), Refusal> {
     let total = snapshot.vertices.len();
     if !(1..=16).contains(&snapshot.faces.len()) || total > 1024 || snapshot.schema != STDIO_SEMIOBREP_DOCUMENT_SCHEMA
-        || snapshot.edges.len() > 1024 || snapshot.loops.len() != snapshot.faces.len() || snapshot.coedges.len() > 1024
+        || snapshot.edges.len() > 1024 || snapshot.loops.len() > 1024 || snapshot.coedges.len() > 1024
         || snapshot.shells.len() > snapshot.faces.len() || snapshot.solids.len() > snapshot.shells.len()
         || snapshot.next_label > u64::MAX - 5000
     {
         return Err(Refusal::Topology);
     }
+    validate_body_labels(snapshot)?;
+    let vertices: HashMap<_, _> = snapshot.vertices.iter().map(|vertex| (vertex.id.as_str(), vertex)).collect();
+    if vertices.len() != total || snapshot.vertices.iter().any(|vertex| vertex.id.is_empty() || ![vertex.point.x, vertex.point.y, vertex.point.z, vertex.tol].iter().all(|value| value.is_finite()) || vertex.tol <= 0.0) { return Err(Refusal::Topology); }
+    let edges: HashMap<_, _> = snapshot.edges.iter().map(|edge| (edge.id.as_str(), edge)).collect();
+    let loops: HashMap<_, _> = snapshot.loops.iter().map(|ring| (ring.id.as_str(), ring)).collect();
+    if edges.len() != snapshot.edges.len() || loops.len() != snapshot.loops.len() { return Err(Refusal::Topology); }
+    let mut used: HashMap<&str, (bool, u8)> = HashMap::new();
+    let mut used_vertices = HashSet::new();
+    let mut used_loops = HashSet::new();
+    let mut solid_meshes = HashMap::new();
+    for face in &snapshot.faces {
+        let BrepSurface::Plane { origin, normal } = &face.surface else { return Err(Refusal::Topology) };
+        let normal = [normal.x, normal.y, normal.z];
+        let origin = [origin.x, origin.y, origin.z];
+        let normal_squared = normal.iter().map(|value| value * value).sum::<f64>();
+        if face.id.is_empty() || face.inner_loops.len() >= loops.len() || !face.tol.is_finite() || face.tol <= 0.0 || !origin.iter().chain(&normal).all(|value| value.is_finite()) || !normal_squared.is_finite() || normal_squared <= f64::EPSILON { return Err(Refusal::Topology); }
+        let unit_normal = normal.map(|axis| axis / normal_squared.sqrt());
+        let in_plane = |point: [f64; 3]| {
+            let distance = (0..3).map(|axis| (point[axis] - origin[axis]) * unit_normal[axis]).sum::<f64>();
+            distance.is_finite() && distance.abs() <= face.tol
+        };
+        let mut face_edges = HashSet::new();
+        let mut face_vertices = HashSet::new();
+        let mut rings = Vec::with_capacity(1 + face.inner_loops.len());
+        for ring_id in topology::face_loop_ids(face) {
+            let ring = loops.get(ring_id).ok_or(Refusal::Topology)?;
+            let count = ring.edges.len();
+            if ring_id.is_empty() || !(1..=conic_trims::MAX_RING_POINTS).contains(&count) || !used_loops.insert(ring_id) {
+                return Err(Refusal::Topology);
+            }
+            let mut chain = Vec::with_capacity(count);
+            let mut points = Vec::with_capacity(count);
+            for link in &ring.edges {
+                let edge = edges.get(link.edge.as_str()).ok_or(Refusal::Topology)?;
+                if edge.id.is_empty() || !face_edges.insert(edge.id.as_str()) || !vertices.contains_key(edge.start_vertex.as_str()) || !vertices.contains_key(edge.end_vertex.as_str()) || !edge.tol.is_finite() || edge.tol <= 0.0 { return Err(Refusal::Topology); }
+                let orientation = link.orientation == face.orientation;
+                match used.get_mut(edge.id.as_str()) {
+                    None => { used.insert(edge.id.as_str(), (orientation, 1)); }
+                    Some((first, count)) if *count == 1 && *first != orientation => *count = 2,
+                    Some(_) => return Err(Refusal::Topology),
+                }
+                let endpoints = [&edge.start_vertex, &edge.end_vertex].map(|id| {
+                    let vertex = &vertices[id.as_str()].point;
+                    [vertex.x, vertex.y, vertex.z]
+                });
+                let closed = edge.start_vertex == edge.end_vertex;
+                let start_index = points.len();
+                match &edge.curve {
+                    BrepCurve::Line { origin, direction } if !closed => {
+                        validate_line_trim([origin.x, origin.y, origin.z], [direction.x, direction.y, direction.z], endpoints, edge.tol)?;
+                        if points.len() == conic_trims::MAX_RING_POINTS { return Err(Refusal::Topology); }
+                        points.push(endpoints[usize::from(!link.orientation)]);
+                    }
+                    BrepCurve::Circle { center, axis, radius } => {
+                        conic_trims::append_circle(&mut points, [center.x, center.y, center.z], [axis.x, axis.y, axis.z],
+                            *radius, edge.tol, endpoints[0], endpoints[1], closed, link.orientation)?;
+                    }
+                    ellipse @ BrepCurve::Ellipse { .. } => {
+                        conic_trims::append_ellipse(&mut points, ellipse, edge.tol, endpoints, closed, link.orientation)?;
+                    }
+                    spline @ BrepCurve::Nurbs { control_points, .. } => {
+                        if control_points.len() > 24 || !control_points.iter().all(|p| in_plane([p.x, p.y, p.z])) {
+                            return Err(Refusal::Topology);
+                        }
+                        let remaining = conic_trims::MAX_RING_POINTS - points.len();
+                        let mut polyline = bounded_spline_polyline(spline, endpoints, closed, edge.tol,
+                            conic_trims::CHORDAL_DEFLECTION, remaining + 1).map_err(|_| Refusal::Topology)?;
+                        if !link.orientation { polyline.reverse(); }
+                        polyline.pop();
+                        points.extend(polyline);
+                    }
+                    _ => return Err(Refusal::Topology),
+                }
+                if let Some(samples) = shared.get(link.edge.as_str()) {
+                    points.truncate(start_index);
+                    let count = samples.len() - 1;
+                    if points.len() + count > conic_trims::MAX_RING_POINTS { return Err(Refusal::Topology); }
+                    if link.orientation { points.extend_from_slice(&samples[..count]); }
+                    else { points.extend(samples.iter().rev().take(count).copied()); }
+                }
+                let start = if link.orientation { edge.start_vertex.as_str() } else { edge.end_vertex.as_str() };
+                if !face_vertices.insert(start) { return Err(Refusal::Topology); }
+                used_vertices.insert(start);
+                chain.push(if link.orientation { (&edge.start_vertex, &edge.end_vertex) } else { (&edge.end_vertex, &edge.start_vertex) });
+            }
+            if (0..count).any(|index| chain[index].1 != chain[(index + 1) % count].0) { return Err(Refusal::Topology); }
+            if points.len() < 3 || !points.iter().copied().all(in_plane) {
+                return Err(Refusal::Topology);
+            }
+            rings.push(points);
+        }
+        let mut rings = rings.into_iter();
+        let mut points = rings.next().ok_or(Refusal::Topology)?;
+        let holes: Vec<_> = rings.collect();
+        let triangles = semio_framework_mesh_engine::face_triangulation::triangulate_face(&points, &holes)
+            .map_err(|_| Refusal::Topology)?;
+        if triangles.is_empty() { return Err(Refusal::Topology); }
+        points.extend(holes.into_iter().flatten());
+        project(face, &points, &triangles)?;
+        if !snapshot.solids.is_empty() { solid_meshes.insert(face.id.as_str(), PlanarFaceMesh { points, triangles }); }
+    }
+    if used.len() != edges.len() || used_vertices.len() != total || used_loops.len() != loops.len() { return Err(Refusal::Topology); }
+    topology::check_coedges(snapshot, &loops, false)?;
+    topology::check_closed_solids(snapshot, &loops, &solid_meshes, 4)?;
+    let (body, _) = body_from_snapshot_with_face_ids(snapshot).map_err(|_| Refusal::Topology)?;
+    if body.shells.len() != snapshot.shells.len() || body.solids.len() != snapshot.solids.len() { return Err(Refusal::Topology); }
+    topology::check_planar_trims(&body)?;
+    Ok(())
+}
+
+fn validate_body_labels(snapshot: &SemioBrepSnapshot) -> Result<(), Refusal> {
     let body_ids = snapshot.vertices.iter().map(|item| item.id.as_str())
         .chain(snapshot.edges.iter().map(|item| item.id.as_str()))
         .chain(snapshot.faces.iter().map(|item| item.id.as_str()))
@@ -184,80 +355,26 @@ fn admit_snapshot(source_id: &str, unit: Unit, frame: Frame, snapshot: SemioBrep
             return Err(Refusal::Topology);
         }
     }
-    let vertices: HashMap<_, _> = snapshot.vertices.iter().map(|vertex| (vertex.id.as_str(), vertex)).collect();
-    if vertices.len() != total || snapshot.vertices.iter().any(|vertex| vertex.id.is_empty() || ![vertex.point.x, vertex.point.y, vertex.point.z, vertex.tol].iter().all(|value| value.is_finite()) || vertex.tol <= 0.0) { return Err(Refusal::Topology); }
-    let edges: HashMap<_, _> = snapshot.edges.iter().map(|edge| (edge.id.as_str(), edge)).collect();
-    let loops: HashMap<_, _> = snapshot.loops.iter().map(|ring| (ring.id.as_str(), ring)).collect();
-    if edges.len() != snapshot.edges.len() || loops.len() != snapshot.faces.len() { return Err(Refusal::Topology); }
-    let mut used: HashMap<&str, (bool, u8)> = HashMap::new();
-    let mut used_vertices = HashSet::new();
-    let mut used_loops = HashSet::new();
-    let mut solid_rings = HashMap::new();
-    for face in &snapshot.faces {
-        let ring = loops.get(face.outer_loop.as_str()).ok_or(Refusal::Topology)?;
-        let count = ring.edges.len();
-        if !(3..=64).contains(&count) || !used_loops.insert(ring.id.as_str()) { return Err(Refusal::Topology); }
-        let BrepSurface::Plane { origin, normal } = &face.surface else { return Err(Refusal::Topology) };
-        let normal = [normal.x, normal.y, normal.z];
-        let origin = [origin.x, origin.y, origin.z];
-        let normal_squared = normal.iter().map(|value| value * value).sum::<f64>();
-        if face.id.is_empty() || face.outer_loop != ring.id || !face.inner_loops.is_empty() || !face.tol.is_finite() || face.tol <= 0.0 || !origin.iter().chain(&normal).all(|value| value.is_finite()) || !normal_squared.is_finite() || normal_squared <= f64::EPSILON { return Err(Refusal::Topology); }
-        if ring.id.is_empty() { return Err(Refusal::Topology); }
-        let mut chain = Vec::new();
-        let mut face_edges = HashSet::new();
-        let mut face_vertices = HashSet::new();
-        for link in &ring.edges {
-            let edge = edges.get(link.edge.as_str()).ok_or(Refusal::Topology)?;
-            if edge.id.is_empty() || !face_edges.insert(edge.id.as_str()) || edge.start_vertex == edge.end_vertex || !vertices.contains_key(edge.start_vertex.as_str()) || !vertices.contains_key(edge.end_vertex.as_str()) || !edge.tol.is_finite() || edge.tol <= 0.0 { return Err(Refusal::Topology); }
-            let orientation = link.orientation == face.orientation;
-            match used.get_mut(edge.id.as_str()) {
-                None => { used.insert(edge.id.as_str(), (orientation, 1)); }
-                Some((first, count)) if *count == 1 && *first != orientation => *count = 2,
-                Some(_) => return Err(Refusal::Topology),
-            }
-            let BrepCurve::Line { origin, direction } = &edge.curve else { return Err(Refusal::Topology) };
-            if ![origin.x, origin.y, origin.z, direction.x, direction.y, direction.z].iter().all(|value| value.is_finite()) || direction.x * direction.x + direction.y * direction.y + direction.z * direction.z <= f64::EPSILON { return Err(Refusal::Topology); }
-            let vector = [direction.x, direction.y, direction.z];
-            let line_origin = [origin.x, origin.y, origin.z];
-            let line_length = vector.iter().map(|value| value * value).sum::<f64>().sqrt();
-            if !line_length.is_finite() { return Err(Refusal::Topology); }
-            for vertex_id in [&edge.start_vertex, &edge.end_vertex] {
-                let point = &vertices[vertex_id.as_str()].point;
-                let offset = [point.x - line_origin[0], point.y - line_origin[1], point.z - line_origin[2]];
-                let cross = [offset[1] * vector[2] - offset[2] * vector[1], offset[2] * vector[0] - offset[0] * vector[2], offset[0] * vector[1] - offset[1] * vector[0]];
-                let distance = cross.iter().map(|value| value * value).sum::<f64>().sqrt() / line_length;
-                let parameter = (0..3).map(|i| offset[i] * vector[i]).sum::<f64>() / (line_length * line_length);
-                if !distance.is_finite() || distance > edge.tol || !parameter.is_finite() || parameter.abs() >= 1e6 { return Err(Refusal::Topology); }
-            }
-            let start = if link.orientation { edge.start_vertex.as_str() } else { edge.end_vertex.as_str() };
-            if !face_vertices.insert(start) { return Err(Refusal::Topology); }
-            used_vertices.insert(start);
-            chain.push(if link.orientation { (&edge.start_vertex, &edge.end_vertex) } else { (&edge.end_vertex, &edge.start_vertex) });
+    Ok(())
+}
+
+fn validate_line_trim(origin: [f64; 3], direction: [f64; 3], endpoints: [[f64; 3]; 2], tolerance: f64) -> Result<(), Refusal> {
+    let squared = direction.iter().map(|value| value * value).sum::<f64>();
+    if !squared.is_finite() || squared <= f64::EPSILON || origin.iter().any(|value| !value.is_finite()) { return Err(Refusal::Topology); }
+    for point in endpoints {
+        let offset: [f64; 3] = std::array::from_fn(|i| point[i] - origin[i]);
+        let cross: [f64; 3] = std::array::from_fn(|i| {
+            let j = (i + 1) % 3;
+            let k = (i + 2) % 3;
+            offset[j] * direction[k] - offset[k] * direction[j]
+        });
+        let distance = cross.iter().map(|value| value * value).sum::<f64>().sqrt() / squared.sqrt();
+        let parameter = (0..3).map(|i| offset[i] * direction[i]).sum::<f64>() / squared;
+        if !distance.is_finite() || distance > tolerance || !parameter.is_finite() || parameter.abs() >= 1e6 {
+            return Err(Refusal::Topology);
         }
-        if (0..count).any(|index| chain[index].1 != chain[(index + 1) % count].0) { return Err(Refusal::Topology); }
-        let points: Vec<[f64; 3]> = chain.iter().map(|(start, _)| { let point = &vertices[start.as_str()].point; [point.x, point.y, point.z] }).collect();
-        if points.iter().any(|point| (0..3).map(|i| (point[i] - origin[i]) * normal[i]).sum::<f64>().abs() > face.tol * normal_squared.sqrt()) { return Err(Refusal::Topology); }
-        let mut sign = 0.0_f64;
-        for i in 0..count {
-            let edge: [f64; 3] = std::array::from_fn(|axis| points[(i + 1) % count][axis] - points[i][axis]);
-            for j in 0..count {
-                if j == i || j == (i + 1) % count { continue; }
-                let offset: [f64; 3] = std::array::from_fn(|axis| points[j][axis] - points[i][axis]);
-                let cross = [edge[1] * offset[2] - edge[2] * offset[1], edge[2] * offset[0] - edge[0] * offset[2], edge[0] * offset[1] - edge[1] * offset[0]];
-                let side = (0..3).map(|axis| cross[axis] * normal[axis]).sum::<f64>();
-                if !side.is_finite() || side.abs() <= f64::EPSILON { return Err(Refusal::Topology); }
-                if sign == 0.0 { sign = side.signum(); } else if side.signum() != sign { return Err(Refusal::Topology); }
-            }
-        }
-        if !snapshot.solids.is_empty() { solid_rings.insert(face.id.as_str(), points); }
     }
-    if used.len() != edges.len() || used_vertices.len() != total || used_loops.len() != snapshot.faces.len() { return Err(Refusal::Topology); }
-    topology::check_coedges(&snapshot, &loops)?;
-    topology::check_closed_solids(&snapshot, &loops, &solid_rings)?;
-    let (body, _) = body_from_snapshot_with_face_ids(&snapshot).map_err(|_| Refusal::Topology)?;
-    if body.shells.len() != snapshot.shells.len() || body.solids.len() != snapshot.solids.len() { return Err(Refusal::Topology); }
-    topology::check_planar_trims(&body)?;
-    Ok(AdmittedBrep { source_id: source_id.into(), unit, frame, snapshot })
+    Ok(())
 }
 
 /// 🧭️ The phase of a bounded preview.
@@ -272,13 +389,23 @@ pub struct Progress { pub done: usize, pub total: usize, pub face_index: usize, 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Approximation { pub unit: Unit, pub requested_deflection: f64, pub maximum_chordal: f64, pub single_precision: bool }
 
+#[path = "♻️preview-retirement/🦀️.rs"]
+mod preview_retirement;
+
+#[path = "📋️preview-mesh/🦀️.rs"]
+mod preview_mesh;
+
+#[path = "📋️preview-values/🦀️.rs"]
+mod preview_values;
+pub use preview_values::PreviewValues;
+
 /// 🔺️ A derived preview and its unchanged source. Coordinates are metres in glTF Y-up space.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Preview {
     source: AdmittedBrep,
-    positions: Vec<[f64; 3]>,
-    normals: Vec<[f64; 3]>,
-    indices: Vec<u32>,
+    positions: PreviewValues<[f64; 3]>,
+    normals: PreviewValues<[f64; 3]>,
+    indices: PreviewValues<u32>,
     approximation: Approximation,
 }
 
@@ -286,13 +413,22 @@ impl Preview {
     /// 🧊️ The admitted source retained by this preview.
     pub fn source(&self) -> &AdmittedBrep { &self.source }
     /// 📍️ Positions in glTF coordinates.
-    pub fn positions(&self) -> &[[f64; 3]] { &self.positions }
+    pub fn positions(&self) -> &PreviewValues<[f64; 3]> { &self.positions }
     /// 🧭️ Normals in glTF coordinates.
-    pub fn normals(&self) -> &[[f64; 3]] { &self.normals }
+    pub fn normals(&self) -> &PreviewValues<[f64; 3]> { &self.normals }
     /// 🔺️ Triangle indices.
-    pub fn indices(&self) -> &[u32] { &self.indices }
+    pub fn indices(&self) -> &PreviewValues<u32> { &self.indices }
     /// 📣️ The unavoidable approximation.
     pub fn approximation(&self) -> Approximation { self.approximation }
+}
+
+struct PendingPreviewMesh {
+    mesh: semio_framework_3d_brep_representation::contract::MeshTransfer,
+    conversion: preview_mesh::PreviewMesh,
+    retirement: preview_retirement::TessellationRetirement,
+    retired: usize,
+    base: usize,
+    maximum_chordal: f64,
 }
 
 /// 🧵️ A bounded preview job over the admitted source.
@@ -302,9 +438,12 @@ pub struct PreviewJob {
     faces: Vec<(String, semio_framework_3d_brep_representation::arena::FaceId)>,
     current: usize,
     job: Option<semio_framework_3d_brep_tessellation::TessellationJob>,
-    positions: Vec<[f64; 3]>,
-    normals: Vec<[f64; 3]>,
-    indices: Vec<u32>,
+    pending: Option<PendingPreviewMesh>,
+    last_done: usize,
+    last_total: usize,
+    positions: PreviewValues<[f64; 3]>,
+    normals: PreviewValues<[f64; 3]>,
+    indices: PreviewValues<u32>,
     maximum_chordal: f64,
     cancelled: bool,
     failure: Option<Refusal>,
@@ -328,7 +467,7 @@ impl PreviewJob {
     pub fn start(source: AdmittedBrep) -> Result<Self, Refusal> {
         let (body, faces) = body_from_snapshot_with_face_ids(&source.snapshot).map_err(|_| Refusal::Topology)?;
         if faces.is_empty() { return Err(Refusal::Topology); }
-        Ok(Self { source, body, faces, current: 0, job: Some(semio_framework_3d_brep_tessellation::TessellationJob::new(0.01)), positions: Vec::new(), normals: Vec::new(), indices: Vec::new(), maximum_chordal: 0.0, cancelled: false, failure: None })
+        Ok(Self { source, body, faces, current: 0, job: Some(semio_framework_3d_brep_tessellation::TessellationJob::new(0.01)), pending: None, last_done: 0, last_total: 0, positions: PreviewValues::default(), normals: PreviewValues::default(), indices: PreviewValues::default(), maximum_chordal: 0.0, cancelled: false, failure: None })
     }
 
     /// 🪪️ Source identity of the face at a progress index.
@@ -339,43 +478,75 @@ impl PreviewJob {
         use semio_framework_3d_brep_tessellation::{TessellationInput, TessellationPhase, TessellationStep};
         if let Some(error) = &self.failure { return Err(error.clone()); }
         let index = self.current.min(self.faces.len() - 1);
-        if self.cancelled { return Ok(Progress { done: 0, total: 0, face_index: index, faces_total: self.faces.len(), phase: Phase::Cancelled }); }
-        let Some(job) = self.job.as_mut() else { return Ok(Progress { done: 0, total: 0, face_index: index, faces_total: self.faces.len(), phase: Phase::Complete }); };
+        if self.cancelled { return Ok(Progress { done: self.last_done, total: self.last_total, face_index: index, faces_total: self.faces.len(), phase: Phase::Cancelled }); }
+        if let Some(pending) = self.pending.as_mut() {
+            let before = pending.conversion.done();
+            let converted = match pending.conversion.step(&pending.mesh.position, &pending.mesh.normal, &pending.mesh.index, budget) {
+                Ok(complete) => complete,
+                Err(()) => return Err(self.fail(index, FaceFailure::InvalidMesh)),
+            };
+            let spent = pending.conversion.done() - before;
+            let mut retired = false;
+            if converted {
+                for _ in 0..budget - spent {
+                    let (complete, progressed) = match pending.retirement.step() {
+                        Ok(result) => result,
+                        Err(()) => return Err(self.fail(index, FaceFailure::Kernel)),
+                    };
+                    retired = complete;
+                    pending.retired += usize::from(progressed);
+                    if retired { break; }
+                }
+            }
+            self.last_done = pending.base + pending.conversion.done() + pending.retired;
+            self.last_total = if converted { self.last_done + usize::from(!retired) } else { pending.base + pending.conversion.total() + 1 };
+            if retired {
+                let pending = self.pending.take().unwrap();
+                let (positions, normals, indices) = pending.conversion.finish();
+                self.positions.push_chunk(positions);
+                self.normals.push_chunk(normals);
+                self.indices.push_chunk(indices);
+                self.maximum_chordal = self.maximum_chordal.max(pending.maximum_chordal);
+                self.current += 1;
+                let done = self.last_done;
+                let total = self.last_total;
+                let phase = if self.current < self.faces.len() {
+                    self.job = Some(semio_framework_3d_brep_tessellation::TessellationJob::new(0.01));
+                    self.last_done = 0;
+                    self.last_total = 0;
+                    Phase::FaceComplete
+                } else { Phase::Complete };
+                return Ok(Progress { done, total, face_index: index, faces_total: self.faces.len(), phase });
+            }
+            return Ok(Progress { done: self.last_done, total: self.last_total, face_index: index, faces_total: self.faces.len(), phase: Phase::Packing });
+        }
+        let Some(job) = self.job.as_mut() else { return Ok(Progress { done: self.last_done, total: self.last_total, face_index: index, faces_total: self.faces.len(), phase: Phase::Complete }); };
         let result = match job.step(&self.body, TessellationInput::Face(self.faces[index].1), budget) {
             Ok(result) => result,
             Err(_) => return Err(self.fail(index, FaceFailure::Kernel)),
         };
         let progress = match result { TessellationStep::Working(progress) | TessellationStep::Done(progress) | TessellationStep::Cancelled(progress) => progress };
+        self.last_done = progress.units_done;
+        self.last_total = progress.units_total;
         let phase = match progress.phase { TessellationPhase::CollectingTopology => Phase::Collecting, TessellationPhase::SamplingEdges => Phase::Sampling, TessellationPhase::MeshingFaces => Phase::Meshing, TessellationPhase::PackingEdges => Phase::Packing, TessellationPhase::Complete => Phase::Complete, TessellationPhase::Cancelled => Phase::Cancelled };
-        if phase == Phase::Complete {
-            let Some((mesh, report)) = self.job.take().unwrap().into_mesh() else { return Err(self.fail(index, FaceFailure::Kernel)); };
-            self.failure = Some(Refusal::Face { source_id: self.faces[index].0.clone(), kind: FaceFailure::InvalidMesh });
-            if report.unconverged_faces != 0 || report.capped_edges != 0 || report.skipped_holes != 0 { let error = Refusal::Face { source_id: self.faces[index].0.clone(), kind: FaceFailure::Incomplete { unconverged_faces: report.unconverged_faces, capped_edges: report.capped_edges, skipped_holes: report.skipped_holes } }; self.failure = Some(error.clone()); return Err(error); }
-            if !report.deflection.is_finite() || report.deflection <= 0.0 || !report.max_chordal.is_finite() || mesh.index.is_empty() || mesh.index.len() % 3 != 0 || mesh.position.len() % 3 != 0 || (!mesh.normal.is_empty() && mesh.normal.len() != mesh.position.len()) || mesh.index.iter().any(|id| *id as usize >= mesh.position.len() / 3) || mesh.position.iter().chain(&mesh.normal).any(|value| !value.is_finite()) { return Err(Refusal::Face { source_id: self.faces[index].0.clone(), kind: FaceFailure::InvalidMesh }); }
-            if !self.positions.is_empty() && self.normals.is_empty() != mesh.normal.is_empty() { return Err(Refusal::Face { source_id: self.faces[index].0.clone(), kind: FaceFailure::InvalidMesh }); }
-            if !within_mesh_limits(self.positions.len(), mesh.position.len() / 3, self.indices.len(), mesh.index.len()) { return Err(Refusal::Face { source_id: self.faces[index].0.clone(), kind: FaceFailure::InvalidMesh }); }
-            let invalid = || Refusal::Face { source_id: self.faces[index].0.clone(), kind: FaceFailure::InvalidMesh };
-            let offset = u32::try_from(self.positions.len()).map_err(|_| invalid())?;
-            let indices: Vec<u32> = mesh.index.iter().map(|id| id.checked_add(offset).ok_or_else(|| invalid())).collect::<Result<_, _>>()?;
-            let scale = match self.source.unit { Unit::Metre => 1.0, Unit::Millimetre => 0.001 };
-            let convert = |values: &[f32], scale: f64| values.chunks_exact(3).map(|point| {
-                let [x, y, z] = [f64::from(point[0]) * scale, f64::from(point[1]) * scale, f64::from(point[2]) * scale];
-                match self.source.frame { Frame::YUp => [x, y, z], Frame::ZUp => [x, z, -y] }
-            }).collect::<Vec<_>>();
-            self.positions.extend(convert(&mesh.position, scale));
-            self.normals.extend(convert(&mesh.normal, 1.0));
-            self.indices.extend(indices);
-            self.maximum_chordal = self.maximum_chordal.max(report.max_chordal);
-            self.failure = None;
-            self.current += 1;
-            if self.current < self.faces.len() { self.job = Some(semio_framework_3d_brep_tessellation::TessellationJob::new(0.01)); }
-        }
-        let effective = if phase == Phase::Complete && self.job.is_some() { Phase::FaceComplete } else { phase };
-        Ok(Progress { done: progress.units_done, total: progress.units_total, face_index: index, faces_total: self.faces.len(), phase: effective })
+        if phase != Phase::Complete { return Ok(Progress { done: self.last_done, total: self.last_total, face_index: index, faces_total: self.faces.len(), phase }); }
+        let Some((mesh, report)) = self.job.as_mut().unwrap().take_mesh() else { return Err(self.fail(index, FaceFailure::Kernel)); };
+        if report.unconverged_faces != 0 || report.capped_edges != 0 || report.skipped_holes != 0 { return Err(self.fail(index, FaceFailure::Incomplete { unconverged_faces: report.unconverged_faces, capped_edges: report.capped_edges, skipped_holes: report.skipped_holes })); }
+        if !report.deflection.is_finite() || report.deflection <= 0.0 || !report.max_chordal.is_finite() || mesh.position.len() % 3 != 0 || (!self.positions.is_empty() && self.normals.is_empty() != mesh.normal.is_empty()) || !within_mesh_limits(self.positions.len(), mesh.position.len() / 3, self.indices.len(), mesh.index.len()) { return Err(self.fail(index, FaceFailure::InvalidMesh)); }
+        let Ok(offset) = u32::try_from(self.positions.len()) else { return Err(self.fail(index, FaceFailure::InvalidMesh)); };
+        let scale = match self.source.unit { Unit::Metre => 1.0, Unit::Millimetre => 0.001 };
+        let Ok(conversion) = preview_mesh::PreviewMesh::new(&mesh.position, &mesh.normal, &mesh.index, offset, scale, self.source.frame == Frame::ZUp) else { return Err(self.fail(index, FaceFailure::InvalidMesh)); };
+        let base = progress.units_done.max(progress.units_total);
+        let Some(total) = base.checked_add(conversion.total()).and_then(|total| total.checked_add(1)) else { return Err(self.fail(index, FaceFailure::InvalidMesh)); };
+        self.last_done = base;
+        self.last_total = total;
+        let retirement = preview_retirement::TessellationRetirement::new(self.job.take().unwrap().detach_retirement());
+        self.pending = Some(PendingPreviewMesh { mesh, conversion, retirement, retired: 0, base, maximum_chordal: report.max_chordal });
+        Ok(Progress { done: self.last_done, total: self.last_total, face_index: index, faces_total: self.faces.len(), phase: Phase::Packing })
     }
 
     /// 🛑️ Stop an unfinished preview; the source itself remains unchanged.
-    pub fn cancel(&mut self) { if self.failure.is_none() { if let Some(job) = self.job.as_mut() { job.cancel(); self.cancelled = true; } } }
+    pub fn cancel(&mut self) { if self.failure.is_none() && (self.job.is_some() || self.pending.is_some()) { if let Some(job) = self.job.as_mut() { job.cancel(); } self.cancelled = true; } }
 
     /// 📦️ Retire the job and return a complete, explicitly approximate preview.
     pub fn finish(mut self) -> Result<Preview, Refusal> {
@@ -405,7 +576,7 @@ pub fn preview_glb(preview: Preview) -> Result<EncodedPreview, Refusal> {
     use semio_s_artifact_stdio_semio_mesh::schema::snapshot::{SemioMesh, SemioMeshSnapshot, SemioPrimitive, SemioTopology};
     use semio_s_artifact_stdio_semio_mesh_export::serializers::artifacts::gltf::v2_0::any::SemioMeshToGltf;
     let point = |[x, y, z]: [f64; 3]| SemioPoint3 { x, y, z };
-    let primitive = SemioPrimitive { id: "preview-face".into(), topology: SemioTopology::Triangles, positions: preview.positions.into_iter().map(point).collect(), normals: preview.normals.into_iter().map(point).collect(), indices: preview.indices, ..SemioPrimitive::default() };
+    let primitive = SemioPrimitive { id: "preview-face".into(), topology: SemioTopology::Triangles, positions: preview.positions.iter().copied().map(point).collect(), normals: preview.normals.iter().copied().map(point).collect(), indices: preview.indices.iter().copied().collect(), ..SemioPrimitive::default() };
     let mesh = SemioMeshSnapshot { meshes: vec![SemioMesh { id: "brep-preview".into(), primitives: vec![primitive] }], ..SemioMeshSnapshot::default() };
     let gltf = semio_framework_async::poll::resolve_ready(SemioMeshToGltf::serialize(&mesh)).map_err(|_| Refusal::Encoding)?;
     let bytes = semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::export::encode_glb(&gltf).map_err(|_| Refusal::Encoding)?;
@@ -424,3 +595,15 @@ mod bounded_direct_glb;
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "🧪️tests/preview-values.rs"]
+mod preview_values_tests;
+
+#[cfg(test)]
+#[path = "🧪️tests/preview-mesh.rs"]
+mod preview_mesh_tests;
+
+#[cfg(test)]
+#[path = "🧪️tests/preview-retirement.rs"]
+mod preview_retirement_tests;

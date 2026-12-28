@@ -60,6 +60,26 @@ async fn txt_and_json_round_trip_the_snapshot() {
 }
 
 #[semio_framework_async_macros::async_test]
+async fn standalone_document_import_refuses_a_mesh_reference_without_its_body() {
+    let contract = fixture()["missingImportedMesh"].clone();
+    let mut broken = document();
+    let object = &mut broken.objects[contract["object"].as_u64().unwrap() as usize];
+    assert!(object.mesh.is_some());
+    object.mesh_state = None;
+    let current = document();
+    for extension in contract["formats"].as_array().unwrap().iter().filter_map(Value::as_str) {
+        let bytes = match extension {
+            "txt" => crate::export::serializers::artifacts::txt::v_utf_8::any::serialize_bytes(&broken).unwrap(),
+            "json" => crate::export::serializers::artifacts::json::v_rfc8259::any::serialize_bytes(&broken).unwrap(),
+            other => panic!("unexpected fixture format {other}"),
+        };
+        let error = crate::exchange::import_objects(&format!("incomplete.{extension}"), &bytes, &current.objects, "fixture").unwrap_err();
+        assert_eq!(error.problem, LowpolyFaultKind::MediaUnreadable);
+        assert!(error.detail.contains(contract["reason"].as_str().unwrap()));
+    }
+}
+
+#[semio_framework_async_macros::async_test]
 async fn every_model_format_carries_the_surface_back() {
     for format in ["obj", "glb", "ply", "ply-binary", "stl", "stl-binary", "dwg", "dxf"] {
         let back = round_trip(format, &ExportOptions::default());

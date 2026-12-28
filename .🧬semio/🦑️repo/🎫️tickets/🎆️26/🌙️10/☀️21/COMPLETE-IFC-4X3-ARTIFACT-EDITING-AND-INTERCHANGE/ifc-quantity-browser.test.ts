@@ -53,7 +53,7 @@ test("native IFC takeoff quantities retain units and formulas and edit only excl
     await submit.click();
     const edited = await readDownload();
     expect(edited).toEqual(Buffer.from(original.toString("utf8").replace(",#6," + scenario.existing + ",", ",#6," + scenario.replacement + ",")));
-    await writeFile(join(import.meta.dirname, "🗑️generated/ifc-edited-takeoff.ifc"), edited);
+    await writeFile(join(process.env.IFC_CAPTURE_DIR ?? join(import.meta.dirname, "🗑️generated"), "ifc-edited-takeoff.ifc"), edited);
     await undo.click();
     expect(await readDownload()).toEqual(original);
     expect(await input.inputValue()).toBe("4");

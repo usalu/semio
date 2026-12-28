@@ -7,7 +7,8 @@ import { reactHostPort } from "../../🔌️Ports/⚛️react/🟦️.ts";
 import { resolveTranslationLabel } from "../../🏷️Label/🟦️.tsx";
 import { type WindowLayoutDropZone, type WindowLayoutPanel, WINDOW_STACK_CORNERS, type WindowLayoutStackNode, collectWindowIds, windowIdOf } from "@semio-tech/ui-layout";
 import { useControlKeybinding } from "../../../🔨️modules/🕹️control-keybinding-context/🟦️.tsx";
-import { COMPOSE_WINDOW_TEMPLATE_MIME, MODE_TEMPLATE_PREVIEW_WINDOW_ID, type WindowTemplateDropPayload, cancelWindowTemplatePointerDrag, endWindowTemplateDrag, readActiveWindowTemplateDragSession, windowTemplatePointerDragRef } from "../🪟️template-drag/🟦️.ts";
+import { useShellScopeOptional } from "../../🐚️ShellScope/🟦️.tsx";
+import { COMPOSE_WINDOW_TEMPLATE_MIME, MODE_TEMPLATE_PREVIEW_WINDOW_ID, type WindowTemplateDropPayload, endWindowTemplateDrag, onWindowTemplateDragEnd, readActiveWindowTemplateDragSession } from "../🪟️template-drag/🟦️.ts";
 import { collectModeWindows, modePathEquals, modePathKey, modeStackPathOf, readModeStack } from "../🗺️layout/🟦️.ts";
 import { type ModeDragState, type ModeStackDropTargets, computeModeDropZone, modeDockDragInsertTabs, modeDockOutLayout, resolveModeTabInsertPreview } from "../🎯️drop/🟦️.ts";
 import { ModeDockContext, type ModeDockContextValue, ModeDockStack, type ModeRenderContext, renderModeDockNode } from "../⚓️dock/🟦️.tsx";
@@ -16,6 +17,7 @@ import type { useModeDragEffectsAndAxisCallbacks, useModeWindowCallbacks } from 
 
 /** 🧺 Builds the template drop callbacks and effects and the drag preview values. */
 export function useModeTemplateDropAndPreview({ stackDropElementsRef, modeBodyRef, onTemplateDrop, clearTemplateDragPreview, setTemplateDrag, refreshDropZone, templateDrag, dragState, windowsById, dropZone, layoutState }: Pick<ReturnType<typeof useModeLayoutState>, "stackDropElementsRef" | "modeBodyRef" | "setTemplateDrag" | "templateDrag" | "dragState" | "windowsById" | "dropZone" | "layoutState"> & { readonly onTemplateDrop: ((payload: WindowTemplateDropPayload, target: WindowLayoutDropZone) => void) | undefined } & Pick<ReturnType<typeof useModeDragEffectsAndAxisCallbacks>, "clearTemplateDragPreview"> & Pick<ReturnType<typeof useModeWindowCallbacks>, "refreshDropZone">) {
+  const owner = useShellScopeOptional()?.rootRef ?? modeBodyRef;
   const resolveTemplateDropZone = reactHostPort.useCallback((clientX: number, clientY: number): WindowLayoutDropZone | null => {
     const targets = new Map<string, ModeStackDropTargets>();
     stackDropElementsRef.current.forEach((elements, key) => {
@@ -44,82 +46,75 @@ export function useModeTemplateDropAndPreview({ stackDropElementsRef, modeBodyRe
       if (!zone) {
         return false;
       }
-      endWindowTemplateDrag();
-      windowTemplatePointerDragRef.active = false;
-      clearTemplateDragPreview();
+      endWindowTemplateDrag(owner);
       onTemplateDrop(payload, zone);
       return true;
     },
-    [clearTemplateDragPreview, onTemplateDrop, resolveTemplateDropZone],
+    [onTemplateDrop, resolveTemplateDropZone, owner],
   );
 
   const handleExternalTemplateDragOver = reactHostPort.useCallback(
     (event: React.DragEvent<HTMLDivElement>) => {
       if (!onTemplateDrop || !event.dataTransfer.types.includes(COMPOSE_WINDOW_TEMPLATE_MIME)) return;
-      const session = readActiveWindowTemplateDragSession();
-      if (!session) return;
+      const session = readActiveWindowTemplateDragSession(owner);
+      if (!session || session.pointerId !== undefined) return;
       event.preventDefault();
       event.dataTransfer.dropEffect = "copy";
       setTemplateDrag({ label: session.label, x: event.clientX, y: event.clientY });
       refreshDropZone(event.clientX, event.clientY);
     },
-    [onTemplateDrop, refreshDropZone],
+    [onTemplateDrop, refreshDropZone, owner],
   );
 
   const handleExternalTemplateDrop = reactHostPort.useCallback(
     (event: React.DragEvent<HTMLDivElement>) => {
       if (!onTemplateDrop) return;
-      const raw = event.dataTransfer.getData(COMPOSE_WINDOW_TEMPLATE_MIME);
-      if (!raw) return;
+      const session = readActiveWindowTemplateDragSession(owner);
+      if (!session || session.pointerId !== undefined || !event.dataTransfer.types.includes(COMPOSE_WINDOW_TEMPLATE_MIME)) return;
       event.preventDefault();
-      let payload: WindowTemplateDropPayload;
-      try {
-        payload = JSON.parse(raw) as WindowTemplateDropPayload;
-      } catch {
-        return;
-      }
-      completeExternalTemplateDrop(event.clientX, event.clientY, payload);
+      completeExternalTemplateDrop(event.clientX, event.clientY, session.payload);
     },
-    [completeExternalTemplateDrop, onTemplateDrop],
+    [completeExternalTemplateDrop, onTemplateDrop, owner],
   );
 
   reactHostPort.useEffect(() => {
     if (!onTemplateDrop) return;
-    const handlePointerMove = (event: PointerEvent) => {
-      if (!windowTemplatePointerDragRef.active) return;
-      const session = readActiveWindowTemplateDragSession();
-      if (!session) return;
+    const cancel = () => endWindowTemplateDrag(owner);
+    const unsubscribe = onWindowTemplateDragEnd(owner, clearTemplateDragPreview);
+    const onCancel = (event: PointerEvent) => {
+      if (readActiveWindowTemplateDragSession(owner)?.pointerId === event.pointerId) cancel();
+    };
+    const onBlur = () => {
+      if (readActiveWindowTemplateDragSession(owner)) cancel();
+    };
+    const onMove = (event: PointerEvent) => {
+      const session = readActiveWindowTemplateDragSession(owner);
+      if (!session || session.pointerId !== event.pointerId) return;
       setTemplateDrag({ label: session.label, x: event.clientX, y: event.clientY });
       refreshDropZone(event.clientX, event.clientY);
     };
-    const handlePointerUp = (event: PointerEvent) => {
-      if (!windowTemplatePointerDragRef.active) return;
-      const session = readActiveWindowTemplateDragSession();
-      if (!session) {
-        windowTemplatePointerDragRef.active = false;
-        clearTemplateDragPreview();
-        return;
-      }
-      const modeRect = modeBodyRef.current?.getBoundingClientRect();
-      if (!modeRect || event.clientX < modeRect.left || event.clientX > modeRect.right || event.clientY < modeRect.top || event.clientY > modeRect.bottom) {
-        cancelWindowTemplatePointerDrag();
-        clearTemplateDragPreview();
-        return;
-      }
-      if (!completeExternalTemplateDrop(event.clientX, event.clientY, session.payload)) {
-        cancelWindowTemplatePointerDrag();
-        clearTemplateDragPreview();
-      }
+    const onRelease = (event: PointerEvent) => {
+      const session = readActiveWindowTemplateDragSession(owner);
+      if (!session || session.pointerId !== event.pointerId) return;
+      const rect = modeBodyRef.current?.getBoundingClientRect();
+      if (!rect || event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom ||
+          !completeExternalTemplateDrop(event.clientX, event.clientY, session.payload)) cancel();
     };
-    window.addEventListener("pointermove", handlePointerMove, true);
-    window.addEventListener("pointerup", handlePointerUp, true);
-    window.addEventListener("pointercancel", handlePointerUp, true);
+    window.addEventListener("pointermove", onMove, true);
+    window.addEventListener("pointerup", onRelease, true);
+    window.addEventListener("pointercancel", onCancel, true);
+    window.addEventListener("blur", onBlur);
     return () => {
-      window.removeEventListener("pointermove", handlePointerMove, true);
-      window.removeEventListener("pointerup", handlePointerUp, true);
-      window.removeEventListener("pointercancel", handlePointerUp, true);
+      unsubscribe();
+      window.removeEventListener("pointermove", onMove, true);
+      window.removeEventListener("pointerup", onRelease, true);
+      window.removeEventListener("pointercancel", onCancel, true);
+      window.removeEventListener("blur", onBlur);
     };
-  }, [clearTemplateDragPreview, completeExternalTemplateDrop, onTemplateDrop, refreshDropZone]);
+  }, [clearTemplateDragPreview, completeExternalTemplateDrop, modeBodyRef, onTemplateDrop, owner, refreshDropZone, setTemplateDrag]);
+
+  const enabled = !!onTemplateDrop;
+  reactHostPort.useEffect(() => enabled ? () => endWindowTemplateDrag(owner) : undefined, [owner, enabled]);
 
   const templatePreviewDrag = reactHostPort.useMemo((): ModeDragState | null => {
     if (!templateDrag) return null;

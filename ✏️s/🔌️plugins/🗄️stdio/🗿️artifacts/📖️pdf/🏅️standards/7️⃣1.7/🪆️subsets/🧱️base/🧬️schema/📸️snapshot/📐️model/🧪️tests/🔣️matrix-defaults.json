@@ -1,0 +1,14 @@
+{
+  "length": 6,
+  "element": "f64",
+  "rows": [
+    {
+      "module": "🌈️colour-and-graphics-state",
+      "owner": "PdfPattern"
+    },
+    {
+      "module": "🖼️xobjects",
+      "owner": "PdfFormXObject"
+    }
+  ]
+}

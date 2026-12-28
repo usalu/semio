@@ -21,7 +21,7 @@ import { isPackInteger, packUIntSafeOrNull, type PackValue } from "../🎁️pac
 
 import { DOCUMENT_ARCHIVE_MAXIMUM_MEMBERS, type DocumentArchivePack } from "./📦️archive/🟦️.ts";
 
-export { DOCUMENT_ARCHIVE_MAXIMUM_BYTES, DOCUMENT_ARCHIVE_MAXIMUM_MEMBERS, DOCUMENT_ARCHIVE_MEMBER_MAXIMUM_BYTES, decodeDocumentArchiveBytes, documentArchiveEncodedLength, encodeDocumentArchiveBytes, readDocumentArchive, writeDocumentArchive } from "./📦️archive/🟦️.ts";
+export { DOCUMENT_ARCHIVE_MAXIMUM_BYTES, DOCUMENT_ARCHIVE_MAXIMUM_MEMBERS, DOCUMENT_ARCHIVE_MEMBER_MAXIMUM_BYTES, decodeDocumentArchiveBytes, documentArchiveEncodedLength, encodeDocumentArchiveBytes, encodeDocumentArchiveWithPrefix, equalDocumentArchives, readDocumentArchive, writeDocumentArchive } from "./📦️archive/🟦️.ts";
 export type { ArchiveBytes, DocumentArchiveArtifactRef, DocumentArchiveOwnerRef, DocumentArchivePack, OwnedDocumentMemberPackEntry } from "./📦️archive/🟦️.ts";
 
 //#region 🔖️Backbone

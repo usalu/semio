@@ -1,0 +1,32 @@
+# CAD result preview wire audit
+
+## Published geometry and display
+
+The current native result preview path publishes the shape expected by `production/cad-boolean-preview-run.mjs`: `kind: "segment"`, role `result`, and finite `from`/`to` world point triplets. In the CAD editor, `🎮️commands/🔮️preview-result/🦀️.rs:75` computes against `cad_commit_scene_on`. `🧰️kit/🦀️.rs:1190` localizes that scene into its active construction plane, using `CommitScene::on_plane` and `WorkPlane::scene_to_local`. The placement inside `⚙️engine/🕹️interaction/🧮️edits/🦀️.rs:533–538` therefore converts mesh-local endpoints into the scene's frame. The 'world' wording in that helper is relative to the scene used for that edit. `🖼️display/🦀️.rs:285–288,529,582` emits segments, and `🧭️preview-frame/🦀️.rs:31–56` transforms them to the viewport's physical world once on non-ground planes. `🎭️modes/✏️edit/🦀️.rs:645–657` encodes them into the world scene. The renderer's `World3dHost/🎯️marquee-and-bridges/🟦️.tsx:240–263` places a unit diagonal at `from` and scales it by `to - from`, which preserves axis-aligned and reversed endpoints.
+
+The existing browser check reads the DOM attribute that mirrors the assembled scene. It covers the actual native endpoint payload, operands and result lifecycle. It needs an independent mounted-canvas observation to establish that the six seam edges are drawn. A practical mounted assertion is to collect the preview line endpoints from the viewport's Three scene using each line's world matrix and apply the existing interval-coverage check to those transformed endpoints. The scene-level witness should be retained to distinguish a publication failure from a draw failure.
+
+## Separate native preview defect
+
+`⚙️engine/🕹️interaction/🧮️edits/🦀️.rs:517–538` takes the first 4,096 flattened segments across the replacement objects before publication. A first object with at least 4,096 segments causes all later replacement objects to disappear from the preview even though the same edit retains them for commit. A high-resolution single object can also have its far-side outlines clipped. The generated segment list visits tessellated wire/face order, so the first-prefix selection does not express a geometry-coverage guarantee. The mesh helper `🧬️schema/📐️geometry/🦀️.rs:67–131` tessellates every face and accumulates triangles/attributes although the final preview uses only the edge positions. This occurs in the final edit step before the outer slice can check its time budget. These are source-proven behaviors. No native timing or visible browser regression was measured for this larger case.
+
+A future bounded preview projection can preserve coarse edge/component coverage across all replacement objects before refining, with a ticket witness using two replacement parts whose total edge budget exceeds 4,096. A small union with about 30 unique B-rep edges is well below this cap.
+
+## Imported STEP versus authored primitives
+
+Both inputs are exact solids via the same kernel operation. An owned STEP B-rep enters `🧬️schema/💡️inferences/🖥️scene-compute/🦀️.rs:119–126` through snapshot decode and `merge_representation`. An authored Box uses the typology primitive path. Both apply the object transform through `place_object_solid`, and `⚙️engine/🕹️interaction/🧲️scene/🦀️.rs:274–289` passes those handles into the same Boolean edit. The historical refusal text only identifies the generic kernel refusal class (`🚫️refusal/🦀️.rs:53,205`), so compare the same physically authored boxes against imported geometry with the same trusted route and detailed kernel reason before attributing the failure. The [December 24 Boolean report](production/boolean.md) already documents broader native geometry tests. That evidence does not establish a pass for this exact release candidate.
+
+The corner-overlap union cannot take the single-box shortcut even if both operands are correctly recognized as axis boxes. `🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⚡️fast-paths/🦀️.rs:29–30` requires agreement along two axes. A positive intersection alone can exercise an easier geometry path than this union or the corner-notch difference.
+
+## Disjoint N-input fold and broader oracles
+
+CAD's accumulator takes the first handle from each pair's fuse answer (`🧮️edits/🦀️.rs:331–348,451–462`). The current kernel returns all disjoint lumps within one logical handle. `🛠️operations/🔀️boolean/⏱️jobs/🧮️set/🦀️.rs:42–75` returns one `Piece::Solids(lumps)`, and `⚙️engine/⏱️operation-jobs/🦀️.rs:683–697` registers its members as one compound. A subsequent fold reads all members through `operand_members` and `united_operand` in the same file at 605–624. This source contract does not establish correct numeric kernel execution for the current browser guest. The current native shared `🎬️interaction-spec/🧪️tests/🧫️fixtures/🔮️results/🔣️.json` already has disjoint two-box and connected three-box cases, including exact expected part counts and volumes. Its consuming Rust test at `interaction/🧪️tests/🔮️results/🦀️.rs:73–92` asserts nonempty preview lines and scalar measures. It skips non-scalar bounds and does not check endpoint coverage.
+
+The new neutral `production/boolean-fold-fixture.json` combines these concerns in one deterministic sequence: first `A ∪ Far` has 2 parts with volumes 1 and 8, then fusing overlapping B must keep both parts with volumes 1 and 15 and overall max [7,3,3]. It also pins the same operand pair's intersection (volume 1, exact bounds [1,1,1]–[2,2,2]) and difference (volume 7, original A bounds). `production/boolean-fold-oracle.mjs` passed all four cases for native OpenCASCADE primitives and again after reading the actual browser STEP payloads (run `20261228T052401029Z-6429-aglz2c`). Independent Python unit-cell sets matched the bounds, volume and connected-component volumes (run `20261228T052512092Z-10294-02jbg7`).
+
+```sh
+ticket='.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️04/GET-CAD-PLUGIN-WORKING-END-TO-END'
+repo tools exec --light node -- "$ticket/production/boolean-fold-oracle.mjs"
+```
+
+The already-authored Rust result table supplies independent baseline shapes for follow-up browser tests: box split by a medial plane (both cut-face rings and two pieces), and one-edge fillet versus chamfer (moving rounded or straight chamfer boundary must differ at a point away from the unchanged outer bounds). The current Boolean runner remains untouched. No browser, compiler, or product edits were used.

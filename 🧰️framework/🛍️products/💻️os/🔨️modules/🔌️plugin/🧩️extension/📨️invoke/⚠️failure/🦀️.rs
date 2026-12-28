@@ -1,6 +1,6 @@
 //! 🧯️ Original extension causes project directly to the existing Fault wire under caller authority.
 use semio_framework_diagnostic::{Fault, FaultCause, FaultOrigin, FaultParams, FaultScope, FaultSource, Severity, TextSpan};
-use semio_framework_dsl_record::native_encoding::{FieldProjectionSource, FieldProjectionView as V};
+use semio_framework_dsl_record::native_encoding::{add_projection_work_bound, ordinal_projection_work_bound, FieldProjectionSource, FieldProjectionView as V, TextReadView};
 use semio_framework_job::{close_original_effect_step, StepContext, OriginalTurnFailure};
 use semio_os_kernel::record::{BorrowedProjectedPackCursor, BorrowedProjectedPackFailure};
 use semio_framework_value::{Number, RetainedAllocationEffect, RetainedCloneGrant, RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind};
@@ -63,10 +63,67 @@ impl<'a> OriginalCauseLoan<'a>{
  fn view_at(self,path:&[usize])->Result<V<'a>,ValueError>{if let Some(domain)=domain_path(self,path){return domain.projection_view(&path[1..])}Ok(self.node(path)?.view())}
  pub fn key_at(self,path:&[usize],index:usize)->Result<&'a str,ValueError>{if let Some(domain)=domain_path(self,path){return domain.projection_key(&path[1..],index)}self.node(path)?.key(index)}
 }
+const CAUSE_ROUTE_WORK:u64=32;
+const CAUSE_FIELD_WORK:u64=16;
+const DOMAIN_FIELD_WORK:u64=24;
+
+fn costed_cause_source<T>(
+    effect:&mut RetainedAllocationEffect<'_>,
+    work:u64,
+    project:impl FnOnce(&mut RetainedAllocationEffect<'_>)->Result<Option<T>,ValueError>,
+)->Result<Option<T>,ValueError>{
+    if effect.remaining_work_units()?<add_projection_work_bound(CAUSE_ROUTE_WORK,Ok(work))?{return Ok(None)}
+    let grant=effect.grant();
+    let before=effect.performed_work();
+    let value=project(&mut effect.reborrow(grant,work)?)?;
+    if value.is_none()&&effect.performed_work()!=before{
+        return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"pending original diagnostic domain consumed Work"));
+    }
+    if value.is_some()&&!effect.performed(CAUSE_ROUTE_WORK)?{
+        return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original diagnostic projection routing lost its Work"));
+    }
+    Ok(value)
+}
+
+impl<'a> OriginalCauseLoan<'a>{
+    fn projection_demand(self,path:&[usize],index:Option<usize>)->Result<u64,ValueError>{
+        match domain_path(self,path){
+            Some(DomainLoan::Source(source))=>add_projection_work_bound(CAUSE_ROUTE_WORK,match index{
+                Some(index)=>source.projection_key_work_demand(&path[1..],index),
+                None=>source.projection_work_demand(&path[1..]),
+            }),
+            Some(_)=>add_projection_work_bound(CAUSE_ROUTE_WORK,ordinal_projection_work_bound(path.len()-1,DOMAIN_FIELD_WORK)),
+            None=>add_projection_work_bound(CAUSE_ROUTE_WORK,ordinal_projection_work_bound(path.len(),CAUSE_FIELD_WORK)),
+        }
+    }
+
+    fn funded_view(self,path:&[usize],effect:&mut RetainedAllocationEffect<'_>)->Result<Option<V<'a>>,ValueError>{
+        if let Some(DomainLoan::Source(source))=domain_path(self,path){
+            let rest=&path[1..];
+            return costed_cause_source(effect,source.projection_work_demand(rest)?,|effect|source.projection_view_funded(rest,effect));
+        }
+        if !effect.performed(self.projection_demand(path,None)?)?{return Ok(None)}
+        self.view_at(path).map(Some)
+    }
+
+    fn funded_key(self,path:&[usize],index:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<TextReadView<'a>>,ValueError>{
+        if let Some(DomainLoan::Source(source))=domain_path(self,path){
+            let rest=&path[1..];
+            return costed_cause_source(effect,source.projection_key_work_demand(rest,index)?,|effect|source.projection_key_view_funded(rest,index,effect));
+        }
+        if !effect.performed(self.projection_demand(path,Some(index))?)?{return Ok(None)}
+        self.key_at(path,index).map(TextReadView::from_str).map(Some)
+    }
+}
+
 impl FieldProjectionSource for OriginalCauseLoan<'_>{
  fn projection_identity(&self)->usize{match self{Self::Fault(fault)=>fault.scope.as_ref()as *const FaultScope as usize,Self::Value(error)=>error.message.as_ptr()as usize,Self::Turn(error)=>*error as *const OriginalTurnFailure as usize,Self::Inference(error)=>error.primary.source_identity()}}
  fn projection_view(&self,path:&[usize])->Result<V<'_>,ValueError>{self.view_at(path)}
  fn projection_key(&self,path:&[usize],index:usize)->Result<&str,ValueError>{self.key_at(path,index)}
+ fn projection_work_demand(&self,path:&[usize])->Result<u64,ValueError>{self.projection_demand(path,None)}
+ fn projection_key_work_demand(&self,path:&[usize],index:usize)->Result<u64,ValueError>{self.projection_demand(path,Some(index))}
+ fn projection_view_funded<'a>(&'a self,path:&[usize],effect:&mut RetainedAllocationEffect<'_>)->Result<Option<V<'a>>,ValueError>{(*self).funded_view(path,effect)}
+ fn projection_key_view_funded<'a>(&'a self,path:&[usize],index:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<TextReadView<'a>>,ValueError>{(*self).funded_key(path,index,effect)}
 }
 impl ExtensionInvocationCause{
  pub fn loan(&self)->OriginalCauseLoan<'_>{match self{Self::Fault(original)=>OriginalCauseLoan::Fault(original),Self::Value(original)=>OriginalCauseLoan::Value(original),Self::Turn(original)=>OriginalCauseLoan::Turn(original),Self::Inference(original)=>OriginalCauseLoan::Inference(original)}}
@@ -75,6 +132,10 @@ impl FieldProjectionSource for ExtensionInvocationCause{
  fn projection_identity(&self)->usize{match self{Self::Turn(original)=>original.primary_domain().map_or_else(||original.primary.message().as_ptr()as usize,|domain|domain.projection().projection_identity()),_=>self.loan().projection_identity()}}
  fn projection_view(&self,path:&[usize])->Result<V<'_>,ValueError>{self.loan().view_at(path)}
  fn projection_key(&self,path:&[usize],index:usize)->Result<&str,ValueError>{self.loan().key_at(path,index)}
+ fn projection_work_demand(&self,path:&[usize])->Result<u64,ValueError>{self.loan().projection_demand(path,None)}
+ fn projection_key_work_demand(&self,path:&[usize],index:usize)->Result<u64,ValueError>{self.loan().projection_demand(path,Some(index))}
+ fn projection_view_funded<'a>(&'a self,path:&[usize],effect:&mut RetainedAllocationEffect<'_>)->Result<Option<V<'a>>,ValueError>{self.loan().funded_view(path,effect)}
+ fn projection_key_view_funded<'a>(&'a self,path:&[usize],index:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<TextReadView<'a>>,ValueError>{self.loan().funded_key(path,index,effect)}
 }
 
 /// 🎒️ Measurement, output, symbol release and complete typed cause closure use one original wallet.
@@ -145,6 +206,7 @@ mod original_retirement_projection_tests{
   let loan=OriginalCauseLoan::Turn(&failure);let domain=field(loan,&[],"domain");let causes=field(loan,&[],"causes");
   assert!(matches!(loan.view_at(&[causes]).unwrap(),V::IntrinsicArray(3)));
   let child=field(loan,&[domain],"child");let primary=field(loan,&[domain,child],"primary");let message=field(loan,&[domain,child,primary],"message");
+  assert!(loan.projection_work_demand(&[domain,child,primary,message]).unwrap()>0);
   let V::IntrinsicText(text)=loan.view_at(&[domain,child,primary,message]).unwrap()else{panic!("expected original message")};assert_eq!(text.as_ptr(),nested_pointer);
   for name in ["primary","workRefusal","receiptRefusal","retainedProgress"]{field(loan,&[domain],name);}
  }
@@ -155,6 +217,7 @@ mod original_retirement_projection_tests{
   let failure=OriginalTurnFailure::from(semio_framework_job::OriginalTurnPrimary::Receiving(original));
   let lifecycle=semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure::from(failure);let failure=OriginalTurnFailure::from(lifecycle);
   let loan=OriginalCauseLoan::Turn(&failure);let domain=field(loan,&[],"domain");let work=field(loan,&[domain],"workRefusal");let message=field(loan,&[domain,work],"message");
+  assert!(loan.projection_work_demand(&[domain,work,message]).unwrap()>0);
   let V::IntrinsicText(text)=loan.view_at(&[domain,work,message]).unwrap()else{panic!("expected original work message")};assert_eq!(text.as_ptr(),pointer);
  }
  #[test]
@@ -165,6 +228,7 @@ mod original_retirement_projection_tests{
   let loan=OriginalCauseLoan::Turn(&failure);let domain=field(loan,&[],"domain");
   for name in ["retirement","receivingPrimary","receivingEffects","receivingReceiptRefusal","receivingContextRefusal","receivingWorkRefusal"]{field(loan,&[domain],name);}
   let primary=field(loan,&[domain],"receivingPrimary");let message=field(loan,&[domain,primary],"message");
+  assert!(loan.projection_work_demand(&[domain,primary,message]).unwrap()>0);
   let V::IntrinsicText(text)=loan.view_at(&[domain,primary,message]).unwrap()else{panic!("expected original receiving message")};assert_eq!(text.as_ptr(),pointer);
  }
 }

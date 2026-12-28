@@ -1,0 +1,5 @@
+Run 20261228T062432478Z-95315-uc6c37: output and log are kept on this machine in /Users/ueli/Documents/semio/.cache/f/runs/20261228T062432478Z-95315-uc6c37 / Lauf 20261228T062432478Z-95315-uc6c37: Ausgabe und Protokoll liegen auf dieser Maschine in /Users/ueli/Documents/semio/.cache/f/runs/20261228T062432478Z-95315-uc6c37
+[0 s] cache gc: preparing here: starting
+[0 s] cache gc: preparing here: reading the replica cut
+[0 s] cache gc: preparing here: choosing the worker
+Run 20261228T062432478Z-95315-uc6c37 ended with exit code 2: output and log in /Users/ueli/Documents/semio/.cache/f/runs/20261228T062432478Z-95315-uc6c37 / Lauf 20261228T062432478Z-95315-uc6c37 endete mit Exit-Code 2: Ausgabe und Protokoll in /Users/ueli/Documents/semio/.cache/f/runs/20261228T062432478Z-95315-uc6c37

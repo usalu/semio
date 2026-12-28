@@ -56,6 +56,10 @@ use semio_ui_contract::*;
 use semio_plugin_tool_run::TOOL_RUN_TRACE_DELTA_BYTES;
 
 
+#[path = "📦️archive-member-byte-references.rs"]
+mod archive_member_byte_references;
+use archive_member_byte_references::{archive_safe_transitions, current_byte_reference_query, current_byte_reference_receipt, current_byte_reference_query_receipt, CURRENT_BYTE_REFERENCE_CAPABILITY, archive_collect_references, archive_parse_reference_receipt, archive_member_reference_receipt, archive_parent_reference_receipt, ArchiveMemberReferences};
+
 #[path = "🕹️ephemeral-interaction/🦀️.rs"]
 mod ephemeral_interaction;
 
@@ -131,6 +135,87 @@ fn original_quoted_close_step<'a>(cx:&mut StepContext<'a>,loan:RetainedCloneGran
 mod quoted_close_tests;
 
 impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> VcsArtifactApp<A, M> {
+    /// 📚️ Includes typed genesis and every forward and inverse operation in a bounded parent receipt.
+    fn archive_parent_byte_references_v1(&self) -> Option<Vec<u8>> {
+        let envelope = self.stores.store.envelope();
+        if !archive_safe_transitions(envelope.transitions.iter()) { return None; }
+        let revision = u64::from_be_bytes(self.stores.store.content_revision_now()[..8].try_into().ok()?);
+        if envelope.vcs.edits.iter().next().is_none() {
+            let answer = archive_byte_reference_dispatch(|capability, payload, output, admit| A::document_query(self.stores.store.snapshot_ref(), revision, capability, payload, output, admit))?;
+            let mut roots = archive_parse_reference_receipt(&answer)?;
+            return archive_parent_reference_receipt(&mut roots);
+        }
+        let work = std::cell::Cell::new(0u64); let refused = std::cell::Cell::new(false);
+        let mut admit = |amount: u64| { let next = work.get().saturating_add(amount); work.set(next); if next > 10_000_000 { refused.set(true); false } else { true } };
+        let mut scratch = vec![protocol::ByteReference { root: [0; 32], byte_size: 0 }; 1024];
+        let mut roots = BTreeMap::new();
+        for snapshot in [envelope.vcs.genesis.facts().snapshot(), self.stores.store.snapshot_ref()] {
+            let count = A::snapshot_byte_references(snapshot, &mut scratch, &mut admit)?;
+            if refused.get() || count > scratch.len() { return None; }
+            archive_collect_references(&mut roots, &scratch[..count])?;
+        }
+        let mut operations = 0usize;
+        let mut edits = 0usize;
+        for edit in envelope.vcs.edits.iter() {
+            edits = edits.checked_add(1)?; if edits > 4096 { return None; }
+            for mutation in edit.forwards.iter().chain(edit.inverse.iter()) {
+                operations = operations.checked_add(1)?; if operations > 4096 { return None; }
+                let count = A::mutation_byte_references(mutation, &mut scratch, &mut admit)?;
+                if refused.get() || count > scratch.len() { return None; }
+                archive_collect_references(&mut roots, &scratch[..count])?;
+            }
+        }
+        let mut roots: Vec<_> = roots.into_iter().map(|(root, byte_size)| protocol::ByteReference { root, byte_size }).collect();
+        archive_parent_reference_receipt(&mut roots)
+    }
+
+    /// 🗂️ Captures every exact owned member before answering a bounded portable byte-file query.
+    fn archive_member_byte_references_v2(&self, parent: &[u8]) -> Option<Vec<u8>> {
+        let parent_references = archive_parse_reference_receipt(parent)?;
+        if self.child_composition.children.len() > 1024 { return None; }
+        let envelope = self.stores.store.envelope();
+        if !archive_safe_transitions(envelope.transitions.iter()) { return None; }
+        let mut metadata = 0usize;
+        let mut identities = BTreeMap::new();
+        for entry in self.child_composition.children.entries() {
+            if identities.insert(entry.reference.artifact_id.as_str(), &entry.reference).is_some() { return None; }
+        }
+        for (key, entry) in self.child_composition.children.keyed_entries() {
+            if !entry.member.archive_byte_reference_history_empty() { return None; }
+            let identity = entry.member.member_identity()?;
+            if identity.artifact_id != entry.reference.artifact_id || identity.dialect != &entry.reference.dialect || identity.owner != Some(&entry.owner) || key.slot != entry.owner.slot || key.child_id != entry.owner.child_id { return None; }
+            if key.owner.is_empty() {
+                if entry.owner.parent.artifact_id != envelope.id || envelope.dialect.as_ref() != Some(&entry.owner.parent.dialect) { return None; }
+            } else if key.owner != entry.owner.parent.artifact_id || identities.get(key.owner).copied() != Some(&entry.owner.parent) { return None; }
+            for field in [&entry.reference.artifact_id, &entry.reference.dialect.artifact_kind, &entry.reference.dialect.standard, &entry.reference.dialect.subset, &entry.owner.parent.artifact_id, &entry.owner.parent.dialect.artifact_kind, &entry.owner.parent.dialect.standard, &entry.owner.parent.dialect.subset, &entry.owner.slot, &entry.owner.child_id] {
+                if field.len() > 256 { return None; }
+                metadata = metadata.checked_add(field.len())?;
+            }
+        }
+        if metadata > 8192 { return None; }
+        let mut members = Vec::new(); members.try_reserve_exact(self.child_composition.children.len()).ok()?;
+        let mut total = parent_references.len();
+        let mut scratch = vec![protocol::ByteReference { root: [0; 32], byte_size: 0 }; 1024 - total];
+        let work = std::cell::Cell::new(0u64); let refused = std::cell::Cell::new(false);
+        let mut admit = |amount: u64| { let next = work.get().saturating_add(amount); work.set(next); if next > 10_000_000 { refused.set(true); false } else { true } };
+        for (_, entry) in self.child_composition.children.keyed_entries() {
+            let read = entry.member.snapshot_read_erased_now().ok()?;
+            let generation = entry.member.native_pack_generation(); let revision = entry.member.content_revision_now();
+            if !read.commit_authority_matches(generation, revision) { return None; }
+            let remaining = 1024usize.checked_sub(total)?;
+            let count = entry.member.archive_byte_references_for_read(&read, &mut scratch[..remaining], &mut admit)?;
+            if refused.get() || count > remaining || !read.commit_authority_matches(entry.member.native_pack_generation(), entry.member.content_revision_now()) { return None; }
+            let mut references = Vec::new(); references.try_reserve_exact(count).ok()?;
+            references.extend_from_slice(&scratch[..count]); total = total.checked_add(count)?;
+            members.push(ArchiveMemberReferences {
+                reference: [&entry.reference.artifact_id, &entry.reference.dialect.artifact_kind, &entry.reference.dialect.standard, &entry.reference.dialect.subset],
+                owner_parent: [&entry.owner.parent.artifact_id, &entry.owner.parent.dialect.artifact_kind, &entry.owner.parent.dialect.standard, &entry.owner.parent.dialect.subset],
+                slot: &entry.owner.slot, child_id: &entry.owner.child_id, references,
+            });
+        }
+        archive_member_reference_receipt(&parent_references, &mut members)
+    }
+
     /// 🪆️ Every composed child as a description lists it, addressed as a value transaction names it.
     fn composed_members(&self) -> Vec<description::ComposedMemberV1> {
         let children: Vec<_> = self.child_composition.children.keyed_entries().filter(|(key, _)| key.owner.is_empty()).collect();
@@ -173,7 +258,17 @@ mod description;
 
 impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> PluginApp for VcsArtifactApp<A, M> {
     fn document_query(&self, capability: &str, payload: &[u8], output: &mut [u8], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> {
-        let revision = u64::from_be_bytes(self.stores.store.content_revision_now()[..8].try_into().ok()?);
+        let revision = self.stores.store.content_revision_now();
+        if capability == CURRENT_BYTE_REFERENCE_CAPABILITY {
+            if !admit(1) { return None; }
+            let receipt = current_byte_reference_query_receipt(revision, self.stores.store.generation_now(),
+                self.child_composition.document_incarnation, payload, |rows, budget|
+                    A::snapshot_byte_references(self.stores.store.snapshot_ref(), rows, &mut |work| budget(work) && admit(work)))?;
+            if !admit(receipt.len() as u64) { return None; }
+            output.get_mut(..receipt.len())?.copy_from_slice(&receipt);
+            return Some(receipt.len());
+        }
+        let revision = u64::from_be_bytes(revision[..8].try_into().ok()?);
         A::document_query(self.stores.store.snapshot_ref(), revision, capability, payload, output, admit)
     }
 
@@ -933,10 +1028,21 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
         let refused = |detail: String| Fault::from(detail);
         let query: DslValue = std::str::from_utf8(query).map_err(|error| refused(error.to_string())).and_then(|text| semio_framework_pack_json::from_json_str(text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| refused(error.to_string())))?;
         let part = query.get("part").and_then(DslValue::as_str).unwrap_or("document");
+        if part == "current-byte-references-v1" {
+            if !current_byte_reference_query(&query) { return Err(refused("current-byte-references.invalid-query".to_string())); }
+            return current_byte_reference_receipt(self.stores.store.content_revision_now(), self.stores.store.generation_now(),
+                self.child_composition.document_incarnation, |rows, admit|
+                    A::snapshot_byte_references(self.stores.store.snapshot_ref(), rows, admit))
+                .ok_or_else(|| refused("current-byte-references.unavailable".to_string()));
+        }
+        if part == "archive-byte-references-v2" {
+            if !archive_member_reference_query(&query) { return Err(refused("archive-byte-references.invalid-query".to_string())); }
+            let parent = self.archive_parent_byte_references_v1().ok_or_else(|| refused("archive-byte-references.history-unavailable".to_string()))?;
+            return self.archive_member_byte_references_v2(&parent).ok_or_else(|| refused("archive-byte-references.members-unavailable".to_string()));
+        }
         if part == "archive-byte-references-v1" {
             if !archive_byte_reference_query(&query) { return Err(refused("archive-byte-references.invalid-query".to_string())); }
-            let revision = u64::from_be_bytes(self.stores.store.content_revision_now()[..8].try_into().map_err(|_| refused("archive-byte-references.revision".to_string()))?);
-            return archive_byte_reference_dispatch(|capability, payload, output, admit| A::document_query(self.stores.store.snapshot_ref(), revision, capability, payload, output, admit)).ok_or_else(|| refused("archive-byte-references.unavailable".to_string()));
+            return self.archive_parent_byte_references_v1().ok_or_else(|| refused("archive-byte-references.history-unavailable".to_string()));
         }
         let at = query.get("at");
         let warm = query.get("warm").is_some();
@@ -1448,11 +1554,17 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
 
     async fn take_segmented_download_chunk(&mut self, operation_id: u64) -> Result<Option<Vec<u8>>, Fault> { self.media.take_segmented_download_chunk(operation_id).await }
 
+    async fn retire_segmented_download(&mut self, operation_id: u64) -> Result<(), Fault> { self.media.retire_segmented_download(operation_id) }
+
     async fn import_media(&mut self,port:&str,media:&mut Option<Media>,meta:&ActionMeta,cx:&mut StepContext<'_>)->Result<Option<InvocationResult>,OriginalTurnFailure> { self.import_media(port, media, meta, cx).await }
 
     async fn media_fingerprint(&mut self, port: &str) -> Result<MediaFingerprint, MediaError> { self.media_fingerprint(port).await }
 }
 
+
+fn archive_member_reference_query(query: &DslValue) -> bool {
+    matches!(query, DslValue::Object(fields) if fields.len() == 1 && fields[0].0 == "part" && fields[0].1.as_str() == Some("archive-byte-references-v2"))
+}
 
 fn archive_byte_reference_query(query: &DslValue) -> bool {
     matches!(query, DslValue::Object(fields) if fields.len() == 1 && fields[0].0 == "part" && fields[0].1.as_str() == Some("archive-byte-references-v1"))

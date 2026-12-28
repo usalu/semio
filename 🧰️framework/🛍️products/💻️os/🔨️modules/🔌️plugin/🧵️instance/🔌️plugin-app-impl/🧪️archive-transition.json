@@ -1,0 +1,85 @@
+[
+  {
+    "name": "empty revert",
+    "bytes": "0000",
+    "valid": true,
+    "tag": 0,
+    "ids": []
+  },
+  {
+    "name": "two ids",
+    "bytes": "00020161036d2d31",
+    "valid": true,
+    "tag": 0,
+    "ids": [
+      "a",
+      "m-1"
+    ]
+  },
+  {
+    "name": "unicode reinstate",
+    "bytes": "010102c2b5",
+    "valid": true,
+    "tag": 1,
+    "ids": [
+      "µ"
+    ]
+  },
+  {
+    "name": "empty reinstate",
+    "bytes": "0100",
+    "valid": true,
+    "tag": 1,
+    "ids": []
+  },
+  {
+    "name": "truncated id",
+    "bytes": "0001036162",
+    "valid": false
+  },
+  {
+    "name": "trailing byte",
+    "bytes": "000000",
+    "valid": false
+  },
+  {
+    "name": "bad utf8",
+    "bytes": "000101ff",
+    "valid": false
+  },
+  {
+    "name": "nonminimal tag",
+    "bytes": "800000",
+    "valid": false
+  },
+  {
+    "name": "nonminimal count",
+    "bytes": "008000",
+    "valid": false
+  },
+  {
+    "name": "unsupported commit",
+    "bytes": "0200",
+    "valid": false
+  },
+  {
+    "name": "supersession",
+    "bytes": "0600",
+    "valid": false
+  },
+  {
+    "name": "load",
+    "bytes": "0700",
+    "valid": false
+  },
+  {
+    "name": "members",
+    "bytes": "0800",
+    "valid": false
+  },
+  {
+    "name": "unknown",
+    "bytes": "0900",
+    "valid": false
+  }
+]

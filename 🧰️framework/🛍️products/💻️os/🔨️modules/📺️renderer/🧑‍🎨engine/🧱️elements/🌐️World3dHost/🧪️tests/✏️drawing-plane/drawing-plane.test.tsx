@@ -22,7 +22,7 @@ test("a mounted drawing plane exposes its selection and adds and releases its wo
     getImageData: () => ({ data: new Uint8ClampedArray(400) }),
     getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }),
   };
-  const canvas = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context as unknown as CanvasRenderingContext2D);
+  const canvas = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((type: string) => type === "2d" ? context as never : null);
   const mount = document.createElement("div");
   document.body.append(mount);
   const root = createRoot(mount);
@@ -45,21 +45,24 @@ test("a mounted drawing plane exposes its selection and adds and releases its wo
       new Vector3().fromArray(origin).addScaledVector(new Vector3().fromArray(axisX), x!).addScaledVector(new Vector3().fromArray(axisY), y!));
     const oracle = new Box3().setFromPoints(corners).union(new Box3(new Vector3().fromArray(fixture.solidBounds[0]!), new Vector3().fromArray(fixture.solidBounds[1]!)));
     expect([oracle.min.toArray(), oracle.max.toArray()]).toEqual(fixture.combinedBounds);
-    expect(mergeWorldDrawingBoundsV1(fixture.solidBounds as [number[], number[]], [fixture.bounds as [[number, number, number], [number, number, number]]])).toEqual(fixture.combinedBounds);
+    expect(mergeWorldDrawingBoundsV1(fixture.solidBounds as [[number, number, number], [number, number, number]], [fixture.bounds as [[number, number, number], [number, number, number]]])).toEqual(fixture.combinedBounds);
     await render([
       { ...fixture.plane, id: "second-plane", interactionId: "second-target" },
-      { ...fixture.plane, id: "missing-target", interactionId: undefined },
+      { ...fixture.plane, id: "own-target", interactionId: undefined },
       { ...fixture.plane, id: "overflow", origin: [1e308, 0, 0], axisX: [1e308, 0, 0] },
       { ...fixture.plane, id: "float32-overflow", origin: [1e40, 0, 0] },
     ]);
     const visible = mount.querySelectorAll("button");
-    expect(visible).toHaveLength(1);
+    expect(visible).toHaveLength(2);
     await act(async () => visible[0]!.click());
     expect(select).toHaveBeenLastCalledWith("second-target", expect.any(Object));
+    await act(async () => visible[1]!.click());
+    expect(select).toHaveBeenLastCalledWith("own-target", expect.any(Object));
     await render([]);
     expect(mount.querySelector("button")).toBeNull();
     expect(report).toHaveBeenCalledWith(fixture.plane.id, null);
-    expect(report).toHaveBeenLastCalledWith("second-plane", null);
+    expect(report).toHaveBeenCalledWith("second-plane", null);
+    expect(report).toHaveBeenCalledWith("own-target", null);
   } finally {
     await act(async () => root.unmount());
     mount.remove();

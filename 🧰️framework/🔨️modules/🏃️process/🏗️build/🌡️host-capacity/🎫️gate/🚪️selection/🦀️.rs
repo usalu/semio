@@ -338,6 +338,18 @@ impl<'a> Pending<'a> {
         }
     }
 
+    fn set_unreachable_since(&mut self, transaction: &mut LedgerTransaction, since: Option<u64>) -> io::Result<bool> {
+        if self.unreachable_since == since { return Ok(true); }
+        let Some((waiter, wire)) = transaction.set_waiter_unreachable_since(&self.wire, since)? else {
+            self.published = false;
+            return Ok(false);
+        };
+        self.waiter = waiter;
+        self.wire = wire;
+        self.unreachable_since = since;
+        Ok(true)
+    }
+
     fn fresh(&self, host: &Value, now: u64, policy: &GatePolicy) -> bool {
         host["atMs"].as_u64().and_then(|sampled| now.checked_sub(sampled)).is_some_and(|age| age <= policy.maximum_sample_age)
     }
@@ -388,10 +400,17 @@ impl<'a> Pending<'a> {
         if warden_admission.hold { return Ok(Err(Wait::Warden)); }
         let held_host = warden_admission.project_host(host);
         let (jobs, memory, reason, admission) = match policy::pick(policy, self, &held_host, &roster, at, ports.cancelled)? {
-            policy::Choice::Admit {jobs,memory,reason,admission} => { self.unreachable_since = None; (jobs,memory,reason,admission) }
-            policy::Choice::Wait(reason) => { self.unreachable_since = None; return Ok(Err(reason)); }
+            policy::Choice::Admit {jobs,memory,reason,admission} => {
+                if !self.set_unreachable_since(&mut transaction, None)? { return Ok(Err(Wait::Ledger)); }
+                (jobs,memory,reason,admission)
+            }
+            policy::Choice::Wait(reason) => {
+                if !self.set_unreachable_since(&mut transaction, None)? { return Ok(Err(Wait::Ledger)); }
+                return Ok(Err(reason));
+            }
             policy::Choice::Unreachable {capacity,facts} => {
-                let since = *self.unreachable_since.get_or_insert(at);
+                let since = self.unreachable_since.unwrap_or(at);
+                if !self.set_unreachable_since(&mut transaction, Some(since))? { return Ok(Err(Wait::Ledger)); }
                 let limit = policy.plan.document()["wait"]["unreachableMilliseconds"].as_u64();
                 if limit.is_some_and(|limit| at.saturating_sub(since) >= limit) { return Err(Error::Unreachable { text: notice::unreachable_refusal(&self.prepared.request.operation, &facts, at.saturating_sub(since), &notice::holders(warden.as_ref())), requested_megabytes: facts.least_megabytes(), grantable_megabytes: facts.grantable_megabytes() }); }
                 return Ok(Err(Wait::Capacity(capacity)));

@@ -2,6 +2,8 @@
 use super::*;
 use semio_framework_value::paged::PagedBytes;
 impl<const N:usize> DslField for PagedBytes<N>{
+ fn projection_key_work_bound(_path:&[usize],_index:usize)->Result<u64,ValueError>{Err(native_encoding::projection_path_error())}
+ fn projection_work_bound(path:&[usize])->Result<u64,ValueError>{native_encoding::leaf_projection_work_bound(path)}
  fn shape()->Shape{Shape::Bytes64}
  fn shape_controlled<C:NativeSchemaControl>(control:&mut C)->Result<Shape,ValueError>{control.checkpoint()?;Ok(Shape::Bytes64)}
  fn projection_view(&self,path:&[usize])->Result<native_encoding::FieldProjectionView<'_>,ValueError>{if !path.is_empty(){return Err(native_encoding::projection_path_error())}Ok(native_encoding::FieldProjectionView::BytesSource(self))}

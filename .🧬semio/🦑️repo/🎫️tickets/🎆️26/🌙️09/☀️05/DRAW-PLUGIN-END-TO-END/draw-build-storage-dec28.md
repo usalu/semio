@@ -1,0 +1,9 @@
+# Draw build storage
+
+The repository reported a host disk hard-watermark condition below 13.5 GiB while the diagnostic native model was compiling. The standard workspace cleanup completed its removal phase and found no eligible items. Its later dependency-preservation probe was queued behind an active peer and was stopped. Two read-only cache collection plans also queued behind a shared fixed-image holder and were stopped. The bounded source-snapshot plan found no remote source-cut products. No peer was signaled and no managed image or cache file was manually removed.
+
+Two stopped, superseded preview directories and the failed Firefox profile scratch directories were deleted from this ticket. They contained 161,140,392 bytes of generated files. The current preview and prior reproducibility reports remain available. Final source and browser producers still require their normal managed storage admission.
+
+The later host sample returned to the soft disk watermark with about 24 GB free. The local fleet cleanup dry run remained unacknowledged, so no additional cleanup was issued. Separate native and Vite wrappers then exited 137 under the memory warden before issuing fresh receipts. The sole retained-capacity retry is waiting for admission, with the nested gates still enabled. Repository blocker g1-m10-1049 records the measured wrapper grants and proposed admission repair.
+
+The 1,792 MiB retry cleared its launcher grant but remained several gigabytes short at the actual retained reservation. It was cancelled before launching the browser producer. A single 1,280 MiB request preserves the observed queue age through the supported option, based on the 849 MiB measured wrapper peak. The three Draw authority declarations were rechecked against SQLite and still agree. The Pages checkout is clean.

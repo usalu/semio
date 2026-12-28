@@ -87,6 +87,28 @@ fn preview_is_budgeted_retains_source_and_converts_units_and_frame() {
 }
 
 #[test]
+fn cancelling_preview_mesh_packing_discards_partial_output() {
+    let source = triangle();
+    let admitted = admit("triangle", "mm", "right-handed-z-up", source).unwrap();
+    let mut job = PreviewJob::start(admitted).unwrap();
+    let packing = (0..1000).find_map(|_| {
+        let progress = job.step(1).unwrap();
+        job.pending.is_some().then_some(progress)
+    }).expect("face reaches packing");
+    assert_eq!(packing.phase, Phase::Packing);
+    assert_eq!(job.source_face_id(packing.face_index), Some("face"));
+    assert_eq!(job.step(0).unwrap(), packing);
+    let next = job.step(1).unwrap();
+    assert_eq!(next.phase, Phase::Packing);
+    assert_eq!(next.done, packing.done + 1);
+    assert_eq!(next.total, packing.total);
+    assert!(job.positions.is_empty());
+    job.cancel();
+    assert_eq!(job.step(1).unwrap().phase, Phase::Cancelled);
+    assert!(matches!(job.finish(), Err(Refusal::Cancelled)));
+}
+
+#[test]
 fn cancelling_prevents_preview_publication() {
     let admitted = admit("triangle", "m", "right-handed-z-up", triangle()).unwrap();
     let mut job = PreviewJob::start(admitted).unwrap();
@@ -96,14 +118,723 @@ fn cancelling_prevents_preview_publication() {
 }
 
 #[test]
-fn convex_quadrilateral_previews_and_concave_face_is_refused() {
-    let source = polygon("squarePositions");
-    let mut job = PreviewJob::start(admit("square", "m", "right-handed-z-up", source.clone()).unwrap()).unwrap();
-    for _ in 0..1000 { if job.step(1).unwrap().phase == Phase::Complete { break; } }
-    let preview = job.finish().unwrap();
-    assert_eq!(preview.source.snapshot(), &source);
-    assert_eq!(preview.indices.len(), 6);
-    assert_eq!(admit("concave", "m", "right-handed-z-up", polygon("concavePositions")), Err(Refusal::Topology));
+fn planar_preview_covers_simple_concave_and_convex_faces() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🧊️brep-admission/🔣️.json")).unwrap();
+    for case in fixture["facePreviews"].as_array().unwrap() {
+        let id = case["outline"].as_str().unwrap();
+        let source = polygon(id);
+        let mut job = PreviewJob::start(admit(id, "m", "right-handed-z-up", source.clone()).unwrap()).unwrap();
+        for _ in 0..1000 { if job.step(1).unwrap().phase == Phase::Complete { break; } }
+        let preview = job.finish().unwrap();
+        assert_eq!(preview.source.snapshot(), &source);
+        assert!(preview.indices.len() / 3 >= case["minimumTriangles"].as_u64().unwrap() as usize);
+        assert_eq!(preview.indices.len() % 3, 0);
+        let area: f64 = (0..preview.indices.len()).step_by(3).map(|start| {
+            let [a, b, c] = [start, start + 1, start + 2].map(|index| preview.positions[preview.indices[index] as usize]);
+            ((b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2])).abs() * 0.5
+        }).sum();
+        assert!((area - case["area"].as_f64().unwrap()).abs() < 1e-6, "{id} covers {area}");
+    }
+    for id in ["crossedPositions", "flatPositions"] {
+        assert_eq!(admit(id, "m", "right-handed-z-up", polygon(id)), Err(Refusal::Topology));
+    }
+}
+
+#[test]
+fn inline_picker_planar_preview_embeds_exact_sources_with_concavity_and_openings() {
+    assert_inline_planar_preview(polygon("concavePositions"), 5, 3, 1.5);
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🧊️brep-admission/🔣️.json")).unwrap();
+    let opening = &fixture["openingFaces"][0];
+    assert_inline_planar_preview(opening_sheet(opening), opening["vertices"].as_u64().unwrap() as usize,
+        opening["triangles"].as_u64().unwrap() as usize, opening["area"].as_f64().unwrap() as f32);
+}
+
+fn assert_inline_planar_preview(source: SemioBrepSnapshot, corner_count: usize, triangle_count: usize, expected_area: f32) {
+    use crate::pack::snapshot::ArtifactPack;
+    use semio_framework_value::{AuthoringWallet, RetainedCloneGrant, RetainedWorkOutcome, RetainedWorkPoll};
+    use semio_framework_value::retirement::controlled::ControlledRetirement;
+
+    let pack = source.encode_pack();
+    let original = encode_source_carrier("planar-fixture", Unit::Metre, Frame::ZUp, &pack).unwrap();
+    let mut input = Some(original.clone());
+    let grant = RetainedCloneGrant {
+        maximum_items: 1, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 20,
+        maximum_release_bytes: 1 << 20, maximum_depth: 128,
+    };
+    let mut wallet = AuthoringWallet::new(grant, 1 << 28);
+    macro_rules! paid {
+        ($work:expr) => {{
+            let (turn, _) = wallet.run_settled(grant, 4096, |effect| {
+                let result = ($work)(effect);
+                RetainedWorkPoll::Complete(RetainedWorkOutcome { result, work: effect.performed_work() })
+            }).unwrap().unwrap();
+            turn.result.unwrap()
+        }};
+    }
+    let (owner, progress) = paid!(|effect| SourceCarrierPreparation::start(&mut input, 8, effect));
+    wallet.post(progress).unwrap();
+    let mut owner = owner.unwrap();
+    for _ in 0..96 {
+        if owner.ready() { break; }
+        let progress = paid!(|effect| owner.step(8, effect));
+        wallet.post(progress).unwrap();
+    }
+    let (carrier, progress) = paid!(|effect| owner.take(8, effect));
+    wallet.post(progress).unwrap();
+    let carrier = carrier.unwrap();
+    let (preview, progress) = paid!(|effect| InlineBrepPreview::admit(&carrier, &source, 8, effect));
+    wallet.post(progress).unwrap();
+    let mut preview = preview.unwrap();
+    for _ in 0..256 {
+        if preview.ready() { break; }
+        let progress = paid!(|effect| preview.step(&carrier, &source, 8, effect));
+        wallet.post(progress).unwrap();
+    }
+    let (output, progress) = paid!(|effect| preview.take(&carrier, &source, 8, effect));
+    wallet.post(progress).unwrap();
+    let output = output.expect("complete attached preview");
+    assert!(output.len() <= super::bounded_direct_glb::GLB_CAP);
+    let gltf = gltf::Gltf::from_slice(&output).unwrap();
+    let json_len = u32::from_le_bytes(output[12..16].try_into().unwrap()) as usize;
+    let json: serde_json::Value = serde_json::from_slice(&output[20..20 + json_len]).unwrap();
+    assert_eq!(json["accessors"][2]["componentType"], 5121);
+    let view = json["extensions"]["SEMIO_brep"]["bufferView"].as_u64().unwrap() as usize;
+    let start = json["bufferViews"][view]["byteOffset"].as_u64().unwrap() as usize;
+    let length = json["bufferViews"][view]["byteLength"].as_u64().unwrap() as usize;
+    assert_eq!(&gltf.blob.as_ref().unwrap()[start..start + length], original);
+    let mesh = gltf.meshes().next().unwrap();
+    let primitive = mesh.primitives().next().unwrap();
+    let reader = primitive.reader(|buffer| match buffer.source() {
+        gltf::buffer::Source::Bin => gltf.blob.as_deref(),
+        gltf::buffer::Source::Uri(_) => None,
+    });
+    let points: Vec<_> = reader.read_positions().unwrap().collect();
+    let triangles: Vec<_> = reader.read_indices().unwrap().into_u32().collect();
+    assert_eq!((points.len(), triangles.len()), (corner_count, triangle_count * 3));
+    let area: f32 = triangles.chunks_exact(3).map(|indices| {
+        let [a, b, c] = [indices[0], indices[1], indices[2]].map(|index| points[index as usize]);
+        ((b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2])).abs() * 0.5
+    }).sum();
+    assert!((area - expected_area).abs() < 1e-6);
+    direct_test_retire(ControlledRetirement::retain((owner, carrier, preview, output)));
+}
+
+fn opening_sheet(case: &serde_json::Value) -> SemioBrepSnapshot {
+    let vertices: Vec<_> = case["outer"].as_array().unwrap().iter().chain(case["inner"].as_array().unwrap()).collect();
+    let topology = serde_json::json!({
+        "shellId": "unused-shell", "solidId": "unused-solid", "vertices": vertices,
+        "faces": [{"id": "window", "vertices": [0, 1, 2, 3], "holes": [[4, 5, 6, 7]]}],
+    });
+    let mut snapshot = planar_solid_from_topology(&topology, "vertices");
+    snapshot.shells.clear();
+    snapshot.solids.clear();
+    snapshot
+}
+
+#[test]
+fn circular_planar_trims_preserve_authored_curves_and_bound_preview_error() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🧊️brep-admission/🔣️.json")).unwrap();
+    let law = &fixture["circularTrims"];
+    let vector = |key| serde_json::from_value::<[f64; 3]>(law[key].clone()).unwrap();
+    let [center, axis, start] = [vector("center"), vector("axis"), vector("anchor")];
+    let radius = law["radius"].as_f64().unwrap();
+    let point = |[x, y, z]| SemioPoint3 { x, y, z };
+    for row in law["cases"].as_array().unwrap() {
+        let end: [f64; 3] = serde_json::from_value(row["end"].clone()).unwrap();
+        let closed = row["closed"].as_bool().unwrap();
+        let mut forward = Vec::new();
+        let result = super::conic_trims::append_circle(&mut forward, center, axis, radius, 1e-6, start, end, closed, true);
+        let Some(count) = row["segments"].as_u64() else {
+            assert_eq!(result, Err(Refusal::Topology));
+            continue;
+        };
+        result.unwrap();
+        assert_eq!(forward.len(), count as usize);
+        assert_eq!(forward[0], start);
+        let mut reverse = Vec::new();
+        super::conic_trims::append_circle(&mut reverse, center, axis, radius, 1e-6, start, end, closed, false).unwrap();
+        assert_eq!(reverse[0], end);
+        assert!(forward[1..].iter().rev().eq(&reverse[1..]));
+        forward.push(end);
+        for span in forward.windows(2) {
+            let midpoint = ((span[0][0] + span[1][0]) * 0.5).hypot((span[0][1] + span[1][1]) * 0.5);
+            assert!(radius - midpoint <= law["deflection"].as_f64().unwrap());
+        }
+    }
+
+    let mut disk = triangle();
+    disk.vertices.truncate(1);
+    disk.vertices[0].point = point(start);
+    disk.edges.truncate(1);
+    disk.edges[0].end_vertex = disk.edges[0].start_vertex.clone();
+    disk.edges[0].curve = BrepCurve::Circle { center: point(center), axis: point(axis), radius };
+    disk.loops[0].edges.truncate(1);
+    assert_eq!(admit("disk", "m", "right-handed-z-up", disk.clone()).unwrap().snapshot(), &disk);
+    let count = law["cases"][0]["segments"].as_u64().unwrap() as usize;
+    assert_inline_planar_preview(disk, count, count - 2, law["diskPreviewArea"].as_f64().unwrap() as f32);
+}
+
+#[test]
+fn elliptic_planar_trims_preserve_authored_curves_and_bound_preview_error() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🧊️brep-admission/🔣️.json")).unwrap();
+    let law = &fixture["ellipticTrims"];
+    let vector = |key| serde_json::from_value::<[f64; 3]>(law[key].clone()).unwrap();
+    let point = |[x, y, z]| SemioPoint3 { x, y, z };
+    let start = vector("anchor");
+    let curve = BrepCurve::Ellipse {
+        center: point(vector("center")), axis: point(vector("axis")),
+        radius_major: law["majorRadius"].as_f64().unwrap(), radius_minor: law["minorRadius"].as_f64().unwrap(),
+    };
+    for row in law["cases"].as_array().unwrap() {
+        let end: [f64; 3] = serde_json::from_value(row["end"].clone()).unwrap();
+        let closed = row["closed"].as_bool().unwrap();
+        let mut forward = Vec::new();
+        let result = super::conic_trims::append_ellipse(&mut forward, &curve, 1e-6, [start, end], closed, true);
+        let Some(count) = row["segments"].as_u64() else {
+            assert_eq!(result, Err(Refusal::Topology));
+            continue;
+        };
+        result.unwrap();
+        assert_eq!(forward.len(), count as usize);
+        assert_eq!(forward[0], start);
+        let mut reverse = Vec::new();
+        super::conic_trims::append_ellipse(&mut reverse, &curve, 1e-6, [start, end], closed, false).unwrap();
+        assert_eq!(reverse[0], end);
+        assert!(forward[1..].iter().rev().eq(&reverse[1..]));
+    }
+    let mut disk = triangle();
+    disk.vertices.truncate(1);
+    disk.vertices[0].point = point(start);
+    disk.edges.truncate(1);
+    disk.edges[0].end_vertex = disk.edges[0].start_vertex.clone();
+    disk.edges[0].curve = curve;
+    disk.loops[0].edges.truncate(1);
+    assert_eq!(admit("ellipse", "m", "right-handed-z-up", disk.clone()).unwrap().snapshot(), &disk);
+    let count = law["cases"][0]["segments"].as_u64().unwrap() as usize;
+    assert_inline_planar_preview(disk, count, count - 2, law["diskPreviewArea"].as_f64().unwrap() as f32);
+}
+
+#[test]
+fn spline_planar_trim_preserves_exact_source_and_bounds_the_preview() {
+    use semio_s_artifact_stdio_semio_brep_schema::schema::snapshot::body::brep_curve_to_native;
+
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🧊️brep-admission/🔣️.json")).unwrap();
+    let law = &fixture["splineTrim"];
+    let coordinates: Vec<[f64; 3]> = serde_json::from_value(law["controls"].clone()).unwrap();
+    let weights: Vec<f64> = serde_json::from_value(law["weights"].clone()).unwrap();
+    let knots: Vec<f64> = serde_json::from_value(law["knots"].clone()).unwrap();
+    let curve = BrepCurve::Nurbs {
+        control_points: coordinates.iter().map(|&[x, y, z]| SemioPoint3 { x, y, z }).collect(),
+        weights, degree: law["degree"].as_u64().unwrap() as u32, knots,
+    };
+    let deflection = law["deflection"].as_f64().unwrap();
+    let budget = law["maximumPoints"].as_u64().unwrap() as usize;
+    let endpoints = [coordinates[0], *coordinates.last().unwrap()];
+    let full = bounded_spline_polyline(&curve, endpoints, false, 1e-6, deflection, budget).unwrap();
+    assert!(full.len() > 5 && full.len() <= budget);
+    assert_eq!([full[0], *full.last().unwrap()], endpoints);
+    let native = brep_curve_to_native(&curve);
+    let range: [f64; 2] = serde_json::from_value(law["partialRange"].clone()).unwrap();
+    let trimmed_endpoints = range.map(|t| native.eval(t).to_array());
+    let partial = bounded_spline_polyline(&curve, trimmed_endpoints, false, 1e-6, deflection, budget).unwrap();
+    let reverse = bounded_spline_polyline(&curve, [trimmed_endpoints[1], trimmed_endpoints[0]], false, 1e-6, deflection, budget).unwrap();
+    assert_eq!(partial, reverse.into_iter().rev().collect::<Vec<_>>());
+    for (points, [from, to]) in [(&full, [0.0, 1.0]), (&partial, range)] {
+        for step in 0..=1000 {
+            let at = native.eval(from + (to - from) * f64::from(step) / 1000.0).to_array();
+            let nearest = points.windows(2).map(|p| {
+                let chord: [f64; 3] = std::array::from_fn(|i| p[1][i] - p[0][i]);
+                let dot = (0..3).map(|i| (at[i] - p[0][i]) * chord[i]).sum::<f64>();
+                let norm = chord.iter().map(|value| value * value).sum::<f64>();
+                let along = if norm == 0.0 { 0.0 } else { (dot / norm).clamp(0.0, 1.0) };
+                (0..3).map(|i| (at[i] - p[0][i] - along * chord[i]).powi(2)).sum::<f64>().sqrt()
+            }).fold(f64::INFINITY, f64::min);
+            assert!(nearest <= deflection, "{step}: {nearest}");
+        }
+    }
+    assert!(bounded_spline_polyline(&curve, endpoints, false, 1e-6, deflection, 2).is_err());
+    let mut invalid = curve.clone();
+    if let BrepCurve::Nurbs { weights, .. } = &mut invalid { weights[1] = -1.0; }
+    assert!(bounded_spline_polyline(&invalid, endpoints, false, 1e-6, deflection, budget).is_err());
+
+    let mut sheet = triangle();
+    sheet.edges[0].curve = curve;
+    assert_eq!(admit("spline", "m", "right-handed-z-up", sheet.clone()).unwrap().snapshot(), &sheet);
+    let area = full.windows(2).map(|p| p[0][0] * p[1][1] - p[0][1] * p[1][0]).sum::<f64>() * 0.5 + 1.0;
+    let corners = full.len() + 1;
+    assert_inline_planar_preview(sheet, corners, corners - 2, area as f32);
+}
+
+fn axial_sheet_snapshot(row: &serde_json::Value) -> SemioBrepSnapshot {
+    use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint2;
+    use semio_s_artifact_stdio_semio_brep_schema::schema::snapshot::{BrepCoedge, BrepCurve2};
+
+    let point = |[x, y, z]| SemioPoint3 { x, y, z };
+    let origin = point([0.0, 0.0, 0.0]);
+    let axis = point([0.0, 0.0, 1.0]);
+    let radius = |v: f64| row["radius"].as_f64().unwrap_or_else(|| row["halfAngle"].as_f64().unwrap().tan() * v);
+    let sweep = row["sweepTurns"].as_f64().unwrap() * std::f64::consts::TAU;
+    let [bottom, top]: [f64; 2] = serde_json::from_value(row["height"].clone()).unwrap();
+    let coordinates = [[0.0, bottom], [sweep, bottom], [sweep, top], [0.0, top]];
+    let mut snapshot = SemioBrepSnapshot::default();
+    snapshot.vertices = coordinates.iter().enumerate().map(|(i, &[u, v])| BrepVertex {
+        id: format!("vertex-{i}"), point: point([-radius(v) * u.sin(), radius(v) * u.cos(), v]), tol: 1e-6,
+    }).collect();
+    let pairs = [(0, 1), (1, 2), (3, 2), (0, 3)];
+    let forward = [true, true, false, false];
+    snapshot.edges = pairs.into_iter().enumerate().map(|(index, (a, b))| {
+        let start = snapshot.vertices[a].point;
+        let end = snapshot.vertices[b].point;
+        let curve = if index % 2 == 0 {
+            BrepCurve::Circle { center: point([0.0, 0.0, start.z]), axis, radius: radius(start.z) }
+        } else {
+            BrepCurve::Line { origin: start, direction: point([end.x - start.x, end.y - start.y, end.z - start.z]) }
+        };
+        BrepEdge { id: format!("edge-{index}"), start_vertex: format!("vertex-{a}"), end_vertex: format!("vertex-{b}"), curve, tol: 1e-6 }
+    }).collect();
+    snapshot.loops = vec![BrepLoop { id: "outer".into(), edges: (0..4).map(|i| BrepLoopEdge {
+        edge: format!("edge-{i}"), orientation: forward[i],
+    }).collect() }];
+    snapshot.coedges = pairs.into_iter().enumerate().map(|(i, (a, b))| {
+        let [u, v] = coordinates[a];
+        let [next_u, next_v] = coordinates[b];
+        BrepCoedge { id: format!("coedge-{i}"), edge: format!("edge-{i}"), forward: forward[i], loop_id: "outer".into(),
+            next: format!("coedge-{}", (i + 1) % 4), prev: format!("coedge-{}", (i + 3) % 4),
+            pcurve: Some(BrepCurve2::Line { origin: SemioPoint2 { x: u, y: v }, direction: SemioPoint2 { x: next_u - u, y: next_v - v } }),
+            prange: (0.0, 1.0) }
+    }).collect();
+    let surface = if row["kind"] == "cylinder" {
+        BrepSurface::Cylinder { origin, axis, radius: radius(0.0) }
+    } else {
+        BrepSurface::Cone { origin, axis, half_angle: row["halfAngle"].as_f64().unwrap() }
+    };
+    snapshot.faces = vec![BrepFace { id: "sheet".into(), outer_loop: "outer".into(), inner_loops: vec![], surface, orientation: true, tol: 1e-6 }];
+    snapshot
+}
+
+#[test]
+fn axial_cylinder_and_cone_sheets_preserve_the_original_brep() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🧊️brep-admission/🔣️.json")).unwrap();
+    for row in fixture["axialSheets"].as_array().unwrap() {
+        let name = row["name"].as_str().unwrap();
+        let sheet = axial_sheet_snapshot(row);
+        let mesh = super::axial_sheet::bounded_axial_sheet(&sheet, 64, 100).unwrap();
+        assert_eq!(admit(name, "m", "right-handed-z-up", sheet.clone()).unwrap().snapshot(), &sheet);
+        assert!(super::axial_sheet::bounded_axial_sheet(&sheet, 4, 100).is_err());
+        for ([x, y, z], normal) in mesh.positions.iter().zip(&mesh.normals) {
+            let expected = row["radius"].as_f64().unwrap_or_else(|| row["halfAngle"].as_f64().unwrap().tan() * z);
+            assert!((x.hypot(*y) - expected).abs() < 1e-9);
+            assert!((normal.iter().map(|component| component * component).sum::<f64>() - 1.0).abs() < 1e-9);
+        }
+        let mut malformed = sheet.clone();
+        malformed.coedges[0].prange.1 *= 0.5;
+        assert_eq!(admit(name, "m", "right-handed-z-up", malformed), Err(Refusal::Topology));
+        let corners = mesh.positions.len();
+        let projected_area: f64 = mesh.triangles.iter().map(|triangle| {
+            let [a, b, c] = triangle.map(|index| mesh.positions[index as usize]);
+            ((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])).abs() * 0.5
+        }).sum();
+        assert_inline_planar_preview(sheet, corners, mesh.triangles.len(), projected_area as f32);
+    }
+}
+
+
+fn spherical_sheet_snapshot(law: &serde_json::Value) -> SemioBrepSnapshot {
+    use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint2;
+    use semio_s_artifact_stdio_semio_brep_schema::schema::snapshot::{BrepCoedge, BrepCurve2};
+
+    let point = |[x, y, z]| SemioPoint3 { x, y, z };
+    let center: [f64; 3] = serde_json::from_value(law["center"].clone()).unwrap();
+    let radius = law["radius"].as_f64().unwrap();
+    let [u0, u1]: [f64; 2] = serde_json::from_value(law["longitude"].clone()).unwrap();
+    let [v0, v1]: [f64; 2] = serde_json::from_value(law["latitude"].clone()).unwrap();
+    let uv = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+    let pairs = [(0, 1), (1, 2), (3, 2), (0, 3)];
+    let forward = [true, true, false, false];
+    let mut snapshot = SemioBrepSnapshot::default();
+    snapshot.vertices = uv.iter().enumerate().map(|(i, &[u, v])| BrepVertex {
+        id: format!("vertex-{i}"), point: point([center[0] + radius * v.cos() * u.cos(), center[1] + radius * v.cos() * u.sin(), center[2] + radius * v.sin()]), tol: 1e-6,
+    }).collect();
+    snapshot.edges = pairs.into_iter().enumerate().map(|(i, (a, b))| {
+        let [u, v] = uv[a];
+        let (circle_center, axis, circle_radius) = if i % 2 == 0 {
+            ([center[0], center[1], center[2] + radius * v.sin()], [0.0, 0.0, 1.0], radius * v.cos())
+        } else {
+            (center, [u.sin(), -u.cos(), 0.0], radius)
+        };
+        BrepEdge { id: format!("edge-{i}"), start_vertex: format!("vertex-{a}"), end_vertex: format!("vertex-{b}"),
+            curve: BrepCurve::Circle { center: point(circle_center), axis: point(axis), radius: circle_radius }, tol: 1e-6 }
+    }).collect();
+    snapshot.loops = vec![BrepLoop { id: "outer".into(), edges: (0..4).map(|i| BrepLoopEdge { edge: format!("edge-{i}"), orientation: forward[i] }).collect() }];
+    snapshot.coedges = pairs.into_iter().enumerate().map(|(i, (a, b))| BrepCoedge {
+        id: format!("coedge-{i}"), edge: format!("edge-{i}"), forward: forward[i], loop_id: "outer".into(),
+        next: format!("coedge-{}", (i + 1) % 4), prev: format!("coedge-{}", (i + 3) % 4),
+        pcurve: Some(BrepCurve2::Line { origin: SemioPoint2 { x: uv[a][0], y: uv[a][1] }, direction: SemioPoint2 { x: uv[b][0] - uv[a][0], y: uv[b][1] - uv[a][1] } }), prange: (0.0, 1.0),
+    }).collect();
+    snapshot.faces = vec![BrepFace { id: "sheet".into(), outer_loop: "outer".into(), inner_loops: vec![], surface: BrepSurface::Sphere { center: point(center), radius }, orientation: true, tol: 1e-6 }];
+    snapshot
+}
+
+#[test]
+fn spherical_sheet_preserves_exact_source_and_bounds_preview() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🧊️brep-sphere/🔣️.json")).unwrap();
+    let source = spherical_sheet_snapshot(&law);
+    let name = law["name"].as_str().unwrap();
+    let mesh = super::axial_sheet::bounded_axial_sheet(&source, law["maximumVertices"].as_u64().unwrap() as usize, law["maximumTriangles"].as_u64().unwrap() as usize).unwrap();
+    assert_eq!(admit(name, "m", "right-handed-z-up", source.clone()).unwrap().snapshot(), &source);
+    assert_eq!(mesh.positions.len(), law["expectedVertices"].as_u64().unwrap() as usize);
+    assert_eq!(mesh.triangles.len(), law["expectedTriangles"].as_u64().unwrap() as usize);
+    assert!(super::axial_sheet::bounded_axial_sheet(&source, 4, 2).is_err());
+    let radius = law["radius"].as_f64().unwrap();
+    for (point, normal) in mesh.positions.iter().zip(&mesh.normals) {
+        assert!((point.iter().map(|x| x * x).sum::<f64>().sqrt() - radius).abs() < 1e-9);
+        assert!((point.iter().zip(normal).map(|(a, b)| a * b).sum::<f64>() - radius).abs() < 1e-9);
+    }
+    let mut area = 0.0;
+    let mut projected = 0.0;
+    for triangle in &mesh.triangles {
+        let [a, b, c] = triangle.map(|index| mesh.positions[index as usize]);
+        let u: [f64; 3] = std::array::from_fn(|i| b[i] - a[i]);
+        let v: [f64; 3] = std::array::from_fn(|i| c[i] - a[i]);
+        let cross = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+        assert!((0..3).map(|i| cross[i] * a[i]).sum::<f64>() > 0.0);
+        for (p, q) in [(a, b), (b, c), (c, a)] {
+            let midpoint_radius = (0..3).map(|i| ((p[i] + q[i]) * 0.5).powi(2)).sum::<f64>().sqrt();
+            assert!(radius - midpoint_radius <= law["maximumChordError"].as_f64().unwrap());
+        }
+        area += cross.iter().map(|x| x * x).sum::<f64>().sqrt() * 0.5;
+        projected += cross[2].abs() * 0.5;
+    }
+    assert!((area - law["analyticArea"].as_f64().unwrap()).abs() < law["maximumAreaError"].as_f64().unwrap());
+    let mut bad_uv = source.clone();
+    bad_uv.coedges[0].prange.1 *= 0.5;
+    assert_eq!(admit(name, "m", "right-handed-z-up", bad_uv), Err(Refusal::Topology));
+    let mut bad_edge = source.clone();
+    if let BrepCurve::Circle { radius, .. } = &mut bad_edge.edges[1].curve { *radius *= 0.5; }
+    assert_eq!(admit(name, "m", "right-handed-z-up", bad_edge), Err(Refusal::Topology));
+    assert_inline_planar_preview(source, mesh.positions.len(), mesh.triangles.len(), projected as f32);
+}
+
+
+fn complete_sphere_snapshot(law: &serde_json::Value) -> SemioBrepSnapshot {
+    use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint2;
+    use semio_s_artifact_stdio_semio_brep_schema::schema::snapshot::{BrepCurve2, BrepShell, BrepShellFace, BrepSolid, BrepSolidShell};
+
+    let mut snapshot = spherical_sheet_snapshot(law);
+    snapshot.vertices.retain(|vertex| vertex.id == "vertex-0" || vertex.id == "vertex-3");
+    let south = snapshot.vertices[0].point;
+    let north = snapshot.vertices[1].point;
+    snapshot.edges[0].end_vertex = "vertex-0".into();
+    snapshot.edges[0].curve = BrepCurve::Line { origin: south, direction: SemioPoint3 { x: 0.0, y: 0.0, z: 0.0 } };
+    snapshot.edges[1].start_vertex = "vertex-0".into();
+    snapshot.edges[1].end_vertex = "vertex-3".into();
+    snapshot.edges[2].end_vertex = "vertex-3".into();
+    snapshot.edges[2].curve = BrepCurve::Line { origin: north, direction: SemioPoint3 { x: 0.0, y: 0.0, z: 0.0 } };
+    snapshot.edges.pop();
+    snapshot.loops[0].edges[3] = BrepLoopEdge { edge: "edge-1".into(), orientation: false };
+    snapshot.coedges[3].edge = "edge-1".into();
+    snapshot.coedges[3].forward = false;
+    snapshot.coedges[3].pcurve = Some(BrepCurve2::Line { origin: SemioPoint2 { x: 0.0, y: -std::f64::consts::FRAC_PI_2 }, direction: SemioPoint2 { x: 0.0, y: std::f64::consts::PI } });
+    snapshot.shells.push(BrepShell { id: "sphere-shell".into(), faces: vec![BrepShellFace { face: "sheet".into(), orientation: true }] });
+    snapshot.solids.push(BrepSolid { id: "sphere-solid".into(), shells: vec![BrepSolidShell { shell: "sphere-shell".into(), is_void: false }] });
+    snapshot
+}
+
+#[test]
+fn retained_spherical_preview_quotes_only_visible_triangles_and_seam() {
+    use semio_framework_3d_brep_tessellation::TessellationJob;
+    use semio_framework_value::RetainedCloneGrant;
+
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🧊️brep-sphere/🔣️.json")).unwrap();
+    let sphere = &fixture["completeSphere"];
+    let source = complete_sphere_snapshot(sphere);
+    let (body, faces) = body_from_snapshot_with_face_ids(&source).unwrap();
+    let face = faces[0].1;
+    let deflection = fixture["maximumChordError"].as_f64().unwrap();
+    let mut job = TessellationJob::for_axial_face_preview(face, 1, deflection);
+    let mesh = (0..256).find_map(|_| {
+        let demand = job.axial_face_preview_demand(&body, face, 1).unwrap();
+        let grant = RetainedCloneGrant {
+            maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes,
+            maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth,
+        };
+        let (output, receipt) = job.step_axial_face_preview(&body, face, 1, grant).unwrap();
+        assert_eq!(receipt.copied_items, 1);
+        assert!(receipt.fits(grant));
+        assert!(job.is_axial_face_preview());
+        output
+    }).expect("sphere preview must complete within funded turns");
+    mesh.validate_component_references().unwrap();
+    let triangles = sphere["expectedTriangles"].as_u64().unwrap() as usize;
+    assert_eq!(mesh.indices.len(), triangles * 3);
+    assert_eq!(mesh.positions.len(), triangles * 9);
+    assert_eq!(mesh.component_references["edge"].len(), 1);
+    assert_eq!(mesh.component_references["vertex"].len(), 2);
+    assert!(mesh.edge_positions.chunks_exact(6).all(|ends| ends[..3] != ends[3..]));
+}
+
+#[test]
+fn complete_sphere_is_closed_and_retains_its_exact_source() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🧊️brep-sphere/🔣️.json")).unwrap();
+    let law = &fixture["completeSphere"];
+    let source = complete_sphere_snapshot(law);
+    let mesh = super::axial_sheet::bounded_axial_sheet(&source, law["maximumVertices"].as_u64().unwrap() as usize, law["maximumTriangles"].as_u64().unwrap() as usize).unwrap();
+    assert_eq!(admit(law["name"].as_str().unwrap(), "m", "right-handed-z-up", source.clone()).unwrap().snapshot(), &source);
+    let mut edges = HashMap::new();
+    let mut volume = 0.0;
+    let mut projected = 0.0;
+    for triangle in &mesh.triangles {
+        let [a, b, c] = triangle.map(|index| mesh.positions[index as usize]);
+        volume += (0..3).map(|i| a[i] * (b[(i + 1) % 3] * c[(i + 2) % 3] - b[(i + 2) % 3] * c[(i + 1) % 3])).sum::<f64>() / 6.0;
+        projected += ((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])).abs() * 0.5;
+        for (a, b) in [(triangle[0], triangle[1]), (triangle[1], triangle[2]), (triangle[2], triangle[0])] {
+            assert_ne!(a, b);
+            *edges.entry((a.min(b), a.max(b))).or_insert(0) += 1;
+        }
+    }
+    assert!(edges.values().all(|count| *count == 2));
+    assert_eq!(mesh.positions.len(), law["expectedVertices"].as_u64().unwrap() as usize);
+    assert_eq!(mesh.triangles.len(), law["expectedTriangles"].as_u64().unwrap() as usize);
+    let mut reversed = source.clone();
+    reversed.shells[0].faces[0].orientation = false;
+    assert_eq!(admit(law["name"].as_str().unwrap(), "m", "right-handed-z-up", reversed), Err(Refusal::Topology));
+    let mut malformed = source.clone();
+    if let BrepCurve::Line { direction, .. } = &mut malformed.edges[0].curve {
+        direction.x = 0.001;
+    }
+    assert_eq!(admit(law["name"].as_str().unwrap(), "m", "right-handed-z-up", malformed), Err(Refusal::Topology));
+    let mut displaced_pole = source.clone();
+    displaced_pole.vertices[1].point.x = 0.001;
+    displaced_pole.edges.iter_mut().for_each(|edge| edge.tol = 10.0);
+    assert_eq!(admit(law["name"].as_str().unwrap(), "m", "right-handed-z-up", displaced_pole), Err(Refusal::Topology));
+    let mut false_meridian = source.clone();
+    false_meridian.edges[1].curve = BrepCurve::Line { origin: source.vertices[0].point, direction: SemioPoint3 { x: 0.0, y: 0.0, z: 2.0 * law["radius"].as_f64().unwrap() } };
+    false_meridian.edges[1].tol = 10.0;
+    assert_eq!(admit(law["name"].as_str().unwrap(), "m", "right-handed-z-up", false_meridian), Err(Refusal::Topology));
+    let exact = law["analyticVolume"].as_f64().unwrap();
+    assert!((volume - exact).abs() < exact * law["maximumRelativeVolumeError"].as_f64().unwrap());
+    if let Some(output) = std::env::var_os("SEMIO_BREP_SPHERE_CARRIER") {
+        use crate::pack::snapshot::ArtifactPack;
+        let pack = source.encode_pack();
+        assert!(pack.len() <= INLINE_SOURCE_MAX_DECODED_BYTES);
+        let carrier = encode_source_carrier("Sphere", Unit::Metre, Frame::ZUp, &pack).unwrap();
+        std::fs::write(output, carrier).unwrap();
+    }
+    assert_inline_planar_preview(source, mesh.positions.len(), mesh.triangles.len(), projected as f32);
+}
+
+fn capped_axial_snapshot(law: &serde_json::Value) -> SemioBrepSnapshot {
+    use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint2;
+    use semio_s_artifact_stdio_semio_brep_schema::schema::snapshot::BrepCurve2;
+
+    let mut snapshot = planar_solid_from_topology(law, "vertices");
+    let radius = law["radius"].as_f64().unwrap();
+    let point = |z| SemioPoint3 { x: 0.0, y: 0.0, z };
+    let axis = point(1.0);
+    let mut outer_loops = HashSet::new();
+    for face in snapshot.faces.iter_mut().filter(|face| face.id.starts_with("curved")) {
+        let authored = law["faces"].as_array().unwrap().iter().find(|row| row["id"].as_str() == Some(face.id.as_str())).unwrap();
+        face.surface = if let Some(half_angle) = authored["halfAngle"].as_f64() {
+            BrepSurface::Cone { origin: point(0.0), axis, half_angle }
+        } else {
+            BrepSurface::Cylinder { origin: point(0.0), axis, radius }
+        };
+        outer_loops.insert(face.outer_loop.clone());
+    }
+    let curved_edges: HashSet<_> = snapshot.loops.iter().filter(|ring| outer_loops.contains(&ring.id))
+        .flat_map(|ring| ring.edges.iter().map(|edge| edge.edge.clone())).collect();
+    let uv: HashMap<_, _> = snapshot.vertices.iter().map(|vertex| {
+        let p = vertex.point;
+        (vertex.id.clone(), [(-p.x).atan2(p.y).rem_euclid(std::f64::consts::TAU), p.z])
+    }).collect();
+    let radii: HashMap<_, _> = snapshot.vertices.iter().map(|vertex| (vertex.id.as_str(), vertex.point.x.hypot(vertex.point.y))).collect();
+    let mut flipped = HashSet::new();
+    for edge in snapshot.edges.iter_mut().filter(|edge| curved_edges.contains(&edge.id)) {
+        let [a, b] = [uv[&edge.start_vertex], uv[&edge.end_vertex]];
+        if a[1] == b[1] {
+            if a[0] > b[0] {
+                std::mem::swap(&mut edge.start_vertex, &mut edge.end_vertex);
+                flipped.insert(edge.id.clone());
+            }
+            edge.curve = BrepCurve::Circle { center: point(a[1]), axis, radius: radii[edge.start_vertex.as_str()] };
+        }
+    }
+    let edges: HashMap<_, _> = snapshot.edges.iter().map(|edge| (edge.id.as_str(), edge)).collect();
+    for link in snapshot.loops.iter_mut().flat_map(|ring| &mut ring.edges) {
+        if flipped.contains(&link.edge) { link.orientation = !link.orientation; }
+    }
+    for coedge in &mut snapshot.coedges {
+        if flipped.contains(&coedge.edge) { coedge.forward = !coedge.forward; }
+        if !outer_loops.contains(&coedge.loop_id) { continue; }
+        let edge = edges[coedge.edge.as_str()];
+        let [[u, v], [next_u, next_v]] = [uv[&edge.start_vertex], uv[&edge.end_vertex]];
+        coedge.pcurve = Some(BrepCurve2::Line { origin: SemioPoint2 { x: u, y: v }, direction: SemioPoint2 { x: next_u - u, y: next_v - v } });
+        coedge.prange = (0.0, 1.0);
+    }
+    snapshot
+}
+
+fn periodic_cylinder_snapshot(law: &serde_json::Value) -> SemioBrepSnapshot {
+    use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint2;
+    use semio_s_artifact_stdio_semio_brep_schema::schema::snapshot::{BrepCoedge, BrepCurve2, BrepShell, BrepShellFace, BrepSolid, BrepSolidShell};
+
+    let mut snapshot = axial_sheet_snapshot(law);
+    snapshot.vertices.retain(|vertex| vertex.id != "vertex-1" && vertex.id != "vertex-2");
+    snapshot.edges.pop();
+    snapshot.edges[0].end_vertex = "vertex-0".into();
+    snapshot.edges[1].start_vertex = "vertex-0".into();
+    snapshot.edges[1].end_vertex = "vertex-3".into();
+    let bottom = snapshot.vertices[0].point;
+    let top = snapshot.vertices[1].point;
+    snapshot.edges[1].curve = BrepCurve::Line { origin: bottom, direction: SemioPoint3 { x: 0.0, y: 0.0, z: top.z - bottom.z } };
+    snapshot.edges[2].end_vertex = "vertex-3".into();
+    snapshot.loops[0].edges[3] = BrepLoopEdge { edge: "edge-1".into(), orientation: false };
+    snapshot.coedges[3].edge = "edge-1".into();
+    snapshot.coedges[3].forward = false;
+    snapshot.coedges[3].pcurve = Some(BrepCurve2::Line {
+        origin: SemioPoint2 { x: 0.0, y: bottom.z }, direction: SemioPoint2 { x: 0.0, y: top.z - bottom.z },
+    });
+    for (name, rim, height, normal) in [("bottom", "edge-0", bottom.z, -1.0), ("top", "edge-2", top.z, 1.0)] {
+        let forward = normal > 0.0;
+        snapshot.loops.push(BrepLoop { id: name.into(), edges: vec![BrepLoopEdge { edge: rim.into(), orientation: forward }] });
+        let id = format!("coedge-{name}");
+        snapshot.coedges.push(BrepCoedge { id: id.clone(), edge: rim.into(), forward, pcurve: None, prange: (0.0, 0.0), loop_id: name.into(), next: id.clone(), prev: id });
+        snapshot.faces.push(BrepFace { id: name.into(), outer_loop: name.into(), inner_loops: vec![], surface: BrepSurface::Plane {
+            origin: SemioPoint3 { x: 0.0, y: 0.0, z: height }, normal: SemioPoint3 { x: 0.0, y: 0.0, z: normal },
+        }, orientation: true, tol: 1e-6 });
+    }
+    snapshot.shells.push(BrepShell { id: "cylinder-shell".into(), faces: snapshot.faces.iter().map(|face| BrepShellFace { face: face.id.clone(), orientation: true }).collect() });
+    snapshot.solids.push(BrepSolid { id: "cylinder-solid".into(), shells: vec![BrepSolidShell { shell: "cylinder-shell".into(), is_void: false }] });
+    snapshot
+}
+
+#[test]
+#[ignore = "writes the browser fixture when explicitly requested"]
+fn write_periodic_cylinder_browser_fixture() {
+    use crate::pack::snapshot::ArtifactPack;
+
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🧊️brep-admission/🔣️.json")).unwrap();
+    let source = periodic_cylinder_snapshot(&fixture["periodicCylinder"]);
+    let admitted = admit("Cylinder", "m", "right-handed-z-up", source).unwrap();
+    let carrier = encode_source_carrier("Cylinder", Unit::Metre, Frame::ZUp, &admitted.snapshot().encode_pack()).unwrap();
+    assert!(carrier.len() <= INLINE_SOURCE_MAX_DECODED_BYTES);
+    let output = std::env::var_os("SEMIO_BREP_PERIODIC_CARRIER").expect("explicit test fixture destination");
+    std::fs::write(output, carrier).unwrap();
+}
+
+#[test]
+fn capped_periodic_cylinder_shares_the_seam_and_fits_the_preview_budget() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🧊️brep-admission/🔣️.json")).unwrap();
+    let law = &fixture["periodicCylinder"];
+    let snapshot = periodic_cylinder_snapshot(law);
+    let side_count = law["sideVertices"].as_u64().unwrap() as usize;
+    let vertices = law["solidVertices"].as_u64().unwrap() as usize;
+    let triangles = law["solidTriangles"].as_u64().unwrap() as usize;
+    let mesh = super::mixed_shell::indexed_shell(&snapshot, vertices, triangles).unwrap();
+    assert_eq!((mesh.positions.len(), mesh.triangles.len()), (vertices, triangles));
+    assert!(mesh.triangles.iter().take(side_count).any(|triangle| triangle.contains(&0) && triangle.iter().any(|&vertex| vertex as usize == side_count - 2)));
+    assert_eq!(admit("periodic-cylinder", "m", "right-handed-z-up", snapshot.clone()).unwrap().snapshot(), &snapshot);
+    let mut broken = snapshot.clone();
+    broken.coedges[3].forward = true;
+    assert!(super::mixed_shell::indexed_shell(&broken, vertices, triangles).is_err());
+    let projected_area = mesh.triangles.iter().map(|triangle| {
+        let [a, b, c] = triangle.map(|index| mesh.positions[index as usize]);
+        ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])).abs() * 0.5
+    }).sum::<f64>();
+    assert_inline_planar_preview(snapshot, vertices, triangles, projected_area as f32);
+}
+
+#[test]
+fn capped_axial_shell_uses_the_same_rim_vertices_on_both_faces() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🧊️brep-admission/🔣️.json")).unwrap();
+    for law in [&fixture["cappedAxialShell"], &fixture["doubleAxialShell"], &fixture["cylinderConeShell"]] {
+        assert_capped_shell(law);
+    }
+
+    let limit = &fixture["expandedAxialPreview"];
+    let factor = limit["radiusFactor"].as_f64().unwrap();
+    let mut expanded = fixture["cappedAxialShell"].clone();
+    expanded["radius"] = (expanded["radius"].as_f64().unwrap() * factor).into();
+    expanded["expectedVolume"] = (expanded["expectedVolume"].as_f64().unwrap() * factor * factor).into();
+    expanded["expectedMesh"] = limit.clone();
+    for vertex in expanded["vertices"].as_array_mut().unwrap() {
+        for axis in 0..2 {
+            vertex[axis] = (vertex[axis].as_f64().unwrap() * factor).into();
+        }
+    }
+    assert!(super::mixed_shell::indexed_shell(&capped_axial_snapshot(&expanded), 64, 100).is_err());
+    assert_capped_shell(&expanded);
+}
+
+fn assert_capped_shell(law: &serde_json::Value) {
+    let snapshot = capped_axial_snapshot(law);
+    let mesh = super::mixed_shell::indexed_shell(&snapshot, super::inline_planar::MAX_PREVIEW_VERTICES, super::inline_planar::MAX_INDICES / 3).unwrap();
+    if let Some(vertices) = law["expectedMesh"]["vertices"].as_u64() {
+        assert_eq!(mesh.positions.len(), vertices as usize);
+        assert_eq!(mesh.triangles.len(), law["expectedMesh"]["triangles"].as_u64().unwrap() as usize);
+    }
+    assert_eq!(admit("capped-cylinder", "m", "right-handed-z-up", snapshot.clone()).unwrap().snapshot(), &snapshot);
+    let mut volume = 0.0;
+    let mut projected_area = 0.0;
+    for triangle in &mesh.triangles {
+        let [a, b, c] = triangle.map(|index| mesh.positions[index as usize]);
+        volume += (0..3).map(|axis| a[axis] * (b[(axis + 1) % 3] * c[(axis + 2) % 3] - b[(axis + 2) % 3] * c[(axis + 1) % 3])).sum::<f64>() / 6.0;
+        projected_area += ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])).abs() * 0.5;
+    }
+    let expected = law["expectedVolume"].as_f64().unwrap();
+    assert!((volume - expected).abs() < expected * 0.02);
+    let mut open = snapshot.clone();
+    open.shells[0].faces.retain(|member| member.face != "cap");
+    assert_eq!(admit("open-cap", "m", "right-handed-z-up", open), Err(Refusal::Topology));
+    assert_inline_planar_preview(snapshot, mesh.positions.len(), mesh.triangles.len(), projected_area as f32);
+}
+
+#[test]
+fn planar_openings_validate_and_close_through_the_inner_wall() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🧊️brep-admission/🔣️.json")).unwrap();
+    for row in fixture["openingFaces"].as_array().unwrap() {
+        let name = row["name"].as_str().unwrap();
+        let source = opening_sheet(row);
+        let result = admit(name, "m", "right-handed-z-up", source.clone());
+        if row["area"].is_null() {
+            assert_eq!(result, Err(Refusal::Topology), "{name}");
+        } else {
+            assert_eq!(result.unwrap().snapshot(), &source);
+            let mut stray = source.clone();
+            let mut detached = stray.loops[0].clone();
+            detached.id = "unowned-loop".into();
+            stray.loops.push(detached);
+            assert_eq!(admit(name, "m", "right-handed-z-up", stray), Err(Refusal::Topology));
+        }
+    }
+
+    let through_hole = &fixture["throughHole"];
+    let mut closed = planar_solid_from_topology(through_hole, "vertices");
+    let mut volume = 0.0;
+    super::validate_planar_snapshot(&closed, |_, points, triangles| {
+        for triangle in triangles {
+            let [a, b, c] = triangle.map(|index| points[index as usize]);
+            volume += (0..3).map(|axis| a[axis] * (b[(axis + 1) % 3] * c[(axis + 2) % 3] - b[(axis + 2) % 3] * c[(axis + 1) % 3])).sum::<f64>() / 6.0;
+        }
+        Ok(())
+    }).unwrap();
+    assert!((volume - through_hole["expectedVolume"].as_f64().unwrap()).abs() < 1e-9);
+    closed.shells[0].faces.retain(|member| member.face != "inner-1");
+    assert_eq!(admit("open-wall", "m", "right-handed-z-up", closed), Err(Refusal::Topology));
+}
+
+#[test]
+#[ignore = "writes the browser fixture when explicitly requested"]
+fn write_through_hole_browser_fixture() {
+    use crate::pack::snapshot::ArtifactPack;
+
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🧊️brep-admission/🔣️.json")).unwrap();
+    let source = planar_solid_from_topology(&fixture["throughHole"], "vertices");
+    super::validate_planar_snapshot(&source, |_, _, _| Ok(())).unwrap();
+    let carrier = encode_source_carrier("Window", Unit::Metre, Frame::ZUp, &source.encode_pack()).unwrap();
+    assert!(carrier.len() <= INLINE_SOURCE_MAX_DECODED_BYTES);
+    let output = std::env::var_os("SEMIO_BREP_THROUGH_HOLE_CARRIER").expect("explicit test fixture destination");
+    std::fs::write(output, carrier).unwrap();
 }
 
 #[test]
@@ -306,10 +1037,14 @@ async fn owned_source_survives_archive_reopen_with_exact_identity() {
 }
 
 fn planar_solid_fixture(vertex_field: &str) -> (serde_json::Value, SemioBrepSnapshot) {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🧊️brep-solid/🔣️.json")).unwrap();
+    let snapshot = planar_solid_from_topology(&fixture["topology"], vertex_field);
+    (fixture, snapshot)
+}
+
+fn planar_solid_from_topology(topology: &serde_json::Value, vertex_field: &str) -> SemioBrepSnapshot {
     use semio_s_artifact_stdio_semio_brep_schema::schema::snapshot::{BrepCoedge, BrepShell, BrepShellFace, BrepSolid, BrepSolidShell};
 
-    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🧊️brep-solid/🔣️.json")).unwrap();
-    let topology = &fixture["topology"];
     let mut snapshot = SemioBrepSnapshot::default();
     let point = |xyz: [f64; 3]| SemioPoint3 { x: xyz[0], y: xyz[1], z: xyz[2] };
     let vertices: Vec<[f64; 3]> = serde_json::from_value(topology[vertex_field].clone()).unwrap();
@@ -319,36 +1054,42 @@ fn planar_solid_fixture(vertex_field: &str) -> (serde_json::Value, SemioBrepSnap
     let mut edges = HashMap::new();
     for face in topology["faces"].as_array().unwrap() {
         let face_id = face["id"].as_str().unwrap();
-        let indices: [usize; 3] = serde_json::from_value(face["vertices"].clone()).unwrap();
-        let loop_id = format!("{face_id}-loop");
-        let mut ring = Vec::new();
-        for index in 0..indices.len() {
-            let from = indices[index];
-            let to = indices[(index + 1) % indices.len()];
-            let start = from.min(to);
-            let end = from.max(to);
-            let edge = edges.entry((start, end)).or_insert_with(|| {
-                let id = format!("edge-{start}-{end}");
-                snapshot.edges.push(BrepEdge {
-                    id: id.clone(), start_vertex: format!("vertex-{start}"), end_vertex: format!("vertex-{end}"),
-                    curve: BrepCurve::Line { origin: point(vertices[start]), direction: point(std::array::from_fn(|axis| vertices[end][axis] - vertices[start][axis])) }, tol: 1e-6,
+        let outer: Vec<usize> = serde_json::from_value(face["vertices"].clone()).unwrap();
+        let holes = face.get("holes").and_then(serde_json::Value::as_array).into_iter().flatten()
+            .map(|ring| serde_json::from_value::<Vec<usize>>(ring.clone()).unwrap());
+        let mut loop_ids = Vec::new();
+        for (ring_index, indices) in std::iter::once(outer.clone()).chain(holes).enumerate() {
+            let loop_id = format!("{face_id}-loop-{ring_index}");
+            let mut ring = Vec::new();
+            for index in 0..indices.len() {
+                let from = indices[index];
+                let to = indices[(index + 1) % indices.len()];
+                let start = from.min(to);
+                let end = from.max(to);
+                let edge = edges.entry((start, end)).or_insert_with(|| {
+                    let id = format!("edge-{start}-{end}");
+                    snapshot.edges.push(BrepEdge {
+                        id: id.clone(), start_vertex: format!("vertex-{start}"), end_vertex: format!("vertex-{end}"),
+                        curve: BrepCurve::Line { origin: point(vertices[start]), direction: point(std::array::from_fn(|axis| vertices[end][axis] - vertices[start][axis])) }, tol: 1e-6,
+                    });
+                    id
                 });
-                id
-            });
-            ring.push(BrepLoopEdge { edge: edge.clone(), orientation: from == start });
-            let id = |offset| format!("{face_id}-coedge-{}", (index + offset) % indices.len());
-            snapshot.coedges.push(BrepCoedge {
-                id: id(0), edge: edge.clone(), forward: from == start, loop_id: loop_id.clone(),
-                next: id(1), prev: id(indices.len() - 1), ..Default::default()
-            });
+                ring.push(BrepLoopEdge { edge: edge.clone(), orientation: from == start });
+                let id = |offset| format!("{loop_id}-coedge-{}", (index + offset) % indices.len());
+                snapshot.coedges.push(BrepCoedge {
+                    id: id(0), edge: edge.clone(), forward: from == start, loop_id: loop_id.clone(),
+                    next: id(1), prev: id(indices.len() - 1), ..Default::default()
+                });
+            }
+            snapshot.loops.push(BrepLoop { id: loop_id.clone(), edges: ring });
+            loop_ids.push(loop_id);
         }
-        snapshot.loops.push(BrepLoop { id: loop_id.clone(), edges: ring });
-        let [a, b, c] = indices.map(|index| vertices[index]);
+        let [a, b, c] = [outer[0], outer[1], outer[2]].map(|index| vertices[index]);
         let ab: [f64; 3] = std::array::from_fn(|axis| b[axis] - a[axis]);
         let ac: [f64; 3] = std::array::from_fn(|axis| c[axis] - a[axis]);
         let normal = std::array::from_fn(|axis| ab[(axis + 1) % 3] * ac[(axis + 2) % 3] - ab[(axis + 2) % 3] * ac[(axis + 1) % 3]);
         snapshot.faces.push(BrepFace {
-            id: face_id.into(), outer_loop: loop_id, inner_loops: Vec::new(),
+            id: face_id.into(), outer_loop: loop_ids.remove(0), inner_loops: loop_ids,
             surface: BrepSurface::Plane { origin: point(a), normal: point(normal) }, orientation: true, tol: 1e-6,
         });
     }
@@ -359,7 +1100,7 @@ fn planar_solid_fixture(vertex_field: &str) -> (serde_json::Value, SemioBrepSnap
     snapshot.solids.push(BrepSolid {
         id: topology["solidId"].as_str().unwrap().into(), shells: vec![BrepSolidShell { shell: shell_id.into(), is_void: false }],
     });
-    (fixture, snapshot)
+    snapshot
 }
 
 #[test]
@@ -541,8 +1282,9 @@ fn funded_direct_tetra_glb_preserves_winding_and_cancels(){
  let mut plan=Some(direct_triangle_plan(&snapshot,7));let denied=RetainedCloneGrant{maximum_copy_bytes:0,..grant};let(turn,_)=wallet.run_settled(denied,GLB_FRAME_WORK,|effect|{let result=DirectGlb::start(&snapshot,7,&carrier,&mut plan,effect);RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work:effect.performed_work()})}).unwrap().unwrap();assert!(turn.result.unwrap().0.is_none());assert!(plan.is_some());
  let(turn,_)=wallet.run_settled(grant,GLB_FRAME_WORK,|effect|{let result=DirectGlb::start(&snapshot,7,&carrier,&mut plan,effect);RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work:effect.performed_work()})}).unwrap().unwrap();let(job,receipt)=turn.result.unwrap();wallet.post(receipt).unwrap();let mut job=job.unwrap();assert!(plan.is_none());
  assert!(job.demand(&snapshot,7,&moved).is_err());
- for _ in 0..192{if job.ready(){break}let(d,work)=job.demand(&snapshot,7,&carrier).unwrap();assert!(d.copy_bytes<=grant.maximum_copy_bytes);let(turn,_)=wallet.run_settled(grant,work.max(GLB_FRAME_WORK),|effect|{let result=job.step(&snapshot,7,&carrier,effect);RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work:effect.performed_work()})}).unwrap().unwrap();let receipt=turn.result.unwrap();assert!(receipt.fits(grant));wallet.post(receipt).unwrap()}assert!(job.ready());
- let(turn,_)=wallet.run_settled(grant,GLB_FRAME_WORK,|effect|{let result=job.take(&snapshot,7,&carrier,effect);RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work:effect.performed_work()})}).unwrap().unwrap();let(output,receipt)=turn.result.unwrap();wallet.post(receipt).unwrap();let output=output.unwrap();let gltf=gltf::Gltf::from_slice(&output).unwrap();
+ let mut funded_extent = 0;
+ for _ in 0..192{if job.ready(){break}let(d,work)=job.demand(&snapshot,7,&carrier).unwrap();assert!(d.copy_bytes<=grant.maximum_copy_bytes);let(turn,_)=wallet.run_settled(grant,work.max(GLB_FRAME_WORK),|effect|{let result=job.step(&snapshot,7,&carrier,effect);RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work:effect.performed_work()})}).unwrap().unwrap();let receipt=turn.result.unwrap();assert!(receipt.fits(grant));if d.capacity_bytes != 0 { assert_eq!(funded_extent, 0); funded_extent = d.capacity_bytes; assert_eq!(receipt.retained_capacity_bytes,funded_extent); }wallet.post(receipt).unwrap()}assert!(job.ready());
+ let(turn,_)=wallet.run_settled(grant,GLB_FRAME_WORK,|effect|{let result=job.take(&snapshot,7,&carrier,effect);RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work:effect.performed_work()})}).unwrap().unwrap();let(output,receipt)=turn.result.unwrap();wallet.post(receipt).unwrap();let output=output.unwrap();assert_eq!(output.len(),funded_extent);assert!(funded_extent<super::bounded_direct_glb::GLB_CAP);let gltf=gltf::Gltf::from_slice(&output).unwrap();
  let json_len = u32::from_le_bytes(output[12..16].try_into().unwrap()) as usize;
  let json: serde_json::Value = serde_json::from_slice(&output[20..20+json_len]).unwrap();
  let view = json["extensions"]["SEMIO_brep"]["bufferView"].as_u64().unwrap() as usize;
@@ -560,6 +1302,49 @@ let primitive=gltf.meshes().next().unwrap().primitives().next().unwrap();let rea
  let mut plan=Some(direct_triangle_plan(&snapshot,7));let(turn,_)=wallet.run_settled(grant,GLB_FRAME_WORK,|effect|{let result=DirectGlb::start(&snapshot,7,&carrier,&mut plan,effect);RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work:effect.performed_work()})}).unwrap().unwrap();let(job,receipt)=turn.result.unwrap();wallet.post(receipt).unwrap();let mut job=job.unwrap();for _ in 0..30{let(_,work)=job.demand(&snapshot,7,&carrier).unwrap();let(turn,_)=wallet.run_settled(grant,work,|effect|{let result=job.step(&snapshot,7,&carrier,effect);RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work:effect.performed_work()})}).unwrap().unwrap();wallet.post(turn.result.unwrap()).unwrap()}job.cancel();let(turn,_)=wallet.run_settled(grant,GLB_FRAME_WORK,|effect|{let result=job.take(&snapshot,7,&carrier,effect);RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work:effect.performed_work()})}).unwrap().unwrap();assert!(turn.result.is_err());direct_test_retire(job.detach_retirement());
 }
 #[test]
+fn capped_direct_glb_refuses_an_oversized_preview_before_allocation() {
+    use super::bounded_direct_glb::{DirectGlb, GLB_CAP, GLB_FRAME_WORK};
+    use semio_framework_value::{AuthoringWallet, RetainedCloneGrant, RetainedWorkOutcome, RetainedWorkPoll};
+    let (_, snapshot) = planar_solid_fixture("vertices");
+    let carrier = [0; GLB_CAP];
+    let grant = RetainedCloneGrant {
+        maximum_items: 1, maximum_copy_bytes: 8192, maximum_capacity_bytes: 0,
+        maximum_release_bytes: 8192, maximum_depth: 8,
+    };
+    let mut wallet = AuthoringWallet::new(grant, 1 << 20);
+    let mut plan = Some(direct_triangle_plan(&snapshot, 7));
+    let (turn, _) = wallet.run_settled(grant, GLB_FRAME_WORK, |effect| {
+        let result = DirectGlb::start(&snapshot, 7, &carrier, &mut plan, effect);
+        RetainedWorkPoll::Complete(RetainedWorkOutcome { result, work: effect.performed_work() })
+    }).unwrap().unwrap();
+    let (job, receipt) = turn.result.unwrap();
+    wallet.post(receipt).unwrap();
+    let mut job = job.unwrap();
+    let mut refused = false;
+    for _ in 0..64 {
+        let (demand, _) = job.demand(&snapshot, 7, &carrier).unwrap();
+        assert_eq!(demand.capacity_bytes, 0);
+        let (turn, _) = wallet.run_settled(grant, GLB_FRAME_WORK, |effect| {
+            let result = job.step(&snapshot, 7, &carrier, effect);
+            RetainedWorkPoll::Complete(RetainedWorkOutcome { result, work: effect.performed_work() })
+        }).unwrap().unwrap();
+        match turn.result {
+            Ok(receipt) => {
+                assert_eq!(receipt.retained_capacity_bytes, 0);
+                wallet.post(receipt).unwrap();
+            }
+            Err(_) => {
+                refused = true;
+                break;
+            }
+        }
+    }
+    assert!(refused);
+    assert!(!job.ready());
+    direct_test_retire(job.detach_retirement());
+}
+
+#[test]
 fn funded_direct_tetra_refuses_curved_edge(){
  use super::bounded_direct_glb::{TriangleWork,PLAN_WORK};use semio_framework_value::{AuthoringWallet,RetainedCloneGrant,RetainedWorkOutcome,RetainedWorkPoll};let(_,mut snapshot)=planar_solid_fixture("vertices");snapshot.edges[0].curve=BrepCurve::Circle{center:SemioPoint3{x:0.0,y:0.0,z:0.0},axis:SemioPoint3{x:0.0,y:0.0,z:1.0},radius:1.0};let(l,r)=direct_source_plans(&snapshot,9);let(mut labels,mut ring)=(Some(l),Some(r));let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:16<<20,maximum_capacity_bytes:16<<20,maximum_release_bytes:16<<20,maximum_depth:128};let mut wallet=AuthoringWallet::new(grant,1<<30);
  let(turn,_)=wallet.run_settled(grant,PLAN_WORK,|effect|{let result=TriangleWork::start(&snapshot,9,Unit::Millimetre,Frame::ZUp,&mut labels,&mut ring,effect);RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work:effect.performed_work()})}).unwrap().unwrap();let(work,receipt)=turn.result.unwrap();wallet.post(receipt).unwrap();let mut work=work.unwrap();for _ in 0..4{let(turn,_)=wallet.run_settled(grant,PLAN_WORK,|effect|{let result=work.step(&snapshot,9,effect);RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work:effect.performed_work()})}).unwrap().unwrap();wallet.post(turn.result.unwrap()).unwrap()}let(turn,_)=wallet.run_settled(grant,PLAN_WORK,|effect|{let result=work.step(&snapshot,9,effect);RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work:effect.performed_work()})}).unwrap().unwrap();assert!(turn.result.is_err());assert!(!work.ready(&snapshot,9));direct_test_retire(work.detach_retirement());
@@ -572,7 +1357,7 @@ fn funded_direct_tetra_refuses_trim_before_output(){
 
 #[test]
 fn inline_carrier_preserves_real_pack_and_rejects_malformed_envelopes() {
-    let pack = include_bytes!("../../../../\u{1f5c4}\uFE0Fstdio/\u{1f5ff}\uFE0Fartifacts/\u{1f9ff}\uFE0Fsemio/\u{1f3c5}\uFE0Fstandards/\u{1f516}\uFE0Fv1/\u{1fa86}\uFE0Fsubsets/\u{1f9ca}\uFE0Fbrep/\u{1f5bc}\uFE0Fassets/\u{1f9ca}\uFE0Fsolid/\u{1f392}\uFE0F.pack.semio");
+    let pack = include_bytes!("../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🖼️assets/🧊️solid/🎒️.pack.semio");
     let id = b"cad-source-revision-2";
     let mut carrier = b"SBRP\x01\x02\x02".to_vec();
     carrier.extend_from_slice(&(id.len() as u16).to_le_bytes());

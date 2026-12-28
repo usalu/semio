@@ -593,7 +593,11 @@ impl MeshGpuTable {
         if let Some(retirement) = self.retirement.as_ref() {
             return (retirement.selector == selector).then_some(()).ok_or("mesh GPU retirement authority is occupied");
         }
-        self.retirement = Some(MeshGpuRetirementCursor { selector, scan: 0, owner: None });
+        let scan = match selector {
+            MeshGpuRetirementSelector::Exact { .. } => self.meshes.slots.iter().position(|entry| entry.as_ref().is_some_and(|entry| selector.selects(entry))).unwrap_or(MESH_GPU_TABLE_CAPACITY),
+            _ => 0,
+        };
+        self.retirement = Some(MeshGpuRetirementCursor { selector, scan, owner: None });
         Ok(())
     }
 

@@ -113,3 +113,84 @@ WebKit repeated the six passing cases with a completed resource timing entry in 
 The next guest release is owned by run `20261228T010234344Z-58090-cm6yb0`. Its sealed native source capture `e2adf70215b2` includes the raster sample file omitted in the previous release, the 3D catalog closure and current Block editor sources. Run `20261228T011420791Z-96577-q8t178` is chained to that guest receipt. It stages a separate Pages candidate after a successful guest build and runs the 3D archive audit, 5D linked-selection and color check, core Chrome acceptance and all five mesh formats.
 
 Chrome visual run `20261228T011511799Z-99436-u175cj` verified that rotating and zooming the actual 3D and 5D World scenes changed rendered pixels above the noise baseline on the promoted receipt.
+
+### Interrupted world navigation
+
+A release smoke now holds the forest mesh request, leaves the first 3D world while the request is still outstanding, opens Block 2D and then independently loads the other 3D world. It waits for the real forest asset on the final route and checks the ready surface and startup error markers. Desktop Chrome exercised Block 3D to Block 5D and the phone profile exercised Block 5D to Block 3D. Both passed against receipt `bf9d8f8a937ff433015f7c27f033c3f49408ee0cff904810f94748e764601f56` in `20261228T034324250Z-63322-qoo68w`. The candidate promotion verifier now requires this Chrome scenario. All 306 staged files still match their recorded byte counts and hashes (`20261228T034446735Z-67184-02s7xo`).
+
+WebKit's earlier steady mount and reload proof remains tied to that same receipt. During the new interrupted navigation run, its local executable crashed in remote inspector initialization before opening a page. The launch failure occurred under both Bun and Node (`20261228T034339038Z-63893-krss71` and `20261228T034430106Z-66374-8y5x4r`). Rapid route coverage in WebKit remains unverified.
+
+### Puzzle Catalog ZIP release verification
+
+The candidate verifier now runs JSON catalog, ZIP catalog and BRep round-trips independently. The ZIP scenario creates the language-neutral 25 KB GLB, checks it with the Khronos validator, opens the authored Block through the browser file picker and waits for the exact mesh URL on the mounted World. It then invokes Export Puzzle Catalog, checks the suggested ZIP filename, reads the downloaded archive with fflate, and compares the complete manifest and attached binary with their inputs.
+
+The archive verifier accepted an independent reference ZIP and refused altered GLB bytes in `20261228T045211916Z-88190-jsig20`. On the currently delivered Pages receipt, Chrome opened the fixture, mounted the GLB and reached the export-command search. The palette returned no matching action, as that receipt predates Export Puzzle Catalog (`20261228T045232376Z-88913-c54cz0`). No download was verified on that receipt. All 306 delivered files still match their recorded hashes and sizes (`20261228T045245667Z-89377-ovg3s4`).
+
+The earlier sealed Block release exposed a real BRep import-path compile error. After correcting that import in the live checkout, the sealed process was interrupted and released its build leases. Its last retry recorded 311 processed units and 829 reused units before cancellation. A fresh canonical release descriptor is active in command session `5363` and has completed browser support preparation. The browser ZIP scenario remains a release gate for the new guest.
+
+### Linked guest verification at the release gate
+
+The staged Pages runner now requires the expected Block component receipt from the managed component build. Before and after browser scenarios, it checks the exact receipt bytes, the transpiler’s receipt and raw guest digests, and the decompressed bytes and SHA-256 of every optimized core. For a split core it also checks each content-addressed gzip part and the total compressed route. This catches a Vite cache hit that stages a previous guest despite a successful native command. The direct descriptor build can use `--candidate-name` with its independent `--component-receipt` after compilation and linkage. The file-only `--verify-existing` mode leaves the candidate untouched.
+
+The delivered Pages directory passed all three core checks in `20261228T050610177Z-25875-hb0718`. A stale expected receipt, swapped transpile receipt, and truncated gzip part were refused in `20261228T050622410Z-26425-8lwj70`. No new candidate was promoted.
+An independent Bun gzip and SHA-256 check reproduced all three uncompressed core sizes and digests in `20261228T050642339Z-27599-2wriu3`. The current descriptor build was still compiling against `eda498adb909` during that check.
+
+### Sealed clipboard dependency correction
+
+Browser guest session 5363 reached native generation `wHqZSpA`, processing 725 units before retirement. The failed unit was the shared plugin surface declaration: its clipboard call uses `map_err`, but the sealed `eda498adb909` editor trait returned a bare `PastePlacement`. The current shared checkout already returns `Result<PastePlacement, ClipboardError>`, verified against the seal in `20261228T053153489Z-28718-udklcz`. After the compiler reported the source error, the old launcher was gracefully terminated and exited 130 with its leases released (`20261228T053410416Z-34998-i1v4nd`). The replacement descriptor command is session 67512, observed waiting for admission at the latest poll. It will seal from the live checkout. No candidate was promoted.
+Replacement session 67512 reached the native descriptor emitter prerequisite. The latest managed seal `869c4a7df5a8` was opened directly and contains the corrected fallible clipboard trait and the Block 5D bundle producer (`20261228T054041544Z-52464-6t7c0q`). No new Pages candidate has been promoted.
+
+### Replacement Block guest after a shared glTF syntax error
+
+The release guest in session `67512` reached 1,054 Rust units and hit a parser error in the shared glTF archive importer at its directory-entry filter. The sealed source still contained the malformed slash expression. The live importer now uses the slash character literal, and the ZIP test exercises directory entries that would collide if treated as files. Rust parsing and diff checks passed in `20261228T064739327Z-74240-s6bit8` and `20261228T064739326Z-74239-crfjbo`. Native verification of that test remains pending.
+
+The failed seal's verified process was interrupted and returned terminal 130 with its leases released (`20261228T064459623Z-67739-cerwly`). The replacement managed release command is live in `31909`. The recheck showed it waiting for host memory without a source seal yet. The already verified Pages folder remains on the prior receipt; no new candidate was promoted.
+
+## December 28 release checkpoint at 13:23 UTC
+
+The installed Pages build is still the exact verified receipt `bf9d8f8a937ff433015f7c27f033c3f49408ee0cff904810f94748e764601f56`, with 306 rehashed files and 100,082,328 bytes under `20261228T131931126Z-19664-b4q26c`. The latest complete Chrome desktop-and-phone replay passed under `20261228T131917924Z-18021-ae6kuk`.
+
+The changed shell candidate `c1058930360862f49f403e470e07b0392d2ef74fc0de53a771956ea553bc4665` did not pass the mounted World gate and was left in scratch. The [renderer correction](📓️candidate-q-world3d-gesture-failure.md), [browser BRep drop](📓️block-brep-browser-drop.md), [native picker filtering](📓️native-original-file-types.md), [native drop handoff](📓️native-drop-implementation.md), and [bounded range work](RETAINED-BYTE-RANGE-RESEARCH.md) have focused evidence and await the applicable complete builds.
+
+The Block guest `20261228T130424367Z-58618-vkaegi`, refreshed browser shell `20261228T131035790Z-32735-34hcfj`, and exact Puzzle guest `20261228T131850418Z-14838-hya585` are waiting for managed memory admission. The candidate verifier `20261228T131807673Z-8822-cddfyp` waits for the exact Block guest and shell runs, refuses the prior guest digest, and exercises the receipt-pinned candidate without altering the Pages checkout. The stale receipt and invalid promotion-mode checks passed under `20261228T131801915Z-8130-i06hyo`. Combined mounted Block-to-Puzzle checks and promotion of the next receipt remain open.
+
+The dependent Puzzle consumer watcher is active in `20261228T132543559Z-65217-syyuvg`. It waits for the exact release guest, builds the managed 3D and 5D consumer routes, and rechecks the linked Puzzle guest and Block Pages receipt after each mounted handoff. The watcher requires the actual portable 3D path and the actual 5D ZIP path.
+
+The native dropped-file ledger now passed an extracted-live Rust harness with the independent ownership fixture, including failed receipts, supersession, isolation, single use and the pending-loan cap. The full native Shell still requires type checking and a mounted drop. The browser byte-range source also passed strict TypeScript checking in `20261228T132451443Z-58913-h23dk8`. The [byte archive closure](BLOCK-BYTE-ARCHIVE-CLOSURE.md) now records typed 3D and 5D traversal and conservative refusal of histories containing transitions. The [CAD interchange audit](📓️cad-block-exact-brep-interchange.md) identifies the first-party path for a shared exact BRep carrier.
+
+
+## December 28 release checkpoint at 13:55 UTC
+
+The [stored mesh and archive custody checkpoint](📓️native-stored-mesh-and-archive-custody.md) records verified browser cancellation, durable archive restore, native retained mesh page streaming, and the fixture-backed mounted replay for the pending stored-mesh import command. The existing 306-file Pages build remains the verified runnable artifact. Its replacement still awaits exact managed builds and mounted Block and Puzzle acceptance.
+
+
+## December 28 release checkpoint at 14:02 UTC
+
+The [stored mesh Puzzle handoff](📓️stored-mesh-puzzle-handoff.md) now has focused producer, portable ZIP and Puzzle 3D reader verification. The native retained writer-to-renderer round trip also passed over more than 1 MiB. The checked-in-place Pages receipt remains the runnable build while exact release jobs and mounted browser acceptance are pending.
+
+
+## December 28 release checkpoint at 14:13 UTC
+
+The [current snapshot and preview checkpoint](📓️current-snapshot-byte-reads.md) records the current-only root query, scoped native and browser reader tests, bounded HTTP body reads and chunked browser preview assembly. The installed runnable receipt is unchanged. The production integration remains open until the reserved transfer caller and mounted release checks pass.
+
+
+## December 28 release checkpoint at 14:26 UTC
+
+The [revision-bound catalog delivery](📓️revision-bound-catalog-delivery.md) checkpoint records the signed actor read, actual browser ZIP delivery and exact Puzzle 3D decoder proof. The named stored-mesh action still needs host capability admission and mounted native acceptance. The installed runnable Pages receipt remains in place.
+
+
+## December 28 release checkpoint at 14:35 UTC
+
+The [named Puzzle catalog export](📓️named-puzzle-catalog-export.md) checkpoint records browser transport negotiation, signed Pack tests and exact stored-mesh exchange through both Puzzle readers. The native staged ZIP passes the Puzzle 3D decoder. The mounted command, retained mesh picker and fresh release candidate still require end-to-end verification.
+
+Browser model selection and exact picker-scoped byte handoff passed focused verification on December 28. Updated source and the remaining release gates are recorded in [Browser model selection and byte-file custody](./📓️browser-model-selection.md).
+
+The Pages checkout was rehashed at 14:48 UTC. Browser archive attachment handoff now checks the exact restore holder, with verification and remaining gates in [Exact source custody for restored Block meshes](./📓️archive-source-custody.md).
+
+Both Block mesh import helpers now require [exact GLB content verification](./📓️stored-mesh-root-proof.md) before accepting a stored URL. The stored import remains unmounted and the local Pages publication is unchanged.
+
+The browser source now supports [reserved mesh normalization and exact byte staging](./📓️reserved-browser-mesh-picker.md). The latest source remains outside the verified local release.
+
+Portable browser archive imports now use the [normal library attachment holder](./📓️browser-library-mesh-custody.md). The Pages publication remains the previously verified candidate.
+
+Browser picker custody now has [saved-document acknowledgement and transport negotiation](./📓️browser-picker-durable-retirement.md). The existing local release was rehashed without changing it.

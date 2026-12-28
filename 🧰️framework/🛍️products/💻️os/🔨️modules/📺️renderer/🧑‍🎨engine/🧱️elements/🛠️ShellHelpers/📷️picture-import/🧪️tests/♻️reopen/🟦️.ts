@@ -67,7 +67,15 @@ test("every document of the fixture is saved and opens again with its pictures",
   }
 }, 300_000);
 
-test("working previews inside the document would pass the size it can be saved at", async () => {
-  const preview = await previewOf(PICTURE_PREVIEW);
-  assert.equal(archiveExcessV1(archiveOf(fixture.documents[2]!, preview))?.part, "document");
+test("compact previews fit the fixture budget for the same document whose working previews exceed it", async () => {
+  const album = fixture.documents[2]!;
+  const compact = await previewOf(PICTURE_INLINE_LOCAL);
+  const working = await previewOf(PICTURE_PREVIEW);
+  const budget = fixture.comparisonBudgetBytes;
+  assert.ok(encodeSavableArchiveV1(archiveOf(album, compact), budget));
+  const oversized = archiveOf(album, working);
+  const excess = archiveExcessV1(oversized, budget);
+  assert.equal(excess?.part, "document");
+  assert.ok(excess.bytes > budget);
+  assert.equal(encodeSavableArchiveV1(oversized, budget), null);
 }, 300_000);

@@ -1,0 +1,267 @@
+[
+  {
+    "name": "exact",
+    "receipt": [
+      {
+        "path": "/artifact",
+        "owner": "owner",
+        "files": [
+          {
+            "path": ".semio-artifact.json",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 2
+          },
+          {
+            "path": "out.wasm",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 3
+          }
+        ]
+      }
+    ],
+    "members": [
+      {
+        "path": "/artifact",
+        "owner": "owner",
+        "fileDigests": {
+          ".semio-artifact.json": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "out.wasm": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        "fileBytes": {
+          ".semio-artifact.json": 2,
+          "out.wasm": 3
+        },
+        "files": [
+          "out.wasm"
+        ]
+      }
+    ],
+    "valid": true
+  },
+  {
+    "name": "wrong digest",
+    "receipt": [
+      {
+        "path": "/artifact",
+        "owner": "owner",
+        "files": [
+          {
+            "path": ".semio-artifact.json",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 2
+          },
+          {
+            "path": "out.wasm",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 3
+          }
+        ]
+      }
+    ],
+    "members": [
+      {
+        "path": "/artifact",
+        "owner": "owner",
+        "fileDigests": {
+          ".semio-artifact.json": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "out.wasm": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "fileBytes": {
+          ".semio-artifact.json": 2,
+          "out.wasm": 3
+        },
+        "files": [
+          "out.wasm"
+        ]
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "extra file",
+    "receipt": [
+      {
+        "path": "/artifact",
+        "owner": "owner",
+        "files": [
+          {
+            "path": ".semio-artifact.json",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 2
+          },
+          {
+            "path": "out.wasm",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 3
+          }
+        ]
+      }
+    ],
+    "members": [
+      {
+        "path": "/artifact",
+        "owner": "owner",
+        "fileDigests": {
+          ".semio-artifact.json": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "out.wasm": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "extra": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "fileBytes": {
+          ".semio-artifact.json": 2,
+          "out.wasm": 3,
+          "extra": 1
+        },
+        "files": [
+          "out.wasm",
+          "extra"
+        ]
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "wrong owner",
+    "receipt": [
+      {
+        "path": "/artifact",
+        "owner": "owner",
+        "files": [
+          {
+            "path": ".semio-artifact.json",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 2
+          },
+          {
+            "path": "out.wasm",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 3
+          }
+        ]
+      }
+    ],
+    "members": [
+      {
+        "path": "/artifact",
+        "owner": "other",
+        "fileDigests": {
+          ".semio-artifact.json": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "out.wasm": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        "fileBytes": {
+          ".semio-artifact.json": 2,
+          "out.wasm": 3
+        },
+        "files": [
+          "out.wasm"
+        ]
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "duplicate receipt file",
+    "receipt": [
+      {
+        "path": "/artifact",
+        "owner": "owner",
+        "files": [
+          {
+            "path": ".semio-artifact.json",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 2
+          },
+          {
+            "path": "out.wasm",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 3
+          },
+          {
+            "path": "out.wasm",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 3
+          }
+        ]
+      }
+    ],
+    "members": [
+      {
+        "path": "/artifact",
+        "owner": "owner",
+        "fileDigests": {
+          ".semio-artifact.json": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "out.wasm": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        "fileBytes": {
+          ".semio-artifact.json": 2,
+          "out.wasm": 3
+        },
+        "files": [
+          "out.wasm"
+        ]
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "missing member",
+    "receipt": [
+      {
+        "path": "/artifact",
+        "owner": "owner",
+        "files": [
+          {
+            "path": ".semio-artifact.json",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 2
+          },
+          {
+            "path": "out.wasm",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 3
+          }
+        ]
+      }
+    ],
+    "members": [],
+    "valid": false
+  },
+  {
+    "name": "wrong size",
+    "receipt": [
+      {
+        "path": "/artifact",
+        "owner": "owner",
+        "files": [
+          {
+            "path": ".semio-artifact.json",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 2
+          },
+          {
+            "path": "out.wasm",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 3
+          }
+        ]
+      }
+    ],
+    "members": [
+      {
+        "path": "/artifact",
+        "owner": "owner",
+        "fileDigests": {
+          ".semio-artifact.json": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "out.wasm": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        "fileBytes": {
+          ".semio-artifact.json": 2,
+          "out.wasm": 4
+        },
+        "files": [
+          "out.wasm"
+        ]
+      }
+    ],
+    "valid": false
+  }
+]

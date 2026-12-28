@@ -206,7 +206,7 @@ describe("program route settlement", () => {
       settlers.get("900")!({ operation: 900n, revision: 0n, fault: stale });
       await new Promise(resolve => setTimeout(resolve, 0));
     }
-    expect(await run).toMatchObject({ kind: "refused", reason: "dispatch-failed", detail: "interactive-job.stale" });
+    expect(await run).toMatchObject({ kind: "refused", reason: "not-applied", retryable: true, detail: "interactive-job.stale" });
   });
 
   test("two back-to-back inputs that both complete settle both as applied", async () => {

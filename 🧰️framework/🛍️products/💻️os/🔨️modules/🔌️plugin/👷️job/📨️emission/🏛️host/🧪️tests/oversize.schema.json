@@ -1,0 +1,9 @@
+{
+  "$schema":"http://json-schema.org/draft-07/schema#",
+  "type":"object","additionalProperties":false,"required":["cases"],
+  "properties":{"cases":{"type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,
+    "required":["name","policy","prefixSpaces","input","outcome"],
+    "properties":{"name":{"type":"string"},"policy":{"enum":["process","sourcing"]},
+      "prefixSpaces":{"type":"integer","minimum":0},"input":{"type":"string"},"outcome":{"enum":["empty","refused"]}}
+  }}}
+}

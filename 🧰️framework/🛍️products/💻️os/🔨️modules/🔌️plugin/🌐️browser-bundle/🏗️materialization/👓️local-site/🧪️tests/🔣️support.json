@@ -1,0 +1,14 @@
+{
+  "owners": [
+    "browser-support:preview2",
+    "browser-support:shard"
+  ],
+  "cases": [
+    "missing",
+    "owner",
+    "duplicate",
+    "missing-digest",
+    "extra-digest",
+    "mutated"
+  ]
+}

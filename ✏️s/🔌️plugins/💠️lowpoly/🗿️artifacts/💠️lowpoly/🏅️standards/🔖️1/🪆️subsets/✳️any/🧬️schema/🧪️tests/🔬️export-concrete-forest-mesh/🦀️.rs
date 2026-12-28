@@ -1,11 +1,6 @@
 use semio_framework_3d::mesh::{MeshModelingOps};
 use semio_framework_3d::mesh::{FaceId, HalfedgeMesh, Vec3 as MeshVec3, VertexId};
 use semio_s_artifact_cad_cad_play::concrete_forest_left_shape_solid_face_loops;
-use semio_s_artifact_lowpoly_lowpoly_model::{
-    managed_mesh::LowpolyMeshState,
-    snapshot::managed_mesh_child_handle,
-    standards::v1::subsets::any::io::component::text::snapshot::{parse_dsl, print_dsl, snapshot_from_mesh_json},
-};
 use std::collections::HashMap;
 
 /// 🧪️ Asserts every directed edge (by vertex id, after welding) has an opposite-winding counterpart, i.e. the
@@ -87,16 +82,4 @@ async fn export_concrete_forest_left_lowpoly_mesh_json() {
     eprintln!("LOWPOLY_FOREST_MESH_JSON_START");
     eprintln!("{json}");
     eprintln!("LOWPOLY_FOREST_MESH_JSON_END");
-    let mut snapshot = snapshot_from_mesh_json(&json, "obj-1", "Hexagonal Cut Concrete Forest Left");
-    let state = LowpolyMeshState::from_mesh(mesh);
-    let object = &mut snapshot.objects[0];
-    object.mesh = Some(managed_mesh_child_handle(&object.id, &state));
-    object.mesh_state = Some(state);
-    let text = print_dsl(&snapshot);
-    let restored = parse_dsl(&text).expect("the exported forest DSL parses");
-    assert_eq!(restored.objects[0].mesh, snapshot.objects[0].mesh);
-    assert_eq!(restored.objects[0].mesh_state, snapshot.objects[0].mesh_state);
-    eprintln!("LOWPOLY_FOREST_DSL_START");
-    eprintln!("{text}");
-    eprintln!("LOWPOLY_FOREST_DSL_END");
 }

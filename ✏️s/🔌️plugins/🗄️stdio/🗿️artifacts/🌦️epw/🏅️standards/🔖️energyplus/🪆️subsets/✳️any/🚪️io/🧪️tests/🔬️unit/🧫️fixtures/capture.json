@@ -1,0 +1,8 @@
+{
+  "stageBytes": 4096,
+  "fillTokensPerTurn": 64,
+  "maximumBytes": 8388608,
+  "extraRecordCopies": 40,
+  "cancelAfterTurns": [0, 1, 25, 100, 1000],
+  "copyBudgets": [4, 17, 127, 4096]
+}

@@ -1,0 +1,7 @@
+{
+  "initial": ["base"],
+  "after": ["base", "shared"],
+  "id": "shared",
+  "durationMs": 120,
+  "renewMs": 180
+}

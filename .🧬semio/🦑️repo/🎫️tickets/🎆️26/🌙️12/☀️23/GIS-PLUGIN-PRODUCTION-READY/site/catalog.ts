@@ -1,6 +1,6 @@
 /** 📇️ Renders the active checkout’s compiled catalog and the GIS playground sessions through registered Bun. */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { catalogOutputV1 } from "./catalog-output.mjs";
 
@@ -45,41 +45,34 @@ const requiredPlugins = ["gis", "stdio"];
 console.log(JSON.stringify({ additions, removals, absentOutputs, changed: changed.length, diagnostics: diagnostics.filter(({ pluginId }) => requiredPlugins.includes(pluginId)) }));
 const missingPlugins = requiredPlugins.filter((id) => !after.has(id));
 if (missingPlugins.length) throw Error(`Catalog lacks ${missingPlugins.join(", ")}`);
-const [{ buildPlaygroundSession, renderPlaygroundSessionTypeScript }, { parseDeployedRegistryEntryV1 }, activation] = await Promise.all([
+const [{ buildPlaygroundSession, renderPlaygroundSessionTypeScript }, { parseDeployedRegistryEntryV1 }] = await Promise.all([
   importWorkspace(registry + "/🎮️playground/🧭️session/🟦️.ts"),
   importWorkspace(registry + "/🔎️discovery/🧬️schema/🟦️.ts"),
-  importWorkspace("🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🟦️.ts"),
 ]);
-const onDemand = new Set(["stdio"]);
 const projection = {
-  entries: JSON.parse(files["🔌️plugins.json"]).map((row: unknown) => parseDeployedRegistryEntryV1(row)).filter(({ pluginId }: { pluginId: string }) => !onDemand.has(pluginId)).map((row: { dependsOn: readonly string[] }) => ({ ...row, dependsOn: row.dependsOn.filter((id) => !onDemand.has(id)) })),
+  entries: JSON.parse(files["🔌️plugins.json"]).map((row: unknown) => parseDeployedRegistryEntryV1(row)),
   playgrounds: JSON.parse(files["🎠️playgrounds.json"]),
 };
 const variants = ["gis2d", "gis3d"].map((variant) => {
   const session = buildPlaygroundSession(variant, projection);
   const plugins = session.plugins.map(({ pluginId }: { pluginId: string }) => pluginId);
-  if (session.registryPluginId !== "gis" || !plugins.includes("gis") || plugins.some((id: string) => onDemand.has(id))) {
-    throw Error(`Wrong plugins in the GIS session ${variant}: ${plugins.join(", ")}`);
+  if (session.registryPluginId !== "gis" || requiredPlugins.some((id) => !plugins.includes(id))) {
+    throw Error(`Incomplete GIS session ${variant}: ${plugins.join(", ")}`);
   }
-  return { variant, plugins, content: renderPlaygroundSessionTypeScript(variant, projection) };
+  const gis = session.plugins.find(({ pluginId }) => pluginId === "gis");
+  const stdio = session.plugins.find(({ pluginId }) => pluginId === "stdio");
+  if (!gis?.dependencies.some(({ pluginId }) => pluginId === "stdio") ||
+      !stdio?.activationEvents.includes("on-artifact-kind:s.stdio.md")) {
+    throw Error(`Invalid Stdio dependency or Markdown activation in GIS session ${variant}`);
+  }
+  renderPlaygroundSessionTypeScript(variant, projection);
+  return `${variant} (${plugins.join(", ")})`;
 });
 
-if (checkOnly) {
-  console.log("catalog and sessions rendered", variants.map(({ variant, plugins }) => `${variant} (${plugins.join(", ")})`).join(", "));
-} else {
+console.log("catalog and sessions rendered", variants.join(", "));
+if (!checkOnly) {
   publishCatalogFilesV1(directory, files);
   writeCatalogReceiptV1(root, directory, observations());
   if (!catalogFilesCurrentV1(directory, files) || !catalogReceiptCurrentV1(root, directory, registryCatalogInputView(root, TAXONOMY))) throw Error("Published catalog or receipt differs from the current rendering");
   console.log("catalog published");
-  const deployed = join(directory, "🧩️plugins/🟦️.ts");
-  writeFileSync(deployed, readFileSync(deployed, "utf8").split("\n").filter((line) => !line.trimStart().startsWith("{ pluginId: ") || line.trimStart().startsWith('{ pluginId: "gis",')).map((line) => line.trimStart().startsWith('{ pluginId: "gis",') ? line.replace(/dependsOn: \[[^\]]*\]/, "dependsOn: []") : line).join("\n"));
-  const sessions = activation.playgroundSessionsRootV1(root, "release");
-  for (const { variant, content } of variants) {
-    const path = activation.playgroundSessionStagedOutputPath(sessions, variant);
-    mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, content);
-    writeFileSync(join(sessions, variant, "🔌️plugins.json"), JSON.stringify(projection.entries.filter(({ pluginId }: { pluginId: string }) => pluginId === "gis")));
-    writeFileSync(join(sessions, variant, "🎠️playgrounds.json"), files["🎠️playgrounds.json"]);
-    console.log("session published", path);
-  }
 }

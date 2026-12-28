@@ -71,6 +71,21 @@ message Puzzle3dVortex {
   bool locked = 8;
 }
 
+message Puzzle3dAttribute {
+  string id = 1;
+  string key = 2;
+  string value = 3;
+  optional string definition = 4;
+}
+
+message Puzzle3dAuthor {
+  string id = 1;
+  string name = 2;
+  string email = 3;
+  optional string role = 4;
+  optional int32 rank = 5;
+}
+
 message Puzzle3dRepresentation {
   string id = 1;
   string name = 2;
@@ -79,6 +94,7 @@ message Puzzle3dRepresentation {
   repeated string tags = 5;
   optional string lod = 6;
   string description = 7;
+  repeated Puzzle3dAttribute attributes = 8;
 }
 
 message Puzzle3dCatalogVortexTemplate {
@@ -107,6 +123,9 @@ message Puzzle3dCatalogObjectKind {
   repeated string base_kinds = 9;
   repeated Puzzle3dRepresentation representations = 10;
   repeated Puzzle3dCatalogVortexTemplate vortices = 11;
+  repeated Puzzle3dAttribute attributes = 12;
+  repeated Puzzle3dAuthor authors = 13;
+  optional string variant = 14;
 }
 
 message Puzzle3dCatalogVortexKind {
@@ -119,6 +138,7 @@ message Puzzle3dCatalogVortexKind {
   string icon = 7;
   string color = 8;
   string default_cable_kind = 9;
+  optional string name = 10;
 }
 
 message Puzzle3dKindCompatibility {
@@ -127,6 +147,7 @@ message Puzzle3dKindCompatibility {
   bool bidirectional = 3;
   bool important = 4;
   Puzzle3dCompatSpecificity specificity = 5;
+  optional string id = 6;
 }
 
 message Puzzle3dMeta {

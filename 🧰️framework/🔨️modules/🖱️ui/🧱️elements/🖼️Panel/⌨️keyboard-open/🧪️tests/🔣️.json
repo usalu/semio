@@ -1,0 +1,94 @@
+{
+  "cases": [
+    {
+      "id": "keyboard",
+      "detail": 0,
+      "focused": true,
+      "move": "none",
+      "sameShell": true,
+      "sameAnchor": true,
+      "destination": true,
+      "expected": true
+    },
+    {
+      "id": "assistive",
+      "detail": 0,
+      "focused": true,
+      "move": "none",
+      "sameShell": true,
+      "sameAnchor": true,
+      "destination": true,
+      "expected": true
+    },
+    {
+      "id": "pointer",
+      "detail": 1,
+      "focused": true,
+      "move": "none",
+      "sameShell": true,
+      "sameAnchor": true,
+      "destination": true,
+      "expected": false
+    },
+    {
+      "id": "unfocused",
+      "detail": 0,
+      "focused": false,
+      "move": "none",
+      "sameShell": true,
+      "sameAnchor": true,
+      "destination": true,
+      "expected": false
+    },
+    {
+      "id": "focus-moved",
+      "detail": 0,
+      "focused": true,
+      "move": "focus",
+      "sameShell": true,
+      "sameAnchor": true,
+      "destination": true,
+      "expected": false
+    },
+    {
+      "id": "pointer-intervened",
+      "detail": 0,
+      "focused": true,
+      "move": "pointer",
+      "sameShell": true,
+      "sameAnchor": true,
+      "destination": true,
+      "expected": false
+    },
+    {
+      "id": "other-shell",
+      "detail": 0,
+      "focused": true,
+      "move": "none",
+      "sameShell": false,
+      "sameAnchor": true,
+      "destination": true,
+      "expected": false
+    },
+    {
+      "id": "other-anchor",
+      "detail": 0,
+      "focused": true,
+      "move": "none",
+      "sameShell": true,
+      "sameAnchor": false,
+      "destination": true,
+      "expected": false
+    },
+    {
+      "id": "missing-tab",
+      "detail": 0,
+      "focused": true,
+      "move": "none",
+      "sameShell": true,
+      "sameAnchor": true,
+      "destination": false,
+      "expected": false
+    }
+  ]
+}

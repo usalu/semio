@@ -39,7 +39,7 @@ test("a vacant native IFC storey receives its first wall and spatial relation to
     const authored = await add({ ...dimensions.second, name: scenario.name });
     expect(await entity.inputValue()).toBe(String(scenario.nextWall));
     expect(await page.locator("#name").inputValue()).toBe(scenario.name);
-    await writeFile(join(import.meta.dirname, "🗑️generated/ifc-vacant-storey-authored.ifc"), authored);
+    await writeFile(join(process.env.IFC_CAPTURE_DIR ?? join(import.meta.dirname, "🗑️generated"), "ifc-vacant-storey-authored.ifc"), authored);
     await page.locator("#undo").click();
     expect(await save()).toEqual(empty);
     await page.locator("#redo").click();

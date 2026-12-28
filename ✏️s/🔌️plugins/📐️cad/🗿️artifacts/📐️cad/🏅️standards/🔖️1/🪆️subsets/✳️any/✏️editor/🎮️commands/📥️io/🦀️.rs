@@ -15,6 +15,9 @@ use semio_framework_value::DslValue;
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, FaultCode, FaultOrigin, IconRenderExportItem};
 use semio_framework_value_derive::{FromValue, ToValue};
 
+#[path = "🏢️step-profile/🦀️.rs"]
+mod step_profile;
+
 #[path = "🗺️modelspace/🦀️.rs"]
 pub mod modelspace;
 
@@ -33,9 +36,9 @@ pub mod import_cad_file {
     /// of the pane (the shape pane without an addressed window, design §20.15), everything a model space file holds where the file places it; a whole CAD scene replaces
     /// the document through the host's `LoadDocument`, and the flag says so. Selecting the imported object is the host's follow-up
     /// `interactionSelect` — selection is framework-owned.
-    pub fn import_value_emit(format: CadImportFormat, payload: &DslValue, pane: CadPaneId, doc: &ArtifactView<'_, CadSnapshot>, axes: Option<(Locale, Terminology)>) -> Result<(Emit<CadMutation, CadConfigMutation>, bool), Fault> {
+    pub fn import_value_emit(format: CadImportFormat, payload: &DslValue, pane: CadPaneId, doc: &ArtifactView<'_, CadSnapshot>, contributions_json: &str, axes: Option<(Locale, Terminology)>) -> Result<(Emit<CadMutation, CadConfigMutation>, bool), Fault> {
         match decode_cad_import(format, payload).map_err(|refusal| refusal.fault())? {
-            CadImportDecoded::Objects(imported) => import_objects_emit(format, imported, pane, doc, axes).map(|emit| (emit, false)),
+            CadImportDecoded::Objects(imported) => import_objects_emit(format, imported, pane, doc, contributions_json, axes).map(|emit| (emit, false)),
             CadImportDecoded::Document(value) => {
                 let unwrapped = unwrap_spatial_load_payload(&value).unwrap_or(value);
                 match unwrapped.get("schema").and_then(DslValue::as_str) {
@@ -57,7 +60,8 @@ pub mod import_cad_file {
     }
 
     /// 🧊️ The objects of a geometry file as ONE transaction on the composed model child of `pane`, with a notice for each loss in the viewer's language.
-    pub fn import_objects_emit(format: CadImportFormat, imported: Vec<CadImportedObject>, pane: CadPaneId, doc: &ArtifactView<'_, CadSnapshot>, axes: Option<(Locale, Terminology)>) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+    pub fn import_objects_emit(format: CadImportFormat, mut imported: Vec<CadImportedObject>, pane: CadPaneId, doc: &ArtifactView<'_, CadSnapshot>, contributions_json: &str, axes: Option<(Locale, Terminology)>) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+        step_profile::classify_imported_objects(format, pane, contributions_json, &mut imported);
         let losses = cad_import_losses(format, &imported);
         let mut emit = cad_import_objects_emit(doc, pane, "importCadFile", imported)?;
         if emit.child_preparations.is_empty() {
@@ -75,7 +79,7 @@ pub mod import_cad_file {
         let format = admit_cad_import(&payload.name, payload.payload.len()).map_err(|refusal| refusal.fault())?;
         let pane = ctx.view_state.as_ref().and_then(|view| cad_pane_from_view(view).ok()).unwrap_or(CadPaneId::Shape);
         let axes = ctx.view_state.as_ref().map(|view| (view.locale, view.terminology));
-        let (emit, replaced) = import_value_emit(format, &DslValue::String(payload.payload.clone()), pane, doc, axes)?;
+        let (emit, replaced) = import_value_emit(format, &DslValue::String(payload.payload.clone()), pane, doc, &cfg.snapshot.contributions_json, axes)?;
         if replaced {
             runtime.engagement_session = None;
             publish_engagement(&runtime, ctx);

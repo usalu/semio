@@ -22,3 +22,18 @@ export function createDOMEventBinding() {
     },
   };
 }
+
+/** 🎹 Plain button activation leaves app shortcuts available to their owners. */
+export function isPlainActivationKey(event: Pick<KeyboardEvent, "key" | "ctrlKey" | "shiftKey" | "altKey" | "metaKey">) {
+  return (event.key === "Enter" || event.key === " ") && !event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey;
+}
+
+/** 🎯 Accept a single unhandled activation outside text composition. */
+export function startsControlActivation(event: KeyboardEvent) {
+  return !event.defaultPrevented && !event.isComposing && !event.repeat && isPlainActivationKey(event);
+}
+
+/** ⌨️ A modified keyboard shortcut can generate a second, zero-detail native click. */
+export function isControlActivationClick(event: Pick<MouseEvent, "detail" | "ctrlKey" | "metaKey" | "shiftKey" | "altKey">) {
+  return event.detail !== 0 || !(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey);
+}

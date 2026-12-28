@@ -1,0 +1,15 @@
+{
+  "choices": [
+    { "utility": "select", "tool": "select", "method": "rectangle", "draws": false },
+    { "utility": "selectLasso", "tool": "select", "method": "lasso", "draws": false },
+    { "utility": "drawPoint", "tool": "drawPoint", "method": "rectangle", "draws": true },
+    { "utility": "drawLine", "tool": "drawLine", "method": "rectangle", "draws": true },
+    { "utility": "drawPolygon", "tool": "drawPolygon", "method": "rectangle", "draws": true },
+    { "utility": "editVertices", "tool": "editVertices", "method": "rectangle", "draws": false },
+    { "utility": "measure", "tool": "measure", "method": "rectangle", "draws": true },
+    { "utility": null, "tool": "select", "method": "rectangle", "draws": false }
+  ],
+  "point": [102, 124],
+  "sibling": [140, 123],
+  "path": [[65, 72], [85, 120], [150, 100], [150, 55]]
+}

@@ -10,10 +10,39 @@ fn scalar(value:&mut DslValue,decode:bool)->Result<(),ValueError>{
  _=>Err(invalid())
  }}else{let DslValue::Number(Number::Float(number))=value else{return Err(invalid())};let bits=number.to_bits();*value=DslValue::Object(vec![("bits".into(),DslValue::String(format!("{bits:016x}")))]);Ok(())}
 }
-fn fields(value:&mut DslValue,vector:&[&str],number:&str,decode:bool)->Result<(),ValueError>{for name in vector{if let Some(value)=member(value,name){let DslValue::Array(values)=value else{return Err(invalid())};for value in values{scalar(value,decode)?}}}if let Some(value)=member(value,number){scalar(value,decode)?}Ok(())}
-/// 🚚️ Convert only the fourteen declared geometry roles before the owner codec runs.
-pub fn convert(value:&mut DslValue,decode:bool)->Result<(),ValueError>{
- if let Some(vortices)=member(value,"vortices"){let DslValue::Array(vortices)=vortices else{return Err(invalid())};for vortex in vortices{fields(vortex,&["position","direction"],"radius",decode)?}}
- if let Some(camera)=member(value,"camera3d"){fields(camera,&["position","target"],"zoom",decode)?}
- Ok(())
+fn fields(value: &mut DslValue, vectors: &[&str], number: &str, decode: bool, checkpoint: &mut dyn FnMut() -> Result<(), ValueError>) -> Result<(), ValueError> {
+    for name in vectors {
+        if let Some(value) = member(value, name) {
+            let DslValue::Array(values) = value else { return Err(invalid()); };
+            for value in values {
+                checkpoint()?;
+                scalar(value, decode)?;
+            }
+        }
+    }
+    if let Some(value) = member(value, number) {
+        checkpoint()?;
+        scalar(value, decode)?;
+    }
+    Ok(())
+}
+
+/// 🚚️ Converts only the fourteen declared geometry roles before the owner codec runs.
+pub fn convert(value: &mut DslValue, decode: bool) -> Result<(), ValueError> {
+    convert_checked(value, decode, &mut || Ok(()))
+}
+
+/// 🛑️ Applies the same geometry conversion with cancellation between scalar values.
+pub fn convert_checked(value: &mut DslValue, decode: bool, checkpoint: &mut dyn FnMut() -> Result<(), ValueError>) -> Result<(), ValueError> {
+    if let Some(vortices) = member(value, "vortices") {
+        let DslValue::Array(vortices) = vortices else { return Err(invalid()); };
+        for vortex in vortices {
+            checkpoint()?;
+            fields(vortex, &["position", "direction"], "radius", decode, checkpoint)?;
+        }
+    }
+    if let Some(camera) = member(value, "camera3d") {
+        fields(camera, &["position", "target"], "zoom", decode, checkpoint)?;
+    }
+    Ok(())
 }

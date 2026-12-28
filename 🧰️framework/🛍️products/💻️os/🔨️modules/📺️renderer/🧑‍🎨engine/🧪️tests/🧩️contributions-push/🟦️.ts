@@ -88,14 +88,21 @@ describe("contributions push unit", () => {
 
   it("pushes the empty pack after the last contribution was removed", async () => {
     const pushes: string[] = [];
+    const installed: { receiver: { pluginId: string; appId: string; instanceId: number }; json: string }[] = [];
     const publisher = createContributionsPublisher<Environment>({
       registryGeneration: ({ generation }) => generation,
       buildPack: (_session, { generation }) => (generation === "boot" ? fixture.pack : "[]"),
       install: async (_session, json) => { pushes.push(json); },
+      onInstalled: (session, json) => installed.push({ receiver: { pluginId: session.pluginId, appId: session.appId, instanceId: session.instanceId }, json }),
+      onRetired: (receiver) => installed.push({ receiver, json: "[]" }),
     });
-    expect((await publisher.publish(sessionKey(1), { generation: "boot" })).status).toBe("installed");
-    expect((await publisher.publish(sessionKey(1), { generation: "removed" })).status).toBe("installed");
+    const session = sessionKey(1);
+    expect((await publisher.publish(session, { generation: "boot" })).status).toBe("installed");
+    expect((await publisher.publish(session, { generation: "removed" })).status).toBe("installed");
     expect(pushes).toEqual([fixture.pack, "[]"]);
+    expect(installed).toEqual([{ receiver: { pluginId: session.pluginId, appId: session.appId, instanceId: session.instanceId }, json: fixture.pack }, { receiver: { pluginId: session.pluginId, appId: session.appId, instanceId: session.instanceId }, json: "[]" }]);
+    publisher.retire({ pluginId: session.pluginId, instanceId: session.instanceId });
+    expect(installed.at(-1)).toEqual({ receiver: { pluginId: session.pluginId, appId: session.appId, instanceId: session.instanceId }, json: "[]" });
   });
 
   it("cuts the pack once per registry generation and re-cuts when it moves", async () => {

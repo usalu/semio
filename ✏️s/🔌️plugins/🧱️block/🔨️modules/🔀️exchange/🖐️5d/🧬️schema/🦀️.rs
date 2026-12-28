@@ -63,12 +63,29 @@ fn words(value: &Value, length: usize, optional: bool) -> Result<(), &'static st
 
 /// 🛡️ Checks structure, exact numeric words, identity references and finite bounds.
 pub fn validate(value: &Value) -> Result<(), &'static str> {
-    let root = object(value, &["schema", "partKind", "presentation2d", "presentation3d", "grips", "gripKinds", "representations"])?;
+    let root = object(value, &["schema", "partKind", "presentation2d", "presentation3d", "grips", "gripKinds", "representations", "blockSource", "attributes", "authors"])?;
+    if !root["blockSource"].is_null() {
+        let context = object(&root["blockSource"], &["camera2d", "camera3d", "description", "variant", "compatibility"])?;
+        words(&context["camera2d"], 3, false)?;
+        words(&context["camera3d"], 7, false)?;
+        text(&context["description"], false)?;
+        optional_text(&context["variant"], false)?;
+        validate_compatibility(&context["compatibility"])?;
+    }
     if text(&root["schema"], true)? != SCHEMA { return Err("foreign-schema"); }
     let part = object(&root["partKind"], &["id", "name", "label", "description", "icon", "unit"])?;
     text(&part["id"], true)?;
     for key in ["name", "label", "description"] { text(&part[key], false)?; }
     for key in ["icon", "unit"] { optional_text(&part[key], true)?; }
+    validate_attributes(&root["attributes"])?;
+    let authors = root["authors"].as_array().ok_or("invalid-authors")?;
+    if authors.len() > MAX_ROWS { return Err("attribution-budget-exceeded"); }
+    for value in authors {
+        let row = object(value, &["id", "name", "email"])?;
+        text(&row["id"], true)?;
+        text(&row["name"], false)?;
+        optional_text(&row["email"], false)?;
+    }
     let planar = object(&root["presentation2d"], &["shape", "radius", "width", "height", "color", "iconKind"])?;
     for key in ["shape", "color", "iconKind"] { optional_text(&planar[key], false)?; }
     for key in ["radius", "width", "height"] { optional_word(&planar[key])?; }
@@ -83,7 +100,7 @@ pub fn validate(value: &Value) -> Result<(), &'static str> {
         let kind = object(row, &["id", "name", "label", "color", "defaultRopeKind"])?;
         let id = text(&kind["id"], true)?;
         for key in ["name", "label", "color"] { text(&kind[key], false)?; }
-        if text(&kind["defaultRopeKind"], false)? != "" { return Err("rope-kind-unresolved"); }
+        text(&kind["defaultRopeKind"], false)?;
         if kinds[..index].iter().any(|previous| previous["id"].as_str() == Some(id)) { return Err("duplicate-grip-kind-id"); }
     }
     for (index, row) in grips.iter().enumerate() {
@@ -106,11 +123,43 @@ pub fn representation_url(url: &str) -> Result<(), &'static str> {
     Ok(())
 }
 
+fn validate_compatibility(value: &Value) -> Result<(), &'static str> {
+    let rules = value.as_array().ok_or("invalid-compatibility")?;
+    if rules.len() > MAX_ROWS { return Err("compatibility-budget-exceeded"); }
+    for (index, row) in rules.iter().enumerate() {
+        let row = object(row, &["id", "source", "target", "bidirectional"])?;
+        let id = text(&row["id"], true)?;
+        let source = text(&row["source"], true)?;
+        let target = text(&row["target"], true)?;
+        if row["bidirectional"].as_bool().is_none() { return Err("invalid-compatibility-direction"); }
+        for previous in &rules[..index] {
+            if previous["id"].as_str() == Some(id) { return Err("duplicate-compatibility-id"); }
+            if previous["source"].as_str() == Some(source) && previous["target"].as_str() == Some(target) {
+                return Err("duplicate-compatibility-pair");
+            }
+        }
+    }
+    Ok(())
+}
+
+fn validate_attributes(value: &Value) -> Result<(), &'static str> {
+    let attributes = value.as_array().ok_or("invalid-attributes")?;
+    if attributes.len() > MAX_ROWS { return Err("attribution-budget-exceeded"); }
+    for value in attributes {
+        let row = object(value, &["key", "value", "definition"])?;
+        text(&row["key"], false)?;
+        text(&row["value"], false)?;
+        optional_text(&row["definition"], false)?;
+    }
+    Ok(())
+}
+
 fn validate_representations(value: &Value) -> Result<(), &'static str> {
     let rows = value.as_array().ok_or("invalid-representations")?;
     if rows.len() > MAX_REPRESENTATION_ITEMS { return Err("representation-budget-exceeded"); }
     for (index, row) in rows.iter().enumerate() {
-        let row = object(row, &["id", "name", "url", "tags", "lod", "description"])?;
+        let row = object(row, &["id", "name", "url", "tags", "lod", "description", "attributes"])?;
+        validate_attributes(&row["attributes"])?;
         let id = text(&row["id"], true)?;
         if rows[..index].iter().any(|previous| previous["id"].as_str() == Some(id)) {
             return Err("duplicate-representation-id");

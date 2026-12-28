@@ -1,0 +1,5 @@
+{
+  "warm": { "key": "other-document", "value": "already assembled" },
+  "missing": { "key": "new-document", "value": "computed" },
+  "race": { "key": "same-document", "newValue": "second assembly", "winner": "first assembly" }
+}

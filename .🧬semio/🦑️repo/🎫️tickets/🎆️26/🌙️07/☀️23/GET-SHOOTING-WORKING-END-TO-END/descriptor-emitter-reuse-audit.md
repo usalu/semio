@@ -1,0 +1,5 @@
+# Descriptor emitter reuse audit
+
+Current run `20261227T065205325Z-93537-75hu8n` reports a captured source root `76dd62d4b0f8bc860c629dc9f79316e20bb6ad0aef24d3bff41c2833e611f87d`, and the descriptor-emitter Cargo build is using lane `q915ba9`. Its wrapper reports `0 compiled units read, 0 re-pointed ... 0 dropped`; ten compiler-artifact records visible at inspection all have `fresh:false`, and Cargo prints actual compilation. This is evidence of no positive restored unit reuse in the observed prefix, not a verdict on later units or why a cache key missed.
+
+Prior run `20261227T025710551Z-15323-munkm7` recorded planning source digest `9457f381f8ee` and reported command execution on the working tree; it later named a distinct captured Hub input `f872e3834089` and yielded on a changed input. These identities differ from the current captured source; this comparison does not establish that the earlier emitter artifact is reusable under the current authority. No build or cache operation was started.

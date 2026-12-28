@@ -156,7 +156,7 @@ fn floats<const N: usize>(values: &[[f32; N]]) -> Vec<u8> {
     values.iter().flatten().flat_map(|value| value.to_le_bytes()).collect()
 }
 
-fn accessor(mutations: &mut Vec<GltfMutation>, position: usize, view: usize, component_type: GltfComponentType, kind: GltfAccessorType, count: usize, bounds: Option<(Vec<f64>, Vec<f64>)>) {
+pub(super) fn accessor(mutations: &mut Vec<GltfMutation>, position: usize, view: usize, component_type: GltfComponentType, kind: GltfAccessorType, count: usize, bounds: Option<(Vec<f64>, Vec<f64>)>) {
     let (min, max) = bounds.map_or((None, None), |(min, max)| (Some(min), Some(max)));
     let record = GltfAccessor { buffer_view: Some(view), byte_offset: 0, component_type, normalized: false, count, kind, max, min, sparse: None, name: None, extensions: None, extras: None };
     mutations.push(kinds::create_accessor::mutation(kinds::create_accessor::GltfCreateAccessorPayload { restoring: false, position, component_type, count, kind, accessor: Some(Box::new(record)) }));

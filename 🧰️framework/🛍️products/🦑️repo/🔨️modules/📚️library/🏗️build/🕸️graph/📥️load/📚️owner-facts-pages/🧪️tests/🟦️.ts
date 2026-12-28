@@ -8,6 +8,7 @@ import{join}from"node:path";
 import{createOwnerFactsPagesV1,ownerFactsResidentCharactersV1,type PagedOwnerEntryV1}from"../🟦️.ts";
 import{scratchHomeV1}from"../../../../../../../../../🔨️modules/🏃️process/🧹️scratch/🟦️.ts";
 import scratchFixture from"./🔣️scratch.json" with {type:"json"};
+import budgetFixture from "./🔣️budget.json" with {type:"json"};
 import{ownersOfAdmissionMemoV1,packAdmissionMemoV1,readAdmissionMemoV1,writeAdmissionMemoV1}from"../../🧠️admission-memo/🟦️.ts";
 import{statSync}from"node:fs";
 
@@ -29,6 +30,25 @@ test("paged facts come back equal, the resident characters stay within the budge
   entries.forEach((each,at)=>expect(pages.facts(each)).toEqual(expected[at]));
   expect(pages.stats().residentCharacters).toBeLessThanOrEqual(30000);
   const last=entries[39]!;expect(pages.facts(last)).toBe(last.facts);
+ }finally{pages.close();rmSync(root,{recursive:true,force:true});}
+});
+
+test("an oversize page stays on disk while smaller facts keep their resident budget",()=>{
+ const root=directory(),pages=createOwnerFactsPagesV1({residentCharacters:budgetFixture.residentCharacters,maximumPageBytes:1<<20,directory:root});
+ try{
+  const {small:smallFact,large:largeFact}=budgetFixture.facts;
+  const small:PagedOwnerEntryV1={facts:smallFact,rows:[]};
+  const oversized={owner:largeFact.owner,payload:largeFact.repeat.text.repeat(largeFact.repeat.count)};
+  const large:PagedOwnerEntryV1={facts:oversized,rows:[]};
+  pages.admit(small);pages.admit(large);
+  expect(pages.stats()).toMatchObject(budgetFixture.expected);
+  expect(small.facts).toBe(smallFact);
+  expect(large.facts).toBeUndefined();
+  expect(pages.facts(large)).toEqual(oversized);
+  expect(pages.facts(large)).toEqual(oversized);
+  expect(large.facts).toBeUndefined();
+  expect(pages.stats()).toMatchObject(budgetFixture.expected);
+  expect(pages.facts(small)).toBe(smallFact);
  }finally{pages.close();rmSync(root,{recursive:true,force:true});}
 });
 

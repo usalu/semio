@@ -1,0 +1,6 @@
+[
+  { "publication": { "version": 1, "holder": "0123456789abcdef0123456789abcdef", "directory": ["1", "3"], "file": ["1", "4"] }, "accepted": true },
+  { "publication": null, "accepted": false },
+  { "publication": { "version": 1, "holder": "wrong", "directory": ["1", "3"], "file": ["1", "4"] }, "accepted": false },
+  { "publication": { "version": 1, "holder": "0123456789abcdef0123456789abcdef", "directory": ["1", "3"], "file": ["4"] }, "accepted": false }
+]

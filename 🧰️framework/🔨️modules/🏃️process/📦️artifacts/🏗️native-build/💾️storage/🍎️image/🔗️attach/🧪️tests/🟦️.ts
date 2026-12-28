@@ -49,15 +49,17 @@ test.skipIf(process.platform!=="darwin")("an image with a leftover semio-trim vo
  try{
   expect(tool("/usr/bin/hdiutil",["create","-size","600m","-type","UDIF","-layout","GPTSPUD","-fs","Case-sensitive APFS","-volname","semio",image]).status).toBe(0);
   const attached=tool("/usr/sbin/diskutil",["image","attach","--noMount","--nobrowse",image]).stdout,container=/(\/dev\/disk\d+)\s+Apple_APFS_Container/u.exec(attached)?.[1],whole=/(\/dev\/disk\d+)\s+GUID_partition_scheme/u.exec(attached)?.[1];
-  expect(container).toBeDefined();
+  expect(container).toBeDefined();console.log(`trial-device ${whole} ${image}`);
   expect(tool("/usr/sbin/diskutil",["apfs","addVolume",container!.slice(5),"Case-sensitive APFS","semio-trim","-nomount"]).status).toBe(0);
   expect(tool("/usr/bin/hdiutil",["detach",whole!]).status).toBe(0);
   mkdirSync(mount);
   expect(tool("/usr/sbin/diskutil",["image","attach","--nobrowse","--mountOptions","owners","--mountPoint",mount,image]).status).not.toBe(0);
   await attachNativeImageV1(run,mount,image);
+  console.log(`trial-device ${(nativeImageInformationV1(tool("/usr/bin/hdiutil",["info","-plist"]).stdout).images as Record<string,unknown>[]).filter(entry=>entry["image-path"]===image).flatMap(entry=>entry["system-entities"] as Record<string,unknown>[]).map(entry=>entry["dev-entry"] as string).find(value=>/^\/dev\/disk\d+$/u.test(value))} ${image}`);
   expect(statSync(mount).dev).not.toBe(statSync(root).dev);
   const info=nativeImageInformationV1(tool("/usr/bin/hdiutil",["info","-plist"]).stdout),row=(info.images as Record<string,unknown>[]).find(entry=>entry["image-path"]===image)!,device=(row["system-entities"] as Record<string,unknown>[]).map(entry=>entry["dev-entry"] as string).find(value=>/^\/dev\/disk\d+$/u.test(value)&&value!==whole)!;
   const names=((nativeImageInformationV1(tool("/usr/sbin/diskutil",["apfs","list","-plist",...(row["system-entities"] as Record<string,unknown>[]).map(entry=>entry["dev-entry"] as string).filter(value=>/^\/dev\/disk\d+$/u.test(value)).slice(1,2).map(value=>value.slice(5))]).stdout).Containers as Record<string,unknown>[])??[]).flatMap(entry=>(entry.Volumes as Record<string,unknown>[]).map(volume=>volume.Name));
+  console.log(`trial-device ${device} ${image}`);
   expect(device).toBeDefined();expect(names).toEqual(["semio"]);
  }finally{
   const info=tool("/usr/bin/hdiutil",["info","-plist"]).stdout,row=(nativeImageInformationV1(info).images as Record<string,unknown>[]).find(entry=>entry["image-path"]===image);
@@ -218,10 +220,14 @@ test.skipIf(process.platform!=="darwin")("an image that a cut-off cycle left att
   expect(tool("/usr/bin/hdiutil",["create","-size","600m","-type","UDIF","-layout","GPTSPUD","-fs","Case-sensitive APFS","-volname","semio",image]).status).toBe(0);
   mkdirSync(mount);
   await attachNativeImageV1(run,mount,image);
+  console.log(`trial-device ${(nativeImageInformationV1(tool("/usr/bin/hdiutil",["info","-plist"]).stdout).images as Record<string,unknown>[]).filter(entry=>entry["image-path"]===image).flatMap(entry=>entry["system-entities"] as Record<string,unknown>[]).map(entry=>entry["dev-entry"] as string).find(value=>/^\/dev\/disk\d+$/u.test(value))} ${image}`);
   writeFileSync(join(mount,"kept"),"kept");
-  expect(tool("/sbin/umount",[mount]).status).toBe(0);
+  const entities=rowOf()?.["system-entities"] as Record<string,unknown>[],whole=entities.map(entry=>entry["dev-entry"] as string).find(value=>/^\/dev\/disk\d+$/u.test(value)),volume=entities.find(entry=>entry["mount-point"]===mount)?.["dev-entry"] as string|undefined;
+  console.log(`trial-device ${whole} ${image}`);
+  expect(volume).toBeDefined();expect(tool("/sbin/umount",[volume!]).status).toBe(0);
   expect(rowOf()).toBeDefined();expect(statSync(mount).dev).toBe(statSync(root).dev);
   await attachNativeImageV1(run,mount,image);
+  console.log(`trial-device ${(nativeImageInformationV1(tool("/usr/bin/hdiutil",["info","-plist"]).stdout).images as Record<string,unknown>[]).filter(entry=>entry["image-path"]===image).flatMap(entry=>entry["system-entities"] as Record<string,unknown>[]).map(entry=>entry["dev-entry"] as string).find(value=>/^\/dev\/disk\d+$/u.test(value))} ${image}`);
   expect(statSync(mount).dev).not.toBe(statSync(root).dev);
   expect(tool("/bin/cat",[join(mount,"kept")]).stdout).toBe("kept");
  }finally{

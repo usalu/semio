@@ -5,13 +5,55 @@
       ["remote", {"persistenceBindings": [{"kind": "hub"}]}],
       ["workbook", {"persistenceBindings": [{"kind": "folder", "path": "/@browser/os/local-documents/workbook"}]}]
     ],
+    "kind": "folder",
     "expected": ["workbook", "/@browser/os/local-documents/workbook"]
+  },
+  {
+    "name": "a second browser folder makes the target ambiguous",
+    "attachments": [
+      ["first", {"persistenceBindings": [{"kind": "folder", "path": "/@browser/first"}]}],
+      ["second", {"persistenceBindings": [{"kind": "folder", "path": "/@browser/second"}]}]
+    ],
+    "kind": "ambiguous",
+    "expected": null
+  },
+  {
+    "name": "a single document with two independent browser destinations is ambiguous",
+    "attachments": [
+      ["one", {"persistenceBindings": [{"kind": "folder", "path": "/@browser/a"}, {"kind": "folder", "path": "/@browser/b"}]}]
+    ],
+    "kind": "ambiguous",
+    "expected": null
+  },
+  {
+    "name": "the browser root is a valid destination",
+    "attachments": [
+      ["single", {"persistenceBindings": [{"kind": "folder", "path": "/@browser"}]}]
+    ],
+    "kind": "folder",
+    "expected": ["single", "/@browser"]
   },
   {
     "name": "a native folder does not count as a browser attachment",
     "attachments": [
       ["workbook", {"persistenceBindings": [{"kind": "folder", "path": "/workbooks"}]}]
     ],
+    "kind": "elsewhere",
+    "expected": null
+  },
+  {
+    "name": "an unattached program has no destination",
+    "attachments": [],
+    "kind": "none",
+    "expected": null
+  },
+  {
+    "name": "two remote documents cannot pick the library by order",
+    "attachments": [
+      ["first", {"persistenceBindings": [{"kind": "hub"}]}],
+      ["second", {"persistenceBindings": [{"kind": "hub"}]}]
+    ],
+    "kind": "ambiguous",
     "expected": null
   }
 ]

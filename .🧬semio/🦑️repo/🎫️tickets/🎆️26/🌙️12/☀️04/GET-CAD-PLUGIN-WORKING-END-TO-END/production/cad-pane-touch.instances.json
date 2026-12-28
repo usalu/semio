@@ -1,0 +1,5 @@
+[
+  {"name":"fine-pointer compact pane", "device":"desktop", "mobile":false, "minimum":24},
+  {"name":"phone portrait compact panes", "device":"phone", "mobile":true, "minimum":44},
+  {"name":"tablet compact panes", "device":"tablet", "mobile":false, "minimum":44}
+]

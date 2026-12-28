@@ -1,6 +1,6 @@
 /// <reference path="./🗄️.d.ts" />
 import sql from"./🗄️.sql" with{type:"text"};
-import type{Puzzle2dSnapshot,Puzzle2dHandle,Puzzle2dNode,Puzzle2dEdge,Puzzle2dTargetRegion,Puzzle2dHandleTemplate,Puzzle2dCatalogNodeKind,Puzzle2dKindCatalogs,Puzzle2dMeta}from"../../../🧬️schema/📸️snapshot/🟦️.ts";
+import type{Puzzle2dSnapshot,Puzzle2dHandle,Puzzle2dNode,Puzzle2dEdge,Puzzle2dTargetRegion,Puzzle2dHandleTemplate,Puzzle2dCatalogNodeKind,Puzzle2dNodeKindPresentation,Puzzle2dKindCatalogs,Puzzle2dMeta}from"../../../🧬️schema/📸️snapshot/🟦️.ts";
 import {encodeIeee754Cells,readBinary64,ieee754IsNull,type Ieee754Column,type Ieee754Cell} from "@semio-tech/framework/io/sqlite-snapshot/ieee754";
 import {parseBinary64,type Binary64} from "@semio-tech/framework/value/ieee754";
 import{ArtifactSqliteProjection,artifactSqliteTables,artifactSqliteCheckpoint,artifactSqliteInteger,artifactSqliteText,artifactSqliteBoolean,artifactSqliteDocument,artifactSqliteOrderedRowsControlled,artifactSqliteTextBytes,artifactSqliteValueBudget,type ArtifactSqliteOptions}from"@semio-tech/framework/io/sqlite-snapshot/artifact";
@@ -16,7 +16,8 @@ export type Puzzle2dSqliteRegion=Omit<Puzzle2dTargetRegion,"x"|"y"|"width"|"heig
 /** 🌱️ Ordered catalog ports retain angle and optional geometric quantities. */
 export type Puzzle2dSqliteTemplate=Omit<Puzzle2dHandleTemplate,"angle"|"t"|"radius">&{angle:Binary64;t?:Binary64;radius?:Binary64};
 /** 🧩️ Node catalog ownership includes complete representations and metadata. */
-export type Puzzle2dSqliteNodeKind=Omit<Puzzle2dCatalogNodeKind,"handles">&{handles:Puzzle2dSqliteTemplate[]};
+export type Puzzle2dSqlitePresentation=Omit<Puzzle2dNodeKindPresentation,"radius"|"width"|"height">&{radius?:Binary64;width?:Binary64;height?:Binary64};
+export type Puzzle2dSqliteNodeKind=Omit<Puzzle2dCatalogNodeKind,"handles"|"presentation">&{handles:Puzzle2dSqliteTemplate[];presentation?:Puzzle2dSqlitePresentation};
 /** 🗂️ Optional catalog presence is independent of its four collections. */
 export type Puzzle2dSqliteCatalogs=Omit<Puzzle2dKindCatalogs,"nodes">&{nodes:Puzzle2dSqliteNodeKind[]};
 /** 🪪️ Metadata preserves literal manifest identity and ordered compatibility. */
@@ -29,6 +30,7 @@ const NODE:readonly Ieee754Column[]=[{index:6,width:64},{index:7,width:64},{inde
 const HANDLE:readonly Ieee754Column[]=[{index:5,width:64},{index:6,width:64},{index:9,width:64}];
 const EDGE:readonly Ieee754Column[]=[{index:7,width:64},{index:8,width:64},{index:9,width:64},{index:10,width:64},{index:11,width:64},{index:12,width:64},{index:13,width:64},{index:14,width:64}];
 const REGION:readonly Ieee754Column[]=[{index:4,width:64},{index:5,width:64},{index:6,width:64},{index:7,width:64}];
+const PRESENTATION:readonly Ieee754Column[]=[{index:12,width:64},{index:13,width:64},{index:14,width:64}];
 const TEMPLATE:readonly Ieee754Column[]=[{index:9,width:64},{index:10,width:64},{index:12,width:64}];
 function record(value:unknown,required:readonly string[],optional:readonly string[]=[]):void{if(value===null||typeof value!=="object"||Array.isArray(value))throw Error("Puzzle 2D requires a native record");for(const key in value)if(Object.hasOwn(value,key)&&!required.includes(key)&&!optional.includes(key))throw Error("Puzzle 2D record has undeclared fields");for(const key of required)if(!Object.hasOwn(value,key))throw Error("Puzzle 2D record lacks required fields")}
 function text(value:unknown):string{if(typeof value!=="string")throw Error("Puzzle 2D requires literal TEXT");return value}
@@ -66,19 +68,25 @@ export async function puzzle2dSnapshotToSqliteDatabase(snapshot:Puzzle2dSqliteSn
  });
  await each(snapshot.edges,async(row,ordinal)=>{record(row,["id","source","target","gap","shift","rise","rotation","turn","tilt","x","y"],["edgeKind","sourceTip","targetTip","visible","locked"]);await real("puzzle2d_edge",[1n,1n,BigInt(ordinal),text(row.id),text(row.source),text(row.target),optionalText(row.edgeKind),word(row.gap),word(row.shift),word(row.rise),word(row.rotation),word(row.turn),word(row.tilt),word(row.x),word(row.y),optionalText(row.sourceTip),optionalText(row.targetTip),optionalFlag(row.visible),optionalFlag(row.locked)],EDGE);});
  await each(snapshot.targetRegions,async(row,ordinal)=>{record(row,["id","x","y","width","height","hidden","locked"],["label"]);await real("puzzle2d_target_region",[1n,1n,BigInt(ordinal),text(row.id),word(row.x),word(row.y),word(row.width),word(row.height),optionalText(row.label),flag(row.hidden),flag(row.locked)],REGION);});
- await each(snapshot.meta.kindCompatibility,async(row,ordinal)=>{record(row,["source","target","bidirectional","important","specificity"]);await insert("puzzle2d_kind_compatibility",[meta,BigInt(ordinal),text(row.source),text(row.target),flag(row.bidirectional),flag(row.important),specificity(row.specificity)]);});
+ await each(snapshot.meta.kindCompatibility,async(row,ordinal)=>{record(row,["source","target","bidirectional","important","specificity"],["id","catalogId"]);if(row.catalogId!==undefined&&(typeof row.id!=="string"||!row.id.trim()))throw Error("Puzzle 2D catalog ownership requires a nonblank rule ID");await insert("puzzle2d_kind_compatibility",[meta,BigInt(ordinal),text(row.source),text(row.target),flag(row.bidirectional),flag(row.important),specificity(row.specificity),optionalText(row.id),optionalText(row.catalogId)]);});
  if(catalogs!==undefined){
   const id=await insert("puzzle2d_kind_catalogs",[meta]);
   await each(catalogs.nodes,async(row,ordinal)=>{
-   record(row,["id","name","label","description","icon","image","unit","abstract","baseKinds","representations","handles","attributes","authors"]);
-   const node=await insert("puzzle2d_catalog_node_kind",[id,BigInt(ordinal),text(row.id),text(row.name),text(row.label),text(row.description),text(row.icon),text(row.image),text(row.unit),flag(row.abstract)]);
+   record(row,["id","name","label","description","image","abstract","baseKinds","representations","handles","attributes","authors"],["presentation","variant","icon","unit"]);
+   const presentation=row.presentation;
+   if(presentation!==undefined)record(presentation,[],["shape","radius","width","height","color","iconKind"]);
+   const node=await real("puzzle2d_catalog_node_kind",[
+    1n,id,BigInt(ordinal),text(row.id),text(row.name),text(row.label),text(row.description),optionalText(row.icon),text(row.image),optionalText(row.unit),flag(row.abstract),
+    optionalText(presentation?.shape),optionalWord(presentation?.radius),optionalWord(presentation?.width),optionalWord(presentation?.height),
+    optionalText(presentation?.color),optionalText(presentation?.iconKind),flag(presentation!==undefined),optionalText(row.variant)
+   ],PRESENTATION);
    await each(row.baseKinds,async(value,ordinal)=>{await insert("puzzle2d_base_kind",[node,BigInt(ordinal),text(value)]);});
    await each(row.representations,async(row,ordinal)=>{record(row,["id","name","url","mime","tags","description"],["lod"]);const representation=await insert("puzzle2d_representation",[node,BigInt(ordinal),text(row.id),text(row.name),text(row.url),text(row.mime),optionalText(row.lod),text(row.description)]);await each(row.tags,async(tag,ordinal)=>{await insert("puzzle2d_representation_tag",[representation,BigInt(ordinal),text(tag)]);});});
    await each(row.handles,async(row,ordinal)=>{record(row,["id","name","label","description","icon","angle"],["handleKind","t","mandatory","radius"]);await real("puzzle2d_handle_template",[1n,node,BigInt(ordinal),text(row.id),text(row.name),text(row.label),text(row.description),text(row.icon),optionalText(row.handleKind),word(row.angle),optionalWord(row.t),optionalFlag(row.mandatory),optionalWord(row.radius)],TEMPLATE);});
    await each(row.attributes,async(row,ordinal)=>{record(row,["id","key","value"],["definition"]);await insert("puzzle2d_attribute",[node,BigInt(ordinal),text(row.id),text(row.key),text(row.value),optionalText(row.definition)]);});
-   await each(row.authors,async(row,ordinal)=>{record(row,["id","name","email"],["role","rank"]);await insert("puzzle2d_author",[node,BigInt(ordinal),text(row.id),text(row.name),text(row.email),optionalText(row.role),optionalSigned(row.rank)]);});
+   await each(row.authors,async(row,ordinal)=>{record(row,["id","name"],["email","role","rank"]);await insert("puzzle2d_author",[node,BigInt(ordinal),text(row.id),text(row.name),optionalText(row.email),optionalText(row.role),optionalSigned(row.rank)]);});
   });
-  await each(catalogs.handles,async(row,ordinal)=>{record(row,["id","compatibleWith","description","icon","color","defaultWireKind"],["code","label","order"]);const handle=await insert("puzzle2d_catalog_handle_kind",[id,BigInt(ordinal),text(row.id),optionalText(row.code),optionalText(row.label),optionalSigned(row.order),text(row.description),text(row.icon),text(row.color),text(row.defaultWireKind)]);await each(row.compatibleWith,async(value,ordinal)=>{await insert("puzzle2d_compatible_kind",[handle,BigInt(ordinal),text(value)]);});});
+  await each(catalogs.handles,async(row,ordinal)=>{record(row,["id","compatibleWith","description","icon","color","defaultWireKind"],["code","label","order","name","catalogId"]);if(row.catalogId!==undefined&&!text(row.catalogId).length)throw Error("Puzzle 2D catalog ID must not be empty");const handle=await insert("puzzle2d_catalog_handle_kind",[id,BigInt(ordinal),text(row.id),optionalText(row.code),optionalText(row.label),optionalSigned(row.order),text(row.description),text(row.icon),text(row.color),text(row.defaultWireKind),optionalText(row.name),optionalText(row.catalogId)]);await each(row.compatibleWith,async(value,ordinal)=>{await insert("puzzle2d_compatible_kind",[handle,BigInt(ordinal),text(value)]);});});
   await each(catalogs.edges,async(row,ordinal)=>{record(row,["id","name","label","description","icon","color"]);await insert("puzzle2d_catalog_edge_kind",[id,BigInt(ordinal),text(row.id),text(row.name),text(row.label),text(row.description),text(row.icon),text(row.color)]);});
   await each(catalogs.wires,async(row,ordinal)=>{record(row,["id","name","label","description","icon","color","defaultEdgeKind"]);await insert("puzzle2d_catalog_wire_kind",[id,BigInt(ordinal),text(row.id),text(row.name),text(row.label),text(row.description),text(row.icon),text(row.color),text(row.defaultEdgeKind)]);});
  }
@@ -90,7 +98,7 @@ export async function puzzle2dSnapshotFromSqliteDatabase(database:SqliteDatabase
  const tables=await artifactSqliteTables(database,sql,options),total=tables.reduce((n,rows)=>n+rows.length,0);let owned=0,completed=0;
  const charge=(bytes:number):void=>{owned+=bytes;artifactSqliteValueBudget(owned,options);};
  charge(total*512);
- const widths=[2,11,3,30,18,35,19,8,2,11,4,9,4,19,7,8,11,4,9,10];
+ const widths=[2,11,3,30,18,35,19,10,2,25,4,9,4,19,7,8,13,4,9,10];
  for(let index=0;index<tables.length;index++){const ids=new Set<bigint>();for(const row of tables[index]!){if(row.values.length!==widths[index]||row.rowid<=0n||artifactSqliteInteger(row,0)!==row.rowid||ids.has(row.rowid))throw Error("Puzzle 2D requires complete positive aliased unique entities");ids.add(row.rowid);if(++completed%256===0)await artifactSqliteCheckpoint(options,"reconstructSnapshot",completed,total);}}
  const ownText=async(row:SqliteRow,index:number):Promise<string>=>{const value=artifactSqliteText(row,index),length=artifactSqliteTextBytes(value);charge(length);let completed=0,last=0;for(let i=0;i<value.length;i++){const point=value.codePointAt(i)!;if(point>65535)i++;completed+=point<=127?1:point<=2047?2:point<=65535?3:4;if(completed-last>=65536){await artifactSqliteCheckpoint(options,"reconstructSnapshot",completed,length);last=completed;}}return value;};
  const ownOptionalText=async(row:SqliteRow,index:number):Promise<string|undefined>=>row.values[index]===null?undefined:ownText(row,index);
@@ -111,20 +119,38 @@ export async function puzzle2dSnapshotFromSqliteDatabase(database:SqliteDatabase
   present(edge,"edgeKind",await ownOptionalText(row,6));present(edge,"sourceTip",await ownOptionalText(row,15));present(edge,"targetTip",await ownOptionalText(row,16));present(edge,"visible",readOptionalFlag(row,17));present(edge,"locked",readOptionalFlag(row,18));result.edges.push(edge);
  }
  for(const row of await artifactSqliteOrderedRowsControlled(tables[6]!,2,options)){checkDocument(row);const region:Puzzle2dSqliteRegion={id:await ownText(row,3),x:readBinary64(row,4,REGION),y:readBinary64(row,5,REGION),width:readBinary64(row,6,REGION),height:readBinary64(row,7,REGION),hidden:artifactSqliteBoolean(row,9),locked:artifactSqliteBoolean(row,10)};present(region,"label",await ownOptionalText(row,8));result.targetRegions.push(region);}
- for(const row of await members(compatibility,metaRow.rowid))result.meta.kindCompatibility.push({source:await ownText(row,3),target:await ownText(row,4),bidirectional:artifactSqliteBoolean(row,5),important:artifactSqliteBoolean(row,6),specificity:specificity(artifactSqliteText(row,7))});
+ for(const row of await members(compatibility,metaRow.rowid)){
+  const rule:Puzzle2dMeta["kindCompatibility"][number]={source:await ownText(row,3),target:await ownText(row,4),bidirectional:artifactSqliteBoolean(row,5),important:artifactSqliteBoolean(row,6),specificity:specificity(artifactSqliteText(row,7))};
+  present(rule,"id",await ownOptionalText(row,8));present(rule,"catalogId",await ownOptionalText(row,9));if(rule.catalogId!==undefined&&(typeof rule.id!=="string"||!rule.id.trim()))throw Error("Puzzle 2D catalog ownership requires a nonblank rule ID");result.meta.kindCompatibility.push(rule);
+ }
  if(tables[8]!.length>1)throw Error("Puzzle 2D metadata owns at most one catalog");
  if(tables[8]!.length===1){
   const catalogRow=tables[8]![0]!;if(artifactSqliteInteger(catalogRow,1)!==metaRow.rowid)throw Error("Puzzle 2D catalog has wrong metadata owner");const catalog:Puzzle2dSqliteCatalogs={nodes:[],handles:[],edges:[],wires:[]};result.meta.kindCatalogs=catalog;
   for(const row of await members(nodeKinds,catalogRow.rowid)){
-   const node:Puzzle2dSqliteNodeKind={id:await ownText(row,3),name:await ownText(row,4),label:await ownText(row,5),description:await ownText(row,6),icon:await ownText(row,7),image:await ownText(row,8),unit:await ownText(row,9),abstract:artifactSqliteBoolean(row,10),baseKinds:[],representations:[],handles:[],attributes:[],authors:[]};
+   const node:Puzzle2dSqliteNodeKind={id:await ownText(row,3),name:await ownText(row,4),label:await ownText(row,5),description:await ownText(row,6),image:await ownText(row,8),abstract:artifactSqliteBoolean(row,10),baseKinds:[],representations:[],handles:[],attributes:[],authors:[]};
+   present(node,"icon",await ownOptionalText(row,7));
+   present(node,"unit",await ownOptionalText(row,9));
+   present(node,"variant",await ownOptionalText(row,18));
+   if(artifactSqliteBoolean(row,17)){
+    const presentation:Puzzle2dSqlitePresentation={};
+    present(presentation,"shape",await ownOptionalText(row,11));
+    present(presentation,"radius",readOptionalWord(row,12,PRESENTATION));
+    present(presentation,"width",readOptionalWord(row,13,PRESENTATION));
+    present(presentation,"height",readOptionalWord(row,14,PRESENTATION));
+    present(presentation,"color",await ownOptionalText(row,15));
+    present(presentation,"iconKind",await ownOptionalText(row,16));
+    node.presentation=presentation;
+   }else if(row.values.slice(11,17).some(value=>value!==null)||row.values.slice(19).some(value=>value!==null)){
+    throw Error("Puzzle 2D absent presentation carries data");
+   }
    for(const member of await members(bases,row.rowid))node.baseKinds.push(await ownText(member,3));
    for(const member of await members(representations,row.rowid)){const representation:NonNullable<Puzzle2dMeta["kindCatalogs"]>["nodes"][number]["representations"][number]={id:await ownText(member,3),name:await ownText(member,4),url:await ownText(member,5),mime:await ownText(member,6),tags:[],description:await ownText(member,8)};present(representation,"lod",await ownOptionalText(member,7));for(const tag of await members(tags,member.rowid))representation.tags.push(await ownText(tag,3));node.representations.push(representation);}
    for(const member of await members(templates,row.rowid)){const h:Puzzle2dSqliteTemplate={id:await ownText(member,3),name:await ownText(member,4),label:await ownText(member,5),description:await ownText(member,6),icon:await ownText(member,7),angle:readBinary64(member,9,TEMPLATE)};present(h,"handleKind",await ownOptionalText(member,8));present(h,"t",readOptionalWord(member,10,TEMPLATE));present(h,"mandatory",readOptionalFlag(member,11));present(h,"radius",readOptionalWord(member,12,TEMPLATE));node.handles.push(h);}
    for(const member of await members(attributes,row.rowid)){const attribute:NonNullable<Puzzle2dMeta["kindCatalogs"]>["nodes"][number]["attributes"][number]={id:await ownText(member,3),key:await ownText(member,4),value:await ownText(member,5)};present(attribute,"definition",await ownOptionalText(member,6));node.attributes.push(attribute);}
-   for(const member of await members(authors,row.rowid)){const author:NonNullable<Puzzle2dMeta["kindCatalogs"]>["nodes"][number]["authors"][number]={id:await ownText(member,3),name:await ownText(member,4),email:await ownText(member,5)};present(author,"role",await ownOptionalText(member,6));present(author,"rank",readSigned(member,7));node.authors.push(author);}
+   for(const member of await members(authors,row.rowid)){const author:NonNullable<Puzzle2dMeta["kindCatalogs"]>["nodes"][number]["authors"][number]={id:await ownText(member,3),name:await ownText(member,4)};present(author,"email",await ownOptionalText(member,5));present(author,"role",await ownOptionalText(member,6));present(author,"rank",readSigned(member,7));node.authors.push(author);}
    catalog.nodes.push(node);
   }
-  for(const row of await members(handleKinds,catalogRow.rowid)){const h:NonNullable<Puzzle2dMeta["kindCatalogs"]>["handles"][number]={id:await ownText(row,3),compatibleWith:[],description:await ownText(row,7),icon:await ownText(row,8),color:await ownText(row,9),defaultWireKind:await ownText(row,10)};present(h,"code",await ownOptionalText(row,4));present(h,"label",await ownOptionalText(row,5));present(h,"order",readSigned(row,6));for(const member of await members(compatible,row.rowid))h.compatibleWith.push(await ownText(member,3));catalog.handles.push(h);}
+  for(const row of await members(handleKinds,catalogRow.rowid)){const h:NonNullable<Puzzle2dMeta["kindCatalogs"]>["handles"][number]={id:await ownText(row,3),compatibleWith:[],description:await ownText(row,7),icon:await ownText(row,8),color:await ownText(row,9),defaultWireKind:await ownText(row,10)};present(h,"name",await ownOptionalText(row,11));present(h,"catalogId",await ownOptionalText(row,12));if(h.catalogId!==undefined&&!h.catalogId.length)throw Error("Puzzle 2D catalog ID must not be empty");present(h,"code",await ownOptionalText(row,4));present(h,"label",await ownOptionalText(row,5));present(h,"order",readSigned(row,6));for(const member of await members(compatible,row.rowid))h.compatibleWith.push(await ownText(member,3));catalog.handles.push(h);}
   for(const row of await members(edgeKinds,catalogRow.rowid))catalog.edges.push({id:await ownText(row,3),name:await ownText(row,4),label:await ownText(row,5),description:await ownText(row,6),icon:await ownText(row,7),color:await ownText(row,8)});
   for(const row of await members(wireKinds,catalogRow.rowid))catalog.wires.push({id:await ownText(row,3),name:await ownText(row,4),label:await ownText(row,5),description:await ownText(row,6),icon:await ownText(row,7),color:await ownText(row,8),defaultEdgeKind:await ownText(row,9)});
  }

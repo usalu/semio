@@ -350,6 +350,25 @@ fn utility_sibling_count(roots: &[UtilityNode], path: &[u16; 64], depth: usize) 
     Some(children.len())
 }
 
+/// 📏 Keeps a complete page control available beside the first, possibly oversized utility.
+pub fn utility_cell_width(remaining: f32, natural: f32, unit: f32, first: bool) -> Option<f32> {
+    let room = remaining - unit;
+    (room >= unit && (first || natural <= room)).then_some(natural.max(unit).min(room))
+}
+
+fn utility_cell_rect(cursor: &mut ShellChromeChildCursor, atlas: &mut FontAtlas, theme: &Theme, item: &ChromeGroupItem<'_>, y: f32) -> Result<Option<Rect>, ()> {
+    if cursor.rect.is_none() {
+        let natural = retained_chrome_group_item_width(atlas, theme, item).ok_or(())?;
+        let unit = theme.control_height;
+        let Some(width) = utility_cell_width(cursor.right - cursor.x, natural, unit, !cursor.flag) else {
+            cursor.utility_page_next = Some(cursor.scalar);
+            return Ok(None);
+        };
+        cursor.rect = Some(Rect::new(cursor.x, y, width, unit));
+    }
+    Ok(cursor.rect)
+}
+
 pub fn render_utility_node_step(
     cursor: &mut ShellChromeChildCursor,
     chrome: &mut ShellChromeBuildState,
@@ -367,24 +386,23 @@ pub fn render_utility_node_step(
 ) -> Result<Option<(f32, bool)>, ()> {
     match utility {
         UtilityNode::Separator { .. } => {
+            if !cursor.flag || cursor.right - x < theme.gap_standard + 2.0 * btn_h {
+                return Ok(Some((x, false)));
+            }
             cursor.utility_has_leading_neighbor = false;
             Ok(Some((render_utility_section_divider(draw, theme, x, btn_y, btn_h), false)))
         }
         UtilityNode::Button { id, icon_id, label, text, title, disabled, on_press, .. } if !disabled.unwrap_or(false) => {
             let control_id = format!("{WINDOW_UTILITY_RAIL_PARENT}button.{}", WindowState::utility_key(window_id, id));
             let item = ChromeGroupItem { control_id: &control_id, icon_id: Some(icon_id.as_str()), label: Some(utility_node_label(label, text, title, id)), active: false, disabled: false, kind: HitKind::Button };
-            if cursor.rect.is_none() {
-                let width = retained_chrome_group_item_width(atlas, theme, &item).ok_or(())?;
-                cursor.rect = Some(Rect::new(x, btn_y, width, btn_h));
-            }
-            let Some(rect) = cursor.rect else { return Err(()) };
+            let Some(rect) = utility_cell_rect(cursor, atlas, theme, &item, btn_y)? else { return Ok(None) };
             match render_utility_cell_step(cursor, draw, atlas, icons, input, theme, rect, &item) {
                 RetainedChromeGroupStep::Pending => return Ok(None),
                 RetainedChromeGroupStep::Fault => return Err(()),
                 RetainedChromeGroupStep::Complete => {}
             }
             note_chrome_group_item(&item);
-            chrome.register_element_rect(id.clone(), rect);
+            chrome.register_utility_rect(&control_id, id, cursor.utility_window_active, rect);
             input.register_hit(HitTarget { rect, event: Some(on_press.clone()), control_id: Some(control_id), kind: HitKind::Button, drag_axis: None, drag_data: None });
             cursor.rect = None;
             Ok(Some((x + rect.w, false)))
@@ -392,18 +410,14 @@ pub fn render_utility_node_step(
         UtilityNode::Toggle { id, icon_id, label, text, title, pressed, disabled, on_change, .. } if !disabled.unwrap_or(false) => {
             let control_id = format!("{WINDOW_UTILITY_RAIL_PARENT}toggle.{}", WindowState::utility_key(window_id, id));
             let item = ChromeGroupItem { control_id: &control_id, icon_id: Some(icon_id.as_str()), label: Some(utility_node_label(label, text, title, id)), active: pressed.unwrap_or(false), disabled: false, kind: HitKind::Toggle };
-            if cursor.rect.is_none() {
-                let width = retained_chrome_group_item_width(atlas, theme, &item).ok_or(())?;
-                cursor.rect = Some(Rect::new(x, btn_y, width, btn_h));
-            }
-            let Some(rect) = cursor.rect else { return Err(()) };
+            let Some(rect) = utility_cell_rect(cursor, atlas, theme, &item, btn_y)? else { return Ok(None) };
             match render_utility_cell_step(cursor, draw, atlas, icons, input, theme, rect, &item) {
                 RetainedChromeGroupStep::Pending => return Ok(None),
                 RetainedChromeGroupStep::Fault => return Err(()),
                 RetainedChromeGroupStep::Complete => {}
             }
             note_chrome_group_item(&item);
-            chrome.register_element_rect(id.clone(), rect);
+            chrome.register_utility_rect(&control_id, id, cursor.utility_window_active, rect);
             input.register_hit(HitTarget { rect, event: Some(on_change.clone()), control_id: Some(control_id), kind: HitKind::Toggle, drag_axis: None, drag_data: None });
             cursor.rect = None;
             Ok(Some((x + rect.w, false)))
@@ -413,17 +427,14 @@ pub fn render_utility_node_step(
             let expanded = collection_expanded.get(&key).copied().unwrap_or(false);
             let control_id = format!("{WINDOW_UTILITY_RAIL_PARENT}collection.{key}");
             let item = ChromeGroupItem { control_id: &control_id, icon_id: Some(icon_id.as_str()), label: Some(utility_node_label(label, text, title, id)), active: expanded || utility_subtree_has_active_path(children), disabled: false, kind: HitKind::Button };
-            if cursor.rect.is_none() {
-                let width = retained_chrome_group_item_width(atlas, theme, &item).ok_or(())?;
-                cursor.rect = Some(Rect::new(x, btn_y, width, btn_h));
-            }
-            let Some(rect) = cursor.rect else { return Err(()) };
+            let Some(rect) = utility_cell_rect(cursor, atlas, theme, &item, btn_y)? else { return Ok(None) };
             match render_utility_cell_step(cursor, draw, atlas, icons, input, theme, rect, &item) {
                 RetainedChromeGroupStep::Pending => return Ok(None),
                 RetainedChromeGroupStep::Fault => return Err(()),
                 RetainedChromeGroupStep::Complete => {}
             }
             note_chrome_group_item(&item);
+            chrome.register_utility_rect(&control_id, id, cursor.utility_window_active, rect);
             input.register_hit(HitTarget { rect, event: None, control_id: Some(control_id), kind: HitKind::Button, drag_axis: None, drag_data: None });
             cursor.rect = None;
             Ok(Some((x + rect.w, expanded && !children.is_empty())))
@@ -432,18 +443,28 @@ pub fn render_utility_node_step(
     }
 }
 
+/// 🧱 The adjoining cell owns the leading edge.
+#[derive(Clone, Copy)]
+pub enum WindowCellJoin { None, Left, Top }
+
 #[allow(clippy::too_many_arguments)]
-fn render_utility_cell_step(cursor: &mut ShellChromeChildCursor, draw: &mut DrawList, atlas: &mut FontAtlas, icons: &IconAtlas, input: &mut InputState<ActionDescriptor>, theme: &Theme, rect: Rect, item: &ChromeGroupItem<'_>) -> RetainedChromeGroupStep {
-    let edges = cursor.utility_has_leading_neighbor.then(|| {
+pub fn render_window_cell_step(cursor: &mut ShellChromeChildCursor, draw: &mut DrawList, atlas: &mut FontAtlas, icons: &IconAtlas, input: &mut InputState<ActionDescriptor>, theme: &Theme, rect: Rect, item: &ChromeGroupItem<'_>, join: WindowCellJoin) -> RetainedChromeGroupStep {
+    let edges = (!matches!(join, WindowCellJoin::None)).then(|| {
         let state = if rect.contains(input.pointer_x, input.pointer_y) { BorderState::Hover } else if item.active { BorderState::Active } else { BorderState::Normal };
         let hair = theme.stroke_hairline;
         [
-            ChromeBorderPaint { rect: [rect.x, rect.y, rect.w, hair], state },
+            ChromeBorderPaint { rect: if matches!(join, WindowCellJoin::Top) { [rect.x, rect.y, hair, rect.h] } else { [rect.x, rect.y, rect.w, hair] }, state },
             ChromeBorderPaint { rect: [rect.x, rect.y + rect.h - hair, rect.w, hair], state },
             ChromeBorderPaint { rect: [rect.x + rect.w - hair, rect.y, hair, rect.h], state },
         ]
     });
-    let step = render_retained_chrome_group_item_step_with_borders(&mut cursor.group_phase, &mut cursor.glyph, draw, atlas, icons, input, theme, rect, item, false, edges.as_ref().map(|edges| edges.as_slice()));
+    render_retained_chrome_group_item_step_with_borders(&mut cursor.group_phase, &mut cursor.glyph, draw, atlas, icons, input, theme, rect, item, false, edges.as_ref().map(|edges| edges.as_slice()))
+}
+
+#[allow(clippy::too_many_arguments)]
+fn render_utility_cell_step(cursor: &mut ShellChromeChildCursor, draw: &mut DrawList, atlas: &mut FontAtlas, icons: &IconAtlas, input: &mut InputState<ActionDescriptor>, theme: &Theme, rect: Rect, item: &ChromeGroupItem<'_>) -> RetainedChromeGroupStep {
+    let join = if cursor.utility_has_leading_neighbor { WindowCellJoin::Left } else { WindowCellJoin::None };
+    let step = render_window_cell_step(cursor, draw, atlas, icons, input, theme, rect, item, join);
     if matches!(step, RetainedChromeGroupStep::Complete) {
         cursor.utility_has_leading_neighbor = true;
     }
@@ -654,23 +675,62 @@ impl<'ctx> ChromeViewCtx<'ctx> {
         }
         let btn_y = window_rect.y + window_rect.h - theme.control_height;
         if cursor.x <= 0.0 {
-            let chip = ChromeGroupItem {
-                control_id: "",
-                icon_id: Some(WindowPaneChip::Utilities.icon_id()),
-                label: Some(shell_chrome_string(WindowPaneChip::Utilities.label_key(), self.prefs.locale_id == "de")),
-                active: true,
-                disabled: false,
-                kind: HitKind::Toggle,
+            let compact = window_rect.w < semio_renderer_wgpu_shell_chrome_state::chrome_parity_constants().sizes.window_pane_compact_below_px;
+            let mut measure = |chip: WindowPaneChip| {
+                let item = ChromeGroupItem {
+                    control_id: "",
+                    icon_id: Some(chip.icon_id()),
+                    label: (!compact).then(|| shell_chrome_string(chip.label_key(), self.prefs.locale_id == "de")),
+                    active: true,
+                    disabled: false,
+                    kind: HitKind::Toggle,
+                };
+                let width = retained_chrome_group_item_width(atlas, theme, &item).unwrap_or(theme.control_height);
+                window_pane_chip_rect(theme, window_rect, chip.anchor(), width).w
             };
-            let chip_w = retained_chrome_group_item_width(atlas, theme, &chip).unwrap_or(theme.control_height);
-            cursor.x = window_pane_chip_rect(theme, window_rect, PanelAnchor::BottomLeft, chip_w).x + chip_w;
+            cursor.x = window_rect.x + measure(WindowPaneChip::Utilities);
+            let projection = self.surfaces.world3d_host_id_for_window(window_id).is_some();
+            cursor.right = window_rect.x + window_rect.w - if projection { measure(WindowPaneChip::Projection) } else { 0.0 };
             cursor.utility_has_leading_neighbor = true;
-            draw.push_solid([cursor.x, btn_y, (window_rect.x + window_rect.w - cursor.x).max(0.0), theme.control_height], theme.panel);
+            cursor.utility_window_active = self.windows.active_window_id.as_deref()
+                .or_else(|| self.docs.input_session(None, &self.plugins)?.view_state.window_id.as_deref()) == Some(window_id);
+            cursor.utility_page_start = self.windows.utility_page_start.get(window_id).copied().unwrap_or_default();
+            cursor.utility_page_next = None;
+            draw.push_solid([cursor.x, btn_y, (cursor.right - cursor.x).max(0.0), theme.control_height], theme.panel);
         }
-        render_utility_nodes_step(cursor, &mut self.chrome.chrome_build, draw, atlas, icons, input, theme, btn_y, window_id, &utilities, &self.windows.utility_collection_expanded).unwrap_or_else(|()| {
+        if let Some(next) = cursor.utility_page_next {
+            let id = format!("{WINDOW_UTILITY_RAIL_PARENT}page.{next}.{window_id}");
+            let label = match (next == 0, self.prefs.locale_id == "de") {
+                (true, true) => "Erste Seite der Hilfswerkzeuge",
+                (true, false) => "First page of utilities",
+                (false, true) => "Weitere Hilfswerkzeuge",
+                (false, false) => "More utilities",
+            };
+            let mut item = ChromeGroupItem { control_id: &id, icon_id: Some(if next == 0 { "chevron-left" } else { "chevron-right" }), label: None, active: false, disabled: false, kind: HitKind::Button };
+            let rect = Rect::new(cursor.x, btn_y, theme.control_height, theme.control_height);
+            match render_utility_cell_step(cursor, draw, atlas, icons, input, theme, rect, &item) {
+                RetainedChromeGroupStep::Pending => return false,
+                RetainedChromeGroupStep::Fault => self.chrome.error = Some("Utility page control failed".to_owned()),
+                RetainedChromeGroupStep::Complete => {
+                    if !cursor.flag {
+                        WindowState::focus_utility_page(&mut self.input.accessibility_focused_control_id, window_id, cursor.utility_page_start, &id);
+                    }
+                    item.label = Some(label);
+                    note_chrome_group_item(&item);
+                    input.register_hit(HitTarget { rect, event: None, control_id: Some(id), kind: HitKind::Button, drag_axis: None, drag_data: None });
+                }
+            }
+            return true;
+        }
+        let first = (!cursor.flag).then(|| input.staged_hits().len());
+        let done = render_utility_nodes_step(cursor, &mut self.chrome.chrome_build, draw, atlas, icons, input, theme, btn_y, window_id, &utilities, &self.windows.utility_collection_expanded).unwrap_or_else(|()| {
             self.chrome.error = Some("Shell pane utility exceeded the retained chrome boundary".to_string());
             true
-        })
+        });
+        if let Some(id) = first.and_then(|index| input.staged_hits().get(index)).and_then(|hit| hit.control_id.as_deref()) {
+            WindowState::focus_utility_page(&mut self.input.accessibility_focused_control_id, window_id, cursor.utility_page_start, id);
+        }
+        done
     }
 
     /// 🔀️ One paint opportunity of ONE pane's UNFOLDED retained Projection Tree.
@@ -828,8 +888,15 @@ pub fn render_utility_nodes_step(
 ) -> Result<bool, ()> {
     let Some(node) = utility_at_path(utilities, &cursor.path.0, cursor.depth) else { return Ok(true) };
     let x = cursor.x;
-    let Some((next_x, descend)) = render_utility_node_step(cursor, chrome, draw, atlas, icons, input, theme, x, y, theme.control_height, window_id, node, expanded)? else { return Ok(false) };
-    cursor.x = next_x;
+    let descend = if cursor.scalar < cursor.utility_page_start {
+        matches!(node, UtilityNode::Collection { id, disabled, children, .. } if !disabled.unwrap_or(false) && !children.is_empty() && expanded.get(&WindowState::utility_key(window_id, id)).copied().unwrap_or(false))
+    } else {
+        let Some((next_x, descend)) = render_utility_node_step(cursor, chrome, draw, atlas, icons, input, theme, x, y, theme.control_height, window_id, node, expanded)? else { return Ok(false) };
+        cursor.flag |= next_x > x;
+        cursor.x = next_x;
+        descend
+    };
+    cursor.scalar += 1;
     if descend {
         let next = cursor.depth + 1;
         *cursor.path.0.get_mut(next).ok_or(())? = 0;
@@ -843,7 +910,10 @@ pub fn render_utility_nodes_step(
             *index = index.checked_add(1).ok_or(())?;
             return Ok(false);
         }
-        if cursor.depth == 0 { return Ok(true); }
+        if cursor.depth == 0 {
+            cursor.utility_page_next = (cursor.utility_page_start > 0).then_some(0);
+            return Ok(cursor.utility_page_next.is_none());
+        }
         cursor.depth -= 1;
     }
 }

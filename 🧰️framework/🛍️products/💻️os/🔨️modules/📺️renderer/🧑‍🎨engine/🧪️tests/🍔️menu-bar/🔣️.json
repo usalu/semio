@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "locale": "en",
+      "label": "Copy",
+      "menu": "Edit",
+      "platform": "MacIntel",
+      "keys": "mod+c",
+      "aria": "Meta+C"
+    },
+    {
+      "locale": "de",
+      "label": "Kopieren",
+      "menu": "Bearbeiten",
+      "platform": "Linux x86_64",
+      "keys": "mod+c",
+      "aria": "Control+C"
+    },
+    {
+      "locale": "en",
+      "label": "Copy",
+      "menu": "Edit",
+      "platform": "Linux x86_64",
+      "keys": "ctrl+shift+c",
+      "aria": "Control+Shift+C"
+    }
+  ]
+}

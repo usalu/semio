@@ -5,7 +5,9 @@
  * with the dashed provisional outline. three.js is the oracle for instance matrices (`Matrix4.compose`).
  * WebGL is replaced as in `🧪️tests/🖱️world3d-interaction`; component gesture laws feed the original mounted
  * SceneGumball callbacks at the UnifiedGumball hardware seam while retaining host publication and guest completion. */
+import "../🧊️scene-refs/🟦️.ts";
 import { act, cleanup, render } from "@semio-tech/ui-react/test";
+import { documentActivityForRootV1 } from "../../../📚️DocumentLibrary/🧭️session/🪟️activity/🟦️.ts";
 import { WORLD_INSTANCE_BATCH_THRESHOLD } from "../../🧱️instance-layers/🧩️instance-batches/🟦️.ts";
 import Ajv2020 from "ajv/dist/2020.js";
 import type { UnifiedGumballProps } from "@semio-tech/ui-react";
@@ -14,10 +16,13 @@ import { createElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Box3, BufferGeometry, Float32BufferAttribute, Matrix4, Quaternion, Vector3, type InstancedMesh, type PerspectiveCamera } from "three";
 import fixture from "../🧫️fixtures/⏯️tool-run-trace-mount.json" with { type: "json" };
+import surfaceStackFixture from "../🧫️fixtures/surface-stack.json" with { type: "json" };
 import computeLocaleFixture from "../🧫️fixtures/⏳️compute-locale.json" with { type: "json" };
+import selectionEscapeFixture from "../🧫️fixtures/selection-escape.json" with { type: "json" };
 import cameraFitRemount from "../🧫️fixtures/camera-fit-remount.json" with { type: "json" };
 import cameraSyncFixture from "../🧫️fixtures/📷️camera-sync.json" with { type: "json" };
 import type { WorldCameraState } from "@semio-tech/framework/infinite/world/r3f";
+import { usePreviewChannel, type PreviewChannel } from "../../../🛠️ShellHelpers/👻️preview-peers/🟦️.ts";
 import {createMemoryStoragePort} from "@semio-tech/framework";
 import {createShellScope, ShellScopeProvider, disposeShellI18nInstance} from "@semio-tech/ui-react";
 import { base64UrlEncode } from "@semio-tech/framework/io/base64";
@@ -98,7 +103,7 @@ vi.mock("@semio-tech/infinite-world-r3f", async (importOriginal) => {
   };
 });
 
-import { setRuntimeDiagnostics } from "../../../🏛️ShellHost/🔌️extension-runtime/🟦️.ts";
+import { setRuntimeDiagnostics } from "../../../🏛️ShellHost/🟦️.tsx";
 import { World3dHost } from "../../🟦️.tsx";
 import { WorldVortexMarkers } from "../../🧱️instance-layers/🌪️vortex-markers/🟦️.tsx";
 import { allowsWorld3dCameraSync, World3dCameraSyncContext, World3dWindowViewStoreContext, World3dWindowViewStoreV1 } from "../../🪟️window-view-store/🟦️.tsx";
@@ -109,7 +114,6 @@ import { WindowInstanceIdContext } from "../../../🗣️Interpreter/🌉️scen
 import { loadComponentSelectionMergesFixture, loadSceneComponentSourceFixture } from "@semio-tech/ui/testing/fixtures";
 import { loadEngineVertexProvenanceFixture } from "@semio-tech/framework-3d-js/testing/fixtures";
 import { loadPrimaryGeometryStyleFixture } from "@semio-tech/framework-os/modules/infinite/testing/fixtures";
-import { documentActivityForRootV1 } from "../../../📚️DocumentLibrary/🧭️session/🪟️activity/🟦️.ts";
 import { SurfaceNameContext } from "../../../🗣️Interpreter/🏷️surface-name/🟦️.ts";
 
 type Batch = { readonly mesh: number; readonly verdict: string; readonly count: number };
@@ -237,33 +241,61 @@ describe("🎬️ world 3d host tool run trace mount", () => {
     }
   });
 
-  it("reports the retained physical camera during a document opening and on explicit request", () => {
+  it("keeps local wheel navigation through delayed opening and wheel acknowledgements", async () => {
+    vi.useFakeTimers();
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
-    const scope = createShellScope({ shellId: "camera-opening", storage: createMemoryStoragePort(), initialLocale: "en" });
-    const activity = documentActivityForRootV1(scope.rootRef);
+    const law = cameraSyncFixture.delayedOpening;
+    const fitted = new Vector3().fromArray(law.fitted);
+    const target = new Vector3().fromArray(law.target);
+    const moved = new Vector3().lerpVectors(fitted, target, law.wheelFraction).toArray();
+    expect(moved).toEqual(law.moved);
+    const pose = (position: readonly number[]): WorldCameraState => ({
+      position: position as WorldCameraState["position"],
+      target: [target.x, target.y, target.z], zoom: 1,
+    });
+    const onAction = vi.fn((_action: { action: string; args?: Record<string, unknown> }) => new Promise<void>(() => {}));
     const store = new World3dWindowViewStoreV1();
-    const onAction = vi.fn(async (_action: { action: string; args?: Record<string, unknown> }) => {});
-    const scene = () => createElement(ShellScopeProvider, { scope },
+    const scope = createShellScope({ storage: createMemoryStoragePort(), initialLocale: "en" });
+    const opening = documentActivityForRootV1(scope.rootRef).openingStateV1;
+    const node = (position: readonly number[], fitRevision: number, sync = true) => <ShellScopeProvider scope={scope}>{
       createElement(World3dWindowViewStoreContext.Provider, { value: store },
-        sceneNode(null, { instancesJson: "[]", meshesJson: "[]", referencesJson: "[]" }, onAction)));
-    const moved = recorded.camera!.position.clone().multiplyScalar(0.8).toArray();
-    expect(moved).toEqual(cameraSyncFixture.pose.position);
+        createElement(World3dCameraSyncContext.Provider, { value: sync },
+          sceneNode(null, { instancesJson: "[]", referencesJson: "[]", cameraJson: JSON.stringify(pose(position)), fitJson: JSON.stringify({ enabled: false, revision: fitRevision }) }, onAction)))}
+    </ShellScopeProvider>;
+    const viewport = (view: ReturnType<typeof render>) => JSON.parse(view.container.querySelector(".semio-world-3d-host")!.getAttribute("data-viewport-camera-json")!).position;
+    const sent = () => onAction.mock.calls.map(([action]) => action).filter(({ action }) => action === "setCamera");
     try {
-      const current = render(scene());
-      act(() => recorded.onCamera!(cameraSyncFixture.pose as unknown as WorldCameraState));
-      current.unmount();
-      onAction.mockClear();
-      activity.openingStateV1.begin();
-      render(scene());
-      const reports = () => onAction.mock.calls.filter(([entry]) => entry.action === "setCamera");
-      expect(reports()).toHaveLength(cameraSyncFixture.opening.mountReports);
-      expect(reports()[0]?.[0]).toMatchObject({ args: { camera: { position: moved } }, provenance: { origin: cameraSyncFixture.opening.origin } });
-      act(() => activity.askCameraV1());
-      expect(reports()).toHaveLength(cameraSyncFixture.opening.mountReports + cameraSyncFixture.opening.requestedReports);
-      expect(reports()[1]?.[0]).toMatchObject({ args: { camera: { position: moved } }, provenance: { origin: cameraSyncFixture.opening.origin } });
+      const first = render(node(law.seed, 1, false));
+      act(() => recorded.onCamera!(pose(law.fitted)));
+      first.unmount();
+
+      opening.begin();
+      const mounted = render(node(law.seed, 1));
+      expect(sent()).toHaveLength(1);
+      expect(sent()[0]).toMatchObject({ args: { camera: { position: law.fitted } }, provenance: { origin: "tick" } });
+      opening.end();
+      act(() => recorded.onCamera!(pose(moved)));
+      act(() => vi.advanceTimersByTime(1000));
+      expect(sent()).toHaveLength(2);
+      expect(sent()[1]).toMatchObject({ args: { camera: { position: moved } } });
+      expect(viewport(mounted)).toEqual(moved);
+      mounted.unmount();
+
+      const remounted = render(node(law.seed, 1));
+      expect(viewport(remounted)).toEqual(moved);
+      remounted.rerender(node(law.fitted, 1));
+      expect(viewport(remounted)).toEqual(moved);
+      remounted.rerender(node(moved, 1));
+      expect(viewport(remounted)).toEqual(moved);
+      remounted.rerender(node(law.external, 1));
+      expect(viewport(remounted)).toEqual(law.external);
+      remounted.rerender(node(law.fitted, 2));
+      expect(viewport(remounted)).toEqual(law.fitted);
+      remounted.unmount();
     } finally {
-      activity.openingStateV1.end();
+      opening.end();
       disposeShellI18nInstance(scope.i18n);
+      vi.useRealTimers();
     }
   });
 
@@ -274,9 +306,9 @@ describe("🎬️ world 3d host tool run trace mount", () => {
     const scene = (revision: number, instances: readonly (typeof original)[]) =>
       createElement(World3dWindowViewStoreContext.Provider, { value: store }, sceneNode(null, {
         fitJson: JSON.stringify({ enabled: true, revision, padding }),
-        instancesJson: JSON.stringify(instances.flatMap(instance => Array.from({ length: WORLD_INSTANCE_BATCH_THRESHOLD + 1 },
-          (_, index) => ({ ...instance, id: `${instance.id}-${index}` })))),
-        meshesJson: JSON.stringify([{ id: original.meshId, data: { positions, indices: [0, 1, 2], normals: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1] } }]),
+        instancesJson: JSON.stringify(instances.flatMap(instance =>
+          Array.from({length: WORLD_INSTANCE_BATCH_THRESHOLD + 1}, (_, index) => ({...instance, id: `${instance.id}:${index}`})))),
+        meshesJson: JSON.stringify([{ id: original.meshId, data: { positions, indices: [0, 1, 2], normals: [] } }]),
       }));
     const target = (view: ReturnType<typeof render>) => JSON.parse(view.container.querySelector(".semio-world-3d-host")!.getAttribute("data-viewport-camera-json")!).target;
     const center = (instances: readonly (typeof original)[]) => new Box3().setFromPoints(instances.flatMap(instance => {
@@ -298,53 +330,6 @@ describe("🎬️ world 3d host tool run trace mount", () => {
     const other = render(scene(otherRevision, [original, added]));
     act(runFrames);
     expect(target(other)).toEqual(center([original, added]));
-  });
-
-  it.each([false, true])("withdraws a painted hover when its owner disappears (with handoff %s)", async (handedOff) => {
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
-    const law = (await import("../🧫️fixtures/retired-hover.json")).default;
-    const { Mesh, MeshBasicMaterial, Raycaster } = await import("three");
-    const geometry = new BufferGeometry().setAttribute("position", new Float32BufferAttribute(law.positions, 3)).setIndex(law.indices);
-    const objects = [law.hovered, law.peer].map((id, i) => {
-      const mesh = new Mesh(geometry, new MeshBasicMaterial());
-      mesh.name = id;
-      mesh.position.x = i * 2;
-      mesh.updateMatrixWorld(true);
-      return mesh;
-    });
-    const ray = new Raycaster(new Vector3().fromArray(law.rayOrigin), new Vector3().fromArray(law.rayDirection));
-    expect(ray.intersectObjects(objects)[0]?.object.name).toBe(law.hovered);
-    expect(ray.intersectObjects(objects.slice(1))[0]?.object.name ?? null).toBe(law.afterDelete);
-    const instances = [law.hovered, law.peer, ...Array.from({ length: WORLD_INSTANCE_BATCH_THRESHOLD }, (_, index) => `extra-${index}`)]
-      .map((id, index) => ({ id, meshId: "box", position: [index * 2, 0, 0] }));
-    const onAction = vi.fn(async (_action: { action: string; args?: Record<string, unknown> }) => {});
-    const scene = (retired: boolean) => sceneNode(null, {
-      meshesJson: JSON.stringify([{ id: "box", data: { positions: law.positions, indices: law.indices, normals: [] } }]),
-      instancesJson: JSON.stringify(retired ? instances.slice(1) : instances),
-      referencesJson: "[]",
-      selectionJson: JSON.stringify({
-        ids: [],
-        hoveredId: retired ? (handedOff ? law.handoff.hoveredId : law.hovered) : null,
-        hoverSourceWindowId: retired && handedOff ? law.handoff.windowId : undefined,
-        selectionMode: "object",
-      }),
-    }, onAction);
-    const view = render(scene(false));
-    const host = view.container.querySelector(".semio-world-3d-host")!;
-    const handlers = () => [...view.container.querySelectorAll("primitive")].map(element => {
-      const key = Object.keys(element).find(name => name.startsWith("__reactProps$"));
-      return key ? (element as unknown as Record<string, unknown>)[key] as { onPointerMove?: (event: unknown) => void } : undefined;
-    }).find(props => props?.onPointerMove);
-    await vi.waitFor(() => {
-      act(runFrames);
-      expect(handlers()).toBeDefined();
-    });
-    await act(async () => handlers()!.onPointerMove!({ instanceId: 0, faceIndex: 0, stopPropagation() {} }));
-    expect(host.getAttribute("data-hover-paint-id")).toBe(law.hovered);
-    view.rerender(scene(true));
-    expect(host.getAttribute("data-hover-paint-id")).toBe(handedOff ? law.handoff.hoveredId : law.afterDelete);
-    await vi.waitFor(() => expect(onAction.mock.calls.filter(([entry]) => entry.action === "setHover")
-      .map(([entry]) => entry.args?.objectId ?? null)).toEqual(handedOff ? [law.hovered] : [law.hovered, law.afterDelete]));
   });
 
   it("prints one gated accepted-frame receipt and only repeats when the live camera changes", () => {
@@ -497,14 +482,20 @@ describe("exact analytic component interaction targets", () => {
       const actions: Record<string, unknown>[] = [];
       let completeStream!: () => void;
       const firstStream = new Promise<void>(resolve => { completeStream = resolve; });
-      const view = render(sceneNode(null, {
+      const scope = createShellScope({ storage: createMemoryStoragePort(), initialLocale: "en" });
+      let channel!: PreviewChannel;
+      function Observe() {
+        channel = usePreviewChannel("trace-app");
+        return null;
+      }
+      const view = render(<ShellScopeProvider scope={scope}><Observe />{sceneNode(null, {
         meshesJson: JSON.stringify(source.meshes), instancesJson: JSON.stringify(source.instances), referencesJson: "[]",
         selectionJson: JSON.stringify({ ids: [fixture.owner], selectionMode: target.mode, gumballSelectionIds: target.ids, gumballActive: true, gumballTarget: fixture.positions[0], gumballLiveDispatch: live, transformMode: "move" }),
       }, action => {
         if (action.action !== "translateSelection") return Promise.resolve();
         actions.push(action.args!);
         return actions.length === 1 ? firstStream : Promise.resolve();
-      }));
+      })}</ShellScopeProvider>);
       try {
         const mountedGumball = recorded.gumball as UnifiedGumballProps | null;
         expect(mountedGumball?.onDragCancel).toBeTypeOf("function");
@@ -513,7 +504,8 @@ describe("exact analytic component interaction targets", () => {
           recorded.gumball!.onDragStart?.("moveX", pose(fixture.positions[0]!));
           recorded.gumball!.onDrag?.("moveX", pose(fixture.positions[1]!));
         });
-        if (!live) expect(getWorldGumballTransformPreview("trace-app")).not.toBeNull();
+        if (!live) expect(getWorldGumballTransformPreview(channel)).not.toBeNull();
+        expect(getWorldGumballTransformPreview("trace-app")).toBeNull();
         await act(async () => {
           recorded.gumball!.onDrag?.("moveX", pose(fixture.positions[2]!));
           recorded.gumball!.onDraggingChanged?.(false);
@@ -521,6 +513,7 @@ describe("exact analytic component interaction targets", () => {
         });
         expect(actions).toHaveLength(live ? 1 : 0);
         expect(getWorldGumballTransformPreview("trace-app")).toBeNull();
+        expect(getWorldGumballTransformPreview(channel)).toBeNull();
         await act(async () => { completeStream(); });
         expect(actions).toEqual(live ? fixture.cancelDispatches.map(delta => ({
           surfaceId: "trace-window", windowId: "trace-window:1", mode: target.mode, ids: target.ids, ...delta,
@@ -528,6 +521,7 @@ describe("exact analytic component interaction targets", () => {
       } finally {
         completeStream();
         view.unmount();
+        disposeShellI18nInstance(scope.i18n);
       }
     }
   });
@@ -849,6 +843,30 @@ describe("exact analytic component interaction targets", () => {
 
 
 describe("world compute explicit locale", () => {
+  it("keeps a rig fault and terrain feedback inside the same surface until the rig leaves", () => {
+    const scope = createShellScope({ storage: createMemoryStoragePort(), initialLocale: "de" });
+    const scene = (rigJson?: string) => <ShellScopeProvider scope={scope}>{sceneNode(null, { terrainJson: "{}", rigJson, statusJson: JSON.stringify(computeLocaleFixture.status) })}</ShellScopeProvider>;
+    const mounted = render(scene(surfaceStackFixture.invalidRig));
+    try {
+      const stack = mounted.container.querySelector('[data-slot="surface-control-stack"]')!;
+      const hud = stack.querySelector('[data-slot="terrain-hud"]')!;
+      const fault = stack.querySelector<HTMLElement>('[data-slot="rig-fault"]')!;
+      expect(fault.parentElement === stack).toBe(true);
+      expect(fault.hasAttribute("data-shared-border-frame")).toBe(true);
+      expect(hud.querySelector('[data-slot="world-compute-status"]')).toBeTruthy();
+      const message = fault.querySelector("p")!;
+      message.focus();
+      message.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+      expect(document.activeElement === message).toBe(true);
+      mounted.rerender(scene());
+      expect(stack.children).toHaveLength(1);
+      expect(stack.contains(hud)).toBe(true);
+    } finally {
+      mounted.unmount();
+      disposeShellI18nInstance(scope.i18n);
+    }
+  });
+
   afterEach(cleanup);
   it("mounts localized progress and dispatches the current cancellation button", async () => {
     const validate = new Ajv2020().compile({type:"object", required:["status","locales","progress"], properties:{status:{type:"object",required:["phaseLabel","cancelAction","cancelArgs","progress"]},locales:{type:"array",minItems:2,items:{type:"object",required:["locale","phase","cancel","viewport"]}},progress:{type:"string"}}});
@@ -865,7 +883,13 @@ describe("world compute explicit locale", () => {
       expect(viewport.contains(status ?? null)).toBe(true);
       expect(mounted.getByText(row.phase)).toBeTruthy();
       expect(mounted.getByText(computeLocaleFixture.progress)).toBeTruthy();
+      const rail = status?.closest('[data-slot="world-view-overlay-rail"]');
+      expect(rail?.hasAttribute("data-shared-border-frame")).toBe(true);
+      expect(status?.hasAttribute("data-shared-border-cell")).toBe(true);
       const button = mounted.getByRole("button", {name:row.cancel});
+      button.focus();
+      button.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+      expect(document.activeElement === button).toBe(true);
       expect(button.getAttribute("data-cancel-action")).toBe(computeLocaleFixture.status.cancelAction);
       expect(button.getAttribute("data-cancel-run-id")).toBe(computeLocaleFixture.cancelIdentity.runId);
       expect(button.getAttribute("data-cancel-generation")).toBe(String(computeLocaleFixture.cancelIdentity.generation));
@@ -1109,4 +1133,26 @@ it("leaves viewer vortex markers inert while editor markers remain pickable", ()
   expect(hit(true).onPointerDown).toBeTypeOf("function");
   expect(hit(false).onPointerDown).toBeUndefined();
   expect(hit(false).onPointerOver).toBeUndefined();
+});
+
+it.each(selectionEscapeFixture)("$name gives Escape to the selected drawing", async (row) => {
+  const actions: { action: string; args?: Record<string, unknown> }[] = [];
+  const view = render(sceneNode(null, {
+    domainId: "domainId" in row ? row.domainId : undefined,
+    selectionJson: JSON.stringify({
+      ids: "selected" in row ? [fixture.instances[0]!.id] : [],
+      componentIds: "components" in row ? ["edge:1"] : [],
+      engagementGesture: "running" in row,
+      engagementCycle: "cycle" in row,
+      interactive: !("passive" in row),
+    }),
+  }, async (action) => { actions.push(action); }));
+  try {
+    const world = view.container.querySelector<HTMLElement>(".semio-world-3d-host")!;
+    const event = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true, ctrlKey: "modified" in row });
+    world.focus();
+    await act(async () => { world.dispatchEvent(event); });
+    expect(actions.filter(action => action.action === "clearSelection" || action.action === "worldPick").map(action => action.action)).toEqual(row.expected ? [row.expected] : []);
+    expect(event.defaultPrevented).toBe(row.expected !== null);
+  } finally { view.unmount(); }
 });

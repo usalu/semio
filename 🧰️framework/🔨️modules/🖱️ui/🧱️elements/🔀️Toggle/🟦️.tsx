@@ -18,7 +18,7 @@ import { reactHostPort } from "../🔌️Ports/⚛️react/🟦️.ts";
 import { Action } from "../⚡️ActionGroup/🟦️.tsx";
 import { Popover, PopoverTrigger, PopoverContent } from "../🗨️Popover/🟦️.tsx";
 import { ChromeControlHint } from "../💡️ChromeControlHint/🟦️.tsx";
-import { Label, useControlAccessibleLabel, useControlInlineText, useControlTooltipText } from "../🏷️Label/🟦️.tsx";
+import { Label, useControlLabels } from "../🏷️Label/🟦️.tsx";
 import { useLevel } from "../🌈️Surface/🟦️.tsx";
 import { renderControlIcon, ChevronDownIcon, type ControlIcon } from "../🔣️Icons/🟦️.tsx";
 // #endregion 🔌️Adapters
@@ -150,9 +150,7 @@ function ToggleStandardButton({
   const isControlled = pressed !== undefined;
   const currentPressed = isControlled ? pressed : uncontrolledPressed;
   const level = useLevel();
-  const inlineText = useControlInlineText(id, text);
-  const accessibleLabel = useControlAccessibleLabel(id, text);
-  const tooltipText = useControlTooltipText(id, text);
+  const { inlineText, accessibleLabel, tooltipText } = useControlLabels(id, text);
   const ariaLabel = suppliedAriaLabel ?? (inlineText ? undefined : accessibleLabel);
   const title = suppliedTitle ?? tooltipText;
   const cell = stateWord !== undefined || description !== undefined;

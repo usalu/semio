@@ -1,0 +1,230 @@
+# 🧨️ Tests that can create a real disk image or compile with real Cargo
+
+Read from sources only, nothing was run. 957 test files lie below `🏗️compiler/`, `💾️storage/` and `🏗️native-build/`; 208 can reach one of the two. Paths: `real-image-tests.txt`.
+
+**How this was read.** A script followed, from each test file, the functions it names (through imports and re-exports) until one that names `hdiutil`/`diskutil`, the storage backend dispatch (`nativeStorageOperationsV1`, the mounted image on macOS) or starts `cargo`/`rustc`. It over-counts where a test hands in a double or selects the directory backend, and it can miss a call made through a registry, a port object or a spawned script. **Treat a listed file as not to be run without the main session's word, and an unlisted one as unproven, not as safe.**
+
+## Files and the function that does it
+
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/🟦️.ts` — cargo: `journalView` → `buildSchedulerBinaries`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎯️recipe/🧪️tests/hub-final.test.ts` — cargo: `buildCargoArtifacts` → `captureCargoArtifacts`; image: `withIssuedLawStorageV1` → `withNativePlatformImageStorageV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎯️recipe/🧪️tests/🟦️.ts` — cargo: `repository` → `captureCargoArtifacts`; image: `repository` → `withNativePlatformImageStorageV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎰️jobserver/🧪️tests/🟦️.ts` — cargo: `gnuMake` → `buildSchedulerBinaries`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/📂️mount/🧪️tests/♻️retirement/🟦️.ts` — image: `nativeImageHdiutilProgramV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/📂️mount/🧪️tests/📥️inspection/🟦️.ts` — image: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🧪️tests/recovered-mounted-reader.test.ts` — image: `script` → `nativeStoragePublicationV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🧪️tests/📸️bootstrap/🟦️.ts` — image: `healthyBytes` → `openNativePlatformStorageV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🔒️state-child/🧪️tests/🟦️.test.ts` — image: `isNativePersistentStateChildV1` → `nativeStoragePublicationV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🥾️boot/🩹️recovery/🧪️tests/🩺️heal/🟦️.ts` — image: `control` → `nativeImageHdiutilProgramV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️host/🧮️commitment/🔗️binding/🧪️tests/🟦️.test.ts` — image: `withDarwinMountedHostBackingV1` → `readDarwinHostContainerObservationV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️host/🧮️commitment/🧪️tests/🟦️.test.ts` — image: `withDarwinHostCommitmentV1` → `readDarwinHostContainerObservationV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️host/🪪️identity/🧪️tests/🟦️.test.ts` — image: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️host/🪪️identity/🧪️tests/🟦️live.test.ts` — image: `readDarwinHostContainerObservationV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/♻️reclaim/🧪️tests/strict-detach.ts` — image: `createNativeImageDarwinReclaimPortV1` → `nativeImageHdiutilProgramV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/♻️reclaim/🧪️tests/⏱️bounded/🟦️.ts` — image: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/♻️reclaim/🧪️tests/🛑️sigterm/🏃️child.ts` — image: `createNativeImageDarwinReclaimPortV1` → `nativeImageHdiutilProgramV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/♻️reclaim/🧪️tests/🛑️sigterm/🟦️.ts` — image: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/♻️reclaim/🧪️tests/🟦️.ts` — image: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/👟️kick/🧪️tests/🟦️.ts` — image: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/👤️owners/🧪️tests/🟦️.ts` — image: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/📈️grow/🧪️tests/🟦️.ts` — image: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/📏️capacity/🧪️tests/🟦️.ts` — image: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/📡️roster/🧪️tests/🟦️.ts` — image: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/📥️information/🧪️tests/🟦️.ts` — image: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔁️detach/🧪️tests/🟦️.ts` — image: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔗️attach/🧪️tests/🟦️.ts` — image: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔗️attach/🧪️tests/🧷️settle/🟦️.ts` — image: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🚪️attach-admission/🧪️tests/🟦️.ts` — image: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🛠️hdiutil/🧪️tests/🟦️.ts` — image: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🤫️silence/🧪️tests/🟦️.ts` — image: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/🟦️.ts` — image: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧪️tests/📚️checkpoint/🟦️.ts` — image: `openNativeImageStorageV1` → `nativeImageHdiutilProgramV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧪️tests/🔶️asif-fixed/🟦️.ts` — image: `withNativeImageStorageV1` → `nativeImageHdiutilProgramV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧪️tests/🛑️cleanup/🟦️.ts` — image: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧪️tests/🟦️.ts` — cargo: names the tool itself (may be a double); image: `openNativeImageStorageV1` → `nativeImageHdiutilProgramV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪜️growth/🧪️tests/🟦️.ts` — image: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪶️sparse/🔶️asif/🧪️tests/🟦️.ts` — image: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪶️sparse/🧪️tests/🟦️.ts` — image: `nativeImageHdiutilProgramV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/👁️existing/🧪️tests/🟦️.ts` — image: `wire` → `openNativePlatformStorageV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🧪️tests/🪞️fold/🟦️.ts` — image: `virtual` → `nativeStoragePublicationV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📤️publication/🎛️owner/🌅️initial/🧪️tests/🟦️.ts` — image: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📤️publication/📚️witness/🧪️tests/🤫️silenced-service/🟦️.ts` — image: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🍎️mounted-image/🧪️tests/🟦️.test.ts` — image: `mountedImageStorageOperationsV1` → `nativeStoragePublicationV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🧪️tests/📤️publication/🟦️.ts` — image: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🛂️root-capability/🧪️tests/🚪️entries/🟦️.ts` — image: `retireNativePlatformStorageV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧪️tests/🟦️.ts` — cargo: `original` → `actualCargoSourceAdmissionPortV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧱️fixed/🧪️tests/🌱️birth/🟦️.ts` — cargo: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧱️fixed/🧪️tests/🔒️existing/🟦️.ts` — image: `openExistingNativeFixedPlatformV1` → `nativeStoragePublicationV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/♻️retirement/📋️contract/🧪️tests/bounded.test.ts` — image: `nativeImageCleanupProtocolV1` → `nativeStoragePublicationV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/accepted-census.test.ts` — image: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/funded-creator.test.ts` — image: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/funded-retirement.test.ts` — image: `requirePersistentNativeFundedRetirementCompletionV1` → `nativeImageHdiutilProgramV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🧪️tests/🟦️.ts` — image: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🩹️torn/🧪️tests/🟦️.ts` — image: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/wiring.test.ts` — image: `mountedImageStorageOperationsV1` → `nativeStoragePublicationV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪫️unmounted/🧪️tests/remount.test.ts` — image: `openExistingNativePlatformImageV1` → `openExistingPlatformBackingV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/📥️receiver/🧪️tests/📎️existing/🟦️.ts` — image: `captureNativePlatformRecomputableRetirementV1` → `retirementPortsV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/📥️receiver/🧪️tests/🔐️mounted-read/🟦️.ts` — image: `withNativePersistentStateExistingDataV1` → `openExistingPlatformBackingV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/📥️receiver/🧪️tests/🟦️.ts` — image: `openNativeFixedPlatformV1` → `nativeStoragePublicationV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🧪️tests/🛑️failed-birth/🟦️.ts` — image: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🧪️tests/🤫️silence/🟦️.ts` — image: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📈️telemetry/🧪️tests/🟦️.ts` — cargo: `cargoTimingsChain` → `buildSchedulerBinaries`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📋️plan/🧪️tests/🟦️.ts` — cargo: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📋️plan/🧪️tests/🧵️control/🟦️.ts` — cargo: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️inputs/🧪️tests/✍️writer/🟦️.ts` — cargo: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/🎟️admission/🧪️tests/🏎️throughput/🟦️.ts` — cargo: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/🏭️generated-owner/🦀️compiler/🧪️tests/🟦️.ts` — cargo: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/📎️retained/🧪️tests/🟦️.ts` — image: `bodies` → `withNativePlatformImageStorageV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🔀️snapshot-rebase/🧪️tests/🟦️.ts` — cargo: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🔒️lease/🧪️tests/🏎️overlap/🟦️.ts` — cargo: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🏃️run-owner/🧪️tests/🏃️driver/🟦️.ts` — cargo: `observe` → `runNativeBuildDriverV1`; image: `observe` → `openNativePlatformStorageV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🏃️run-owner/🧪️tests/💥️driver-failure/🟦️.ts` — cargo: `runStub` → `runNativeBuildDriverV1`; image: `artifacts` → `openNativePlatformStorageV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🔁️failure-churn/🧪️tests/reclaim.test.ts` — cargo: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧪️tests/♻️admission-retry/🟦️.ts` — cargo: `runStub` → `runNativeBuildDriverV1`; image: `artifacts` → `openNativePlatformStorageV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧪️tests/♻️reclaim/🟦️.ts` — cargo: `runStub` → `runNativeBuildDriverV1`; image: `artifacts` → `openNativePlatformStorageV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧪️tests/🌊️streaming/generated.test.ts` — cargo: `witnessedCargo` → `runNativeBuildDriverV1`; image: `witnessedCargo` → `openNativePlatformStorageV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧪️tests/🌊️streaming/🟦️.ts` — cargo: `runStub` → `runNativeBuildDriverV1`; image: `artifacts` → `openNativePlatformStorageV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧪️tests/🎟️parent/🟦️.ts` — cargo: `runStub` → `runNativeBuildDriverV1`; image: `artifacts` → `openNativePlatformStorageV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧪️tests/🎭️stub/🟦️.ts` — cargo: names the tool itself (may be a double); image: `artifacts` → `openNativePlatformStorageV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧪️tests/🏃️jobs/🟦️.ts` — cargo: `runStub` → `runNativeBuildDriverV1`; image: `artifacts` → `openNativePlatformStorageV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧪️tests/🏃️jobs/🧪️stage-storage.test.ts` — cargo: `runStub` → `runNativeBuildDriverV1`; image: `artifacts` → `openNativePlatformStorageV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧪️tests/💥️failures/🟦️.ts` — cargo: `runStub` → `runNativeBuildDriverV1`; image: `artifacts` → `openNativePlatformStorageV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧪️tests/📥️inputs/🟦️.ts` — cargo: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧪️tests/📸️snapshot/🟦️.ts` — cargo: `captureCheckoutSnapshotV1` → `cargoToolchainV1`; image: `captureCheckoutSnapshotV1` → `nativeImageHdiutilProgramV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧪️tests/🔁️retry/🟦️.ts` — cargo: `runStub` → `runNativeBuildDriverV1`; image: `artifacts` → `openNativePlatformStorageV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧪️tests/🔎️diagnostic.test.ts` — image: `artifacts` → `openNativePlatformStorageV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧪️tests/🔏️seal/🟦️.ts` — cargo: `runStub` → `runNativeBuildDriverV1`; image: `artifacts` → `openNativePlatformStorageV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧪️tests/🛑️cancellation/🟦️.ts` — cargo: `runStub` → `runNativeBuildDriverV1`; image: `artifacts` → `openNativePlatformStorageV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧪️tests/🟦️.ts` — image: `artifacts` → `openNativePlatformStorageV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧪️tests/🦀️real/🟦️.ts` — cargo: `runNativeBuildDriverV1`; image: `artifacts` → `openNativePlatformStorageV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧪️tests/🧩️closure/🟦️.ts` — cargo: `runStub` → `runNativeBuildDriverV1`; image: `artifacts` → `openNativePlatformStorageV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧪️tests/🧶️feature-unification/🟦️.ts` — cargo: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧪️tests/authored-proof.test.ts` — cargo: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧪️tests/warden-retry.test.ts` — cargo: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧪️tests/📦️publication/🟦️.ts` — cargo: `buildCargoArtifacts` → `captureCargoArtifacts`; image: `testCargoArtifactPublication` → `withNativePlatformImageStorageV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧪️tests/🔐️live-origin/🟦️.ts` — cargo: names the tool itself (may be a double); image: `captureCheckoutSnapshotV1` → `nativeImageHdiutilProgramV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧪️tests/🟦️.ts` — cargo: names the tool itself (may be a double); image: `testCargoArtifactPublication` → `withNativePlatformImageStorageV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧪️tests/🦀️cargo/🟦️.ts` — cargo: names the tool itself (may be a double); image: `withNativePlatformImageStorageV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧪️tests/🧮️ledger-root/🟦️.test.ts` — cargo: `withCargoArtifactPlanV1` → `captureCargoArtifacts`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧮️phase-ledger/🧪️tests/🟦️.ts` — cargo: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧾️receipt/📎️source-witness/🧪️tests/🟦️.ts` — image: `withLawStorageV1` → `withNativePlatformImageStorageV1`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧾️receipt/📦️retention/🧪️tests/retained-workspace.test.ts` — cargo: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧾️receipt/📦️retention/🧪️tests/🟦️.ts` — cargo: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧾️receipt/🧪️tests/roster.test.ts` — cargo: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧾️receipt/🧪️tests/⏱️linear/🟦️.ts` — cargo: names the tool itself (may be a double)
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧾️receipt/🧪️tests/🟦️.ts` — cargo: names the tool itself (may be a double)
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🌐️vite/💾️storage/🧪️tests/🟦️.ts` — image: `withCompilerState` → `nativeStoragePublicationV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/♻️retire/🧪️tests/holders.test.ts` — cargo: names the tool itself (may be a double); image: `retireDeadCompilerBirthV1` → `nativeImageHdiutilProgramV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/♻️retire/🧪️tests/🟦️.test.ts` — image: `retireFoldSafeOriginalCompilerV1` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/🧪️tests/dead-birth.test.ts` — image: names the tool itself (may be a double)
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/🧪️tests/holder-wait.test.ts` — image: `retireDeadCompilerBirthV1` → `nativeImageHdiutilProgramV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/🧪️tests/leftover-adoption.test.ts` — image: names the tool itself (may be a double)
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/🧪️tests/🟦️.test.ts` — image: `nativeImageHdiutilProgramV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/🧪️tests/🪙️funded.test.ts` — image: `nativeImageHdiutilProgramV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/🧾️receipt/🧪️tests/🟦️.test.ts` — image: `captureFundedDarwinSubstrateReceiptV1` → `nativeStoragePublicationV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️partition/🧪️tests/🟦️.test.ts` — image: `openRepositoryDarwinRustPartitionV1` → `nativeImageHdiutilProgramV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🔗️mount/🧪️tests/🟦️.test.ts` — image: names the tool itself (may be a double)
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🧪️tests/preflight.test.ts` — image: `preflightExistingRepositoryCompilerV1` → `openExistingPlatformBackingV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📏️capacity/♻️recovery/📦️install-scratch/🧪️tests/owner.test.ts` — image: `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📏️capacity/🧪️tests/♻️pressure/🟦️.ts` — image: `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📏️capacity/🧪️tests/♻️settled-retry/🟦️.ts` — image: `withNativePlatformImageStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📏️capacity/🧪️tests/🟦️.ts` — image: `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📥️strict.test.ts` — image: `requireExistingRepositoryCompilerV1` → `openExistingPlatformBackingV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🚪️ingress/⚙️configuration/🧪️tests/📥️runtime/🟦️.ts` — cargo: names the tool itself (may be a double); image: `proveCargoCompilerConfigurationAdmissionV1` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🚪️ingress/⚙️configuration/🧪️tests/🧭️source-root/🟦️.ts` — cargo: `passArguments` → `protocol`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🚪️ingress/⚙️configuration/🧪️tests/🪜️steps/🟦️.ts` — cargo: `stepAdmission` → `protocol`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🚪️ingress/📥️arguments/📤️forwarding/🧪️tests/ingress.test.ts` — cargo: `admitRepositoryCargoStorageArgumentsV1` → `protocol`; image: `withIssuedLawStorageV1` → `withNativePlatformImageStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🚪️ingress/📥️arguments/📤️forwarding/🧪️tests/🟦️.ts` — cargo: `repositoryCargoStorageArgumentsV1` → `protocol`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🚪️ingress/📥️arguments/🧪️tests/🟦️.ts` — cargo: `repositoryCargoStorageArgumentsV1` → `protocol`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🚪️ingress/🧪️tests/🚫️raw-cargo/🟦️.ts` — cargo: names the tool itself (may be a double)
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🛠️native-toolchain/🧪️tests/🟦️.ts` — cargo: `withRepositoryNativeToolchainV1` → `distributionPackages`; image: `withRepositoryNativeToolchainV1` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🧪️tests/🕸️units/🟦️.ts` — cargo: names the tool itself (may be a double); image: `withNativePlatformImageStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🧪️tests/🟦️.ts` — image: `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🎟️reservation/🧪️tests/🍎️.ts` — image: `openRepositoryCachePartitionV1` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🎟️reservation/🧪️tests/🟦️.ts` — image: `withGraphTestInvocationV1` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🧪️tests/📥️phase/🟦️.ts` — image: `withRepositoryCacheStoreMaintenanceV1` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🧪️tests/📥️required/📦️child/📜️script.ts` — image: `runScriptProgram` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🧪️tests/📥️required/📦️child/🟦️.ts` — image: `repository` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🧪️tests/📥️required/🟦️.ts` — image: `repository` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🧪️tests/🟦️.ts` — image: `withRepositoryCacheStoreFixtureV1` → `nativeStoragePublicationV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/📤️publication/⚙️setup/♻️retirement/🧪️tests/🌀️bindings-moved/🟦️.ts` — image: `retireObsoleteRepositoryDependencyGenerationsV1` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/📤️publication/⚙️setup/♻️retirement/🧪️tests/🔁️busy-driver/🟦️.ts` — image: `retireObsoleteRepositoryDependencyGenerationsV1` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/📤️publication/⚙️setup/♻️retirement/🧪️tests/🟦️.ts` — image: `retireObsoleteRepositoryDependencyGenerationsV1` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/📤️publication/⚙️setup/🧪️tests/🟦️.ts` — image: `metadataStageNonceUnits` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/📤️publication/🧪️tests/⚓️anchor/🟦️.ts` — image: `publishObservedNativePlatformImageV1` → `nativeStoragePublicationV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/📤️publication/🧪️tests/🏗️native-build/🟦️.ts` — image: `repository` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/📤️publication/🧪️tests/🧵️prepared-worker/👷️asset-publication/📜️script.ts` — image: `assetPublicationSelectionV1` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/📤️publication/🧪️tests/🧵️prepared-worker/👷️graph-purpose/📜️script.ts` — image: `planGraphMaintenanceV1` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/📤️publication/🧪️tests/🧵️prepared-worker/🟦️.ts` — image: `repository` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🔄️refresh/🧪️tests/🟦️.ts` — image: `refreshStaleImageIfQuiescentV1` → `nativeImageHdiutilProgramV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🤲️producer/🧪️tests/lifetime.test.ts` — image: `withPreparedPlaygroundProductsV1` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🧪️tests/degraded-image.test.ts` — image: `GIB` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🧪️tests/📐️layout/🍎️physical/🟦️.ts` — image: `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🧪️tests/🟦️.ts` — image: `openRepositoryCachePartitionV1` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧪️tests/🔁️revalidation/🍎️withdrawn-cleanup-recheck/🟦️.ts` — image: `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧪️tests/🟦️.ts` — image: `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🧪️tests/♻️groups/🟦️.ts` — image: `groupRefusals` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🧪️tests/📁️census/🟦️.ts` — image: `repository` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🧪️tests/🔢️batch/🟦️.ts` — image: `repository` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🧪️tests/🛟️unknown-leaf/🟦️.ts` — image: `legacy` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🧪️tests/🟦️.ts` — image: `registerClosureScenarioV1` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/🧪️tests/🟦️.ts` — image: `withRepositoryBuildGraphArtifactV1` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🧪️tests/degraded-lane.test.ts` — image: `GIB` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🧪️tests/host-fit.test.ts` — image: `refusal` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🧪️tests/host-share.test.ts` — image: `GIB` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🧪️tests/📥️parent/🟦️.ts` — image: `protectedProviderSourceV1` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🧪️tests/🟦️.ts` — image: `withRepositoryCacheStoreV1` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🧪️tests/🫥️existing-only/🟦️.ts` — image: `openRepositoryCachePartitionV1` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🔌️nx/📦️graph/🧪️tests/⏱️deadline/🟦️.ts` — image: `withRepositoryCacheStoreV1` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🔌️nx/📦️graph/🧪️tests/🎛️operation/🟦️.ts` — image: `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🔌️nx/📦️graph/🧪️tests/🏦️funded/♻️retirement.ts` — image: `withGraphTestInvocationV1` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🔌️nx/📦️graph/🧪️tests/🏦️funded/🟦️.ts` — image: `repository` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🔌️nx/📦️graph/🧪️tests/📥️purpose/📜️script.ts` — image: `repository` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🔌️nx/📦️graph/🧪️tests/📥️purpose/🟦️.ts` — image: `withRepositoryCacheStoreV1` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🔌️nx/📦️graph/🧪️tests/📥️store/🟦️.ts` — image: `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🔌️nx/📦️graph/🧪️tests/🟦️.ts` — image: `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🔌️nx/📦️outputs/🧪️tests/📥️purpose/📜️script.ts` — image: `runScriptProgram` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🔌️nx/📦️outputs/🧪️tests/📥️purpose/🟦️.ts` — image: `withRepositoryCacheStoreV1` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🔌️nx/📦️outputs/🧪️tests/📥️purpose/🧪️tests/🔬️script-commands/🟦️.ts` — image: `runOutputNegativePurposeV1` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🔌️nx/📦️outputs/🧪️tests/📥️purpose/🧪️tests/🟦️.ts` — image: `observeOutputNegativePurposeV1` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🔌️nx/📦️outputs/🧪️tests/🗄️persistent-state/🟦️.ts` — image: `repository` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🔌️nx/📦️outputs/🧪️tests/🟦️.ts` — image: `withRepositoryCacheStoreV1` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🧪️tests/🔮️sqlite/🟦️.ts` — image: `corpus` → `nativeImageHdiutilProgramV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🏗️native-build/📥️published/🔎️receipt/🧪️tests/🟦️.test.ts` — image: `withAdmittedCargoStoreReceiptPathV1` → `nativeStoragePublicationV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🏗️native-build/📥️published/🧪️tests/🟦️.ts` — cargo: names the tool itself (may be a double); image: `withRepositoryCompilerStoreV1` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/💾️storage/🧪️tests/lease-admission.test.ts` — image: `buildArtifactTypeScriptPackageV1` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/💾️storage/🧪️tests/📥️physical/🟦️.ts` — image: `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📥️admission/💾️storage/🧪️tests/🟦️.ts` — image: `publishNxCollectionBoundary` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🧪️tests/👓️reading/🟦️.ts` — image: `maintainSelectedRepositoryDependencyGenerationV1` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🧪️tests/📥️runtime/🟦️.ts` — image: `withJavascriptDependencyReadStorageV1` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🧹️retirement/📄️generation/🧪️tests/🟦️.ts` — image: `maintainSelectedRepositoryDependencyGenerationV1` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🧹️retirement/🧪️tests/🪢️custody/🟦️.ts` — image: `openRepositoryCachePartitionV1` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/📦️units/🏗️compiler/💾️state/🧪️tests/🟦️.ts` — image: `withRepositoryCompilerArtifactCacheV1` → `nativeStoragePublicationV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/📦️units/🏗️compiler/🔏️code/🧪️tests/📖️reader/🟦️.ts` — image: `withRepositoryRustUnitCodeReaderV1` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/📦️units/🧪️tests/🏗️compiler/🟦️.ts` — image: `withRustCompilerStateV1` → `nativeStoragePublicationV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📖️storybook/💾️storage/🧪️tests/🟦️.ts` — image: `readNativeStorageReservationPolicyV1` → `nativeStoragePublicationV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/💾️storage/🧪️tests/♻️scoped/🔄️lifetime/🍎️nx-recovery-after-maintenance/🟦️.ts` — image: `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/💾️storage/🧪️tests/♻️scoped/🟦️.ts` — image: `withRepositoryBuildGraphPublicationFixtureV1` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/💾️storage/🧪️tests/📒️ledger/🟦️.ts` — image: `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/💾️storage/🧪️tests/🟦️.ts` — image: `withRepositoryBuildGraphFactStoreV1` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/💾️storage/🧪️tests/🩹️torn-closure/🟦️.ts` — image: `withRepositoryBuildGraphPublicationFixtureV1` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/💾️storage/🧪️tests/🪣️refusal/🟦️.ts` — image: `withRepositoryBuildGraphPublicationFixtureV1` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🏗️compiler/🧪️tests/🟦️.ts` — image: `repository` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🏗️bazel/💾️storage/🧪️tests/📥️runtime/🟦️.ts` — image: `withBazelStorageV1` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🕸️runtime/🔎️verification/💾️storage/🧪️tests/📥️runtime/🟦️.ts` — cargo: names the tool itself (may be a double); image: `withRepositoryCargoPreparationV1` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/🖥️server/🎛️coordinator/🏗️builder/💾️storage/🧪️tests/🔌️nx/🟦️.ts` — image: `withRepositoryCacheStoreV1` → `openNativePlatformStorageV1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/🖥️server/🎛️coordinator/🏗️builder/💾️storage/🧪️tests/🟦️.ts` — image: `privateRepositoryWorkspaceV1` → `openNativePlatformStorageV1`
+
+## `wait-tests.txt`
+
+Listed as reaching neither (9 of 13):
+
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📏️capacity/⏳️room/🧪️tests/🟦️.ts`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📏️capacity/♻️recovery/📦️install-scratch/🧪️tests/witness.test.ts`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📏️capacity/♻️recovery/📦️install-scratch/🧪️tests/🟦️.ts`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📏️capacity/🧪️tests/⏳️declared-wait/🟦️.ts`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📏️capacity/🧪️tests/⛓️cpu-last/🟦️.ts`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📏️capacity/🧪️tests/🔒️exclusive-writer/🟦️.ts`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📏️capacity/🧪️tests/🤝️shared/🟦️.ts`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📏️capacity/🧪️tests/🪢️borrowing/🟦️.ts`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📏️capacity/🧪️tests/🪢️writer-control/🟦️.ts`

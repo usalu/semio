@@ -4,9 +4,12 @@ use semio_framework_value::{FromValue,ToValue};
 #[test]
 fn portable_presentation_contract_matches_json_oracle(){
  let corpus:serde_json::Value=serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🖼️presentation/🔣️.json")).expect("portable corpus");
+ let schema:serde_json::Value=serde_json::from_str(include_str!("../🔣️.json")).unwrap();
+ let properties=&schema["$defs"]["IoPortSpec"]["properties"];
  for value in corpus["ports"].as_array().expect("ports"){
   let port:IoPortSpec=semio_framework_pack_json::from_json_str(&value.to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).expect("port contract");
   let actual:serde_json::Value=serde_json::from_str(&semio_framework_pack_json::to_json_string(&port.to_value())).expect("independent JSON");
+  for key in ["cardinality","visible"]{assert_eq!(actual[key],*value.get(key).unwrap_or(&properties[key]["default"]),"{key}");}
   for key in ["id","label","abbreviation","fullName","shape","visible"]{if value.get(key).is_some(){assert_eq!(actual[key],value[key],"{key}");}}
  }
  for value in corpus["labels"].as_array().expect("labels"){

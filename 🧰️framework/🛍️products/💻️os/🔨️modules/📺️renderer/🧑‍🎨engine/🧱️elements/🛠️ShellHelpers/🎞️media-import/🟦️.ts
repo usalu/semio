@@ -30,7 +30,7 @@ export const COMMAND_WIRE_CONTENT_BYTES = 64_000;
 const OWN_COMMAND_WIRE_PROGRAMS: ReadonlySet<string> = new Set(["raster", "flow", "block", "animate"]);
 
 /** 🎯️ The single import actions with a larger wire of their own, in programs whose other apps keep the default one. */
-const OWN_COMMAND_WIRE_ACTIONS: ReadonlySet<string> = new Set(["stdio-mesh/gltfImportFiles", "gis/importElevationGridFile", "gis/importMapFileContent", "gis/importTerrainFile", "shooting/importAsset", "shooting/replaceAsset"]);
+const OWN_COMMAND_WIRE_ACTIONS: ReadonlySet<string> = new Set(["stdio-mesh/gltfImportFiles", "gis/importElevationGridFile", "gis/importMapFileContent", "gis/importTerrainFile", "lowpoly/importMeshFile", "lowpoly/importPaintTexture", "shooting/importAsset", "shooting/replaceAsset"]);
 
 /** 📝️ The most markup bytes dropped or pasted files may become as text of one command, leaving room for the escaping of its arguments;
  * a larger file takes its own file route. Unbounded for a program with its own command wire. */
@@ -69,17 +69,78 @@ export async function dispatchOpenedFiles(
     const file = opened[index]!;
     for (const page of pages[index]!) {
       signal?.throwIfAborted();
-      await dispatchOne(importAction, { ...retainedArgs, ...file.args, ...importChunkArguments(file.name, page, multiple ? { index, total } : undefined) });
+      await dispatchOne(importAction, { ...retainedArgs, ...file.args, ...importChunkArguments(file.name, page, multiple ? { index, total } : undefined), ...(typeof retainedArgs?.pickSequence === "string" ? { pickSequence: retainedArgs.pickSequence } : {}) });
       completed += 1;
       progress?.(completed, chunks);
     }
   }
 }
 
+const pickGlobal = globalThis as typeof globalThis & { __semioImportPickStateV1?: { next: bigint; owners: Map<string, { readonly sequence: string; readonly cancel: AbortController }> } };
+const pickState = pickGlobal.__semioImportPickStateV1 ??= { next: 0n, owners: new Map() };
+
+/** 📄️ Whether an import invocation can start the whole-file operation. */
+export function importChunkCompletesFileV1(args: Readonly<Record<string, unknown>> | undefined): boolean {
+  const chunk = args?.chunk, count = args?.chunkCount;
+  if (typeof chunk !== "number" || typeof count !== "number" || !Number.isSafeInteger(chunk) || !Number.isSafeInteger(count) || chunk < 0 || count < 1 || chunk >= count) return true;
+  return chunk + 1 === count;
+}
+
+/** 🪪️ Reserves an ordered pick for one mounted owner before any asynchronous file work. */
+export function reserveImportPickV1(owner: string): { readonly sequence: string; readonly signal: AbortSignal; readonly current: () => boolean; readonly release: () => void } {
+  if (pickState.next >= 9999999999999999999n) throw new Error("import-pick.sequence-exhausted");
+  const sequence = (++pickState.next).toString();
+  pickState.owners.get(owner)?.cancel.abort();
+  const entry = { sequence, cancel: new AbortController() };
+  pickState.owners.set(owner, entry);
+  return { sequence, signal: entry.cancel.signal, current: () => pickState.owners.get(owner) === entry, release: () => { if (pickState.owners.get(owner) === entry) pickState.owners.delete(owner); } };
+}
+
+/** 🚦️ Waits for owner admission before any file payload is read or dispatched. */
+export async function beginReservedImportPickV1(pick: ReturnType<typeof reserveImportPickV1>, dispatch: EffectDispatchOne): Promise<void> {
+  await dispatch("importPickBegin", { pickSequence: pick.sequence });
+  if (!pick.current()) throw new Error("import-pick.superseded");
+}
+
+/** 🏁️ Requires the exact operation terminal before admitting the next pick step. */
+export function awaitImportPickTerminalV1(watch: (receive: (completion: { readonly fault?: unknown }) => void) => () => void, current: () => boolean, requestCancel?: () => void, signal?: AbortSignal, onUnconfirmed?: () => void): Promise<void> {
+  return new Promise((resolve, reject) => {
+    let done = false;
+    let requested = false;
+    let unwatch = () => {};
+    const cancel = () => { if (!requested) { requested = true; requestCancel?.(); } };
+    const finish = (error?: string) => {
+      if (done) return;
+      done = true;
+      clearTimeout(deadline);
+      clearInterval(ownerCheck);
+      signal?.removeEventListener("abort", cancel);
+      unwatch();
+      if (error === undefined) resolve(); else reject(new Error(error));
+    };
+    const deadline = setTimeout(() => onUnconfirmed?.(), 30000);
+    const ownerCheck = setInterval(() => { if (!current()) finish("import-pick.owner-retired"); }, 250);
+    signal?.addEventListener("abort", cancel, { once: true });
+    if (signal?.aborted) cancel();
+    try { unwatch = watch((completion) => finish(completion.fault === undefined ? undefined : "import-pick.control-refused")); } catch { cancel(); }
+    if (done) unwatch();
+  });
+}
+
 /** ⛔️ The verb an app declares to free an import a host stopped part-way (remodel's `importAbort {reason?}`): a host sends it
  * without a reason — a person's cancel — once a cancelled import has handed the guest at least one chunk, so the open import
  * transaction leaves zero trace instead of refusing every later verb with `toolTransaction.open`. */
 export const IMPORT_ABORT_ACTION_ID = "importAbort";
+
+/** 🧾️ Retires cleanup only after a finish or abort receives its terminal success. */
+export function trackImportPickControlsV1(send: EffectDispatchOne): Readonly<{ dispatch: EffectDispatchOne; abortIfActive: (sequence: string) => Promise<void> }> {
+  let retired = false;
+  const dispatch: EffectDispatchOne = async (action, args) => {
+    await send(action, args);
+    if (action === "importPickFinish" || action === IMPORT_ABORT_ACTION_ID) retired = true;
+  };
+  return { dispatch, abortIfActive: async (sequence) => { if (!retired) await dispatch(IMPORT_ABORT_ACTION_ID, { pickSequence: sequence }); } };
+}
 
 /** 📥️ {@link dispatchOpenedFiles} as one cancellable task: `"done"`, or `"cancelled"` once `signal` stopped it — and then, when
  * a chunk already reached the guest and the app declares {@link IMPORT_ABORT_ACTION_ID}, that abort is dispatched. Any other
@@ -93,6 +154,7 @@ export async function importOpenedFilesV1(
   signal: AbortSignal,
   progress?: (completed: number, total: number) => void,
   retainedArgs?: Readonly<Record<string, unknown>>,
+  dispatchControl: EffectDispatchOne = dispatchOne,
 ): Promise<"done" | "cancelled"> {
   let delivered = 0;
   try {
@@ -100,10 +162,16 @@ export async function importOpenedFilesV1(
       delivered = completed;
       progress?.(completed, total);
     }, retainedArgs);
+    if (typeof retainedArgs?.pickSequence === "string" && app.actions.some((action) => action.id === "importPickBegin")) {
+      signal.throwIfAborted();
+      await dispatchControl("importPickFinish", { pickSequence: retainedArgs.pickSequence });
+    }
     return "done";
   } catch (error) {
+    const sequence = retainedArgs?.pickSequence;
+    if (typeof sequence === "string" && app.actions.some((action) => action.id === "importPickBegin")) await dispatchControl(IMPORT_ABORT_ACTION_ID, { pickSequence: sequence });
+    else if (signal.aborted && delivered > 0 && app.actions.some((action) => action.id === IMPORT_ABORT_ACTION_ID)) await dispatchOne(IMPORT_ABORT_ACTION_ID, {});
     if (!signal.aborted) throw error;
-    if (delivered > 0 && app.actions.some((action) => action.id === IMPORT_ABORT_ACTION_ID)) await dispatchOne(IMPORT_ABORT_ACTION_ID, {});
     return "cancelled";
   }
 }

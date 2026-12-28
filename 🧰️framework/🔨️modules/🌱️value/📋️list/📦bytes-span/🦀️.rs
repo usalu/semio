@@ -24,6 +24,31 @@ fn pay(effect: &mut RetainedAllocationEffect<'_>, work: u64) -> Result<(), Value
 }
 
 impl<const N: usize> PagedList<u8, N> {
+    /// 🔋 Quotes the path to one occupied byte span. The caller budgets any later access to the returned bytes.
+    pub fn byte_span_source_work_demand(&self, index: usize, maximum_bytes: usize) -> Result<u64, PagedListError> {
+        if index == self.length || maximum_bytes == 0 && index < self.length {
+            return Ok(0);
+        }
+        self.get_source_work_demand(index)
+    }
+
+    /// 🫴 Borrows up to one page of original bytes without copying or allocating.
+    pub fn byte_span_source_step(
+        &self,
+        index: usize,
+        maximum_bytes: usize,
+        maximum_work: u64,
+    ) -> RetainedWorkOutcome<Option<&[u8]>, PagedListError> {
+        if index == self.length || maximum_bytes == 0 && index < self.length {
+            return RetainedWorkOutcome { result: Ok(None), work: 0 };
+        }
+        self.get_source_leaf_step(index, maximum_work, |items, offset| {
+            let tail = items.get(offset..)?;
+            let count = maximum_bytes.min(MAX_SPAN).min(self.length - index).min(tail.len());
+            (count > 0).then(|| &tail[..count])
+        })
+    }
+
     /// 📏️ Quotes the largest bounded prefix in the current reserved leaf, without allocating.
     pub fn reserved_byte_span_quote(
         &self,
@@ -125,3 +150,7 @@ impl<const N: usize> PagedList<u8, N> {
         RetainedWorkOutcome { result, work }
     }
 }
+
+#[cfg(test)]
+#[path = "../🧪️tests/📦span/read.rs"]
+mod read_tests;

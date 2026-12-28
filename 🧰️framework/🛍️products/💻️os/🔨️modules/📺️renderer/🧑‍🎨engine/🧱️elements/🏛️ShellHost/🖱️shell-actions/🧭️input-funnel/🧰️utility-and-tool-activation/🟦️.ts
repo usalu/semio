@@ -75,7 +75,7 @@ export async function handleSetActiveUtilityAction({ activeWindowIdRef, activeUt
       const response = await program.handleAction(utilitySession.instanceId, encodeWindowActionInvocation({ ...utilitySession, viewState }, forwarded, utilityExtraInstances, utilityGuestWindowId), viewState, { order: causalOrderKeyV1(entry.provenance) });
       applyHistoryPatch(response.historyPatch, false, { pluginId: utilitySession.pluginId, instanceId: utilitySession.instanceId });
       if (windowIsCurrent() && isCurrentEffectOwner(primaryActionOwner)) {
-        applyLeftoverInteractionView(response.output, windowId);
+        applyLeftoverInteractionView(response.output, windowId, utilitySession);
         await applyHostEffects(response.requestedEffects ?? [], { ...utilitySession, viewState }, resolveUiDirtyScope(response.uiScope), primaryActionOwner, refreshedBody);
       }
     } catch (error) {
@@ -86,10 +86,11 @@ export async function handleSetActiveUtilityAction({ activeWindowIdRef, activeUt
 }
 
 /** 🛠️ Compare-and-sets the app tool register and forwards the tool to the program. */
-export async function handleSetActiveToolAction({ toolCell, focused, writeToolRegister, completeIntroductionInteraction, loadedPlugins, uiLocaleRef, uiTerminologyRef, activeUtilityByWindowIdRef, applyHistoryPatch, applyLeftoverInteractionView, isCurrentEffectOwner, applyHostEffects, action, refuse, target, entry, primaryActionOwner, applied }: Pick<ShellCoreAfterShellUriAndDocuments, "writeToolRegister" | "completeIntroductionInteraction" | "loadedPlugins" | "uiLocaleRef" | "uiTerminologyRef" | "activeUtilityByWindowIdRef" | "applyHistoryPatch" | "applyLeftoverInteractionView" | "isCurrentEffectOwner" | "applyHostEffects"> & {
+export async function handleSetActiveToolAction({ overlayRoot, toolCell, focused, writeToolRegister, completeIntroductionInteraction, loadedPlugins, uiLocaleRef, uiTerminologyRef, activeUtilityByWindowIdRef, applyHistoryPatch, applyLeftoverInteractionView, isCurrentEffectOwner, applyHostEffects, action, refuse, target, entry, primaryActionOwner, applied }: Pick<ShellCoreAfterShellUriAndDocuments, "writeToolRegister" | "completeIntroductionInteraction" | "loadedPlugins" | "uiLocaleRef" | "uiTerminologyRef" | "activeUtilityByWindowIdRef" | "applyHistoryPatch" | "applyLeftoverInteractionView" | "isCurrentEffectOwner" | "applyHostEffects"> & {
   readonly action: ShellInputActionV1;
   readonly refuse: (reason: InputRefusalReasonV1, detail?: string, alreadyNotified?: boolean, diagnostic?: InputDiagnosticV1, draftDisposition?: InputDraftDispositionV1) => InputOutcomeV1;
   readonly toolCell: ShellCoreAfterShellUriAndDocuments["toolRegisterRef"]["current"];
+  readonly overlayRoot: object | undefined;
   readonly focused: boolean;
   readonly target: MountedProgramV1 & { readonly guestWindowId?: string };
   readonly entry: ReturnType<ShellCoreAfterShellUriAndDocuments["inputLedgerRef"]["current"]["issue"]>;
@@ -105,21 +106,20 @@ export async function handleSetActiveToolAction({ toolCell, focused, writeToolRe
   const expected = expectedGenerationFromArgsV1(action.args);
   const write = writeToolRegister(next, expected, toolCell);
   if (write.kind === "refused") return refuse("stale-generation", `tool expected=${write.expected} current=${write.register.generation}`);
-  if (focused) {
-    const priorToolLeftover = leftoverWorldSelectionOverlayV1();
-    publishLeftoverWorldSelectionV1(
-      {
-        ids: priorToolLeftover?.ids ?? [],
-        hoveredId: priorToolLeftover?.hoveredId ?? null,
-        hoveredDomain: priorToolLeftover?.hoveredDomain,
-        gumballActive: priorToolLeftover?.gumballActive ?? false,
-        gumballAnchorId: priorToolLeftover?.gumballAnchorId ?? null,
-        activeToolId: next,
-      },
-      { kind: "document" },
-    );
-    if (next) completeIntroductionInteraction((interaction) => interaction.on.kind === "tool" && interaction.on.id === next);
-  }
+  const priorToolLeftover = leftoverWorldSelectionOverlayV1(overlayRoot, target.spawnedId);
+  publishLeftoverWorldSelectionV1(
+    {
+      ids: priorToolLeftover?.ids ?? [],
+      hoveredId: priorToolLeftover?.hoveredId ?? null,
+      hoveredDomain: priorToolLeftover?.hoveredDomain,
+      gumballActive: priorToolLeftover?.gumballActive ?? false,
+      gumballAnchorId: priorToolLeftover?.gumballAnchorId ?? null,
+      activeToolId: next,
+    },
+    { kind: "document", program: target.spawnedId },
+    overlayRoot,
+  );
+  if (focused && next) completeIntroductionInteraction((interaction) => interaction.on.kind === "tool" && interaction.on.id === next);
   const { session: toolSession, extraInstances: toolExtraInstances, guestWindowId: toolGuestWindowId, windows: toolWindows } = target;
   if (!toolGuestWindowId) return applied();
   const pluginEntry = loadedPlugins.find((entry) => entry.handle.pluginId === toolSession.pluginId);
@@ -139,7 +139,7 @@ export async function handleSetActiveToolAction({ toolCell, focused, writeToolRe
     try {
       const response = await program.handleAction(toolSession.instanceId, encodeWindowActionInvocation({ ...toolSession, viewState }, forwarded, toolExtraInstances, toolGuestWindowId), viewState, { order: causalOrderKeyV1(entry.provenance) });
       applyHistoryPatch(response.historyPatch, false, { pluginId: toolSession.pluginId, instanceId: toolSession.instanceId });
-      if (focused) applyLeftoverInteractionView(response.output);
+      if (isCurrentEffectOwner(primaryActionOwner)) applyLeftoverInteractionView(response.output, target.hostId(toolGuestWindowId), toolSession);
       if (isCurrentEffectOwner(primaryActionOwner)) await applyHostEffects(response.requestedEffects ?? [], { ...toolSession, viewState }, { kind: "full" }, primaryActionOwner);
     } catch (error) {
       return refuse("dispatch-failed", String(error));

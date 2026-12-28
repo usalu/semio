@@ -6,7 +6,7 @@ import fixture from "./release-source-lane.json";
 
 test("frozen release cut is a verified source-cut authority beside the ordinary and playground cuts",async()=>{
  const output=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!output)throw Error("Ticket artifacts required");
- const box=realpathSync(mkdtempSync(join(output,"release-lane-"))),root=join(box,"w"),old=process.env.SEMIO_LAND_CACHE;process.env.SEMIO_LAND_CACHE=join(box,"cache");mkdirSync(root);writeFileSync(join(root,"Cargo.toml"),fixture.manifest);
+ const box=realpathSync(mkdtempSync(join(output,"rl-"))),root=join(box,"w"),old=process.env.SEMIO_LAND_CACHE;process.env.SEMIO_LAND_CACHE=join(box,"cache");mkdirSync(root);writeFileSync(join(root,"Cargo.toml"),fixture.manifest);
  const framework=resolve("🧰️framework/🔨️modules/🏃️process"),library=resolve("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library"),{captureCheckoutSnapshotV1}=await import(join(framework,"🏗️build/📸️checkout-snapshot/🟦️.ts")),routing=await import("@semio-tech/process/routing"),{createNativeBuildCallerCapabilitiesV1}=await import(join(library,"🏗️build/📥️caller/🟦️.ts"));
  const playground={version:1,sourceRoot:"/playground/cut",sourceDigest:"playground-digest"},sentinel=Object.freeze({});
  mock.module(join(library,"🎛️commands/🛠️dev/📸️cut/🟦️.ts"),()=>({requireOwnedPlaygroundSourceCutControlV1:(_invocation:unknown,value:unknown)=>{if(value!==sentinel)throw Error("Owned playground source cut required");return playground;}}));

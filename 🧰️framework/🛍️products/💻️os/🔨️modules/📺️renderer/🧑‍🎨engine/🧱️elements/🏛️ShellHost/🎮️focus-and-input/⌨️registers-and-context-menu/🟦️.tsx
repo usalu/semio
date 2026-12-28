@@ -48,7 +48,7 @@ export function useUtilityAndToolRegisters({ toolRegisters, utilityRegisterCell,
     bumpRegisterRevision();
     activeUtilityByWindowIdRef.current = { ...activeUtilityByWindowIdRef.current, [windowId]: utilityId };
     dispatch({ type: "SET_ACTIVE_UTILITY", windowId, utilityId });
-    const prior = leftoverWorldWindowOverlayV1(windowId);
+    const prior = leftoverWorldWindowOverlayV1(windowId, scope.rootRef);
     publishLeftoverWorldSelectionV1(
       {
         ids: prior?.ids ?? [],
@@ -60,9 +60,10 @@ export function useUtilityAndToolRegisters({ toolRegisters, utilityRegisterCell,
         activeToolId: prior?.activeToolId ?? null,
       },
       { kind: "window", windowId },
+      scope.rootRef,
     );
     return write;
-  }, [utilityRegisterCell]);
+  }, [scope.rootRef, utilityRegisterCell]);
   /** 🛠️ The tool register's compare-and-set twin of {@link writeUtilityRegister}: the ref `refreshUi`
    * reads and the store slice move together, and only when the write is admitted. */
   const writeToolRegister = useCallback((toolId: string | null, expectedGeneration: number | null, cell = toolRegisterRef.current) => {
@@ -281,7 +282,7 @@ export function useUtilityAndToolRegisters({ toolRegisters, utilityRegisterCell,
 export function useBrowserActorViewAndContextMenu({ extensionRegistry, pluginModuleUrlByIdRef, pluginOpInFlightRef, suppressedPluginIdsRef, resolvedTargetViewState, pendingDocumentOpeningPublicationRef, openDocumentSessionsRef, session, dispatch, panel, hostMode, backboneWorkerRef, spaceArtifactCreationOwnersRef, closeDocumentRef, browserActorUiByRuntimeKeyRef, backboneWorkerStreamsDetachRef, extensionFetchAbortRef, segmentedDownloadAbortRef, hubSessionPortRef, backgroundSpaceIndexSessionsRef, documentAttachmentLanesRef, directoryHomeOwnerRef, retireDirectoryHomeOwner, directoryHomeRetirementRef, sessionRef, loadedPluginsRef, spawnedAppsRef, contributorPassesRef, externalSlotNodesRef, contributorInstancesRef, scope, primaryPluginId, installPlugin, registry, pluginArtifactRebuiltAtRef, reloadPlugin, uninstallPlugin, pluginSource, loadedPlugins }: Pick<ReturnType<typeof useUtilityAndToolRegisters>, "resolvedTargetViewState" | "pendingDocumentOpeningPublicationRef"> & Pick<ShellCoreAfterPluginLifecycle, "extensionRegistry" | "pluginModuleUrlByIdRef" | "pluginOpInFlightRef" | "suppressedPluginIdsRef"> & Pick<ReturnType<typeof useFocusedProgramAndIntroductionState>, "openDocumentSessionsRef" | "session" | "dispatch" | "panel" | "hostMode" | "backboneWorkerRef" | "spaceArtifactCreationOwnersRef" | "closeDocumentRef" | "browserActorUiByRuntimeKeyRef" | "backboneWorkerStreamsDetachRef" | "extensionFetchAbortRef" | "segmentedDownloadAbortRef" | "hubSessionPortRef" | "backgroundSpaceIndexSessionsRef" | "documentAttachmentLanesRef" | "directoryHomeOwnerRef" | "retireDirectoryHomeOwner" | "directoryHomeRetirementRef" | "sessionRef" | "loadedPluginsRef" | "spawnedAppsRef" | "contributorPassesRef" | "externalSlotNodesRef" | "contributorInstancesRef" | "scope" | "primaryPluginId" | "installPlugin" | "registry" | "pluginArtifactRebuiltAtRef" | "reloadPlugin" | "uninstallPlugin" | "pluginSource" | "loadedPlugins">) {
   const postBrowserActorViewState = useCallback(
     (worker: Worker, entry: OpenDocumentSession, targetSession: ActiveSession = entry.session) => {
-      if (entry.scope === undefined) return;
+      if (entry.scope === undefined) return false;
       worker.postMessage({
         wire: encodeBackboneWorkerRequest({
           kind: "browser-actor-view-state",
@@ -290,6 +291,7 @@ export function useBrowserActorViewAndContextMenu({ extensionRegistry, pluginMod
           viewState: resolvedTargetViewState(targetSession),
         }),
       });
+      return true;
     },
     [resolvedTargetViewState],
   );

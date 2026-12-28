@@ -1,0 +1,66 @@
+{
+  "cases": [
+    {
+      "name": "ascii-across-leaves",
+      "bytes": [
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106
+      ],
+      "pageItems": 4,
+      "accepted": 10,
+      "stopped": false
+    },
+    {
+      "name": "non-ascii-crosses-leaf",
+      "bytes": [
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        195,
+        169,
+        120,
+        121
+      ],
+      "pageItems": 4,
+      "accepted": 6,
+      "stopped": true
+    },
+    {
+      "name": "immediate-nonascii",
+      "bytes": [
+        255,
+        65
+      ],
+      "pageItems": 2,
+      "accepted": 0,
+      "stopped": true
+    },
+    {
+      "name": "empty",
+      "bytes": [],
+      "pageItems": 4,
+      "accepted": 0,
+      "stopped": false
+    }
+  ],
+  "overdraft": {
+    "bytes": [
+      97,
+      128
+    ],
+    "lookupWork": 5,
+    "underLoan": 6,
+    "exactLoan": 7
+  }
+}

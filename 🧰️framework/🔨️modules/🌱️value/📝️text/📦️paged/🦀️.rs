@@ -309,7 +309,7 @@ impl<const N:usize> Drop for PagedText<N>{fn drop(&mut self){assert!(std::thread
 #[derive(Clone,Copy)]
 pub struct TextReadView<'a>{source:TextReadRepresentation<'a>}
 #[derive(Clone,Copy)]
-enum TextReadRepresentation<'a>{Contiguous(&'a str),Paged(&'a dyn TextReadSource),Chunked(&'a dyn TextChunks,usize)}
+enum TextReadRepresentation<'a>{Contiguous(&'a str),Paged(&'a dyn TextReadSource),Chunked(&'a dyn TextChunks,usize),Native(&'a (dyn semio_framework_value_control_contract::Utf8Text+Sync))}
 trait TextChunks {
     fn chunk(&self, ordinal:usize)->Option<&str>;
 }
@@ -343,6 +343,20 @@ impl TextReadCursor{
                 output[..count].copy_from_slice(&chunk.as_bytes()[local..local+count]);
                 return Ok(Poll::Ready(count));
             }
+            TextReadRepresentation::Native(source)=>{
+                let identity=source as *const _ as *const () as usize;
+                if self.source!=Some(identity)||offset<self.start{*self=Self{source:Some(identity),ordinal:0,start:0};}
+                let chunk=source.text_chunk(self.ordinal).ok_or_else(||ValueError::invariant("text source lost an original chunk"))?;
+                let local=offset-self.start;
+                if local>=chunk.len(){
+                    self.ordinal+=1;
+                    self.start+=chunk.len();
+                    return Ok(Poll::Pending);
+                }
+                let count=count.min(chunk.len()-local);
+                output[..count].copy_from_slice(&chunk.as_bytes()[local..local+count]);
+                return Ok(Poll::Ready(count));
+            }
         }
         Ok(Poll::Ready(count))
     }
@@ -359,7 +373,7 @@ impl TextReadCursor{
         let mut copied=0;
         while copied<output.len(){
             control.checkpoint()?;
-            if matches!(text.source,TextReadRepresentation::Chunked(_, _)){
+            if matches!(text.source,TextReadRepresentation::Chunked(_, _)|TextReadRepresentation::Native(_)){
                 control.scoped_stage(|control|{control.begin_stage(1)?;control.step()})?;
             }
             match self.copy_step(text,offset+copied,&mut output[copied..])?{
@@ -375,9 +389,11 @@ impl<'a> TextReadView<'a>{
     pub const fn from_str(source:&'a str)->Self{Self{source:TextReadRepresentation::Contiguous(source)}}
     /// 🧩️ Borrows the already validated chunks and byte length from their immutable owner.
     pub fn from_chunks<const N:usize>(source:&'a PagedList<String,N>,length:usize)->Self{Self{source:TextReadRepresentation::Chunked(source,length)}}
-    pub fn len(&self)->usize{match self.source{TextReadRepresentation::Contiguous(source)=>source.len(),TextReadRepresentation::Paged(source)=>source.byte_len(),TextReadRepresentation::Chunked(_,length)=>length}}
+    /// 📄️ Borrows any native UTF-8 chunk owner without materializing its contents.
+    pub fn from_native(source:&'a (dyn semio_framework_value_control_contract::Utf8Text+Sync))->Self{Self{source:TextReadRepresentation::Native(source)}}
+    pub fn len(&self)->usize{match self.source{TextReadRepresentation::Contiguous(source)=>source.len(),TextReadRepresentation::Paged(source)=>source.byte_len(),TextReadRepresentation::Chunked(_,length)=>length,TextReadRepresentation::Native(source)=>source.text_bytes()}}
     /// 🪪️ Names the borrowed source without retaining or dereferencing it across turns.
-    pub fn identity(&self)->(u8,usize,usize){match self.source{TextReadRepresentation::Contiguous(source)=>(0,source.as_ptr() as usize,source.len()),TextReadRepresentation::Paged(source)=>(1,source as *const dyn TextReadSource as *const () as usize,source.byte_len()),TextReadRepresentation::Chunked(source,length)=>(2,source as *const dyn TextChunks as *const () as usize,length)}}
+    pub fn identity(&self)->(u8,usize,usize){match self.source{TextReadRepresentation::Contiguous(source)=>(0,source.as_ptr() as usize,source.len()),TextReadRepresentation::Paged(source)=>(1,source as *const dyn TextReadSource as *const () as usize,source.byte_len()),TextReadRepresentation::Chunked(source,length)=>(2,source as *const dyn TextChunks as *const () as usize,length),TextReadRepresentation::Native(source)=>(3,source as *const _ as *const () as usize,source.text_bytes())}}
     pub fn is_empty(&self)->bool{self.len()==0}
     pub fn byte_at(&self,index:usize)->Option<u8>{let mut cursor=TextReadCursor::default();loop{if let Poll::Ready(byte)=cursor.byte_step(*self,index).ok()?{return byte}}}
     /// 🪪️ Exposes a contiguous original only when its representation already provides it.
@@ -401,6 +417,10 @@ impl std::fmt::Display for TextReadView<'_>{fn fmt(&self,formatter:&mut std::fmt
         for ordinal in 0..{let Some(chunk)=source.chunk(ordinal)else{break};formatter.write_str(chunk)?;}
         return Ok(())
     }
+    if let TextReadRepresentation::Native(source)=self.source{
+        for ordinal in 0..source.text_chunk_count(){formatter.write_str(source.text_chunk(ordinal).ok_or(std::fmt::Error)?)?;}
+        return Ok(())
+    }
     let mut position=0;while position<self.len(){let character=self.character_at(&mut position).map_err(|_|std::fmt::Error)?;let mut bytes=[0;4];formatter.write_str(character.encode_utf8(&mut bytes))?;}Ok(())
 }}
 impl TextReadSource for TextReadView<'_>{
@@ -410,7 +430,7 @@ impl TextReadSource for TextReadView<'_>{
         match self.source{
             TextReadRepresentation::Contiguous(source)=>{let value=source.as_bytes().get(reply.index()).copied();reply.complete(Ok(value),1)},
             TextReadRepresentation::Paged(source)=>source.read_recorded(reply),
-            TextReadRepresentation::Chunked(_,_)=>{
+            TextReadRepresentation::Chunked(_,_)|TextReadRepresentation::Native(_)=>{
                 let mut cursor=TextReadCursor::default();let mut work=0;
                 loop{
                     work+=1;

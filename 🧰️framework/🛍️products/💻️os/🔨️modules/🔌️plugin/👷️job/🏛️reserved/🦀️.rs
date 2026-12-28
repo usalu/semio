@@ -770,6 +770,7 @@ impl QualifiedToolView<'_> {
 #[doc(hidden)]
 pub struct FrameworkReservedCommitPermit {
     pub operation: semio_framework_job::Operation,
+    pub document_incarnation: semio_plugin_decl_views::CapturedDocumentIncarnation,
     pub lease: ReservedLease,
     pub producer_fault: Option<ArtifactBoundedToolFault>,
     pub identity: Option<semio_framework_value::native_encoding::NativeEncodeContinuation>,
@@ -780,11 +781,11 @@ pub struct FrameworkReservedCommitPermit {
 
 
 impl FrameworkReservedCommitPermit {
-    pub fn new(operation: semio_framework_job::Operation, lease: ToolCancellationLease, maximum_identity_bytes: usize) -> Result<Self, Fault> {
+    pub fn new(operation: semio_framework_job::Operation, lease: ToolCancellationLease, document_incarnation: semio_plugin_decl_views::CapturedDocumentIncarnation, maximum_identity_bytes: usize) -> Result<Self, Fault> {
         let mut observer = |_: semio_framework_value::native_encoding::NativeEncodeProgress| !lease.cancel_token().is_cancelled_now() && !lease.publication_claim().is_cancelled();
         let control = semio_framework_value::NativeEncodeControl::new(maximum_identity_bytes, &mut observer);
         let identity = control.pause().map_err(|(error, _)| plugin_sdk_fault(error.to_string()))?;
-        Ok(Self { operation, lease: ReservedLease::new(lease), producer_fault: None, identity: Some(identity), identity_progress: semio_framework_value::native_encoding::NativeEncodeProgress { completed: 0, total: 0, owned_bytes: 0 } })
+        Ok(Self { operation, document_incarnation, lease: ReservedLease::new(lease), producer_fault: None, identity: Some(identity), identity_progress: semio_framework_value::native_encoding::NativeEncodeProgress { completed: 0, total: 0, owned_bytes: 0 } })
     }
 
     pub async fn is_cancelled(&self) -> bool {

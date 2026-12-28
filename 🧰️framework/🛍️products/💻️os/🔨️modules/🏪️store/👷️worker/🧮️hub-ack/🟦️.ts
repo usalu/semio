@@ -1,3 +1,4 @@
+import { trackLegacySendV1, TRACKED_LEGACY_SEND_MAXIMUM_V1 } from "../📬️tracked-legacy-send/🟦️.ts";
 import type { MutationEnvelope, WireAckStage } from "@semio-tech/framework-replication";
 import { encodeBackboneMessage, hubTransientApplyRefusalV1, hubCommandRejectionV1 } from "../../../../🟦️";
 import type { CommandAckOutcome } from "../../../../🟦️";
@@ -58,7 +59,14 @@ function queuedDependents(state: ArtifactState, refused: readonly string[]): Mut
 /** 📮️ Resolves one outbound `Commands` batch's terminal `Applied` stage — mirrors the Rust actor's
  * `handle_ack`. `pendingMutations` (the UI-facing "unconfirmed" count) is trimmed by id, the same
  * way the old per-operation `ack` frame used to. */
-export async function handleAck(state: ArtifactState, batchId: number, stages: readonly WireAckStage[]): Promise<void> {
+export function handleAck(state: ArtifactState, batchId: number, stages: readonly WireAckStage[]): Promise<void> {
+  const socket = state.socket;
+  return trackLegacySendV1(state, state.openClientInstanceId, () => handleAckOwnedV1(state, batchId, stages), TRACKED_LEGACY_SEND_MAXIMUM_V1,
+    () => state.socket === socket && !state.artifactRebootstrapRequired && !state.artifactBootstrap
+      && stages.every(stage => typeof stage !== "object" || !("Applied" in stage) || stage.Applied.outcome === "Accepted"));
+}
+
+async function handleAckOwnedV1(state: ArtifactState, batchId: number, stages: readonly WireAckStage[]): Promise<void> {
   for (const stage of stages) {
     if (typeof stage !== "object" || !("Applied" in stage)) continue;
     const sent = state.pendingBatches.get(batchId);

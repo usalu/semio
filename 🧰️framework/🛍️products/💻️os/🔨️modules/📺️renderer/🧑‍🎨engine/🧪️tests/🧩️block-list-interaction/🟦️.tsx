@@ -81,10 +81,10 @@ describe("BlockList rules", () => {
 
 const COMMANDS = ["renameBlock", "renameStep", "removeBlocks", "moveBlocks", "duplicateBlocks", "duplicateStep", "copyBlocks", "cutBlocks", "pasteBlocks", "addBlockAt"];
 
-function mount(extra: Record<string, unknown> = {}) {
+function mount(extra: Record<string, unknown> = {}, requestContextMenu?: () => Promise<{ id: string; label: string; action: string }[]>) {
   const onAction = vi.fn();
   const node = (scene: Record<string, unknown>) => ({ surfaceId: "design", controllerId: "forms", blockList: { steps, palette: [{ blockKind: "text", label: "Text", iconId: "type" }], domainId: "fields", commands: COMMANDS, ...scene } });
-  const element = (scene: Record<string, unknown>) => <UiDriverProvider driver={DEFAULT_UI_DRIVER}><BlockListHost node={node(scene) as never} onAction={onAction} /></UiDriverProvider>;
+  const element = (scene: Record<string, unknown>) => <UiDriverProvider driver={DEFAULT_UI_DRIVER}><BlockListHost requestContextMenu={requestContextMenu} node={node(scene) as never} onAction={onAction} /></UiDriverProvider>;
   const view = render(element(extra));
   const title = (id: string) => view.container.querySelector<HTMLElement>(`[data-bl-focus="block:${id}"]`)!;
   const press = (id: string, key: string, modifiers: Record<string, boolean> = {}) => {
@@ -137,6 +137,21 @@ describe("BlockList host", () => {
     expect(host.events()).toEqual([]);
     host.press("b", "Delete");
     expect(host.events()).toEqual([["removeBlock", { stepId: "one", blockId: "b" }]]);
+  });
+
+  it("keeps a row menu when a previous background request returns", async () => {
+    const waiting = Promise.withResolvers<{ id: string; label: string; action: string }[]>();
+    const request = vi.fn(() => waiting.promise);
+    const host = mount({ commands: ["clipboard"] }, request);
+    host.title("b").focus();
+    fireEvent.contextMenu(host.view.container.querySelector("[data-block-list-scroll]")!);
+    expect(request).toHaveBeenCalledOnce();
+    host.press("b", "F10", { shiftKey: true });
+    expect(screen.getByRole("menuitem", { name: "Copy" })).toBeTruthy();
+    await act(async () => waiting.resolve([{ id: "late", label: "Late", action: "late" }]));
+    expect(screen.queryByText("Late")).toBeNull();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Copy" }));
+    expect(host.events()).toEqual([["copy", {}]]);
   });
 
   it("offers framework copy, cut and paste in the menu and leaves their keys to the shell", () => {

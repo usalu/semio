@@ -4,6 +4,7 @@ import {existsSync} from "node:fs";
 import {join} from "node:path";
 import {canonicalJsonV1} from "../../📨️protocol/🔑️capability/🟨️.mjs";
 import {stateConfigurationFromBuildGraphV1} from "../🗺️graph/🟨️.mjs";
+import {buildBooleanOptionV1} from "../../../🧭️selection/📥️options/🟦️.ts";
 import {taskKeysV1} from "../../../🕸️graph/🧮️derived-nodes/🎯️task-state/🟨️.mjs";
 import {createReadShareV1,readKeyV1} from "../../../🕸️graph/🤝️read-share/🟦️.ts";
 import {snapshotKeyV1} from "../../../📸️snapshot/📌️read/🟦️.ts";
@@ -12,6 +13,9 @@ import {planSealKeyV1,planSealLineV1} from "../../🔏️plan-seal/🟨️.mjs";
 
 /** 🚨 A requested target does not exist in the graph. */
 export class UnknownTargetErrorV1 extends Error{constructor(target){super("Unknown target "+target);this.name="UnknownTargetErrorV1";this.code="unknown-target";this.target=target;}}
+
+/** 🚫 A reached task names a required producer absent from the selected graph. */
+export class MissingQualifiedDependencyErrorV1 extends Error{constructor(consumer,{dependency,reason}){super("Task "+consumer+" requires missing "+dependency+(reason?": "+reason:""));this.name="MissingQualifiedDependencyErrorV1";this.code="missing-qualified-dependency";this.consumer=consumer;this.dependency=dependency;if(reason!==undefined)this.reason=reason;}}
 
 /** 🔢 Digest of the planner-relevant content of a graph. */
 export function graphDigestV1(graph){return createHash("sha256").update(canonicalJsonV1(stateConfigurationFromBuildGraphV1(graph))).digest("hex");}
@@ -43,7 +47,7 @@ export function estimatedGraphBytesV1(graph){
 export function createGraphPlannerPortV1({loadGraph,loadSlice,identify,bytesOf=estimatedGraphBytesV1,stale=()=>true,pin,capture,taskState,seal}){
  const indexOf=graph=>{
   const configuration=stateConfigurationFromBuildGraphV1(graph),tasks=new Map();
-  for(const owner of configuration.owners)for(const task of owner.tasks)tasks.set(owner.name+":"+task.name,{id:owner.name+":"+task.name,dependsOn:task.dependsOn,cacheable:task.cacheable!==false,outputs:task.outputs??[],root:owner.root,target:task.name,declaration:task.command[0]});
+  for(const owner of configuration.owners)for(const task of owner.tasks)tasks.set(owner.name+":"+task.name,{id:owner.name+":"+task.name,dependsOn:task.dependsOn,...task.missingQualified?{missingQualified:task.missingQualified}:{},cacheable:task.cacheable!==false,outputs:task.outputs??[],root:owner.root,target:task.name,declaration:task.command[0]});
   return tasks;
  };
  const reads=createReadShareV1();
@@ -72,7 +76,8 @@ export function createGraphPlannerPortV1({loadGraph,loadSlice,identify,bytesOf=e
    },batch!==undefined):undefined,captured=shared?.value.captured,slice=hit?hit.entry.slice:shared?.value.slice,tasks=hit?new Map(hit.entry.rows.map(row=>[row.id,row])):shared?shared.value.tasks:index.value.tasks,order=[],seen=new Set(),visiting=new Set();
    if(slice&&targets.includes(ALL_TARGETS_V1))targets=rosterTaskIdsV1(slice.graph.admission?.selection,tasks);
    for(const target of targets)if(!tasks.has(target))throw new UnknownTargetErrorV1(target);
-   const stack=[{id:undefined,dependencies:[...targets].sort().values()}];
+   const excludeDependencies=invocation?.[0]==="inputs"||buildBooleanOptionV1(invocation??[],["exclude-dependencies","exclude-task-dependencies"])===true||slice?.graph?.admission?.selection?.excludeDependencies===true;
+   const selected=new Set(targets),stack=[{id:undefined,dependencies:[...targets].sort().values()}];
    let steps=0;
    signal?.throwIfAborted();
    while(stack.length){
@@ -88,8 +93,11 @@ export function createGraphPlannerPortV1({loadGraph,loadSlice,identify,bytesOf=e
     }
     const id=next.value;
     if(seen.has(id)||visiting.has(id)||!tasks.has(id))continue;
+    const task=tasks.get(id);
+    const missing=excludeDependencies&&!selected.has(id)?undefined:task.missingQualified?.find(row=>!excludeDependencies||!row.projectMissing);
+    if(missing)throw new MissingQualifiedDependencyErrorV1(id,missing);
     visiting.add(id);
-    stack.push({id,dependencies:[...tasks.get(id).dependsOn].sort().values()});
+    stack.push({id,dependencies:[...task.dependsOn].sort().values()});
    }
    signal?.throwIfAborted();
    const pinned=hit?hit.pinned:captured?{revision:captured.pinned.revision.id,manifest:captured.pinned.manifest.digest,pin:captured.pinned.pin}:pin?await pin({workspace,root,agent,targets,order,parent,dirty,cursor,signal}):undefined;

@@ -1,0 +1,7 @@
+# Bounded disk reclamation audit at 08:07 UTC
+
+No specific old build scratch has been proved both unneeded and eligible for reclamation. Earlier bounded custody receipts are summarized in [disk admission](disk-admission-b1e3.md), [disk forensics](disk-forensics-0435.md), and [cache recovery](cache-recovery-0352.md): Rust and tools dry-runs found zero entries; a Products dry-run was incomplete while its image was held. Those are historical observations, not proof of present eligibility.
+
+A fresh read of `~/Library/Caches/semio/host-capacity/warden/disk-watermark.reclaim.log` shows that the existing automatic soft reclaim started at 08:07:09, using `repo cache gc --reclaim=11433443328 --area=unit-cache,cargo-store,source-snapshots`, receipt `20261228T080709376Z-48859-ergakc`. It reported 0 entries / 0 B freed after unit-cache and cargo-store phases and was subsequently cancelled by SIGTERM, exiting 143; its outcome is incomplete. Its 4.31 GiB products and 461.51 MiB graph quota excess are budget calculations, not enumerated safe items or host blocks reclaimable. The same report said 1.13 GiB loose cache was kept by holders or owners. This observation does not establish that the overall collector completed or that no candidates exist.
+
+No new dry-run was launched: the current automatic run already exercises those scopes, existing custody checks involve shared image admission and the canonical release is memory-queued. No scan, deletion, detach, rebuild, or capacity override was performed.

@@ -1,7 +1,9 @@
 {
   "ownerRoot": "✏️s/🧑‍💻dev/🎭️variants/📕️stdio-xlsx",
   "viteConfig": "✏️s/🧑‍💻dev/🎭️variants/📕️stdio-xlsx/🏗️builder/🌐️vite/🟦️.ts",
+  "releaseViteConfig": "✏️s/🧑‍💻dev/🎭️variants/📕️stdio-xlsx/🏗️builder/🌐️vite/📦️release.ts",
   "browserEntry": "✏️s/🧑‍💻dev/🎭️variants/📕️stdio-xlsx/🚀️entry/🟦️.ts",
+  "browserSessionFactories": [],
   "site": "✏️s/🧑‍💻dev/🎭️variants/📕️stdio-xlsx/🌐️site/🔣️.json",
   "components": {
     "version": 1,

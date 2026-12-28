@@ -1,4 +1,3 @@
-import { SharedBorderRow, Surface } from "@semio-tech/ui-react";
 // #region 🧲️Header
 // 🎨️ framework/products/os/modules/renderer/engine/elements/TiledMapHost/component.tsx
 /** 🗺️ `TiledMapHost` — tiled-map `ComponentSceneHost`: drives the map wasm session
@@ -8,8 +7,11 @@ import { SharedBorderRow, Surface } from "@semio-tech/ui-react";
 // #endregion 🧲️Header
 
 // #region 🔌️Adapters
-import { useId, useMemo, useState } from "../⚛️react-port/🟦️.ts";
-import { Button, cn, floatingMenuSurfaceClass, Icon, ContextMenuController, SelectionMarquee, useLabel, useWindowChromeInsetVariables } from "@semio-tech/ui-react";
+import { useLocalDocumentOwnerV1 } from "../🗣️Interpreter/🧭️local-document-owner/🟦️.ts";
+import { WindowInstanceIdContext } from "../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
+import { useContext, useId, useMemo, useState } from "../⚛️react-port/🟦️.ts";
+import { PaneOverlay } from "../📍️PaneOverlay/🟦️.tsx";
+import { Button, cn, SharedBorderRow, Icon, ContextMenuController, SelectionMarquee, useLabel, useWindowChromeInsetVariables } from "@semio-tech/ui-react";
 import { type ComponentSceneHostProps } from "@semio-tech/framework";
 import { useMapState } from "./🧰️map-state/🟦️.ts";
 import { useMapRenderEffects } from "./🎞️map-render-effects/🟦️.ts";
@@ -26,7 +28,7 @@ import { MapOverlayColumn } from "./🎛️map-actions/🟦️.tsx";
 import { MapEditingLayer } from "./🛠️map-editing/🟦️.tsx";
 import { MAP_CHIP_CONTRAST_CLASS, MAP_LINE_CONTRAST_CLASS } from "./🫵️map-input/🟦️.ts";
 import { isMapPathTool } from "./🖊️map-draw/🟦️.ts";
-import { parseMapEditing, type MapRenderMode } from "./📐️map-parsing/🟦️.ts";
+import type { MapRenderMode } from "./📐️map-parsing/🟦️.ts";
 // #endregion 🔌️Adapters
 
 //#region 🔖️TiledMapHost
@@ -35,6 +37,13 @@ const PLACE_REACH_METRES = 200;
 const geocoder = createPhotonGeocoder();
 
 export function TiledMapHost(props: ComponentSceneHostProps) {
+  const owner = useLocalDocumentOwnerV1();
+  const windowId = useContext(WindowInstanceIdContext);
+  const key = JSON.stringify([owner?.id, windowId, props.node.controllerId, props.node.surfaceId]);
+  return <MapPane key={key} {...props} />;
+}
+
+function MapPane(props: ComponentSceneHostProps) {
   const core = {} as MapCore3;
   Object.assign(core, useMapState(props));
   Object.assign(core, useMapRenderEffects(core));
@@ -55,11 +64,11 @@ export function TiledMapHost(props: ComponentSceneHostProps) {
 
   if (!scene) return <div className="semio-tiled-map-empty text-muted-foreground p-2 text-xs">{emptySceneLabel}</div>;
 
-  const drawing = isMapPathTool(parseMapEditing(scene.mapDescriptorJson).tool);
+  const drawing = isMapPathTool(core.editing.tool);
 
   return (
-    <div ref={containerRef} className="semio-tiled-map-host @container absolute inset-0 box-border min-h-0 min-w-0 overflow-hidden select-none" data-surface-id={node.surfaceId} style={{ touchAction: "none" }}>
-      <canvas key={renderAttempt} ref={canvasRef} role="application" aria-label={mapLabel} aria-describedby={keyboardHelpId} aria-keyshortcuts={drawing ? `${MAP_KEY_SHORTCUTS} Space Backspace` : MAP_KEY_SHORTCUTS} aria-hidden={rendererUnavailable || undefined} tabIndex={rendererUnavailable ? -1 : 0} onKeyDown={(event) => { if (!editingRef.current?.key(event)) onKeyDown(event); }} style={rendererUnavailable ? { visibility: "hidden" } : undefined} className={cn("absolute inset-0 block size-full touch-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring", drawing && "cursor-crosshair")} />
+    <div ref={containerRef} className="semio-tiled-map-host @container absolute inset-0 box-border min-h-0 min-w-0 overflow-hidden select-none" data-surface-id={node.surfaceId} data-controller-id={node.controllerId} data-window-instance-id={core.windowInstanceId || undefined} style={{ touchAction: "none" }}>
+      <canvas key={renderAttempt} data-map-tool={core.editing.tool} data-selection-method={core.selectionMethod} ref={canvasRef} role="application" aria-label={mapLabel} aria-describedby={keyboardHelpId} aria-keyshortcuts={drawing ? `${MAP_KEY_SHORTCUTS} Space Backspace` : MAP_KEY_SHORTCUTS} aria-hidden={rendererUnavailable || undefined} tabIndex={rendererUnavailable ? -1 : 0} onKeyDown={(event) => { if (!editingRef.current?.key(event)) onKeyDown(event); }} style={rendererUnavailable ? { visibility: "hidden" } : undefined} className={cn("absolute inset-0 block size-full touch-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring", drawing && "cursor-crosshair")} />
       <p id={keyboardHelpId} className="sr-only">{keyboardHelpLabel}{drawing ? <> · {drawHelpLabel}</> : null}</p>
       <p role="status" aria-live="polite" data-map-announcement="" className="sr-only">{announcement}</p>
       {rendererUnavailable ? (
@@ -100,14 +109,14 @@ export function TiledMapHost(props: ComponentSceneHostProps) {
           </MapOverlayColumn>
         </>
       )}
-      <ContextMenuController title={contextMenuTitleLabel} open={contextMenu.open} position={contextMenu.position} items={contextMenu.items} onOpenChange={(open) => setContextMenu((prev) => ({ ...prev, open }))} />
+      <ContextMenuController title={contextMenuTitleLabel} open={!!contextMenu?.items.length} position={contextMenu?.position ?? null} items={contextMenu?.items ?? []} onOpenChange={open => { if (!open) setContextMenu(null); }} />
       {popupFeature && !rendererUnavailable ? (
-        <Surface overlay level="menu" fill="glass" ref={popupRef} className={cn("pointer-events-none absolute z-10 max-w-56 -translate-x-1/2 -translate-y-full px-2 py-1.5", MAP_CHIP_CONTRAST_CLASS, floatingMenuSurfaceClass)} data-glass-chip="" data-border-probe-art="" style={{ left: 0, top: 0 }}>
+        <PaneOverlay ref={popupRef} passive placement="above" width="max-content" className={MAP_CHIP_CONTRAST_CLASS}>
           {(() => {
             const meta = overlayIndex.meta.get(popupFeature.kind)?.get(popupFeature.id);
             const title = meta?.label ?? popupFeature.id;
             return (
-              <div className="flex items-start gap-1.5">
+              <div data-shared-border-cell="" className="flex min-w-0 max-w-56 items-start gap-single px-single py-1">
                 {meta?.icon ? <Icon icon={meta.icon} size="small" className="mt-0.5 shrink-0" /> : null}
                 <div className="min-w-0">
                   <div className="truncate text-sm font-medium">{title}</div>
@@ -116,7 +125,7 @@ export function TiledMapHost(props: ComponentSceneHostProps) {
               </div>
             );
           })()}
-        </Surface>
+        </PaneOverlay>
       ) : null}
     </div>
   );

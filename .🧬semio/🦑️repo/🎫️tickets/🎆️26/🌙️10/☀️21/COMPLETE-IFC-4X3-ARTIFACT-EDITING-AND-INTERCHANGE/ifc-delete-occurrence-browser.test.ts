@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { chromium } from "playwright";
+import { restoreProbeDraft } from "./ifc-restore-probe-draft.ts";
 import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -59,8 +60,7 @@ test("deleting an IFC occurrence updates search and previews, then replays throu
     await page.waitForFunction(() => document.querySelector("#draft-status")?.textContent === "Local draft saved");
     await page.reload();
     await page.locator("#language").selectOption("en");
-    await page.locator("#draft-resume").click();
-    await page.waitForFunction(() => document.querySelector("#draft-status")?.textContent === "Local draft restored");
+    await restoreProbeDraft(page);
     expect(await readDownload()).toEqual(empty);
     await page.locator("#undo").click();
     expect(await readDownload()).toEqual(removed);

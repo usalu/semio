@@ -60,7 +60,7 @@ for (const entry of fixture.cases) {
             return run();
           },
         } });
-        await startStaticSiteV1({ version: 1, entries: [], files: [{ path: "/app.wasm", bytes: body.length, type: "application/wasm", sha256: digest, parts: [part] }] });
+        await startStaticSiteV1({ version: 1, entries: [], files: [{ path: "/app.wasm", load: "startup" as const, bytes: body.length, type: "application/wasm", sha256: digest, parts: [part] }] });
         expect(requested).toEqual([part.path]);
         expect(document.getElementById("semio-loader")?.textContent).toBeUndefined();
         expect(logged).not.toHaveBeenCalled();
@@ -174,7 +174,7 @@ const parts = fixture.concurrent.parts.map(data => {
   const payload = Uint8Array.from(data), digest = createHash("sha256").update(payload).digest("hex");
   return { path: `/r/0123456789ab/semio-parts/${digest}.gzpart`, bytes: payload.length, payload };
 });
-const manifest = { version: 1 as const, entries: [], files: [{ path: "/app.wasm", bytes: parts.length, type: "application/wasm", sha256: digest, parts }] };
+const manifest = { version: 1 as const, entries: [], files: [{ path: "/app.wasm", load: "startup" as const, bytes: parts.length, type: "application/wasm", sha256: digest, parts }] };
 
 test("startup bounds concurrent part requests and fetches each address once", async () => {
   const requested: string[] = [];
@@ -238,4 +238,50 @@ test("cancelling startup stops in-flight parts and offers a fresh attempt", asyn
     document.querySelector<HTMLButtonElement>("#semio-loader button")!.click();
     await loaded.promise;
   }, { fetch, caches: undefined });
+});
+
+test("startup fetches the required core and leaves declared optional parts for demand", async () => {
+  const required = Uint8Array.of(1,2,3), optional = Uint8Array.of(4,5,6);
+  const part = (bytes: Uint8Array) => ({ path: "/semio-parts/" + createHash("sha256").update(bytes).digest("hex") + ".gzpart", bytes: bytes.length });
+  const first = part(required), later = part(optional), requested: string[] = [];
+  const file = (path: string, load: "startup" | "on-demand", selected: typeof first) => ({ path, load, type: "application/wasm", bytes: 3, sha256: digest, parts: [selected] });
+  await inBrowser(async document => {
+    await startStaticSiteV1({ version: 1, entries: [], files: [file("/process.core.wasm", "startup", first), file("/extension.core.wasm", "on-demand", later)] });
+    expect(requested).toEqual([first.path]);
+    expect(document.getElementById("semio-loader")).toBeNull();
+  }, { caches: undefined, fetch: async (url: string) => { requested.push(url); return new Response(url === first.path ? required : optional); } });
+});
+
+test("startup retains cached optional parts for later use", async () => {
+  const required = Uint8Array.of(1), optional = Uint8Array.of(2), stale = Uint8Array.of(3);
+  const part = (bytes: Uint8Array) => ({ path: "/semio-parts/" + createHash("sha256").update(bytes).digest("hex") + ".gzpart", bytes: bytes.length });
+  const first=part(required), later=part(optional), old=part(stale), deleted: string[]=[];
+  const cache={keys:async()=>[new Request('https://forms.example'+later.path),new Request('https://forms.example'+old.path)],delete:async (request:Request)=>{deleted.push(new URL(request.url).pathname);return true},match:async()=>undefined,put:async()=>{}};
+  const file=(path:string,load:"startup"|"on-demand",piece:typeof first)=>({path,load,type:"application/wasm",bytes:1,sha256:digest,parts:[piece]});
+  await inBrowser(async()=>{
+    await startStaticSiteV1({version:1,entries:[],files:[file('/base','startup',first),file('/extra','on-demand',later)]});
+    expect(deleted).toEqual([old.path]);
+  },{caches:{open:async()=>cache},fetch:async()=>new Response(required)});
+});
+
+test("pausing startup also cancels a part body that already returned headers", async () => {
+  const pulling = Promise.withResolvers<void>();
+  let cancelled: unknown;
+  const body = new ReadableStream<Uint8Array>({
+    pull() { pulling.resolve(); },
+    cancel(reason) { cancelled = reason; },
+  }, { highWaterMark: 0 });
+  await inBrowser(async document => {
+    const startup = startStaticSiteV1({ ...manifest, files: [{ ...manifest.files[0]!, parts: [parts[0]!] }] });
+    await pulling.promise;
+    document.querySelector<HTMLButtonElement>("#semio-loader button")!.click();
+    let alarm: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const deadline = new Promise<boolean>(resolve => { alarm = setTimeout(() => resolve(false), fixture.pausedResponse.settlementMs); });
+      expect(await Promise.race([startup.then(() => true), deadline])).toBe(true);
+      expect(cancelled).toMatchObject({ name: "AbortError", message: fixture.pausedResponse.reason });
+      expect(body.locked).toBe(false);
+      expect(document.getElementById("semio-loader")?.textContent).toContain(fixture.pausedResponse.reason);
+    } finally { clearTimeout(alarm); }
+  }, { fetch: async () => new Response(body), caches: undefined });
 });

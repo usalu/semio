@@ -4,8 +4,19 @@ import { guestWindowIdV1, spawnedIdOfWindowInstanceV1 } from "../🪟️spawned-
 /** 📨️ Selects the declared typed input channel while preserving the shell's operation lifecycle. */
 import type { ShellInputActionV1, InputOutcomeV1 } from "../🎯️input-ledger/🟦️.ts";
 
-type CommandV1 = Readonly<{ id: string; kind?: string }>;
-type OwnerV1 = Readonly<{ pluginId: string; app: Readonly<{ id: string; commands?: readonly CommandV1[]; modes?: readonly Readonly<{ id: string; commands?: readonly CommandV1[] }>[] }>; pluginCommands?: readonly CommandV1[] }>;
+type CommandV1 = Readonly<{ id: string; kind?: string; semantics?: { readonly effects?: { readonly writes?: readonly string[] } }; args?: readonly Readonly<{ id: string; presentation?: Readonly<{ kind?: string }> }>[] }>;
+export type ProgramDispatchOwnerV1 = Readonly<{
+  pluginId: string;
+  app: Readonly<{
+    id: string;
+    commands?: readonly CommandV1[];
+    actions?: readonly CommandV1[];
+    windowKinds?: readonly Readonly<{ id: string; actions?: readonly CommandV1[] }>[];
+    modes?: readonly Readonly<{ id: string; commands?: readonly CommandV1[] }>[];
+  }>;
+  pluginCommands?: readonly CommandV1[];
+}>;
+type OwnerV1 = ProgramDispatchOwnerV1;
 
 /** 📦️ Preserves actual guest output only after the input has settled successfully. */
 export function programInputResultV1(outcome: InputOutcomeV1, output: unknown): InputOutcomeV1 {
@@ -72,7 +83,15 @@ export function ownedCallerViewContextV1(caller: ResolvedPluginViewState, retain
     || normalized.activeWindowKindId !== undefined && normalized.activeWindowKindId !== actual.activeWindowKindId
     || normalized.sessionIdentity !== undefined && JSON.stringify(normalized.sessionIdentity) !== JSON.stringify(actual.sessionIdentity)
     || (normalized.windowInstances ?? []).some(window => !(actual.windowInstances ?? []).some(owned => owned.id === window.id && owned.windowKindId === window.windowKindId))) return null;
-  return { ...actual, ...normalized, sessionIdentity: actual.sessionIdentity };
+  return {
+    ...actual,
+    ...normalized,
+    sessionIdentity: actual.sessionIdentity,
+    windowInstances: actual.windowInstances,
+    activeToolId: actual.activeToolId,
+    activeUtilityByWindowId: actual.activeUtilityByWindowId,
+    activeUtilityId: actual.activeUtilityId,
+  };
 }
 
 /** 🐚️ Whether the shell, never the program, performs the document transfer verb of an input: a surface that dispatched it as an action (the program declares it among its actions) or as a declared command; an undeclared command address is refused by the funnel instead. */

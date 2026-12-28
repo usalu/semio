@@ -1,0 +1,10 @@
+{
+  "units": "m",
+  "separateCube": { "min": [6, 0, 0], "size": [1, 1, 1] },
+  "cases": [
+    { "operation": "disjointFuse", "volume": 9, "bounds": [[0, 0, 0], [7, 2, 2]], "pieceVolumes": [1, 8] },
+    { "operation": "disjointThenOverlappingFuse", "volume": 16, "bounds": [[0, 0, 0], [7, 3, 3]], "pieceVolumes": [1, 15] },
+    { "operation": "intersection", "volume": 1, "bounds": [[1, 1, 1], [2, 2, 2]], "pieceVolumes": [1] },
+    { "operation": "difference", "volume": 7, "bounds": [[0, 0, 0], [2, 2, 2]], "pieceVolumes": [7] }
+  ]
+}

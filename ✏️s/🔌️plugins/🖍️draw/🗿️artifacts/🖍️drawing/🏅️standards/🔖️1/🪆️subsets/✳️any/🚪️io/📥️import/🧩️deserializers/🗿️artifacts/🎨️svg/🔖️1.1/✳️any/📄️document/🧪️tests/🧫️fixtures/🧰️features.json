@@ -405,7 +405,7 @@
   "name": "clip-path-becomes-a-clipping-group",
   "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\"><clipPath id=\"c\"><rect width=\"5\" height=\"5\" fill=\"none\"/></clipPath><rect id=\"a\" width=\"10\" height=\"10\" clip-path=\"url(#c)\"/></svg>",
   "outline": [
-   "svg.1 group SVG mask=clip",
+   "svg.1 group a mask=clip",
    "svg.1.mask group c",
    "svg.1.mask.0 path rect fill=#000000ff d=M 0 0 L 5 0 L 5 5 L 0 5 Z",
    "svg.1.0 path a fill=#000000ff d=M 0 0 L 10 0 L 10 10 L 0 10 Z"

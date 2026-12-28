@@ -160,6 +160,7 @@ export type HeldInputV1<Entry> = {
   readonly flush: (deliver: (entry: Entry) => void) => void;
   /** 🗑️ Forgets every held entry and answers how many presses were among them. */
   readonly drop: () => number;
+  readonly remove: (matches: (entry: Entry) => boolean) => void;
   readonly size: () => number;
 };
 
@@ -191,6 +192,7 @@ export function createHeldInputV1<Entry>(waiting: (entry: Entry) => boolean, isP
       held = [];
       return presses;
     },
+    remove: (matches) => { held = held.filter(({ entry }) => !matches(entry)); },
     size: () => held.length,
   };
 }

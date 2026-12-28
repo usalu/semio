@@ -29,6 +29,7 @@ function svg(input:PathRasterInput,scale=1):string {
  const rgb=(color:readonly number[])=>`rgb(${color.slice(0,3).map(v=>v*255).join(",")})`;
  if(fill?.kind==="solid") {paint=rgb(fill.color);alpha=fill.color[3];}
  else if(fill) {
+  if(fill.kind!=="linearGradient"&&fill.kind!=="radialGradient")throw Error("SVG path oracle requires linear or radial gradient");
   const constant=fill.stops.length<=1||(fill.kind==="linearGradient"?fill.x1===fill.x2&&fill.y1===fill.y2:fill.r===0);
   if(constant) {const color=fill.stops.length?([...fill.stops].sort((a:any,b:any)=>a.offset-b.offset).at(-1)!.color):[0,0,0,0];paint=rgb(color);alpha=color[3]!;}
   else {

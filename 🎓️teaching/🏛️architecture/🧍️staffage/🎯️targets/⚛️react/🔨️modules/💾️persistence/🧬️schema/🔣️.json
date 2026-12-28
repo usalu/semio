@@ -1,0 +1,302 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.staffage.archive-event/v1",
+  "title": "Transactional archive event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "revision",
+    "event"
+  ],
+  "properties": {
+    "event": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "preferences-changed",
+            "language-cleared",
+            "favorite-added",
+            "favorite-removed",
+            "collection-saved",
+            "collection-removed",
+            "playground-configured",
+            "placement-added",
+            "placement-changed",
+            "placement-duplicated",
+            "placement-removed",
+            "playground-cleared",
+            "playground-replaced",
+            "everything-cleared"
+          ]
+        },
+        "patch": {
+          "type": "object"
+        },
+        "asset": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "newId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "collection": {
+          "type": "object",
+          "required": [
+            "id",
+            "name",
+            "assets"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "name": {
+              "type": "string"
+            },
+            "assets": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "placement": {
+          "type": "object",
+          "required": [
+            "id",
+            "asset",
+            "xM",
+            "zM",
+            "yawDeg",
+            "offsetS",
+            "mirrored",
+            "startS",
+            "durationS",
+            "speed",
+            "loop",
+            "holdS"
+          ]
+        },
+        "playground": {
+          "type": "object",
+          "required": [
+            "placements",
+            "lengthM",
+            "depthM"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "preferences-changed",
+                  "playground-configured"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "patch"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "favorite-added",
+                  "favorite-removed"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "asset"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "collection-removed",
+                  "placement-removed",
+                  "placement-changed",
+                  "placement-duplicated"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "id"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "placement-duplicated"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "newId"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "collection-saved"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "collection"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "placement-added"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "placement"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "playground-replaced"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "playground"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "placement-changed"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "patch"
+            ]
+          }
+        }
+      ]
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "$defs": {
+    "Checkpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "revision",
+        "state"
+      ],
+      "properties": {
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "state": {
+          "type": "object",
+          "required": [
+            "preferences",
+            "favorites",
+            "collections",
+            "playground"
+          ],
+          "properties": {
+            "preferences": {
+              "type": "object"
+            },
+            "favorites": {
+              "type": "array"
+            },
+            "collections": {
+              "type": "array"
+            },
+            "playground": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    }
+  }
+}

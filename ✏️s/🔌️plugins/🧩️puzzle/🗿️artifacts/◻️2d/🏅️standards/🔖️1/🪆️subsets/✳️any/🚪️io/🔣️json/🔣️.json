@@ -490,8 +490,16 @@
         },
         "specificity": {
           "$ref": "#/$defs/Puzzle2dCompatSpecificity"
+        },
+        "id": {
+          "type": "string"
+        },
+        "catalogId": {
+          "type": "string"
         }
-      }
+      },
+      "if": { "required": ["catalogId"] },
+      "then": { "required": ["id"], "properties": { "id": { "type": "string", "pattern": "\\S" } } }
     },
     "Puzzle2dKindCatalogs": {
       "title": "Puzzle2dKindCatalogs",
@@ -537,6 +545,52 @@
         "vortex"
       ]
     },
+    "Puzzle2dNodeKindPresentation": {
+      "title": "Puzzle2dNodeKindPresentation",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "shape": {
+          "type": "string"
+        },
+        "radius": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FloatWord"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "width": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FloatWord"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "height": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FloatWord"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "color": {
+          "type": "string"
+        },
+        "iconKind": {
+          "type": "string"
+        }
+      }
+    },
     "Puzzle2dCatalogNodeKind": {
       "title": "Puzzle2dCatalogNodeKind",
       "type": "object",
@@ -546,9 +600,7 @@
         "name",
         "label",
         "description",
-        "icon",
-        "image",
-        "unit"
+        "image"
       ],
       "properties": {
         "id": {
@@ -604,6 +656,12 @@
           "items": {
             "$ref": "#/$defs/Puzzle2dAuthor"
           }
+        },
+        "presentation": {
+          "$ref": "#/$defs/Puzzle2dNodeKindPresentation"
+        },
+        "variant": {
+          "type": "string"
         }
       }
     },
@@ -619,6 +677,10 @@
         "defaultWireKind"
       ],
       "properties": {
+        "catalogId": {
+          "type": "string",
+          "minLength": 1
+        },
         "id": {
           "type": "string"
         },
@@ -668,6 +730,9 @@
           "type": "string"
         },
         "defaultWireKind": {
+          "type": "string"
+        },
+        "name": {
           "type": "string"
         }
       }
@@ -896,8 +961,7 @@
       "additionalProperties": false,
       "required": [
         "id",
-        "name",
-        "email"
+        "name"
       ],
       "properties": {
         "id": {

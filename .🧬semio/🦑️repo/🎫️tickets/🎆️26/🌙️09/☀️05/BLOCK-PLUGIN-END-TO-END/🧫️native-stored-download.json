@@ -1,0 +1,10 @@
+{
+  "textPath": "manifest.json",
+  "text": "{}",
+  "referencePath": "models/item.bin",
+  "referenceSize": 196625,
+  "inlinePath": "inline.bin",
+  "inlineBytes": [1, 2, 3],
+  "totalBytes": 196630,
+  "unsafePath": "../escape"
+}

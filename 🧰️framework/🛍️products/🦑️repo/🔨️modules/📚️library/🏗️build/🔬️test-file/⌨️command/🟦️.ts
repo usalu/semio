@@ -2,14 +2,14 @@ import {resolveLanguageV1} from "../../../../../../../📦️packages/🟦️typ
 import {writeDiagnosticLineV1,writeResultLineV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/📤️output/🟦️.ts";
 import {isRepoErrorV1,renderRepoErrorV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
 import {affectedChangedFilesV1,renderAffectedRowV1,selectAffectedTestsV1,type AffectedPortsV1} from "../🎯️affected/🟦️.ts";
-import {testFileRoutesAtLevelV1,testFileLevelV1,readCheckoutTestFilePolicyV1,readTestFileTablesV1,renderTestFilePlanV1,testFileResultV1,renderTestFileResultV1,resolveTestFilesV1,testFileResolutionRootV1,testFileSuiteMembershipV1,routeTestFilesEachV1,testFileArgumentsV1,validateTestFileDocumentV1,type TestFilePlanV1,type TestFileResultV1} from "../🟦️.ts";
+import {type TestFileRowV1,testFileRoutesAtLevelV1,testFileLevelV1,readCheckoutTestFilePolicyV1,readTestFileTablesV1,renderTestFilePlanV1,testFileResultV1,renderTestFileResultV1,resolveTestFilesV1,testFileResolutionRootV1,testFileSuiteMembershipV1,routeTestFilesEachV1,testFileArgumentsV1,validateTestFileDocumentV1,type TestFilePlanV1,type TestFileResultV1} from "../🟦️.ts";
 import {refuseTestFileV1,testFileTextV1,type TestFileLanguageV1} from "../📖️texts/🟦️.ts";
 import type {TestFileRunPortsV1} from "../🏃️run/🟦️.ts";
 import type {TestFilePooledPortsV1} from "../🧵️pool/🏃️run/🟦️.ts";
 import {readTestFileVitestOwnersV1,type TestFileVitestOwnerV1,type TestFileVitestLoadV1} from "../🧪️vitest/🟦️.ts";
 import {writeTextAtomicV1} from "../../../🎛️commands/🧬️schema/🔏️atomic-write/🟦️.ts";
-import {mkdirSync,realpathSync} from "node:fs";
-import {dirname} from "node:path";
+import {mkdirSync,realpathSync,statSync} from "node:fs";
+import {dirname,relative,resolve,sep} from "node:path";
 import policy from "../🔣️.json" with {type:"json"};
 import snapshotPolicy from "../../📸️snapshot/🔣️.json" with {type:"json"};
 import type {TestFilePolicyV1} from "../🟦️.ts";
@@ -31,7 +31,7 @@ export function testFileRefusalV1(args:readonly string[],language:TestFileLangua
 }
 
 /** 🎛️ What the command touches besides the checkout: the working directory, the notices and the run port; tests replace them. */
-export type TestFileCommandPortsV1=Readonly<{directory?:string;notice?:(line:string)=>void;run?:TestFileRunPortsV1;affected?:AffectedPortsV1;vitest?:TestFileVitestLoadV1;pool?:Partial<Pick<TestFilePooledPortsV1,"program"|"child"|"signal"|"emit"|"now"|"timings">>}>;
+export type TestFileCommandPortsV1=Readonly<{directory?:string;notice?:(line:string)=>void;run?:TestFileRunPortsV1;affected?:AffectedPortsV1;ban?:Readonly<{liveRoot?:string;overlay?:boolean}>;vitest?:TestFileVitestLoadV1;pool?:Partial<Pick<TestFilePooledPortsV1,"program"|"child"|"signal"|"emit"|"now"|"timings">>}>;
 
 /** 🏭️ The ports of the front door: only a call that names its ports (a test) runs files without the pool unless it names `pool` too. */
 const PRODUCTION_PORTS_V1:TestFileCommandPortsV1=Object.freeze({pool:Object.freeze({})});
@@ -63,6 +63,17 @@ export async function runTestFileCliV1(root:string,args:readonly string[],enviro
    }catch(error){if(signal.aborted)return 130;throw error;}
    finally{waiting.dispose();}
   }
+  if(!options.affected){
+   const {readTestFileBansV1,testFileBannedV1,testFileFolderBannedV1,testFilePlaceV1,TEST_FILE_BANNED_EXIT_V1}=await import("../🚫️banned/🟦️.ts"),liveRoot=ports.ban?.liveRoot??environment[snapshotPolicy.environment.liveRoot]??root;
+   for(const argument of options.files){
+    const folder=[resolve(directory,argument),resolve(root,argument)].find(path=>statSync(path,{throwIfNoEntry:false})?.isDirectory());
+    if(folder===undefined)continue;
+    const selection=relative(realpathSync(root),realpathSync(folder)).split(sep).join("/"),bans=readTestFileBansV1(liveRoot),contained=testFileFolderBannedV1(selection,bans.rows);
+    const banned=testFileBannedV1({root,liveRoot,files:contained,place:testFilePlaceV1(environment,ports.ban?.overlay===true),environment,language:shown,selection},bans);
+    for(const line of banned.notices)notice(line);
+    if(banned.refused.size)return TEST_FILE_BANNED_EXIT_V1;
+   }
+  }
   const selectedRoutes=async()=>{
    if(nativePlan!==undefined){profileMarkV1("test-file.native-go.outer-plan.served");return {routes:nativePlan.files,refusals:[]};}
    const suiteTables=tables??=loadTables();
@@ -79,12 +90,16 @@ export async function runTestFileCliV1(root:string,args:readonly string[],enviro
    for(const [file,owner] of await readTestFileVitestOwnersV1(root,candidates,rules,ports.vitest))owners.set(file,owner);
    return routeTestFilesEachV1(root,files,suiteTables,rules,process.platform,undefined,owners);
   };
-  const {routes:routed,refusals}=await selectedRoutes(),routes=testFileRoutesAtLevelV1(routed,testFileLevelV1(options,environment));
+  const {routes:routed,refusals}=await selectedRoutes(),planned=testFileRoutesAtLevelV1(routed,testFileLevelV1(options,environment));
+  const {testFileBannedV1,testFilePlaceV1,TEST_FILE_BANNED_EXIT_V1}=await import("../🚫️banned/🟦️.ts"),overlay=ports.ban?.overlay===true;
+  const banned=testFileBannedV1({root,liveRoot:ports.ban?.liveRoot??environment[snapshotPolicy.environment.liveRoot]??root,files:[...new Set(planned.map(route=>route.file))],place:testFilePlaceV1(environment,overlay),environment,language:shown,...options.affected?{selection:"--affected "+options.files.join(" ")}:{}});
+  for(const line of banned.notices)notice(line);
+  const routes=planned.filter(route=>!banned.refused.has(route.file)),leftOut:TestFileRowV1[]=planned.filter(route=>banned.refused.has(route.file)).map(route=>({file:route.file,mode:route.mode,table:route.table,suite:route.suite,status:"not-run",seconds:0,notRun:"banned",error:banned.refused.get(route.file)!}));
   for(const refusal of refusals)notice(renderRepoErrorV1(refusal.error,language));
   const refused=refusals.length>0;
   const plan:TestFilePlanV1={version:1,files:routes},planProblems=validateTestFileDocumentV1("Plan",plan);
   if(planProblems.length)throw refuseTestFileV1("failed","result.invalid",{details:planProblems.slice(0,3).join("; ")});
-  if(options.dryRun){write(options.json?JSON.stringify(plan,null,2):renderTestFilePlanV1(plan,shown));return refused?2:0;}
+  if(options.dryRun){write(options.json?JSON.stringify(plan,null,2):renderTestFilePlanV1(plan,shown));return refused?2:leftOut.length?TEST_FILE_BANNED_EXIT_V1:0;}
   let result:TestFileResultV1;
   if(routes.length){
    const fanOut=!terminal&&!options.bail&&!options.remoteOnly&&ports.pool!==undefined;
@@ -94,6 +109,7 @@ export async function runTestFileCliV1(root:string,args:readonly string[],enviro
    result=await runTestFileRoutesV1(root,routes,{bail:options.bail,json:options.json,language:shown,...(options.remoteOnly?{remoteOnly:true}:{}),level:testFileLevelV1(options,environment)},{...ports.run,policy:rules,tables:tables??new Map(),notice,capacity:ports.run?.capacity??(await import("../🛂️capacity/🟦️.ts")).createTestFileCapacityV1(),...remote===undefined?{}:{remote},...terminal&&terminal.scope!=="held"?{provisionalCargoReceipt:async(file,receipt)=>{if(receipt.token!==terminal.token||provisional.has(file))throw refuseBuildV1("invalid","test-file.unique-same-invocation-cargo-observation-required");provisional.set(file,receipt);}}:{}});
    }
   }else result=testFileResultV1([],0,options.bail);
+  if(leftOut.length)result=testFileResultV1([...result.files,...leftOut],result.seconds,result.bail);
   const published:string[]=[];let committed=false;
   try{
    if(terminal&&terminal.scope!=="held"){
@@ -105,7 +121,7 @@ export async function runTestFileCliV1(root:string,args:readonly string[],enviro
    const answer=options.json?JSON.stringify(result,null,2):renderTestFileResultV1(result,shown),channel=options.json?environment[(policy as TestFilePolicyV1).result.variable]:undefined;
    if(terminal)await writeSnapshotChildV1(terminal,artifactDirectory!,snapshotReceipt!.digest,answer);
    if(channel!==undefined&&channel!=="")writeTestFileVerdictV1(channel,answer);else write(answer);
-   committed=true;return result.status==="passed"?refused?2:0:result.status==="incomplete"?3:1;
+   committed=true;return result.status==="passed"?refused?2:0:result.status==="incomplete"?result.files.some(row=>row.notRun==="banned")?TEST_FILE_BANNED_EXIT_V1:3:1;
   }finally{if(!committed&&published.length){const {rm}=await import("node:fs/promises"),{join}=await import("node:path");await Promise.all(published.map(name=>rm(join(artifactDirectory!,name),{force:true})));}}
  }catch(error){
   if(!isRepoErrorV1(error))throw error;

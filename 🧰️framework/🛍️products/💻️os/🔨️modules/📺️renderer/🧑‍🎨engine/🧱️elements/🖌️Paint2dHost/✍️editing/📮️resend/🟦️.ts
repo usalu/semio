@@ -6,6 +6,8 @@
 import type { PressLedger } from "../📌️held-previews/🟦️.ts";
 import { STROKE_POINT_CAP } from "../⌨️keyboard/🟦️.ts";
 
+export type EditStyle = (action: string) => string;
+
 export type Edit = Readonly<{ action: string; args: Readonly<Record<string, unknown>> }>;
 
 const REMEMBERED_EDITS = 64;
@@ -49,7 +51,7 @@ export class Resends {
 
   /** 🧾️ Takes what a publication says about the sent presses: queues each newly `failed` one that can be sent again as it
    * was, and answers those that cannot, which are lost, with how many strokes this publication lost. */
-  observe(presses: Readonly<Record<string, PressLedger>>, style: string): { gone: string[]; lost: number } {
+  observe(presses: Readonly<Record<string, PressLedger>>, style: EditStyle): { gone: string[]; lost: number } {
     const gone: string[] = [];
     let lost = 0;
     for (const ledger of Object.values(presses)) {
@@ -65,7 +67,7 @@ export class Resends {
 
   /** 📵️ Takes a turned down dispatch of `press`: the first one queues it again, one of the second dispatch loses it. `true`
    * when it is lost, which a press that is no longer remembered also is. */
-  rejected(press: string, style: string): boolean {
+  rejected(press: string, style: EditStyle): boolean {
     const sent = this.kept.find((entry) => entry.press === press);
     if (!sent) return true;
     if (sent.resent === "no") return this.again(sent, style);
@@ -76,7 +78,7 @@ export class Resends {
 
   /** 🚫️ What a refused dispatch of `press` means: `unconfirmed` may still have been applied and waits for the publication,
    * `resend` was queued once more, `lost` is to be told, `gone` ends quietly because it was cancelled. */
-  refused(press: string, outcome: Readonly<{ reason?: string; retryable?: boolean; detail?: string }>, style: string): "unconfirmed" | "resend" | "lost" | "gone" {
+  refused(press: string, outcome: Readonly<{ reason?: string; retryable?: boolean; detail?: string }>, style: EditStyle): "unconfirmed" | "resend" | "lost" | "gone" {
     if (outcome.reason === "completion-unconfirmed") return "unconfirmed";
     if (outcome.detail === "interactive-job.cancelled") { this.forget(press); return "gone"; }
     if (outcome.retryable === true) return this.rejected(press, style) ? "lost" : "resend";
@@ -85,8 +87,8 @@ export class Resends {
   }
 
   /** 📮️ Queues an edit once more as it was; `true` when that cannot be done, and it is forgotten. */
-  private again(sent: Sent, style: string): boolean {
-    if (sent.whole && sent.args.phase === undefined && sent.style === style) {
+  private again(sent: Sent, style: EditStyle): boolean {
+    if (sent.whole && sent.args.phase === undefined && sent.style === style(sent.action)) {
       sent.resent = "queued";
       this.queued.push({ action: sent.action, args: sent.args });
       return false;

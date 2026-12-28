@@ -1,5 +1,6 @@
 /** 🔏️ Reads an opaque archive only from its exact live plugin and document instance. */
 import type { AppDocumentIdentity, DocumentArchivePack } from "@semio-tech/framework/wire-contracts";
+import { unthrottledPause } from "@semio-tech/framework/async/continuation";
 
 export type ArchiveOwnerEntryV1 = Readonly<{ documentId: string; session: Readonly<{ pluginId: string; instanceId: number }>; persistence: Readonly<{ writable: boolean }> }>;
 export type ArchiveOwnerPluginV1 = Readonly<{
@@ -7,14 +8,14 @@ export type ArchiveOwnerPluginV1 = Readonly<{
   readAppDocumentIdentity?: (instanceId: number) => Promise<Pick<AppDocumentIdentity, "app_instance_id" | "parent_document_id">>;
 }>;
 
-/** 🔏️ Reads only the captured owner's archive: its plugin-scoped instance must be held by this session alone, and the native document identity (instance and document) must remain current before and after both asynchronous reads; a plugin without an identity reader never yields an archive. Every writer of an attached document takes its bytes from here, so none has any while the program does not hold the stored document completely. */
-export async function readOwnedDocumentArchiveV1(plugin: ArchiveOwnerPluginV1, entry: ArchiveOwnerEntryV1, runtimeKey: string, sessions: ReadonlyMap<string, ArchiveOwnerEntryV1>): Promise<DocumentArchivePack | null> {
+/** 🔏️ Reads the exact captured native owner. The close proof can read a non-writable attachment to compare it to its saved archive. */
+export async function readOwnedDocumentArchiveV1(plugin: ArchiveOwnerPluginV1, entry: ArchiveOwnerEntryV1, runtimeKey: string, sessions: ReadonlyMap<string, ArchiveOwnerEntryV1>, allowReadOnly = false): Promise<DocumentArchivePack | null> {
   if (!plugin.readAppDocumentArchive) throw new Error("document-backbone.archive-reader-unavailable");
   const { pluginId, instanceId } = entry.session;
   const readIdentity = plugin.readAppDocumentIdentity;
   if (!readIdentity) return null;
   const held = (): boolean => {
-    if (sessions.get(runtimeKey) !== entry || !entry.persistence.writable) return false;
+    if (sessions.get(runtimeKey) !== entry || (!allowReadOnly && !entry.persistence.writable)) return false;
     for (const [key, other] of sessions) if (key !== runtimeKey && other.session.pluginId === pluginId && other.session.instanceId === instanceId) return false;
     return true;
   };
@@ -26,4 +27,28 @@ export async function readOwnedDocumentArchiveV1(plugin: ArchiveOwnerPluginV1, e
   if (!(await owned())) return null;
   const archive = await plugin.readAppDocumentArchive(instanceId);
   return (await owned()) ? archive : null;
+}
+
+/** 🧮️ Verifies exact archive content in bounded turns without building a wire archive. */
+export async function sameOwnedArchiveV1(left: DocumentArchivePack, right: DocumentArchivePack, signal: AbortSignal): Promise<boolean> {
+  const sameBytes = async (before: DocumentArchivePack["parent_pack"], after: DocumentArchivePack["parent_pack"]) => {
+    if (before.length !== after.length) return false;
+    const batch = 1024 * 1024;
+    for (let first = 0; first < before.length; first += batch) {
+      signal.throwIfAborted();
+      const end = Math.min(before.length, first + batch);
+      for (let index = first; index < end; index++) if (before[index] !== after[index]) return false;
+      if (end < before.length) await unthrottledPause(0);
+    }
+    return true;
+  };
+  if (left.members.length !== right.members.length || !await sameBytes(left.parent_pack, right.parent_pack) || !await sameBytes(left.parent_spr, right.parent_spr)) return false;
+  type Reference = DocumentArchivePack["members"][number]["reference"];
+  const sameReference = (before: Reference, after: Reference) => before.artifact_id === after.artifact_id && before.artifact_kind === after.artifact_kind && before.standard === after.standard && before.subset === after.subset;
+  for (const [index, before] of left.members.entries()) {
+    const after = right.members[index]!;
+    if (before.ordinal !== after.ordinal || before.owner.slot !== after.owner.slot || before.owner.child_id !== after.owner.child_id || !sameReference(before.reference, after.reference) || !sameReference(before.owner.parent, after.owner.parent) || !await sameBytes(before.envelope_pack, after.envelope_pack)) return false;
+  }
+  signal.throwIfAborted();
+  return true;
 }

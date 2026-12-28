@@ -1,0 +1,14 @@
+import Ajv from "ajv";
+import { readFileSync } from "node:fs";
+import { strict as assert } from "node:assert";
+const root = "🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/🧪️tests/🧫️fixtures/🧩️incremental-page/";
+const fixture = JSON.parse(readFileSync(root + "🔣️.json", "utf8"));
+const schema = JSON.parse(readFileSync(root + "📐️.json", "utf8"));
+assert(new Ajv().validate(schema, fixture));
+const bytes = Buffer.from(Array.from({ length: fixture.sourceLength }, (_, i) => i % fixture.modulus + fixture.offset));
+const page = Buffer.alloc(fixture.pageBytes);
+bytes.copy(page);
+assert.equal(page.length, fixture.pageBytes);
+assert.deepEqual(page.subarray(0, bytes.length), bytes);
+assert(page.subarray(bytes.length).every(value => value === 0));
+console.log("Ajv schema and Node Buffer independent page oracle passed");

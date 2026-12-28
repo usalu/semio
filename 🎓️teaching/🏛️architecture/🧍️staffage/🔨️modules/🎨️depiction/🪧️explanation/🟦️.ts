@@ -7,6 +7,7 @@
  */
 import type { Alternative, Asset, Language } from "../../../🧬️schema/🟦️.ts";
 import type { RepresentationResolution } from "../../🔗️contracts/🟦️.ts";
+import { coverNote } from "../../🖨️representation/🟦️.ts";
 import { ANNOTATION_TEXT_MM, LABEL_TEXT_MM, DRAWING_FONT_STACK, formatNumber, textWidthMm } from "../../📐️units/🟦️.ts";
 import { TEXT_SLACK } from "../🧱️canvas/🟦️.ts";
 
@@ -54,7 +55,7 @@ export function explanationBox(asset: Asset, resolution: Extract<RepresentationR
     push(de ? `Bei 1:${resolution.requested} nicht druckbar (${resolution.profile})` : `Not printable at 1:${resolution.requested} (${resolution.profile})`, true);
     for (const violation of resolution.suitability.violations.slice(0, 5)) {
       const names = { stroke: de ? "Strichstärke" : "Stroke", gap: de ? "Lücke" : "Gap", feature: de ? "Einzelheit" : "Feature", hatch: de ? "Schraffurabstand" : "Hatch spacing" }[violation.check];
-      push(`${names} ${violation.shapes.join(" / ")}: ${mm(violation.measuredMm)} mm < ${mm(violation.requiredMm)} mm`);
+      push(`${names} ${violation.shapes.join(" / ")}${coverNote(violation, language)}: ${mm(violation.measuredMm)} mm < ${mm(violation.requiredMm)} mm`);
     }
     if (resolution.suitability.violations.length > 5) push(de ? `… und ${resolution.suitability.violations.length - 5} weitere` : `… and ${resolution.suitability.violations.length - 5} more`);
   }

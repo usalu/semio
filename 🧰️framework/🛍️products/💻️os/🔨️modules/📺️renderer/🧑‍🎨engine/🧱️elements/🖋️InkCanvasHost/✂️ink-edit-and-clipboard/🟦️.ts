@@ -3,7 +3,7 @@ import * as React from "../../⚛️react-port/🟦️.ts";
 import { useEditorFileReads } from "../../📂️editor-files/🟦️.ts";
 import { isEditableEventTarget } from "../../⌨️editor-input/🟦️.ts";
 import { useCallback } from "../../⚛️react-port/🟦️.ts";
-import { openSurfaceContextMenu } from "../../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
+import { useWindowSurfaceMenuV1 } from "../../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
 import { type InkItem, type InkTextItem, type InkTextParagraph } from "../🧾️ink-model/🟦️.ts";
 import { createInkHostId, findInkItem, inkItemsAtPoint, inkMaybeSnapWorldPoint, screenToWorld } from "../📐️ink-geometry/🟦️.ts";
 import { cloneInkItemsWithOffset, createInkItemByKind, inkClipboardPayload, inkItemsFromClipboardPayload, inkTextParagraphsFromPlainText, inkTextPlainText } from "../🌳️ink-document-ops/🟦️.ts";
@@ -14,6 +14,7 @@ import type { InkCore3 } from "../👆️ink-pointer/🟦️.ts";
 export function useInkEditAndClipboard(core: InkCore3) {
   const { atomicGesture, doc, interactive, mapContextMenu, node, publishInteractionSelection, requestContextMenu, rootRef, selectedIds, selectedSet, setContextMenu, setTableEdit, setTextEdit, shellContextMenuFallback, windowInstanceId } = core;
   //#region ContextMenu
+  const startMenu = useWindowSurfaceMenuV1(node.controllerId, node.surfaceId, !!doc && !!requestContextMenu, setContextMenu);
   const handleContextMenu = useCallback(
     (event: React.MouseEvent<HTMLDivElement>): void => {
       if (!rootRef.current || !doc || !requestContextMenu) return;
@@ -26,8 +27,8 @@ export function useInkEditAndClipboard(core: InkCore3) {
       const selectionIds = top && !selectedSet.has(top.id) ? [top.id] : selectedIds;
       if (top && !selectedSet.has(top.id)) publishInteractionSelection([top], "replace", "pick");
       const hits = hitItems.map((item) => ({ domain: "block", id: item.id }));
-      void (async () => {
-        const menu = await openSurfaceContextMenu(
+      void startMenu(event.currentTarget, async (openMenu) => {
+        const menu = await openMenu(
           requestContextMenu,
           {
             menu: { id: "inkCanvas", args: null },
@@ -37,16 +38,16 @@ export function useInkEditAndClipboard(core: InkCore3) {
               hits,
               selection: selectionIds.length > 0 ? [{ domain: "block", ids: selectionIds }] : [],
             },
-            windowInstanceId: windowInstanceId ?? undefined,
             point: { x: event.clientX, y: event.clientY },
           },
           mapContextMenu,
           shellContextMenuFallback,
         );
+        if (!menu) return;
         setContextMenu({ x: event.clientX, y: event.clientY, ...menu });
-      })();
+      });
     },
-    [doc, mapContextMenu, node.surfaceId, publishInteractionSelection, requestContextMenu, selectedIds, selectedSet, shellContextMenuFallback, windowInstanceId],
+    [startMenu, doc, mapContextMenu, node.surfaceId, publishInteractionSelection, requestContextMenu, selectedIds, selectedSet, shellContextMenuFallback, windowInstanceId],
   );
   //#endregion ContextMenu
 

@@ -1,0 +1,8 @@
+[
+  { "tool": "fill", "utility": null, "session": false, "blur": true },
+  { "tool": null, "utility": null, "otherTool": "fill", "session": false, "blur": false },
+  { "tool": null, "utility": "brush", "session": false, "blur": true },
+  { "tool": null, "utility": "select", "session": false, "blur": false },
+  { "tool": null, "utility": null, "session": true, "blur": true },
+  { "tool": null, "utility": null, "session": false, "blur": false }
+]

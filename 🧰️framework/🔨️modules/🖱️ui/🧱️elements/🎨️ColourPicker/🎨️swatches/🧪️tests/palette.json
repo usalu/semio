@@ -1,0 +1,12 @@
+{
+  "picks": ["#010203", "#aabbcc", "#223344", "#FF8000", "#123456", "#987654", "#00ffff", "#FF0000", "#FFFFFF", "#ff8000"],
+  "recent": ["#ff8000", "#ffffff", "#ff0000", "#00ffff", "#987654", "#123456", "#223344", "#aabbcc"],
+  "layouts": [
+    { "width": 260, "height": 330, "language": "de" },
+    { "width": 375, "height": 520, "language": "en" },
+    { "width": 1080, "height": 760, "language": "de" }
+  ],
+  "paletteSize": 16,
+  "models": { "rgb": 3, "cmyk": 4 },
+  "folds": 2
+}

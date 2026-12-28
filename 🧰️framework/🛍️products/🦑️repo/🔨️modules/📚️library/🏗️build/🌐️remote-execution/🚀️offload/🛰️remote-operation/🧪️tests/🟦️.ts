@@ -38,6 +38,7 @@ import catalogue from "../../../../⚙️operations/🔣️catalog.json" with {t
 import operationsSchema from "../../../../⚙️operations/🧬️schema/🔣️.json" with {type:"json"};
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import preparationGrants from "./snapshot-preparation-grants.json" with {type:"json"};
+import cargoWorkerReservation from "./cargo-worker-reservation.json" with {type:"json"};
 import vectors from "./🔣️.json" with {type:"json"};
 import progressFixture from "./📈️progress.json" with {type:"json"};
 import {nativeBuildDiagnosticLinesV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📣️diagnostics/🟦️.ts";
@@ -599,6 +600,25 @@ test("named remote operations decline before opening a session when setup author
  expect(await runRemoteOperationV1({...basis,ports:{replica:{...source,namedSetup:undefined},openSession}})).toMatchObject({kind:"fault",fault:{code:"worker-checkout-unavailable"}});
  const missing=await workerOf({replica:replica({origin:named.name,namedSetup:undefined})}).begin(request() as never,controller.signal);
  expect(missing.kind).toBe("refuse");
+});
+
+test("Cargo build and check inherit the worker's own reservation",async()=>{
+ const {checkoutRunEnvironmentV1}=await import("../../🔬️checkout-test/👷️worker/🟦️.ts");
+ const localReservation={SEMIO_HOST_CAPACITY_GRANT:"local-fleet-reservation",SEMIO_HOST_CAPACITY_PLAN:"local-fleet-plan"};
+ const sql=new Database(":memory:");
+ try{
+  for(const row of cargoWorkerReservation){
+   const begun=await workerOf({capabilities:["tools","cargo"]}).begin(request({operation:{id:row.operation,arguments:row.arguments}}) as never,signal);
+   expect(begun.kind,JSON.stringify(begun)).toBe("run");
+   if(begun.kind!=="run")throw Error(JSON.stringify(begun));
+   try{
+    const independent=sql.query("select ?1 in ('cargo build', 'cargo check') as inherits").get(row.operation);
+    expect(independent).toEqual({inherits:Number(row.inherits)});
+    expect(checkoutRunEnvironmentV1(begun,localReservation).SEMIO_HOST_CAPACITY_GRANT).toBe(row.inherits?localReservation.SEMIO_HOST_CAPACITY_GRANT:undefined);
+    expect(checkoutRunEnvironmentV1(begun,undefined).SEMIO_HOST_CAPACITY_GRANT).toBeUndefined();
+   }finally{begun.dispose();}
+  }
+ }finally{sql.close();}
 });
 
 test("the worker carries its authenticated task reservation only into light root preparation",async()=>{

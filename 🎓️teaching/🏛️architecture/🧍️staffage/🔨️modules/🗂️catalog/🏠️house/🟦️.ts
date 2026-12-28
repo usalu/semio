@@ -1,4 +1,4 @@
-/** 🏠️ The house rules: the `building` block of category `houses` (storeys, cantilevers, flat roofs, the roof court, features, the terrain solids of every authored volume) and the architectural drawing set of its authored representations; `building` is forbidden elsewhere, `drawings` is domain-neutral and checked for storey, facing and section plane wherever it appears.
+/** 🏠️ The house rules: the `building` block of category `houses` (storeys, cantilevers, flat roofs, the roof court, features, the terrain solids of every authored volume) the machine-readable layout of its storeys and stairs (`🗺️layout`) and the architectural drawing set of its authored representations; `building` is forbidden elsewhere, `drawings` is domain-neutral and checked for storey, facing and section plane wherever it appears.
  *
  * @see ../🟦️.ts — `validateAsset` appends these findings
  * @see ../../../🧬️schema/🟦️.ts — `Building`, `ArchitecturalDrawing`
@@ -11,6 +11,7 @@ import type { EvaluatedState } from "../../🔗️contracts/🟦️.ts";
 import { sectionFrame, turnAboutVertical } from "../../🎨️depiction/🔭️views/🟦️.ts";
 import { restBounds } from "../../🧊️volume/📦️bounds/🟦️.ts";
 import type { Issue } from "../🟦️.ts";
+import { layoutIssues } from "./🗺️layout/🟦️.ts";
 
 /** 🏷️ The ids of the issue codes of this module, in rule order. */
 export const HOUSE_CODES = ["building-forbidden", "house-building-required", "house-tag-missing", "house-storeys", "house-storey-unknown", "house-cantilever-span", "house-roof-flat", "house-court", "house-feature-unknown", "house-terrain-solid-unknown", "house-drawings", "drawing-section-plane-outside", "drawing-section-angle", "drawing-storey-unknown", "drawing-facing-invalid"] as const;
@@ -120,6 +121,7 @@ function drawingIssues(asset: Asset, representation: AuthoredRepresentation, pat
     drawing.geometry.forEach((shape, at) => {
       if (shapeIds.has(shape.id)) add(`${here}.geometry[${at}].id`, "duplicate-id", `Shape id "${shape.id}" is used more than once in drawing "${drawing.id}".`, `Form-Id "${shape.id}" wird in der Zeichnung "${drawing.id}" mehrfach verwendet.`);
       shapeIds.add(shape.id);
+      if (shape.kind !== "text" && shape.mask === true && (!shape.filled || shape.hatch !== undefined || shape.cut === true)) add(`${here}.geometry[${at}].mask`, "shape-mask", `Mask "${shape.id}" of drawing "${drawing.id}" must be filled and carries neither hatch nor cut.`, `Die Maske "${shape.id}" der Zeichnung "${drawing.id}" muss gefüllt sein und trägt weder Schraffur noch Schnitt.`);
       if (shape.kind !== "text") return;
       const bad = (field: string, en: string, de: string): void => add(`${here}.geometry[${at}].${field}`, "house-drawings", `Text "${shape.id}" of drawing "${drawing.id}" ${en}.`, `Text "${shape.id}" der Zeichnung "${drawing.id}" ${de}.`);
       if (!Number.isFinite(shape.x) || !Number.isFinite(shape.y)) bad("x", "has no finite anchor", "hat keinen endlichen Ankerpunkt");
@@ -292,5 +294,6 @@ export function houseIssues(asset: Asset): readonly Issue[] {
     for (const item of requiredDrawings(asset, denominator, drawings))
       if (!drawings.some(item.met)) add(`${path}.drawings`, "house-drawings", `The 1:${denominator} drawing set lacks the ${item.name}.`, `Der Zeichnungssatz 1:${denominator} enthält ${item.de} nicht.`, { denominator, missing: item.name, rule: item.key });
   }
+  out.push(...layoutIssues(asset));
   return out;
 }

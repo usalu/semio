@@ -124,6 +124,11 @@ impl ReferenceLiteralCursor {
         let Some(epoch)=source.epoch(cx)? else{return Ok(false)};
         self.advance_inner(read,generation,revision,owner,preview,reference,lookup,Some(epoch),cx)
     }
+    /// 📆 Advances using a movable epoch owner authenticated to this original read.
+    pub fn advance_with_owned_epoch(&mut self,read:&OriginalWorksheetRead,generation:u64,revision:[u8;32],owner:&Arc<XlsxSnapshot>,preview:&NumericPreview,reference:&ReferenceCursor,lookup:&ReferenceLookup,source:&semio_s_artifact_stdio_xlsx_base_worksheet_source::workbook_epoch_owned::OwnedWorkbookEpoch,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+        let Some(epoch)=source.epoch(read,owner,cx)? else{return Ok(false)};
+        self.advance_inner(read,generation,revision,owner,preview,reference,lookup,Some(epoch),cx)
+    }
     fn advance_inner(&mut self,read:&OriginalWorksheetRead,generation:u64,revision:[u8;32],owner:&Arc<XlsxSnapshot>,preview:&NumericPreview,reference:&ReferenceCursor,lookup:&ReferenceLookup,epoch:Option<semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::iso_date::XlsxIsoEpoch>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
         cx.original_source_parent()?.validate_borrowed_context(cx)?;reference.current(read,generation,revision,owner,preview,cx)?;
         if !self.settled||!self.binding.matches(cx)||read.lease()!=Some(self.lease)||std::ptr::from_ref(read.snapshot()) as usize!=self.snapshot||lookup.snapshot!=self.snapshot||lookup.part!=self.part||lookup.location()!=ReferenceLocation::Cell(self.path)||lookup.formula!=preview.parser_identity(read,generation,revision,owner,cx)?||preview.reference_part(read,generation,revision,owner,cx)?!=self.part{return Err(ValueError::invariant("reference literal source changed").into())}

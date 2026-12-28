@@ -1,6 +1,8 @@
 {
  "current": 10,
  "fallbackMegabytes": 2048,
+ "machineMegabytes": 32768,
+ "maximumJobs": 1024,
  "fingerprints": {
   "1": "019f92faa0fc79d7800aa0cabe159efc6feab1a0874608e9a1547811ffdcdab6",
   "2": "3e4faabdfb6ca2ded9dab50141f5ab607e0c612b4196c45fbd491cc73de0a2df",
@@ -33,7 +35,8 @@
    "relation": "unversioned",
    "megabytes": 3000,
    "declared": true,
-   "format": null
+   "format": null,
+   "observed": 500
   },
   {
    "name": "a row of a newer format that adds fields",
@@ -54,7 +57,8 @@
    "relation": "newer",
    "megabytes": 4096,
    "declared": true,
-   "format": 11
+   "format": 11,
+   "observed": null
   },
   {
    "name": "a row of the current format whose charge has the wrong type",
@@ -72,7 +76,8 @@
    "relation": "invalid",
    "megabytes": 2048,
    "declared": false,
-   "format": 10
+   "format": 10,
+   "observed": null
   },
   {
    "name": "a row of the current format with a negative charge",
@@ -90,7 +95,8 @@
    "relation": "invalid",
    "megabytes": 2048,
    "declared": false,
-   "format": 10
+   "format": 10,
+   "observed": null
   },
   {
    "name": "a row without any format whose charge is a fraction",
@@ -108,7 +114,8 @@
    "relation": "unversioned",
    "megabytes": 2048,
    "declared": false,
-   "format": null
+   "format": null,
+   "observed": null
   },
   {
    "name": "a format that is not a number",
@@ -126,7 +133,8 @@
    "relation": "unversioned",
    "megabytes": 100,
    "declared": true,
-   "format": "one"
+   "format": "one",
+   "observed": null
   },
   {
    "name": "a row that is not an object",
@@ -136,7 +144,8 @@
    "relation": "unversioned",
    "megabytes": 2048,
    "declared": false,
-   "format": null
+   "format": null,
+   "observed": null
   },
   {
    "name": "a row of the current format whose sidecar is missing the format field",
@@ -154,7 +163,252 @@
    "format": null,
    "relation": "unversioned",
    "megabytes": 700,
-   "declared": true
+   "declared": true,
+   "observed": null
+  },
+  {
+   "name": "a newer row with a negative size",
+   "row": {
+    "id": "absurdneg001",
+    "operation": "run",
+    "jobs": 1,
+    "cpu": 1,
+    "reservedMegabytes": -5,
+    "admittedAtMs": 1,
+    "observedMegabytes": null,
+    "pid": 4300,
+    "bootAtMs": 0
+   },
+   "format": 11,
+   "relation": "newer",
+   "megabytes": 2048,
+   "declared": false,
+   "observed": null
+  },
+  {
+   "name": "a newer row with a size written as text",
+   "row": {
+    "id": "absurdtext01",
+    "operation": "run",
+    "jobs": 1,
+    "cpu": 1,
+    "reservedMegabytes": "99999",
+    "admittedAtMs": 1,
+    "observedMegabytes": null,
+    "pid": 4300,
+    "bootAtMs": 0
+   },
+   "format": 11,
+   "relation": "newer",
+   "megabytes": 2048,
+   "declared": false,
+   "observed": null
+  },
+  {
+   "name": "a newer row with a size beyond the memory of the machine",
+   "row": {
+    "id": "absurdhuge01",
+    "operation": "run",
+    "jobs": 1,
+    "cpu": 1,
+    "reservedMegabytes": 1000000000000,
+    "admittedAtMs": 1,
+    "observedMegabytes": null,
+    "pid": 4300,
+    "bootAtMs": 0
+   },
+   "format": 11,
+   "relation": "newer",
+   "megabytes": 2048,
+   "declared": false,
+   "observed": null
+  },
+  {
+   "name": "a newer row with a size beyond every safe integer",
+   "row": {
+    "id": "absurdfloat1",
+    "operation": "run",
+    "jobs": 1,
+    "cpu": 1,
+    "reservedMegabytes": 1e+300,
+    "admittedAtMs": 1,
+    "observedMegabytes": null,
+    "pid": 4300,
+    "bootAtMs": 0
+   },
+   "format": 11,
+   "relation": "newer",
+   "megabytes": 2048,
+   "declared": false,
+   "observed": null
+  },
+  {
+   "name": "a newer row that takes more cores than any grant can",
+   "row": {
+    "id": "absurdcpu001",
+    "operation": "run",
+    "jobs": 1,
+    "cpu": 1000000000,
+    "reservedMegabytes": 300,
+    "admittedAtMs": 1,
+    "observedMegabytes": null,
+    "pid": 4300,
+    "bootAtMs": 0
+   },
+   "format": 11,
+   "relation": "newer",
+   "megabytes": 300,
+   "declared": true,
+   "observed": null
+  },
+  {
+   "name": "a newer row that declares nothing held",
+   "row": {
+    "id": "zeroheld0001",
+    "operation": "run",
+    "jobs": 1,
+    "cpu": 1,
+    "reservedMegabytes": 0,
+    "admittedAtMs": 1,
+    "observedMegabytes": null,
+    "pid": 4300,
+    "bootAtMs": 0
+   },
+   "format": 11,
+   "relation": "newer",
+   "megabytes": 0,
+   "declared": true,
+   "observed": null
+  },
+  {
+   "name": "a newer row whose sidecar states what its processes hold",
+   "row": {
+    "id": "heldsidecar1",
+    "operation": "graph-plan",
+    "jobs": 1,
+    "cpu": 1,
+    "reservedMegabytes": 3919,
+    "admittedAtMs": 1,
+    "observedMegabytes": null,
+    "pid": 4301,
+    "bootAtMs": 0
+   },
+   "format": 11,
+   "stats": {
+    "observedTree": {
+     "megabytes": 3700
+    },
+    "peakMegabytes": 3800,
+    "unknownToThisReader": true
+   },
+   "relation": "newer",
+   "megabytes": 3919,
+   "declared": true,
+   "observed": 3700
+  },
+  {
+   "name": "a newer row that states itself what it holds, beside a sidecar without a number",
+   "row": {
+    "id": "heldinline01",
+    "operation": "graph-plan",
+    "jobs": 1,
+    "cpu": 1,
+    "reservedMegabytes": 3919,
+    "admittedAtMs": 1,
+    "observedMegabytes": 1200,
+    "pid": 4301,
+    "bootAtMs": 0
+   },
+   "format": 11,
+   "stats": {
+    "observedTree": {
+     "megabytes": "much"
+    }
+   },
+   "relation": "newer",
+   "megabytes": 3919,
+   "declared": true,
+   "observed": 1200
+  },
+  {
+   "name": "a newer row that claims to hold more than the machine has",
+   "row": {
+    "id": "heldabsurd01",
+    "operation": "graph-plan",
+    "jobs": 1,
+    "cpu": 1,
+    "reservedMegabytes": 3919,
+    "admittedAtMs": 1,
+    "observedMegabytes": 1000000000000,
+    "pid": 4301,
+    "bootAtMs": 0
+   },
+   "format": 11,
+   "relation": "newer",
+   "megabytes": 3919,
+   "declared": true,
+   "observed": null
   }
- ]
+ ],
+ "commands": [
+  {
+   "name": "a script of the repository",
+   "command": "/opt/bun/bin/bun /work/semio/tools/📜️script.ts gate --token=abc",
+   "shown": "bun tools/📜️script.ts"
+  },
+  {
+   "name": "a script of the home directory",
+   "command": "python3 -I /home/dev/jobs/run.py --password hunter2",
+   "shown": "python3 ~/jobs/run.py"
+  },
+  {
+   "name": "a relative script after a subcommand",
+   "command": "bun run tools/📜️script.ts",
+   "shown": "bun tools/📜️script.ts"
+  },
+  {
+   "name": "a script outside both is named alone",
+   "command": "node /srv/secret-customer/server.mjs",
+   "shown": "node server.mjs"
+  },
+  {
+   "name": "an inline program shows the executable only",
+   "command": "sh -c /home/dev/jobs/deploy.sh KEY=hunter2",
+   "shown": "sh"
+  },
+  {
+   "name": "arguments that are no script never show",
+   "command": "/usr/bin/curl -u dev:hunter2 https://example.invalid/token.js",
+   "shown": "curl"
+  },
+  {
+   "name": "a quoted Windows command line",
+   "command": "\"C:\\Program Files\\bun\\bun.exe\" \"C:\\semio\\tools\\gate.ts\" bun.exe",
+   "shown": "bun.exe tools/gate.ts",
+   "repository": "C:\\semio",
+   "home": "C:\\Users\\dev"
+  },
+  {
+   "name": "unrelated executable with credential-like filename",
+   "command": "curl secret-token.js",
+   "shown": "curl"
+  },
+  {
+   "name": "unknown launcher option and value",
+   "command": "node --token secret.js actual.js",
+   "shown": "node"
+  },
+  {
+   "name": "unknown launcher positional argument",
+   "command": "python3 secret actual.py",
+   "shown": "python3"
+  },
+  {
+   "name": "no command line",
+   "command": "",
+   "shown": "?"
+  }
+ ],
+ "repository": "/work/semio",
+ "home": "/home/dev"
 }

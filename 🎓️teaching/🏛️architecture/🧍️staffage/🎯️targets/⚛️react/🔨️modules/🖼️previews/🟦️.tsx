@@ -7,7 +7,7 @@
  * @see ./🚦️live/🟦️.ts — which previews are live
  */
 import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState, type ErrorInfo, type ReactElement, type ReactNode } from "react";
-import type { Asset, EvaluationQuery, Issue, Language, View, Viewpoint } from "@teaching/staffage";
+import { authoredScales, type Asset, type EvaluationQuery, type Issue, type Language, type View, type Viewpoint } from "@teaching/staffage";
 import { defaultQuery, depictionOptions, queryAt } from "../🧮️pipeline/🟦️.ts";
 import type { Drawing } from "../🧮️pipeline/🏁️drawing/🟦️.ts";
 import { writeSvgMarkup } from "../🧮️pipeline/🧬️svg/🟦️.ts";
@@ -17,6 +17,8 @@ import { useArchive } from "../🧭️context/🟦️.tsx";
 import { type StaffageClock } from "../⏱️clock/🟦️.ts";
 import { Button, Notice, cn } from "../🪟️chrome/🟦️.tsx";
 import { useCatalog } from "../📚️catalog/🟦️.ts";
+import { AssetVolumesGate } from "../📚️catalog/🧩️parts/⚛️gate/🟦️.tsx";
+import { isIndexedAsset } from "../📚️catalog/🧩️parts/🧱️asset.ts";
 import type { Row } from "../🔎️search/🟦️.ts";
 import { VIEWPOINT_PHRASES, resolveSpatial, resolveViewpoint, viewpointWord } from "../🔭️viewpoints/🟦️.ts";
 import { ViewpointGate } from "../🧮️pipeline/🦥️lazy/⚛️hook/🟦️.tsx";
@@ -184,12 +186,13 @@ function ReadyPreview(props: { readonly asset: Asset; readonly viewpoint: Viewpo
   );
 }
 
-/** 👁️ The live preview of a row, fitted to its box. */
+/** 👁️ The live preview of a row, fitted to its box; an asset opened for its model gets the rest of its volumes first. */
 export function RowPreview(props: { readonly row: Row; readonly viewpoint: Viewpoint; readonly solid?: boolean; readonly scale?: number; readonly query?: EvaluationQuery; readonly className?: string; readonly compact?: boolean; readonly view?: View }): ReactElement {
   const { row, viewpoint, solid, scale = 100, query, className, compact, view } = props;
   const { language } = useArchive();
   if (row.status !== "ready" || row.asset === undefined) return row.status === "pending" ? <div role="status" aria-busy="true" aria-label={row.entry.title[language]} className={cn("h-full min-h-12 w-full animate-pulse bg-muted/60 motion-reduce:animate-none", className)} /> : <UnavailableNotice row={row} compact className={cn("h-full", className)} />;
-  return <ReadyPreview asset={row.asset} viewpoint={viewpoint} {...(solid === undefined ? {} : { solid })} scale={scale} {...(query === undefined ? {} : { query })} {...(className === undefined ? {} : { className })} {...(compact === undefined ? {} : { compact })} {...(view === undefined ? {} : { view })} />;
+  const preview = <ReadyPreview asset={row.asset} viewpoint={viewpoint} {...(solid === undefined ? {} : { solid })} scale={scale} {...(query === undefined ? {} : { query })} {...(className === undefined ? {} : { className })} {...(compact === undefined ? {} : { compact })} {...(view === undefined ? {} : { view })} />;
+  return isIndexedAsset(row.asset) ? <AssetVolumesGate asset={row.asset} scales={authoredScales(row.asset.volumes)} language={language}>{preview}</AssetVolumesGate> : preview;
 }
 
 /** 🚨️ The failure of the manifest or of a category, in words, with the way to try again; nothing while all is well. */

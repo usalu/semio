@@ -1,0 +1,13 @@
+{
+  "shells": ["source", "foreign"],
+  "payload": { "objectKind": "Object" },
+  "point": [42, 54],
+  "ids": { "owner": 41, "unrelated": 42 },
+  "expected": {
+    "sourcePreviews": 1,
+    "foreignPreviews": 0,
+    "unrelatedCommits": 0,
+    "sourceCommits": 1,
+    "foreignCommits": 0
+  }
+}

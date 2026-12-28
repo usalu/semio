@@ -19,8 +19,19 @@
         "maximumEffectiveContainerBytes": 34359738368,
         "giveBack": {
           "description": "When the images of the rust partition give freed blocks back to the host without waiting for an idle moment: after the garbage collection of the cache, after a lane image was retired, and when the birth of a lane image is short of host space (before idle lane images are retired and before the lane waits). Measured on Darwin 27.2 (UDRW, case-sensitive APFS): `diskutil image attach` forwards the trim of a volume to the backing file, `hdiutil attach` never does, a container of 36 GiB returns blocks like one of 1 GiB; APFS flushes its trim only when a volume of the container unmounts, which the sibling volume of the kick provokes without touching the busy volume.",
-          "triggers": ["gc", "retirement", "birth-short"],
-          "verdicts": ["kick", "reattach", "not-due", "backed-off", "held", "unmeasured"]
+          "triggers": [
+            "gc",
+            "retirement",
+            "birth-short"
+          ],
+          "verdicts": [
+            "kick",
+            "reattach",
+            "not-due",
+            "backed-off",
+            "held",
+            "unmeasured"
+          ]
         },
         "messages": {
           "legacy": {
@@ -30,6 +41,10 @@
           "ineffective": {
             "en": "Image {image} did not give back a 256 MiB test file after the in-place kick ({returned} of {written} returned). macOS only unmaps containers up to 32 GiB (measured: 34.36 GB works, 35.43 GB never does, in place or by detach and attach), so this image cannot return freed blocks. Split it into images of at most 32 GiB or accept its high-water size.",
             "de": "Das Image {image} gab nach dem direkten Anstoß eine 256-MiB-Testdatei nicht zurück ({returned} von {written} zurückgegeben). macOS gibt nur bei Containern bis 32 GiB Blöcke frei (gemessen: 34,36 GB funktionieren, 35,43 GB nie, weder direkt noch durch Lösen und Anhängen), dieses Image kann freie Blöcke also nicht zurückgeben. Teile es in Images von höchstens 32 GiB oder akzeptiere seine Höchstgröße."
+          },
+          "foreign": {
+            "en": "{image}: the volume {device} is no longer the own sibling volume of its container, so nothing was mounted, unmounted or deleted",
+            "de": "{image}: das Volume {device} ist nicht mehr das eigene Geschwister-Volume seines Containers, daher wurde nichts ein- oder ausgehängt oder gelöscht"
           }
         },
         "progressSteps": 3,
@@ -40,23 +55,53 @@
             "volumeName": "semio-trim",
             "filesystem": "Case-sensitive APFS",
             "minimumContainerBytes": 536870912,
-            "infoArguments": ["info", "-plist", "<mountPoint>"],
+            "infoArguments": [
+              "info",
+              "-plist",
+              "<mountPoint>"
+            ],
             "containerKey": "APFSContainerReference",
             "unmapKey": "SolidState",
             "ownerProgram": "disk-image-utility",
-            "ownerArguments": ["info", "-plist"],
+            "ownerArguments": [
+              "info",
+              "-plist"
+            ],
             "imagesKey": "images",
             "imagePathKey": "image-path",
             "entitiesKey": "system-entities",
             "entryKey": "dev-entry",
-            "listArguments": ["apfs", "list", "-plist", "<container>"],
+            "listArguments": [
+              "apfs",
+              "list",
+              "-plist",
+              "<container>"
+            ],
             "containersKey": "Containers",
             "volumesKey": "Volumes",
             "nameKey": "Name",
             "deviceKey": "DeviceIdentifier",
-            "addArguments": ["apfs", "addVolume", "<container>", "<filesystem>", "<name>", "-nomount"],
-            "mountArguments": ["mount", "nobrowse", "-mountPoint", "<scratch>", "<device>"],
-            "deleteArguments": ["apfs", "deleteVolume", "<device>"]
+            "addArguments": [
+              "apfs",
+              "addVolume",
+              "<container>",
+              "<filesystem>",
+              "<name>",
+              "-nomount"
+            ],
+            "mountArguments": [
+              "mount",
+              "nobrowse",
+              "-mountPoint",
+              "<scratch>",
+              "<device>"
+            ],
+            "deleteArguments": [
+              "apfs",
+              "deleteVolume",
+              "<device>"
+            ],
+            "uuidKey": "APFSVolumeUUID"
           }
         }
       }
@@ -64,77 +109,242 @@
     "Case": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "allocatedBytes", "usedBytes", "hostFreeBytes", "sinceLastKickMilliseconds", "due"],
+      "required": [
+        "name",
+        "allocatedBytes",
+        "usedBytes",
+        "hostFreeBytes",
+        "sinceLastKickMilliseconds",
+        "due"
+      ],
       "properties": {
-        "name": {"type": "string", "minLength": 1},
-        "allocatedBytes": {"type": "integer", "minimum": 0},
-        "usedBytes": {"type": "integer", "minimum": 0},
-        "hostFreeBytes": {"type": "integer", "minimum": 0},
-        "sinceLastKickMilliseconds": {"type": "integer", "minimum": 0},
-        "due": {"type": "boolean"}
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "allocatedBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "usedBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "hostFreeBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sinceLastKickMilliseconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "due": {
+          "type": "boolean"
+        }
       }
     },
     "Script": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "platform", "image", "outputs", "expected"],
+      "required": [
+        "name",
+        "platform",
+        "image",
+        "outputs",
+        "expected"
+      ],
       "properties": {
-        "name": {"type": "string", "minLength": 1},
-        "platform": {"enum": ["darwin"]},
-        "image": {"type": "string", "minLength": 1},
-        "outputs": {"type": "object", "description": "Successive stdout values of a command keyed by `<program name> <first argument>`; the last value repeats; an absent key prints nothing.", "additionalProperties": {"type": "array", "items": {"type": "string"}}},
-        "expected": {"type": "array", "items": {"type": "string"}, "description": "The commands run in order, each `<program name> <arguments joined by one space>`, `<scratch>` standing for the private scratch mount point."},
-        "refusal": {"type": "string", "description": "The code of the refusal the port raises instead of running to the end (the script then stops after `expected`)."}
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "platform": {
+          "enum": [
+            "darwin"
+          ]
+        },
+        "image": {
+          "type": "string",
+          "minLength": 1
+        },
+        "outputs": {
+          "type": "object",
+          "description": "Successive stdout values of a command keyed by `<program name> <first argument>`; the last value repeats; an absent key prints nothing.",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "expected": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The commands run in order, each `<program name> <arguments joined by one space>`, `<scratch>` standing for the private scratch mount point."
+        },
+        "refusal": {
+          "type": "string",
+          "description": "The code of the refusal the port raises instead of running to the end (the script then stops after `expected`)."
+        }
       }
     },
     "UnmapCase": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "solidState", "capable"],
+      "required": [
+        "name",
+        "solidState",
+        "capable"
+      ],
       "properties": {
-        "name": {"type": "string", "minLength": 1},
-        "solidState": {"type": ["boolean", "string", "null"], "description": "The `SolidState` value `diskutil info` reported for the mount point of the image; null when the key is absent (the device of the legacy attach stack)."},
-        "capable": {"type": "boolean"}
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "solidState": {
+          "type": [
+            "boolean",
+            "string",
+            "null"
+          ],
+          "description": "The `SolidState` value `diskutil info` reported for the mount point of the image; null when the key is absent (the device of the legacy attach stack)."
+        },
+        "capable": {
+          "type": "boolean"
+        }
       }
     },
     "PlanCase": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "allocatedBytes", "usedBytes", "hostFreeBytes", "sinceLastKickMilliseconds", "unmapCapable", "backedOff", "held", "measured", "verdict"],
+      "required": [
+        "name",
+        "allocatedBytes",
+        "usedBytes",
+        "hostFreeBytes",
+        "sinceLastKickMilliseconds",
+        "unmapCapable",
+        "backedOff",
+        "held",
+        "measured",
+        "verdict"
+      ],
       "properties": {
-        "name": {"type": "string", "minLength": 1},
-        "allocatedBytes": {"type": "integer", "minimum": 0},
-        "usedBytes": {"type": "integer", "minimum": 0},
-        "hostFreeBytes": {"type": "integer", "minimum": 0},
-        "sinceLastKickMilliseconds": {"type": "integer", "minimum": 0},
-        "unmapCapable": {"type": "boolean"},
-        "backedOff": {"type": "boolean"},
-        "held": {"type": "boolean"},
-        "measured": {"type": "boolean"},
-        "verdict": {"enum": ["kick", "reattach", "not-due", "backed-off", "held", "unmeasured"]}
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "allocatedBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "usedBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "hostFreeBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sinceLastKickMilliseconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unmapCapable": {
+          "type": "boolean"
+        },
+        "backedOff": {
+          "type": "boolean"
+        },
+        "held": {
+          "type": "boolean"
+        },
+        "measured": {
+          "type": "boolean"
+        },
+        "verdict": {
+          "enum": [
+            "kick",
+            "reattach",
+            "not-due",
+            "backed-off",
+            "held",
+            "unmeasured"
+          ]
+        }
       }
     },
     "Corpus": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["rule", "cases", "scripts", "unmap", "plan"],
+      "required": [
+        "rule",
+        "cases",
+        "scripts",
+        "unmap",
+        "plan"
+      ],
       "properties": {
-        "$comment": {"type": "string"},
+        "$comment": {
+          "type": "string"
+        },
         "rule": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["reclaimFloorBytes", "reclaimRatioPercent", "reclaimTightHostFreeBytes"],
+          "required": [
+            "reclaimFloorBytes",
+            "reclaimRatioPercent",
+            "reclaimTightHostFreeBytes"
+          ],
           "properties": {
-            "reclaimFloorBytes": {"type": "integer", "minimum": 1},
-            "reclaimRatioPercent": {"type": "integer", "minimum": 101},
-            "reclaimTightHostFreeBytes": {"type": "integer", "minimum": 0}
+            "reclaimFloorBytes": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "reclaimRatioPercent": {
+              "type": "integer",
+              "minimum": 101
+            },
+            "reclaimTightHostFreeBytes": {
+              "type": "integer",
+              "minimum": 0
+            }
           }
         },
-        "minimumIntervalMilliseconds": {"type": "integer", "minimum": 0},
-        "cases": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/Case"}},
-        "scripts": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/Script"}},
-        "unmap": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/UnmapCase"}},
-        "plan": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/PlanCase"}}
+        "minimumIntervalMilliseconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cases": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/Case"
+          }
+        },
+        "scripts": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/Script"
+          }
+        },
+        "unmap": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/UnmapCase"
+          }
+        },
+        "plan": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/PlanCase"
+          }
+        }
       }
     }
   }

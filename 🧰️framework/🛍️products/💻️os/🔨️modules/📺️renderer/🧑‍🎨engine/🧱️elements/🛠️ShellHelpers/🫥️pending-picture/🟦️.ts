@@ -3,115 +3,133 @@
  * it is part of the document: it is never saved, exported or edited.
  *
  * @see {@link https://html.spec.whatwg.org/multipage/imagebitmap-and-animations.html#dom-createimagebitmap createImageBitmap} */
-import { fittedPictureSizeV1 } from "../📐️picture-limit/🟦️.ts";
+import { readStatedPictureSizeV1 } from "../📐️picture-limit/📄️header/🟦️.ts";
 
 /** 🖼️ The longest side of the decoded stand-in; the surface stretches it to the size the picture arrives at. */
 export const PENDING_PICTURE_SIDE_V1 = 1024;
 
-export type PendingPictureV1 = Readonly<{ id: number; controllerId: string; name: string; width: number; height: number; image: ImageBitmap | null; cancel: () => void; sent?: number }>;
+export type PendingPictureV1 = Readonly<{ id: number; owner: string; name: string; preview?: string; width: number; height: number; image: ImageBitmap | null; cancel: () => void; sent?: number }>;
 
 /** ⏱️ The least time between two redraws of a transfer share. */
 export const PENDING_PROGRESS_MILLISECONDS = 100;
 
-type Entry = Omit<PendingPictureV1, "sent"> & { sent?: number; told?: number; readonly current: () => boolean; documentId?: string; baseline?: ReadonlySet<string> };
+type Entry = Omit<PendingPictureV1, "sent"> & { sent?: number; told?: number; progressTimer?: ReturnType<typeof setTimeout>; readonly current: () => boolean; documentId?: string };
 
-/** 🗂️ The pending pictures of one page. `see` is told the document a surface shows and the layers whose pixels it has: the first
- * sight binds a picture to that document, another document hides it, and each layer that appears after it ends the oldest one. */
+/** 🗂️ Binds transfers to the displayed document. Only the transfer knows when its own operation settles. */
 export function createPendingPicturesV1() {
   const entries: Entry[] = [];
-  const listeners = new Set<() => void>();
+  const documents = new Map<string, { id: string }>();
+  const listeners = new Map<string, Set<() => void>>();
+  const versions = new Map<string, number>();
   let version = 0, next = 0;
-  const changed = (): void => { version += 1; for (const listener of listeners) listener(); };
-  const drop = (id: number): void => {
-    const at = entries.findIndex((entry) => entry.id === id);
+  const displayed = (entry: Entry) => entry.documentId === documents.get(entry.owner)?.id;
+  const changed = (owner: string) => {
+    if (entries.some(entry => entry.owner === owner)) versions.set(owner, ++version);
+    else versions.delete(owner);
+    listeners.get(owner)?.forEach(listener => listener());
+  };
+  const publishProgress = (entry: Entry, now: number) => {
+    clearTimeout(entry.progressTimer);
+    delete entry.progressTimer;
+    entry.told = now;
+    changed(entry.owner);
+  };
+  const drop = (id: number) => {
+    const at = entries.findIndex(entry => entry.id === id);
     if (at < 0) return;
-    entries.splice(at, 1)[0]!.image?.close();
-    changed();
+    const entry = entries.splice(at, 1)[0]!;
+    clearTimeout(entry.progressTimer);
+    entry.image?.close();
+    changed(entry.owner);
   };
   return {
-    version: (): number => version,
-    subscribe(listener: () => void): () => void {
-      listeners.add(listener);
-      return () => { listeners.delete(listener); };
+    version: (owner: string) => versions.get(owner) ?? 0,
+    subscribe(owner: string, listener: () => void) {
+      const group = listeners.get(owner) ?? new Set<() => void>();
+      listeners.set(owner, group);
+      group.add(listener);
+      return () => {
+        group.delete(listener);
+        if (!group.size) listeners.delete(owner);
+      };
     },
-    begin(picture: Omit<PendingPictureV1, "id" | "cancel"> & Readonly<{ current: () => boolean; cancel: () => void }>): Readonly<{ id: number; drop: () => void; sent: (share: number) => void }> {
+    visible: (owner: string) => entries.filter(entry => entry.owner === owner && displayed(entry)),
+    begin(picture: Omit<PendingPictureV1, "id" | "cancel"> & Readonly<{ current: () => boolean; cancel: () => void }>) {
       const id = ++next;
-      entries.push({ ...picture, id, cancel: () => { drop(id); picture.cancel(); } });
-      changed();
-      return { id, drop: () => drop(id), sent: (share) => {
+      entries.push({ ...picture, id, documentId: documents.get(picture.owner)?.id, cancel: () => {
+        const entry = entries.find(candidate => candidate.id === id);
+        if (!entry || !displayed(entry)) return;
+        drop(id);
+        if (picture.current()) picture.cancel();
+      } });
+      changed(picture.owner);
+      return { id, current: () => picture.current() && entries.some(entry => entry.id === id && displayed(entry)), drop: () => drop(id), attach(image: ImageBitmap, width: number, height: number) {
+        const index = entries.findIndex(entry => entry.id === id);
+        const entry = entries[index];
+        if (!entry || !entry.current()) {
+          image.close();
+          drop(id);
+          return;
+        }
+        if (!displayed(entry)) { image.close(); return; }
+        entry.image?.close();
+        entries[index] = { ...entry, image, width, height };
+        changed(picture.owner);
+      }, sent: (share: number) => {
         const entry = entries.find((candidate) => candidate.id === id);
-        if (!entry || share <= (entry.sent ?? 0)) return;
+        if (!entry) return;
+        if (!entry.current()) return drop(id);
+        if (!Number.isFinite(share) || (entry.sent ?? 0) >= Math.min(1, share)) return;
         entry.sent = Math.min(1, share);
         const now = performance.now();
-        if (entry.sent < 1 && now - (entry.told ?? -PENDING_PROGRESS_MILLISECONDS) < PENDING_PROGRESS_MILLISECONDS) return;
-        entry.told = now;
-        changed();
+        const delay = entry.told === undefined ? 0 : PENDING_PROGRESS_MILLISECONDS - (now - entry.told);
+        if (entry.sent === 1 || delay <= 0) {
+          publishProgress(entry, now);
+          return;
+        }
+        entry.progressTimer ??= setTimeout(() => {
+          const pending = entries.find(candidate => candidate.id === id);
+          if (!pending) return;
+          if (!pending.current()) return drop(id);
+          publishProgress(pending, performance.now());
+        }, Math.ceil(delay));
       } };
     },
-    see(controllerId: string, documentId: string, layerIds: readonly string[]): void {
+    see(owner: string, documentId: string) {
+      const document = { id: documentId };
+      documents.set(owner, document);
       let bound = false;
       for (const entry of [...entries]) {
+        if (entry.owner !== owner) continue;
         if (!entry.current()) drop(entry.id);
-        else if (entry.controllerId === controllerId && entry.documentId === undefined) {
+        else if (entry.documentId === undefined) {
           entry.documentId = documentId;
-          entry.baseline = new Set(layerIds);
           bound = true;
         }
       }
-      for (const layer of layerIds) {
-        const ended = entries.find((entry) => entry.controllerId === controllerId && entry.documentId === documentId && !entry.baseline!.has(layer));
-        if (!ended) continue;
-        for (const entry of entries) if (entry.controllerId === controllerId && entry.documentId === documentId) entry.baseline = new Set([...(entry.baseline ?? []), layer]);
-        drop(ended.id);
-      }
-      if (bound) changed();
+      if (bound || entries.some(entry => entry.owner === owner)) changed(owner);
+      return () => {
+        if (documents.get(owner) !== document) return;
+        documents.delete(owner);
+        if (entries.some(entry => entry.owner === owner)) changed(owner);
+      };
     },
-    shown(controllerId: string, documentId: string): readonly PendingPictureV1[] {
-      return entries.filter((entry) => entry.controllerId === controllerId && entry.documentId === documentId);
+    shown(owner: string, documentId: string): readonly PendingPictureV1[] {
+      return entries.filter((entry) => entry.owner === owner && entry.documentId === documentId);
     },
   };
 }
 
-export const pendingPicturesV1 = createPendingPicturesV1();
-
-/** 📏️ The size a PNG, JPEG, GIF or BMP file states in its first bytes; `undefined` for any other content. */
-export function statedPictureSizeV1(head: Uint8Array): Readonly<{ width: number; height: number }> | undefined {
-  const view = new DataView(head.buffer, head.byteOffset, head.byteLength);
-  if (head.byteLength >= 24 && view.getUint32(0) === 0x89504e47) return { width: view.getUint32(16), height: view.getUint32(20) };
-  if (head.byteLength >= 10 && view.getUint32(0) === 0x47494638) return { width: view.getUint16(6, true), height: view.getUint16(8, true) };
-  if (head.byteLength >= 26 && view.getUint16(0) === 0x424d) return { width: view.getInt32(18, true), height: Math.abs(view.getInt32(22, true)) };
-  if (head.byteLength < 4 || view.getUint16(0) !== 0xffd8) return undefined;
-  for (let at = 2; at + 9 <= head.byteLength && head[at] === 0xff; ) {
-    const marker = head[at + 1]!;
-    if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) return { width: view.getUint16(at + 7), height: view.getUint16(at + 5) };
-    at += 2 + view.getUint16(at + 2);
-  }
-  return undefined;
-}
-
-/** 🔎️ Bytes read to find a stated size; a JPEG states it after its metadata. */
-const HEAD_BYTES = 256 * 1024;
-
 /** 🎞️ The stand-in of `file` through the browser's own scaled decode, with the size its pixels have as displayed. */
-export async function decodePendingPictureV1(file: Blob): Promise<Readonly<{ image: ImageBitmap; width: number; height: number }> | undefined> {
-  if (typeof createImageBitmap !== "function" || !file.type.startsWith("image/")) return undefined;
-  const stated = statedPictureSizeV1(new Uint8Array(await file.slice(0, HEAD_BYTES).arrayBuffer()));
-  if (!stated || !stated.width || !stated.height) return undefined;
-  const scale = Math.min(1, PENDING_PICTURE_SIDE_V1 / Math.max(stated.width, stated.height));
-  const image = await createImageBitmap(file, { resizeWidth: Math.max(1, Math.round(stated.width * scale)), resizeQuality: "medium" });
+export async function decodePendingPictureV1(file: Blob, current: () => boolean): Promise<Readonly<{ image: ImageBitmap; width: number; height: number }> | undefined> {
+  if (!current() || typeof createImageBitmap !== "function" || !file.type.startsWith("image/")) return undefined;
+  const stated = await readStatedPictureSizeV1(file);
+  if (!current() || !stated || !stated.width || !stated.height) return undefined;
+  const longest = Math.max(stated.width, stated.height), shortest = Math.min(stated.width, stated.height);
+  if (longest > shortest * PENDING_PICTURE_SIDE_V1) return undefined;
+  const width = Math.min(shortest, Math.floor(PENDING_PICTURE_SIDE_V1 * shortest / longest));
+  const image = await createImageBitmap(file, { resizeWidth: width, resizeQuality: "medium" });
+  if (!current()) { image.close(); return undefined; }
   const turned = image.width > image.height !== stated.width > stated.height && image.width !== image.height;
   return { image, width: turned ? stated.height : stated.width, height: turned ? stated.width : stated.height };
-}
-
-/** 🚪️ Shows `file` as pending on the surface of `controllerId` at the size an import within `maximumPixels` gives it. The
- * answered `drop` ends it, also while it is still being decoded. */
-export function showPendingImportV1({ file, controllerId, maximumPixels, current, cancel }: Readonly<{ file: File; controllerId: string; maximumPixels: number; current: () => boolean; cancel: () => void }>): Readonly<{ drop: () => void; sent: (share: number) => void }> {
-  let handle: Readonly<{ drop: () => void; sent: (share: number) => void }> | undefined, dropped = false, share = 0;
-  void decodePendingPictureV1(file).then((decoded) => {
-    if (!decoded) return;
-    if (dropped || !current()) return decoded.image.close();
-    handle = pendingPicturesV1.begin({ controllerId, name: file.name, ...fittedPictureSizeV1(decoded.width, decoded.height, maximumPixels), image: decoded.image, current, cancel });
-    handle.sent(share);
-  }).catch((error: unknown) => console.warn(`[os-shell] no stand-in for ${file.name}`, error));
-  return { drop: () => { dropped = true; handle?.drop(); }, sent: (next) => { share = next; handle?.sent(next); } };
 }

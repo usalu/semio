@@ -4,6 +4,10 @@ use super::*;
 use semio_framework_2d_compute::EngineHandles;
 
 pub trait ArtifactEditor: Default + Send + 'static {
+    /// 🗂️ Enumerates byte-file roots of one retained typed snapshot; unsupported owners refuse.
+    fn snapshot_byte_references(_snapshot: &Self::Snapshot, _output: &mut [protocol::ByteReference], _admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> { None }
+    /// 🗂️ Enumerates byte-file roots retained by one typed history operation; unsupported owners refuse.
+    fn mutation_byte_references(_mutation: &Self::Mutation, _output: &mut [protocol::ByteReference], _admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> { None }
     /// 🔎️ Offers an opt-in query against this editor’s committed snapshot.
     fn document_query(_snapshot: &Self::Snapshot, _revision: u64, _capability: &str, _payload: &[u8], _output: &mut [u8], _admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> { None }
     /// 📏️ Quotes the complete physical demand for retirement admission of the original completion.
@@ -478,6 +482,10 @@ pub trait ArtifactEditor: Default + Send + 'static {
     fn interaction_select_all(_doc: &ArtifactView<'_, Self::Snapshot>, _view: Option<&semio_framework::ViewModel>, _domain_id: &str, _selected: &[String]) -> Option<Vec<String>> {
         None
     }
+    /// 🪟️ Resolves Select All with the captured configuration of the addressed window.
+    fn interaction_select_all_with_config(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view: Option<&semio_framework::ViewModel>, domain_id: &str, selected: &[String]) -> Option<Vec<String>> {
+        Self::interaction_select_all(doc, view, domain_id, selected)
+    }
     /// 🗺️ Supplies topology directly from the current snapshot when the app has one.
     fn snapshot_interaction_topology() -> Option<fn(&Self::Snapshot) -> Result<protocol::InteractionTopology, ValueError>> {
         None
@@ -490,8 +498,8 @@ pub trait ArtifactEditor: Default + Send + 'static {
         Ok(Vec::new())
     }
     /// 🎯️ Resolves where a paste lands from the framework interaction selection (a grid anchor, say) before [`Self::paste_emit`] reads it; defaults to the placement the request named.
-    fn paste_placement(_doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, _interaction: &InteractionView<'_>, placement: PastePlacement) -> PastePlacement {
-        placement
+    fn paste_placement(_doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, _interaction: &InteractionView<'_>, placement: PastePlacement) -> Result<PastePlacement, ClipboardError> {
+        Ok(placement)
     }
     /// 📋️ The paste emission when placement also reads or moves the viewer's config lane (a replay cursor, say); defaults to the document mutations of [`Self::paste_operations`].
     fn paste_emit(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, fragment: &ClipboardFragment, placement: &PastePlacement) -> Result<Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, ClipboardError> {

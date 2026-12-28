@@ -1,0 +1,7 @@
+# Captured component CAS and remote transpile
+
+The held component receipt names raw SHA-256 e28c6f76f53451d3a5ac7aeb3fdcad3e6d22d9929d9a15418dbdd60d8f466e92, 191,114,627 bytes. Streaming hash confirmed it and signed fleet content.missing reported it present. The transpile receipt records the same raw and stripped component digest, so this producer can reuse the held CAS blob without uploading it. The resulting raw core SHA 0fb6fa37eb3164c2da992bdc010467bb791783fe050c9b775d4262cc9d8aad85, 191,019,048 bytes, was absent from CAS.
+
+A focused signed offloadCommandV1 request used the held native-transpile binary digest bd80b6dd333fe586b3321adec48aa34224680d26b7de257598c027c3ab5fb8c8 and the production nativeTranspileArgsV1/import map. It reached CACHE_CHECK and COMPLETED promptly without a 191 MB input upload, but returned local/no-idle-machine: 15 workers, 14 compatible, 1 with headroom, 0 eligible. No transpile executed and no output was generated. Headroom alone is not proof the scheduler can accept the 3,429 MB action.
+
+Current offloadCommandV1 downloads and verifies the entire output tree before returning; it does not expose a retained CAS output handle to chain directly into wasm-opt. A successful transpile may leave its core in CAS for a subsequent signed optimizer request, but output retention and concurrent leases must be verified; the denied attempt cannot prove this. No publication or receipt was created. Exact probes: draw-cas-presence.ts and draw-transpile-cas-proof.ts.

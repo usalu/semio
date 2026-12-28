@@ -72,6 +72,8 @@ enum Puzzle5dImportStage {
     CatalogMutation,
     Complete,
     RewritePlan,
+    GeometryBase,
+    GeometryMerge,
 }
 
 /// ♻️ The owners one `Puzzle5dImportJob` still holds when it closes, retired as one controlled bundle.
@@ -80,6 +82,7 @@ enum Puzzle5dImportStage {
 struct Puzzle5dImportOwners {
     input:Option<semio_plugin::ArtifactReservedToolInput>,
     media_json: Option<String>,
+    geometry_import: geometry::GeometryCatalogImport,
     pub fragment: Option<Value>,
     pub catalogs: crate::standards::v1::subsets::any::schema::document_records::Puzzle5dKindCatalogs,
     pub compatibility: Vec<crate::standards::v1::subsets::any::schema::document_records::Puzzle5dKindCompatibility>,
@@ -103,6 +106,7 @@ pub struct Puzzle5dImportJob {
     input:Option<semio_plugin::ArtifactReservedToolInput>,
     input_captured:bool,
     media_json: Option<String>,
+    geometry_import: geometry::GeometryCatalogImport,
     pub fragment: Option<Value>,
     pub catalogs: crate::standards::v1::subsets::any::schema::document_records::Puzzle5dKindCatalogs,
     had_catalogs: bool,
@@ -231,6 +235,11 @@ fn puzzle5d_kind_catalog_counts(has_catalog: bool, extra: Option<&Puzzle5dImport
     counts
 }
 
+/// 📏️ Bounds the catalog projection for either retained import path.
+pub fn puzzle5d_geometry_catalog_fits(snapshot: &Puzzle5dPlaySnapshot) -> bool {
+    puzzle5d_snapshot_catalog_counts(snapshot).iter().all(|count| *count <= PUZZLE5D_IMPORT_SEMANTIC_ITEMS)
+}
+
 fn puzzle5d_snapshot_catalog_counts(snapshot: &Puzzle5dPlaySnapshot) -> [usize; 5] {
     let typed = snapshot.typed();
     puzzle5d_kind_catalog_counts(typed.kind_catalogs.is_some(), typed.kind_catalogs_extra.as_ref(), typed.kind_compatibility.len())
@@ -251,6 +260,7 @@ impl Default for Puzzle5dImportJob {
             input:None,
             input_captured:false,
             media_json:None,
+            geometry_import: Default::default(),
             fragment: None,
             catalogs: Default::default(),
             had_catalogs: false,
@@ -512,14 +522,27 @@ impl Puzzle5dImportJob {
             Puzzle5dImportStage::Compatibility => { if let Some(outcome) = self.turn_compatibility() { return outcome; } }
             Puzzle5dImportStage::CatalogMutation => {
                 if self.catalog_changed {
-                    let mutation = crate::standards::v1::subsets::any::schema::mutations::replace_kind_catalogs(Some(std::mem::take(&mut self.catalogs)));
+                    let catalog = self.geometry_import.take_output().unwrap_or_else(|| std::mem::take(&mut self.catalogs));
+                    let mutation = crate::standards::v1::subsets::any::schema::mutations::replace_kind_catalogs(Some(catalog));
                     if let Err(error) = self.push_mutation(mutation) {
                         return puzzle5d_job_fault(error);
                     }
                     self.catalog_changed = false;
                 }
+                for mutation in self.geometry_import.take_rule_mutations() {
+                    if let Err(error) = self.push_mutation(mutation) { return puzzle5d_job_fault(error); }
+                }
                 self.stage = Puzzle5dImportStage::Complete;
             }
+            Puzzle5dImportStage::GeometryBase => {
+                let current = snapshot.typed();
+                let base = kind_catalogs_of(&current.kind_catalogs, &current.kind_catalogs_extra).unwrap_or_default();
+                if let Err(message) = self.geometry_import.set_base(base, &current.kind_compatibility) {
+                    return puzzle5d_job_fault(message);
+                }
+                self.stage = Puzzle5dImportStage::GeometryMerge;
+            }
+            Puzzle5dImportStage::GeometryMerge => return crate::puzzle_job::JobTurn::Yield,
             Puzzle5dImportStage::Complete => return self.turn_complete(request),
             Puzzle5dImportStage::RewritePlan => {
                 cx.set_stage("puzzle5d-rewrite-plan");
@@ -544,6 +567,29 @@ impl Puzzle5dImportJob {
         }
         if port != "kit:in" {
             return Some(puzzle5d_job_fault("puzzle5d import requires kit:in or rewrite:in"));
+        }
+        if matches!(&media.payload,
+            semio_plugin::MediaPayload::Structured { schema, .. } | semio_plugin::MediaPayload::Intrinsic { schema, .. }
+                if schema == geometry::media::GEOMETRY_MEDIA_SCHEMA || schema == geometry::media::GEOMETRY_BUNDLE_SCHEMA)
+        {
+            if !puzzle5d_geometry_catalog_fits(snapshot) {
+                return Some(puzzle5d_job_fault("puzzle5d geometry import exceeds the catalog row limit"));
+            }
+            let input = self.input.as_ref().expect("media input checked");
+            let candidate = if matches!(&media.payload, semio_plugin::MediaPayload::Intrinsic { schema, .. } if schema == geometry::media::GEOMETRY_BUNDLE_SCHEMA) {
+                geometry::media::geometry_bundle_bytes(input).map_err(|error| error.message)
+                    .and_then(|bytes| geometry::prepare_block5d_geometry_bundle(bytes).map_err(Into::into))
+            } else {
+                geometry::media::geometry_media_text(input).map_err(|error| error.message)
+                    .and_then(|json| geometry::prepare_block5d_geometry_catalog(json).map_err(Into::into))
+            };
+            match candidate {
+                Ok(catalog) => self.geometry_import.set_input(catalog),
+                Err(message) => return Some(puzzle5d_job_fault(message)),
+            }
+            self.stage = Puzzle5dImportStage::ReserveMutations;
+            self.nested_cursor = 0;
+            return None;
         }
         if self.media_json.is_none(){if let semio_plugin::MediaPayload::Intrinsic{value,..}=&media.payload{self.media_json=Some(semio_framework_pack_json::to_json_string(value));}}
         let media_json=match &media.payload{
@@ -652,7 +698,7 @@ impl Puzzle5dImportJob {
 
     /// 🔩️ Reserves the mutation slots of the import.
     fn turn_reserve_mutations(&mut self) -> Option<crate::puzzle_job::JobTurn> {
-        let capacity = self.rows("kindCompatibility").len().saturating_mul(2).saturating_add(1);
+        let capacity = self.rows("kindCompatibility").len().saturating_mul(2).saturating_add(self.geometry_import.rule_count()).saturating_add(1);
         if capacity > PUZZLE5D_IMPORT_MUTATION_ITEMS {
             return Some(puzzle5d_job_fault("puzzle5d kit:in mutation reserve rejected"));
         }
@@ -668,7 +714,11 @@ impl Puzzle5dImportJob {
             self.nested_cursor += 1;
             return Some(self.checkpoint());
         }
-        self.stage = Puzzle5dImportStage::LoadCatalogParts;
+        self.stage = if self.geometry_import.has_input() {
+            Puzzle5dImportStage::GeometryBase
+        } else {
+            Puzzle5dImportStage::LoadCatalogParts
+        };
         self.cursor = 0;
         self.nested_cursor = 0;
         None
@@ -1015,6 +1065,16 @@ impl Puzzle5dImportJob {
         Ok(progress != RetainedCloneProgress::default())
     }
 
+    /// 🧩️ Advances one paid comparison or row move in the exact geometry import.
+    fn step_geometry_merge(&mut self, cx: &mut StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        let (complete, progressed) = self.geometry_import.advance(cx)?;
+        if complete {
+            self.catalog_changed = self.geometry_import.has_output();
+            self.stage = Puzzle5dImportStage::CatalogMutation;
+        }
+        Ok(complete || progressed)
+    }
+
     /// 🪜️ The step body; its value refusals are lifted into the original failure at the trait boundary.
     fn step_value<'a>(&'a mut self,request:&mut ArtifactReservedToolJobRequest<EditorApp<Puzzle5dPlayApp>>,cx: &mut StepContext<'_>) -> Result<Option<semio_framework_job::JobOutcomeBorrow<'a>>, semio_framework_job::OriginalTurnFailure> {
         match self.outbox.phase(cx)? {
@@ -1026,6 +1086,12 @@ impl Puzzle5dImportJob {
             crate::puzzle_job::OutboxPhase::Idle => {}
         }
         if !self.input_captured{let bytes=2*std::mem::size_of::<Option<semio_plugin::ArtifactReservedToolInput>>();let d=semio_framework_value::RetirementDemand{copy_bytes:bytes,depth:1,..Default::default()};if cx.should_yield()||!cx.retained_work_can_enter(d){return Ok(None)}self.input=request.input.take();self.input_captured=true;cx.consume_fuel(1);cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;return Ok(None)}
+        if self.stage == Puzzle5dImportStage::GeometryMerge && !self.closing && !cx.is_cancelled() {
+            if !self.step_geometry_merge(cx)? { return Ok(None); }
+            self.progress = self.progress.saturating_add(1);
+            let checkpoint = self.checkpoint();
+            return self.outbox.settle(checkpoint, cx).map_err(semio_framework_job::OriginalTurnFailure::from);
+        }
         if self.stage == Puzzle5dImportStage::LoadCompatibility {
             if !self.step_compatibility(request, cx)? { return Ok(None); }
             self.progress = self.progress.saturating_add(1);
@@ -1080,7 +1146,7 @@ impl semio_plugin::plugin_app_close_prelude::ArtifactReservedWork<EditorApp<Puzz
             let step = semio_framework_job::close_original_effect_step(cx, demand, |effect| execution.close_step(effect))?;
             return Ok(InteractiveJobCloseStep::Pending { progress: step.progress() });
         }
-        self.closing=true;if !self.close_staged{let demand=self.close_demands(cx.retained_grant().maximum_copy_bytes)?;return semio_framework_job::close_original_retained_step(cx,demand,|_|{self.owners.stage(Puzzle5dImportOwners{input:self.input.take(),media_json:self.media_json.take(),fragment:self.fragment.take(),catalogs:std::mem::take(&mut self.catalogs),compatibility:std::mem::take(&mut self.compatibility),compatibility_read:self.compatibility_read.take(),compatibility_pending:self.compatibility_pending.take(),part_index:std::mem::take(&mut self.part_index),grip_index:std::mem::take(&mut self.grip_index),compatibility_index:std::mem::take(&mut self.compatibility_index),mutation_pages:std::mem::take(&mut self.mutation_pages),rewrite_mutations:self.rewrite_mutations.take(),current_part:self.current_part.take(),pending_completion_rejection:self.pending_completion_rejection.take()});self.close_staged=true;semio_framework_value::RetainedWorkOutcome::<_,semio_framework_value::ValueError>{result:Ok(semio_framework_value::RetainedCloneStep::Progress(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})),work:1}})}crate::puzzle_job::job_close_step(&mut self.outbox,&mut self.owners,cx)
+        self.closing=true;if !self.close_staged{let demand=self.close_demands(cx.retained_grant().maximum_copy_bytes)?;return semio_framework_job::close_original_retained_step(cx,demand,|_|{self.owners.stage(Puzzle5dImportOwners{input:self.input.take(),media_json:self.media_json.take(),geometry_import:std::mem::take(&mut self.geometry_import),fragment:self.fragment.take(),catalogs:std::mem::take(&mut self.catalogs),compatibility:std::mem::take(&mut self.compatibility),compatibility_read:self.compatibility_read.take(),compatibility_pending:self.compatibility_pending.take(),part_index:std::mem::take(&mut self.part_index),grip_index:std::mem::take(&mut self.grip_index),compatibility_index:std::mem::take(&mut self.compatibility_index),mutation_pages:std::mem::take(&mut self.mutation_pages),rewrite_mutations:self.rewrite_mutations.take(),current_part:self.current_part.take(),pending_completion_rejection:self.pending_completion_rejection.take()});self.close_staged=true;semio_framework_value::RetainedWorkOutcome::<_,semio_framework_value::ValueError>{result:Ok(semio_framework_value::RetainedCloneStep::Progress(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})),work:1}})}crate::puzzle_job::job_close_step(&mut self.outbox,&mut self.owners,cx)
     }
     fn terminal_is_empty(&self)->bool{
         self.closing&&self.close_staged&&self.outbox.terminal_is_empty()&&self.owners.is_empty()&&self.compatibility_clone.is_none()

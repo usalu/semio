@@ -20,12 +20,13 @@ pub(super) struct Batch {
 impl<S: ByteReadSource + RetireOwned> PngDecodeJob<S> {
     /// ⏩️ Runs the current step as a batch where it is a hot one; `None` leaves it to the single step.
     pub(super) fn batch(&mut self, left: InflateRunBudget, maximum_depth: usize, continue_work: &mut dyn FnMut() -> bool) -> Result<Option<Batch>, PngDecodeError> {
-        if !matches!(self.phase, "chunks" | "inflating" | "pixels") || self.pending_range_allocation() || self.pending_paged_output_allocation() || self.next_depth_demand()? > maximum_depth {
+        if !matches!(self.phase, "chunks" | "inflating" | "filtering" | "pixels") || self.pending_range_allocation() || self.pending_paged_output_allocation() || self.next_depth_demand()? > maximum_depth {
             return Ok(None);
         }
         let batch = match self.phase {
             "chunks" => self.checksum_batch(left, continue_work),
             "pixels" if self.paged_output.is_none() => self.pixel_batch(left, continue_work),
+            "filtering" => self.filter_batch(left, continue_work),
             "inflating" => self.inflate_batch(left, continue_work),
             _ => Batch::default(),
         };
@@ -50,6 +51,27 @@ impl<S: ByteReadSource + RetireOwned> PngDecodeJob<S> {
             batch.work += count as u64 * price;
         }
         batch
+    }
+
+    fn filter_batch(&mut self, left: InflateRunBudget, continue_work: &mut dyn FnMut() -> bool) -> Batch {
+        let mut batch = Batch::default();
+        while self.phase == "filtering" && batch.items < left.actions && 32 <= left.copy_bytes - batch.copy_bytes {
+            let count = (self.row_bytes - self.column).min(RUN).min(usize::try_from(left.work - batch.work).unwrap_or(usize::MAX));
+            if count == 0 || !continue_work() { break; }
+            self.filter_span(count);
+            batch.items += 1;
+            batch.copy_bytes += 32;
+            batch.work += count as u64;
+        }
+        batch
+    }
+
+    pub(super) fn filter_span(&mut self, count: usize) {
+        let end = self.column + count;
+        let previous = (self.row != 0).then(|| &self.previous[..self.row_bytes]);
+        unfilter_range(self.filter, &mut self.current[..self.row_bytes], previous, self.bpp, self.column, end);
+        self.column = end;
+        if end == self.row_bytes { self.phase = "pixels"; self.column = 0; }
     }
 
     fn pixel_batch(&mut self, left: InflateRunBudget, continue_work: &mut dyn FnMut() -> bool) -> Batch {
@@ -172,9 +194,7 @@ impl<S: ByteReadSource + RetireOwned> PngDecodeJob<S> {
         self.checksum(&[], at..at + count);
         self.row_at = Some(at + count);
         if at + count == self.row_bytes {
-            let previous = (self.row != 0).then(|| &self.previous[..self.row_bytes]);
-            unfilter(self.filter, &mut self.current[..self.row_bytes], previous, self.bpp);
-            self.phase = "pixels";
+            self.phase = "filtering";
             self.column = 0;
         }
     }
@@ -187,6 +207,23 @@ impl<S: ByteReadSource + RetireOwned> PngDecodeJob<S> {
 }
 
 /// 🪄️ Reverses one scanline filter in place; `previous` is absent on the first row of a pass.
+/// ⏭️ Reconstructs one bounded interval while retaining already decoded left neighbours.
+fn unfilter_range(filter:u8,row:&mut[u8],previous:Option<&[u8]>,bpp:usize,start:usize,end:usize){
+ match bpp{1=>unfilter_range_by::<1>(filter,row,previous,start,end),2=>unfilter_range_by::<2>(filter,row,previous,start,end),3=>unfilter_range_by::<3>(filter,row,previous,start,end),4=>unfilter_range_by::<4>(filter,row,previous,start,end),6=>unfilter_range_by::<6>(filter,row,previous,start,end),_=>unfilter_range_by::<8>(filter,row,previous,start,end)}
+}
+fn unfilter_range_by<const BPP:usize>(filter:u8,row:&mut[u8],previous:Option<&[u8]>,start:usize,end:usize){
+ match (filter,previous){
+  (0,_)|(2,None)=>{},
+  (1,_)|(4,None)=>for at in start.max(BPP)..end{row[at]=row[at].wrapping_add(row[at-BPP]);},
+  (2,Some(previous))=>for at in start..end{row[at]=row[at].wrapping_add(previous[at]);},
+  (3,None)=>for at in start.max(BPP)..end{row[at]=row[at].wrapping_add(row[at-BPP]/2);},
+  (3,Some(previous))=>for at in start..end{let left=if at>=BPP{row[at-BPP]}else{0};row[at]=row[at].wrapping_add(((u16::from(left)+u16::from(previous[at]))/2) as u8);},
+  (_,Some(previous))=>for at in start..end{let predictor=if at<BPP{previous[at]}else{paeth(row[at-BPP],previous[at],previous[at-BPP])};row[at]=row[at].wrapping_add(predictor);},
+  _=>{}
+ }
+}
+
+#[cfg(test)]
 fn unfilter(filter: u8, row: &mut [u8], previous: Option<&[u8]>, bpp: usize) {
     match bpp {
         1 => unfilter_by::<1>(filter, row, previous),
@@ -198,6 +235,7 @@ fn unfilter(filter: u8, row: &mut [u8], previous: Option<&[u8]>, bpp: usize) {
     }
 }
 
+#[cfg(test)]
 fn unfilter_by<const BPP: usize>(filter: u8, row: &mut [u8], previous: Option<&[u8]>) {
     let length = row.len();
     match (filter, previous) {
@@ -236,3 +274,5 @@ fn unfilter_by<const BPP: usize>(filter: u8, row: &mut [u8], previous: Option<&[
         _ => {}
     }
 }
+
+#[cfg(test)] #[path="🧪️tests/🦀️.rs"] mod tests;

@@ -1,6 +1,7 @@
 import {isAbsolute} from "node:path";
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import type {ScriptInvocation} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import type {ArtifactPublicationOptions} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/📤️publication/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import placementSchema from "../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📍️placement/🧬️schema/🔣️.json" with {type:"json"};
 import {compilerPlacementFromArgumentsV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📍️placement/🟦️.ts";
@@ -15,7 +16,7 @@ export function browserDescribeArgumentsV1(ids:readonly string[]):readonly strin
 }
 
 /** 📦️ Invokes the existing component owner under the caller’s original invocation. */
-export async function describeBrowserComponentsV1(root:string,workspace:string,invocation:ScriptInvocation,ids:readonly string[]):Promise<void>{
+export async function describeBrowserComponentsV1(root:string,workspace:string,invocation:ScriptInvocation,ids:readonly string[],onPublished?:ArtifactPublicationOptions["onPublished"]):Promise<void>{
  const args=browserDescribeArgumentsV1(ids),{ComponentsScript}=await import("../../🚀️release/🟦️.ts");
- await new ComponentsScript(root,workspace,invocation).run([...args]);
+ await new ComponentsScript(root,workspace,invocation).run([...args],onPublished);
 }

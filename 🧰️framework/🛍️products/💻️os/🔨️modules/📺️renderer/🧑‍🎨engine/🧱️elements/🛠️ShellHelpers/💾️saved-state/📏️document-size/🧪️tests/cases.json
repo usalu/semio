@@ -1,0 +1,50 @@
+[
+  {
+    "id": "exact bytes remain admissible",
+    "packBytes": 126,
+    "sprBytes": 1,
+    "headroom": 0,
+    "expected": false
+  },
+  {
+    "id": "the encoded boundary includes its length prefixes",
+    "packBytes": 128,
+    "sprBytes": 2,
+    "headroom": -1,
+    "expected": true
+  },
+  {
+    "id": "checking a megabyte-sized archive needs no payload copy",
+    "packBytes": 1048576,
+    "sprBytes": 4,
+    "headroom": 0,
+    "expected": false
+  },
+  {
+    "id": "member metadata and ordinal use their exact encoded lengths",
+    "packBytes": 1,
+    "sprBytes": 3,
+    "headroom": -1,
+    "expected": true,
+    "member": {
+      "ordinal": 128,
+      "reference": {
+        "artifact_id": "Teil-🌱",
+        "artifact_kind": "Bauteil",
+        "standard": "semio",
+        "subset": "Änderung"
+      },
+      "owner": {
+        "parent": {
+          "artifact_id": "über",
+          "artifact_kind": "Dokument",
+          "standard": "semio",
+          "subset": "測試"
+        },
+        "slot": "模型",
+        "child_id": "Teil-🌱"
+      },
+      "bytes": 128
+    }
+  }
+]

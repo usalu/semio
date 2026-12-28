@@ -38,7 +38,9 @@
               "two-providers",
               "unscoped-host",
               "extra",
-              "hub"
+              "hub",
+              "authored-providers",
+              "omitted-provider"
             ]
           },
           "valid": {

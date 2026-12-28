@@ -4,7 +4,7 @@ import {validateFontSource} from "../../🟦️.ts";
 import {RetainedWorkLedger,RetainedWorkBuffer} from "../../../../../🌱️value/📋️list/🔗️persistent/🎟️work/🟦️.ts";
 /** 🧵️ Original mapped glyph owners compose default GSUB while honoring genuine GDEF mark eligibility. */
 import {type FontFace,type FontProgress,type FontOutlineLimits} from "../../🟦️.ts";
-import {FontLookupPlanJob,type FontLookup} from "../🟦️.ts";
+import {FontLookupPlanJob,supportsSubstitutionFlags,type FontLookup} from "../🟦️.ts";
 import {FontGlyphClassCursor} from "../🏷️class/🟦️.ts";
 import {FontLigatureJob} from "../🔗️ligature/🟦️.ts";
 import {FontSubstitutionJob} from "../🪄️substitute/🟦️.ts";
@@ -26,7 +26,7 @@ export class FontClusterLayoutJob{
  private step(context:RetainedWorkProducerStep):void{const work=context.work;if(!work.canStep())return;validateFontSource(this.face);switch(this.phase){
  case "plan":if(context.advanceChild(this.plan!).done)this.phase="planArchive";return;
  case "planArchive":if(!context.slot(this.children))return;{const moved=this.plan!.intoRetirement();context.push(this.children,moved.job);this.lookups=moved.output!;this.plan=null;this.phase="lookup";}return;
- case "lookup":if(this.lookupAt===this.lookups!.length){this.output={face:this.mappingFace,glyphs:this.ownedGlyphs()};this.current=null;this.phase="complete";context.commitControlWork();return;}context.commitSemanticWork();{const lookup=this.lookups!.get(this.lookupAt)!;if((lookup.kind!==1&&lookup.kind!==2&&lookup.kind!==4&&lookup.kind!==5&&lookup.kind!==6)||lookup.flags!==0&&lookup.flags!==8)throw Error("Font filtered layout authority requires resolution");this.pendingLookup=lookup;this.phase="lookupBirth";}return;
+ case "lookup":if(this.lookupAt===this.lookups!.length){this.output={face:this.mappingFace,glyphs:this.ownedGlyphs()};this.current=null;this.phase="complete";context.commitControlWork();return;}context.commitSemanticWork();{const lookup=this.lookups!.get(this.lookupAt)!;if((lookup.kind!==1&&lookup.kind!==2&&lookup.kind!==4&&lookup.kind!==5&&lookup.kind!==6)||!supportsSubstitutionFlags(lookup.flags))throw Error(`Font filtered layout authority requires resolution: ${lookup.kind}/${lookup.flags}`);this.pendingLookup=lookup;this.phase="lookupBirth";}return;
  case "lookupBirth":{const lookup=this.pendingLookup!;if(lookup.kind===5||lookup.kind===6){this.contextual=new FontContextLayoutJob(this.face,lookup,{face:this.mappingFace,glyphs:this.ownedGlyphs()},this.limits);this.current=null;this.phase="contextual";}else{this.at=0;this.eligibleAt=0;this.phase="filter";}context.commitControlWork();}return;
  case "contextual":if(context.advanceChild(this.contextual!).done)this.phase="contextArchive";return;
  case "contextArchive":if(!context.slot(this.children))return;{const moved=this.contextual!.intoRetirement();context.push(this.children,moved.job);this.contextual=null;this.current=moved.output!.glyphs;this.lookupAt++;this.pendingLookup=null;this.phase="lookup";}return;

@@ -339,6 +339,16 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "source": {
           "type": "string"
         },
@@ -401,6 +411,12 @@
         },
         "description": {
           "type": "string"
+        },
+        "attributes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Puzzle3dAttribute"
+          }
         }
       },
       "required": []
@@ -532,6 +548,16 @@
           "items": {
             "$ref": "#/$defs/Puzzle3dAuthor"
           }
+        },
+        "variant": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -595,6 +621,16 @@
         },
         "defaultCableKind": {
           "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [

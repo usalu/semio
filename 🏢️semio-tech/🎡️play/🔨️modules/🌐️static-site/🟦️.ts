@@ -1,5 +1,6 @@
 /** 🌐️ Writes one playground distribution as a self-contained static site for one host, and serves a folder the way GitHub Pages does. */
-import {chmodSync, cpSync, createReadStream, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync} from "node:fs";
+import {chmodSync, closeSync, cpSync, createReadStream, existsSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, renameSync, rmSync, statSync, writeFileSync} from "node:fs";
+import {createHash} from "node:crypto";
 import {createServer, type Server} from "node:http";
 import {basename, dirname, extname, join, relative, resolve, sep} from "node:path";
 import {homedir} from "node:os";
@@ -9,7 +10,7 @@ import {constants, createGunzip, gzipSync} from "node:zlib";
 import type {AppDefinition} from "@semio-tech/framework";
 import {resolveManifestApp} from "../../../../🧰️framework/🔨️modules/🛂️manifest/🧺️action-sets/🟦️.ts";
 import {pageScript} from "./🗄️browser-storage/page-start.js";
-import {BUNDLES, LARGE, PLUGINS, TREES, digest, kept, release as releaseNames, servedTreeDigest, startup} from "./🗄️browser-storage/release.mjs";
+import {BUNDLES, LARGE, PLUGINS, TREES, kept, release as releaseNames, servedTreeDigest, startup} from "./🗄️browser-storage/release.mjs";
 import patterns from "./🗄️browser-storage/startup.json" with {type: "json"};
 import texts from "./🗄️browser-storage/texts.json" with {type: "json"};
 import configuration from "./🔣️.json" with {type: "json"};
@@ -31,6 +32,15 @@ function files(folder: string): string[] {
     const path = join(folder, entry.name);
     return entry.isDirectory() ? files(path) : [path];
   });
+}
+
+/** 🧮️ Hashes a file using the caller's reusable buffer. */
+function fileDigest(file: string, buffer: Buffer): string {
+  const hash = createHash("sha256"), handle = openSync(file, "r");
+  try {
+    for (let bytes = readSync(handle, buffer); bytes > 0; bytes = readSync(handle, buffer)) hash.update(buffer.subarray(0, bytes));
+    return hash.digest("hex").slice(0, 16);
+  } finally {closeSync(handle);}
 }
 
 const escape = (text: string): string => text.replace(/&/gu, "&amp;").replace(/</gu, "&lt;").replace(/"/gu, "&quot;");
@@ -93,7 +103,7 @@ export function staticSiteIndex(html: string, selection: StaticSiteSelection, fi
 
 /** ⚖️ Finds missing or altered release files, size violations, and references to other semio hosts. */
 export function staticSiteFindings(folder: string, limits: StaticSiteLimits = configuration.limits, hosts: readonly string[] = configuration.foreignHosts): string[] {
-  const findings: string[] = [];
+  const findings: string[] = [], buffer = Buffer.allocUnsafe(64 * 1024);
   for (const required of ["index.html", "404.html", ".nojekyll", "CNAME", "storage-worker.js"]) if (!existsSync(join(folder, required))) findings.push(`missing ${required}`);
   const worker = join(folder, "storage-worker.js"), workerInfo = statSync(worker, {throwIfNoEntry: false});
   if (workerInfo && (!workerInfo.isFile() || workerInfo.size === 0)) findings.push("storage-worker.js is not a valid classic script");
@@ -125,7 +135,7 @@ export function staticSiteFindings(folder: string, limits: StaticSiteLimits = co
       }
       if (treeFiles.some(file => statSync(file).size >= limits.fileBytes)) continue;
       const names = treeFiles.map(file => relative(directory, file).split(sep).join("/"));
-      if (servedTreeDigest(tree.slice(1, -1), names, (name: string) => readFileSync(join(directory, name))) !== tree.slice(-17, -1)) findings.push(`release tree digest mismatch ${tree}`);
+      if (servedTreeDigest(tree.slice(1, -1), names, (name: string) => readFileSync(join(directory, name), "utf8"), (name: string) => fileDigest(join(directory, name), buffer)) !== tree.slice(-17, -1)) findings.push(`release tree digest mismatch ${tree}`);
     }
     const index = join(folder, "index.html");
     if (existsSync(index)) {
@@ -145,7 +155,7 @@ export function staticSiteFindings(folder: string, limits: StaticSiteLimits = co
       const file = join(folder, path.slice(1)), info = statSync(file, {throwIfNoEntry: false});
       if (!info?.isFile()) findings.push(`missing release file ${path}`);
       else if (typeof expected !== "string" || !/^[0-9a-f]{16}$/u.test(expected)) findings.push(`invalid release digest ${path}`);
-      else if (info.size < limits.fileBytes && digest(readFileSync(file)) !== expected) findings.push(`release digest mismatch ${path}`);
+      else if (info.size < limits.fileBytes && fileDigest(file, buffer) !== expected) findings.push(`release digest mismatch ${path}`);
     }
   } catch (error) {
     findings.push(`invalid release.json: ${error instanceof Error ? error.message : String(error)}`);
@@ -335,23 +345,40 @@ export async function exportStaticSite(bundle: string, destination: string, name
   const typesets = await pack(bundle, partial);
   scrub(partial, [resolve(bundle), ...sources]);
   prune(partial, typesets);
-  const named = files(partial).map(path => relative(partial, path).split(sep).join("/")).filter(path => [BUNDLES, ...TREES].includes(path.split("/")[0]!) || (!path.includes("/") && path.endsWith(".html")));
+  const roots = [BUNDLES, ...TREES];
+  const named = files(partial).map(path => relative(partial, path).split(sep).join("/")).filter(path => roots.includes(path.split("/")[0]!) || (!path.includes("/") && path.endsWith(".html")));
   const preview = `site-previews/${selection.variant}.png`, previewSource = resolve(import.meta.dirname, "../../../..", selection.preview.source);
   const image = readFileSync(previewSource);
   if (image.length < 24 || image.readBigUInt64BE(0) !== 0x89504e470d0a1a0an || image.toString("ascii", 12, 16) !== "IHDR"
       || image.readUInt32BE(16) !== selection.preview.width || image.readUInt32BE(20) !== selection.preview.height) {
     throw Error(`The authored share image has unexpected PNG dimensions: ${selection.preview.source}`);
   }
-  const input = new Map(named.map(path => [path, readFileSync(join(partial, path))]));
-  if (input.has(`🖼️assets/${preview}`)) throw Error(`The bundle already supplies the site preview ${preview}`);
-  input.set(`🖼️assets/${preview}`, image);
-  const site = releaseNames(input), previewTree = site.trees.find((tree: string) => releaseTreeMatches(tree, "🖼️assets"));
+  const previewFile = join(partial, "🖼️assets", preview);
+  if (existsSync(previewFile)) throw Error(`The bundle already supplies the site preview ${preview}`);
+  mkdirSync(dirname(previewFile), {recursive: true});
+  writeFileSync(previewFile, image);
+  named.push(`🖼️assets/${preview}`);
+  const buffer = Buffer.allocUnsafe(64 * 1024);
+  const site = releaseNames(named, {
+    readText: (name: string) => readFileSync(join(partial, name), "utf8"),
+    writeText: (name: string, text: string) => writeFileSync(join(partial, name), text),
+    hash: (name: string) => fileDigest(join(partial, name), buffer),
+    size: (name: string) => statSync(join(partial, name)).size,
+  });
+  const previewTree = site.trees.find((tree: string) => releaseTreeMatches(tree, "🖼️assets"));
   if (!previewTree) throw Error("The authored share image has no release tree");
-  for (const tree of [BUNDLES, ...TREES]) rmSync(join(partial, tree), {recursive: true, force: true});
-  for (const [path, bytes] of site.files) {mkdirSync(dirname(join(partial, path)), {recursive: true}); writeFileSync(join(partial, path), bytes);}
+  for (const root of roots) {
+    const tree = site.trees.find((tree: string) => releaseTreeMatches(tree, root));
+    if (tree) renameSync(join(partial, root), join(partial, tree.slice(1, -1)));
+    else rmSync(join(partial, root), {recursive: true, force: true});
+  }
   const html = readFileSync(join(partial, "index.html"), "utf8"), recipe = starting === "owned-bundle" ? ownedBundleStartupV1(html) : starting;
-  const first = startup(site.files, recipe, (bytes: Buffer, path: string) => path.endsWith(".bin") ? bytes.length : gzipSync(bytes, {level: 6}).length) as {wire: number}[];
-  for (const pattern of recipe) if (!startup(site.files, [pattern], () => 0).length) throw Error(`No file of this site matches the start file ${pattern}`);
+  const published = site.trees.flatMap((tree: string) => files(join(partial, tree.slice(1, -1)))).map((path: string) => relative(partial, path).split(sep).join("/"));
+  for (const pattern of recipe) if (!startup(published, [pattern], () => ({})).length) throw Error(`No file of this site matches the start file ${pattern}`);
+  const first = startup(published, recipe, (path: string) => {
+    const file = join(partial, path), size = statSync(file).size;
+    return {size, wire: path.endsWith(".bin") ? size : gzipSync(readFileSync(file), {level: 6}).length};
+  }) as {wire: number}[];
   const index = staticSiteIndex(html, selection, first, site.trees, previewTree + preview);
   writeFileSync(join(partial, "index.html"), index);
   writeFileSync(join(partial, "404.html"), index);

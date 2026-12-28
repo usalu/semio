@@ -1,0 +1,6 @@
+[
+  { "shell": "left", "window": "plan", "running": true, "cycle": false },
+  { "shell": "right", "window": "plan", "running": false, "cycle": true },
+  { "shell": "left", "window": "world", "running": true, "cycle": true },
+  { "shell": "right", "window": "world", "running": false, "cycle": false }
+]

@@ -7,6 +7,10 @@
 //! zero other changes.
 //! 🔌️ Plugin bridge for wasm C-ABI modules (browser JS loader + wasmtime host).
 
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "🔐️native-query-replies.rs"]
+pub mod native_query_replies;
+
 use semio_framework::kernel::Effect;
 use semio_framework::{PluginManifest, ViewModel};
 use std::collections::HashMap;
@@ -28,6 +32,8 @@ use wasm_bindgen::JsCast;
 
 #[cfg(not(target_arch = "wasm32"))]
 use semio_renderer_wgpu_kernel_pool::KernelClient;
+#[cfg(not(target_arch = "wasm32"))]
+pub type NativeQueryPublication = semio_renderer_wgpu_kernel_pool::PublicationLease<semio_renderer_wgpu_kernel_pool::BackgroundPublication, Result<semio_renderer_wgpu_kernel_protocol::ExchangeOutcome, semio_renderer_wgpu_contracts::ProgramFault>>;
 #[cfg(not(target_arch = "wasm32"))]
 use semio_renderer_wgpu_kernel_protocol::{ExchangeOutcome, MountedProductReplayAdmission};
 
@@ -53,6 +59,10 @@ mod native_original_media;
 mod native_natural_source;
 #[cfg(not(target_arch = "wasm32"))]
 pub use native_original_media::NativeOriginalMediaRequest;
+
+#[path = "🔁️landed/🦀️.rs"]
+mod landed;
+pub use landed::{LandedReceipt, LandedReceiptBatch};
 
 #[path = "🌉️program-bridge-entry/🦀️.rs"]
 mod program_bridge_entry;

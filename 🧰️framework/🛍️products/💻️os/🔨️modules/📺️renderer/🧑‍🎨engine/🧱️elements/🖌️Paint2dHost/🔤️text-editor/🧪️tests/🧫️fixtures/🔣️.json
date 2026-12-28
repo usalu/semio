@@ -2,7 +2,7 @@
   "composition": {
     "initial": "Before ",
     "draft": "Before 漢字",
-    "closes": ["pointer", "blur", "control-enter", "meta-enter"],
+    "closes": ["pointer", "blur", "control-enter", "meta-enter", "unmount", "publish-null", "publish-next", "publish-close"],
     "cancel": "Escape"
   },
   "boxes": [

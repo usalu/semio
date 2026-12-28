@@ -103,7 +103,8 @@ describe("Shell components", () => {
         expect(pane().className).toContain("flex-col");
         expect(pane().className).not.toContain("flex-col-reverse");
         expect(pane().style.top).toBe("0px");
-        expect(pane().style.maxWidth).toBe("min(100% - 0px, 300px)");
+        expect(pane().style.width).toBe("300px");
+        expect(pane().style.maxWidth).toBe("100%");
         expect(pane().style.maxHeight).toBe("calc(100% - (0px * 2))");
 
         rerender(

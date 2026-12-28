@@ -1,0 +1,10 @@
+{
+  "initial": 350,
+  "compact": 140,
+  "band": 24,
+  "wrappedBand": 44,
+  "row": 10,
+  "rows": 24,
+  "item": 26,
+  "outerOffset": 30
+}

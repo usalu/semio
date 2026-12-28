@@ -31,6 +31,38 @@ impl DockTabNode {
         !self.children.is_empty()
     }
 
+    /// 📱 Visible levels of the selected branch in stable display order.
+    pub fn mobile_rows<'a>(mut tabs: &'a [Self], path: &[String]) -> Vec<Vec<&'a Self>> {
+        let mut rows = Vec::new();
+        while !tabs.is_empty() {
+            let mut row: Vec<_> = tabs.iter().collect();
+            row.sort_by_key(|tab| tab.order);
+            let active = path.get(rows.len());
+            rows.push(row);
+            let Some(node) = active.and_then(|id| tabs.iter().find(|node| &node.id == id)) else { break };
+            tabs = &node.children;
+        }
+        rows
+    }
+
+    /// ⌨️ Move keyboard focus off the consumed pager only for its intended row and page.
+    pub fn focus_mobile_page(focus: &mut Option<String>, depth: usize, start: usize, first: &str) {
+        if focus.as_ref().is_some_and(|id| id.starts_with("shell.panel.page.mobile.") && *id == format!("shell.panel.page.mobile.{depth}.{start}")) {
+            *focus = Some(first.to_owned());
+        }
+    }
+
+    /// 📑 Keep the selected tab visible until the user explicitly advances the row.
+    pub fn mobile_page(width: f32, unit: f32, len: usize, active: usize, requested: Option<usize>) -> (usize, usize, Option<usize>) {
+        let capacity = ((width / unit.max(1.0)).floor() as usize).max(2);
+        if len <= capacity { return (0, len, None); }
+        let size = capacity - 1;
+        let index = requested.filter(|start| *start < len).unwrap_or(active.min(len - 1));
+        let start = index / size * size;
+        let count = size.min(len - start);
+        (start, count, Some((start + count) % len))
+    }
+
     pub fn contains(&self, id: &str) -> bool {
         self.id == id || self.children.iter().any(|child| child.contains(id))
     }

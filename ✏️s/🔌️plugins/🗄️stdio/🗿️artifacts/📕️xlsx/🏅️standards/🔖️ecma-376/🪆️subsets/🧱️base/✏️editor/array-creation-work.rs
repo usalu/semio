@@ -56,6 +56,17 @@ impl ArrayCreationWork {
     /// 📏 Reports the staged Store work rows, including the inverse footprint.
     pub fn declared_rows(&self) -> usize { self.publication.declared_rows() }
 
+    /// 📣️ Localizes the current work phase while the original command remains in flight.
+    pub fn progress_preview(&self) -> &'static [u8] {
+        if self.publication.has_proof() {
+            r#"{"en":"Saving the array formula","de":"Matrixformel wird gespeichert"}"#.as_bytes()
+        } else if self.preview.is_some() || self.numeric.is_some() {
+            r#"{"en":"Calculating the array formula","de":"Matrixformel wird berechnet"}"#.as_bytes()
+        } else {
+            r#"{"en":"Checking the worksheet and array range","de":"Arbeitsblatt und Matrixbereich werden geprüft"}"#.as_bytes()
+        }
+    }
+
     /// 📏 Quotes the next command action for the host scheduler.
     pub fn demand(&self, copy: usize) -> Result<RetirementDemand, ValueError> {
         if self.numeric.is_none() && self.preview.is_none() { return self.worksheet.demand(copy); }

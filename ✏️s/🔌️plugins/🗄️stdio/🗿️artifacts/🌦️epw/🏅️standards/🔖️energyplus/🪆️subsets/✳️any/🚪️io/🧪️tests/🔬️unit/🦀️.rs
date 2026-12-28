@@ -123,3 +123,53 @@ fn canonical_writer_resumes_at_every_bounded_turn() {
         assert_eq!(writer.advance(&mut output, budget).unwrap(), 0);
     }
 }
+
+#[test]
+fn canonical_writer_owned_position_lends_stable_tokens_and_rejects_another_source() {
+    use semio_s_artifact_stdio_epw_snapshot::standards::energyplus::subsets::any::io::natural::EpwWriterPosition;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/semantic-retention.json")).unwrap();
+    let mut lines = fixture["headers"].as_array().unwrap().iter().map(|line| line.as_str().unwrap().to_owned()).collect::<Vec<_>>();
+    for row in fixture["records"].as_array().unwrap() { lines.push(row.as_array().unwrap().iter().map(|field| field.as_str().unwrap()).collect::<Vec<_>>().join(",")); }
+    let expected = lines.join("\r\n") + "\r\n";
+    let snapshot = Box::new(decode_epw(&expected).unwrap());
+    let other = decode_epw(&expected).unwrap();
+    let mut position = EpwWriterPosition::new(&snapshot);
+    assert!(position.token(&other).is_err());
+    assert!(position.complete_token(&other).is_err());
+    let mut output = String::new();
+    while let Some(token) = position.token(&snapshot).unwrap() {
+        let address = token.as_ptr();
+        assert_eq!(position.token(&snapshot).unwrap().unwrap().as_ptr(), address);
+        output.push_str(token);
+        position.complete_token(&snapshot).unwrap();
+    }
+    assert_eq!(output, expected);
+    assert!(position.complete_token(&snapshot).is_err());
+}
+
+#[test]
+fn canonical_writer_groups_tokens_in_bounded_staging() {
+    use semio_s_artifact_stdio_epw_snapshot::standards::energyplus::subsets::any::io::natural::{EpwCaptureBuffer, EpwWriterPosition};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/semantic-retention.json")).unwrap();
+    let mut lines = fixture["headers"].as_array().unwrap().iter().map(|line| line.as_str().unwrap().to_owned()).collect::<Vec<_>>();
+    for row in fixture["records"].as_array().unwrap() { lines.push(row.as_array().unwrap().iter().map(|field| field.as_str().unwrap()).collect::<Vec<_>>().join(",")); }
+    let original = lines.join("\r\n") + "\r\n";
+    let mut snapshot = decode_epw(&original).unwrap();
+    let records = snapshot.records.clone();
+    let record_lines = lines[8..10].to_vec();
+    for _ in 0..20 { snapshot.records.extend(records.iter().cloned()); lines.extend(record_lines.iter().cloned()); }
+    let expected = lines.join("\r\n") + "\r\n";
+    let snapshot = Box::new(snapshot);
+    let mut position = EpwWriterPosition::new(&snapshot);
+    let mut buffer = EpwCaptureBuffer::default();
+    let mut output = String::new();
+    while !position.is_done(&snapshot).unwrap() {
+        if buffer.is_full() { output.push_str(buffer.text()); buffer.clear(); }
+        buffer.fill(&mut position, &snapshot).unwrap();
+    }
+    output.push_str(buffer.text());
+    assert_eq!(output, expected);
+}
+
+#[path = "🧪️capture.rs"]
+mod capture;

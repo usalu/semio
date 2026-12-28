@@ -4,7 +4,7 @@
 
 use super::body::{attribute, render_mode};
 use super::{GltfFinding, GltfSeverity};
-use crate::standards::v2_0::subsets::any::io::{declared_decoded_view_bytes, decode_indices, draco_mesh, draco_needed, element_size, is_index_component, json_member, view_bytes, DracoRefusal, MAX_DECODED_VIEW_BYTES};
+use crate::standards::v2_0::subsets::any::io::{declared_decoded_view_bytes, decode_indices, draco_mesh, draco_needed, element_size, is_index_component, json_index, json_member, view_bytes, DracoRefusal, MAX_DECODED_VIEW_BYTES};
 use crate::standards::v2_0::subsets::any::schema::snapshot::{GltfAccessorType, GltfCameraProjection, GltfComponentType, GltfDocument, GltfJson};
 use crate::standards::v2_0::subsets::any::schema::snapshot_root::GltfSnapshot;
 use std::collections::HashMap;
@@ -225,6 +225,14 @@ pub(super) fn validate(snapshot: &GltfSnapshot, findings: &mut Vec<GltfFinding>)
     for (index, texture) in document.textures.iter().enumerate() {
         report.reference(texture.source, document.images.len(), || format!("/textures/{index}/source"));
         report.reference(texture.sampler, document.samplers.len(), || format!("/textures/{index}/sampler"));
+        if let Some(webp) = json_member(texture.extensions.as_ref(), "EXT_texture_webp") {
+            let pointer = || format!("/textures/{index}/extensions/EXT_texture_webp/source");
+            if let Some(image) = json_index(json_member(Some(webp), "source")) {
+                report.reference(Some(image), document.images.len(), pointer);
+            } else {
+                report.error("invalid-webp-source", pointer(), "The WebP texture source must be a nonnegative image index.", "Die WebP-Texturquelle muss ein nichtnegativer Bildindex sein.");
+            }
+        }
     }
     for (index, image) in document.images.iter().enumerate() {
         report.reference(image.buffer_view, document.buffer_views.len(), || format!("/images/{index}/bufferView"));

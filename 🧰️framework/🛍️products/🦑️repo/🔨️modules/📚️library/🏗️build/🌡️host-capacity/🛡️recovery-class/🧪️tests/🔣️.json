@@ -41,6 +41,28 @@
         "other:build"
       ],
       "operation": null
+    },
+    {
+      "args": [
+        "run",
+        "repo-cache-retirement:cache-retire-inactive-preview"
+      ],
+      "operation": "maintenance"
+    },
+    {
+      "args": [
+        "run",
+        "repo-cache-retirement:cache-retire-inactive"
+      ],
+      "operation": "maintenance"
+    },
+    {
+      "args": [
+        "run",
+        "repo-cache-retirement:cache-retire-inactive-preview",
+        "--dry-run"
+      ],
+      "operation": null
     }
   ]
 }

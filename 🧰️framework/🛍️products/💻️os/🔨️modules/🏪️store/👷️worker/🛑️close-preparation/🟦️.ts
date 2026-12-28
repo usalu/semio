@@ -4,13 +4,14 @@ type CloseAddress = Omit<ClosePreparationV1, "kind">;
 type CloseStatus = CloseReceiptV1["status"];
 type CloseLane = {
   pending: Set<Promise<boolean>>;
-  closing?: Promise<CloseStatus>;
+  closing?: { address: CloseAddress; ready: boolean };
 };
 
 type ClosePorts<State> = Readonly<{
   lookup(documentId: string, spaceId?: string): State | undefined;
   client(state: State): string;
   settle(state: State): Promise<boolean>;
+  close(state: State): void;
   post(receipt: CloseReceiptV1): void;
 }>;
 
@@ -49,6 +50,13 @@ export function createTsCloseEndpointV1<State extends object>(ports: ClosePorts<
       return;
     }
     const lane = laneFor(state);
+    if (lane.closing) {
+      if (lane.closing.address.requestId !== address.requestId) post("stale");
+      else if (lane.closing.ready) post("ready");
+      return;
+    }
+    const closing = { address, ready: false };
+    lane.closing = closing;
     const settle = async (): Promise<CloseStatus> => {
       const completed = await Promise.all(lane.pending);
       if (!stillOwned()) return "stale";
@@ -59,13 +67,36 @@ export function createTsCloseEndpointV1<State extends object>(ports: ClosePorts<
         return "unsaved";
       }
     };
-    const closing = lane.closing ??= settle();
-    void closing.then(result => {
+    void settle().then(result => {
+      if (lane.closing !== closing) return;
       const status = stillOwned() ? result : "stale";
-      if (status !== "ready" && lane.closing === closing) delete lane.closing;
+      if (status === "ready") closing.ready = true;
+      else delete lane.closing;
       post(status);
     });
   }
 
-  return { admit, prepare };
+  function invalidate(state: State): void {
+    const lane = laneFor(state), closing = lane.closing;
+    if (!closing) return;
+    delete lane.closing;
+    ports.post({ kind: "closeReceipt", ...closing.address, status: "unsaved" });
+  }
+
+  function finish(address: CloseAddress, commit: boolean): void {
+    const state = ports.lookup(address.documentId, address.spaceId);
+    const lane = state === undefined ? undefined : lanes.get(state), closing = lane?.closing;
+    const matching = state !== undefined && ports.client(state) === address.clientInstanceId && closing?.address.requestId === address.requestId;
+    let status: CloseStatus = "stale";
+    if (matching && (!commit || closing.ready)) {
+      delete lane!.closing;
+      if (commit) {
+        try { ports.close(state); status = "closed"; }
+        catch { status = "unsaved"; }
+      } else status = "cancelled";
+    }
+    ports.post({ kind: "closeReceipt", ...address, status });
+  }
+
+  return { admit, prepare, invalidate, cancel: (address: CloseAddress) => finish(address, false), commit: (address: CloseAddress) => finish(address, true) };
 }

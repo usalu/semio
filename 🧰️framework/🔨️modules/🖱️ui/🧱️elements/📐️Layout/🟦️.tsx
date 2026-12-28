@@ -7,13 +7,14 @@
 
 // #region 🔌️Adapters
 import * as React from "react";
+import { revealScrollFocus, useScrollFocus } from "../📜️Scrollable/focus.ts";
 import { panelTabFirstDraggableElementId } from "../../🔨️modules/🆔️element-identity/🟦️.ts";
 import { type UiStatus } from "@semio-tech/ui-styling";
 import { reactHostPort } from "../🔌️Ports/⚛️react/🟦️.ts";
 import { useFirstDraggableElementAlias } from "../🆔️ElementId/🟦️.tsx";
 import { cn } from "../../🔨️modules/🏷️class-name-composition/🟦️.ts";
 import { type PanelProps, Panel, PanelTreeUnitsPane } from "../🖼️Panel/🟦️.tsx";
-import { type PanelTabNode, openPanelTabLeafPath, usePanelTabSelection, findPanelTabNode, PanelTabBar, progressPanelTabSelection } from "../🧭️PanelTabBar/🟦️.tsx";
+import { type PanelTabNode, usePanelTabSelection, findPanelTabNode, PanelTabBar, progressPanelTabSelection } from "../🧭️PanelTabBar/🟦️.tsx";
 import { Scrollable } from "../📜️Scrollable/🟦️.tsx";
 import { CanvasSkeleton } from "../🦴️Skeletons/🟦️.tsx";
 import { CanvasBottomChipRow, type CanvasBottomChips } from "../🎨️Canvas/🦶️bottom-chips/🟦️.tsx";
@@ -34,6 +35,7 @@ import { GhostProvider, PanelGhostRoot } from "../👻️PanelGhost/🟦️.tsx"
 // #region 📱️LayoutMobilePanel
 /** 📱️ The mobile panel configuration owned by {@link Layout}. */
 export interface LayoutMobilePanelProps {
+  onVisibleChange?: (visible: boolean) => void;
   visible?: boolean;
   tabs: readonly PanelTabNode[];
   activeTabPath?: readonly string[];
@@ -50,19 +52,34 @@ export interface LayoutMobilePanelProps {
 }
 
 /** 🗂️ Full-height tabbed panel for Layout's mobile branch. */
-const LayoutMobilePanel: React.FC<LayoutMobilePanelProps> = ({ visible = false, tabs, activeTabPath, onActiveTabPathChange, pathMemory, onPathMemoryChange, treeOpenStates, onTreeOpenStateChange, treeContentRevision, className = "" }) => {
-  const openPath = openPanelTabLeafPath(tabs, activeTabPath ?? [], pathMemory ?? {});
-  const { resolvedPath, handlePathChange } = usePanelTabSelection({ tabs, visible: true, activeTabPath: openPath, onActiveTabPathChange, pathMemory, onPathMemoryChange });
-  const unannounced = visible && activeTabPath !== undefined && openPath.join("/") !== activeTabPath.join("/") ? openPath.join("/") : null;
+const LayoutMobilePanel: React.FC<LayoutMobilePanelProps> = ({ visible = false, onVisibleChange, tabs, activeTabPath, onActiveTabPathChange, pathMemory, onPathMemoryChange, treeOpenStates, onTreeOpenStateChange, treeContentRevision, className = "" }) => {
+  const { resolvedPath, handlePathChange } = usePanelTabSelection({ tabs, visible, onVisibleChange, activeTabPath, onActiveTabPathChange, pathMemory, onPathMemoryChange, openToLeaf: true });
+  const announced = reactHostPort.useRef<readonly string[] | null>(null);
   reactHostPort.useEffect(() => {
-    if (unannounced !== null) onActiveTabPathChange?.(openPath);
-  }, [unannounced]);
+    const matches = (path: readonly string[]) => path.length === resolvedPath.length && path.every((id, i) => id === resolvedPath[i]);
+    if (!visible || !onActiveTabPathChange || !activeTabPath || !resolvedPath.length || matches(activeTabPath)) {
+      announced.current = null;
+      return;
+    }
+    if (announced.current && matches(announced.current)) return;
+    announced.current = resolvedPath;
+    onActiveTabPathChange(resolvedPath);
+  }, [visible, activeTabPath, resolvedPath, onActiveTabPathChange]);
   const panelContentRef = reactHostPort.useRef<HTMLDivElement>(null);
+  const mounted = visible && tabs.length > 0;
+  reactHostPort.useLayoutEffect(() => {
+    const sheet = panelContentRef.current?.closest('[data-panel="mobilePanel"]');
+    const opener = sheet?.ownerDocument.activeElement;
+    if (!sheet || !(opener instanceof HTMLElement) || sheet.contains(opener)) return;
+    return () => {
+      if (opener.isConnected && sheet.contains(sheet.ownerDocument.activeElement)) opener.focus({ preventScroll: true });
+    };
+  }, [mounted]);
   const activeNode = findPanelTabNode(tabs, resolvedPath);
   const firstDraggableAlias = visible && activeNode ? panelTabFirstDraggableElementId(activeNode.id) : null;
   useFirstDraggableElementAlias(panelContentRef, firstDraggableAlias);
 
-  if (!visible || tabs.length === 0) return null;
+  if (!mounted) return null;
 
   const bodyLeaf = activeNode?.kind === "leaf" ? activeNode : undefined;
   const activeTabTrees = bodyLeaf?.trees ?? null;
@@ -132,7 +149,10 @@ function bindScrollBand(band: HTMLDivElement | null) {
   const scrollport = band?.parentElement;
   if (!band || !scrollport) return;
   const property = band.dataset.slot === "layout-scroll-start" ? "scroll-padding-block-start" : "scroll-padding-block-end";
-  const setPadding = (height: number) => scrollport.style.setProperty(property, `${height}px`);
+  const setPadding = (height: number) => {
+    scrollport.style.setProperty(property, `${height}px`);
+    revealScrollFocus(scrollport);
+  };
   setPadding(band.offsetHeight);
   const observer = typeof ResizeObserver === "function" ? new ResizeObserver(([entry]) => setPadding(entry?.borderBoxSize?.[0]?.blockSize ?? band.offsetHeight)) : undefined;
   observer?.observe(band);
@@ -190,24 +210,25 @@ function useBandClearance(rootRef: React.RefObject<HTMLDivElement | null>, enabl
 
 const bleedStyle: React.CSSProperties = { insetInline: 0, top: 0, bottom: "var(--layout-subfooter-height, 0px)" };
 
-/** 📏️ The canvas is a full-bleed layer without a height of its own, so a layout in a host of automatic height keeps this floor between its bands instead of collapsing onto them. */
-const LAYOUT_MIN_HEIGHT = "24rem";
-const layoutFloorStyle: React.CSSProperties = { minBlockSize: LAYOUT_MIN_HEIGHT };
+/** 📏️ Give an auto-sized host a canvas between its bands while letting a bounded host shrink it. */
+const canvasBasis: React.CSSProperties = { flexBasis: "24rem" };
 
 const Layout: React.FC<LayoutProps> = ({ navbar, subnavbar, footer, subfooter, panels, mobilePanel, canvas, canvasChips, scrollCanvas = false, canvasStatus, canvasSkeleton, mobile = false, className = "" }) => {
   const rootRef = React.useRef<HTMLDivElement>(null);
+  const scrollportRef = React.useRef<HTMLDivElement>(null);
+  useScrollFocus(scrollportRef, scrollCanvas);
   useBandClearance(rootRef, !scrollCanvas, `${Boolean(navbar)}${Boolean(subnavbar)}${Boolean(footer)}${Boolean(subfooter)}`);
   const canvasBody = canvasStatus === "loading" || canvasStatus === "waiting" ? (canvasSkeleton ?? <CanvasSkeleton />) : canvas;
   const canvasClassName = cn("flex-1 min-w-0 min-h-0 relative", scrollCanvas && "isolate", chromeStatusBorderClass(canvasStatus));
   const bleedClassName = cn("absolute z-0 isolate min-w-0", chromeStatusBorderClass(canvasStatus));
   const mobilePanelOpen = mobile && Boolean(mobilePanel?.visible && mobilePanel.tabs.length);
   const middle = mobile ? (
-    <div className="relative flex flex-col flex-1 min-h-0">
+    <div style={scrollCanvas ? undefined : canvasBasis} className="relative flex flex-col flex-1 min-h-0">
       {mobilePanel?.visible && <LayoutMobilePanel {...mobilePanel} />}
       {scrollCanvas ? <div className={canvasClassName} inert={mobilePanelOpen}>{canvasBody}</div> : null}
     </div>
   ) : (
-    <div className="flex flex-1 min-h-0 relative">
+    <div style={scrollCanvas ? undefined : canvasBasis} className="flex flex-1 min-h-0 relative">
       <div data-slot="layout-canvas-column" className="flex flex-col flex-1 min-w-0 relative">
         <div className="flex flex-1 min-h-0 relative">
           {scrollCanvas ? <div className={canvasClassName}>{canvasBody}<CanvasBottomChipRow chips={canvasChips} /></div> : <CanvasBottomChipRow chips={canvasChips} />}
@@ -222,17 +243,17 @@ const Layout: React.FC<LayoutProps> = ({ navbar, subnavbar, footer, subfooter, p
   return (
     <UiMobileProvider mobile={mobile}>
       <GhostProvider>
-        <Surface ref={rootRef} data-slot="layout" style={layoutFloorStyle} className={cn("relative isolate flex h-full w-full flex-col overflow-hidden", className)}>
+        <Surface ref={rootRef} data-slot="layout" className={cn("relative isolate flex h-full min-h-0 w-full flex-col overflow-hidden", className)}>
           {scrollCanvas ? (
-            <div data-slot="layout-scrollport" tabIndex={0}>
+            <div ref={scrollportRef} data-slot="layout-scrollport" style={canvasBasis} tabIndex={0}>
               {navbar || subnavbar ? (
-                <div ref={bindScrollBand} data-slot="layout-scroll-start">
+                <div ref={bindScrollBand} data-scroll-band="" data-slot="layout-scroll-start">
                   {navbar}
                   {subnavbar}
                 </div>
               ) : null}
               {middle}
-              {footer && <div ref={bindScrollBand} data-slot="layout-scroll-end">{footer}</div>}
+              {footer && <div ref={bindScrollBand} data-scroll-band="" data-slot="layout-scroll-end">{footer}</div>}
             </div>
           ) : (
             <>

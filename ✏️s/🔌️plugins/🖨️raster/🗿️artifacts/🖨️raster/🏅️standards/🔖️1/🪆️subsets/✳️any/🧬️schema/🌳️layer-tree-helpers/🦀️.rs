@@ -109,7 +109,8 @@ pub fn flatten_raster_layers(layers: &[RasterLayerNode]) -> Vec<&RasterLayerNode
     out
 }
 //#endregion 🔖️Tree
-fn create_group_layer() -> RasterLayerNode {
+/// 🗂️ Creates an empty group with a fresh layer identity.
+pub fn create_group_layer() -> RasterLayerNode {
     RasterLayerNode::Group { id: create_raster_id("group"), name: "Group".into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: RasterBlendMode::Normal, transform: RasterTransform::default(), mask: None, children: Vec::new(), style: None }
 }
 

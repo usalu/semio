@@ -12,7 +12,7 @@ import { statSync as vStatV1, utimesSync as vUtimesV1 } from "node:fs";
 import { CLOSURE_CONTENT_RETENTION_V1, pruneClosureContentV1 } from "./🧹️retention/🟨️.mjs";
 import { createBoundedCacheV1 } from "../../../🧊️bounded/🟨️.mjs";
 import { createWeakCollectionTrackerV1, sharedBytesV1 } from "../../../🧠️memory/📋️slice-report/🟨️.mjs";
-import { creditOwnerSharedV1, throwIfOwnerExceededV1 } from "../../../🧠️memory/🎯️owner-scope/🟨️.mjs";
+import { creditOwnerSharedV1, throwIfOwnerExceededV1, retryForeignOwnerStopV1 } from "../../../🧠️memory/🎯️owner-scope/🟨️.mjs";
 import { FOOTPRINT_POLICY_V1, footprintPulseV1, releaseIfGrownV1, footprintGateV1, decideFootprintV1, noteSlowV1 } from "../../../🧠️memory/🦶️footprint/🟨️.mjs";
 import { closureValueChargeBytesV1, createClosureStoreV1 } from "./💾️entries/🟨️.mjs";
 import { rowKeyV1 } from "../../🕰️generations/🧮️fact-rows/🟨️.mjs";
@@ -570,11 +570,12 @@ async function walkImportsV1({ cache, workspaceRoot, requiredSources, selectors,
 
 /** 🕸️ One module of the command walk as a graph node: what visiting `path` (as a source module or as a resource) observed and the edges it resolved; built once per cache and pass, so a closure is a walk over nodes that are already in memory, and the node of the module closure graph ({@link closureGraphPassV1}) is made from it with the witness of its rows.
  * @see ./🌳️closure-graph/🟨️.mjs */
-async function walkNodeV1(env, path, source) {
+async function walkNodeV1(env, path, source, retry = true) {
   const { cache, workspaceRoot, requiredSources, selectors, compiler, host, checkpoint } = env, nodes = cache.walkNodes ??= new Map();
   const key = walkKeyV1(env, path, source);
   let entry = nodes.get(key);
   if (entry?.pass !== env.pass && entry?.node !== undefined) { if (walkPartsHoldV1(env.pass, [...entry.node.parts, ...entry.node.shared], workspaceRoot)) entry.pass = env.pass; else { nodes.delete(key); entry = undefined; } }
+  const joined = retry && entry?.node === undefined && entry?.building !== undefined;
   if (entry === undefined) {
     entry = { pass: env.pass, node: undefined, building: undefined }; nodes.set(key, entry);
     entry.building = (async () => {
@@ -591,7 +592,8 @@ async function walkNodeV1(env, path, source) {
       return node;
     })();
   }
-  try { entry.node ??= await entry.building; } catch (error) { nodes.delete(key); retainDetachedFailureV1(error); throw error; }
+  const delivery = entry.building?.catch(error => { if (nodes.get(key) === entry) nodes.delete(key); retainDetachedFailureV1(error); throw error; });
+  entry.node ??= await retryForeignOwnerStopV1(delivery, joined, () => walkNodeV1(env, path, source, false), cache.context?.ownerSignal ?? cache.context?.phaseControl?.signal ?? cache.context?.invocation?.control?.signal);
   return entry.node;
 }
 
@@ -629,10 +631,11 @@ function partReachV1(workspaceRoot, part) {
 }
 
 /** 🧭️ The directory configuration node: the configs the walk reads for the modules of one directory, with the rows that read them; the union over directories is `resolutionConfigsV1` of the whole set. */
-async function walkConfigNodeV1(env, directory) {
+async function walkConfigNodeV1(env, directory, retry = true) {
   const { cache, workspaceRoot, compiler, host } = env, nodes = cache.walkNodes ??= new Map(), key = moduleKeyV1(cache, JSON.stringify(["configs", resolve(workspaceRoot), directory]));
   let entry = nodes.get(key);
   if (entry?.pass !== env.pass && entry?.node !== undefined) { if (walkPartsHoldV1(env.pass, entry.node.parts, workspaceRoot)) entry.pass = env.pass; else { nodes.delete(key); entry = undefined; } }
+  const joined = retry && entry?.node === undefined && entry?.building !== undefined;
   if (entry === undefined) {
     entry = { pass: env.pass, node: undefined, building: undefined }; nodes.set(key, entry);
     entry.building = (async () => {
@@ -640,7 +643,8 @@ async function walkConfigNodeV1(env, directory) {
       return { configs: captured.value, parts: [captured.rows, ...captured.layers] };
     })();
   }
-  try { entry.node ??= await entry.building; } catch (error) { nodes.delete(key); throw error; }
+  const delivery = entry.building?.catch(error => { if (nodes.get(key) === entry) nodes.delete(key); throw error; });
+  entry.node ??= await retryForeignOwnerStopV1(delivery, joined, () => walkConfigNodeV1(env, directory, false), cache.context?.ownerSignal ?? cache.context?.phaseControl?.signal ?? cache.context?.invocation?.control?.signal);
   return entry.node;
 }
 
@@ -2114,13 +2118,14 @@ export async function claimDerivationV1(id, store, scripts) {
 /** 🗄️ Keeps a derived closure entry: its rows shared, the entry saved to the durable store (when there is one) and held in memory, counted as derived. */
 async function keepDerivedClosureV1(id, recipe, store, { value, rows, layers }, started = undefined, signal = undefined) { signal?.throwIfAborted(); shareObservationRowsV1(rows); for (const layer of layers) shareObservationRowsV1(layer); closureCountsV1.derived++; const pass = closurePassV1, entry = { recipe, value, rows, layers, answers: new Map(), checked: pass ? { round: pass, holds: true } : null, bytes: 0, store, digests: undefined }; try { const saved = store ? await store.save(id, { ...entry, sidecar: closureSidecarV1(layers), signal }) : undefined; entry.bytes = saved?.bytes ?? closureEntryBytesV1(entry); entry.digests = saved?.digests; if (saved?.digests) { await stampKnownEntryV1(store, saved.digest, rows, layers, started); entry.sidecar = closureSidecarV1(layers); seedLayerDigestsV1(entry); entry.layers = undefined; } } catch { signal?.throwIfAborted(); entry.bytes = closureEntryBytesV1(entry); } closureEntriesV1.set(id, entry); return entry; }
 
-async function produceClosureEntryV1(workspaceRoot, recipe) {
+async function produceClosureEntryV1(workspaceRoot, recipe, retry = true) {
   const id = workspaceRoot + "\0" + closureRecipeKeyV1(recipe), known = closureEntriesV1.get(id);
   if (known && await closureEntryHoldsAsyncV1(known, closureScriptsV1.get(workspaceRoot))) return known;
   const failed = closureFailuresV1.get(id);
   if (failed) { if (await closureEntryHoldsAsyncV1(failed, closureScriptsV1.get(workspaceRoot))) throw failed.error; closureFailuresV1.delete(id); }
   if (closureTakeV1.getStore() !== undefined && !closureInflightV1.has(id)) return takenClosureEntryV1(workspaceRoot, id, recipe);
   let flight = closureInflightV1.get(id);
+  const joined = retry && flight !== undefined;
   if (!flight) {
     const scripts = closureScriptsV1.get(workspaceRoot);
     if (!scripts) throw refuseBuildV1("missing", "closure.scripts-unbound", { workspace: String(workspaceRoot) });
@@ -2143,7 +2148,8 @@ async function produceClosureEntryV1(workspaceRoot, recipe) {
       } finally { claim?.release?.(); } }).then(entry => entry, error => { const facts = error?.code === "BUILD_SOURCE_UNPARSEABLE" ? detachedFailureV1(error) : undefined; if (facts) closureFailuresV1.set(id, { error, rows: facts.rows, layers: facts.layers, checked: null }); throw error; }).finally(() => closureInflightV1.delete(id));
     closureInflightV1.set(id, flight);
   }
-  return flight;
+  const context = closureScriptsV1.get(workspaceRoot)?.context;
+  return retryForeignOwnerStopV1(flight, joined, () => produceClosureEntryV1(workspaceRoot, recipe, false), context?.ownerSignal ?? context?.phaseControl?.signal ?? context?.invocation?.control?.signal);
 }
 
 /** 🔢️ How many finished owners share the walks of the command closures before the cache they fill is released: the walk of a closure of hundreds of modules costs more than the rest of an owner, so releasing it after every owner made each crate cost five times its own work, while the cache grows by a few megabytes per owner. */

@@ -277,6 +277,13 @@ def stroke(ctx):
             holds(abs(value - r[name]["area"]) < c["toleranceM2"], name)
 
 
+def section_spine(ctx):
+    for c in checks(ctx, "section-spine"):
+        r = reference(c["cases"])
+        for name, value in c["own"].items():
+            holds(abs(value - r[name]["area"]) < c["toleranceM2"], name)
+
+
 def closing(ctx):
     for c in checks(ctx, "closing"):
         r = reference(c["cases"])
@@ -376,6 +383,7 @@ def sizes():
         "porous": 3,
         "stroke": n(V["stroke"]["cases"]) + 1,
         "raster-resolution": 3 * 2 + 1,
+        "section-spine": 2,
         "tangent-closing": n(V["tangent"]["cases"]) + 1,
         "follow-width": n(V["follow"]["cases"]),
         "hoop-centre-line": 2,
@@ -395,6 +403,7 @@ EXTERNAL = {
     "section-retained": halves,
     "outer-area": union_outer,
     "stroke": stroke,
+    "section-spine": section_spine,
     "tangent-closing": closing,
     "hoop-centre-line": lambda ctx: (pappus(ctx), annulus(ctx)),
     "body-edge": edge,

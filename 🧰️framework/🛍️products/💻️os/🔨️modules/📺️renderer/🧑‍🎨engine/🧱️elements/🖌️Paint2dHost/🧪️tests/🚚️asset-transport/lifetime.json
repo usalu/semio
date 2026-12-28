@@ -1,0 +1,7 @@
+[
+  ["open", "main", true],
+  ["open", "overview", true],
+  ["close", "main", true],
+  ["close", "main", true],
+  ["close", "overview", false]
+]

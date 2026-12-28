@@ -138,7 +138,7 @@ impl FlexTree {
     /// 👣️ How many track slots node `index` needs while its measure or arrange step runs: a grid's explicit and implicit columns and rows, nothing for every other container.
     fn scratch_demand(&self, index: usize, children: impl Iterator<Item = usize> + Clone) -> usize {
         let Some(FlowStyle { kind: FlowKind::Grid, .. }) = self.flows.get(index) else { return 0 };
-        let grid = self.grids.get(index).and_then(|grid| grid.as_deref());
+        let grid = self.grid(index);
         let columns = grid.map_or(0, |grid| grid.columns.len()).max(1);
         columns + grid.map_or(0, |grid| grid.rows.len()).max(in_flow(&self.flows, children).count().div_ceil(columns))
     }
@@ -172,6 +172,16 @@ impl FlexTree {
         let owned = grid.as_deref().map_or(0, |grid| std::mem::size_of::<ui_contract::GridLayout>() + grid.columns.allocated_bytes() + grid.rows.allocated_bytes());
         let admitted = self.flows.try_push_reserved(flow).is_ok() && self.grids.try_push_reserved(grid).is_ok() && self.intrinsic.try_push_reserved((0.0, 0.0)).is_ok() && self.resolved.try_push_reserved(FlexRect::default()).is_ok();
         admitted.then_some(owned)
+    }
+
+    /// 📏️ Borrow a node's resolved flow rules without exposing the funded table.
+    pub fn flow(&self, index: usize) -> Option<&FlowStyle> {
+        self.flows.get(index)
+    }
+
+    /// 🧮️ Borrow the authored tracks retained for a grid node.
+    pub fn grid(&self, index: usize) -> Option<&ui_contract::GridLayout> {
+        self.grids.get(index).and_then(Option::as_deref)
     }
 
     /// 🪟️ Seeds the root's own box — the viewport it is laid out against.

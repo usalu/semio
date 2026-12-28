@@ -34,3 +34,9 @@ export function ownerTooHeavyOfV1(error,depth=6){
  if(error instanceof GraphOwnerTooHeavyErrorV1||error.code==="BUILD_GRAPH_OWNER_TOO_HEAVY")return error.detail;
  return ownerTooHeavyOfV1(error.cause,depth-1);
 }
+
+/** 🎯️ Handles a capacity stop only in the scope that actually measured it. */
+export function ownerStopBelongsToScopeV1(error,scope){const detail=ownerTooHeavyOfV1(error);return detail!==undefined&&scope?.exceeded!==undefined&&detail.name===scope.name&&detail.takenBytes===scope.exceeded.takenBytes&&detail.limitBytes===scope.exceeded.limitBytes;}
+
+/** 🔁️ Retries a joined shared operation once when another owner lost its capacity scope. */
+export async function retryForeignOwnerStopV1(flight,joined,retry,signal){try{return await flight;}catch(error){signal?.throwIfAborted();throwIfOwnerExceededV1();const current=storage.getStore(),detail=ownerTooHeavyOfV1(error);if(!joined||current===undefined||detail===undefined||detail.name===current.name)throw error;return retry();}}

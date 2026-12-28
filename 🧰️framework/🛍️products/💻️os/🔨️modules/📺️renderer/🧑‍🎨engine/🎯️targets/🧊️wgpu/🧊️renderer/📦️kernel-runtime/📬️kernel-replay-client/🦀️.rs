@@ -259,6 +259,31 @@ impl KernelClient {
         }
     }
 
+    /// 📨 Submits one bounded current-byte query into ordered pool publication custody.
+    pub async fn exchange_current_byte_query_published(&self, instance: u32, event: Event) -> Result<ExchangeOutcome, ProgramFault> {
+        let admitted = matches!(&event, Event::Request { from: MessageEndpoint::Shell { instance: origin }, capability, payload, .. } if origin.0 == instance.to_string() && capability == "current-byte-reference-v1" && payload.len() <= 87 && (payload.as_slice() == b"identity" || payload.starts_with(b"semio-blob:")));
+        if !admitted {
+            self.queue.enqueue_retained(KernelRequest::CloseRejectedEvents { owner: RejectedKernelEvents { events: std::collections::VecDeque::from([event]) } }, Arc::new(ResponseSlot::default())).await;
+            return Err("kernel: invalid current-byte query event".into());
+        }
+        let event = match QueuedKernelEvent::try_from_events(vec![event]) {
+            Ok(event) => event,
+            Err(owner) => {
+                self.queue.enqueue_retained(KernelRequest::CloseRejectedEvents { owner }, Arc::new(ResponseSlot::default())).await;
+                return Err("kernel: invalid current-byte query crossing".into());
+            }
+        };
+        match self.submit(KernelRequest::ExchangePublished { instance, event }).await {
+            KernelOutcome::Exchanged(result) => result,
+            _ => Err("kernel: unexpected response for current-byte query exchange".into()),
+        }
+    }
+
+    /// 📬 Takes an admitted full-outcome lease; later publications remain blocked until commit.
+    pub fn take_current_byte_query_publication(&self, instance: u32) -> Option<PublicationLease<BackgroundPublication, Result<ExchangeOutcome, ProgramFault>>> {
+        take_query_publication(instance)
+    }
+
     /// 🎞️ Submits one authorized original-media control, fixed page or continuation.
     pub async fn exchange_original_media(&self, instance: u32, event: Event) -> Result<ExchangeOutcome, ProgramFault> {
         let event = match QueuedKernelEvent::try_from_original_media(instance, event) {

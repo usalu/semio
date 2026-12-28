@@ -1,0 +1,9 @@
+[
+  {"id":"cargo carried","carriedSource":true,"cut":{},"expected":true},
+  {"id":"cargo carried","carriedSource":true,"cut":{"g1-m01":{"segment":1,"bytes":2}},"expected":false},
+  {"id":"cargo carried","carriedSource":true,"cut":{},"overlay":[{"op":"write"}],"expected":false},
+  {"id":"cargo carried","carriedSource":true,"cut":{},"pins":[{"path":"Cargo.toml","sha256":"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"}],"expected":false},
+  {"id":"cargo carried","carriedSource":true,"cut":{},"closure":{"workspace":".","files":0,"digest":"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff","groups":[{"from":".","files":0,"sha256":"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"}]},"expected":false},
+  {"id":"cargo carried","carriedSource":false,"cut":{},"expected":false},
+  {"id":"cargo build","carriedSource":true,"cut":{},"expected":false}
+]

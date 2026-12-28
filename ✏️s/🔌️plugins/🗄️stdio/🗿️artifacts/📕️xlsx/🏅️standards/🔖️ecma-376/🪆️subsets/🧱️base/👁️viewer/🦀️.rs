@@ -128,7 +128,7 @@ impl ArtifactViewer for XlsxViewer {
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
         let rendered = match body_key {
             crate::worksheet_pin::windows::NAVIGATOR_BODY_KEY => crate::worksheet_pin::windows::render_viewer_navigator(doc.snapshot, &semio_plugin::TreeWindows::for_body(view_state, crate::worksheet_pin::windows::NAVIGATOR_BODY_KEY), "s.stdio.xlsx@ecma-376/*#viewer", xlsx_viewer_labels(view_state.locale).sheets.as_str()).map(semio_plugin::built_to_component_tree),
-            crate::worksheet_pin::windows::BODY_KEY => (|| { let worksheets = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_worksheet_index(doc.snapshot).map_err(|error| semio_plugin::PluginAssemblyError::new("xlsx.projection", error.to_string()))?; let selected = crate::worksheet_pin::viewer_displayed_index(doc.snapshot, &worksheets, crate::worksheet_pin::config::current(cfg), interaction); crate::viewer::xlsx::standards::v_ecma_376::subsets::base::modes::view::windows::main::render_indexed_with_origin(doc.snapshot, view_state.locale, &semio_plugin::TreeWindows::for_body(view_state, crate::worksheet_pin::windows::BODY_KEY), &worksheets, selected, main::LinkActionOrigin::from_render("s.stdio.xlsx@ecma-376/*#viewer", view_state.window_id.as_deref(), doc.committed_render_operation()).as_ref()).map(semio_plugin::built_to_component_tree) })(),
+            crate::worksheet_pin::windows::BODY_KEY => main::render_committed(doc, cfg, view_state, interaction, "s.stdio.xlsx@ecma-376/*#viewer").map(semio_plugin::built_to_component_tree),
             _ => Self::render(body_key, doc, cfg, view_state),
         };
         rendered.map(Some).map_err(Into::into)

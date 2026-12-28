@@ -3,6 +3,81 @@
 //! Members of tier-1 crates are methods of their component struct with the lower components as parameters; use-case members stay `impl ShellState` and address the components as `self.<component>.<field>`; a private item that crossed a module boundary was widened to `pub(super)`.
 
 use super::*;
+use semio_ui_declaration::layout::{WindowEngagement, WindowEngagementPossible};
+
+include!("peer-tools.rs");
+
+fn search_tool_ids(session: &ActiveSession, mode: &str) -> std::collections::BTreeSet<String> {
+    let app = &session.app;
+    let mut ids: std::collections::BTreeSet<_> = semio_framework::resolve_mode_tools(app, mode).into_iter().map(|tool| tool.id.clone()).collect();
+    let commands = app.commands.iter().chain(app.modes.iter().filter(|entry| entry.id == mode).flat_map(|entry| entry.commands.iter()));
+    let definitions = app.actions.iter().map(|entry| (&entry.id, &entry.args)).chain(commands.map(|entry| (&entry.id, &entry.args)));
+    for (_, args) in definitions.filter(|(id, _)| id.as_str() == "startTool") {
+        for arg in args.iter().filter(|arg| arg.id == "tool") {
+            match arg.control() {
+                semio_framework::ActionArgControl::Select { options } | semio_framework::ActionArgControl::Segmented { options } => {
+                    ids.extend(options.into_iter().map(|option| option.value));
+                }
+                _ => {}
+            }
+        }
+    }
+    ids
+}
+
+impl<'ctx> WindowActionsCtx<'ctx> {
+    /// 🔎️ One ordered list for rendering, completion, pointer selection and keyboard activation.
+    pub fn window_search_options(&self, window: &str) -> (bool, Option<Vec<WindowEngagementPossible>>) {
+        let Some((owner, kind)) = self.dock.mounted_window(self.docs, self.plugins, window) else { return (false, None) };
+        let catalogue = owner.app.scopes.window_catalogue;
+        let Some(own) = self.windows.window_engagements.get(window) else { return (catalogue, None) };
+        if own.session_active == Some(true) || own.input.is_none() { return (catalogue, None); }
+        let commands = self.docs.idle_window_search_commands(window, own, self.chrome, self.plugins, self.prefs);
+        if catalogue { return (true, commands); }
+        let mut rows = own.possible_engagements.clone().unwrap_or_default();
+        rows.extend(commands.into_iter().flatten());
+        let mode = owner.view_state.active_mode_id.as_deref().unwrap_or(&owner.app.default_mode_id);
+        let source = |target: &str, id: &str, verb: &str| ActionDescriptor {
+            controller_id: "framework".into(), action: verb.into(),
+            args: semio_renderer_wgpu_host_base::action_args_json!({
+                "window": window, "target": target, "id": id, "plugin": owner.plugin_id,
+                "app": owner.app.id, "instance": owner.instance_id, "mode": mode
+            }),
+        };
+        let gated = !self.windows.actions_enabled_for_window(&owner.app, window);
+        for action in semio_framework::resolve_window_actions(&owner.app, kind) {
+            if !action.in_palette || utility_gates_window_action(gated, &action.id) || action.staging.as_ref().is_some_and(|staging| staging.requires_fixed_revision()) { continue; }
+            let mut label = action.label.resolve(self.prefs.active_terminology(), self.prefs.active_locale()).to_string();
+            if action_requires_staged_form(action) { label.push('…'); }
+            rows.push(WindowEngagementPossible {
+                id: format!("window-action.{}", action.id), label, detail: None, shortcut: None,
+                action: Some(source(window, &action.id, "selectSearchAction")),
+            });
+        }
+        let ids = search_tool_ids(owner, mode);
+        if !ids.is_empty() {
+            let instances = self.dock.dock.window_instances();
+            let peers = instances.iter().filter_map(|(id, _)| {
+                if id == window { return None; }
+                let (peer, _) = self.dock.mounted_window(self.docs, self.plugins, id)?;
+                if peer.plugin_id != owner.plugin_id || peer.instance_id != owner.instance_id || peer.app.id != owner.app.id { return None; }
+                Some((id.as_str(), self.windows.window_engagements.get(id)?))
+            });
+            let declared = ids.iter().map(String::as_str).collect();
+            let offers = window_peer_tools(own, &declared, peers);
+            let titles = (!offers.is_empty() && self.docs.session.as_ref().is_some_and(|session| std::ptr::eq(session, owner)))
+                .then(|| self.dock.dock_chrome_maps(self.prefs, self.docs, self.windows).0);
+            for (target, row) in offers {
+                let title = titles.as_ref().and_then(|labels| labels.get(target)).map(String::as_str).unwrap_or(target);
+                rows.push(WindowEngagementPossible {
+                    id: format!("tool.{}", row.id), label: format!("{} ({title})", row.label), detail: row.detail.clone(), shortcut: None,
+                    action: Some(source(target, &row.id, "selectSearchTool")),
+                });
+            }
+        }
+        (false, Some(rows))
+    }
+}
 
 //#region ActionPanelAndUtilities
 //#region 🎬️WindowActionsAndSearchPanes
@@ -539,10 +614,8 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                 Err(error) => faults.push((surface.clone(), semio_framework::UiRefreshSection::Engagements.body_key().to_string(), error.into())),
             }
             let surface = window_search_surface_id(&window_id);
-            let catalogue = self.docs.input_session(Some(&window_id), &self.plugins).is_some_and(|owner| owner.app.scopes.window_catalogue);
-            let idle_commands = self.windows.window_engagements.get(&window_id)
-                .and_then(|engagement| self.docs.idle_catalogue_search_options(&window_id, engagement, &self.chrome, &self.plugins, &self.prefs));
-            match self.commands.build_window_search_ui(&window_id, &self.prefs, &self.windows, catalogue, idle_commands.as_deref()).map(|node| panel_ui_scroll_records(&surface, &node)).transpose() {
+            let (catalogue, choices) = self.window_search_options(&window_id);
+            match self.commands.build_window_search_ui(&window_id, &self.prefs, &self.windows, catalogue, choices.as_deref()).map(|node| panel_ui_scroll_records(&surface, &node)).transpose() {
                 Ok(Some(records)) => match self.windows.publish_surface_records(&surface, records) {
                     Ok(document) => {
                         self.docs.window_search_documents.insert(window_id.clone(), document);
@@ -587,14 +660,25 @@ pub fn window_actions_rect(theme: &Theme, body: Rect, height: f32) -> Rect {
     PanelAnchor::TopLeft.pane_body_rect(body, theme, window_pane_body_width_px(), height)
 }
 
+/// 📏 Place a running tool above the bottom controls and leave room for an action row.
+pub fn window_interaction_rect(theme: &Theme, body: Rect, height: f32) -> Rect {
+    let row = theme.control_height;
+    let limit = (body.h - 3.0 * row).max(row).min(body.h * 0.5);
+    PanelAnchor::BottomMiddle.pane_body_rect(body, theme, window_pane_body_width_px(), height.min(limit))
+}
+
+/// 📐 Scroll Actions up to the tool field only where their columns intersect.
+pub fn window_actions_above_interaction(theme: &Theme, body: Rect, height: f32, line: Rect) -> Rect {
+    let mut actions = window_actions_rect(theme, body, height);
+    if actions.x < line.x + line.w && line.x < actions.x + actions.w {
+        actions.h = actions.h.min((line.y - actions.y).max(0.0));
+    }
+    actions
+}
+
 /// 🔎️ Search is centered beneath its own chip.
 pub fn window_search_rect(theme: &Theme, body: Rect, height: f32) -> Rect {
     PanelAnchor::TopMiddle.pane_body_rect(body, theme, window_pane_body_width_px(), height)
-}
-
-/// 📍️ Places the running tool input above the bottom window controls.
-pub fn window_interaction_rect(theme: &Theme, body: Rect, height: f32) -> Rect {
-    PanelAnchor::BottomMiddle.pane_body_rect(body, theme, window_pane_body_width_px(), height)
 }
 
 //#endregion 🎬️WindowActionsAndSearchPanes

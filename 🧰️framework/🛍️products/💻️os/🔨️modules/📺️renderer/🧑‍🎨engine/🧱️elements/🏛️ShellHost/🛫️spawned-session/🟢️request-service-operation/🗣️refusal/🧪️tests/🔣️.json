@@ -1,0 +1,9 @@
+{
+  "cases": [
+    { "message": "installed-service.unavailable", "told": true },
+    { "message": "inference-proposal: exact document owner required", "told": true },
+    { "message": "inference-proposal: authenticated authority required", "told": true },
+    { "message": "inference.capacity", "told": true },
+    { "message": "other: installed-service.unavailable", "told": false }
+  ]
+}

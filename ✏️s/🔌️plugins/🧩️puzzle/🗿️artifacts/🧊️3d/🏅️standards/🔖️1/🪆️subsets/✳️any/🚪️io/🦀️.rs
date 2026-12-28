@@ -94,6 +94,9 @@ pub use derived_composition::*;
 
 #[path="🔣️json/🦀️.rs"] pub mod json_native;
 
+#[path = "🧩️catalog-bundles/🦀️.rs"]
+pub mod catalog_bundles;
+
 #[path = "🧊️assembly/🦀️.rs"]
 pub mod assembly;
 

@@ -27,13 +27,20 @@ const engineFile = (name: string, file: string) => resolve(repoRoot, `./🧰️f
 // co-located suite that no runner includes is a gate that reads green while measuring nothing
 // (`🛠️ShellHelpers/🧪️tests/🧩️component` was exactly that: the whole segmented-download drain corpus, in no
 // include list at all — ticket 26/09/02 wave B38).
+const elementFile = (name: string) => resolve(repoRoot, `./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/${name}`);
 const elementSuite = (element: string, name: string, extension = "ts") =>
-  resolve(repoRoot, `./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/${element}/🧪️tests/${name}/🟦️.${extension}`);
+  elementFile(`${element}/🧪️tests/${name}/🟦️.${extension}`);
 // 🖱️ Laws owned by the `ui` module whose only consumer is this renderer — the shell's chrome bands are
 // `ui` elements, and the `ui` module declares no vitest project of its own, so a suite named nowhere else
 // would never run (the same blind gate `elementSuite` exists for).
 const uiSuite = (name: string, extension = "ts") => resolve(repoRoot, `./🧰️framework/🔨️modules/🖱️ui/🧪️tests/${name}/🟦️.${extension}`);
 const engineTestSuites = [
+  elementFile("🔌️PluginRuntime/🤫️commit-order/🟦️.test.ts"),
+  elementFile("🗣️Interpreter/🌉️scene-host-contract/🧪️tests/surface-action.test.ts"),
+  elementFile("🗣️Interpreter/🖱️surface-menu/🧪️tests/window-menu.test.tsx"),
+  elementFile("🔌️PluginRuntime/🚚️handle-turn-drive/🧪️tests/original-media-notice.test.ts"),
+  elementFile("🛠️ShellHelpers/🫥️pending-picture/🧪️tests/preview-ownership.test.tsx"),
+  elementFile("🛠️ShellHelpers/🌳️tree-windows/🧪️tests/🟦️.test.ts"),
   elementSuite("📚️DocumentLibrary", "🧩️component", "tsx"),
   elementSuite("📚️DocumentLibrary", "🧩️component/💾️save-state", "tsx"),
   elementSuite("📚️DocumentLibrary", "🧩️component/🚪️starting-cover", "tsx"),
@@ -152,6 +159,8 @@ const engineTestSuites = [
   engineSuite("🪝️extension-invocation"),
   engineSuite("🔁️refresh-coalescing"),
   engineSuite("🗃️shell-store-reducer"),
+  engineSuite("🎞️editor-feedback", "tsx"),
+  elementSuite("🏛️ShellHost/🗃️browser-documents", "🧩️component", "tsx"),
   engineSuite("🪦️sealed-chrome-target"),
   engineSuite("💾️saved-state", "tsx"),
   engineFile("💾️saved-state", "🖼️canvas.tsx"),
@@ -192,6 +201,9 @@ const engineTestSuites = [
   engineSuite("🛣️workflow-flow-routing"),
   engineSuite("🪪️window-action-panel"),
   engineSuite("🏭️registry-utilities"),
+  elementSuite("🏛️ShellHost/📸️present-values", "🧩️component", "tsx"),
+  resolve(repoRoot, "./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📸️present-values/🧪️tests/🧩️component/ownership.test.tsx"),
+  resolve(repoRoot, "./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📸️present-values/🧪️tests/🧩️component/activation.test.tsx"),
   engineSuite("🔒️shell-option-locks"),
   engineSuite("📣️command-categories-and-dispatch"),
   engineSuite("🧭️command-funnel"),
@@ -531,7 +543,11 @@ const longInSourceSuites = [
   resolve(repoRoot, "./🧰️framework/🔨️modules/🖱️ui/🧬️contract/🧵️retained/📦️wire/🧾️typed/🟦️.ts"),
   resolve(repoRoot, "./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🟦️.tsx"),
 ] as const;
-const exhaustiveTestSuites = [elementSuite("📃️UiDocumentStore", "🧪️suite", "tsx")] as const;
+const exhaustiveTestSuites = [
+  elementSuite("📃️UiDocumentStore", "🧪️suite", "tsx"),
+  resolve(repoRoot, "./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🪟️window-panes/🧪️tests/🗂️catalogue/rail.test.ts"),
+  resolve(repoRoot, "./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧪️tests/📊️table/viewport.test.ts"),
+] as const;
 
 export default defineConfig({
   root: testRoot,

@@ -92,6 +92,7 @@ struct Base {plan:CompositePlan,stale:Vec<u32>}
 
 #[derive(Default)]
 pub struct RetainedComposite {
+    visible_generation:u64,
     pub output:Option<CompositeOutput>,
     pub image:Option<Arc<RasterImage>>,
     pub pending:bool,
@@ -117,6 +118,7 @@ pub struct RetainedComposite {
     adopted:bool,
 }
 impl RetainedComposite {
+    pub fn visible_generation(&self)->u64{self.visible_generation}
     fn revision(&self,stack:&Arc<Vec<RasterStackLayer>>,buffers:&HashMap<String,Arc<PixelImage>>)->Revision{
         let mut images=BTreeMap::new();referenced(stack,buffers,&mut images);
         Revision {view:self.view.clone(),styles:Arc::clone(&self.styles),stack:Arc::clone(stack),images:images.into_iter().collect()}
@@ -144,7 +146,7 @@ impl RetainedComposite {
         if !job.masks().is_empty(){self.masks=job.masks().to_vec();}
         if let Some(composite)=job.composite_mut(){self.canvas=composite.take_canvas();}
     }
-    pub fn select(&mut self,view:View){if self.view!=view{self.abandon();self.view=view;self.output=None;self.image=None;self.base=None;self.built=None;self.target=None;self.pending=true;self.error=None;self.progress=None;}}
+    pub fn select(&mut self,view:View){if self.view!=view{self.abandon();self.view=view;if self.output.is_some()||self.image.is_some(){self.visible_generation=self.visible_generation.wrapping_add(1);}self.output=None;self.image=None;self.base=None;self.built=None;self.target=None;self.pending=true;self.error=None;self.progress=None;}}
     pub fn cancel(&mut self){self.abandon();self.target=None;self.pending=false;self.error=None;self.progress=None;}
     pub fn progress_json(&self)->String{serde_json::json!({"pending":self.pending,"completed":self.progress.as_ref().map_or(0,|p|p.completed),"total":self.progress.as_ref().map_or(0,|p|p.total),"error":self.error}).to_string()}
     /// 🫥️ What the job composites: a pixel layer whose picture has not arrived is transparent and a mask whose picture
@@ -257,6 +259,7 @@ impl RetainedComposite {
             self.image=None;self.output=Some(CompositeOutput {width,height,origin,pixels:Arc::new(pixels)});
         }
         let empty=job.is_empty_stack();
+        if !same||finished>self.shown||self.image.is_none()!=empty{self.visible_generation=self.visible_generation.wrapping_add(1);}
         if finished>self.shown||self.image.is_none()!=empty{
             self.image=None;
             let output=self.output.as_mut().ok_or_else(||String::from("Compositing lost its picture"))?;

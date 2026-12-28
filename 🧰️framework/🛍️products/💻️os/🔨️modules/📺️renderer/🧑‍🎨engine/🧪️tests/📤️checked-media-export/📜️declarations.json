@@ -167,36 +167,67 @@
   "drainBounds": [
     {
       "id": "at-data-page-cap",
-      "dataPages": 8192,
+      "dataPages": 196608,
       "pageBytes": 4096,
       "terminal": true,
       "expectedDelivery": true,
-      "expectedPages": 8192,
-      "expectedTakes": 8193,
+      "expectedPages": 196608,
+      "expectedTakes": 196609,
       "expectedCancel": 0,
       "expectedError": null
     },
     {
       "id": "extra-data-page",
-      "dataPages": 8193,
+      "dataPages": 196609,
       "pageBytes": 1,
       "terminal": true,
       "expectedDelivery": false,
-      "expectedPages": 8192,
-      "expectedTakes": 8193,
+      "expectedPages": 196608,
+      "expectedTakes": 196609,
       "expectedCancel": 1,
       "expectedError": "media-export.pages"
     },
     {
       "id": "missing-terminal-after-cap",
-      "dataPages": 8192,
+      "dataPages": 196608,
       "pageBytes": 4096,
       "terminal": false,
       "expectedDelivery": false,
-      "expectedPages": 8192,
-      "expectedTakes": 8193,
+      "expectedPages": 196608,
+      "expectedTakes": 196609,
       "expectedCancel": 1,
       "expectedError": "media-export.pages"
+    },
+    {
+      "id": "empty-page-before-cap",
+      "dataPages": 1,
+      "pageBytes": 4096,
+      "terminal": false,
+      "expectedDelivery": false,
+      "expectedPages": 1,
+      "expectedTakes": 2,
+      "expectedCancel": 1,
+      "expectedError": "media-export.empty-page"
+    }
+  ],
+  "interruptedDelivery": [
+    {
+      "stage": "open",
+      "producerCancels": 1,
+      "takes": 0,
+      "writes": 0
+    },
+    {
+      "stage": "write",
+      "producerCancels": 1,
+      "takes": 1,
+      "writes": 1
+    },
+    {
+      "stage": "prepare",
+      "producerCancels": 0,
+      "takes": 3,
+      "writes": 2
     }
   ]
 }

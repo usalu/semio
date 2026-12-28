@@ -8,6 +8,19 @@
     "selectionJson": "[\"text-a\"]",
     "hoveredId": "image-b"
   },
+  "settlements": [
+    { "kind": "applied", "release": "pointerup", "phases": ["stream", "commit"] },
+    { "kind": "applied", "release": "pointercancel", "phases": ["stream", "abort"] },
+    { "kind": "refused", "release": "pointerup", "phases": [] }
+  ],
+  "heldStroke": { "down": [80, 100], "moves": [[89, 106], [98, 123]], "points": [[9, 6], [18, 23]] },
+  "liveUtility": [
+    { "id": "pencil-before-render", "rendered": "selectDirect", "chosen": "pencil", "action": "inkApplyEvents" },
+    { "id": "cleared-before-render", "rendered": "pencil", "chosen": null, "action": "interactionSelect" },
+    { "id": "another-window", "rendered": "selectDirect", "chosen": "pencil", "foreign": true, "action": "interactionSelect" },
+    { "id": "app-tool-does-not-arm-ink", "rendered": "selectDirect", "chosen": "selectDirect", "action": "interactionSelect" },
+    { "id": "secondary-press", "rendered": "pencil", "chosen": "pencil", "button": 2, "action": null }
+  ],
   "utilityAuthority": [
     { "id": "armed-before-scene", "scene": "selectDirect", "register": { "surfaceId": "note.play.composite", "utilityId": "pencil" }, "action": "inkApplyEvents" },
     { "id": "cleared-before-scene", "scene": "pencil", "register": { "surfaceId": "note.play.composite", "utilityId": null }, "action": "interactionSelect" },

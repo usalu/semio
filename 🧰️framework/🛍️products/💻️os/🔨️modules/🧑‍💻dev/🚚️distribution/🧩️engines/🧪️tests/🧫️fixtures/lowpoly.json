@@ -1,0 +1,10 @@
+{
+  "variant": "lowpoly",
+  "engines": [
+    "surface"
+  ],
+  "profiles": [
+    "prototype",
+    "release"
+  ]
+}

@@ -36,6 +36,7 @@ impl Default for BoardHost {
             },
             style: BoardStyleState {
                 handle_kinds: BTreeMap::new(),
+                scoped_handle_kinds: BTreeMap::new(),
                 wire_kinds: BTreeMap::new(),
                 node_kinds: BTreeMap::new(),
                 edge_kinds: BTreeMap::new(),
@@ -238,6 +239,15 @@ impl BoardHost {
                     self.closing.push_close_string(key);
                     self.closing.push_close_string(value.name);
                     self.closing.push_close_optional_string(value.default_wire_kind);
+                } else if let Some(mut owner) = self.style.scoped_handle_kinds.first_entry() {
+                    if let Some((key, value)) = owner.get_mut().pop_first() {
+                        self.closing.push_close_string(key);
+                        self.closing.push_close_string(value.name);
+                        self.closing.push_close_optional_string(value.default_wire_kind);
+                    } else {
+                        let (key, _) = owner.remove_entry();
+                        self.closing.push_close_string(key);
+                    }
                 } else {
                     self.closing.close_phase = BoardHostClosePhase::WireKinds;
                 }
@@ -373,6 +383,7 @@ impl BoardHost {
             && self.gestures.region_drag.is_none()
             && self.gestures.region_paint.is_none()
             && self.style.handle_kinds.is_empty()
+            && self.style.scoped_handle_kinds.is_empty()
             && self.style.wire_kinds.is_empty()
             && self.style.node_kinds.is_empty()
             && self.style.edge_kinds.is_empty()

@@ -59,6 +59,14 @@ impl<'ctx> PointerCtx<'ctx> {
         let Some(id) = hit.control_id.as_deref() else {
             return Ok(false);
         };
+        if let Some((window, start)) = semio_renderer_wgpu_shell_windows::WindowState::utility_page_target(id) {
+            if start == 0 {
+                self.windows.utility_page_start.remove(window);
+            } else {
+                self.windows.utility_page_start.insert(window.to_owned(), start);
+            }
+            return Ok(true);
+        }
         if let Some((window_id, chip)) = self.dock.window_pane_chip_target(id, &self.docs) {
             self.dock.toggle_window_pane_chip(&window_id, chip, &self.surfaces, &mut self.docs, &mut self.windows, self.prefs.locale_id == "de")?;
             return Ok(true);
@@ -301,16 +309,30 @@ impl<'ctx> PointerCtx<'ctx> {
                 self.chrome.chrome_build.back_introduction();
                 return Ok(true);
             }
+            id if id.starts_with("shell.panel.page.mobile.") => {
+                let Some((depth, start)) = id["shell.panel.page.mobile.".len()..].split_once('.') else { return Ok(false) };
+                let (Ok(depth), Ok(start)) = (depth.parse::<usize>(), start.parse::<usize>()) else { return Ok(false) };
+                if !self.dock.mobile_panel_visible || depth > self.dock.mobile_panel_path.len() { return Ok(false); }
+                self.dock.mobile_panel_page = Some((depth, start));
+                return Ok(true);
+            }
             id if id.starts_with("shell.panel.tab.mobile.") => {
-                let tab_id = id.trim_start_matches("shell.panel.tab.mobile.").to_string();
-                let tabs = self.as_session().mobile_panel_tabs();
-                self.dock.mobile_panel_path = mobile_panel_reconcile_path(&tabs, &[tab_id.clone()]);
-                self.dock.mobile_panel_visible = true;
-                self.arm_tool_for_panel_tab(&self.dock.mobile_panel_path.clone()).await?;
+                let tab_id = &id["shell.panel.tab.mobile.".len()..];
+                if self.as_session().press_mobile_panel_tab(tab_id) {
+                    self.arm_tool_for_panel_tab(&self.dock.mobile_panel_path.clone()).await?;
+                } else if !self.dock.mobile_panel_visible && self.input.accessibility_focused_control_id.as_deref() == Some(id) {
+                    self.input.accessibility_focused_control_id = Some("ui.mobilePanel.toggle".to_owned());
+                }
                 return Ok(true);
             }
             "ui.mobilePanel.toggle" => {
                 self.dock.mobile_panel_visible = !self.dock.mobile_panel_visible;
+                self.dock.mobile_panel_page = None;
+                self.dock.mobile_panel_folded = None;
+                if self.dock.mobile_panel_visible {
+                    let tabs = self.as_session().mobile_panel_tabs();
+                    self.dock.mobile_panel_path = mobile_panel_reconcile_path(&tabs, &self.dock.mobile_panel_path, &self.dock.panel_path_memory);
+                }
                 return Ok(true);
             }
             id if self.dock.panel_tab_anchor(id).is_some() => {

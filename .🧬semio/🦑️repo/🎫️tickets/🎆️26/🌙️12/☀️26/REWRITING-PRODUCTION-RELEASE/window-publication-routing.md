@@ -1,0 +1,7 @@
+# Window-intent publication
+
+The shell's window-intent callback requested the browser actor publication receipt, then called the publisher directly. It did not acknowledge the receipt. An unavailable publication still settled the input as applied, and a publisher exception became a generic dispatch failure. The [restored publication helper](publication-recovery.md) already handles these transitions for app commands.
+
+Window intents now call that same helper and map its typed failure to `completion-unconfirmed`. A successful local publication reports applied and sends the applied acknowledgment. An unavailable local publication or publisher exception releases operation completion, sends the unavailable acknowledgment and reports unconfirmed completion. This uses the existing actor identity, effect ownership, dispatch, and publication callbacks. Receipt transport retry policy is outside the change.
+
+The [fixture](window-publication.json) runs the actual callback body with deterministic ports and verifies the event sequence independently with Ajv. The old path failed all three vectors (`20261228T164748991Z-58345-sv6g87`). After wiring the helper, all 3 tests and 6 assertions passed (`20261228T164831420Z-60510-yk79xo`). Actual production shell, program dispatch and request-service modules also imported successfully (`20261228T164831419Z-60511-r6ulrf`) after the [scroll focus repair](scroll-overflow-hook-recovery.md). This verifies callback and module linkage; no candidate browser was run.

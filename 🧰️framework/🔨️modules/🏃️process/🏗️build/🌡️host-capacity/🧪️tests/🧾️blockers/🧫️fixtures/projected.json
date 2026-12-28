@@ -1,0 +1,6 @@
+[
+  { "reason": "memory", "held": false, "state": "projected" },
+  { "reason": "load", "held": false, "state": "projected" },
+  { "reason": "ramp", "held": false, "state": "projected" },
+  { "reason": "memory", "held": true, "state": "running" }
+]

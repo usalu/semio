@@ -3,21 +3,21 @@ import { build } from "esbuild";
 import Ajv2020 from "ajv/dist/2020";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { linkDistributionEntry } from "../🟦️.ts";
 import fixture from "./🧫️fixtures/🔣️.json" with { type: "json" };
 import schema from "./🧫️fixtures/🔣️schema.json" with { type: "json" };
 
 test("the neutral linkage fixture follows its schema", () => { expect(new Ajv2020().validate(schema, fixture)).toBe(true); });
 
-const root = mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR ?? tmpdir(), "linkage-"));
+const root = mkdtempSync(resolve(process.env.SEMIO_TEST_ARTIFACT_DIR ?? tmpdir(), "linkage-"));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 for (const [path, content] of Object.entries(fixture.files)) { mkdirSync(dirname(join(root, path)), { recursive: true }); writeFileSync(join(root, path), content); }
 symlinkSync(join(import.meta.dir, ...Array(8).fill(".."), "node_modules"), join(root, "node_modules"), "junction");
 
 /** 🔮️ esbuild stops linking while a file is missing, so the oracle finds the missing file first and the missing export with that file set aside. */
 test("every missing export and file of the entry is listed at once, as an independent bundler finds them", async () => {
-  const linked = await linkDistributionEntry({ workspace: root, entry: fixture.entry, rendererRoot: root, renderer: "react" });
+  const linked = await linkDistributionEntry({ workspace: relative(process.cwd(), root), entry: fixture.entry, rendererRoot: root, renderer: "react" });
   expect(linked.problems).toEqual(fixture.problems);
   expect(linked.modules).toBe(2);
   const errors = (external: string[]) => build({ absWorkingDir: root, entryPoints: [fixture.entry], bundle: true, write: false, format: "esm", logLevel: "silent", external: ["react", "*.svg", "./🤖️generated/*", "@semio-tech/*", ...external] }).then(() => [], error => (error.errors as { text: string }[]).map(row => row.text));

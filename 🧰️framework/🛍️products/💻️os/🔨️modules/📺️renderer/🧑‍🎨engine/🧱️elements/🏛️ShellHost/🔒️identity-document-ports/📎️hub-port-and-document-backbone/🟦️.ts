@@ -1,5 +1,7 @@
 /** 📎️ The hub connection port, the inference port and the document backbone ports of the identity and document ports hook. */
 import { coveredLoadV1, quietAfterLoadV1 } from "../../🔀️document-switch/🟦️.ts";
+import { validateArchiveSizeV1 } from "../📦️archive-size/🟦️.ts";
+import { documentArchivePairV1 } from "../📦️archive-pair/🟦️.ts";
 import { browserStorageUsableV1, shellDataDirV1 } from "../../🗃️browser-documents/🟦️.ts";
 import { noteDocumentActivityV1 } from "../../🫀️document-activity/🟦️.ts";
 import { shellDialogOriginIsCurrentV1, shellDialogOriginV1, shellEffectOwnerIsCurrentV1, type ShellDialogOriginV1, type ShellDialogV1 } from "../../🗨️dialog-origin/🟦️.ts";
@@ -8,7 +10,7 @@ import { AGENT_CREDENTIAL_INSTALL_ENDPOINT_V1, AgentCredentialInstallUnavailable
 import { useCallback, useMemo, useRef, useState } from "../../../⚛️react-port/🟦️.ts";
 import { type AppRole, type AppCatalogue, type WindowEngagement, type WindowMeasure } from "@semio-tech/framework";
 import { type DocumentScope } from "@semio-tech/framework/document/scope";
-import { BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES, DOCUMENT_ARCHIVE_MAXIMUM_BYTES, decodeDocumentArchiveBytes, encodeDocumentArchiveBytes, type DocumentArchivePack, type DocumentArchiveLoadStatus } from "@semio-tech/framework/wire-contracts";
+import { BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES, type DocumentArchivePack, type DocumentArchiveLoadStatus } from "@semio-tech/framework/wire-contracts";
 import { decodeBackboneMessage, encodeBackboneWorkerRequest } from "@semio-tech/framework/backbone";
 import { type DirectorySessionAuthorityV1 } from "@semio-tech/framework/directory/schema/session-authority-v1";
 import { type DirectoryEvent } from "@semio-tech/framework/directory/schema";
@@ -241,8 +243,7 @@ export function useHubPortInferenceAndDocumentBackbone({ hubSessionCapabilityRef
   /** 🗃️ Loads one archive into a program through the stepped, ACK-owned archive load: `task` hears every polled status and
    * cancels it; a cancelled or faulted load leaves the previous document exactly as it was and its backbone bound again. */
   const loadDocumentArchive = useCallback(async (plugin: PluginWasmHandle, instanceId: number, archive: DocumentArchivePack, current: () => boolean, task?: DocumentArchiveLoadTaskV1): Promise<boolean> => {
-    const archiveBytes = encodeDocumentArchiveBytes(archive);
-    if (archiveBytes.length > DOCUMENT_ARCHIVE_MAXIMUM_BYTES) throw new Error("document-backbone.archive-capacity");
+    validateArchiveSizeV1(archive);
     if (!plugin.loadAppDocumentArchive) throw new Error("document-backbone.archive-loader-unavailable");
     const load = plugin.loadAppDocumentArchive;
     await core.keyboard.held.finishFor(plugin.pluginId, instanceId);
@@ -279,7 +280,7 @@ export function useHubPortInferenceAndDocumentBackbone({ hubSessionCapabilityRef
     }
   }, [bindDocumentBackbone, documentAttachmentLane, beginActorSourceWork, beginDocumentSourceWork, core.documentLoadGateRef]);
   const loadDocumentPair = useCallback(async (plugin: PluginWasmHandle, instanceId: number, pack: Uint8Array, spr: Uint8Array, current: () => boolean, task?: DocumentArchiveLoadTaskV1): Promise<boolean> =>
-    loadDocumentArchive(plugin, instanceId, spr.length === 0 ? decodeDocumentArchiveBytes(pack) : { parent_pack: Array.from(pack), parent_spr: Array.from(spr), members: [] }, current, task), [loadDocumentArchive]);
+    loadDocumentArchive(plugin, instanceId, documentArchivePairV1(pack, spr), current, task), [loadDocumentArchive]);
   const captureDialogOrigin = useCallback((target: ActiveSession | null): ShellDialogOriginV1 | null =>
     shellDialogOriginV1(target, [...openDocumentSessionsRef.current].map(([runtimeKey, entry]) => ({ runtimeKey, ...entry }))), []);
   const isCurrentDialogOrigin = useCallback((origin: ShellDialogOriginV1 | null): boolean =>

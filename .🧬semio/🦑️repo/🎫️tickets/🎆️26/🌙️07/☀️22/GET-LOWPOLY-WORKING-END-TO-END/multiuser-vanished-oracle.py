@@ -1,11 +1,11 @@
 """👻️ Runs the independent Python implementation of the lowpoly leaves over every committed selection and paint vector
 whose outcome is applied or a warned no-op, including the vanished-target ones the differential feature does not list:
-apply must give the committed after-snapshot, and apply then inverse the before-snapshot. Run: .venv/bin/python <this>."""
+apply must give the committed after-snapshot, and apply then inverse the before-snapshot. From the checkout, run repo tools exec uv -- run --locked --group dev python <this>."""
 import glob, importlib.util, json, pathlib, sys, types
 
-root = pathlib.Path(__file__).resolve()
-while root.name != ".🧬semio":
-    root = root.parent
+root = next((parent for parent in pathlib.Path(__file__).resolve().parents if parent.name == ".🧬semio"), None)
+if root is None:
+    raise SystemExit("Run the replay oracle from its ticket inside the semio checkout.")
 subset = root.parent / "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any"
 stub = types.ModuleType("semio_repo_test")
 stub.Adapter = stub.Outcome = object

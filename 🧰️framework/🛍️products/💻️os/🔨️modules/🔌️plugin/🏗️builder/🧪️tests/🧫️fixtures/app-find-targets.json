@@ -1,0 +1,66 @@
+{
+  "panel": "lookup",
+  "tool": "find",
+  "window": "main",
+  "cases": [
+    {
+      "action": "openAppFind",
+      "args": {
+        "panelTabId": "lookup",
+        "fieldKey": "query"
+      },
+      "accepted": true
+    },
+    {
+      "action": "openAppFind",
+      "args": {
+        "panelTabId": "unknown",
+        "fieldKey": "query"
+      },
+      "accepted": false
+    },
+    {
+      "action": "openAppFind",
+      "args": {
+        "toolId": "find",
+        "windowKindId": "main",
+        "inputIdPrefix": "search"
+      },
+      "accepted": true
+    },
+    {
+      "action": "openAppFind",
+      "args": {
+        "toolId": "unknown",
+        "windowKindId": "main",
+        "inputIdPrefix": "search"
+      },
+      "accepted": false
+    },
+    {
+      "action": "openAppFind",
+      "args": {
+        "toolId": "find",
+        "windowKindId": "unknown",
+        "inputIdPrefix": "search"
+      },
+      "accepted": false
+    },
+    {
+      "action": "openAppFind",
+      "args": {
+        "toolId": "find",
+        "windowKindId": "main"
+      },
+      "accepted": false
+    },
+    {
+      "action": "unknown",
+      "args": {
+        "panelTabId": "lookup",
+        "fieldKey": "query"
+      },
+      "accepted": false
+    }
+  ]
+}

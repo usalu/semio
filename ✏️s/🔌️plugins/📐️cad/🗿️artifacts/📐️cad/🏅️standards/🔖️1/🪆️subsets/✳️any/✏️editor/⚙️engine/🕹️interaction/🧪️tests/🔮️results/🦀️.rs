@@ -3,7 +3,7 @@
 //! @see [`super::super::result`]
 
 use super::*;
-use super::super::edits::{EditJob, EditRequest};
+use super::super::edits::{Boolean, EditJob, EditProgress, EditRequest, SceneSource};
 use super::super::result::{attach, forget, landed, run_slice, take_hop, want, Slice};
 use super::super::scene::{norm, sub};
 use semio_framework_test_fixtures::fixture_path;
@@ -97,6 +97,21 @@ fn two_boxes() -> CommitScene {
     CommitScene::new(boxes.to_vec(), None)
 }
 
+#[semio_framework_async_macros::async_test]
+async fn boolean_operand_loading_reports_completed_solids_before_kernel_work() {
+    let scene = two_boxes();
+    let source = SceneSource::Held(&scene);
+    let request = EditRequest::Boolean { kind: Boolean::Union, sets: [vec!["a".into(), "b".into()], Vec::new()] };
+    let mut job = EditJob::new(request, "spatial.shape.edit", &CadObjectName::literal("union"));
+    assert!(job.step(&source, &next_id).unwrap().is_none());
+    assert_eq!(job.progress(), Some(EditProgress::LoadingSolids { done: 0, total: 2 }));
+    assert!(job.step(&source, &next_id).unwrap().is_none());
+    assert_eq!(job.progress(), Some(EditProgress::LoadingSolids { done: 1, total: 2 }));
+    assert!(job.step(&source, &next_id).unwrap().is_none());
+    assert_eq!(job.progress(), Some(EditProgress::LoadingSolids { done: 2, total: 2 }));
+    assert!(job.finish(&scene, &next_id).is_ok());
+}
+
 fn uniting(scene: &CommitScene, window: &str, picks: &[&str]) -> CadEngagementScratch {
     let mut session = start_session("solid.booleanUnion", CadPaneId::Shape).expect("session");
     attach_scene(&mut session, std::sync::Arc::new(SceneIndex::build(scene)));
@@ -162,7 +177,14 @@ async fn new_operands_drop_the_running_edit_and_cancelling_drops_everything() {
     assert_eq!(run_hops(window, &scene), Slice::Settled { armed: false });
     attach(&mut session, window);
     assert_eq!(session.result.record().and_then(|record| record.get("refused")).and_then(DslValue::as_str), Some("union-needs-two"), "the answer belongs to the new operands");
-    want(window, Some(&uniting(&scene, window, &["a", "b"])));
+    let refusal = step_refusal(&session).expect("a failed preview explains itself before confirmation");
+    assert_eq!(refusal.reason, RefusalReason::UnionNeedsTwo);
+    assert_eq!(refusal.text(Terminology::Native, Locale::En), "a union needs at least two solids");
+    assert_eq!(refusal.text(Terminology::Native, Locale::De), "eine Vereinigung braucht mindestens zwei Volumenkörper");
+    pick_for_tool(&mut session, &scene, "b", None);
+    want(window, Some(&session));
+    attach(&mut session, window);
+    assert!(step_refusal(&session).is_none(), "the previous refusal cannot follow the corrected operands");
     want(window, None);
     assert!(!take_hop(window), "a cancelled tool asks for no hop");
     assert_eq!(run_slice(window, &|| panic!("no scene is read for a cancelled tool"), &next_id), Slice::Idle);

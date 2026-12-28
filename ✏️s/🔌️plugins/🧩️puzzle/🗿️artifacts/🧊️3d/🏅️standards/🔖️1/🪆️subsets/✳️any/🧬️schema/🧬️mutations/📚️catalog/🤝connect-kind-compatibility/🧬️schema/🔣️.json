@@ -13,6 +13,16 @@
     "target"
   ],
   "properties": {
+    "id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "mutation": {
       "const": "connectKindCompatibility"
     },

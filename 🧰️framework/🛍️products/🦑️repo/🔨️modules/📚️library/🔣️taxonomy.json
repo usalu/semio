@@ -30836,6 +30836,10 @@
             "manifestPath": "🧰️framework/🔨️modules/📡️replication/📦️packages/🟦️typescript/package.json",
             "entryPath": "🧰️framework/🔨️modules/📡️replication/📦️packages/🟦️typescript/🟦️.ts"
           },
+          "@semio-tech/framework-transient": {
+            "manifestPath": "🧰️framework/🔨️modules/🫧️transient/package.json",
+            "entryPath": "🧰️framework/🔨️modules/🫧️transient/🟦️.ts"
+          },
           "@semio-tech/nx-bootstrap-tools/retention/generation": {
             "manifestPath": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/package.json",
             "entryPath": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🧹️retention/📦️generation/🟦️.ts"
@@ -35077,7 +35081,8 @@
         "🔀️reorder": "reorder-animations",
         "🏷️rename": "change-animation-name",
         "🛤️change-channel": "change-animation-channel",
-        "📈️change-sampler": "change-animation-sampler"
+        "📈️change-sampler": "change-animation-sampler",
+        "➕️track": "change-animation-track"
       },
       "🦴️skin": {
         "🌱️create": "create-skin",

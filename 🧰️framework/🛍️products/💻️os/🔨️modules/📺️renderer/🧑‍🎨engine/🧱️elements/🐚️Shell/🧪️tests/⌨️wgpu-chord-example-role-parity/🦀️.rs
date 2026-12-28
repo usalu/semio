@@ -108,8 +108,46 @@ fn focused_input_follows_the_instance_even_with_a_shared_controller() {
         let focus = row["window"].as_str();
         let owner = shell.docs.input_session(focus, &shell.plugins);
         assert_eq!(owner.map(|session| u64::from(session.instance_id)), row["owner"].as_u64(), "{row}");
-        let descriptor = shell.docs.match_app_keybinding(focus, &shell.plugins, &semio_ui_wgpu_input::KeyAction::Char("r".into()), &PointerModifiers::default(), &shell.chrome);
+        let descriptor = shell.docs.match_app_keybinding(focus, Some("page"), &shell.plugins, &semio_ui_wgpu_input::KeyAction::Char("r".into()), &PointerModifiers::default(), &shell.chrome);
         assert_eq!(descriptor.as_ref().map(|value| value.action.as_str()), row["verb"].as_str(), "{row}");
+    }
+}
+
+#[test]
+fn shared_shortcuts_follow_the_mounted_pane() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🏛️ShellHost/🧪️tests/🧫️fixtures/🧰️utility-shortcuts/🔣️.json")).unwrap();
+    let collisions = &fixture["collisions"];
+    let bindings = collisions["bindings"].as_array().unwrap().iter().map(|row| {
+        let mut item = binding(row["keys"].as_str().unwrap(), row["action"]["action"].as_str().unwrap());
+        item.action.args = row["action"].get("args").map(|args| serde_json::from_value(args.clone()).unwrap());
+        item
+    }).collect();
+    let mut shell = shell_with_keybindings(bindings);
+    let app = &mut shell.docs.session.as_mut().unwrap().app;
+    let base = app.window_kinds.iter().next().unwrap().clone();
+    let kinds = fixture["windows"]["kinds"].as_array().unwrap().iter().map(|row| {
+        let mut kind = base.clone();
+        let id = row["id"].as_str().unwrap();
+        kind.id = id.into();
+        kind.utilities = row["utilities"].as_array().unwrap().iter().map(|value| semio_framework::UtilityRef::from(value.as_str().unwrap())).collect();
+        kind.actions = collisions["actions"][id].as_array().unwrap().iter().map(|value| {
+            let action = value.as_str().unwrap();
+            semio_framework::ActionDefinition::new(action, LocalizedLabel::native(action, action), semio_framework::ActionKind::Mutation, "create")
+        }).collect();
+        kind
+    }).collect::<Vec<_>>();
+    app.window_kinds = kinds.try_into().unwrap();
+    app.commands = collisions["commands"].as_array().unwrap().iter().map(|value| {
+        let id = value.as_str().unwrap();
+        semio_framework::CommandDefinition::new_catalog(id, LocalizedLabel::native(id, id), "document", semio_framework::ActionKind::Mutation)
+    }).collect();
+    for row in collisions["cases"].as_array().unwrap() {
+        let focused = row["window"].as_str();
+        let kind = fixture["windows"]["mounted"].as_array().unwrap().iter().find(|item| item["id"] == row["window"]).and_then(|item| item["windowKindId"].as_str());
+        let key = semio_ui_wgpu_input::KeyAction::Char(row["key"].as_str().unwrap().into());
+        let selected = shell.docs.match_app_keybinding(focused, kind, &shell.plugins, &key, &PointerModifiers::default(), &shell.chrome);
+        let id = selected.as_ref().map(|item| item.args.as_ref().and_then(|args| args.get("utilityId")).and_then(|value| value.as_str()).unwrap_or(&item.action));
+        assert_eq!(id, row["expected"].as_str(), "{row}");
     }
 }
 
@@ -123,7 +161,7 @@ fn binding(keys: &str, action: &str) -> Keybinding {
 #[test]
 fn escape_resolves_the_apps_own_engagement_abort_binding() {
     let shell = shell_with_keybindings(vec![binding("escape", "engagementAbort")]);
-    let resolved = shell.docs.match_app_keybinding(shell.windows.active_window_id.as_deref(), &shell.plugins, &semio_ui_wgpu_input::KeyAction::Escape, &PointerModifiers::default(), &shell.chrome);
+    let resolved = shell.docs.match_app_keybinding(shell.windows.active_window_id.as_deref(), shell.windows.active_window_id.as_deref().and_then(|id| shell.dock.dock.window_kind_id(id)), &shell.plugins, &semio_ui_wgpu_input::KeyAction::Escape, &PointerModifiers::default(), &shell.chrome);
     assert_eq!(resolved.map(|descriptor| descriptor.action), Some("engagementAbort".to_string()));
 }
 
@@ -137,7 +175,7 @@ fn escape_resolves_the_apps_own_engagement_abort_binding() {
 fn a_comma_separated_binding_matches_each_chord_it_declares() {
     let shell = shell_with_keybindings(vec![binding("delete,backspace", "deleteSelection")]);
     for action in [semio_ui_wgpu_input::KeyAction::Delete, semio_ui_wgpu_input::KeyAction::Backspace] {
-        let resolved = shell.docs.match_app_keybinding(shell.windows.active_window_id.as_deref(), &shell.plugins, &action, &PointerModifiers::default(), &shell.chrome);
+        let resolved = shell.docs.match_app_keybinding(shell.windows.active_window_id.as_deref(), shell.windows.active_window_id.as_deref().and_then(|id| shell.dock.dock.window_kind_id(id)), &shell.plugins, &action, &PointerModifiers::default(), &shell.chrome);
         assert_eq!(resolved.map(|descriptor| descriptor.action), Some("deleteSelection".to_string()), "{action:?} is one of the binding's own chords");
     }
 }
@@ -149,9 +187,9 @@ fn a_comma_separated_binding_matches_each_chord_it_declares() {
 fn a_binding_that_also_claims_a_shell_chord_keeps_its_other_chords() {
     let shell = shell_with_keybindings(vec![binding("mod+p,mod+d", "duplicateSelection")]);
     let (shell_chord, shell_modifiers) = probe_chord("mod+p");
-    assert_eq!(shell.docs.match_app_keybinding(shell.windows.active_window_id.as_deref(), &shell.plugins, &shell_chord, &shell_modifiers, &shell.chrome), None, "mod+p is the shell's palette chord and never an app's");
+    assert_eq!(shell.docs.match_app_keybinding(shell.windows.active_window_id.as_deref(), shell.windows.active_window_id.as_deref().and_then(|id| shell.dock.dock.window_kind_id(id)), &shell.plugins, &shell_chord, &shell_modifiers, &shell.chrome), None, "mod+p is the shell's palette chord and never an app's");
     let (app_chord, app_modifiers) = probe_chord("mod+d");
-    assert_eq!(shell.docs.match_app_keybinding(shell.windows.active_window_id.as_deref(), &shell.plugins, &app_chord, &app_modifiers, &shell.chrome).map(|descriptor| descriptor.action), Some("duplicateSelection".to_string()));
+    assert_eq!(shell.docs.match_app_keybinding(shell.windows.active_window_id.as_deref(), shell.windows.active_window_id.as_deref().and_then(|id| shell.dock.dock.window_kind_id(id)), &shell.plugins, &app_chord, &app_modifiers, &shell.chrome).map(|descriptor| descriptor.action), Some("duplicateSelection".to_string()));
 }
 
 /// ⚖️ LAW: `mod+z` / `mod+shift+z` / `mod+y` resolve to the framework-universal undo/redo verbs an app

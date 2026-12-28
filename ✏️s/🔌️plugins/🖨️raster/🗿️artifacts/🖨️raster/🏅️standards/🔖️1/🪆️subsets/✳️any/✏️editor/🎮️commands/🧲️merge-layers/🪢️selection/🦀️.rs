@@ -3,6 +3,23 @@
 //! The merged layer lands in the deepest group that holds every participant, at the place of the branch with the
 //! topmost participant. Hidden selected layers take no part and stay where they are.
 
+#[path = "🚶️walk/🦀️.rs"]
+pub mod walk;
+#[path = "🎯️validation/🦀️.rs"]
+pub mod validation;
+#[path = "📇️index/🦀️.rs"]
+pub mod index;
+#[path = "📚️collection/🦀️.rs"]
+pub mod collection;
+#[path = "🔎️inspection/🦀️.rs"]
+pub mod inspection;
+#[path = "📍️placement/🦀️.rs"]
+pub mod placement;
+#[path = "📤️output/🦀️.rs"]
+pub mod output;
+#[path = "🏗️materialization/🦀️.rs"]
+pub mod materialization;
+
 use semio_s_artifact_raster_raster_model::{find_layer, layer_blend_mode, layer_clipping, layer_node_id, layer_opacity, layer_visible, require_layer_edit, RasterBlendMode, RasterLayerNode};
 
 /// ⚠️ Where the picture may differ after the merge, and how many hidden selected layers were left out.

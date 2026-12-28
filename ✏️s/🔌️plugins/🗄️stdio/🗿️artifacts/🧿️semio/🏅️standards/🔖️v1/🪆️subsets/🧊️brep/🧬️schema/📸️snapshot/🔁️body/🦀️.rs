@@ -92,6 +92,10 @@ fn vec2_to_point2(v: Vec2) -> SemioPoint2 {
 }
 //#endregion 🔖️PointVectorBridge
 
+#[path = "🎀️spline-preview/🦀️.rs"]
+mod spline_preview;
+pub use spline_preview::{bounded_spline_polyline, matching_planar_spline_trim};
+
 //#region 🔖️CurveSurfaceBridge
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn frame_from_origin_axis(origin: SemioPoint3, axis: SemioPoint3) -> Frame3 {
@@ -475,6 +479,10 @@ fn body_from_snapshot_impl(snapshot: &SemioBrepSnapshot) -> Result<(Body, Vec<Fa
         seed_edges.push(SeedEdge { label: resolver.resolve(&e.id), v0: resolver.resolve(&e.start_vertex), v1: resolver.resolve(&e.end_vertex), curve, range, tol: Tol::new(if e.tol > 0.0 { e.tol } else { Tol::DEFAULT.0 }) });
     }
 
+    let mut loops_by_id: HashMap<&str, &BrepLoop> = HashMap::new();
+    for ring in &snapshot.loops {
+        loops_by_id.entry(ring.id.as_str()).or_insert(ring);
+    }
     let mut seed_loops: Vec<Vec<(PersistentLabel, bool)>> = Vec::new();
     let mut loop_index_by_id: HashMap<String, usize> = HashMap::new();
     let mut resolve_loop = |loop_id: &str, resolver: &mut LabelResolver| -> Option<usize> {
@@ -484,7 +492,7 @@ fn body_from_snapshot_impl(snapshot: &SemioBrepSnapshot) -> Result<(Body, Vec<Fa
         if let Some(&idx) = loop_index_by_id.get(loop_id) {
             return Some(idx);
         }
-        let brep_loop = snapshot.loops.iter().find(|l| l.id == loop_id)?;
+        let brep_loop = loops_by_id.get(loop_id)?;
         let ring: Vec<(PersistentLabel, bool)> = brep_loop.edges.iter().map(|le| (resolver.resolve(&le.edge), le.orientation)).collect();
         let idx = seed_loops.len();
         seed_loops.push(ring);
@@ -493,17 +501,18 @@ fn body_from_snapshot_impl(snapshot: &SemioBrepSnapshot) -> Result<(Body, Vec<Fa
     };
 
     let mut seed_faces: Vec<SeedFace> = Vec::with_capacity(snapshot.faces.len());
-    let mut face_loop_ids: Vec<(String, Vec<String>)> = Vec::with_capacity(snapshot.faces.len());
+    let mut face_loop_ids: Vec<Vec<&str>> = Vec::with_capacity(snapshot.faces.len());
     for f in &snapshot.faces {
         let outer = resolve_loop(&f.outer_loop, &mut resolver);
-        let inners: Vec<usize> = f.inner_loops.iter().filter_map(|lid| resolve_loop(lid, &mut resolver)).collect();
+        let resolved_inners: Vec<(&str, usize)> = f.inner_loops.iter().filter_map(|lid| resolve_loop(lid, &mut resolver).map(|idx| (lid.as_str(), idx))).collect();
+        let inners = resolved_inners.iter().map(|(_, idx)| *idx).collect();
         seed_faces.push(SeedFace { label: resolver.resolve(&f.id), surface: brep_surface_to_native(&f.surface), outer, inners, flipped: !f.orientation, tol: Tol::new(if f.tol > 0.0 { f.tol } else { Tol::DEFAULT.0 }) });
         let mut ring_ids = Vec::with_capacity(1 + f.inner_loops.len());
-        if !f.outer_loop.is_empty() {
-            ring_ids.push(f.outer_loop.clone());
+        if outer.is_some() {
+            ring_ids.push(f.outer_loop.as_str());
         }
-        ring_ids.extend(f.inner_loops.iter().cloned());
-        face_loop_ids.push((f.id.clone(), ring_ids));
+        ring_ids.extend(resolved_inners.iter().map(|(id, _)| *id));
+        face_loop_ids.push(ring_ids);
     }
 
     let seed_shells: Vec<SeedShell> = snapshot.shells.iter().map(|s| SeedShell { label: resolver.resolve(&s.id), faces: s.faces.iter().map(|sf| resolver.resolve(&sf.face)).collect() }).collect();
@@ -519,24 +528,25 @@ fn body_from_snapshot_impl(snapshot: &SemioBrepSnapshot) -> Result<(Body, Vec<Fa
     let (mut body, face_ids) = Body::from_seed_with_face_ids(&seed);
 
     if !snapshot.coedges.is_empty() {
-        let face_id_by_label: HashMap<PersistentLabel, FaceId> = body.faces.iter().map(|(id, face)| (face.label, id)).collect();
-        for (face_snapshot_id, ring_ids) in &face_loop_ids {
-            let Some(f) = snapshot.faces.iter().find(|f| &f.id == face_snapshot_id) else { continue };
-            let face_label = resolver.resolve(&f.id);
-            let Some(&face_id) = face_id_by_label.get(&face_label) else { continue };
+        let mut coedges_by_loop: HashMap<&str, Vec<&BrepCoedge>> = HashMap::new();
+        for coedge in &snapshot.coedges {
+            coedges_by_loop.entry(coedge.loop_id.as_str()).or_default().push(coedge);
+        }
+        for (&face_id, ring_ids) in face_ids.iter().zip(&face_loop_ids) {
             let native_loop_ids = body.face_loops(face_id);
-            let mut shared_pcurves: Vec<(EdgeId, &BrepCurve2, Curve2Id)> = Vec::new();
+            let mut shared_pcurves: HashMap<EdgeId, Vec<(&BrepCurve2, Curve2Id)>> = HashMap::new();
             for (native_loop_id, brep_loop_id) in native_loop_ids.iter().zip(ring_ids.iter()) {
                 let native_coedge_ids = body.loop_coedges(*native_loop_id);
-                let brep_coedges: Vec<&BrepCoedge> = snapshot.coedges.iter().filter(|c| &c.loop_id == brep_loop_id).collect();
+                let Some(brep_coedges) = coedges_by_loop.get(brep_loop_id) else { continue };
                 for (native_cid, brep_coedge) in native_coedge_ids.iter().zip(brep_coedges.iter()) {
                     let Some(pcurve) = &brep_coedge.pcurve else { continue };
                     let Some(edge_id) = body.coedges.get(*native_cid).map(|coedge| coedge.edge) else { continue };
-                    let curve2_id = match shared_pcurves.iter().find(|(edge, shared, _)| *edge == edge_id && *shared == pcurve) {
-                        Some(&(_, _, id)) => id,
+                    let edge_pcurves = shared_pcurves.entry(edge_id).or_default();
+                    let curve2_id = match edge_pcurves.iter().find(|(shared, _)| *shared == pcurve) {
+                        Some(&(_, id)) => id,
                         None => {
                             let id = body.curves2.insert(brep_curve2_to_native(pcurve));
-                            shared_pcurves.push((edge_id, pcurve, id));
+                            edge_pcurves.push((pcurve, id));
                             id
                         }
                     };

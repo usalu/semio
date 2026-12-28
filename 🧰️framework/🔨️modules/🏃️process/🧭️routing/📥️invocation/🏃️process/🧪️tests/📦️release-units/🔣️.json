@@ -1,0 +1,18 @@
+[
+  {
+    "resource": "source:implementation-closure:3",
+    "expected": "repo:install · Reading the sources of the build implementation: 3 files"
+  },
+  {
+    "resource": "cargo:release-compile:units:2:3:1",
+    "expected": "repo:install · Release compilation: 2 restored, 3 compiled, 1 failed by 4 s"
+  },
+  {
+    "resource": "cargo:release-compile:units:0:0:0",
+    "expected": null
+  },
+  {
+    "resource": "cargo:release-compile:units:01:2:3",
+    "expected": null
+  }
+]

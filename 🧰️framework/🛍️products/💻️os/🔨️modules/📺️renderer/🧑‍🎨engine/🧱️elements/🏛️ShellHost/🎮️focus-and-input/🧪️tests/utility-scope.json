@@ -1,0 +1,145 @@
+{
+  "windows": [
+    {
+      "id": "model",
+      "windowKindId": "model"
+    },
+    {
+      "id": "uv",
+      "windowKindId": "uv"
+    },
+    {
+      "id": "second",
+      "windowKindId": "model"
+    }
+  ],
+  "utilities": [
+    {
+      "id": "move",
+      "group": "transform"
+    },
+    {
+      "id": "uvMove",
+      "group": "uv"
+    },
+    {
+      "id": "brush",
+      "group": "paint"
+    },
+    {
+      "id": "eraser",
+      "group": "paint"
+    }
+  ],
+  "steps": [
+    {
+      "mode": "edit",
+      "set": {},
+      "held": [
+        "move",
+        null,
+        "move"
+      ]
+    },
+    {
+      "mode": "paint",
+      "set": {},
+      "held": [
+        "move",
+        null,
+        "move"
+      ]
+    },
+    {
+      "mode": "paint",
+      "set": {
+        "uv": "eraser"
+      },
+      "held": [
+        "move",
+        "eraser",
+        "move"
+      ]
+    },
+    {
+      "mode": "paint",
+      "set": {
+        "model": "brush"
+      },
+      "held": [
+        "brush",
+        "eraser",
+        "move"
+      ]
+    },
+    {
+      "mode": "paint",
+      "set": {
+        "second": "brush"
+      },
+      "held": [
+        "brush",
+        "eraser",
+        "brush"
+      ]
+    },
+    {
+      "mode": "paint",
+      "set": {
+        "model": null
+      },
+      "held": [
+        null,
+        "eraser",
+        "brush"
+      ]
+    },
+    {
+      "mode": "edit",
+      "set": {
+        "uv": "uvMove"
+      },
+      "held": [
+        null,
+        "uvMove",
+        "brush"
+      ]
+    },
+    {
+      "mode": "paint",
+      "set": {},
+      "held": [
+        null,
+        "uvMove",
+        "brush"
+      ]
+    }
+  ],
+  "modes": [
+    {
+      "id": "edit"
+    },
+    {
+      "id": "paint"
+    }
+  ],
+  "windowKinds": [
+    {
+      "id": "model",
+      "utilities": [
+        "move",
+        "brush",
+        "eraser"
+      ],
+      "initialUtilityId": "move"
+    },
+    {
+      "id": "uv",
+      "utilities": [
+        "uvMove",
+        "brush",
+        "eraser"
+      ]
+    }
+  ]
+}

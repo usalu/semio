@@ -175,6 +175,22 @@
   ],
   "openLinked": [
     {
+      "name": "linked station open leaves a closed requesting model closed",
+      "args": {"documentId": "doc-new", "thenAction": "read-weather-station"},
+      "kept": true,
+      "tabs": true,
+      "invokingAfter": false,
+      "expected": ["kept:doc-new:shown"]
+    },
+    {
+      "name": "linked station open skips an already retired requester",
+      "args": {"documentId": "doc-new", "thenAction": "read-weather-station"},
+      "kept": false,
+      "tabs": false,
+      "invokingBefore": false,
+      "expected": []
+    },
+    {
       "name": "open-kept-in-tabs",
       "args": {
         "documentId": "doc-new",
@@ -213,6 +229,19 @@
         "router",
         "returned",
         "then:read-weather-station"
+      ]
+    },
+    {
+      "name": "A refused local open never returns or dispatches the follow-up",
+      "args": {
+        "documentId": "kept-raster",
+        "thenAction": "use-kept-raster"
+      },
+      "tabs": true,
+      "kept": true,
+      "opened": false,
+      "expected": [
+        "kept:kept-raster:shown"
       ]
     }
   ]

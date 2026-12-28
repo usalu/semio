@@ -1,0 +1,7 @@
+{
+  "retainedBytes": 1024,
+  "withdrawnBytes": 2048,
+  "durablySavedBytes": 196611,
+  "holdersBeforeDispatch": 2,
+  "holdersAfterCleanup": 1
+}

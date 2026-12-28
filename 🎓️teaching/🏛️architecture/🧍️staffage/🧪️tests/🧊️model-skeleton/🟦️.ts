@@ -70,6 +70,13 @@ const admits = (part: object | undefined, scale: string, member = false): boolea
   return long >= (bar ? VOLUME_LIMITS.slenderMemberRatio : VOLUME_LIMITS.slenderRatio) * wide - 1e-9;
 };
 
+/** 🕸️ Whether a body solid is carried by a bone: by the weight that dominates its blend, or without `weights` by its own frame (`bone` only frames the coordinates of a weighted solid).
+ * @see ../../🧬️schema/🟦️.ts — `VolumeSolidBase` */
+const carriedBy = (solid: object, bone: string): boolean => {
+  const { bone: frame, weights } = solid as VolumeSolid;
+  return weights ? weights.some((entry) => entry.bone === bone && entry.weight > 0.5) : frame === bone;
+};
+
 /** 🦴️ Whether a bone still has a `member` solid in a structure list: its own, or one that spans it and names it in `members`. */
 const carried = (structure: readonly object[], bone: string): boolean => structure.some((entry) => {
   const solid = entry as { part?: string; member?: string; members?: readonly string[] };
@@ -1475,10 +1482,10 @@ const catalog2 = {
           expect(volume.status).toBe("authored");
           if (volume.status !== "authored") throw new Error(p.asset);
           for (const id of [p.neck, p.head, ...p.segments]) {
-            const flesh = high.body.filter(s => s.bone === id), bones = high.structure.filter(s => s.member === id);
+            const flesh = high.body.filter(s => carriedBy(s, id)), bones = high.structure.filter(s => s.member === id);
             if (flesh.length === 0 || flesh.some(s => admits(s, scale))) {
-              expect(volume.body.some(s => s.bone === id), id+" 1:"+scale).toBe(true);
-              facts[`${p.asset}/${scale}/${id}/body`] = volume.body.some(s => s.bone === id);
+              expect(volume.body.some(s => carriedBy(s, id)), id+" 1:"+scale).toBe(true);
+              facts[`${p.asset}/${scale}/${id}/body`] = volume.body.some(s => carriedBy(s, id));
             }
             if (bones.length === 0 || bones.some(s => admits(s, scale, s.part === "member"))) {
               expect(volume.structure.some(s => s.member === id), id+" 1:"+scale).toBe(true);
@@ -1507,8 +1514,8 @@ const catalog2 = {
         facts[`${p.asset}/parents`] = [parentOf(p.head), parentOf(p.neck)];
         for (const [scale, volume] of scalesOf(asset)) {
           for (const id of [p.neck, p.head, ...p.segments]) {
-            const flesh = high.body.filter((s: Raw) => s.bone === id), bones = high.structure.filter((s: Raw) => s.member === id);
-            if (flesh.length === 0 || flesh.some((s: Raw) => admits(s, scale))) facts[`${p.asset}/${scale}/${id}/body`] = volume.body.some((s: Raw) => s.bone === id);
+            const flesh = high.body.filter((s: Raw) => (s.weights ? s.weights.some((w: Raw) => w.bone === id && w.weight > 0.5) : s.bone === id)), bones = high.structure.filter((s: Raw) => s.member === id);
+            if (flesh.length === 0 || flesh.some((s: Raw) => admits(s, scale))) facts[`${p.asset}/${scale}/${id}/body`] = volume.body.some((s: Raw) => (s.weights ? s.weights.some((w: Raw) => w.bone === id && w.weight > 0.5) : s.bone === id));
             if (bones.length === 0 || bones.some((s: Raw) => admits(s, scale, s.part === "member"))) facts[`${p.asset}/${scale}/${id}/structure`] = volume.structure.some((s: Raw) => s.member === id);
           }
           for (const [landmark, id] of p.outlets) {

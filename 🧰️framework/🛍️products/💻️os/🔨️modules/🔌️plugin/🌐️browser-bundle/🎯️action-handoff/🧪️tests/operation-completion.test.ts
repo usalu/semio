@@ -5,6 +5,7 @@ import { parseBrowserActorOperationCompletionV1, type BrowserActorActionRequestV
 import { BrowserActorActionMailboxV1 } from "@semio-tech/framework/browser-bundle/action-handoff/requests";
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import fixture from "./🧫️fixtures/🔣️.json" with { type: "json" };
+import capacity from "./🧫️fixtures/operation-capacity.json" with { type: "json" };
 
 const { kind: _kind, payload: _payload, ...owner } = fixture.request;
 const started = { operationId: "18446744073709551615", generation: "0" };
@@ -98,4 +99,72 @@ test("a terminal must match both operation and generation and cannot outlive its
   } finally {
     mailbox.close("test settled");
   }
+});
+
+test("completion capacity refuses fresh work before send and preserves all admitted terminals", async () => {
+  const sent: BrowserActorActionRequestV1[] = [];
+  const mailbox = new BrowserActorActionMailboxV1(request => sent.push(request));
+  const dispatch = (observe = true) => mailbox.dispatchCommand({ ...owner, appChannelVersion: 28 }, fixture.actionInvocation, fixture.commandViewState, observe);
+  let oldest: Awaited<ReturnType<typeof dispatch>> | undefined;
+  let latest: Awaited<ReturnType<typeof dispatch>> | undefined;
+  const received: BrowserActorOperationCompletionV1[] = [];
+  try {
+    for (let index = 0; index < capacity.maximumObserved; index += 1) {
+      const admitted = dispatch();
+      const request = sent.at(-1)!;
+      expect(mailbox.settle({ ...fixture.acknowledged, actionSequence: request.actionSequence, started })).toBe(true);
+      latest = await admitted;
+      if (index === 0) {
+        oldest = latest;
+        mailbox.watchOperationCompletion(oldest, completion => received.push(completion));
+      }
+    }
+    const blocked = dispatch();
+    void blocked.catch(() => {});
+    expect(sent).toHaveLength(capacity.maximumObserved);
+    await expect(blocked).rejects.toThrow(capacity.refusal);
+
+    const control = dispatch(false);
+    expect(sent).toHaveLength(capacity.maximumObserved + 1);
+    expect(mailbox.settle({ ...fixture.acknowledged, actionSequence: sent.at(-1)!.actionSequence })).toBe(true);
+    await control;
+
+    const first = { ...terminal, actionSequence: oldest!.actionSequence };
+    expect(mailbox.acceptOperationCompletion(first)).toBe(true);
+    expect(received).toEqual([first]);
+    const replacement = dispatch();
+    expect(sent).toHaveLength(capacity.maximumObserved + 2);
+    expect(mailbox.settle({ ...fixture.acknowledged, actionSequence: sent.at(-1)!.actionSequence, started })).toBe(true);
+    await replacement;
+
+    expect(mailbox.releaseOperationCompletion({ ...latest! })).toBe(false);
+    expect(mailbox.releaseOperationCompletion(latest!)).toBe(true);
+    expect(mailbox.acceptOperationCompletion({ ...terminal, actionSequence: latest!.actionSequence })).toBe(false);
+  } finally {
+    mailbox.close("test settled");
+  }
+});
+
+test("publication acknowledgement belongs to the exact observed result and is posted once", async () => {
+  let sent!: BrowserActorActionRequestV1;
+  const receipts: unknown[] = [];
+  const mailbox = new BrowserActorActionMailboxV1(request => { sent = request; }, 30_000, 32, undefined,
+    (receipt) => { receipts.push(receipt); return true; });
+  try {
+    const admitted = mailbox.dispatchCommand({ ...owner, appChannelVersion: 28 }, fixture.actionInvocation, fixture.commandViewState, false, true);
+    void admitted.catch(() => {});
+    expect(sent.publicationReceipt).toBe(true);
+    expect(mailbox.settle({ ...fixture.acknowledged, actionSequence: sent.actionSequence })).toBe(true);
+    const result = await admitted;
+    expect(mailbox.acknowledgePublication({ ...result }, "applied")).toBe(false);
+    expect(mailbox.acknowledgePublication(result, "unavailable")).toBe(true);
+    expect(mailbox.acknowledgePublication(result, "applied")).toBe(false);
+    expect(receipts).toEqual([{ ...owner, appChannelVersion: 28, actionSequence: sent.actionSequence, kind: "browser-actor-publication-receipt", status: "unavailable" }]);
+
+    const plain = mailbox.dispatchCommand({ ...owner, appChannelVersion: 28 }, fixture.actionInvocation, fixture.commandViewState);
+    expect(sent.publicationReceipt).toBeUndefined();
+    expect(mailbox.settle({ ...fixture.acknowledged, actionSequence: sent.actionSequence })).toBe(true);
+    expect(mailbox.acknowledgePublication(await plain, "applied")).toBe(false);
+    expect(receipts).toHaveLength(1);
+  } finally { mailbox.close("test settled"); }
 });

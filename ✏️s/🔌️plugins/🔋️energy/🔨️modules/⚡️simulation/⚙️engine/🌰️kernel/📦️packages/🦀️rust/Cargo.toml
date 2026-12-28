@@ -32,7 +32,6 @@ semio-s-plugin-energy-engine-error = { workspace = true }
 semio-s-plugin-energy-engine-fans = { workspace = true }
 semio-s-plugin-energy-engine-fenestration = { workspace = true }
 semio-s-plugin-energy-engine-gains = { workspace = true }
-semio-s-plugin-energy-engine-heat-recovery = { workspace = true }
 semio-s-plugin-energy-engine-ideal-hvac = { workspace = true }
 semio-s-plugin-energy-engine-model = { workspace = true }
 semio-s-plugin-energy-engine-num = { workspace = true }

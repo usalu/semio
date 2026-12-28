@@ -1,0 +1,7 @@
+[
+  {"name":"Pages current document", "documentStorage":"application", "path":"/@browser/os/documents", "expectedAt":52000, "requests":0, "browserReads":1},
+  {"name":"Pages saved timestamp unavailable", "documentStorage":"application", "path":"/@browser", "expectedAt":null, "requests":0, "browserReads":1},
+  {"name":"Pages stale hosted folder row", "documentStorage":"application", "path":"/workspace/cad", "expectedAt":null, "requests":0, "browserReads":0},
+  {"name":"connected browser-only document", "path":"/@browser/os/documents", "expectedAt":52000, "requests":0, "browserReads":1},
+  {"name":"connected host folder", "path":"/workspace/cad", "expectedAt":91000, "requests":1, "browserReads":0}
+]

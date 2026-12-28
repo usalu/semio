@@ -1,0 +1,6 @@
+[
+  {"name":"same program", "pluginId":"drawing", "instanceId":1, "commit":true},
+  {"name":"other document", "pluginId":"drawing", "instanceId":2, "commit":false},
+  {"name":"other plugin", "pluginId":"notes", "instanceId":1, "commit":false},
+  {"name":"distinct textual instance", "pluginId":"drawing", "instanceId":"1", "commit":false}
+]

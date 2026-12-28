@@ -6,7 +6,7 @@ use semio_s_artifact_lowpoly_lowpoly_view::{active_object, utility_params_value,
 use semio_s_artifact_lowpoly_lowpoly_kit::{lowpoly_action, ui_label, ui_value_map, ui_value_text};
 use semio_s_artifact_lowpoly_lowpoly_model::snapshot::{LowpolyObject, LOWPOLY_DOCUMENT_SCHEMA};
 use semio_s_artifact_lowpoly_lowpoly_engine::cached_mesh;
-use semio_framework_3d::mesh::operations::{self, MeshStatistics, PrimitiveKind};
+use semio_framework_3d::mesh::operations::{self, MeshStatistics, Placement, PrimitiveKind};
 use semio_framework_3d::mesh::HalfedgeMesh;
 use semio_s_artifact_lowpoly_lowpoly_kit::primitive;
 use semio_plugin::plugin_app_close_prelude::{InputKind, Trigger};

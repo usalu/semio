@@ -1,0 +1,61 @@
+/** 📥️ A selected asset is fully hydrated before placement, with independent cancellation. */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { authoredScales, VIEWS, type Asset, type Manifest } from "@teaching/staffage";
+import { ArchiveProvider } from "../../🔨️modules/🧭️context/🟦️.tsx";
+import { translator } from "../../🔨️modules/🌐️i18n/🟦️.ts";
+import { ArchiveStore, memoryStorage } from "../../🔨️modules/💾️persistence/🟦️.ts";
+import { CatalogStore } from "../../🔨️modules/📚️catalog/🟦️.ts";
+import { AssetCard } from "../../🔨️modules/🗃️browse/🟦️.tsx";
+const part = vi.hoisted(() => ({ ensure: vi.fn() }));
+vi.mock("../../🔨️modules/📚️catalog/🧩️parts/🧱️asset.ts", () => ({ ensureAssetVolumes: part.ensure }));
+vi.mock("../../🔨️modules/🖼️previews/🟦️.tsx", async (original) => ({ ...(await original<Record<string, unknown>>()), RowPreview: () => null }));
+vi.mock("../../🔨️modules/🖼️previews/🏞️stills/🟦️.tsx", () => ({ AssetStill: () => null }));
+vi.mock("@semio-tech/ui-react/chrome", async (original) => ({ ...(await original<Record<string, unknown>>()), Icon: () => null }));
+afterEach(() => { cleanup(); part.ensure.mockReset(); });
+const walker: Asset = JSON.parse(readFileSync(resolve(import.meta.dirname, "../../../../🧫️fixtures/🚶️reference-walker/🔣️.json"), "utf8"));
+const manifest = { $schema: "", version: "semio.staffage/v2", categories: [{ id: "humans", emoji: "", title: { en: "Humans", de: "Menschen" }, description: { en: "h", de: "h" }, folder: "humans" }], collections: [], entries: [{ id: walker.id, category: "humans", title: walker.title, heightM: walker.dimensions.heightM, widthM: walker.dimensions.widthM, powerW: 0, poses: [], clips: [], representations: {}, symbols: [], styles: [], analytics: [], exports: [], distinction: walker.summary, completion: "authored" }] } as unknown as Manifest;
+
+it("reports hydration progress and cancels without dispatching a placement", async () => {
+  let finish!: () => void;
+  let signal!: AbortSignal;
+  part.ensure.mockImplementation((_asset: Asset, _scales: readonly number[], control: { signal: AbortSignal; progress: (fraction: number) => void }) => { signal = control.signal; control.progress(0.5); return new Promise<void>((resolve) => { finish = resolve; }); });
+  const catalog = new CatalogStore({ manifest: async () => manifest, category: async () => null, asset: async () => ({ asset: walker }) }, () => []);
+  await catalog.loadManifest();
+  await catalog.loadAsset(manifest.entries[0]!, new AbortController().signal);
+  const store = new ArchiveStore(memoryStorage(), VIEWS);
+  render(<ArchiveProvider language="en" t={translator("en")} catalog={catalog} store={store}><AssetCard row={{ entry: manifest.entries[0]!, status: "ready", asset: walker }} /></ArchiveProvider>);
+  fireEvent.click(screen.getByRole("button", { name: "Actions for Reference walker" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Add to playground" }));
+  await waitFor(() => expect(screen.getByRole("progressbar").getAttribute("value")).toBe("0.5"));
+  expect(part.ensure).toHaveBeenCalledTimes(1);
+  expect(part.ensure.mock.calls[0]?.[1]).toEqual(authoredScales(walker.volumes));
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(signal.aborted).toBe(true);
+  finish();
+  await waitFor(() => expect(store.getSnapshot().playground.placements).toHaveLength(0));
+  expect(await screen.findByText("Adding cancelled.")).toBeTruthy();
+});
+
+it("rehydrates the current catalog revision if it changes during the request", async () => {
+  const revised = { ...walker, dimensions: { ...walker.dimensions, widthM: walker.dimensions.widthM + 2 } };
+  const completions: (() => void)[] = [];
+  part.ensure.mockImplementation(() => new Promise<void>((resolve) => completions.push(resolve)));
+  const catalog = new CatalogStore({ manifest: async () => manifest, category: async () => ({ assets: [revised], revisions: {} }), asset: async () => ({ asset: walker }) }, () => []);
+  await catalog.loadManifest();
+  await catalog.loadAsset(manifest.entries[0]!, new AbortController().signal);
+  const store = new ArchiveStore(memoryStorage(), VIEWS);
+  render(<ArchiveProvider language="en" t={translator("en")} catalog={catalog} store={store}><AssetCard row={{ entry: manifest.entries[0]!, status: "ready", asset: walker }} /></ArchiveProvider>);
+  fireEvent.click(screen.getByRole("button", { name: "Actions for Reference walker" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Add to playground" }));
+  await waitFor(() => expect(completions).toHaveLength(1));
+  await catalog.loadCategory("humans");
+  completions[0]!();
+  await waitFor(() => expect(completions).toHaveLength(2));
+  expect(part.ensure.mock.calls[1]?.[0]).toBe(revised);
+  completions[1]!();
+  await waitFor(() => expect(store.getSnapshot().playground.placements).toHaveLength(1));
+  expect(store.getSnapshot().playground.placements[0]!.xM).toBeCloseTo(0.6 + revised.dimensions.widthM / 2);
+});

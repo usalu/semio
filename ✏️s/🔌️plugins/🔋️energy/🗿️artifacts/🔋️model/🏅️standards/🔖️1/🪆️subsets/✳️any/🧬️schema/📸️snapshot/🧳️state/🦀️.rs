@@ -219,6 +219,23 @@ pub struct StateModelAirLoop {
  pub terminal_zone_ids: SealedShared<Vec<EntityId>>,
 }
 
+/// 🌬️ Original central-air design fields retain the component and terminal authorities.
+pub struct StateAirSystemDesign {
+ pub id:EntityId,
+ pub air_loop_id:EntityId,
+ pub availability_schedule_id:ScheduleId,
+ pub setpoint_manager_id:EntityId,
+ pub minimum_supply_temperature_c:f64,
+ pub maximum_supply_temperature_c:f64,
+ pub fan_pressure_pa:f64,
+ pub fan_efficiency:f64,
+ pub heating:SealedShared<Option<AirHeatingCoilDesign>>,
+ pub cooling:SealedShared<Option<AirCoolingCoilDesign>>,
+ pub economizer:SealedShared<Option<AirEconomizerDesign>>,
+ pub heat_recovery_effectiveness:SealedShared<Option<f64>>,
+ pub terminals:SealedShared<Vec<AirTerminalDesign>>,
+}
+
 /// 🌍️ Original PlantLoopConfig fields retain independent immutable payload authorities.
 pub struct StatePlantLoopConfig {
  pub id: EntityId,

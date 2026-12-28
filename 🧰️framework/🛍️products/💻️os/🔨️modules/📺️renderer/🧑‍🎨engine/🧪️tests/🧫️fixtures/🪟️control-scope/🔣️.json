@@ -9,5 +9,11 @@
   "activeToolId": "paintBrush",
   "nextToolId": "selectEllipse",
   "utilityId": "panCanvas",
-  "otherUtilityId": "inspect"
+  "otherUtilityId": "inspect",
+  "toolRequests": [
+    { "requested": "selectEllipse", "active": "selectEllipse", "changed": false },
+    { "requested": "unregisteredTool", "active": "selectEllipse", "changed": false },
+    { "requested": "", "active": null, "changed": true },
+    { "requested": "", "active": null, "changed": false }
+  ]
 }

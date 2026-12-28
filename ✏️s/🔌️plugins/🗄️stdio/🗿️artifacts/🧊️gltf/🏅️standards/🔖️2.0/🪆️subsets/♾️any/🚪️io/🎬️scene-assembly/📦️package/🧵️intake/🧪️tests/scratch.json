@@ -1,0 +1,1 @@
+{"cases": [{"seed": "abc", "repeat": 1, "rewind": 2, "suffix": "XY", "expected": "aXY"}, {"seed": "x", "repeat": 4097, "rewind": 3, "suffix": "end", "expectedRepeat": 4094}, {"seed": "🌍", "repeat": 1025, "rewind": 4, "suffix": "Z", "expectedRepeat": 1024}]}

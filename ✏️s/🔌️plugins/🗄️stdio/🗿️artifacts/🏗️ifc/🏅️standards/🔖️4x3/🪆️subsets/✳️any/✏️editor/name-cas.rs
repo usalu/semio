@@ -166,7 +166,7 @@ mod tests{
    if row["id"]=="name-unset"{source.entities.iter_mut().find(|entity|entity.id==16).unwrap().args[2]=semio_s_artifact_stdio_ifc_4_model::standards::v4::subsets::any::schema::snapshot::IfcValue::Unset;}
    let source=Arc::new(source);let before=source.as_ref().clone();
    let mut payload=row["command"].clone();if payload["entityId"]=="17"{payload["entityId"]=serde_json::json!("16");}
-   let mut args=Some(semio_framework_pack_json::to_dsl_value(&payload));let mut fault=None;
+   let mut args=Some(semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::parse(&payload.to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap()));let mut fault=None;
    let mut command=Ifc4x3AnyEditor::command_from_action(ACTION,&mut args,&mut fault).unwrap();
    let mut caller=OriginalWorkFixture::with_identity(semio_framework_job::OperationId(918),semio_framework_job::Generation(1));let mut work=NameWork::default();
    let denied=RetainedCloneGrant{maximum_copy_bytes:0,..grant()};assert!(!caller.work_turn(denied,1,|cx|work.receive_original_command(&mut command,cx)).unwrap());
@@ -187,7 +187,7 @@ mod tests{
   use semio_s_artifact_stdio_ifc_4_model::standards::v4::subsets::any::schema::snapshot::IfcValue;
   let source=Arc::new(crate::io::parse_ifc4x3_step(crate::demo::EXCHANGE_TEXT).unwrap());let before=source.as_ref().clone();
   let payload=serde_json::json!({"entityId":"16","name":"Selected Wall","expectedRevision":"aa".repeat(32),"instanceId":7});
-  let mut args=Some(semio_framework_pack_json::to_dsl_value(&payload));let mut fault=None;let mut command=Ifc4x3AnyEditor::command_from_action(ACTION,&mut args,&mut fault).unwrap();
+  let mut args=Some(semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::parse(&payload.to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap()));let mut fault=None;let mut command=Ifc4x3AnyEditor::command_from_action(ACTION,&mut args,&mut fault).unwrap();
   let mut caller=OriginalWorkFixture::with_identity(semio_framework_job::OperationId(918),semio_framework_job::Generation(1));let mut work=NameWork::default();assert!(caller.work_turn(grant(),1_000_000,|cx|work.receive_original_command(&mut command,cx)).unwrap());
   let config=NoConfig{};let history=HistoryView::empty();let interaction=Default::default();let hover=Default::default();
   let operation=AppOperationContext{app_instance_id:7,parent_document_id:"name-cas-test".into(),operation_id:918,generation:1,canonical_base_revision:[0xaa;32],retained:grant(),authoring_seed:"name-cas".into()};
@@ -201,7 +201,7 @@ mod tests{
  #[test]
  fn cancelled_name_retains_source_until_paid_close(){
   let source=Arc::new(crate::io::parse_ifc4x3_step(crate::demo::EXCHANGE_TEXT).unwrap());let before=source.as_ref().clone();
-  let payload=serde_json::json!({"entityId":"16","name":"Cancelled","expectedRevision":"aa".repeat(32),"instanceId":7});let mut args=Some(semio_framework_pack_json::to_dsl_value(&payload));let mut fault=None;let mut command=Ifc4x3AnyEditor::command_from_action(ACTION,&mut args,&mut fault).unwrap();
+  let payload=serde_json::json!({"entityId":"16","name":"Cancelled","expectedRevision":"aa".repeat(32),"instanceId":7});let mut args=Some(semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::parse(&payload.to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap()));let mut fault=None;let mut command=Ifc4x3AnyEditor::command_from_action(ACTION,&mut args,&mut fault).unwrap();
   let mut caller=OriginalWorkFixture::with_identity(semio_framework_job::OperationId(918),semio_framework_job::Generation(1));let mut work=NameWork::default();assert!(caller.work_turn(grant(),1_000_000,|cx|work.receive_original_command(&mut command,cx)).unwrap());
   let config=NoConfig{};let history=HistoryView::empty();let interaction=Default::default();let hover=Default::default();let operation=AppOperationContext{app_instance_id:7,parent_document_id:"name-cas-test".into(),operation_id:918,generation:1,canonical_base_revision:[0xaa;32],retained:grant(),authoring_seed:"name-cas".into()};
   let input=ArtifactCommandInputs{command:&command,snapshot:source.as_ref(),snapshot_owner:Some(&source),snapshot_read:ArtifactCommandSnapshotRead::unavailable(&operation),config:&config,history:&history,interaction:&interaction,hover:&hover,context:None,operation:&operation};
@@ -238,7 +238,7 @@ mod tests{
    let mut meta=laws::meta("local");meta.expected_document_revision=Some(frontier);
    let payload=serde_json::json!({"entityId":"16","name":"Selected Wall","expectedRevision":displayed,"instanceId":if case=="foreign"{meta.instance_id+1}else{meta.instance_id}});
    let address=semio_plugin::manifest::CommandAddress{owner:semio_plugin::manifest::CommandOwnerAddress::App{plugin_id:"stdio".into(),app_id:IFC4X3_CONTROLLER.into()},command_id:ACTION.into()};
-   let dispatch=semio_plugin::with_authoring_identity!(|identity| laws::dispatch_fixture_command(&mut app,&address,Some(semio_framework_pack_json::to_dsl_value(&payload)),None,&meta,&mut identity,scope.cx(),policy.close).await);
+   let dispatch=semio_plugin::with_authoring_identity!(|identity| laws::dispatch_fixture_command(&mut app,&address,Some(semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::parse(&payload.to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap())),None,&meta,&mut identity,scope.cx(),policy.close).await);
    let accepted=if dispatch.is_ok(){semio_plugin::with_authoring_identity!(|identity| laws::settle_registered_typed_operation(&mut app,meta.instance_id,policy,&mut identity,scope.cx()).await).is_ok()}else{false};
    assert_eq!(accepted,case=="valid","{case}");
    if case=="valid"{
@@ -261,7 +261,7 @@ mod tests{
   let entity=snapshot.entities.iter().find(|entity|entity.id==16).unwrap();
   for row in fixture["cases"].as_array().unwrap(){
    let args=serde_json::json!({"entityId":row["entityId"],"baseName":row["baseName"],"name":row["name"],"expectedRevision":row["expectedRevision"],"instanceId":row["instanceId"]});
-   let request=StagedFormRequest{token:StagedFormToken{action:ACTION.into(),window:row["window"].as_str().unwrap().into(),generation:"1".into(),revision:row["tokenRevision"].as_str().unwrap().into()},args:semio_framework_pack_json::to_dsl_value(&args),locale:semio_ui_locale::Locale::En,page:None};
+   let request=StagedFormRequest{token:StagedFormToken{action:ACTION.into(),window:row["window"].as_str().unwrap().into(),generation:"1".into(),revision:row["tokenRevision"].as_str().unwrap().into()},args:semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::parse(&args.to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap()),locale:semio_ui_locale::Locale::En,page:None};
    let mut caller=OriginalWorkFixture::with_identity(semio_framework_job::OperationId(919),semio_framework_job::Generation(1));
    let render=revision(row["renderRevision"].as_str().unwrap());let instance=row["renderInstanceId"].as_u64().unwrap() as u32;let window=row["renderWindow"].as_str();
    let denied=RetainedCloneGrant{maximum_copy_bytes:0,..grant()};

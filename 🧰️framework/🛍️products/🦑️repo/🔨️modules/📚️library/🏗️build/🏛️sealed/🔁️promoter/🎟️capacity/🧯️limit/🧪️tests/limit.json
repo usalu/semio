@@ -1,0 +1,247 @@
+{
+ "rules": {
+  "marginMegabytes": 1024,
+  "floorMegabytes": 2048,
+  "sampleMilliseconds": 2000,
+  "retryAfterMilliseconds": 900000,
+  "maximumStops": 3,
+  "forgetMilliseconds": 21600000
+ },
+ "now": 100000000,
+ "machines": [
+  {
+   "totalMegabytes": 16384,
+   "bookedMegabytes": 1024,
+   "limitMegabytes": 3072
+  },
+  {
+   "totalMegabytes": 16384,
+   "bookedMegabytes": 1536,
+   "limitMegabytes": 3072
+  },
+  {
+   "totalMegabytes": 16384,
+   "bookedMegabytes": 2048,
+   "limitMegabytes": 3072
+  },
+  {
+   "totalMegabytes": 24576,
+   "bookedMegabytes": 1024,
+   "limitMegabytes": 3072
+  },
+  {
+   "totalMegabytes": 24576,
+   "bookedMegabytes": 1536,
+   "limitMegabytes": 3072
+  },
+  {
+   "totalMegabytes": 24576,
+   "bookedMegabytes": 2048,
+   "limitMegabytes": 3072
+  },
+  {
+   "totalMegabytes": 32768,
+   "bookedMegabytes": 1024,
+   "limitMegabytes": 3072
+  },
+  {
+   "totalMegabytes": 32768,
+   "bookedMegabytes": 1536,
+   "limitMegabytes": 3072
+  },
+  {
+   "totalMegabytes": 32768,
+   "bookedMegabytes": 2048,
+   "limitMegabytes": 3072
+  },
+  {
+   "totalMegabytes": 65536,
+   "bookedMegabytes": 1024,
+   "limitMegabytes": 3072
+  },
+  {
+   "totalMegabytes": 65536,
+   "bookedMegabytes": 1536,
+   "limitMegabytes": 3072
+  },
+  {
+   "totalMegabytes": 65536,
+   "bookedMegabytes": 2048,
+   "limitMegabytes": 3072
+  }
+ ],
+ "retries": [
+  {
+   "name": "never stopped",
+   "record": null,
+   "asked": false,
+   "expect": [
+    "full",
+    0
+   ]
+  },
+  {
+   "name": "just stopped",
+   "record": {
+    "version": 1,
+    "stops": 1,
+    "atMs": 100000000,
+    "peakMegabytes": 5000
+   },
+   "asked": false,
+   "expect": [
+    "wait",
+    900000
+   ]
+  },
+  {
+   "name": "asked for runs at once with less in parallel",
+   "record": {
+    "version": 1,
+    "stops": 3,
+    "atMs": 99999000,
+    "peakMegabytes": 5000
+   },
+   "asked": true,
+   "expect": [
+    "segmented",
+    0
+   ]
+  },
+  {
+   "name": "after the first wait",
+   "record": {
+    "version": 1,
+    "stops": 1,
+    "atMs": 99100000,
+    "peakMegabytes": 5000
+   },
+   "asked": false,
+   "expect": [
+    "segmented",
+    0
+   ]
+  },
+  {
+   "name": "the second stop waits twice as long",
+   "record": {
+    "version": 1,
+    "stops": 2,
+    "atMs": 99100000,
+    "peakMegabytes": 5000
+   },
+   "asked": false,
+   "expect": [
+    "wait",
+    900000
+   ]
+  },
+  {
+   "name": "after the third it does not start by itself",
+   "record": {
+    "version": 1,
+    "stops": 3,
+    "atMs": 96400000,
+    "peakMegabytes": 5000
+   },
+   "asked": false,
+   "expect": [
+    "stopped",
+    18000000
+   ]
+  },
+  {
+   "name": "stops are forgotten",
+   "record": {
+    "version": 1,
+    "stops": 3,
+    "atMs": 78400000,
+    "peakMegabytes": 5000
+   },
+   "asked": false,
+   "expect": [
+    "full",
+    0
+   ]
+  }
+ ],
+ "stopped": [
+  {
+   "previous": null,
+   "stops": 1
+  },
+  {
+   "previous": {
+    "version": 1,
+    "stops": 1,
+    "atMs": 99999000,
+    "peakMegabytes": 5000
+   },
+   "stops": 2
+  },
+  {
+   "previous": {
+    "version": 1,
+    "stops": 2,
+    "atMs": 78400000,
+    "peakMegabytes": 5000
+   },
+   "stops": 1
+  }
+ ],
+ "trees": [
+  {
+   "rows": [
+    [
+     10,
+     1,
+     5
+    ],
+    [
+     11,
+     10,
+     7
+    ],
+    [
+     12,
+     11,
+     11
+    ],
+    [
+     13,
+     1,
+     100
+    ]
+   ],
+   "root": 10,
+   "expect": 23
+  },
+  {
+   "rows": [
+    [
+     10,
+     1,
+     5
+    ]
+   ],
+   "root": 99,
+   "expect": 0
+  },
+  {
+   "rows": [
+    [
+     10,
+     11,
+     5
+    ],
+    [
+     11,
+     10,
+     7
+    ]
+   ],
+   "root": 10,
+   "expect": 12
+  }
+ ]
+}

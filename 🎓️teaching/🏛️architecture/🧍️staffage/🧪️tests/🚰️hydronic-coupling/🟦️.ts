@@ -1,4 +1,4 @@
-/** 🚰️ Subject of the water-bearing regions: a `hydronic` plate follows the circuit water and never exceeds the supply temperature, a `coupled` wall follows the water of its source region below the fill level; scipy `solve_ivp` with CoolProp air properties (🐍️.py) is the oracle. Plus the catalog radiator, kettle and pot.
+/** 🚰️ Subject of the water-bearing regions: a `hydronic` plate follows the circuit water of a heating or a chilled circuit, never passes beyond the supply temperature and gains or loses heat accordingly, a `coupled` wall follows the water of its source region below the fill level; scipy `solve_ivp` with CoolProp air properties (🐍️.py) is the oracle. Plus the catalog radiator, kettle and pot.
  * @see ../../🧫️fixtures/🚰️hydronic-coupling/🔣️.json — the cases and tolerances
  * @see ./🥒️.feature — the language-agnostic specification */
 import assert from "node:assert/strict";
@@ -17,8 +17,9 @@ const inputs = (key: string, level: number, regions: readonly string[]) => ({ ac
 const solve = (asset: ThermalFixtureAsset, key: string, level: number, regions: readonly string[], t: number) =>
   solveThermal(thermalState({ asset, state: { timeS: t, thermal: inputs(key, level, regions), anchors: {}, bones: {} } }), env(asset), { history: (time) => ({ inputs: inputs(key, time > 0 ? level : 0, regions) }) });
 const plateAsset = (c: Plate) => c.asset as unknown as ThermalFixtureAsset;
-const plateAt = (c: Plate, t: number) => solve(plateAsset(c), "heating", c.level, ["plate"], t).regions["plate"]!;
-const steadyOf = (c: Plate) => solveThermal(thermalState({ asset: plateAsset(c), state: { timeS: 1, thermal: inputs("heating", c.level, ["plate"]), anchors: {}, bones: {} } }), env(plateAsset(c))).regions["plate"]!;
+const keyOf = (c: Plate) => plateAsset(c).thermal.regions[0]!.hydronic!.key;
+const plateAt = (c: Plate, t: number) => solve(plateAsset(c), keyOf(c), c.level, ["plate"], t).regions["plate"]!;
+const steadyOf = (c: Plate) => solveThermal(thermalState({ asset: plateAsset(c), state: { timeS: 1, thermal: inputs(keyOf(c), c.level, ["plate"]), anchors: {}, bones: {} } }), env(plateAsset(c))).regions["plate"]!;
 const water = (c: Plate) => circuitWaterC(plateAsset(c).thermal.regions[0]!.hydronic!, c.level, env(plateAsset(c)).airTempC);
 const each = <T>(body: (c: Plate) => T): Record<string, T> => Object.fromEntries(fixture.plates.map((c) => [c.id, body(c)]));
 
@@ -48,10 +49,24 @@ export default defineTestAdapter({
     },
     "plate-steady": {
       subject: () => {
-        const rows = each((c) => ({ steady: steadyOf(c).surfaceTempC, response: fixture.plateTimesS.map((t) => plateAt(c, t).surfaceTempC), c }));
+        const rows = each((c) => {
+          const region = steadyOf(c);
+          return { steady: region.surfaceTempC, heatW: region.conductedWM2 * plateAsset(c).thermal.regions[0]!.areaM2, response: fixture.plateTimesS.map((t) => plateAt(c, t).surfaceTempC), c };
+        });
         return {
-          raw: JSON.stringify(Object.fromEntries(Object.entries(rows).map(([id, row]) => [id, { steady: row.steady, response: row.response }]))),
-          projection: Object.fromEntries(Object.entries(rows).map(([id, row]) => [id, { steadyOk: Math.abs(row.steady - row.c.steadyC) < tol.steadyK, belowWater: row.steady < row.c.waterC, belowSupply: row.steady <= row.c.supplyC, neverAboveSupply: row.response.every((value) => value <= row.c.supplyC) }])),
+          raw: JSON.stringify(Object.fromEntries(Object.entries(rows).map(([id, row]) => [id, { steady: row.steady, heatW: row.heatW, response: row.response }]))),
+          projection: Object.fromEntries(Object.entries(rows).map(([id, row]) => {
+            const side = row.c.waterC > env(plateAsset(row.c)).airTempC ? 1 : -1;
+            const film = plateAsset(row.c).thermal.regions[0]!;
+            return [id, {
+              steadyOk: Math.abs(row.steady - row.c.steadyC) < tol.steadyK,
+              heatOk: Math.abs(row.heatW - row.c.heatW) < (tol.steadyK / film.hydronic!.filmM2KW) * film.areaM2,
+              heatSign: Math.sign(row.heatW),
+              shortOfWater: side * row.steady < side * row.c.waterC,
+              shortOfSupply: side * row.steady <= side * row.c.supplyC,
+              neverBeyondSupply: row.response.every((value) => side * value <= side * row.c.supplyC),
+            }];
+          })),
         };
       },
     },

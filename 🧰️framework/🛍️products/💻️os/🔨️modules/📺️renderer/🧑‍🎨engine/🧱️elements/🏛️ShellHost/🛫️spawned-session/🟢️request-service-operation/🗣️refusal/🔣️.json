@@ -1,0 +1,22 @@
+{
+  "codes": {
+    "installed-service.unavailable": "unavailable",
+    "inference.capacity": "busy",
+    "inference-proposal: exact document owner required": "sharedDocument",
+    "inference-proposal: authenticated authority required": "sharedDocument"
+  },
+  "labels": {
+    "unavailable": {
+      "en": "This service is unavailable.",
+      "de": "Dieser Dienst ist nicht verfügbar."
+    },
+    "busy": {
+      "en": "Another request is running. Try again when it finishes.",
+      "de": "Eine andere Anfrage läuft. Versuche es danach erneut."
+    },
+    "sharedDocument": {
+      "en": "This command needs a document in a shared space. Documents that are kept only on this device cannot use it.",
+      "de": "Dieser Befehl braucht ein Dokument in einem gemeinsamen Bereich. Dokumente, die nur auf diesem Gerät liegen, können ihn nicht nutzen."
+    }
+  }
+}

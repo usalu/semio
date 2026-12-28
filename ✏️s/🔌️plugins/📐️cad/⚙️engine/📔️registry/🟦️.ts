@@ -25,8 +25,9 @@ export interface ModelImportProfile {
 const importProfiles = ephemeralMap<string, ModelImportProfile>("s.plugins.cad.modules.core.component.ts.importProfiles");
 
 /** 📥️ Registers STEP layer → typology mapping for one model definition. */
-export function registerImportProfile(modelDefinitionId: string, profile: ModelImportProfile): void {
+export function registerImportProfile(modelDefinitionId: string, profile: ModelImportProfile): () => void {
   importProfiles.set(modelDefinitionId, profile);
+  return () => { if (importProfiles.get(modelDefinitionId) === profile) importProfiles.delete(modelDefinitionId); };
 }
 
 /** 🧭️ Resolves the STEP import profile for one model definition. */

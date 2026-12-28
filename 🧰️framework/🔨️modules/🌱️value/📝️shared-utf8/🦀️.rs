@@ -7,6 +7,11 @@ use std::{mem::size_of, sync::{Arc, atomic::{AtomicU64, Ordering}}};
 
 #[derive(Clone,Debug,Default)]
 pub struct SharedUtf8(Option<Arc<String>>, u64);
+impl semio_framework_value_control_contract::Utf8Text for SharedUtf8 {
+    fn text_bytes(&self) -> usize { self.as_str().len() }
+    fn text_chunk_count(&self) -> usize { usize::from(!self.as_str().is_empty()) }
+    fn text_chunk(&self, index: usize) -> Option<&str> { (index == 0 && !self.as_str().is_empty()).then(|| self.as_str()) }
+}
 impl SharedUtf8 {
     /// ♻️ Releases one original lease under independent full authority and returns its final unchanged String.
     pub fn close_original_lease(mut self,grant:RetainedCloneGrant)->Result<(Option<String>,RetainedCloneProgress),(ValueError,Self)> {

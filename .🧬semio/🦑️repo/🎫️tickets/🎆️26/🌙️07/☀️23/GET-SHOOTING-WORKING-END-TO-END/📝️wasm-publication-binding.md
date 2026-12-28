@@ -1,0 +1,7 @@
+# Vite WASM publication callback
+
+Surface, Editor and NodeGraph all call `buildAdmittedWasmWebV1` and share the repository WASM provider. Their publication is projected with `repositoryWasmPackageRequestV1` from `ownedSourceProductsRootV1(products.root, workspace, environment)`, so the invoked source cut determines the actual products partition. The optional `onPublished` callback now travels through the process request and the shared repository publication helper to `stageRepositoryArtifacts`; ordinary callers remain unchanged. The callback remains inside the writer custody scope and callers must resolve the opaque proof there.
+
+A language-neutral owner vector drives the focused test. It exercises mocked root and publication ports for each of the three owners, exact callback/proof forwarding, failure propagation before receipt recording, and checks the real Vite delivery catalog for the matching owners and three distinct paths with SQLite as an independent count. Two Bun tests passed with 51 assertions. The existing bounded Canvas process-publication test separately exercises the same underlying `stageArtifacts` live/expired proof mechanics; this test does not claim a real managed WASM build or held consumer. The actual three task scripts do not yet issue or transport a callback; shared graph-authorized receipt protocol and consumer verification remain required.
+
+A standalone TypeScript check was attempted but the host memory warden killed it at its 4 GiB cap (exit 137), so type checking remains unverified. No real WASM build was started.

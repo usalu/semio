@@ -36,6 +36,7 @@ fn controlled_field_default(ty:&syn::Type,attrs:&FieldAttrs,container:&Container
     if attrs.skip&&attrs.retire_with.is_none(){return Ok(quote!{Err(#c::ValueError::new(#c::ValueRefusalKind::UnsupportedOwner, "skipped controlled default requires explicit retirement"))})}
     if attrs.required&&!attrs.skip{return Ok(quote!{Err(#c::ValueError::new(#c::ValueRefusalKind::InvalidValue, format!("missing field `{}`",#wire)))})}
     if let Some(path)=&attrs.default_controlled{let path:syn::Path=syn::parse_str(path)?;return Ok(quote!{#path(control)})}
+    if let FieldDefault::Text(text)=&attrs.default{return Ok(quote!{<#ty as #c::FromValue>::from_object_key_controlled(#text,control)})}
     if matches!(attrs.default,FieldDefault::Path(_))||attrs.skip{return Ok(quote!{Err(#c::ValueError::new(#c::ValueRefusalKind::UnsupportedOwner, "custom or skipped default has no controlled constructor"))})}
     if matches!(attrs.default,FieldDefault::Bare)||container.default||type_is_option(ty){
         if attrs.effective_deserialize_with().is_some(){return Ok(quote!{Err(#c::ValueError::new(#c::ValueRefusalKind::UnsupportedOwner, "custom value default has no controlled constructor"))})}

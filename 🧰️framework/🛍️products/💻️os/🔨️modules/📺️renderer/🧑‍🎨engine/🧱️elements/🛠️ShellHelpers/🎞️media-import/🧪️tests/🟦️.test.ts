@@ -1,7 +1,7 @@
 import { Blob, File } from "node:buffer";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { IMPORT_CHUNK_BYTES } from "@semio-tech/framework";
-import { declaredVideoImportV1, importPickedVideosV1, mediaImportNoticeTextV1, runMediaFramesV1, type MediaImportNoticeV1, type RequestMediaFramesArgs } from "../🟦️.ts";
+import { importOpenedFilesV1, trackImportPickControlsV1, declaredVideoImportV1, importPickedVideosV1, mediaImportNoticeTextV1, runMediaFramesV1, type MediaImportNoticeV1, type RequestMediaFramesArgs } from "../🟦️.ts";
 import cases from "./🔣️.json";
 import selection from "./📸️staged-selection.json";
 import { MEDIA_IMPORT_STAGED_MAXIMUM_BYTES, MEDIA_IMPORT_STAGED_MAXIMUM_FILE_BYTES, stagedImportSelectionV1 } from "../🟦️.ts";
@@ -147,5 +147,21 @@ describe("staged import selection", () => {
     expect(admitted.map((file) => file.name)).toEqual(selection.admitted);
     expect(refused).toEqual(selection.refused);
     expect(admitted.every((file) => file.contents.length <= MEDIA_IMPORT_STAGED_MAXIMUM_BYTES)).toBe(true);
+  });
+});
+
+describe("scoped pick controls", () => {
+  it("does not abort after confirmed finish and aborts a failed file once", async () => {
+    const scoped = { actions: [{ id: "importPickBegin" }, { id: "importAbort" }] } as unknown as Parameters<typeof importOpenedFilesV1>[0];
+    const calls: string[] = [];
+    const control = trackImportPickControlsV1(async (action) => { calls.push(action); });
+    await importOpenedFilesV1(scoped, [{ name: "a", contents: "x" }], "importFramePayload", true, async () => {}, new AbortController().signal, undefined, { pickSequence: "7" }, control.dispatch);
+    await control.abortIfActive("7");
+    expect(calls).toEqual(["importPickFinish"]);
+    calls.length = 0;
+    const failed = trackImportPickControlsV1(async (action) => { calls.push(action); });
+    await expect(importOpenedFilesV1(scoped, [{ name: "a", contents: "x" }], "importFramePayload", true, async () => { throw new Error("refused"); }, new AbortController().signal, undefined, { pickSequence: "8" }, failed.dispatch)).rejects.toThrow("refused");
+    await failed.abortIfActive("8");
+    expect(calls).toEqual(["importAbort"]);
   });
 });

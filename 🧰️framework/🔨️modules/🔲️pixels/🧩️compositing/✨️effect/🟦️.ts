@@ -12,14 +12,22 @@ export function effectSpread(effect:CompositeEffect):number{
 }
 type Pass={readonly kernel:readonly number[];readonly left:number};
 const box=(size:number,left:number):Pass=>({kernel:new Array<number>(size).fill(1/size),left});
+const passCount=(deviation:number):number=>deviation<=0?0:deviation<2?1:3;
 function passes(deviation:number):Pass[]{
- if(deviation<=0)return[];
- if(deviation<2){const radius=Math.ceil(3*deviation),kernel=Array.from({length:radius*2+1},(_,at)=>Math.exp(-((at-radius)**2)/(2*deviation*deviation))),sum=kernel.reduce((total,value)=>total+value,0);return[{kernel:kernel.map(value=>value/sum),left:radius}];}
+ const count=passCount(deviation);
+ if(count===0)return[];
+ if(count===1){const radius=Math.ceil(3*deviation),kernel=Array.from({length:radius*2+1},(_,at)=>Math.exp(-((at-radius)**2)/(2*deviation*deviation))),sum=kernel.reduce((total,value)=>total+value,0);return[{kernel:kernel.map(value=>value/sum),left:radius}];}
  const size=Math.floor(deviation*3*Math.sqrt(2*Math.PI)/4+0.5),half=size>>1;
  return size%2?[box(size,half),box(size,half),box(size,half)]:[box(size,half),box(size,half-1),box(size+1,half)];
 }
 type Step={readonly pass:Pass;readonly vertical:boolean;readonly shadow:boolean};
 const stepsOf=(deviation:number,shadow:boolean):Step[]=>[false,true].flatMap(vertical=>passes(deviation).map(pass=>({pass,vertical,shadow})));
+
+/** 🧮️ Quotes the filter work without constructing its pixel buffers. */
+export function effectFilterWork(width:number,height:number,effect:CompositeEffect):number{
+ if(![effect.blur,effect.shadow?.blur??0].every(value=>value>=0&&value<=MAX_EFFECT_DEVIATION))throw new RangeError("Effect deviation exceeds limit");
+ return width*height*(2+2*passCount(effect.blur)+(effect.shadow?1+2*passCount(effect.shadow.blur):0));
+}
 
 /** 🧵️ Filters one image a line at a time; a line is the smallest resumable unit. */
 export class EffectFilterJob{
@@ -29,12 +37,11 @@ export class EffectFilterJob{
  private stage=0;private step=0;private line=0;private completed=0;private readonly source:Uint8Array;
  readonly total:number;
  constructor(image:PixelImage,effect:CompositeEffect){
-  if(![effect.blur,effect.shadow?.blur??0].every(value=>value>=0&&value<=MAX_EFFECT_DEVIATION))throw new RangeError("Effect deviation exceeds limit");
+  this.total=effectFilterWork(image.width,image.height,effect);
   this.width=image.width;this.height=image.height;this.effect=effect;this.source=image.pixels;
-  const length=image.width*image.height*4,count=image.width*image.height;
+  const length=image.width*image.height*4;
   this.content=new Float32Array(length);this.shadow=new Float32Array(effect.shadow?length:0);this.scratch=new Float32Array(Math.max(image.width,image.height)*4);this.output=new Uint8Array(length);
   this.blurSteps=stepsOf(effect.blur,false);this.shadowSteps=effect.shadow?stepsOf(effect.shadow.blur,true):[];
-  this.total=count*(2+this.blurSteps.length+(effect.shadow?1+this.shadowSteps.length:0));
  }
  done():boolean{return this.stage===5;}
  /** ⏳️ Advances by about `budget` pixels and returns how many it covered. */

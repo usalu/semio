@@ -1,3 +1,8 @@
+/** 🎯️ Resolves grouped component targets, including an explicitly cleared group. */
+export function componentPreviewTargetsV1(selection: { readonly componentTransform?: { readonly instanceId: string; readonly vertexIds: readonly number[] }; readonly componentTransforms?: readonly { readonly instanceId: string; readonly vertexIds: readonly number[] }[] }) {
+  return selection.componentTransforms ?? (selection.componentTransform ? [selection.componentTransform] : undefined);
+}
+
 /** 🤝️ Stages every member before synchronously publishing one complete component sample. */
 export function createComponentPreviewGroupV1<Sample>(members: readonly { stage(sample: Sample): Generator<void, boolean, void>; canPresent(): boolean; present(): void; dispose(): void }[], current: () => boolean, published: () => void) {
   let pending: { sample: Sample } | null = null;

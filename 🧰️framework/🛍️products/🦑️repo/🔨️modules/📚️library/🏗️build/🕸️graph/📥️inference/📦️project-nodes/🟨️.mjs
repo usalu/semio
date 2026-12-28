@@ -683,6 +683,9 @@ export function projectOwnershipRootsV1(projects) {
 /** 🛡️ Infers the project nodes of every authored emoji-named project config. Nx's native walker sometimes hands back lossy paths with U+FFFD where a multi-byte emoji used to be: those are unopenable duplicates of a real file and are skipped. */
 export function emojiProjectJsonNodes(configFiles, options, context) { return withReadParentScopeV1(readScope=>emojiProjectJsonNodesBodyV1(configFiles, options, context, readScope)); }
 
+/** 🎯️ Limits playground inference to admitted targets while preserving full-graph validation. */
+export const playgroundPreparationSelectionV1=(admission,name)=>admission===undefined?undefined:admission.targets[name]??[];
+
 /** 🛡️ The read of {@link emojiProjectJsonNodes} inside the scope of its parent: the computations of a farm child are refused only in what this read started, and only while its farm exists. */
 async function emojiProjectJsonNodesBodyV1(configFiles, options, parentContext, readScope) {
   const farmStop = new AbortController();
@@ -734,7 +737,7 @@ async function emojiProjectJsonNodesBodyV1(configFiles, options, parentContext, 
       if (prior === undefined) rootsByName.set(name, root);
       if (options?.ownerAdmission && !wanted(root)) return [configFile, { projects: { [name]: {...json,root,targets:{}} } }];
       if (name === "@semio-tech/plugin-registry") json.targets = { ...json.targets, ...playgroundSessionTargets(catalogFiles, workspaceRoot,catalogContributions) };
-      if (name === "@semio-tech/framework-os-dev") json.targets = { ...json.targets, ...await playgroundPreparationTargets(catalogFiles, workspaceRoot, root, contracts,catalogContributions,context) };
+      if (name === "@semio-tech/framework-os-dev") json.targets = { ...json.targets, ...await playgroundPreparationTargets(catalogFiles, workspaceRoot, root, contracts,catalogContributions,context,playgroundPreparationSelectionV1(options?.ownerAdmission,name)) };
       if (playgroundCatalog.some(row => row.cratePath === root)) {
         json.targets = { ...playgroundSiteTargetsForAdmissionV1(root,playgroundCatalog,workspaceRoot,context.registry,options?.ownerAdmission?options.ownerAdmission.targets[name]??[]:undefined), ...json.targets };
       }

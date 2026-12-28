@@ -166,9 +166,10 @@ function checkDocument(document: Json, binary: number): void {
   if (!drawn) throw new ModelFault("empty");
 }
 
-function writeGlb(document: Json, binary: readonly Uint8Array[], binaryBytes: number): Uint8Array<ArrayBuffer> {
+function* writeGlb(document: Json, binary: readonly Uint8Array[], binaryBytes: number, maximumBytes = Number.MAX_SAFE_INTEGER): Steps<Uint8Array<ArrayBuffer>> {
   const json = new TextEncoder().encode(JSON.stringify(document));
   const head = Math.ceil(json.length / 4) * 4, body = Math.ceil(binaryBytes / 4) * 4;
+  if (20 + head + (body === 0 ? 0 : 8 + body) > maximumBytes) throw new ModelFault("too-large");
   const glb = new Uint8Array(20 + head + (body === 0 ? 0 : 8 + body));
   const words = view(glb);
   const magic = (at: number, value: string): void => [...value].forEach((char, index) => (glb[at + index] = char.charCodeAt(0)));
@@ -180,18 +181,63 @@ function writeGlb(document: Json, binary: readonly Uint8Array[], binaryBytes: nu
     words.setUint32(20 + head, body, true);
     magic(24 + head, "BIN\0");
     let at = 28 + head;
-    for (const part of binary) glb.set(part, at), (at += part.length);
+    for (const part of binary) for (let from = 0; from < part.length; from += 65_536) {
+      const chunk = part.subarray(from, from + 65_536);
+      glb.set(chunk, at), (at += chunk.length);
+      yield 0.95;
+    }
   }
   return glb;
 }
 
 /** 🧳️ A `.gltf` with embedded data as one GLB: its buffers and images move into the binary chunk. */
-function* packGltf(bytes: Uint8Array): Steps<Uint8Array<ArrayBuffer>> {
+type GltfResource = Readonly<{ name: string; bytes: Uint8Array }>;
+
+function relativePath(path: string): string {
+  if (/[?#]/u.test(path)) throw external(path);
+  let decoded: string;
+  try { decoded = decodeURIComponent(path); } catch { throw external(path); }
+  if (decoded.startsWith("/") || /[\\:\0]/u.test(decoded)) throw external(path);
+  const parts = decoded.split("/").filter((part) => part !== "" && part !== ".");
+  if (parts.length === 0 || parts.includes("..")) throw external(path);
+  return parts.join("/");
+}
+
+/** 🧺️ A bounded set with exactly one glTF document, resolved only from the supplied companion bytes. */
+export function* modelGltfFileSetStepsV1(files: readonly GltfResource[], maximumBytes: number): Steps<Uint8Array<ArrayBuffer>> {
+  if (files.length === 0 || files.length > 64 || files.reduce((total, file) => total + file.bytes.length + file.name.length, 0) > maximumBytes) throw new ModelFault("too-large");
+  const entries = new Map<string, Uint8Array>();
+  for (const file of files) {
+    const path = relativePath(file.name);
+    if (path !== file.name || entries.has(path)) throw external(file.name);
+    entries.set(path, file.bytes);
+    yield 0.05;
+  }
+  const documents = files.filter((file) => file.name.toLowerCase().endsWith(".gltf"));
+  if (documents.length !== 1) throw damaged();
+  const document = documents[0]!;
+  const slash = document.name.lastIndexOf("/"), base = slash < 0 ? "" : document.name.slice(0, slash + 1);
+  const resolve = (uri: string, mime?: string): { media: string; bytes: Uint8Array } => {
+    if (uri.startsWith("data:")) return dataUri(uri);
+    const path = relativePath(uri), bytes = entries.get(base + path);
+    if (bytes === undefined) throw external(uri);
+    const lower = path.toLowerCase();
+    const media = mime === undefined ? "application/octet-stream" : mime || (lower.endsWith(".png") ? "image/png" : lower.endsWith(".jpg") || lower.endsWith(".jpeg") ? "image/jpeg" : "");
+    if (mime !== undefined && media !== "image/png" && media !== "image/jpeg") throw damaged();
+    return { media, bytes };
+  };
+  const glb = yield* packGltf(document.bytes, resolve, maximumBytes);
+  if (glb.length > maximumBytes) throw new ModelFault("too-large");
+  return glb;
+}
+
+function* packGltf(bytes: Uint8Array, resolve: (uri: string, mime?: string) => { media: string; bytes: Uint8Array } = dataUri, maximumBytes = Number.MAX_SAFE_INTEGER): Steps<Uint8Array<ArrayBuffer>> {
   const document = readJson(utf8(bytes).startsWith("\uFEFF") ? bytes.subarray(3) : bytes);
   const binary: Uint8Array[] = [];
   let size = 0;
   const append = (part: Uint8Array): number => {
     const padding = (4 - (size % 4)) % 4;
+    if (size + padding + part.length > maximumBytes) throw new ModelFault("too-large");
     if (padding > 0) binary.push(new Uint8Array(padding)), (size += padding);
     const at = size;
     binary.push(part), (size += part.length);
@@ -202,7 +248,7 @@ function* packGltf(bytes: Uint8Array): Steps<Uint8Array<ArrayBuffer>> {
     yield 0.2;
     const uri = text(buffer, "uri");
     if (uri === undefined) throw damaged();
-    const data = dataUri(uri).bytes, length = number(buffer, "byteLength");
+    const data = resolve(uri).bytes, length = number(buffer, "byteLength");
     if (length > data.length) throw damaged();
     bases.push({ base: append(data.subarray(0, length)), size: length });
   }
@@ -216,7 +262,7 @@ function* packGltf(bytes: Uint8Array): Steps<Uint8Array<ArrayBuffer>> {
     yield 0.6;
     const entry = { ...record(image) }, uri = text(image, "uri");
     if (uri !== undefined) {
-      const { media, bytes: data } = dataUri(uri);
+      const { media, bytes: data } = resolve(uri, text(image, "mimeType") ?? "");
       delete entry.uri;
       entry.bufferView = views.length;
       entry.mimeType = media;
@@ -230,7 +276,7 @@ function* packGltf(bytes: Uint8Array): Steps<Uint8Array<ArrayBuffer>> {
     document.bufferViews = views;
   }
   checkDocument(document, size);
-  return writeGlb(document, binary, size);
+  return yield* writeGlb(document, binary, size, maximumBytes);
 }
 //#endregion 🔖️Gltf
 
@@ -303,7 +349,7 @@ class Scene {
     }
     const materials = this.materials.map((name) => ({ doubleSided: true, pbrMetallicRoughness: { baseColorFactor: [0.8, 0.8, 0.8, 1], metallicFactor: 0, roughnessFactor: 1 }, ...(name === "" ? {} : { name }) }));
     const document = { asset: { version: "2.0" }, scene: 0, scenes: [{ nodes: nodes.map((_, at) => at) }], nodes, meshes, materials, accessors, bufferViews: views, buffers: [{ byteLength: size }] };
-    return writeGlb(document, binary, size);
+    return yield* writeGlb(document, binary, size);
   }
 }
 

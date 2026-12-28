@@ -1,0 +1,26 @@
+{
+ "account": "account",
+ "checkout": "account/.l/3f08/pool-1",
+ "temporary": "account/.l/tmp",
+ "files": ["account/.l/stale/file", "account/.l/other/file", "account/.l/3f08/pool-1/own/file", "account/.l/3f08/pool-1/spare", "account/.l/3f08/pool-2/their/file", "account/.l/tmp/mine", "account/notes/file", "elsewhere/file"],
+ "links": [["elsewhere/door", "account/.l"]],
+ "cases": [
+  {"call": "collect", "arguments": ["account/.l/stale"], "refused": true},
+  {"call": "rmSync", "arguments": ["account/.l/other/file"], "refused": true},
+  {"call": "unlinkSync", "arguments": ["account/.l/stale/file"], "refused": true},
+  {"call": "promises.rm", "arguments": ["account/.l/other", {"recursive": true}], "refused": true},
+  {"call": "rmSync", "arguments": ["account/.l", {"recursive": true, "force": true}], "refused": true},
+  {"call": "rmSync", "arguments": ["account", {"recursive": true, "force": true}], "refused": true},
+  {"call": "renameSync", "arguments": ["account/.l", "account/.m"], "refused": true},
+  {"call": "renameSync", "arguments": ["account/.l/stale", "elsewhere/taken"], "refused": true},
+  {"call": "renameSync", "arguments": ["elsewhere/file", "account/.l/other/file"], "refused": true},
+  {"call": "rmSync", "arguments": ["account/.l/3f08/pool-2/their/file"], "refused": true},
+  {"call": "rmSync", "arguments": ["account/.l/3f08", {"recursive": true, "force": true}], "refused": true},
+  {"call": "rmSync", "arguments": ["elsewhere/door/stale/file"], "refused": true},
+  {"call": "rmSync", "arguments": ["account/.l/3f08/pool-1/spare"], "refused": false},
+  {"call": "collect", "arguments": ["account/.l/3f08/pool-1/own"], "refused": false},
+  {"call": "rmSync", "arguments": ["account/.l/tmp/mine"], "refused": false},
+  {"call": "rmSync", "arguments": ["account/notes/file"], "refused": false},
+  {"call": "rmSync", "arguments": ["elsewhere/door"], "refused": false}
+ ]
+}

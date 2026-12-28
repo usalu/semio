@@ -1,3 +1,4 @@
+import shortcutFixture from "./🔣️.json";
 /** 🍔️ The shell's menu bar: menubar roles, the keyboard moves between menus, rows carry the keys in force and the device remembers hiding it. */
 import { createShellScope, formatKeybindingShortcut, ShellScopeProvider } from "@semio-tech/ui-react";
 import { cleanup, fireEvent, render, screen } from "@semio-tech/ui-react/test";
@@ -15,6 +16,7 @@ const bar = (locale: "en" | "de") => h(ShellScopeProvider, { scope: createShellS
 
 afterEach(async () => {
   cleanup();
+  vi.restoreAllMocks();
   await new Promise((resolve) => setTimeout(resolve, 20));
 });
 
@@ -85,6 +87,28 @@ describe("shell menu bar", () => {
     expect(rows.map((row) => row.shortcut ?? "").join(" "), "keys a person can read, not the declared binding").not.toMatch(/mod|\+shift/u);
     rows[0]!.onSelect!(new Event("select"));
     expect(select).toHaveBeenCalledTimes(1);
+  });
+
+  it("exposes each visible shortcut as a keyboard shortcut without changing its accessible name", () => {
+    for (const row of shortcutFixture.cases) {
+      vi.spyOn(navigator, "platform", "get").mockReturnValue(row.platform);
+      const locale = row.locale as "en" | "de";
+      const copy: UISearchItem = { id: "copy", label: row.label, menu: { category: "history", shortcut: row.keys }, onSelect: () => {} };
+      render(h(ShellScopeProvider, { scope: createShellScope({ storage: createMemoryStoragePort(), initialLocale: locale }), children: h(ShellMenuBar, { items: [copy], app: null, locale, terminology: "native" }) }));
+      fireEvent.click(screen.getByRole("menuitem", { name: row.menu, exact: true }));
+      const command = screen.getByRole("menuitem", { name: row.label, exact: true });
+      expect(command.getAttribute("aria-keyshortcuts")).toBe(row.aria);
+      expect(command.textContent).toContain(formatKeybindingShortcut(row.keys));
+      cleanup();vi.restoreAllMocks();
+    }
+  });
+
+  it("uses the current override for both visual and accessible shortcut", () => {
+    const entries = new Map<string, UISearchItem>([["copy", { id: "copy", label: "Copy", menu: { category: "history", controlId: "copy", shortcut: "mod+c" }, onSelect: () => {} }]]);
+    const edit = menuBarV1([{ id: "copy", category: "history" }])[0]!;
+    const row = menuBarRows(edit, entries, new Map([["copy", "ctrl+shift+c"]]))[0]!;
+    expect(row.shortcut).toBe(formatKeybindingShortcut("ctrl+shift+c"));
+    expect(row.keyshortcuts).toBe("Control+Shift+C");
   });
 
   it("is shown until hidden, per device storage", () => {

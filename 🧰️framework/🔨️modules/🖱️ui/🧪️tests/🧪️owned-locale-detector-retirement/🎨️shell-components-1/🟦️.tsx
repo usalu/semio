@@ -131,8 +131,7 @@ describe("Shell components", () => {
       const activeButton = container.querySelector('[data-slot="panel-tab-button"][data-active="true"]');
       expect(activeButton?.className).toContain("bg-active-base");
       expect(activeButton?.className).toContain("text-active-foreground");
-      expect(container.querySelector('[data-slot="panel-tabs"]')?.className).toContain("overflow-x-auto");
-      expect(container.querySelector('[data-slot="panel-tabs"]')?.className).toContain("ui-scrollbar-hidden");
+      expect(container.querySelector('[data-slot="panel-tabs"]')?.className).toContain("flex-wrap");
       expect(container.querySelector('[data-slot="panel-tabs"]')?.className).toContain("z-40");
       expect(container.querySelector('[data-slot="panel-tabs"]')?.className?.split(" ")).not.toContain("px-single");
       expect(container.querySelector('[data-slot="panel-tabs"]')?.className?.split(" ")).not.toContain("w-full");
@@ -155,8 +154,9 @@ describe("Shell components", () => {
       const StubIcon = (): null => null;
       const tabs: PanelTabNode[] = [singleTreeLeaf({ id: "tab-a", icon: StubIcon, name: "Tab A", tree: { sections: [] } }), singleTreeLeaf({ id: "tab-b", icon: StubIcon, name: "Tab B", tree: { sections: [] } })];
       const { container, rerender } = render(<Panel anchor="top-left" visible={false} tabs={tabs} activeTabPath={["tab-a"]} />);
-      const foldedActiveButton = container.querySelector('[data-slot="panel-tab-button"][data-active="true"]');
-      expect(foldedActiveButton).toBeTruthy();
+      const foldedActiveButton = container.querySelector('[data-slot="panel-tab-button"][id="tab-a"]');
+      expect(foldedActiveButton?.getAttribute("aria-pressed")).toBe("false");
+      expect(foldedActiveButton?.hasAttribute("data-active")).toBe(false);
       expect(foldedActiveButton?.className).not.toContain("bg-active-base");
       rerender(<Panel anchor="top-left" visible tabs={tabs} activeTabPath={["tab-a"]} />);
       const visibleActiveButton = container.querySelector('[data-slot="panel-tab-button"][data-active="true"]');
@@ -420,23 +420,66 @@ describe("Shell components", () => {
       stacked.unmount();
     });
 
-    it("PanelChromeTabBar renders a width placeholder without tab chips while the panel is open", async () => {
-      const { render } = await import("@testing-library/react");
+    it("PanelChromeTabBar parks the measured border box while the panel is open", async () => {
+      const { act, render } = await import("@testing-library/react");
       const StubIcon = (): null => null;
       const tabs: PanelTabNode[] = [singleTreeLeaf({ id: "tab-a", icon: StubIcon, name: "Inspector", tree: { sections: [] } })];
-      const rectSpy = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
-        if (this.getAttribute("data-slot") === "panel-chrome-tab-bar" && !this.getAttribute("data-panel-chrome-tab-bar-placeholder")) {
-          return { width: 128, height: 24, top: 0, left: 0, right: 128, bottom: 24, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+      const element = (visible: boolean) => <PanelChromeTabBar anchor="top-right" tabs={tabs} visible={visible} activeTabPath={["tab-a"]} onActiveTabPathChange={() => undefined} />;
+      const observe = vi.fn();
+      const disconnect = vi.fn();
+      const callbacks = new Map<Element, ResizeObserverCallback>();
+      const previous = globalThis.ResizeObserver;
+      globalThis.ResizeObserver = class {
+        private readonly targets = new Set<Element>();
+        constructor(private readonly callback: ResizeObserverCallback) {}
+        observe(target: Element, options?: ResizeObserverOptions) {
+          this.targets.add(target);
+          callbacks.set(target, this.callback);
+          observe(target, options);
         }
-        return { width: 0, height: 0, top: 0, left: 0, right: 0, bottom: 0, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
-      });
-      const { container, rerender } = render(<PanelChromeTabBar anchor="top-right" tabs={tabs} visible={false} activeTabPath={["tab-a"]} onActiveTabPathChange={() => undefined} />);
-      rerender(<PanelChromeTabBar anchor="top-right" tabs={tabs} visible={true} activeTabPath={["tab-a"]} onActiveTabPathChange={() => undefined} />);
-      const placeholder = container.querySelector('[data-slot="panel-chrome-tab-bar"][data-panel-chrome-tab-bar-placeholder="true"]') as HTMLElement;
-      expect(placeholder).toBeTruthy();
-      expect(placeholder.querySelector('[data-slot="panel-tabs"]')).toBeNull();
-      expect(placeholder.style.width).toBe("128px");
-      rectSpy.mockRestore();
+        unobserve(target: Element) {
+          this.targets.delete(target);
+          callbacks.delete(target);
+        }
+        disconnect() {
+          for (const target of this.targets) this.unobserve(target);
+          disconnect();
+        }
+      };
+      const measure = vi.spyOn(Element.prototype, "getBoundingClientRect");
+      const { container, rerender, unmount } = render(element(false));
+      const selector = '[data-slot="panel-chrome-tab-bar"]';
+      const report = (width: number) => {
+        const tabBar = container.querySelector(selector)!;
+        const callback = callbacks.get(tabBar);
+        expect(callback).toBeDefined();
+        act(() => callback!([{ target: tabBar, borderBoxSize: [{ inlineSize: width, blockSize: 24 }] }] as ResizeObserverEntry[],
+          {} as ResizeObserver));
+      };
+      try {
+        expect(observe).toHaveBeenCalledWith(container.querySelector(selector), { box: "border-box" });
+        report(128);
+        report(144);
+        report(0);
+        const barReads = measure.mock.contexts.filter((node: Element) => node.matches?.(selector));
+        expect(barReads).toHaveLength(0);
+        rerender(element(true));
+        const placeholder = container.querySelector<HTMLElement>(selector + '[data-panel-chrome-tab-bar-placeholder="true"]');
+        expect(placeholder?.hasAttribute("aria-hidden")).toBe(true);
+        expect(placeholder?.querySelector('[data-slot="panel-tabs"]')).toBeNull();
+        expect(placeholder?.style.width).toBe("144px");
+        expect(disconnect).toHaveBeenCalled();
+        act(() => window.dispatchEvent(new Event("resize")));
+        expect(placeholder?.style.width).toBe("");
+        rerender(element(false));
+        report(112);
+        rerender(element(true));
+        expect(container.querySelector<HTMLElement>(selector)?.style.width).toBe("112px");
+      } finally {
+        unmount();
+        measure.mockRestore();
+        globalThis.ResizeObserver = previous;
+      }
     });
 
     it("open chrome-hosted top-right panel clears trailing navbar end space on the panel only when trailing elements exist", async () => {
@@ -447,13 +490,15 @@ describe("Shell components", () => {
       const { container, rerender } = render(<Panel anchor="top-right" tabBarHost="chrome" visible tabs={tabs} activeTabPath={["tab-a"]} size={360} />);
       const panel = container.querySelector('[data-slot="panel"][data-anchor="top-right"]') as HTMLElement;
       expect(panel.style.right).toBe("96px");
-      expect(panel.style.maxWidth).toBe("calc(100% - 96px)");
+      expect(panel.style.minWidth).toBe("min(360px, 45vw, calc(100% - 96px))");
+      expect(panel.style.maxWidth).toBe("min(90vw, calc(100% - 96px))");
 
       publishShellNavbarTrailingEndWidthPx(undefined, 0);
       rerender(<Panel anchor="top-right" tabBarHost="chrome" visible tabs={tabs} activeTabPath={["tab-a"]} size={360} />);
       const panelNoReserve = container.querySelector('[data-slot="panel"][data-anchor="top-right"]') as HTMLElement;
       expect(panelNoReserve.style.right).not.toBe("96px");
-      expect(panelNoReserve.style.maxWidth).not.toContain("96px");
+      expect(panelNoReserve.style.minWidth).toBe("min(360px, 45vw, 100%)");
+      expect(panelNoReserve.style.maxWidth).toBe("min(90vw, 100%)");
     });
 
     it("open chrome-hosted bottom-right panel does not reserve trailing navbar end space", async () => {
@@ -467,15 +512,28 @@ describe("Shell components", () => {
       expect(panel.style.maxWidth).not.toContain("96px");
     });
 
-    it("navbar trailing chrome parks its width so inline labels do not collapse", async () => {
-      const { render } = await import("@testing-library/react");
-      const rectSpy = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
-        if (this.getAttribute("data-slot") === "navbar-trailing-chrome") {
-          return { width: 112, height: 24, top: 0, left: 0, right: 112, bottom: 24, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+    it("navbar trailing chrome publishes a fresh width after its viewport changes", async () => {
+      const { act, render } = await import("@testing-library/react");
+      const callbacks = new Map<Element, ResizeObserverCallback>();
+      const previous = globalThis.ResizeObserver;
+      globalThis.ResizeObserver = class {
+        private readonly targets = new Set<Element>();
+        constructor(private readonly callback: ResizeObserverCallback) {}
+        observe(target: Element, options?: ResizeObserverOptions) {
+          if (options?.box !== "border-box") return;
+          this.targets.add(target);
+          callbacks.set(target, this.callback);
         }
-        return { width: 0, height: 0, top: 0, left: 0, right: 0, bottom: 0, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
-      });
-      const { container } = render(
+        unobserve(target: Element) {
+          this.targets.delete(target);
+          callbacks.delete(target);
+        }
+        disconnect() {
+          for (const target of this.targets) this.unobserve(target);
+        }
+      };
+      const measure = vi.spyOn(Element.prototype, "getBoundingClientRect");
+      const { container, unmount } = render(
         <UiDriverProvider driver={DEFAULT_UI_DRIVER}>
           <Navbar
             items={[]}
@@ -484,11 +542,35 @@ describe("Shell components", () => {
           />
         </UiDriverProvider>,
       );
-      const slot = container.querySelector('[data-slot="navbar-trailing-chrome"]') as HTMLElement;
-      expect(slot.style.minWidth).toBe("112px");
-      expect(container.querySelector("#ui\\.panelToggle\\.chat")).toBeTruthy();
-      expect(shellNavbarTrailingEndWidthByRoot.get(document.documentElement)).toBe(112);
-      rectSpy.mockRestore();
+      try {
+        const slot = container.querySelector('[data-slot="navbar-trailing-chrome"]') as HTMLElement;
+        const report = (width: number) => {
+          const callback = callbacks.get(slot);
+          expect(callback).toBeDefined();
+          act(() => callback!([{ target: slot, borderBoxSize: [{ inlineSize: width, blockSize: 24 }] }] as ResizeObserverEntry[],
+            {} as ResizeObserver));
+        };
+        report(112);
+        expect(slot.style.minWidth).toBe("112px");
+        expect(container.querySelector("#ui\\.panelToggle\\.chat")).toBeTruthy();
+        expect(shellNavbarTrailingEndWidthByRoot.get(document.documentElement)).toBe(112);
+        const first = callbacks.get(slot);
+        act(() => window.dispatchEvent(new Event("resize")));
+        expect(slot.style.minWidth).toBe("");
+        expect(callbacks.get(slot)).not.toBe(first);
+        report(64);
+        expect(slot.style.minWidth).toBe("64px");
+        expect(shellNavbarTrailingEndWidthByRoot.get(document.documentElement)).toBe(64);
+        report(0);
+        expect(slot.style.minWidth).toBe("");
+        expect(shellNavbarTrailingEndWidthByRoot.get(document.documentElement)).toBe(0);
+        expect(measure.mock.contexts).not.toContain(slot);
+      } finally {
+        unmount();
+        measure.mockRestore();
+        globalThis.ResizeObserver = previous;
+      }
     });
+
 });
 }

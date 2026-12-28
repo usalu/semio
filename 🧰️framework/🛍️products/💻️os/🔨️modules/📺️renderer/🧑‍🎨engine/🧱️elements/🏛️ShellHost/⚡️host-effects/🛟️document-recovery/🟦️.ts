@@ -1,7 +1,14 @@
 /** 🛟️ The website keeps earlier copies of a document: the page says whether a load worked, and tells the person when an
  * earlier copy took the place of one that did not open. */
+import type { PersistenceBinding } from "@semio-tech/framework/backbone";
+import { isBrowserFolderPathV1 } from "../../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
 import { localizedLabelTextV1 } from "../../📣️replay-refusal/🟦️.ts";
 export type RecoveryPorts = Readonly<{ fetch: (input: string, init?: RequestInit) => Promise<Response>; storage: Pick<Storage, "getItem" | "setItem">; locale: string }>;
+
+/** 📁️ Selects only a real folder whose server owns recovery; browser documents recover locally. */
+export function recoveryFolderV1(bindings: readonly PersistenceBinding[]): Extract<PersistenceBinding, { kind: "folder" }> | undefined {
+  return bindings.find((binding): binding is Extract<PersistenceBinding, { kind: "folder" }> => binding.kind === "folder" && !isBrowserFolderPathV1(binding.path));
+}
 
 const address = (route: "opened" | "failed" | "cancelled" | "aside", path: string, documentId: string): string => `/semio-backbone/${route}?uri=${encodeURIComponent(`folder://${path}`)}&documentId=${encodeURIComponent(documentId)}`;
 

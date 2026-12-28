@@ -40,8 +40,8 @@ fn stored(station: &Station) -> EnergySimulationWindowTransient {
     EnergySimulationWindowTransient { station: semio_framework_pack_json::to_json_string(station) }
 }
 
-fn lines(weather: Option<&store::ArtifactLink>, station: Option<&Station>, read: bool, locale: Locale) -> String {
-    station_controls(weather, station, read, locale).unwrap().into_iter().map(text).collect()
+fn lines(weather: Option<&store::ArtifactLink>, station: Option<&Station>, locale: Locale) -> String {
+    station_controls(weather, station, locale).unwrap().into_iter().map(text).collect()
 }
 
 #[test]
@@ -70,21 +70,28 @@ fn binding_a_linked_artifact_starts_one_read_for_each_simulation_window() {
 fn the_station_entries_follow_the_read() {
     let link = linked();
     let address = semio_framework_pack_json::to_json_string(&link);
-    assert!(station_controls(None, None, false, Locale::En).unwrap().is_empty());
-    assert!(station_controls(Some(&link), None, true, Locale::En).unwrap().is_empty());
-    assert!(station_controls(Some(&link), Some(&Station::ready(&address, crate::session::denver_summary().unwrap())), false, Locale::En).unwrap().is_empty());
-    let unknown = lines(Some(&link), None, false, Locale::En);
+    assert!(station_controls(None, None, Locale::En).unwrap().is_empty());
+    let fixture: serde_json::Value = serde_json::from_str(FIXTURE).unwrap();
+    let ready = Station::ready(&address, crate::session::denver_summary().unwrap());
+    for (locale, tag) in [(Locale::En, "en"), (Locale::De, "de")] {
+        let controls = lines(Some(&link), Some(&ready), locale);
+        for label in fixture["stationControls"][tag].as_array().unwrap() {
+            assert!(controls.contains(label.as_str().unwrap()), "{controls}");
+        }
+        assert!(controls.contains(OPEN_WEATHER_FILE_ACTION_ID) && controls.contains(READ_WEATHER_STATION_ACTION_ID));
+    }
+    let unknown = lines(Some(&link), None, Locale::En);
     assert!(unknown.contains(OPEN_WEATHER_FILE_ACTION_ID) && unknown.contains(READ_WEATHER_STATION_ACTION_ID));
-    assert!(lines(Some(&link), Some(&Station::reading(&address)), false, Locale::De).contains("Station wird gelesen"));
+    assert!(lines(Some(&link), Some(&Station::reading(&address)), Locale::De).contains("Station wird gelesen"));
     for (locale, message, button) in [(Locale::En, "The weather file is not open.", "Open weather file"), (Locale::De, "Die Wetterdatei ist nicht geöffnet.", "Wetterdatei öffnen")] {
         let station = Station::refused(&address, "artifact.link.resolve");
         assert!(station.blocks_run());
-        let closed = lines(Some(&link), Some(&station), false, locale);
+        let closed = lines(Some(&link), Some(&station), locale);
         assert!(closed.contains(message) && closed.contains(button) && closed.contains(OPEN_WEATHER_FILE_ACTION_ID), "{closed}");
     }
-    let native = lines(Some(&link), Some(&Station::refused(&address, "not-wired")), false, Locale::En);
+    let native = lines(Some(&link), Some(&Station::refused(&address, "not-wired")), Locale::En);
     assert!(native.contains("not available in the desktop app yet") && !native.contains(OPEN_WEATHER_FILE_ACTION_ID));
-    assert!(lines(Some(&link), Some(&Station::answered(&address, b"junk")), false, Locale::De).contains("kein lesbares Wetter"));
+    assert!(lines(Some(&link), Some(&Station::answered(&address, b"junk")), Locale::De).contains("kein lesbares Wetter"));
 }
 
 #[test]

@@ -1,0 +1,140 @@
+{
+ "decisions": [
+  {
+   "id": "empty",
+   "facts": {
+    "entries": 0,
+    "locked": false,
+    "openers": [],
+    "tickets": [],
+    "records": []
+   },
+   "alive": [],
+   "expect": {
+    "verdict": "empty"
+   }
+  },
+  {
+   "id": "foreign-leftovers",
+   "facts": {
+    "entries": 2,
+    "locked": false,
+    "openers": [],
+    "tickets": [],
+    "records": []
+   },
+   "alive": [],
+   "expect": {
+    "verdict": "move"
+   }
+  },
+  {
+   "id": "live-lease-held-open",
+   "facts": {
+    "entries": 1,
+    "locked": false,
+    "openers": [
+     41
+    ],
+    "tickets": [],
+    "records": []
+   },
+   "alive": [
+    41
+   ],
+   "expect": {
+    "verdict": "held",
+    "reason": "open-file",
+    "pid": 41
+   }
+  },
+  {
+   "id": "live-lease-waiting",
+   "facts": {
+    "entries": 1,
+    "locked": false,
+    "openers": [],
+    "tickets": [
+     41
+    ],
+    "records": []
+   },
+   "alive": [
+    41
+   ],
+   "expect": {
+    "verdict": "held",
+    "reason": "live-lease",
+    "pid": 41
+   }
+  },
+  {
+   "id": "live-grant",
+   "facts": {
+    "entries": 1,
+    "locked": false,
+    "openers": [],
+    "tickets": [],
+    "records": [
+     42
+    ]
+   },
+   "alive": [
+    42
+   ],
+   "expect": {
+    "verdict": "held",
+    "reason": "live-grant",
+    "pid": 42
+   }
+  },
+  {
+   "id": "lease-of-a-dead-process",
+   "facts": {
+    "entries": 1,
+    "locked": false,
+    "openers": [],
+    "tickets": [
+     43
+    ],
+    "records": [
+     43
+    ]
+   },
+   "alive": [],
+   "expect": {
+    "verdict": "move"
+   }
+  },
+  {
+   "id": "two-processes-at-once",
+   "facts": {
+    "entries": 1,
+    "locked": true,
+    "openers": [],
+    "tickets": [],
+    "records": []
+   },
+   "alive": [],
+   "expect": {
+    "verdict": "held",
+    "reason": "repair-running"
+   }
+  },
+  {
+   "id": "open-files-unknown",
+   "facts": {
+    "entries": 1,
+    "locked": false,
+    "openers": null,
+    "tickets": [],
+    "records": []
+   },
+   "alive": [],
+   "expect": {
+    "verdict": "held",
+    "reason": "cannot-tell"
+   }
+  }
+ ]
+}

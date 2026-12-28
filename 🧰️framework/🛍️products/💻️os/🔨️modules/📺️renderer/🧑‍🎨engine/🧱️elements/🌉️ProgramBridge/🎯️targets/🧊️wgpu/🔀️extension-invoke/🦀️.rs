@@ -32,7 +32,7 @@ async fn flush_releases() {
     for (origin, session, extension_id) in owed {
         let Some(target) = extension_splice::extension_invoke_target(&extension_id) else { continue };
         let Some(live) = target.instance else { continue };
-        let sequence = semio_framework::kernel::RequestId(INBOUND_REQUEST_SEQUENCE.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
+        let Ok(sequence) = crate::native_query_replies::next_extension_request() else { continue };
         target.entry.answer_extension_request(live, origin, sequence, EXTENSION_CLAIMS_CAPABILITY, extension_release_request(&session).into_bytes()).await;
     }
 }
@@ -51,9 +51,6 @@ async fn notify(requester: &ProgramBridgeEntry, instance_id: u32, extension_id: 
 }
 
 pub use semio_framework::kernel::extension_routing::{extension_fault, route_extension_invoke, settle_extension_answer, ExtensionAnswer, ExtensionRoute, ExtensionTarget, EXTENSION_ANSWER_CEILING_BYTES, EXTENSION_REQUEST_CEILING_BYTES};
-
-#[cfg(not(target_arch = "wasm32"))]
-static INBOUND_REQUEST_SEQUENCE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
 
 #[cfg(not(target_arch = "wasm32"))]
 fn guard_extension_answer(current: bool, answer: ExtensionAnswer, extension_id: &str, instance_id: u32) -> Result<ExtensionAnswer, Fault> {
@@ -89,7 +86,7 @@ async fn invoke_answer(requester: &ProgramBridgeEntry, instance_id: u32, extensi
     let route = route_extension_invoke(target.as_ref().map(|target| ExtensionTarget { host: target.host.as_deref(), instance: target.instance }), &requester.plugin_id, instance_id, extension_id, capability, request_json.len())?;
     let target = target.expect("a routed extension has a target");
     let payload = request_json.as_bytes().to_vec();
-    let sequence = || semio_framework::kernel::RequestId(INBOUND_REQUEST_SEQUENCE.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
+    let sequence = || crate::native_query_replies::next_extension_request().map_err(|error| extension_fault("extension.invoke-failed", error, extension_id, Some(instance_id))); 
     let stale = || extension_fault("extension.invoke-failed", "extension registration changed during invocation", extension_id, Some(instance_id));
     let activate = || async {
         if !extension_splice::extension_result_is_current(extension_id, &target.token, target.instance) { return Err(stale()); }
@@ -104,11 +101,11 @@ async fn invoke_answer(requester: &ProgramBridgeEntry, instance_id: u32, extensi
         ExtensionRoute::Live(instance) => instance,
         ExtensionRoute::ActivateBeside => activate().await?,
     };
-    let answer = target.entry.answer_extension_request(live, instance_id, sequence(), capability, payload.clone()).await;
+    let answer = target.entry.answer_extension_request(live, instance_id, sequence()?, capability, payload.clone()).await;
     let mut answer = guard_extension_answer(extension_splice::extension_result_is_current(extension_id, &target.token, Some(live)), answer, extension_id, instance_id)?;
     if matches!(answer, ExtensionAnswer::Failed(_)) && target.host.is_some() && matches!(route, ExtensionRoute::Live(_)) {
         if let Ok(fresh) = activate().await {
-            answer = target.entry.answer_extension_request(fresh, instance_id, sequence(), capability, payload).await;
+            answer = target.entry.answer_extension_request(fresh, instance_id, sequence()?, capability, payload).await;
             answer = guard_extension_answer(extension_splice::extension_result_is_current(extension_id, &target.token, Some(fresh)), answer, extension_id, instance_id)?;
         } else if !extension_splice::extension_result_is_current(extension_id, &target.token, target.instance) {
             return Err(stale());

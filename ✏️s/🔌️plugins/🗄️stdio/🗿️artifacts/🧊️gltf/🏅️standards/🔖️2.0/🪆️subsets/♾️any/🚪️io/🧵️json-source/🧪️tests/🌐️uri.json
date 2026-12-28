@@ -1,0 +1,52 @@
+{
+  "cases": [
+    {
+      "bytes": [],
+      "uri": "data:application/octet-stream;base64,"
+    },
+    {
+      "bytes": [
+        0
+      ],
+      "uri": "data:application/octet-stream;base64,AA=="
+    },
+    {
+      "bytes": [
+        0,
+        255
+      ],
+      "uri": "data:application/octet-stream;base64,AP8="
+    },
+    {
+      "bytes": [
+        0,
+        255,
+        42
+      ],
+      "uri": "data:application/octet-stream;base64,AP8q"
+    },
+    {
+      "bytes": [
+        0,
+        255,
+        42,
+        128,
+        64
+      ],
+      "uri": "data:application/octet-stream;base64,AP8qgEA="
+    },
+    {
+      "bytes": [
+        222,
+        173,
+        190,
+        239,
+        0,
+        1,
+        2,
+        3
+      ],
+      "uri": "data:application/octet-stream;base64,3q2+7wABAgM="
+    }
+  ]
+}

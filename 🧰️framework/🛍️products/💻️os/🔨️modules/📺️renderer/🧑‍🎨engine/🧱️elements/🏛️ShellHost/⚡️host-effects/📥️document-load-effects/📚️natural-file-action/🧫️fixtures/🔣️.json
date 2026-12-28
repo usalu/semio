@@ -133,6 +133,118 @@
     "b.png"
    ],
    "unfit": []
+  },
+  {
+    "name": "MIME-only raster and document imports use the declared extension",
+    "accept": ".bmp,.tiff,.json,.png",
+    "maximumCount": null,
+    "files": [
+      {
+        "name": "bitmap",
+        "size": 9,
+        "mediaType": "image/bmp"
+      },
+      {
+        "name": "scan",
+        "size": 13,
+        "mediaType": "IMAGE/TIFF"
+      },
+      {
+        "name": "drawing",
+        "size": 17,
+        "mediaType": "application/json; charset=utf-8"
+      },
+      {
+        "name": "named.png",
+        "size": 4,
+        "mediaType": "image/tiff"
+      },
+      {
+        "name": "audio",
+        "size": 11,
+        "mediaType": "audio/wav"
+      },
+      {
+        "name": "opaque",
+        "size": 1,
+        "mediaType": "constructor"
+      }
+    ],
+    "operations": [
+      {
+        "names": "bitmap",
+        "extension": ".bmp",
+        "extent": 9,
+        "listed": null
+      },
+      {
+        "names": "scan",
+        "extension": ".tiff",
+        "extent": 13,
+        "listed": null
+      },
+      {
+        "names": "drawing",
+        "extension": ".json",
+        "extent": 17,
+        "listed": null
+      },
+      {
+        "names": "named.png",
+        "extension": ".png",
+        "extent": 4,
+        "listed": null
+      }
+    ],
+    "tooLarge": [],
+    "unfit": [
+      "audio",
+      "opaque"
+    ]
+  },
+  {
+    "name": "MIME fallback can use the other TIFF extension and preserves batch limits",
+    "accept": ".tif,.bmp",
+    "maximumCount": 2,
+    "files": [
+      {
+        "name": "scan",
+        "size": 11,
+        "mediaType": "image/tiff"
+      },
+      {
+        "name": "large",
+        "size": 10,
+        "mediaType": "image/bmp"
+      },
+      {
+        "name": "bitmap",
+        "size": 4,
+        "mediaType": "image/bmp"
+      },
+      {
+        "name": "extra",
+        "size": 2,
+        "mediaType": "image/tiff"
+      }
+    ],
+    "operations": [
+      {
+        "names": "scan, bitmap",
+        "extension": ".tif",
+        "extent": 15,
+        "listed": [
+          11,
+          4
+        ]
+      }
+    ],
+    "tooLarge": [
+      "large"
+    ],
+    "unfit": [
+      "extra"
+    ]
   }
  ]
 }

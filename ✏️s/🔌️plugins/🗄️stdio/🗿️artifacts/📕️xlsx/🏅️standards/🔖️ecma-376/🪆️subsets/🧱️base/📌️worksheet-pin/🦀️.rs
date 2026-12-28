@@ -26,19 +26,15 @@ pub mod viewer_visible;
 
 /// 👁️ Returns only visible sheets while retaining their workbook relationship identities.
 pub fn viewer_worksheets(snapshot: &semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxSnapshot) -> Result<Vec<(String, String)>, semio_plugin::PluginAssemblyError> {
-    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::{project_worksheet_index, project_worksheet_visibility};
-    let index = project_worksheet_index(snapshot).map_err(|error| semio_plugin::PluginAssemblyError::new("xlsx.projection", error.to_string()))?;
-    let visible = project_worksheet_visibility(snapshot).map_err(|error| semio_plugin::PluginAssemblyError::new("xlsx.projection", error.to_string()))?;
-    if index.len() != visible.len() { return Err(semio_plugin::PluginAssemblyError::new("xlsx.projection", "worksheet visibility does not match the workbook index")); }
-    Ok(viewer_visible::visible_indices(&visible, index.len()).into_iter().map(|position| index[position].clone()).collect())
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_worksheet_catalogue;
+    let catalogue = project_worksheet_catalogue(snapshot).map_err(|error| semio_plugin::PluginAssemblyError::new("xlsx.projection", error.to_string()))?;
+    Ok(catalogue.sheets.into_iter().zip(catalogue.visible).filter_map(|(sheet, visible)| visible.then_some(sheet)).collect())
 }
 
 /// 🧭 Resolves a visible viewer sheet to its physical workbook index.
-pub fn viewer_displayed_index(snapshot: &semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxSnapshot, index: &[(String, String)], pin: Option<&WorksheetPin>, interaction: &semio_plugin::app::InteractionView<'_>) -> Option<usize> {
-    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::{project_initial_worksheet, project_worksheet_visibility};
-    let visible = project_worksheet_visibility(snapshot).ok()?;
+pub fn viewer_displayed_index(catalogue: &semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::WorksheetCatalogue<'_>, pin: Option<&WorksheetPin>, interaction: &semio_plugin::app::InteractionView<'_>) -> Option<usize> {
     let navigator = interaction.selection(SHEETS_DOMAIN);
-    viewer_visible::resolve(index, &visible, pin.and_then(|pin| pin.relationship_id.as_deref()), navigator.ids.first().map(String::as_str), project_initial_worksheet(snapshot).ok().flatten())
+    viewer_visible::resolve(&catalogue.sheets, &catalogue.visible, pin.and_then(|pin| pin.relationship_id.as_deref()), navigator.ids.first().map(String::as_str), catalogue.initial)
 }
 
 /// 📌️ A fixed workbook relationship, or the navigator when no relationship is pinned.

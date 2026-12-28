@@ -1,6 +1,7 @@
 //! 📮️ Encode of the zip codec: the member header encoding, the snapshot validation, the ordered archive encoding and the document archive helpers. See [`super`].
 
 use super::*;
+use std::borrow::Cow;
 
 //#region 🦑️DissolvedEngineCodec
 //#region Encode
@@ -147,13 +148,22 @@ pub fn validate_zip_entry_headers(name: &str, metadata: &ZipEntryMetadata) -> Re
 
 /// 🛡️ Refuses serialization states that cannot save and reopen as the same logical snapshot.
 pub fn validate_zip_snapshot_serialization(snapshot: &ZipSnapshot) -> Result<(), ZipError> {
-    validate_zip_comment(&snapshot.comment, snapshot.comment_utf8)?;
+    validate_zip_roster(&snapshot.comment, snapshot.comment_utf8, &snapshot.entries)
+}
+
+pub(super) fn validate_zip_roster(comment: &str, comment_utf8: bool, entries: &[ZipEntry]) -> Result<(), ZipError> {
+    validate_zip_comment(comment, comment_utf8)?;
+    validate_zip_names(entries)?;
+    for entry in entries { validate_zip_entry_headers(&entry.name, &entry.metadata)?; }
+    Ok(())
+}
+
+pub(super) fn validate_zip_names(entries: &[ZipEntry]) -> Result<(), ZipError> {
     let mut names = std::collections::HashSet::new();
-    for entry in &snapshot.entries {
+    for entry in entries {
         if !names.insert(entry.name.as_str()) {
             return Err(ZipError::Malformed("ZIP member names must be nonempty and unique".into()));
         }
-        validate_zip_entry_headers(&entry.name, &entry.metadata)?;
     }
     Ok(())
 }
@@ -182,12 +192,32 @@ pub fn encode_zip_with_entry_names(snapshot: &ZipSnapshot, names: &[String]) -> 
     encode_zip_ordered(snapshot, ordered)
 }
 
+fn default_stored_extent(ordered: &[&ZipEntry], archive_comment_bytes: usize) -> Option<usize> {
+    const END_RECORD_BYTES: usize = 22;
+    const LOCAL_HEADER_BYTES: usize = 30;
+    const CENTRAL_HEADER_BYTES: usize = 46;
+    let default_stored = ZipEntryMetadata { compression_method: NativeCompressionMethod::Stored.code(), ..Default::default() };
+    ordered.iter().try_fold(END_RECORD_BYTES + archive_comment_bytes, |total, entry| {
+        if entry.metadata != default_stored { return None; }
+        total.checked_add(LOCAL_HEADER_BYTES + CENTRAL_HEADER_BYTES)?
+            .checked_add(entry.name.len().checked_mul(2)?)?
+            .checked_add(entry.data.len())
+    })
+}
+
 fn encode_zip_ordered(snapshot: &ZipSnapshot, ordered: Vec<&ZipEntry>) -> Result<Vec<u8>, ZipError> {
     if snapshot.entries.len() > 0xFFFF {
         return Err(ZipError::UnsupportedZip64Write);
     }
 
+    let archive_comment = encode_zip_text(&snapshot.comment, snapshot.comment_utf8, "archive comment")?;
+    if archive_comment.len() > u16::MAX as usize {
+        return Err(ZipError::Malformed("archive comment too long".into()));
+    }
     let mut locals = Vec::new();
+    if let Some(extent) = default_stored_extent(&ordered, archive_comment.len()) {
+        locals.try_reserve_exact(extent).map_err(|_| ZipError::AllocationFailed { requested: extent })?;
+    }
     let mut central = Vec::new();
 
     for entry in ordered {
@@ -234,16 +264,17 @@ fn encode_zip_ordered(snapshot: &ZipSnapshot, ordered: Vec<&ZipEntry>) -> Result
         let crc = crc32(&entry.data);
         let method = NativeCompressionMethod::from_code(metadata.compression_method).ok_or_else(|| ZipError::UnsupportedMethod { name: entry.name.clone(), method: metadata.compression_method })?;
         let payload = match method {
-            NativeCompressionMethod::Stored => entry.data.clone(),
+            NativeCompressionMethod::Stored => Cow::Borrowed(entry.data.as_slice()),
             NativeCompressionMethod::Deflate => {
-                if entry.name.to_ascii_lowercase().ends_with(".bin") {
+                let compressed = if entry.name.to_ascii_lowercase().ends_with(".bin") {
                     semio_s_artifact_stdio_deflate::standards::v_rfc1950::subsets::any::io::deflate_raw_deterministic_compact_high_search(&entry.data)
                 } else if entry.name.to_ascii_lowercase().ends_with(".emf") {
                     semio_s_artifact_stdio_deflate::standards::v_rfc1950::subsets::any::io::deflate_raw_deterministic_high_search(&entry.data)
                 } else {
                     semio_s_artifact_stdio_deflate::standards::v_rfc1950::subsets::any::io::deflate_raw_deterministic(&entry.data)
                 }
-                .map_err(ZipError::Malformed)?
+                .map_err(ZipError::Malformed)?;
+                Cow::Owned(compressed)
             }
         };
         if payload.len() > u32::MAX as usize || entry.data.len() > u32::MAX as usize {
@@ -293,7 +324,7 @@ fn encode_zip_ordered(snapshot: &ZipSnapshot, ordered: Vec<&ZipEntry>) -> Result
         let central_uncomp_size = if central_zip64 { 0xFFFF_FFFF } else { uncomp_size };
         let central_offset = if central_zip64 { 0xFFFF_FFFF } else { offset as u32 };
 
-        let mut local = Vec::new();
+        let local = &mut locals;
         local.extend_from_slice(&u32_le(SIG_LOCAL));
         local.extend_from_slice(&u16_le(metadata.local.version_needed));
         local.extend_from_slice(&u16_le(metadata.local.flags));
@@ -322,7 +353,7 @@ fn encode_zip_ordered(snapshot: &ZipSnapshot, ordered: Vec<&ZipEntry>) -> Result
             }
         }
 
-        let mut cen = Vec::new();
+        let cen = &mut central;
         cen.extend_from_slice(&u32_le(SIG_CENTRAL));
         cen.extend_from_slice(&u16_le(metadata.central.version_made_by));
         cen.extend_from_slice(&u16_le(metadata.central.version_needed));
@@ -344,8 +375,6 @@ fn encode_zip_ordered(snapshot: &ZipSnapshot, ordered: Vec<&ZipEntry>) -> Result
         cen.extend_from_slice(&central_extra);
         cen.extend_from_slice(&central_comment);
 
-        locals.extend_from_slice(&local);
-        central.extend_from_slice(&cen);
     }
 
     let cd_offset = locals.len() as u64;
@@ -353,10 +382,6 @@ fn encode_zip_ordered(snapshot: &ZipSnapshot, ordered: Vec<&ZipEntry>) -> Result
     let count = snapshot.entries.len() as u16;
     if cd_offset > u32::MAX as u64 || cd_size > u32::MAX as u64 {
         return Err(ZipError::UnsupportedZip64Write);
-    }
-    let archive_comment = encode_zip_text(&snapshot.comment, snapshot.comment_utf8, "archive comment")?;
-    if archive_comment.len() > u16::MAX as usize {
-        return Err(ZipError::Malformed("archive comment too long".into()));
     }
 
     let mut eocd = Vec::new();

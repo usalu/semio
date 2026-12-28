@@ -59,6 +59,11 @@ pub enum Upload {
 /// 🔍️ Sorts the payload of a file open (`data:` URL or plain text) by content and name; `None` when it cannot be decoded.
 pub fn upload(name: &str, payload: &str) -> Option<Upload> {
     let bytes = if payload.starts_with("data:") { decode_data_uri(payload).ok()? } else { payload.as_bytes().to_vec() };
+    classify_upload(name, bytes)
+}
+
+/// 🧭️ Dispatches already-decoded transport bytes to the matching file format.
+pub fn classify_upload(name: &str, bytes: Vec<u8>) -> Option<Upload> {
     let name = name.to_ascii_lowercase();
     if bytes.starts_with(b"glTF") || name.ends_with(".gltf") || name.ends_with(".glb") {
         return Some(Upload::Part(bytes));

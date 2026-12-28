@@ -1,0 +1,6 @@
+[
+  {"language":"en","expected":"The input could not be delivered."},
+  {"language":"de","expected":"Die Eingabe konnte nicht zugestellt werden."},
+  {"language":"de","aborted":true,"expected":null},
+  {"language":"en","diagnostic":true,"expected":"Declared reason"}
+]

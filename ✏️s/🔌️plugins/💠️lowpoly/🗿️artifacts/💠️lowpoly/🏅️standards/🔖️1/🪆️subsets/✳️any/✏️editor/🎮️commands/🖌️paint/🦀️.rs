@@ -618,7 +618,7 @@ pub mod import_paint_texture {
     use super::*;
     use semio_s_artifact_lowpoly_lowpoly_commands_media::opened_file_bytes;
     use semio_s_artifact_lowpoly_lowpoly_model::faults::LowpolyFaultKind;
-    use semio_s_artifact_lowpoly_lowpoly_model::paint_texture::place_picture;
+    use semio_s_artifact_lowpoly_lowpoly_model::paint_texture::PictureFit;
     use semio_s_artifact_lowpoly_lowpoly_mut_paint::insert_paint_layer::InsertPaintLayer;
 
     /// 📥️ Adds the opened PNG as a new top layer of an object (the active one when absent), fitted into its texture.
@@ -631,11 +631,51 @@ pub mod import_paint_texture {
         pub object_id: Option<String>,
     }
 
+    fn place_png_picture(bytes: Vec<u8>, side: usize) -> Result<Vec<u8>, semio_framework_pixels::RasterError> {
+        use semio_framework_pixels::{PngScanlineDecoder, RasterError};
+        if bytes.len() > 67108864 { return Err(RasterError::Codec("PNG byte limit exceeded".into())); }
+        let mut source = PngScanlineDecoder::from_vec(bytes)?;
+        let (width, height) = (source.width() as usize, source.height() as usize);
+        width.checked_mul(height).filter(|pixels| *pixels <= 16777216).and_then(|pixels| pixels.checked_mul(4)).ok_or_else(|| RasterError::Codec("PNG pixel limit exceeded".into()))?;
+        let fit = PictureFit::new(width, height, side);
+        let mut pixels = vec![0; side * side * 4];
+        let (mut row_index, mut target_y) = (0, 0);
+        while let Some(row) = source.next_row()? {
+            if row.len() != width * 4 { return Err(RasterError::Codec("PNG decoded extent mismatch".into())); }
+            while target_y < fit.rows() && fit.source_y(target_y) == row_index {
+                fit.place_row(target_y, &row, &mut pixels);
+                target_y += 1;
+            }
+            row_index += 1;
+        }
+        if row_index != height || target_y != fit.rows() { return Err(RasterError::Codec("PNG decoded extent mismatch".into())); }
+        Ok(pixels)
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn scanline_picture_matches_nearest_centre_and_checks_the_end() {
+            let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧬️schema/🎨️texture/🧪️tests/📏️resample/🔣️.json")).unwrap();
+            for case in fixture["place"].as_array().unwrap() {
+                let decode = |key: &str| opened_file_bytes(&format!("data:application/octet-stream;base64,{}", case[key].as_str().unwrap())).unwrap();
+                let png = decode("png");
+                let side = case["side"].as_u64().unwrap() as usize;
+                assert_eq!(place_png_picture(png.clone(), side).unwrap(), decode("expected"), "{}", case["id"]);
+                let mut damaged = png;
+                let last = damaged.len() - 1;
+                damaged[last] ^= 1;
+                assert!(place_png_picture(damaged, side).is_err(), "{}", case["id"]);
+            }
+        }
+    }
+
     pub fn handle(payload: &ImportPaintTexture, doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, _ctx: &mut LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
         let object_id = payload.object_id.clone().unwrap_or_else(|| resolve_active_object_id(doc.snapshot, cfg.snapshot));
         let object = doc.snapshot.objects.iter().find(|object| object.id == object_id).ok_or_else(|| LowpolyFaultKind::ObjectMissing.fault("lowpoly.paint.no-object"))?;
-        let image = semio_framework_pixels::decode_png(&opened_file_bytes(&payload.payload)?).map_err(|error| LowpolyFaultKind::MediaUnreadable.fault(error.to_string()))?;
-        let pixels = place_picture(&image.pixels, image.width as usize, image.height as usize, object.texture_side());
+        let pixels = place_png_picture(opened_file_bytes(&payload.payload)?, object.texture_side()).map_err(|error| LowpolyFaultKind::MediaUnreadable.fault(error.to_string()))?;
         let index = object.paint_layers.len();
         let layer_id = object.new_layer_id(doc.operation_optional().map_or("", |operation| operation.authoring_seed.as_str()));
         let stem: String = payload.name.rsplit_once('.').map_or(payload.name.as_str(), |(stem, _)| stem).chars().take(32).collect();

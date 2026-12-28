@@ -96,7 +96,7 @@ export function solidOf(solid: ListSolid, material: Slug, node: Slug = solid.bon
     case "extrude":
       return { ...common, kind: "extrude", profile: solid.profile, ...(solid.holes === undefined ? {} : { holes: solid.holes }), plane: solid.plane, from: solid.from, to: solid.to, ...(solid.taperTo === undefined ? {} : { taperTo: solid.taperTo }) };
     case "polyhedron":
-      return { ...common, kind: "polyhedron", vertices: solid.vertices, triangles: solid.triangles };
+      return { ...common, kind: "polyhedron", vertices: solid.vertices, triangles: solid.triangles, ...(solid.creaseDeg === undefined ? {} : { creaseDeg: solid.creaseDeg }) };
     case "loft":
       return { ...common, kind: "loft", sections: solid.sections, capStart: solid.capStart, capEnd: solid.capEnd };
   }

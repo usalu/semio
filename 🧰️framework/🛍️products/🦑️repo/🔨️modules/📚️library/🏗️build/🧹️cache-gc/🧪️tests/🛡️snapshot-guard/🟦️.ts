@@ -28,7 +28,7 @@ test("the shared cases decide what holds a unit",async()=>{
 
 test("the host root is the home snapshot folder and its area is declared",()=>{
  const ledger=readCacheLedgerV1(policy),area=ledger.areas.find(row=>row.id==="source-snapshots")!;
- expect(cacheRootDirectoryV1("/workspace",ledger,"host")).toBe(join(homedir(),".l"));
+ expect(cacheRootDirectoryV1("/workspace",ledger,"host",{})).toBe(join(homedir(),".l"));
  expect([area.root,area.pattern,area.collect?.guard]).toEqual(["host","^[0-9a-f]{4}$","snapshot"]);
  expect(ledger.areas.filter(row=>row.collect?.guard==="mounts").map(row=>row.id).sort()).toEqual(["scratch","test-sandbox"]);
 });

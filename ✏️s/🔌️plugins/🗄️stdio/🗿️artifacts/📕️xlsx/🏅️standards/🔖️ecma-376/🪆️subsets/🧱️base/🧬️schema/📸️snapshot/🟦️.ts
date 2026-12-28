@@ -6,6 +6,7 @@ export type XlsxCellValue =
   | { kind: 'number'; value: number }
   | { kind: 'sharedString'; value: number }
   | { kind: 'inlineString'; value: string }
+  | { kind: 'isoDate'; value: string }
   | { kind: 'boolean'; value: boolean }
   | { kind: 'error'; value: string }
   | { kind: 'formula'; expr: string; cached?: XlsxCellValue | null }

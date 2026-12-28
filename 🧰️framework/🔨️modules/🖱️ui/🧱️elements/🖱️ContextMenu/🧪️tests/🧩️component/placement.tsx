@@ -39,6 +39,22 @@ describe("abutting context menu frame placement", () => {
     unmount();
   });
 
+  it("keeps identically addressed submenus against their own window", () => {
+    const positions = viewportCases.slice(0, 2).map(row => row.width);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const left = parseFloat(this.style.left) || 0;
+      return { left, top: 20, right: left + 100, bottom: 60, width: 100, height: 40 } as DOMRect;
+    });
+    const { getByRole, unmount } = render(<>{positions.map(x =>
+      <ContextMenuController key={x} open position={{ x, y: 20 }} title={uiDataLabel(String(x))} onOpenChange={() => undefined}
+        items={[{ id: String(x), label: uiDataLabel(String(x)), children: [{ id: "child" + x, label: uiDataLabel("Child") }] }]} />
+    )}</>);
+    for (const x of positions) fireEvent.click(getByRole("menuitem", { name: new RegExp(String(x)) }));
+    const wings = document.querySelectorAll<HTMLElement>('[data-slot="context-menu-submenu"]');
+    expect(Array.from(wings, wing => parseFloat(wing.style.left))).toEqual(positions.map(x => x + 100));
+    unmount();
+  });
+
   it("places successive wing frames edge to edge and reclamps after wing growth, resize and collapse", () => {
     let wingWidth = 90;
     const callbacks: ResizeObserverCallback[] = [];
@@ -92,6 +108,8 @@ describe("abutting context menu frame placement", () => {
     });
     const { getByRole, unmount } = render(<ContextMenuController open position={{ x: 10, y: 10 }} items={[{ id: "a", label: uiDataLabel("First") }]} title={uiDataLabel("Actions")} onOpenChange={() => undefined} />);
     const scroller = document.querySelector<HTMLElement>('[data-slot="context-menu-primary"]')!;
+    Object.defineProperties(scroller, { clientWidth: { value: 100 }, clientHeight: { value: 100 }, scrollHeight: { value: 180 } });
+    scroller.style.overflowY = "auto";
     fireEvent.keyDown(getByRole("menu"), { key: "ArrowDown" });
     expect(document.activeElement).toBe(getByRole("menuitem", { name: "First" }));
     expect(scroller.scrollTop).toBe(80);

@@ -1,3 +1,4 @@
+import { trackLegacySendV1, TRACKED_LEGACY_SEND_MAXIMUM_V1 } from "../../📬️tracked-legacy-send/🟦️.ts";
 import { fetchWithTimeout, type FetchTimeoutResponse } from "@semio-tech/framework";
 import type { PersistenceBinding } from "../../../../../🟦️";
 import { decodeDocumentArchiveBytes, DOCUMENT_ARCHIVE_MAXIMUM_BYTES } from "../../../../../🟦️";
@@ -92,6 +93,14 @@ const ARCHIVE_RETRY_MAXIMUM_MS = 5_000;
 
 /** 💾️ The one acknowledged archive write of a folder document. Writes of one document run one at a time in submission order and a newer archive supersedes a queued older one, so a slower older PUT can never land after a newer one. Only the mutations the archive covered leave `pendingMutations`, and `persisted` turns true only when none remain; an edit admitted while the write was in flight stays unsaved. A refused write keeps the edit pending, reports `persisted: false` and retries the newest archive with backoff until the folder acknowledges it. */
 export function persistFolderArchive(state: ArtifactState, binding: ArchiveBinding, archive: Uint8Array, covered: readonly MutationEnvelope[] = [...state.pendingMutations]): Promise<void> {
+  return trackLegacySendV1(state, state.openClientInstanceId, () => persistFolderArchiveOwnedV1(state, binding, archive, covered), TRACKED_LEGACY_SEND_MAXIMUM_V1, () => {
+    const queue = archiveWriteQueues.get(state);
+    return !state.closed && !state.docAbort.signal.aborted && state.folderArchive !== null && state.status.writeFailure === undefined
+      && !folderWorkUnacknowledged(state) && (queue === undefined || queue.followed === null);
+  });
+}
+
+function persistFolderArchiveOwnedV1(state: ArtifactState, binding: ArchiveBinding, archive: Uint8Array, covered: readonly MutationEnvelope[]): Promise<void> {
   if (state.closed || state.docAbort.signal.aborted) return Promise.resolve();
   if (binding.kind === "browser" && binding.epoch === undefined) {
     if (state.status.writeFailure?.code !== "browser-follower") setStatus(state, { writeFailure: { code: "browser-follower" } });

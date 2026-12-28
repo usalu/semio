@@ -31,55 +31,6 @@
     },
     "Holders": {
       "const": {
-        "waitMilliseconds": 90000,
-        "pollMilliseconds": 1000,
-        "maximumHolders": 6,
-        "roles": {
-          "image-lease": {
-            "en": "image lease",
-            "de": "Abbild-Lease"
-          },
-          "mapping-lease": {
-            "en": "mapping lease",
-            "de": "Zuordnungs-Lease"
-          },
-          "lane-lock": {
-            "en": "lane lock",
-            "de": "Bahnsperre"
-          },
-          "open-file": {
-            "en": "open file",
-            "de": "offene Datei"
-          }
-        },
-        "holder": {
-          "en": "process {pid}{command} as {role}{seconds}",
-          "de": "Prozess {pid}{command} als {role}{seconds}"
-        },
-        "command": {
-          "en": " ({command})",
-          "de": " ({command})"
-        },
-        "seconds": {
-          "en": ", since {seconds} s",
-          "de": ", seit {seconds} s"
-        },
-        "separator": {
-          "en": "; ",
-          "de": "; "
-        },
-        "none": {
-          "en": "a process that no lease registry, queue ticket, lane lock or open file names",
-          "de": "ein Prozess, den weder Lease-Registrierung, Warteschlangen-Ticket, Bahnsperre noch offene Datei nennt"
-        },
-        "notice": {
-          "en": "[compiler] The leftover compiler parent {path} is held by {holders}; waiting up to {seconds} s for the holder to end.",
-          "de": "[compiler] Der Compiler-Elternteil-Überrest {path} wird gehalten von {holders}; es wird bis zu {seconds} s auf das Ende des Halters gewartet."
-        }
-      }
-    },
-    "Holders": {
-      "const": {
         "pollMilliseconds": 1000,
         "waitMilliseconds": 120000,
         "notice": {

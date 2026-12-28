@@ -3,7 +3,10 @@
   "draftIdentity": [
     { "before": "first-worksheet", "after": "first-worksheet", "keepsDraft": true },
     { "before": "first-worksheet", "after": "second-worksheet", "keepsDraft": false },
-    { "before": "first-worksheet", "after": null, "keepsDraft": false }
+    { "before": "first-worksheet", "after": null, "keepsDraft": false },
+    { "before": "length", "after": "length", "wasRunning": false, "running": true, "keepsDraft": false },
+    { "before": "length", "after": "length", "wasRunning": true, "running": false, "keepsDraft": false },
+    { "before": "length", "after": "length", "wasRunning": true, "running": true, "keepsDraft": true }
   ],
   "foldOwnership": {
     "_": "The Actions and Search chips own independent folded panes. Opening one publishes only that pane's retained body; the other remains a folded chip until its own physical press.",

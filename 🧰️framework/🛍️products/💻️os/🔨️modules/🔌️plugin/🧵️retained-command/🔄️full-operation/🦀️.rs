@@ -360,6 +360,11 @@ pub struct MountedTypedCommandFullOperation<A: ArtifactApp> {
     pub original_emission_caller:Option<semio_framework_job::OriginalCallerSourceLoan>,
     pub original_emission_decoder:Option<(semio_framework_value::retained_clone::NativeAllocationIdentity,u64)>,
     pub original_emission_body:Option<usize>,
+    pub document_incarnation: Option<semio_plugin_decl_views::CapturedDocumentIncarnation>,
+    /// 🌱️ Incarnation minted by this operation’s acknowledged genesis commit.
+    pub genesis_committed_incarnation: Option<u64>,
+    /// 🗄️ Incarnation minted by this operation’s acknowledged archive commit.
+    pub archive_committed_incarnation: Option<u64>,
     pub canonical_revision: [u8; 32],
     pub artifact_generation: u64,
     pub config_generation: u64,
@@ -1269,3 +1274,7 @@ pub fn observe_publication_stall(streak: &mut u64, attempted: bool, changed: boo
     *streak
 }
 
+
+#[cfg(test)]
+#[path="🧪️incarnation-gate/🦀️.rs"]
+mod incarnation_gate_tests;

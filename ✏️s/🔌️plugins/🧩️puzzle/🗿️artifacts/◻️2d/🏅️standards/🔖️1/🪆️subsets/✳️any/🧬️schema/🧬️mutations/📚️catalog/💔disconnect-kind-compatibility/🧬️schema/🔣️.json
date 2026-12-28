@@ -47,6 +47,22 @@
         "group": "kind",
         "order": 20
       }
+    },
+    "catalogId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "ruleId": {
+      "type": "string",
+      "minLength": 1
     }
+  },
+  "dependencies": {
+    "catalogId": [
+      "ruleId"
+    ],
+    "ruleId": [
+      "catalogId"
+    ]
   }
 }

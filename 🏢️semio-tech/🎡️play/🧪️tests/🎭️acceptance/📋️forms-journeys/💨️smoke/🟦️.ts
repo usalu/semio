@@ -9,7 +9,10 @@ for (const { browser: locale, language } of journeys.locales as { browser: strin
   test("open, add two questions, answer, submit and see the response", async ({ page }, info) => {
     const forms = new Forms(page, language, info), answers = ["Ada", "Grace"];
     try {
+      const started = performance.now();
       await forms.open();
+      await forms.builder.getByRole("button", { name: forms.label("addStep"), exact: true }).first().click({ trial: true });
+      info.annotations.push({ type: "frontend startup", description: `${(performance.now() - started).toFixed(1)} ms to actionable editor control` });
       await forms.clearSteps();
       const step = await forms.addStep(), questions = [await forms.addQuestion(step, "text"), await forms.addQuestion(step, "text")];
       const before = (await forms.storedResponses()).length;

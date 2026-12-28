@@ -1,0 +1,19 @@
+# Analytic-only export scope audit
+
+The WGPU IconRenderHost SVG extractor still rejects a mesh with zero indices and edges before it decodes `projected_curve_source` (`📤️export/📐️svg/🧱️model/🦀️.rs:212-233`). It also requests mesh bounds before projection; changing the guard alone is insufficient without valid curve-derived or otherwise supplied bounds and empty-mesh-safe paging.
+
+The Shooting picker declares GLB, glTF, OBJ, STL and PLY. The WGPU GLB decoder reads `SEMIO_brep` but its schema finalization refuses `output_bytes == 0` with no triangle or line geometry (`🦴️glb-decode/🗃️schema-output-and-cursor-state/🦀️.rs:399-400`). Therefore that decoder cannot produce a meshless analytic-only asset through that route. This does not prove all other saved-snapshot, import, React renderer or programmatic routes unreachable. Preview, PNG and PDF support for a valid analytic-only input was not established and must not be claimed.
+
+If pure analytic assets are intended, first define a valid cross-renderer input with bounded curve payload and finite bounds; then allow it through the importer and model, make SVG extraction accept it and safely handle empty mesh lanes. Test with language-neutral fixtures and an independent geometry/XML oracle: analytic-only valid bounds and nonempty SVG, empty or malformed payload and missing/invalid bounds refused, mesh-only and mixed occlusion regressions, plus actual import/save/reopen, preview, PNG and PDF comparisons. No runtime tests were run.
+
+## Import and payload follow-up
+
+The actual Shooting `SHOOTING_ASSET_FILE_TYPES` list is `.glb`, `.gltf`, `.obj`, `.stl`, `.ply` and their corresponding MIME types. The user-facing `importAssetRequest` is a host-only picker route; interchange identifies these formats and normalizes non-GLB models to GLB. The WGPU GLB parser recognizes a `SEMIO_brep` extension buffer view, materializes those bytes into `projection_source`, and retains them on mesh appearance for SVG extraction. Its validation rejects a GLB with no triangle or line geometry and rejects incomplete triangle primitives; thus a purely analytic BRep payload cannot reach that WGPU extractor via this normal GLB import without geometric fallback. Mixed models with geometry and analytic curves can reach the extractor and already pass its initial guard.
+
+An SVG-only relaxation has no demonstrated benefit for a currently supported WGPU picker flow with zero mesh geometry; enabling that flow requires importer, bounds and rendering contract work. This evidence does not settle the React renderer or every externally constructed snapshot; those require their own provenance trace. The precise current-release action is to retain mixed-geometry SVG regression coverage and avoid claiming pure analytic support until an accepted, bounded fixture reaches the renderer. No runtime tests were run.
+
+## React and snapshot follow-up
+
+React `World3dHost/🧩️glb-surface/🟦️.tsx` passes a byte-file URL or published mesh URL to `useLoader(GLTFLoader, ...)`; its collision and bounds paths traverse the resulting scene mesh. Shooting import interchange identifies GLB/glTF/OBJ/STL/PLY and converts non-GLB formats to GLB before the render path. This identifies the React browser parser owner, but does not establish that its loader admits or visually renders a `SEMIO_brep`-only file.
+
+`importSnapshotJson` parses a `ShootingSnapshot` and resets the document; it is explicitly described in code as dev-only and hidden from the command palette. That programmatic capability is not proof of a normal user picker path, nor proof that a pure analytic payload survives rendering. No supported public user input carrying only analytic curves and no line/triangle fallback was established by this trace. The release claim should remain limited to tested mesh/mixed-geometry cases; preview/PNG/PDF pure-analytic behavior remains unverified.

@@ -4,6 +4,7 @@ import {spawn, spawnSync} from "node:child_process";
 import {existsSync, mkdirSync, realpathSync, mkdtempSync, rmSync, statSync, utimesSync, writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
+import {fileURLToPath} from "node:url";
 import {clearV1, planClearV1, readFleetStorageDetailV1, readFleetStorageV1, readPluginStorageV1, readStorageV1, storageCategoriesV1, storagePolicyV1, storageTargetsV1} from "./🟨️.mjs";
 import fixture from "./🧪️storage.json";
 import schema from "./🧬️storage.json";
@@ -123,6 +124,32 @@ test("a cancelled clear never starts and a cancelled repo cache gc ends its proc
     expect(Date.now() - started).toBeLessThan(10_000);
     const gc = await planClearV1("dependency-generations", {worktree: space.worktree, environment: space.environment});
     expect(gc.bytes).toBe(0);
+  } finally { space.dispose(); }
+});
+
+test("dependency generation clear delegates to the disk recovery writer's scoped repo command", async () => {
+  const space = workspace();
+  try {
+    const row = fixture.dependencyClear;
+    const script = join(space.root, "fake-repo.mjs");
+    const policy = fileURLToPath(new URL("../../../📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🧬️schema/🔣️.json", import.meta.url));
+    writeFileSync(script, [
+      'import assert from "node:assert/strict";',
+      'import {readFileSync} from "node:fs";',
+      'const [policy, target, result, ...received] = process.argv.slice(2);',
+      'const writers = JSON.parse(readFileSync(policy, "utf8")).definitions.Writers.const;',
+      'const writer = writers.find(row => row.id === target);',
+      'assert.deepEqual(received, ["--language=en", ...writer.command.split(" ").slice(1)]);',
+      'console.log(JSON.stringify(received));',
+      'console.log(result);',
+    ].join("\n"));
+    const result = await clearV1(row.target, {
+      worktree: space.worktree,
+      environment: space.environment,
+      repo: [process.execPath, script, policy, row.target, row.output],
+    });
+    expect(result).toMatchObject({target: row.target, exitCode: 0, freedBytes: row.freedBytes, cancelled: false});
+    expect(result.log.map(line => line.en)).toContain(JSON.stringify(row.arguments));
   } finally { space.dispose(); }
 });
 

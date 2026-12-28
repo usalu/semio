@@ -1,0 +1,33 @@
+{
+  "cases": [
+    {
+      "kind": "capacity",
+      "foreign": true
+    },
+    {
+      "kind": "wrapped-capacity",
+      "foreign": true
+    },
+    {
+      "kind": "source",
+      "foreign": false
+    }
+  ],
+  "scopeCases": [
+    {
+      "scope": "workspace",
+      "exceeded": true,
+      "handled": true
+    },
+    {
+      "scope": "other",
+      "exceeded": true,
+      "handled": false
+    },
+    {
+      "scope": "workspace",
+      "exceeded": false,
+      "handled": false
+    }
+  ]
+}

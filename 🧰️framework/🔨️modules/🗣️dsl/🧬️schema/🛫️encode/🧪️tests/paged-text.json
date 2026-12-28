@@ -1,0 +1,17 @@
+{
+  "cases": [
+    {
+      "fragment": "LOCATION,Zürich🌍,A\r\n",
+      "repeat": 100
+    },
+    {
+      "fragment": "",
+      "repeat": 1
+    },
+    {
+      "fragment": "a\u0000é",
+      "repeat": 500
+    }
+  ],
+  "window": 17
+}

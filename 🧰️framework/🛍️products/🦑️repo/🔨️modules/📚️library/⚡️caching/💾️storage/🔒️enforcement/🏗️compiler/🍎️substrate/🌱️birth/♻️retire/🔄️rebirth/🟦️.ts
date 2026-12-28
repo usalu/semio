@@ -58,6 +58,7 @@ export type CompilerChildRebirthPortsV1=Readonly<{
  path:string;
  facts:()=>CompilerChildRebirthFactsV1;
  content:()=>Promise<readonly string[]>;
+ cleanupEmpty:()=>Promise<void>;
  room:()=>Readonly<{fits:boolean;floorBytes:number}>;
  holders:()=>readonly CompilerChildHolderV1[];
  gate:(wait:boolean,timeoutMs:number)=>Promise<Readonly<{release:()=>void}>|undefined>;
@@ -116,13 +117,25 @@ export async function rebirthCompilerChildV1(ports:CompilerChildRebirthPortsV1,c
  let content:readonly string[];
  try{
   content=await ports.content();
-  const settled=decideCompilerChildRebirthV1({...ports.facts(),content});
+  let settled=decideCompilerChildRebirthV1({...ports.facts(),content});
+  if(settled==="unknown-content"){
+   const base=decideCompilerChildRebirthV1(ports.facts());
+   if(base!=="rebirth")return {verdict:base};
+   const room=ports.room();
+   if(!room.fits){ports.say(compilerChildRebirthTextV1("room",values({floor:Math.round(room.floorBytes/MEBIBYTE)})));return {verdict:"no-room"};}
+   control.signal.throwIfAborted();
+   await ports.cleanupEmpty();
+   control.signal.throwIfAborted();
+   content=await ports.content();
+   settled=decideCompilerChildRebirthV1({...ports.facts(),content});
+  }else if(settled==="rebirth"){
+   const room=ports.room();
+   if(!room.fits){ports.say(compilerChildRebirthTextV1("room",values({floor:Math.round(room.floorBytes/MEBIBYTE)})));return {verdict:"no-room"};}
+  }
   if(settled!=="rebirth"){
    if(settled==="unknown-content")ports.say(compilerChildRebirthTextV1("unknown",values({names:content.filter(name=>compilerChildContentKindV1(name)==="unknown").join(", ")})));
    return {verdict:settled};
   }
-  const room=ports.room();
-  if(!room.fits){ports.say(compilerChildRebirthTextV1("room",values({floor:Math.round(room.floorBytes/MEBIBYTE)})));return {verdict:"no-room"};}
  }finally{held?.release();}
  ports.say(compilerChildRebirthTextV1("retiring",values()));
  await ports.publish("compiler-child:rebirth-retiring",ports.now()-began);

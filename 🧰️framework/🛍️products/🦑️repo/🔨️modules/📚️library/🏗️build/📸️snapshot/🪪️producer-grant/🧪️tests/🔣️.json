@@ -1,0 +1,111 @@
+[
+  {
+    "value": {
+      "version": 1,
+      "holder": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "sourceHolder": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "target": "@semio-tech/framework-os-dev:build-local-site-shooting-react-release",
+      "producer": "canvas-fixture:build:release",
+      "issuer": {
+        "pid": 5,
+        "startMs": 9
+      },
+      "binding": {
+        "graphPath": "/graph/x",
+        "graphDigest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "sourceRoot": "/snapshot/x",
+        "sourceDigest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "sourceHolder": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "taskId": "canvas-fixture:build:release",
+        "leaseDirectory": "/lease"
+      },
+      "lock": [
+        "1",
+        "2"
+      ]
+    },
+    "expected": true
+  },
+  {
+    "value": {
+      "version": 1,
+      "holder": "x",
+      "sourceHolder": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "target": "@semio-tech/framework-os-dev:build-local-site-shooting-react-release",
+      "producer": "canvas-fixture:build:release",
+      "issuer": {
+        "pid": 5,
+        "startMs": 9
+      },
+      "binding": {
+        "graphPath": "/graph/x",
+        "graphDigest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "sourceRoot": "/snapshot/x",
+        "sourceDigest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "sourceHolder": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "taskId": "canvas-fixture:build:release",
+        "leaseDirectory": "/lease"
+      },
+      "lock": [
+        "1",
+        "2"
+      ]
+    },
+    "expected": false
+  },
+  {
+    "value": {
+      "version": 1,
+      "holder": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "sourceHolder": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "target": "@semio-tech/framework-os-dev:build-local-site-shooting-react-release",
+      "producer": "canvas-fixture:build:release",
+      "issuer": {
+        "pid": 5,
+        "startMs": 9
+      },
+      "binding": {
+        "graphPath": "/graph/x",
+        "graphDigest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "sourceRoot": "/snapshot/x",
+        "sourceDigest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "sourceHolder": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "taskId": "canvas-fixture:build:release",
+        "leaseDirectory": "/lease"
+      },
+      "lock": [
+        "1",
+        "2"
+      ],
+      "extra": 1
+    },
+    "expected": false
+  },
+  {
+    "value": {
+      "version": 1,
+      "holder": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "sourceHolder": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "target": "@semio-tech/framework-os-dev:build-local-site-shooting-react-release",
+      "producer": "canvas-fixture:build:release",
+      "issuer": {
+        "pid": 5,
+        "startMs": 9
+      },
+      "binding": {
+        "graphPath": "/graph/x",
+        "graphDigest": "invalid",
+        "sourceRoot": "/snapshot/x",
+        "sourceDigest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "sourceHolder": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "taskId": "canvas-fixture:build:release",
+        "leaseDirectory": "/lease"
+      },
+      "lock": [
+        "1",
+        "2"
+      ]
+    },
+    "expected": false
+  }
+]

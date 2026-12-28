@@ -37,7 +37,7 @@ async function site() {
   return root;
 }
 
-async function serve(root: string, broken?: string, manifestFailure: number | "stall" = 0) {
+async function serve(root: string, broken?: string, manifestFailure: number | "stall" | "reset" | "invalid-json" = 0, rangeRefusal = 0) {
   const requests: string[] = [], ranges: string[] = [], abandoned: string[] = [];
   let breaks = broken ? 1 : 0;
   const server = createServer(async (request, response) => {
@@ -53,7 +53,9 @@ async function serve(root: string, broken?: string, manifestFailure: number | "s
           clearTimeout(delayed);
           if (!response.writableEnded) abandoned.push(path);
         });
-      } else unavailable(failure);
+      } else if (failure === "reset") response.destroy();
+      else if (failure === "invalid-json") response.writeHead(200, { "Content-Type": "application/json" }).end("[");
+      else unavailable(failure);
       return;
     }
     const bytes = await readFile(join(root, path)).catch(() => undefined);
@@ -61,7 +63,13 @@ async function serve(root: string, broken?: string, manifestFailure: number | "s
     else {
       const type = path.endsWith(".json") ? "application/json" : path.endsWith(".wasm") ? "application/wasm" : "application/octet-stream";
       const from = Number(/^bytes=(\d+)-$/u.exec(request.headers.range ?? "")?.[1] ?? 0);
-      if (from) ranges.push(path + " " + from);
+      if (from) {
+        ranges.push(path + " " + from);
+        if (rangeRefusal && path === broken) {
+          response.writeHead(rangeRefusal, { "Content-Range": `bytes */${bytes.length}` }).end();
+          return;
+        }
+      }
       response.writeHead(from ? 206 : 200, { "Content-Type": type, "Content-Length": bytes.length - from, ...(from ? { "Content-Range": `bytes ${from}-${bytes.length - 1}/${bytes.length}` } : {}) });
       if (path === broken && breaks-- > 0) response.write(bytes.subarray(0, fixture.resume.deliveredBytes), () => void setTimeout(() => response.socket!.destroy(), 50));
       else response.end(bytes.subarray(from));
@@ -249,6 +257,37 @@ test("missing, damaged and truncated parts and a cancel end with their own code 
   }
 });
 
+test("an unpacked core stops at its declared byte boundary", async () => {
+  const root = await site(), server = await serve(root);
+  try {
+    await packStaticSite(root, { partBytes: fixture.partBytes, minimumPackedBytes: fixture.minimumPackedBytes });
+    const manifestPath = join(root, policy.manifestFile);
+    const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+    const entry = manifest.files[0];
+    const parts = await Promise.all(entry.parts.map((part: { path: string }) => readFile(join(root, part.path))));
+    const unpackedBytes = gunzipSync(Buffer.concat(parts)).length;
+    assert.equal(unpackedBytes, entry.bytes);
+    for (const { lengthDelta, code } of fixture.unpackedSizeCases) {
+      const expectedBytes = unpackedBytes + lengthDelta;
+      await writeFile(manifestPath, JSON.stringify({ ...manifest, files: [{ ...entry, bytes: expectedBytes }] }));
+      const loader = createPackedCoreLoaderV1(quick);
+      let received = 0, collected = false;
+      try {
+        await assert.rejects(loader.load(server.core, async response => {
+          const reader = response.body!.getReader();
+          for (let read = await reader.read(); !read.done; read = await reader.read()) received += read.value.byteLength;
+          return received;
+        }, async () => { collected = true; return 0; }), { code });
+        assert(received <= expectedBytes, `forwarded ${received} bytes for a ${expectedBytes}-byte core`);
+        assert.equal(collected, false);
+      } finally { loader.close(); }
+    }
+  } finally {
+    await server.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test("a connection broken inside a part continues at that byte and keeps the finished parts", async () => {
   const root = await site(), part = `${fixture.core}.gz.00${fixture.resume.brokenPart}`, server = await serve(root, part), caches = memoryCaches();
   Object.assign(globalThis, { caches });
@@ -262,6 +301,24 @@ test("a connection broken inside a part continues at that byte and keeps the fin
     assert.equal(parts.length, new Set(parts).size + 1);
   } finally {
     Reflect.deleteProperty(globalThis, "caches");
+    loader.close();
+    await server.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("a host refusing a resume restarts only the interrupted part", async () => {
+  const root = await site(), part = `${fixture.core}.gz.00${fixture.resume.brokenPart}`;
+  const server = await serve(root, part, 0, fixture.rangeRefusal.status);
+  const loader = createPackedCoreLoaderV1(quick, testScope);
+  try {
+    await packStaticSite(root, { partBytes: fixture.partBytes, minimumPackedBytes: fixture.minimumPackedBytes });
+    assert.equal(await compiled((await loader.load(server.core, (response) => WebAssembly.compileStreaming(response)))!), fixture.result);
+    assert.deepEqual(server.ranges, [`${part} ${fixture.resume.deliveredBytes}`]);
+    const requests = server.requests.filter((path) => path.includes(".gz."));
+    assert.equal(requests.filter((path) => path === part).length, fixture.rangeRefusal.partRequests);
+    assert.equal(requests.length - new Set(requests).size, fixture.rangeRefusal.partRequests - 1);
+  } finally {
     loader.close();
     await server.close();
     await rm(root, { recursive: true, force: true });
@@ -308,6 +365,54 @@ test("a temporary manifest failure can be retried in the same realm", async () =
     loader.close();
     await server.close();
     await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("a broken or malformed manifest reports a recoverable failure before any parts load", async () => {
+  for (const { response, code, alerts } of fixture.manifestRecovery) {
+    const root = await site(), server = await serve(root, undefined, response as "reset" | "invalid-json");
+    const loader = createPackedCoreLoaderV1(quick, testScope);
+    const channel = new BroadcastChannel(testChannel);
+    const events: PackedLoadEvent[] = [];
+    channel.onmessage = ({ data }) => events.push(data);
+    let retries = 0;
+    const pages = Object.entries(alerts).map(([language, alert]) => {
+      const dom = new JSDOM(`<!doctype html><html lang="${language}"><body></body></html>`);
+      const stop = watchPackedLoadsV1(dom.window.document, () => { retries++; }, testScope);
+      return { dom, alert, stop, language: language as keyof typeof fixture.notice };
+    });
+    const compile = (reply: Response) => WebAssembly.compileStreaming(reply);
+    try {
+      await packStaticSite(root, { partBytes: fixture.partBytes, minimumPackedBytes: fixture.minimumPackedBytes });
+      await assert.rejects(loader.load(server.core, compile), { code, part: policy.manifestFile });
+      await settle();
+      assert.deepEqual(server.requests, [policy.manifestFile]);
+      assert.deepEqual(events, [{
+        kind: "load", file: fixture.core, stage: "failed", code, part: policy.manifestFile,
+        loadedBytes: 0, totalBytes: 0, unpackedBytes: 0, sizeBytes: 0,
+      }]);
+      for (const { dom, alert, language } of pages) {
+        const document = dom.window.document;
+        assert.equal(document.querySelector('[role="alert"]')?.textContent, alert);
+        const button = document.querySelector("button");
+        assert.ok(button);
+        assert.equal(button.textContent, fixture.notice[language].retry);
+        button.click();
+      }
+      assert.equal(retries, pages.length);
+      assert.equal(await compiled((await loader.load(server.core, compile))!), fixture.result);
+      await settle();
+      for (const { dom } of pages) assert.equal(dom.window.document.querySelector("[data-semio=packed-load]"), null);
+    } finally {
+      for (const { dom, stop } of pages) {
+        stop();
+        dom.window.close();
+      }
+      channel.close();
+      loader.close();
+      await server.close();
+      await rm(root, { recursive: true, force: true });
+    }
   }
 });
 

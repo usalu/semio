@@ -2,7 +2,7 @@
 import {execFileSync,spawn} from "node:child_process";
 import {existsSync,mkdirSync,readdirSync,readFileSync,rmdirSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {homedir,setPriority,getPriority} from "node:os";
-import {join} from "node:path";
+import {isAbsolute,join} from "node:path";
 
 export const TYPE_CHECK_LOCK_V1="type-check-stage.lock";
 export const TYPE_CHECK_WAITING_V1="type-check-stage.waiting";
@@ -30,6 +30,13 @@ export function grantedMegabytesV1(environment:Readonly<Record<string,string|und
 const holderOf=(file:string):HolderV1|undefined=>{try{return JSON.parse(readFileSync(file,"utf8")) as HolderV1;}catch{return undefined;}};
 
 const livingV1=(row:HolderV1|undefined):boolean=>row!==undefined&&processStartV1(row.pid)===row.started;
+
+/** 📐️ The megabytes to book: the usual ones, and 7168 for more than 100 files in all (measured: 51 to 59 files up to 2.9 GB, 205 files with 767 importers 6.0 GB with everything the run starts). A stage that cannot be read counts as small; the check itself says what is wrong with it. */
+export function bookedMegabytesV1(folders:readonly string[]):number{
+ let files=0;
+ for(const folder of folders)try{files+=Object.keys((JSON.parse(readFileSync(join(folder,"stage.json"),"utf8")) as {bases:object}).bases).length;}catch{}
+ return files>100?7168:TYPE_CHECK_MEGABYTES_V1;
+}
 
 /** 📋️ The place of a check in the short list of stages that go first, from 1; `undefined` when one of its stages is not in it. The list is a JSON array of stage names, set by whoever orders the landings; without a readable list there is none. */
 export function listedRankV1(list:string,stages:readonly string[]):number|undefined{
@@ -112,12 +119,12 @@ const SIGNALS=["SIGINT","SIGTERM","SIGHUP"] as const;
 /** 🚪️ Returns only in a process that may check: niced, alone and under a grant. Without a grant it takes the lock, starts itself again under `repo capacity run` and ends with that run's exit code. */
 export async function enterTypeCheckV1(script:string,argv:readonly string[],root:string):Promise<void>{
  try{if(getPriority()<10)setPriority(10);}catch{}
- const say=(line:string):void=>console.log(line),shared=join(homedir(),".local/share/semio");
- await holdTypeCheckV1({folder:shared,environment:process.env,say,rank:listedRankV1(join(shared,TYPE_CHECK_FIRST_V1),argv.filter((word,at)=>!word.startsWith("--")&&!["--json","--beneath","--absent"].includes(argv[at-1]??""))),slot:insideHubSlotV1(join(shared,"hub-slots")),sleep:milliseconds=>new Promise(done=>setTimeout(done,milliseconds))},join(shared,"hub-slots","quiet"));
- if(grantedMegabytesV1(process.env)>=TYPE_CHECK_MEGABYTES_V1)return;
- if(process.env.TYPE_CHECK_STAGE_LOCK){say(`no memory grant of ${TYPE_CHECK_MEGABYTES_V1} MB although started under \`repo capacity run\`; nothing was checked / keine Speicherzusage, nichts geprüft`);process.exit(2);}
- say(`no memory grant: starting again through repo capacity run --memory=${TYPE_CHECK_MEGABYTES_V1} / ohne Speicherzusage: Neustart über repo capacity run`);
- const child=spawn("repo",["capacity","run",`--memory=${TYPE_CHECK_MEGABYTES_V1}`,"--","node","--max-old-space-size=8192",script,...argv],{stdio:"inherit",shell:process.platform==="win32",env:{...process.env,SEMIO_REPO_SELF_REINSTALL:"off",SEMIO_WORKSPACE_ROOT:root,TYPE_CHECK_STAGE_LOCK:String(process.pid)}});
+ const say=(line:string):void=>console.log(line),shared=join(homedir(),".local/share/semio"),stages=argv.filter((word,at)=>!word.startsWith("--")&&!["--json","--beneath","--absent"].includes(argv[at-1]??"")),megabytes=bookedMegabytesV1(stages.map(stage=>isAbsolute(stage)||existsSync(join(stage,"stage.json"))?stage:join(shared,stage)));
+ await holdTypeCheckV1({folder:shared,environment:process.env,say,rank:listedRankV1(join(shared,TYPE_CHECK_FIRST_V1),stages),slot:insideHubSlotV1(join(shared,"hub-slots")),sleep:milliseconds=>new Promise(done=>setTimeout(done,milliseconds))},join(shared,"hub-slots","quiet"));
+ if(grantedMegabytesV1(process.env)>=megabytes)return;
+ if(process.env.TYPE_CHECK_STAGE_LOCK){say(`no memory grant of ${megabytes} MB although started under \`repo capacity run\`; nothing was checked / keine Speicherzusage, nichts geprüft`);process.exit(2);}
+ say(`no memory grant: starting again through repo capacity run --memory=${megabytes} / ohne Speicherzusage: Neustart über repo capacity run`);
+ const child=spawn("repo",["capacity","run",`--memory=${megabytes}`,"--","node","--max-old-space-size=8192",script,...argv],{stdio:"inherit",shell:process.platform==="win32",env:{...process.env,SEMIO_REPO_SELF_REINSTALL:"off",SEMIO_WORKSPACE_ROOT:root,TYPE_CHECK_STAGE_LOCK:String(process.pid)}});
  process.on("exit",()=>{child.kill();});
  const code=await new Promise<number>(done=>{child.once("error",error=>{say("repo could not be started: "+error.message);done(2);});child.once("exit",status=>done(status??130));});
  process.exit(code);

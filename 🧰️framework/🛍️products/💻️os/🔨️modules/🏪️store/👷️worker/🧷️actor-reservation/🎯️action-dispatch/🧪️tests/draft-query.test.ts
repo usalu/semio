@@ -1,3 +1,4 @@
+import byteReference from "../../../../../🔌️plugin/🧵️instance/🔌️plugin-app-impl/🧪️current-byte-references.json";
 import { expect, test } from "bun:test";
 import { ReservationActionDispatch } from "../🟦️.ts";
 import { ReservationTurnEffects } from "../../📤️turn-effects/🟦️.ts";
@@ -5,7 +6,7 @@ import { ReservationTurnEffects } from "../../📤️turn-effects/🟦️.ts";
 const owner = { spaceId: "space", documentId: "book", clientInstanceId: "client", verifiedSurfaceId: "surface", activationGeneration: "2", surfaceKey: "sheet", surfaceRevision: 3 };
 const request = { kind: "browser-actor-document-query" as const, owner, sequence: 1, capability: "xlsx.formula-preview.v1", payload: "{}" };
 
-function setup() {
+function setup(answer = "6") {
   const child = {};
   const scheduled: unknown[] = [];
   const events: unknown[][] = [];
@@ -31,7 +32,7 @@ function setup() {
         if (delay) await new Promise<void>(resolve => { release = resolve; });
         return { status: { tag: "idle" }, effects: [
           { tag: "link-resolve", val: "retained-effect" },
-          { tag: "respond", val: { req: (1n << 63n) | 1n, outcome: { tag: "ok", val: new TextEncoder().encode("6") } } },
+          { tag: "respond", val: { req: (1n << 63n) | 1n, outcome: { tag: "ok", val: new TextEncoder().encode(answer) } } },
         ] };
       },
     },
@@ -74,4 +75,18 @@ test("cancellation drains an issued response and suppresses delivery", async () 
   const before = setup();
   expect(await before.dispatch.queryDocument(request, abort.signal)).toBeUndefined();
   expect(before.events).toHaveLength(0);
+});
+
+test("the signed reservation carries compact byte-reference authorization to the painted actor", async () => {
+  for (const [payload, receipt] of [[byteReference.identityRequest, byteReference.identityReceipt], [byteReference.rootRequest, byteReference.rootReceipt]] as const) {
+    const state = setup(JSON.stringify(receipt));
+    const requested = { ...request, capability: byteReference.actorCapability, payload };
+    expect(await state.dispatch.queryDocument(requested, new AbortController().signal)).toBe(JSON.stringify(receipt));
+    expect(state.events).toEqual([[{
+      tag: "request",
+      val: { req: (1n << 63n) | 1n, params: { origin: { tag: "plugin-instance", val: 0 }, capability: requested.capability, payload: Array.from(new TextEncoder().encode(payload)) } },
+    }]]);
+    await expect(state.dispatch.queryDocument({ ...requested, owner: { ...owner, surfaceRevision: 4 } }, new AbortController().signal)).rejects.toThrow("document-query-owner-mismatch");
+    expect(state.events).toHaveLength(1);
+  }
 });

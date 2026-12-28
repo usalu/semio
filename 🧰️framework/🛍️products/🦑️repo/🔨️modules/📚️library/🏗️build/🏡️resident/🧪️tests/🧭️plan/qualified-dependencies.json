@@ -1,0 +1,312 @@
+{
+  "cases": [
+    {
+      "id": "omitted-owner",
+      "projects": {
+        "app": {
+          "build": [
+            "middle:build"
+          ]
+        },
+        "middle": {
+          "build": [
+            "@scope/missing:build"
+          ]
+        }
+      },
+      "target": "app:build",
+      "unavailable": [
+        {
+          "project": "@scope/missing",
+          "reason": "owner too heavy: 2317 MB of 2048 MB"
+        }
+      ],
+      "missing": {
+        "consumer": "middle:build",
+        "dependency": "@scope/missing:build",
+        "reason": "owner too heavy: 2317 MB of 2048 MB"
+      }
+    },
+    {
+      "id": "missing-target",
+      "projects": {
+        "app": {
+          "build": [
+            "lib:package"
+          ]
+        },
+        "lib": {
+          "build": []
+        }
+      },
+      "target": "app:build",
+      "missing": {
+        "consumer": "app:build",
+        "dependency": "lib:package"
+      }
+    },
+    {
+      "id": "unreached-omission",
+      "projects": {
+        "app": {
+          "build": []
+        },
+        "unrelated": {
+          "build": [
+            "absent:build"
+          ]
+        }
+      },
+      "target": "app:build",
+      "missing": null
+    },
+    {
+      "id": "resolved-qualified",
+      "projects": {
+        "app": {
+          "build": [
+            "lib:build"
+          ]
+        },
+        "lib": {
+          "build": []
+        }
+      },
+      "target": "app:build",
+      "missing": null
+    },
+    {
+      "id": "optional-dependency-expansion",
+      "projects": {
+        "app": {
+          "build": [
+            "^build",
+            "clean"
+          ]
+        }
+      },
+      "target": "app:build",
+      "missing": null
+    },
+    {
+      "id": "object-qualified-missing",
+      "projects": {
+        "app": {
+          "build": [
+            {
+              "target": "missing:build"
+            }
+          ]
+        }
+      },
+      "target": "app:build",
+      "missing": {
+        "consumer": "app:build",
+        "dependency": "missing:build"
+      }
+    },
+    {
+      "id": "caret-qualified-missing",
+      "projects": {
+        "app": {
+          "build": [
+            "^missing:build"
+          ]
+        }
+      },
+      "target": "app:build",
+      "missing": {
+        "consumer": "app:build",
+        "dependency": "missing:build"
+      }
+    },
+    {
+      "id": "object-caret-qualified-missing",
+      "projects": {
+        "app": {
+          "build": [
+            {
+              "target": "^missing:build",
+              "projects": "dependencies"
+            }
+          ]
+        }
+      },
+      "target": "app:build",
+      "missing": {
+        "consumer": "app:build",
+        "dependency": "missing:build"
+      }
+    },
+    {
+      "id": "object-qualified-reached",
+      "projects": {
+        "app": {
+          "build": [
+            {
+              "target": "lib:build"
+            }
+          ]
+        },
+        "lib": {
+          "build": [
+            "missing:build"
+          ]
+        }
+      },
+      "target": "app:build",
+      "missing": {
+        "consumer": "lib:build",
+        "dependency": "missing:build"
+      }
+    },
+    {
+      "id": "caret-qualified-resolved",
+      "projects": {
+        "app": {
+          "build": [
+            "^lib:build"
+          ]
+        },
+        "lib": {
+          "build": []
+        }
+      },
+      "target": "app:build",
+      "missing": null,
+      "order": [
+        "lib:build",
+        "app:build"
+      ]
+    },
+    {
+      "id": "unqualified-globs-remain-optional",
+      "projects": {
+        "app": {
+          "build": [
+            {
+              "target": "^lint*",
+              "projects": "dependencies"
+            },
+            {
+              "target": "build*",
+              "projects": [
+                "!excluded",
+                "other*"
+              ]
+            }
+          ]
+        }
+      },
+      "target": "app:build",
+      "missing": null
+    },
+    {
+      "id": "explicit-object-project-exclusion-does-not-hide-qualified-edge",
+      "projects": {
+        "app": {
+          "build": [
+            {
+              "target": "missing:build",
+              "projects": [
+                "!missing"
+              ]
+            }
+          ]
+        }
+      },
+      "target": "app:build",
+      "missing": {
+        "consumer": "app:build",
+        "dependency": "missing:build"
+      }
+    },
+    {
+      "id": "excluded-dependency-project",
+      "projects": {
+        "app": {
+          "build": [
+            "missing:build"
+          ]
+        }
+      },
+      "target": "app:build",
+      "arguments": [
+        "run",
+        "app:build",
+        "--exclude-dependencies"
+      ],
+      "missing": null
+    },
+    {
+      "id": "excluded-dependency-target-still-checked",
+      "projects": {
+        "app": {
+          "build": [
+            "lib:package"
+          ]
+        },
+        "lib": {
+          "build": []
+        }
+      },
+      "target": "app:build",
+      "arguments": [
+        "run",
+        "app:build",
+        "--exclude-dependencies"
+      ],
+      "missing": {
+        "consumer": "app:build",
+        "dependency": "lib:package"
+      }
+    },
+    {
+      "id": "excluded-present-prerequisite-is-not-walked",
+      "projects": {
+        "app": {
+          "build": [
+            "lib:build"
+          ]
+        },
+        "lib": {
+          "build": [
+            "missing:build"
+          ]
+        }
+      },
+      "target": "app:build",
+      "arguments": [
+        "run",
+        "app:build",
+        "--exclude-dependencies"
+      ],
+      "missing": null
+    },
+    {
+      "id": "excluded-present-prerequisite-missing-target",
+      "projects": {
+        "app": {
+          "build": [
+            "lib:build"
+          ]
+        },
+        "lib": {
+          "build": [
+            "other:package"
+          ]
+        },
+        "other": {
+          "build": []
+        }
+      },
+      "target": "app:build",
+      "arguments": [
+        "run",
+        "app:build",
+        "--exclude-dependencies"
+      ],
+      "missing": null
+    }
+  ]
+}

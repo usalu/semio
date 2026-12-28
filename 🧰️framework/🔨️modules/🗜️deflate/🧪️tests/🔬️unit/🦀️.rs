@@ -347,3 +347,32 @@ fn steady_inflate_quotes_bounded_cursor_writes_and_matches_miniz() {
         assert_eq!(output, expected); assert!(steady >= law[minimum].as_u64().unwrap() as usize);
     }
 }
+
+#[test]
+fn retained_history_funded_reservation_denial_preserves_the_original_marker() {
+    use semio_framework_value::{effect_fixture, RetainedCloneGrant};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("history-effect.json")).unwrap();
+    let expected = fixture["capacity"].as_u64().unwrap() as usize;
+    let mut inflater = Inflater::try_new_retained(expected, expected).unwrap();
+    let mut marker = None;
+    let denied = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 4096, maximum_capacity_bytes: expected - 1, maximum_release_bytes: 0, maximum_depth: 8 };
+    let turn = effect_fixture::with_effect(denied, 64, &mut marker, |effect| inflater.reserve_retained_history_funded(effect));
+    assert_eq!(turn.work, 0); assert_eq!(turn.result.unwrap(), Default::default()); assert_eq!(marker, None);
+    let grant = RetainedCloneGrant { maximum_capacity_bytes: expected, ..denied };
+    let turn = effect_fixture::with_effect(grant, 64, &mut marker, |effect| inflater.reserve_retained_history_funded(effect));
+    let progress = turn.result.unwrap(); assert_eq!(marker, Some(progress.retained_capacity_bytes)); assert_eq!(progress.retained_capacity_bytes, expected); assert!(turn.work > 0);
+    while !inflater.retained_terminal_is_empty() { let demand = inflater.retained_retirement_demands(); inflater.close_retained_step(demand.depth.max(1), demand.release_bytes); }
+}
+
+#[test]
+fn retained_history_funded_oom_keeps_original_attempt_and_refusal_receipts() {
+    use semio_framework_value::{effect_fixture, RetainedCloneGrant};
+    let mut inflater = Inflater::try_new_retained(32768, 32768).unwrap(); let mut marker = None;
+    let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 4096, maximum_capacity_bytes: 32768, maximum_release_bytes: 0, maximum_depth: 8 };
+    let (turn, attempts) = effect_fixture::with_effect(grant, 64, &mut marker, |effect| semio_framework_value_testing_allocator::refuse_allocations_of_size_on_this_thread(32768, || inflater.reserve_retained_history_funded(effect)));
+    assert!(attempts > 0); assert_eq!(marker, Some(0)); assert!(turn.work > 0);
+    match turn.result { Err(RetainedInflateFundedError::Allocation { error, progress }) => { assert_eq!(error.kind, ValueRefusalKind::AllocationFailed); assert_eq!(progress.retained_capacity_bytes, 0); }, other => panic!("expected allocation refusal: {other:?}") }
+    let mut next_marker = None; let cached = effect_fixture::with_effect(grant, 64, &mut next_marker, |effect| inflater.reserve_retained_history_funded(effect));
+    assert_eq!(cached.work, 0); assert!(matches!(cached.result, Err(RetainedInflateFundedError::Allocation { .. }))); assert_eq!(next_marker, None);
+    while !inflater.retained_terminal_is_empty() { let demand = inflater.retained_retirement_demands(); inflater.close_retained_step(demand.depth.max(1), demand.release_bytes); }
+}

@@ -16,6 +16,7 @@ import{createOwnerPoolStatusV1}from"../📊️status/🟦️.ts";
 import{acquireOwnerPoolGuardV1}from"../🔒️guard/🟦️.ts";
 import{runOwnerPoolV1,type OwnerPoolRunOptionsV1}from"../🏃️runner/🟨️.mjs";
 import{ownerPoolFailureClassV1}from"../🟦️.ts";
+import{ownerPoolPriceRecordV1,ownerPoolPriceV1,ownerPoolRememberedMegabytesV1}from"../💰️price/🟦️.ts";
 import{memoryClaimV1,memoryWaveSourceV1,simulatedChildrenV1,virtualClockV1,type OwnerPoolClaimCountV1,type OwnerPoolClaimTableV1}from"./🧫️fixtures/🕰️virtual.ts";
 import{ownerPoolProcessStartV1}from"../🪦️reaper/🟦️.ts";
 import{OWNER_POOL_POLICY_V1 as P,ownerPoolSizingV1,ownerPoolChildLimitsV1,ownerPoolChildMegabytesV1,ownerPoolIdV1,ownerPoolOpenWavesV1,ownerPoolLiveChildrenV1,ownerPoolKeepWaveV1,ownerPoolReopenMillisecondsV1,ownerPoolRecycleV1,ownerPoolStagingDirectoryV1,writeOwnerPoolWaveFilesV1,ownerPoolRandomV1,ownerPoolSeedV1,ownerPoolTargetV1,publishOwnerPoolFailureV1,publishOwnerPoolV1,pullOwnerPoolV1,readOwnerPoolFailureV1,readOwnerPoolPointerV1,readOwnerPoolV1,type OwnerPoolHostV1,type OwnerPoolManifestV1,type OwnerPoolStatsV1}from"../🟦️.ts";
@@ -27,7 +28,7 @@ afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true})
 const sha=(text:string)=>createHash("sha256").update(text).digest("hex");
 const fast={...P,claimWindowMaximum:P.claimWindow,doneStoredMinimum:12,sweepPollMilliseconds:5,heldRetryMilliseconds:60,faultRetryMilliseconds:60};
 const fixturePath=join(import.meta.dir,"🧫️fixtures","🔣️.json");
-type Fixture={policy:Record<string,number>;target:{name:string;host:OwnerPoolHostV1;children:number;childMegabytes:number}[];limits:{total:number}[];childMegabytes:{samples:number[];live?:number[]}[];recycle:{rss:number;readyRss:number;recycleMegabytes:number}[];walk:{puller:string;n:number;draws:number}[];expect:{target:{children:number;reason:string|null}[];limit:Record<string,unknown>[];limits:{recycleMegabytes:number;hardMegabytes:number}[];childMegabytes:number[];recycle:boolean[];walk:number[][]}};
+type Fixture={policy:Record<string,number>;target:{name:string;host:OwnerPoolHostV1;children:number;childMegabytes:number}[];limits:{total:number}[];childMegabytes:{samples:number[];live?:number[]}[];clock:number;hardMegabytes:number;price:{samples:number[];live?:number[];remembered?:number;total:number}[];remembered:{record:unknown}[];keep:{samples:number[]}[];recycle:{rss:number;readyRss:number;recycleMegabytes:number}[];walk:{puller:string;n:number;draws:number}[];expect:{target:{children:number;reason:string|null}[];limit:Record<string,unknown>[];limits:{recycleMegabytes:number;hardMegabytes:number}[];childMegabytes:number[];price:{megabytes:number;measured:boolean}[];remembered:(number|null)[];keep:unknown[];recycle:boolean[];walk:number[][]}};
 const fixture=JSON.parse(readFileSync(fixturePath,"utf8")) as Fixture;
 
 const wavesOf=(pointer:Awaited<ReturnType<typeof readOwnerPoolPointerV1>>)=>typeof pointer==="object"?pointer.waves:undefined;
@@ -38,6 +39,9 @@ test("sizing, limits, the child estimate and the walk of a puller equal an indep
   limit:fixture.target.map(row=>{const {limit,needMegabytes,freeMegabytes,heldMegabytes,floorMegabytes}=ownerPoolSizingV1({host:row.host,children:row.children,childMegabytes:row.childMegabytes}).limit;return{limit,needMegabytes,freeMegabytes,heldMegabytes,floorMegabytes};}),
   limits:fixture.limits.map(row=>ownerPoolChildLimitsV1(row.total)),
   childMegabytes:fixture.childMegabytes.map(row=>ownerPoolChildMegabytesV1(row.samples,row.live??[])),
+  price:fixture.price.map(row=>ownerPoolPriceV1({samples:row.samples,live:row.live,remembered:row.remembered,totalMegabytes:row.total})),
+  remembered:fixture.remembered.map(row=>ownerPoolRememberedMegabytesV1({record:row.record,now:fixture.clock,hardMegabytes:fixture.hardMegabytes})??null),
+  keep:fixture.keep.map(row=>ownerPoolPriceRecordV1({samples:row.samples,now:fixture.clock,hardMegabytes:fixture.hardMegabytes})??null),
   recycle:fixture.recycle.map(row=>ownerPoolRecycleV1(row)),
   walk:fixture.walk.map(row=>{let state=ownerPoolSeedV1(row.puller);return Array.from({length:row.draws},()=>{const next=ownerPoolRandomV1(state);state=next.state;return Math.floor(next.value*row.n);});}),
  };

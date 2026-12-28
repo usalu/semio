@@ -1,0 +1,53 @@
+{
+  "pluginId": "s.block",
+  "appId": "s.block.block3d@1/any/editor",
+  "commandId": "exportPuzzleCatalog",
+  "argument": "retainedZipTransport",
+  "encoding": "retained-zip-v1",
+  "variants": [
+    {
+      "name": "declaring browser",
+      "available": true,
+      "declared": true,
+      "hidden": true,
+      "expected": "retained-zip-v1"
+    },
+    {
+      "name": "unavailable host",
+      "available": false,
+      "declared": true,
+      "hidden": true,
+      "expected": null
+    },
+    {
+      "name": "legacy manifest",
+      "available": true,
+      "declared": false,
+      "hidden": true,
+      "expected": null
+    },
+    {
+      "name": "visible user argument",
+      "available": true,
+      "declared": true,
+      "hidden": false,
+      "expected": null
+    },
+    {
+      "name": "wrong app",
+      "available": true,
+      "declared": true,
+      "hidden": true,
+      "foreign": true,
+      "expected": null
+    },
+    {
+      "name": "wrong verb",
+      "available": true,
+      "declared": true,
+      "hidden": true,
+      "otherCommand": true,
+      "expected": null
+    }
+  ]
+}

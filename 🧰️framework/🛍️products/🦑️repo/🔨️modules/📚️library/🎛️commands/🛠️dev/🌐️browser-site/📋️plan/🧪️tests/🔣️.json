@@ -1,0 +1,59 @@
+{
+  "inputs": [
+    {
+      "path": "/products/editor",
+      "owner": "editor"
+    },
+    {
+      "path": "/products/surface",
+      "owner": "surface"
+    },
+    {
+      "path": "/products/canvas/one",
+      "owner": "canvas-one"
+    },
+    {
+      "path": "/products/canvas/two",
+      "owner": "canvas-two"
+    },
+    {
+      "path": "/products/font",
+      "owner": "font"
+    }
+  ],
+  "tools": [
+    {
+      "id": "surface",
+      "path": "/products/surface",
+      "owner": "surface"
+    },
+    {
+      "id": "editor",
+      "path": "/products/editor",
+      "owner": "editor"
+    },
+    {
+      "id": "graph",
+      "path": "/products/graph",
+      "owner": "graph"
+    }
+  ],
+  "canvas": [
+    {
+      "path": "/products/canvas/one",
+      "owner": "canvas-one"
+    },
+    {
+      "path": "/products/canvas/two",
+      "owner": "canvas-two"
+    }
+  ],
+  "font": {
+    "path": "/products/font",
+    "owner": "font"
+  },
+  "expected": [
+    "surface",
+    "editor"
+  ]
+}

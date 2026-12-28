@@ -59,16 +59,18 @@ export function applySetActiveUtilityEffect({ program, writeUtilityRegister, act
   };
 }
 
-/** 🛠️ Publish a declared tool to the emitting app's register. */
+/** 🛠️ Publish a declared tool and report whether the emitting app's register changed. */
 export function applySetActiveToolEffect({ program, writeToolRegister, effect, nextViewState }: Pick<ShellCoreAfterSpawnedSession, "writeToolRegister"> & {
   readonly program: EffectProgram;
   readonly effect: Extract<Effect, Readonly<Record<"setActiveTool", unknown>>>;
   readonly nextViewState: ActiveSession["viewState"];
 }) {
   const { toolId } = effect.setActiveTool;
-  if (toolId && !program.session.app.tools?.some(tool => tool.id === toolId)) return nextViewState;
-  if (writeToolRegister(toolId || null, null, program.toolCell).kind === "refused") return nextViewState;
-  return { ...nextViewState, activeToolId: toolId || undefined };
+  if (toolId && !program.session.app.tools?.some(tool => tool.id === toolId)) return { viewState: nextViewState, changed: false };
+  const previous = program.toolCell.read().value;
+  const active = toolId || null;
+  if (writeToolRegister(active, null, program.toolCell).kind === "refused") return { viewState: nextViewState, changed: false };
+  return { viewState: { ...nextViewState, activeToolId: active ?? undefined }, changed: previous !== active };
 }
 
 /** 🪟️ The window a tool switch belongs to: the session's own, else the one commands address, else the program's first. */

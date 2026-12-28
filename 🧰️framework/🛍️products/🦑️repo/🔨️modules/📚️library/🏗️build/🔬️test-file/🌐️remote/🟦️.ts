@@ -17,7 +17,7 @@ const PROGRAM_FAULT_ATTEMPTS_V1=3;
 /** 🚑️ Whether the other machine gave no verdict on the file (its program ended without a test result, or it could not meet a need) and nothing of it failed. */
 function faultedV1(result:unknown,file:string):boolean{
  const rows=(result as Partial<TestFileResultV1>|undefined)?.files?.filter(row=>row.file===file)??[];
- return rows.some(row=>row.notRun==="fault"||(row.unverified?.length??0)>0)&&!rows.some(row=>row.status==="failed");
+ return rows.some(row=>row.notRun==="fault"||row.notRun==="banned"||(row.unverified?.length??0)>0)&&!rows.some(row=>row.status==="failed");
 }
 
 /** 🔌️ The seams of the remote port; tests replace them. Replacing `host` replaces the CPU load signal too (it is read only when neither is given). */

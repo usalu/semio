@@ -4,15 +4,15 @@
  * guest-command dispatch and everything the host does with its answer — encode, worker crossing,
  * reply decode, ui refresh, React commit, and the arming of the next dispatch.
  *
- * 🩺️ Spans are published as User Timing `performance.measure` entries under
+ * 🩺️ When enabled, spans are published as User Timing `performance.measure` entries under
  * {@link HOP_TRACE_MEASURE_PREFIX} so a CDP-attached probe reads them straight out of the live
  * isolate (`🐍️react-hop-cost-probe.mjs`) with no console parsing, and mirrored into a bounded ring
  * the laws read without a browser. Both halves are pure accounting: a tracer must never change what
  * a hop settles or the order it settles in, only say what it cost.
  *
- * 🪶️ Cost is a `performance.now()` pair plus one `measure` call per span — single-digit microseconds
- * against hops measured in hundreds of milliseconds — so this is always armed rather than gated
- * behind a flag nobody remembers to set before the run that mattered.
+ * 🪶️ The bounded ring is always armed. User Timing is opt-in via
+ * `SEMIO_RUNTIME_DIAGNOSTICS_HOP_TRACE` or `SEMIO_RUNTIME_DIAGNOSTICS`; dispatch
+ * `semio-runtime-diagnostics-changed` after changing storage in the same page.
  */
 // #endregion 🧲️Header
 
@@ -58,15 +58,30 @@ export const HOP_TRACE_MEASURE_RETENTION = 256;
 //#endregion 🔖️Vocabulary
 
 //#region 🔖️Ports
+let hopTimelineEnabled = false;
+let hopTimelineListening = false;
+
+function refreshHopTimeline(): void {
+  try {
+    hopTimelineEnabled = ["SEMIO_RUNTIME_DIAGNOSTICS_HOP_TRACE", "SEMIO_RUNTIME_DIAGNOSTICS"].some((key) => ["1", "true", "on", "yes"].includes(globalThis.localStorage?.getItem(key)?.trim().toLowerCase() ?? ""));
+  } catch { hopTimelineEnabled = false; }
+}
+
 /** 🌐️ Real browser ports: `performance.now` and a User Timing `measure` with a `detail`. Every reader
  * is wrapped because a sandboxed or Node host has neither, and a tracer may never be the reason a
  * hop throws. */
 export function defaultHopTracePorts(): HopTracePorts {
   const clock = typeof performance === "object" && typeof performance.now === "function" ? () => performance.now() : () => Date.now();
   const published = new Map<string, number>();
+  refreshHopTimeline();
+  if (!hopTimelineListening && typeof globalThis.addEventListener === "function") {
+    globalThis.addEventListener("semio-runtime-diagnostics-changed", refreshHopTimeline);
+    hopTimelineListening = true;
+  }
   return {
     now: clock,
     measure: (name, startMs, endMs, detail) => {
+      if (!hopTimelineEnabled) return;
       const count = (published.get(name) ?? 0) + 1;
       if (count > HOP_TRACE_MEASURE_RETENTION) { performance.clearMeasures(name); published.set(name, 1); }
       else published.set(name, count);

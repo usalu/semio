@@ -48,20 +48,20 @@ describe("the catalogue palette drag over the shared vectors", () => {
   });
 
   it("publishes the payload while the pointer drag runs and clears it on end or cancel", async () => {
-    const { getActiveCatalogueDragPayload, getActiveCataloguePointerDragData } = await import("../🧲️drag-drop/🟦️.tsx");
+    const { catalogueDragFor } = await import("../🧲️drag-drop/🟦️.tsx");
     const controller = catalogueTreeDragController();
-    controller.pointerPaletteDrag!.begin("{\"id\":\"a\"}", [CATALOGUE_DRAG_MIME]);
-    expect(getActiveCatalogueDragPayload()).toBe("{\"id\":\"a\"}");
-    expect(getActiveCataloguePointerDragData()).toEqual({ payload: "{\"id\":\"a\"}", types: [CATALOGUE_DRAG_MIME] });
+    controller.pointerPaletteDrag!.begin("{\"id\":\"a\"}", [CATALOGUE_DRAG_MIME], 7);
+    expect(catalogueDragFor().payload()).toBe("{\"id\":\"a\"}");
+    expect(catalogueDragFor().pointer()).toEqual({ payload: "{\"id\":\"a\"}", types: [CATALOGUE_DRAG_MIME] });
     controller.pointerPaletteDrag!.cancel();
-    expect(getActiveCatalogueDragPayload()).toBeNull();
-    expect(getActiveCataloguePointerDragData()).toBeNull();
+    expect(catalogueDragFor().payload()).toBeNull();
+    expect(catalogueDragFor().pointer()).toBeNull();
   });
   it("keeps an owned payload readable throughout the exact pointer release", async () => {
-    const { getActiveCataloguePointerDragData } = await import("../🧲️drag-drop/🟦️.tsx");
+    const { catalogueDragFor } = await import("../🧲️drag-drop/🟦️.tsx");
     for (const release of vectors.palette.release) {
       const target = new EventTarget();
-      const event = new Event("pointerup") as PointerEvent;
+      const event = Object.assign(new Event("pointerup"), { pointerId: 7 }) as PointerEvent;
       const controller = catalogueTreeDragController();
       const item = { id: "fixture", label: "Fixture" };
       const section = { id: "catalogue", label: "Catalogue", items: [item] };
@@ -71,14 +71,14 @@ describe("the catalogue palette drag over the shared vectors", () => {
         if (release.cancelled) controller.pointerPaletteDrag!.cancel();
         else controller.onDragEnd?.({ items: [item], sourceItem: item, section, pointerRelease: event });
       };
-      const receive = () => { received = getActiveCataloguePointerDragData(event)?.payload ?? null; };
+      const receive = () => { received = catalogueDragFor().pointer(event)?.payload ?? null; };
       const listeners = release.sourceFirst ? [finish, receive] : [receive, finish];
       for (const listener of listeners) target.addEventListener("pointerup", listener);
-      controller.pointerPaletteDrag!.begin(payload, [CATALOGUE_DRAG_MIME]);
+      controller.pointerPaletteDrag!.begin(payload, [CATALOGUE_DRAG_MIME], 7);
       target.dispatchEvent(event);
       expect(received, release.name).toBe(release.receivesPayload ? payload : null);
-      expect(getActiveCataloguePointerDragData()).toBeNull();
-      expect(getActiveCataloguePointerDragData(new Event("pointerup") as PointerEvent)).toBeNull();
+      expect(catalogueDragFor().pointer()).toBeNull();
+      expect(catalogueDragFor().pointer(Object.assign(new Event("pointerup"), { pointerId: 7 }) as PointerEvent)).toBeNull();
     }
   });
 });

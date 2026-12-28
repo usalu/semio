@@ -1,0 +1,5 @@
+# PDF defaults in ef603 versus live
+
+The p47a28e graphics fingerprint reports the two `PdfMatrix` fields as native-default errors. Its dep-info physically names the ef603 frozen workspace; resolving its workspace projection points to the ef603 frozen files themselves. Those files contain `PdfMatrix`; the live fields contain `[f64; 6]`. The coordinator established that the live changes occurred at 12:50:37 UTC, after the 12:49:33 zero-difference advisory scan. The frozen source row recorded aliases at 12:15:28. The old witness included both paths. This evidence does not establish a cache or registry defect.
+
+A complete `*.rs` comparison of PDF base snapshot model under live and ef603 found exactly two differing files, each only the known matrix field replacement, and no added or removed Rust files (`20261228T125452364Z-13806-hwlhiw`). The live model has ten path defaults, all paired with `const fn` helpers and primitive or fixed primitive-array field spellings (`20261228T125519612Z-14905-h2vtt9`, `20261228T125526539Z-15248-y4kvj1`). This is static evidence; no Rust compilation was run for this audit.

@@ -1604,5 +1604,171 @@
   "open": "arm-l-cap-1",
   "unresolvedPassageM": 0.00012,
   "resolvedPassageM": 0.003
- }
+ },
+  "poses": {
+    "description": "A thermal region that lies in a closed casing of six panels in the default pose and hangs outside it on a raised arm: the casing rides the pelvis of the sample figure, the insert (100 x 60 x 60 mm) its left arm. The rule reports the closed cavity only when the insert is seen in no pose.",
+    "scale": 50,
+    "pose": {
+      "id": "insert-out",
+      "bone": "arm-l",
+      "angleDeg": 90
+    },
+    "insert": {
+      "region": "insert",
+      "areaM2": 0.0312
+    },
+    "casing": {
+      "region": "casing",
+      "areaM2": 0.098
+    },
+    "solids": [
+      {
+        "id": "insert-block",
+        "bone": "arm-l",
+        "material": "cotton-clothing",
+        "role": "body",
+        "tone": 0.5,
+        "kind": "box",
+        "size": [
+          0.1,
+          0.06,
+          0.06
+        ],
+        "transform": {
+          "translation": [
+            0.25,
+            0.0,
+            0.225
+          ]
+        },
+        "region": "insert"
+      },
+      {
+        "id": "casing-low",
+        "bone": "pelvis",
+        "material": "cotton-clothing",
+        "role": "body",
+        "tone": 0.5,
+        "kind": "box",
+        "size": [
+          0.006,
+          0.12,
+          0.12
+        ],
+        "transform": {
+          "translation": [
+            0.203,
+            0.0,
+            0.225
+          ]
+        },
+        "region": "casing"
+      },
+      {
+        "id": "casing-high",
+        "bone": "pelvis",
+        "material": "cotton-clothing",
+        "role": "body",
+        "tone": 0.5,
+        "kind": "box",
+        "size": [
+          0.006,
+          0.12,
+          0.12
+        ],
+        "transform": {
+          "translation": [
+            0.337,
+            0.0,
+            0.225
+          ]
+        },
+        "region": "casing"
+      },
+      {
+        "id": "casing-front",
+        "bone": "pelvis",
+        "material": "cotton-clothing",
+        "role": "body",
+        "tone": 0.5,
+        "kind": "box",
+        "size": [
+          0.128,
+          0.006,
+          0.12
+        ],
+        "transform": {
+          "translation": [
+            0.27,
+            -0.057,
+            0.225
+          ]
+        },
+        "region": "casing"
+      },
+      {
+        "id": "casing-back",
+        "bone": "pelvis",
+        "material": "cotton-clothing",
+        "role": "body",
+        "tone": 0.5,
+        "kind": "box",
+        "size": [
+          0.128,
+          0.006,
+          0.12
+        ],
+        "transform": {
+          "translation": [
+            0.27,
+            0.057,
+            0.225
+          ]
+        },
+        "region": "casing"
+      },
+      {
+        "id": "casing-right",
+        "bone": "pelvis",
+        "material": "cotton-clothing",
+        "role": "body",
+        "tone": 0.5,
+        "kind": "box",
+        "size": [
+          0.128,
+          0.108,
+          0.006
+        ],
+        "transform": {
+          "translation": [
+            0.27,
+            0.0,
+            0.168
+          ]
+        },
+        "region": "casing"
+      },
+      {
+        "id": "casing-left",
+        "bone": "pelvis",
+        "material": "cotton-clothing",
+        "role": "body",
+        "tone": 0.5,
+        "kind": "box",
+        "size": [
+          0.128,
+          0.108,
+          0.006
+        ],
+        "transform": {
+          "translation": [
+            0.27,
+            0.0,
+            0.282
+          ]
+        },
+        "region": "casing"
+      }
+    ]
+  }
 }

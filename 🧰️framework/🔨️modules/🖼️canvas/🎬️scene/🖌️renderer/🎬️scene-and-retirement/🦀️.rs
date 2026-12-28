@@ -218,7 +218,11 @@ impl Scene {
         self.0.push(SceneCommand::Stroke { stroke: stroke.clone(), transform, paint: paint.into(), brush_transform, shape: shape.into().into() });
     }
     pub fn draw_image(&mut self, image: &RasterImage, transform: Affine) {
-        self.0.push(SceneCommand::DrawImage { image: image.clone_data(), transform });
+        self.0.push(SceneCommand::DrawImage { image: image.clone_data(), transform, retained: false });
+    }
+    /// 🖼️ Marks one immutable image for an owned retained GPU texture.
+    pub fn draw_retained_image(&mut self, image: RasterImage, transform: Affine) {
+        self.0.push(SceneCommand::DrawImage { image, transform, retained: true });
     }
     /// 🔗️ Flattens `other`'s commands directly into `self` (composing `transform` into each,
     /// see `SceneCommand::transformed`) rather than nesting a sub-scene, so every appended
@@ -258,6 +262,20 @@ impl Scene {
     pub fn path_count(&self) -> usize {
         self.0.iter().filter(|command| matches!(command, SceneCommand::Fill { .. } | SceneCommand::Stroke { .. } | SceneCommand::PushLayer { .. } | SceneCommand::PushClipLayer { .. })).count()
     }
+    #[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
+    pub(crate) fn retained_image(&self) -> Option<&RasterImage> {
+        let mut images = self.0.iter().filter_map(|command| match command { SceneCommand::DrawImage { image, retained: true, .. } => Some(image), _ => None });
+        let image = images.next()?;
+        if images.next().is_some() { None } else { Some(image) }
+    }
+
+    #[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
+    pub(crate) fn vello_scene_with_retained(&self, image: Option<&peniko::ImageData>) -> backend::Scene {
+        let mut built = backend::Scene::new();
+        for command in &self.0 { command.replay_into_with(&mut built, image); }
+        built
+    }
+
     /// 🖥️ Host/browser-only: replays every recorded command into a freshly built
     /// `vello::Scene`, owned by the caller — the sole place this crate constructs a real
     /// `vello::Scene` from `Scene`'s first-party command list. `wasm32-wasip2` never reaches

@@ -68,13 +68,13 @@ impl JpegDecodeJob{
  /// 🧮️ Whether a block still waits for its inverse transform.
  fn transform_ready(&self)->bool{self.transform_component<self.component_count&&self.components[self.transform_component].bands[0]!=-1&&self.transform_stage<=2}
  fn pixel_batch(&mut self,left:Left,batch:&mut Batch,continue_work:&mut dyn FnMut()->bool){
-  let width=self.output_width();
-  while self.pixels<self.output_pixels()&&batch.affords(left,1,4,1)==1&&continue_work(){
+  let(width,limit)=(self.output_width(),self.pixel_limit());
+  while self.pixels<limit&&batch.affords(left,1,4,1)==1&&continue_work(){
    let room=usize::try_from(RUN_WORK.min(left.work-batch.work)).unwrap_or(usize::MAX);let from=self.pixels;
    let mut output=std::mem::take(&mut self.image.pixels);
-   while self.pixels<self.output_pixels()&&self.pixels-from<room{
-    let count=(width-self.pixels%width).min(room-(self.pixels-from));
-    self.convert_span(self.pixels,&mut output[self.pixels*4..(self.pixels+count)*4]);self.pixels+=count;
+   while self.pixels<limit&&self.pixels-from<room{
+    let count=(width-self.pixels%width).min(room-(self.pixels-from)).min(limit-self.pixels);
+    let at=(self.pixels-self.band_top()*width*usize::from(self.band_requested))*4;self.convert_span(self.pixels,&mut output[at..at+count*4]);self.pixels+=count;
    }
    self.image.pixels=output;batch.add(1,4,(self.pixels-from)as u64);
   }

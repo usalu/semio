@@ -274,7 +274,7 @@ impl KernelPoolState {
             outcome.absorb(later)?;
             owed.extend(run_turn_continuation_turns(next));
         }
-        publish_completions(instance, &mut outcome.frames);
+        if !background_settle::query_publication_awaiting(instance) { publish_completions(instance, &mut outcome.frames); }
         Ok(outcome)
     }
 

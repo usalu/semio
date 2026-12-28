@@ -8,6 +8,7 @@
     "https://json.schemas.assets.semio-tech.com/app/cad/cad/world-window-transient/schema.json": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🫧️transient/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/cad/aec-building/mutation/create-building-storey/schema.json": "✏️s/🔌️plugins/📐️cad/🧩️extensions/🏢️aec-building/🧬️schema/🧬️mutations/🏢️create-building-storey/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/cad/aec-building/schema.json": "✏️s/🔌️plugins/📐️cad/🧩️extensions/🏢️aec-building/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/cad/aec-building/step-import-profile.json": "✏️s/🔌️plugins/📐️cad/🧩️extensions/🏢️aec-building/🧬️schema/step-import-profile.schema.json",
     "https://json.schemas.assets.semio-tech.com/s/cad/cad/artifact.json": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/cad/cad/diff.json": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/cad/cad/inference.json": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🔣️.json",

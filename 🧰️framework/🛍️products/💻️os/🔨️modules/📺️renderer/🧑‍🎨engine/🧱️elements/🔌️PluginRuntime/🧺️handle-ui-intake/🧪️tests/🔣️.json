@@ -1,0 +1,35 @@
+{
+  "cases": [
+    {
+      "name": "disabled",
+      "general": null,
+      "retirement": null,
+      "marked": false
+    },
+    {
+      "name": "retirement flag",
+      "general": null,
+      "retirement": "1",
+      "marked": true
+    },
+    {
+      "name": "general flag",
+      "general": "1",
+      "retirement": null,
+      "marked": true
+    },
+    {
+      "name": "other flag value",
+      "general": null,
+      "retirement": "0",
+      "marked": false
+    }
+  ],
+  "detail": {
+    "pluginId": "process",
+    "instanceId": 7,
+    "step": 2,
+    "phase": "accepted-ack"
+  },
+  "limit": 128
+}

@@ -371,6 +371,33 @@ fn a_new_layer_lands_inside_the_entered_group_at_the_same_place() {
 }
 
 #[test]
+fn keyboard_shape_creation_lands_in_entered_group() {
+    let fixture: serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🔷️keyboard-group.json")).unwrap();
+    let [scale_x, _, _, scale_y, x, y]: [f64; 6] = serde_json::from_value(fixture["parentMatrix"].clone()).unwrap();
+    let expected: [f64; 6] = serde_json::from_value(fixture["expectedLocalMatrix"].clone()).unwrap();
+    let identity=|name:&str|semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit(name.to_string().into()).unwrap();
+    let mut child=semio_s_artifact_draw_drawing_model::create_drawing_shape_layer_rect(identity(fixture["childId"].as_str().unwrap()),"Child");
+    layer_base_mut(&mut child).id=fixture["childId"].as_str().unwrap().into();
+    let mut group=semio_s_artifact_draw_drawing_model::create_drawing_group_layer(identity(fixture["groupId"].as_str().unwrap()),"Group");
+    layer_base_mut(&mut group).transform=semio_s_artifact_draw_drawing_model::DrawingTransform { x, y, scale_x, scale_y, rotation: 0.0, shear: 0.0 };
+    let DrawingLayerNode::Group(body)=&mut group else { unreachable!() };
+    body.children.push(child);
+    let document=DrawingSnapshot { layers:vec![group].into(),..Default::default() };
+    let history=semio_plugin::HistoryView::empty();
+    let view=ArtifactView::with_operation(&document,&history,base(&document).operation.unwrap());
+    let config=NoConfig::default();
+    let config_view=ConfigView { snapshot:&config,window:None };
+    let mut session=admitted_session("shapeRect","keyboard-shape");
+    session.interaction.ids=vec![fixture["childId"].as_str().unwrap().into()];
+    let emit=canvas_commit_draft::handle(&canvas_commit_draft::CanvasCommitDraft {},&view,&config_view,&mut session).unwrap();
+    let DrawingMutation::CreateLayer(created)=&emit.artifact_mutations[0] else { panic!("shape creation") };
+    assert_eq!(created.parent_id.as_ref().map(|id|id.to_string_owner()),Some(fixture["expectedParentId"].as_str().unwrap().to_string()));
+    assert_eq!(created.index,Some(fixture["expectedIndex"].as_u64().unwrap() as _));
+    let transform = &layer_base(&created.layer).transform;
+    assert_eq!(semio_s_artifact_draw_drawing_model::affine::drawing_transform_to_matrix(transform), expected);
+}
+
+#[test]
 fn direct_drag_previews_then_commits_one_parametric_drag_transaction() {
     let path = stroked_path("Moving",vec![PathSegment::Move { to:[0.0,0.0] },PathSegment::Line { to:[10.0,10.0] }]);
     let id = layer_id(&path).to_string();

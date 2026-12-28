@@ -70,23 +70,35 @@ impl LowpolyPivot {
     /// 📍️ The pivot of `points`; `origin` is the point the `Origin` choice means, `last` the point of what was selected last
     /// and `world` the world origin, all in the space of `points`.
     pub fn of(self, points: &[[f64; 3]], origin: [f64; 3], last: Option<[f64; 3]>, world: [f64; 3]) -> [f64; 3] {
+        self.of_iter(points.iter().copied(), origin, last, world)
+    }
+
+    /// 🔢️ Evaluates a point stream once while fixed pivots skip position traversal.
+    pub fn of_iter(self, points: impl Iterator<Item = [f64; 3]>, origin: [f64; 3], last: Option<[f64; 3]>, world: [f64; 3]) -> [f64; 3] {
         match self {
             Self::Origin => origin,
             Self::World => world,
-            Self::Last => last.unwrap_or_else(|| Self::Median.of(points, origin, None, world)),
-            _ if points.is_empty() => origin,
-            Self::Median => std::array::from_fn(|axis| points.iter().map(|point| point[axis]).sum::<f64>() / points.len() as f64),
-            Self::Bounds => bounds_center(points.iter().copied()).unwrap_or(origin),
+            Self::Last if last.is_some() => last.unwrap_or(origin),
+            Self::Bounds => bounds_center(points).unwrap_or(origin),
+            Self::Median | Self::Last => {
+                let (sum, count) = points.fold(([-0.0_f64; 3], 0_u64), |([x, y, z], count), [a, b, c]| ([x + a, y + b, z + c], count + 1));
+                if count == 0 { origin } else { sum.map(|value| value / count as f64) }
+            }
         }
     }
     /// 📍️ Expresses the displayed component pivot in coordinates of the edited mesh.
     pub fn component_pivot_in_mesh(self, object: &LowpolyTransform, points: &[[f64; 3]], last: Option<[f64; 3]>) -> [f64; 3] {
+        self.component_pivot_in_mesh_iter(object, points.iter().copied(), last)
+    }
+
+    /// 📐️ Evaluates the mesh-space pivot directly from selected vertex positions.
+    pub fn component_pivot_in_mesh_iter(self, object: &LowpolyTransform, points: impl Iterator<Item = [f64; 3]>, last: Option<[f64; 3]>) -> [f64; 3] {
         if !matches!(self, Self::Bounds) {
-            return self.of(points, [0.0; 3], last, world_origin_in(object));
+            return self.of_iter(points, [0.0; 3], last, world_origin_in(object));
         }
         let rotation = quaternion_rotation_rows(euler_degrees_to_quaternion(object.rotation));
         let scale = object.scale.map(f64::from);
-        let document_points = points.iter().map(|point| {
+        let document_points = points.map(|point| {
             rotation.map(|row| (0..3).map(|axis| row[axis] * point[axis] * scale[axis]).sum())
         });
         let Some(center) = bounds_center(document_points) else { return [0.0; 3] };

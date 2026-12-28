@@ -27,6 +27,11 @@ export async function withRetainedBrowserAdmissionV1<T>(invocation:ScriptInvocat
   if(!admitted.SEMIO_HOST_CAPACITY_GRANT)throw Error("Separate retained browser grant required");
   let live=true,running=0,peakRunning=0,peakBytes=0,failed=false,failure:unknown;const pending=new Set<Promise<unknown>>();
   const memory:StageMemoryV1=Object.freeze({
+   predict(request:StageMemoryRequestV1):number{
+    requireRetainedBrowserAdmissionV1(memory,invocation,source,model,control);
+    if(!live||!stages.includes(request.stage)||request.component!==target.packageName)throw Error("Admitted serial browser stage required");
+    return stageMemoryBytesV1(request.stage,request.inputBytes);
+   },
    hold<T>(request:StageMemoryRequestV1,signal:AbortSignal,run:()=>Promise<T>):Promise<T>{
     requireRetainedBrowserAdmissionV1(memory,invocation,source,model,control);signal.throwIfAborted();const bytes=stageMemoryBytesV1(request.stage,request.inputBytes);
     if(!live||!stages.includes(request.stage)||request.component!==target.packageName||running!==0||bytes>budget||typeof run!=="function")throw Error("Admitted serial browser stage required");

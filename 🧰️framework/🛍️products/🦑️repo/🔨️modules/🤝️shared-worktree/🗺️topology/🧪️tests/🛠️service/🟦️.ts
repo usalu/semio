@@ -8,6 +8,7 @@ import {stretchedBudgetMillisecondsV1} from "../../../../../../../🔨️modules
 import fixture from "../🧫️fixtures/🔣️.json" with {type:"json"};
 import {bindFleetHostsV1,readTopologyV1,serverPartsV1,workerPartsV1} from "../../🟦️.ts";
 import {fileURLToPath} from "node:url";
+import {LAUNCHD_PROBE_PREFIX_V1,probeOwnerAliveV1,realLaunchdReadyV1} from "../🚦️real-launchd/🟦️.ts";
 import {maintainServiceDefinitionV1,reloadHelperPlistV1,reloadScriptV1,serviceDefinitionTextV1,takeReloadOutcomeV1,SERVICE_DEFINITION_LIMITS_V1,serviceBootstrapScriptV1,type ServiceDefinitionPortsV1} from "../../🛠️service/🟦️.ts";
 
 const topology=bindFleetHostsV1(readTopologyV1(fixture.topology),Object.fromEntries(fixture.topology.groups.map(row=>[`${row.id}-server`,`nfs.${row.id}.example.test`]))),group=fixture.topology.groups[0]!.id,HOME="/Users/tester",QUIET=SERVICE_DEFINITION_LIMITS_V1.quietMilliseconds;
@@ -216,7 +217,7 @@ test("windows: the task is exported, registered again from UTF-16 XML with /F, a
 });
 
 const launchctl=(...args:string[]):{status:number|null;stdout:string}=>{const run=spawnSync("launchctl",args,{encoding:"utf8"});return {status:run.status,stdout:run.stdout??""};};
-const uid=process.getuid?.()??0,domainReady=process.env["SEMIO_REAL_LAUNCHD_TESTS"]!=="0"&&process.platform==="darwin"&&launchctl("print",`gui/${uid}`).status===0;
+const uid=process.getuid?.()??0,domainReady=realLaunchdReadyV1({environment:process.env,platform:process.platform,uid,own:process.pid,alive:probeOwnerAliveV1,launchctl,say:line=>console.log(line)});
 const pidOf=(label:string):number|undefined=>{const match=/\bpid = (\d+)/u.exec(launchctl("print",`gui/${uid}/${label}`).stdout);return match===null?undefined:Number(match[1]);};
 const priorityOnce=(pid:number):number=>Number(spawnSync("ps",["-o","pri=","-p",String(pid)],{encoding:"utf8"}).stdout.trim().replace(/\D/gu,""));
 const priority=(pid:number):number=>{let last=priorityOnce(pid);for(let index=0;index<20;index++){spawnSync("sleep",["0.25"]);const next=priorityOnce(pid);if(next===last&&index>=3)return next;last=next;}return last;};
@@ -225,7 +226,7 @@ const job=(label:string,program:string,extra:string):string=>`<?xml version="1.0
 
 const real=async(good:boolean):Promise<{outcome:string;pidBefore:number;pidAfter:number|undefined;before:number;after:number|undefined;helperGone:boolean}>=>{
  const root=join(homedir(),"Library","Application Support","semio","launchd-probe");mkdirSync(root,{recursive:true});const directory=mkdtempSync(join(root,"e27-"));scratch.push(directory);
- const label=`tech.semio.e27probe.${process.pid}.${good?"good":"bad"}`,helper=`${label}.reload`,target=join(directory,`${label}.plist`),previous=join(directory,"previous.plist"),result=join(directory,"result.json"),script=join(directory,"reload.sh"),helperPlist=join(directory,`${helper}.plist`),domain=`gui/${uid}`;
+ const label=`${LAUNCHD_PROBE_PREFIX_V1}${process.pid}.${good?"good":"bad"}`,helper=`${label}.reload`,target=join(directory,`${label}.plist`),previous=join(directory,"previous.plist"),result=join(directory,"result.json"),script=join(directory,"reload.sh"),helperPlist=join(directory,`${helper}.plist`),domain=`gui/${uid}`;
  try{
   const old=job(label,"/bin/sleep","");
   writeFileSync(target,old);writeFileSync(previous,old);

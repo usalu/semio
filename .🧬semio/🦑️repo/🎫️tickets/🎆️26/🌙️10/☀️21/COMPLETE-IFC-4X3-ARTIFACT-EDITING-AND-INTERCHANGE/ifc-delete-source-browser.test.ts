@@ -34,11 +34,11 @@ test("deleting native IFC rows keeps the remaining source bytes verbatim", async
     const afterFirst = await deleteOne(scenario.target);
     const first = source.replace(/#16=IFCWALL[^;]+;/u, "").replace("(#16,#19)", "(#19)");
     expect(afterFirst).toEqual(Buffer.from(first));
-    await writeFile(join(import.meta.dirname, "🗑️generated/ifc-deletion-source-once.ifc"), afterFirst);
+    await writeFile(join(process.env.IFC_CAPTURE_DIR ?? join(import.meta.dirname, "🗑️generated"), "ifc-deletion-source-once.ifc"), afterFirst);
     const afterSecond = await deleteOne(scenario.other);
     const second = first.replace(/#17=IFCRELCONTAINEDINSPATIALSTRUCTURE[^;]+;/u, "").replace(/#19=IFCWALL[^;]+;/u, "");
     expect(afterSecond).toEqual(Buffer.from(second));
-    await writeFile(join(import.meta.dirname, "🗑️generated/ifc-deletion-source-twice.ifc"), afterSecond);
+    await writeFile(join(process.env.IFC_CAPTURE_DIR ?? join(import.meta.dirname, "🗑️generated"), "ifc-deletion-source-twice.ifc"), afterSecond);
     await page.locator("#undo").click();
     expect(await readDownload()).toEqual(afterFirst);
     await page.locator("#undo").click();

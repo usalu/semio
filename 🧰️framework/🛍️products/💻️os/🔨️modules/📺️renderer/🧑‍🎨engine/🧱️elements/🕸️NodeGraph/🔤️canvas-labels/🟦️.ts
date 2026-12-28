@@ -3,7 +3,7 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | NodeGraph}. Contract: the row frame of the DAG engine.
  */
 
-import { currentStylingAppearanceName, resolveColorHex } from "@semio-tech/ui-styling";
+import { currentStylingAppearanceName, resolveColorHexes } from "@semio-tech/ui-styling";
 import glyphTable from "../../../../../../../../🔨️modules/🖼️canvas/🎬️scene/🏷️text/🔤️glyph-advances/🔣️.json";
 
 export type CanvasLabelRole = "icon" | "title" | "port" | "value" | "type" | "summary" | "error" | "control" | "badge" | "action" | "picture";
@@ -72,11 +72,13 @@ export function parseCanvasLabelFrame(json: string): CanvasLabelFrame {
   }
 }
 
-function toneColor(tone: CanvasLabelRow["tone"]): string {
-  const dark = currentStylingAppearanceName() === "dark";
-  if (tone === "error") return resolveColorHex(dark ? "var(--color-danger-bright)" : "var(--color-danger)", "secondary");
-  if (tone === "secondary") return resolveColorHex("var(--muted-foreground)", "gray");
-  return resolveColorHex("var(--foreground)", dark ? "light" : "dark");
+export type CanvasLabelPalette = Readonly<Record<CanvasLabelRow["tone"], string>>;
+
+/** 🏷️ Measures label paints once per appearance change for the window's shell. */
+export function resolveCanvasLabelPalette(root?: HTMLElement): CanvasLabelPalette {
+  const dark = currentStylingAppearanceName(root) === "dark";
+  const [primary, secondary, error] = resolveColorHexes(["var(--foreground)", "var(--muted-foreground)", dark ? "var(--color-danger-bright)" : "var(--color-danger)"], "gray", root);
+  return { primary: primary!, secondary: secondary!, error: error! };
 }
 
 let fontLoad: Promise<void> | null = null;
@@ -101,18 +103,17 @@ function ensureCanvasLabelFont(): void {
 }
 
 /** 🖌️ Writes the rows of one frame onto a cleared, device-scaled context. Rows outside the view or under `occluder` (the minimap) are skipped. */
-export function paintCanvasLabels(context: CanvasRenderingContext2D, frame: CanvasLabelFrame, width: number, height: number, occluder: { readonly x: number; readonly y: number; readonly width: number; readonly height: number } | null = null): void {
+export function paintCanvasLabels(context: CanvasRenderingContext2D, frame: CanvasLabelFrame, width: number, height: number, occluder: { readonly x: number; readonly y: number; readonly width: number; readonly height: number } | null = null, palette = resolveCanvasLabelPalette()): void {
   ensureCanvasLabelFont();
   if (!fontLoaded && fontLoad) {
     const canvas = context.canvas;
     const transform = context.getTransform();
     waiting.set(canvas, () => {
       context.setTransform(transform);
-      paintCanvasLabels(context, frame, width, height, occluder);
+      paintCanvasLabels(context, frame, width, height, occluder, palette);
     });
   }
   const { camera, labels } = frame;
-  const colors = new Map<string, string>();
   let font = "";
   context.fontKerning = "none";
   context.textBaseline = "middle";
@@ -124,9 +125,7 @@ export function paintCanvasLabels(context: CanvasRenderingContext2D, frame: Canv
     if (occluder && x >= occluder.x && x <= occluder.x + occluder.width && y >= occluder.y && y <= occluder.y + occluder.height) continue;
     const wanted = `${row.px}px ${CANVAS_LABEL_FONT}, ui-sans-serif, system-ui, sans-serif`;
     if (wanted !== font) context.font = font = wanted;
-    let color = colors.get(row.tone);
-    if (color === undefined) colors.set(row.tone, (color = toneColor(row.tone)));
-    context.fillStyle = color;
+    context.fillStyle = palette[row.tone] ?? palette.primary;
     context.globalAlpha = row.opacity * (row.ghost ? 0.85 : 1);
     context.textAlign = row.align;
     context.fillText(row.text, x, y);

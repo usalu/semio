@@ -21,6 +21,7 @@ const cases = [
   { name: "phone portrait", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
 ].filter(scenario => profile === undefined || !scenario.isMobile);
 const controlPoint = [[0.5, 0.5], [0.35, 0.5], [0.65, 0.5]];
+const verifyTouchTargets = process.env.CAD_VERIFY_TOUCH_TARGETS === "1";
 const drawingPoint = [[0.52, 0.65], [0.63, 0.68], [0.45, 0.70], [0.55, 0.52]];
 
 async function press(page, target, touch, candidates = controlPoint) {
@@ -47,6 +48,23 @@ async function press(page, target, touch, candidates = controlPoint) {
   const received = await page.evaluate(() => window.__cadResponsivePointer);
   assert.deepEqual(received, { type: touch ? "touch" : "mouse", trusted: true, hit: true }, "The browser pointer missed its intended element");
   return { ...point, pointer: received.type };
+}
+
+async function touchTarget(toggle, name) {
+  const target = await toggle.evaluate(node => {
+    const { x, y, width, height } = node.getBoundingClientRect();
+    const view = visualViewport;
+    const withinViewport = x >= 0 && y >= 0 && x + width <= (view?.width ?? innerWidth) + 0.01 && y + height <= (view?.height ?? innerHeight) + 0.01;
+    const hits = [[0.10, 0.50], [0.90, 0.50], [0.50, 0.10], [0.50, 0.90]].map(([col, row]) => {
+      const top = document.elementFromPoint(x + col * width, y + row * height);
+      return Boolean(top && node.contains(top));
+    });
+    return { x, y, width, height, withinViewport, hits };
+  });
+  assert.ok(target.width >= 43.99 && target.height >= 43.99, `${name} target is ${target.width}×${target.height} CSS pixels`);
+  assert.equal(target.withinViewport, true, `${name} extends outside the viewport`);
+  assert.ok(target.hits.every(Boolean), `${name} has a covered edge inside its target`);
+  return target;
 }
 
 const objectIds = viewport => viewport.evaluate(host => JSON.parse(host.dataset.instancesJson).map(row => row.id).sort());
@@ -113,16 +131,23 @@ async function smoke(browser, { name, ...emulation }) {
     await press(page, utilities, emulation.hasTouch);
     await utilities.and(page.locator('[aria-expanded="false"]')).waitFor();
 
-    phase = "find and open Line through command search";
+    phase = "find and open Line through Actions";
     const search = await paneToggle(shape, "window-search-overlay", "Search", row.paneNames);
-    if (await search.getAttribute("aria-expanded") !== "true") row.search = await press(page, search, emulation.hasTouch);
-    const query = shape.locator('[data-slot="window-search-body"]').getByRole("textbox", { name: /Key, value or command/iu });
-    await query.fill("line");
-    const exactLine = page.locator('[data-slot="search-autocomplete"]').getByRole("option", { name: /^Line(?:\s|$)/u }).first();
-    if (!await exactLine.isVisible()) {
-      const more = shape.locator('[data-slot="window-search-body"] [data-slot="search-possibles-toggle"][aria-expanded="false"]');
-      if (await more.isVisible()) await press(page, more, emulation.hasTouch);
+    const actions = await paneToggle(shape, "window-engagement-overlay", "Actions", row.paneNames);
+    if (verifyTouchTargets && emulation.hasTouch) {
+      phase = "check unoccluded Actions and Search touch targets";
+      const a = await touchTarget(actions, "Actions"), b = await touchTarget(search, "Search");
+      assert.ok(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y, "The pane touch targets overlap");
+      row.touchTargets = { actions: a, search: b };
+      if (await search.getAttribute("aria-expanded") === "true") await press(page, search, true);
+      row.touchTargets.searchEdgeTap = await press(page, search, true, [[0.86, 0.50]]);
+      await search.and(page.locator('[aria-expanded="true"]')).waitFor();
+      await press(page, search, true);
+      await search.and(page.locator('[aria-expanded="false"]')).waitFor();
     }
+    phase = "find and open Line through Actions";
+    if (await actions.getAttribute("aria-expanded") !== "true") row.actions = await press(page, actions, emulation.hasTouch, verifyTouchTargets && emulation.hasTouch ? [[0.86, 0.50]] : controlPoint);
+    const exactLine = shape.locator('[data-slot="window-action-pane"]').getByTitle("Line", { exact: true }).first();
     row.line = await press(page, exactLine, emulation.hasTouch);
 
     phase = "send a real input to the drawing surface";

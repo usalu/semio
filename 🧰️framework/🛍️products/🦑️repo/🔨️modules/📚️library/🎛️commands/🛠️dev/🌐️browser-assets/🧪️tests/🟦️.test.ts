@@ -18,6 +18,10 @@ test("browser asset profile and publication order", async () => {
     const order: string[] = [];
     await runBrowserAssetStagesV1("release", { assets: () => { order.push("assets"); }, canvas: async mode => { order.push("canvas:" + mode); } });
     expect(order).toEqual(fixture.order);
+    order.length=0;const report=async()=>{order.push("published")};
+    await runBrowserAssetStagesV1("release", {assets:()=>{order.push("assets")},canvas:async(mode,forwarded)=>{order.push("canvas:"+mode);expect(forwarded).toBe(report);await forwarded?.({} as never,{} as never)}},report);
+    expect(order).toEqual(fixture.forwarded);
+    const oracle=db.query("select json_group_array(value) value from json_each(?1)").get(JSON.stringify(order)) as {value:string};expect(JSON.parse(oracle.value)).toEqual(fixture.forwarded);
   } finally { db.close(); }
 });
 

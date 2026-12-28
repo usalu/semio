@@ -1,0 +1,61 @@
+{
+  "cases": [
+    {
+      "name": "document",
+      "payload": "data:model/gltf+json;base64,eyJhc3NldCI6eyJ2ZXJzaW9uIjoiMi4wIn19",
+      "bytes": [
+        123,
+        34,
+        97,
+        115,
+        115,
+        101,
+        116,
+        34,
+        58,
+        123,
+        34,
+        118,
+        101,
+        114,
+        115,
+        105,
+        111,
+        110,
+        34,
+        58,
+        34,
+        50,
+        46,
+        48,
+        34,
+        125,
+        125
+      ]
+    },
+    {
+      "name": "sidecar",
+      "payload": "data:application/octet-stream;base64,AAECA/8=",
+      "bytes": [
+        0,
+        1,
+        2,
+        3,
+        255
+      ]
+    },
+    {
+      "name": "raw",
+      "payload": "café",
+      "bytes": [
+        99,
+        97,
+        102,
+        195,
+        169
+      ]
+    }
+  ],
+  "invalid": "data:application/octet-stream;base64,@@==",
+  "limited": "data:application/octet-stream;base64,QUJD"
+}

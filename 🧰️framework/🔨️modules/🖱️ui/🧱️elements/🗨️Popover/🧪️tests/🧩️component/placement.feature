@@ -1,4 +1,8 @@
 Feature: Floating menu placement
+  Scenario: Default popovers share their anchor edge across renderers
+    Given a popover without an explicit side offset
+    When its content fits below the trigger
+    Then the content top equals the trigger bottom in every renderer
   Scenario: Window chrome opens a flush menu
     Given the trigger belongs to a window frame
     When no explicit gap is supplied

@@ -1,0 +1,14 @@
+# Editor utility registers and trace ownership
+
+[Shared input readers](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🌉️scene-host-contract/🟦️.ts) notify editors when a submission starts, when its committed value changes and when the last submission settles. Repeated settlement is harmless. [Panel registers](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🖱️input-registers/🟦️.ts) and [Paint](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🟦️.tsx) share app tool and matching window utility subscriptions. Pending changes still hold input after a previous resync. A navigator or viewer ignores the editing tool. Surface controls stay outside the gesture and replay paths. Menu preparation and activation recheck the surface owner.
+
+[Paint feedback](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🚦️render-feedback/🟦️.tsx) places switching, progress, cancellation and render failures in a shared frame with keyboard scrolling and localized labels. The [browser probe](paint-feedback-browser.cjs) used English and German at 156×168 touch, 214×210 and 560×399 pointer. Cancel remained usable during switching. Each adjacent pair met at one divider without horizontal overflow. End scrolled the long error in each size.
+
+[Trace state](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⏯️tool-run-trace/🟦️.tsx) is shared by Board and World independently of Three.js drawing. Shell roots isolate matching window names. An old instance cannot overwrite a replacement cursor. Rebinding and document retirement discard old playback. See [window cases](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⏯️tool-run-trace/🧪️tests/windows.json) and [input cases](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🧪️tests/🧭️navigator-camera/active-input.json). The gesture tests exercise a real host owner and distinguish page touches, embedded controls and surface touches. Picture export checks PNG bytes, MIME and filename using a Blob with arrayBuffer support.
+
+## Checks
+
+- World and related tests passed 561 in 55 files. The wider renderer run passed 982 in 48 files.
+- Overlapping focused suites passed 231 input and rendering checks, 67 menu checks, 13 trace checks and 54 gesture checks. The trace suites include Ajv and Three.js comparisons. The selected 23 TypeScript roots had no reported errors.
+- jsdom reports canvas and React scheduling warnings. The browser probe covers feedback layout independently.
+- Five native jobs remain queued for memory capacity. These counts exclude those jobs.

@@ -210,12 +210,16 @@ fn edge_fields(edge: &Value, labels: &Puzzle2dLabels) -> UiAssemblyResult<UiFixe
     Ok(fields)
 }
 
-fn handle_fields(node: &Value, handle: &Value, labels: &Puzzle2dLabels) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
+fn handle_fields(snapshot: &Value, node: &Value, handle: &Value, labels: &Puzzle2dLabels) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
     let mut fields = UiFixedList::default();
     let id = handle.get("id").and_then(Value::as_str).unwrap_or_default();
     read_only(&mut fields, "handle.id", labels.id.as_str(), text(handle, "id"))?;
     read_only(&mut fields, "handle.node", labels.node.as_str(), text(node, "id"))?;
-    read_only(&mut fields, "handle.kind", labels.handle_kind.as_str(), text(handle, "handleKind"))?;
+    let kind = handle.get("handleKind").and_then(Value::as_str).unwrap_or_default();
+    let owner = node.get("nodeKind").and_then(Value::as_str);
+    let name = semio_s_artifact_puzzle_2d_mut_any_10::editor::puzzle2d::snapshot::puzzle2d_handle_kind_label(snapshot, owner, kind);
+    let kind_name = if name == kind { text(handle, "handleKind") } else { format!("{name} ({kind})") };
+    read_only(&mut fields, "handle.kind", labels.handle_kind.as_str(), kind_name)?;
     stepper_row(&mut fields, "handle.angle", labels.angle.as_str(), id, "angle", stepper_value(handle, "angle", 0.0), 0.1)?;
     stepper_row(&mut fields, "handle.radius", labels.radius.as_str(), id, "radius", stepper_value(handle, "radius", 0.0), 1.0)?;
     Ok(fields)
@@ -252,7 +256,7 @@ fn selected_section(snapshot: &Value, interaction: &Puzzle2dInteractionSnapshot,
     nodes
         .iter()
         .find_map(|node| node.get("handles").and_then(Value::as_array).and_then(|handles| handles.iter().find(|handle| handle.get("id").and_then(Value::as_str) == Some(first))).map(|handle| (node, handle)))
-        .map(|(node, handle)| section(labels.handle.as_str(), "handle", handle_fields(node, handle, labels)))
+        .map(|(node, handle)| section(labels.handle.as_str(), "handle", handle_fields(snapshot, node, handle, labels)))
 }
 //#endregion 🔖️Sections
 

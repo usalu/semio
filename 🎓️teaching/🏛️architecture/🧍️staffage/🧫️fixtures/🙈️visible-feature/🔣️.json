@@ -696,5 +696,44 @@
     "a 0.15 mm wide bar covered over its left half",
     "a 0.18 mm wide bar covered over its left half",
     "a 0.3 mm wide bar covered over its left half"
-  ]
+  ],
+  "covered": {
+    "description": "A strip 15 mm wide on the torso of the sample figure at 1:100 (0.15 mm of paper, pen 0.13 mm) passes alone; a slab of the same figure that only shares its edge and is painted over it with a 0.24 mm pen inks 0.12 mm of the strip, and the finding names the slab, not the shape that stands clear of the strip. Rectangles are x, y, w, h in the torso bone frame in metres.",
+    "scale": 100,
+    "strip": {
+      "id": "strip",
+      "z": 2.9,
+      "penMm": 0.13,
+      "rect": [
+        0.1,
+        0.5,
+        0.2,
+        0.015
+      ]
+    },
+    "covers": [
+      {
+        "id": "slab",
+        "z": 9,
+        "penMm": 0.24,
+        "rect": [
+          0.1,
+          0.515,
+          0.2,
+          0.1
+        ]
+      },
+      {
+        "id": "apart",
+        "z": 9.1,
+        "penMm": 0.24,
+        "rect": [
+          0.1,
+          0.7,
+          0.2,
+          0.1
+        ]
+      }
+    ]
+  }
 }

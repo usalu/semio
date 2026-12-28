@@ -1,4 +1,52 @@
 {
+  "publishedSelection": {
+    "width": 2,
+    "height": 1,
+    "spans": [
+      {
+        "start": 0,
+        "length": 1,
+        "coverage": 255
+      }
+    ],
+    "cases": [
+      {
+        "layerId": "p",
+        "target": "pixels",
+        "width": 2,
+        "empty": false,
+        "ready": true
+      },
+      {
+        "layerId": "other",
+        "target": "pixels",
+        "width": 2,
+        "empty": false,
+        "ready": false
+      },
+      {
+        "layerId": "p",
+        "target": "mask",
+        "width": 2,
+        "empty": false,
+        "ready": false
+      },
+      {
+        "layerId": "p",
+        "target": "pixels",
+        "width": 3,
+        "empty": false,
+        "ready": false
+      },
+      {
+        "layerId": "p",
+        "target": "pixels",
+        "width": 2,
+        "empty": true,
+        "ready": false
+      }
+    ]
+  },
   "editTaskTitle": "Image edit",
   "editCancelled": "Edit cancelled",
   "width": 64,
@@ -318,5 +366,14 @@
       ],
       "coverage": 43
     }
-  ]
+  ],
+  "streamRefusals": [
+    {"kind": "refused", "reason": "busy", "retryable": false},
+    {"kind": "busy"},
+    {"kind": "rejected"},
+    {"kind": "superseded"}
+  ],
+  "editorFocus": {"name": "Image editor", "tokens": ["focus-visible:outline-2", "focus-visible:-outline-offset-2", "focus-visible:outline-ring"]},
+  "historyStrokeOrder": ["stroke", "undo"],
+  "historyStreamOrder": ["stream", "commit", "undo"]
 }

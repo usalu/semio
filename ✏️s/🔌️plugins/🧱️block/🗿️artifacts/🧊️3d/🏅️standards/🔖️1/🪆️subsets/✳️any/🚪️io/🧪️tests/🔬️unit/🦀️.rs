@@ -45,6 +45,206 @@ async fn zip_round_trips_every_example_as_a_real_archive() {
 }
 
 #[semio_framework_async_macros::async_test]
+async fn block3d_zip_and_text_report_partial_native_document_reads() {
+    use semio_framework_value::{RetainedCloneGrant, ValueRefusalKind};
+    use semio_framework_value_native_owned::native_decoding::{NativeDecodeControl, NativeDecodeProgress};
+    use semio_os_kernel::io::io_mechanism::{Deserializer, IoRunControl};
+    use semio_s_artifact_block_3d_io_read::deserializers::artifacts::{
+        json::v_rfc8259::any::JsonIntoBlock3d, txt::v_utf_8::any::TxtIntoBlock3d, zip::v2_0::any::ZipIntoBlock3d,
+    };
+    use semio_s_artifact_block_3d_io_write::serializers::artifacts::zip::v2_0::any::{ZIP_DSL_ENTRY, ZIP_JSON_ENTRY};
+    use semio_s_artifact_stdio_zip::{schema::snapshot::ZipEntry, ZipSnapshot};
+    use semio_s_artifact_stdio_zip::standards::v2_0::subsets::base::io::encode_zip;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🗜️document-zip.json")).unwrap();
+    let law = &fixture["nativeReading"];
+    let mut snapshot = from_dsl_text(EXAMPLES[0].1).unwrap();
+    snapshot.meta.description = "😀".repeat(law["utf8Repeat"].as_u64().unwrap() as usize);
+    let json = json_text(&snapshot);
+    let dsl = dsl_text(&snapshot);
+    let dsl_body = dsl.split_once('\n').unwrap().1.len();
+    let archive = |name: &str, body: &str| IoPayload::Binary(encode_zip(&ZipSnapshot {
+        entries: vec![ZipEntry { name: name.into(), data: body.as_bytes().to_vec(), ..Default::default() }],
+        ..Default::default()
+    }).unwrap());
+    let limit = law["stopAtBytes"].as_u64().unwrap() as usize;
+    for (payload, expected_bytes) in [
+        (IoPayload::Text(json.clone()), json.len()),
+        (archive(ZIP_JSON_ENTRY, &json), json.len()),
+        (IoPayload::Text(dsl.clone()), dsl_body),
+        (archive(ZIP_DSL_ENTRY, &dsl), dsl_body),
+    ] {
+        async fn run(payload: &IoPayload, observe: &mut dyn FnMut(NativeDecodeProgress) -> bool)
+            -> semio_framework::io_schema::IoResult<Block3dSnapshot> {
+            let mut native = NativeDecodeControl::new(32 * 1024 * 1024, observe);
+            let mut control = IoRunControl::decoding(&mut native, RetainedCloneGrant::default());
+            match payload {
+                IoPayload::Text(text) if text.starts_with("semio ") => TxtIntoBlock3d::deserialize(payload, &mut control).await,
+                IoPayload::Text(_) => JsonIntoBlock3d::deserialize(payload, &mut control).await,
+                IoPayload::Binary(_) => ZipIntoBlock3d::deserialize(payload, &mut control).await,
+            }
+        }
+        let mut partial = 0;
+        let failure = run(&payload, &mut |progress| {
+            if progress.total != expected_bytes || progress.completed < limit { return true; }
+            partial = progress.completed;
+            false
+        }).await.unwrap_err();
+        assert_eq!(failure.cause.kind(), ValueRefusalKind::Canceled);
+        assert!(partial >= limit && partial < expected_bytes, "stopped at {partial}");
+        let completed = run(&payload, &mut |_| true).await.unwrap();
+        assert!(completed.value.same_document(&snapshot));
+    }
+}
+
+#[test]
+fn block3d_zip_document_parser_rejects_ambiguous_or_excessive_json() {
+    use semio_s_artifact_block_3d_io_write::serializers::artifacts::zip::v2_0::any::ZIP_JSON_ENTRY;
+    use semio_s_artifact_stdio_zip::{schema::snapshot::ZipEntry, ZipSnapshot};
+    use semio_s_artifact_stdio_zip::standards::v2_0::subsets::base::io::encode_zip;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🗜️document-zip.json")).unwrap();
+    let snapshot = from_dsl_text(EXAMPLES[0].1).unwrap();
+    let wrong = dsl_text(&snapshot).replacen("semio block.block3d.dsl v1", "semio block.block2d.dsl v1", 1);
+    assert!(from_dsl_text(&wrong).is_err());
+    let wrong_archive = encode_zip(&ZipSnapshot {
+        entries: vec![ZipEntry { name: "snapshot.block3d.semio".into(), data: wrong.into_bytes(), ..Default::default() }],
+        ..Default::default()
+    }).unwrap();
+    assert!(from_zip_bytes(&wrong_archive).is_err());
+    let json = json_text(&snapshot);
+    let members = json.trim_start().strip_prefix('{').unwrap();
+    for law in fixture["jsonDocumentCases"].as_array().unwrap() {
+        let depth = law["extraDepth"].as_u64().unwrap() as usize;
+        let deep = if depth == 0 { String::new() } else {
+            format!("\"unknown\":{}null{},", "[".repeat(depth), "]".repeat(depth))
+        };
+        let text = format!("{{{}{deep}{members}{}", law["prefix"].as_str().unwrap(), law["suffix"].as_str().unwrap());
+        let archive = encode_zip(&ZipSnapshot {
+            entries: vec![ZipEntry { name: ZIP_JSON_ENTRY.into(), data: text.as_bytes().to_vec(), ..Default::default() }],
+            ..Default::default()
+        }).unwrap();
+        let restored = from_json_text(&text);
+        let accepted = law["accepted"].as_bool().unwrap();
+        assert_eq!(restored.is_ok(), accepted, "{}", law["id"]);
+        assert_eq!(from_zip_bytes(&archive).is_ok(), accepted, "ZIP {}", law["id"]);
+        if let Ok(restored) = restored { assert_eq!(restored, snapshot); }
+    }
+}
+
+#[test]
+fn block3d_zip_snapshot_identity_uses_authored_binary64_words() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🗜️document-zip.json")).unwrap();
+    let snapshot = from_dsl_text(EXAMPLES[0].1).unwrap();
+    for law in fixture["exactSnapshotCases"].as_array().unwrap() {
+        let word = |key: &str| f64::from_bits(u64::from_str_radix(law[key].as_str().unwrap(), 16).unwrap());
+        let expected = law["equal"].as_bool().unwrap();
+        let mut left = snapshot.clone();
+        let mut right = snapshot.clone();
+        for axis in 0..7 {
+            let camera_scalar = |candidate: &mut Block3dSnapshot, value| match axis {
+                0..=2 => candidate.camera3d.position[axis] = value,
+                3..=5 => candidate.camera3d.target[axis - 3] = value,
+                _ => candidate.camera3d.zoom = value,
+            };
+            camera_scalar(&mut left, word("word"));
+            camera_scalar(&mut right, word("other"));
+            assert_eq!(left.same_document(&right), expected, "{} camera field {axis}", law["id"]);
+            camera_scalar(&mut left, 1.0);
+            camera_scalar(&mut right, 1.0);
+        }
+        for axis in 0..7 {
+            let vortex_scalar = |candidate: &mut Block3dSnapshot, value| {
+                let vortex = candidate.vortices.first_mut().expect("authored example has a vortex");
+                match axis {
+                    0..=2 => vortex.position[axis] = value,
+                    3..=5 => vortex.direction[axis - 3] = value,
+                    _ => vortex.radius = value,
+                }
+            };
+            vortex_scalar(&mut left, word("word"));
+            vortex_scalar(&mut right, word("other"));
+            assert_eq!(left.same_document(&right), expected, "{} vortex field {axis}", law["id"]);
+            vortex_scalar(&mut left, 1.0);
+            vortex_scalar(&mut right, 1.0);
+        }
+    }
+}
+
+#[test]
+fn block3d_zip_requires_matching_and_bounded_document_members() {
+    use semio_s_artifact_block_3d_io_write::serializers::artifacts::zip::v2_0::any::{ZIP_DSL_ENTRY, ZIP_JSON_ENTRY};
+    use semio_s_artifact_stdio_zip::{schema::snapshot::ZipEntry, ZipSnapshot};
+    use semio_s_artifact_stdio_zip::standards::v2_0::subsets::base::io::{decode_zip_bounded, decode_zip_checked, encode_zip};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🗜️document-zip.json")).unwrap();
+    assert_eq!(fixture["entryNames"]["semio"], ZIP_DSL_ENTRY);
+    assert_eq!(fixture["entryNames"]["json"], ZIP_JSON_ENTRY);
+    let mut snapshot = from_dsl_text(EXAMPLES[0].1).unwrap();
+    snapshot.camera3d.position[0] = 0.0;
+    let mut changed = snapshot.clone();
+    changed.object_kind.label.push('!');
+    let mut signed = snapshot.clone();
+    signed.camera3d.position[0] = -0.0;
+    for law in fixture["archiveCases"].as_array().unwrap() {
+        let entries = law["members"].as_array().unwrap().iter().map(|member| {
+            let (name, data) = match member.as_str().unwrap() {
+                "semio" => (ZIP_DSL_ENTRY, dsl_text(&snapshot)),
+                "json" => (ZIP_JSON_ENTRY, json_text(&snapshot)),
+                "changed-json" => (ZIP_JSON_ENTRY, json_text(&changed)),
+                "negative-zero-json" => (ZIP_JSON_ENTRY, json_text(&signed)),
+                "other" => ("README.txt", "Block".into()),
+                key => panic!("unknown member {key}"),
+            };
+            ZipEntry { name: name.into(), data: data.into_bytes(), ..Default::default() }
+        }).collect();
+        let data = encode_zip(&ZipSnapshot { entries, ..Default::default() });
+        if law["id"] == "duplicate-document" {
+            assert!(data.is_err());
+            continue;
+        }
+        let data = data.unwrap();
+        let restored = from_zip_bytes(&data);
+        assert_eq!(restored.is_ok(), law["accepted"].as_bool().unwrap(), "{}", law["id"]);
+        if let Ok(restored) = restored {
+            assert_eq!(restored, snapshot);
+        }
+    }
+
+    let law = &fixture["expandedBudget"];
+    let entries = law["members"].as_array().unwrap().iter().map(|entry| ZipEntry {
+        name: entry[0].as_str().unwrap().into(), data: entry[1].as_str().unwrap().as_bytes().to_vec(), ..Default::default()
+    }).collect();
+    let data = encode_zip(&ZipSnapshot { entries, ..Default::default() }).unwrap();
+    let count = law["entryCount"].as_u64().unwrap() as usize;
+    let bytes = law["expandedBytes"].as_u64().unwrap() as usize;
+    assert!(decode_zip_bounded(&data, count, bytes).is_ok());
+    assert!(decode_zip_bounded(&data, count - 1, bytes).is_err());
+    assert!(decode_zip_bounded(&data, count, bytes - 1).is_err());
+    let mut observed = Vec::new();
+    let result = decode_zip_checked(&data, count, bytes, &mut |progress| {
+        observed.push(progress);
+        progress.completed_entries == 0
+    });
+    assert!(result.is_err());
+    let last = observed.last().unwrap();
+    assert_eq!(last.completed_entries, 1);
+    assert_eq!(last.total_entries, count);
+    assert!(last.expanded_bytes > 0 && last.expanded_bytes < bytes);
+    assert!(observed.windows(2).all(|window| window[0].expanded_bytes <= window[1].expanded_bytes));
+
+    use semio_s_artifact_stdio_zip::standards::v2_0::subsets::base::io::expand_zip_selected;
+    let selected = law["selected"].as_str().unwrap();
+    let staged = expand_zip_selected(&data, count, bytes, &|name| name == selected, &mut |_| true).unwrap();
+    assert_eq!(staged.entries.len(), 1);
+    assert_eq!(staged.entries[0].name, selected);
+    let mut expanded = 0;
+    let stopped = expand_zip_selected(&data, count, bytes, &|name| name == selected, &mut |progress| {
+        expanded = progress.expanded_bytes;
+        expanded == 0
+    });
+    assert!(stopped.is_err());
+    assert!(expanded > 0 && expanded < bytes);
+}
+
+#[semio_framework_async_macros::async_test]
 async fn io_declaration_registers_both_directions_of_all_three_formats() {
     let declaration = crate::io();
     let entries: Vec<_> = declaration.entries.iter().filter(|entry| entry.from.artifact_kind != "s.stdio.semio" && entry.into.artifact_kind != "s.stdio.semio" && !["s.stdio.gltf", "s.stdio.obj", "s.stdio.stl", "s.stdio.ply"].contains(&entry.from.artifact_kind)).collect();

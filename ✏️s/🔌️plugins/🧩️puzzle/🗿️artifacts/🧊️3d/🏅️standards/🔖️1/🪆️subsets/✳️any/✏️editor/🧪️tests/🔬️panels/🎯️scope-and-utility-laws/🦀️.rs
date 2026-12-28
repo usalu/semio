@@ -186,6 +186,28 @@ async fn set_object_kind_weight_declares_fill_options_ui_scope() {
 
 //#region 🔖️Utilities
 #[semio_framework_async_macros::async_test]
+async fn add_object_kind_keeps_each_catalogue_placement_identity() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🧫️fixtures/🗂️catalogue-receipts/🔣️.json")).unwrap();
+    let mut app = app().await;
+    let before = object_count(&app);
+    let kind = cases["objectKind"].as_str().unwrap();
+    let origin = cases["origin"].as_array().unwrap().iter().map(|value| value.as_f64().unwrap()).collect::<Vec<_>>();
+    for key in ["second", "remote", "first"] {
+        let id = cases[key].as_str().unwrap();
+        dispatch(&mut app, "addObjectKind", Some(&json!({ "objectKind": kind, "origin": origin.clone(), "placementId": id })), None).await.expect("place");
+        let projection = projection_of(&app);
+        let object = projection.get("objects").and_then(Value::as_array).unwrap().last().unwrap();
+        assert_eq!(object.get("id").and_then(Value::as_str), Some(id));
+    }
+    assert_eq!(object_count(&app), before + 3);
+    for invalid in cases["invalid"].as_array().unwrap() {
+        let id = invalid.as_str().unwrap();
+        let _ = dispatch(&mut app, "addObjectKind", Some(&json!({ "objectKind": kind, "placementId": id })), None).await;
+        assert_eq!(object_count(&app), before + 3);
+    }
+}
+
+#[semio_framework_async_macros::async_test]
 async fn add_object_kind_honors_drop_origin() {
     let mut app = app().await;
     let before = object_count(&app);

@@ -1,7 +1,13 @@
 /** 🎯️ A committed utility request applies once per revision, never on first sight. */
 import { describe, expect, it } from "vitest";
 import type { WindowEngagement } from "@semio-tech/framework";
-import { applyRequestedUtilitiesV1 } from "../../🧱️elements/🏛️ShellHost/🎯️requested-utility/🟦️.ts";
+import { applyProgramUtilitiesV1, applyRequestedUtilitiesV1 } from "../../🧱️elements/🏛️ShellHost/🎯️requested-utility/🟦️.ts";
+import { renderHook } from "@testing-library/react";
+import { createBuiltNodeStoreCacheV1 } from "../../🧱️elements/🏛️ShellHost/🧱️built-node-stores/🟦️.ts";
+import { createSpawnedRefreshLedgerV1 } from "../../🧱️elements/🏛️ShellHost/🪟️spawned-program/🟦️.ts";
+import { useDocumentServicesState } from "../../🧱️elements/🏛️ShellHost/🛫️spawned-session/🔶️document-services/🟦️.ts";
+import programs from "./programs.json";
+import lifetime from "./lifetime.json";
 
 const engagement = (revision?: number): WindowEngagement => (revision === undefined ? {} : { requestedUtility: { utility: "select", revision } });
 
@@ -38,4 +44,70 @@ describe("requested utility", () => {
     expect(written).toEqual([["w", "select"]]);
   });
 
+});
+
+it("keeps revisions, activities, measures and controls with their program through replacement and loss", async () => {
+  const values = new Map<string, Record<string, unknown>>();
+  const writes: unknown[] = [];
+  const windows = [{ id: "main", windowKindId: "canvas" }];
+  const app = { id: "editor", panelTabs: [], windowKinds: [{ id: "canvas", utilities: ["draw", "select"] }], utilities: [{ id: "draw" }, { id: "select" }] };
+  let reply = {};
+  const loadedPluginsRef = { current: [{ manifest: { apps: [app] }, handle: { pluginId: "paint", refreshUi: async () => reply } }] };
+  const core = {
+    uiLocale: "de-CH", loadedPluginsRef, session: null, focusedProgram: null, sessionRef: { current: null },
+    dispatch: ({ type, value }: { type: string; value: unknown }) => {
+      if (type.startsWith("SET_SPAWNED_WINDOW_")) values.set(type, typeof value === "function" ? value(values.get(type) ?? {}) : value);
+    },
+    spawnedRefreshSlotsRef: { current: new Map() }, spawnedRefreshLedgerRef: { current: createSpawnedRefreshLedgerV1(() => new Map()) },
+    spawnedWorkspacesRef: { current: { read: () => ({ windows, generation: 1 }) } },
+    spawnedIdsRef: { current: ["left", "right"] }, activeWindowIdRef: { current: null },
+    treeWindowSchedulerRef: { current: { viewStateFields: () => ({}) } },
+    builtNodeStoreCacheRef: { current: createBuiltNodeStoreCacheV1() },
+    activeUtilityByWindowIdRef: { current: {} }, toolRegisters: { read: () => null },
+    writeUtilityRegister: (id: string, utility: string | null) => writes.push([id, utility]),
+    publishContributions: async () => ({ status: "published" }),
+  };
+  const { result, unmount } = renderHook(() => useDocumentServicesState({ core: core as never }));
+  const refresh = (id: string, instanceId: number) => result.current.refreshSpawnedUi({ id, pluginId: "paint", appId: app.id, instanceId } as never, {} as never);
+  for (const [id, instanceId, revision, utility] of programs.events) {
+    const requestedUtility = { revision, utility };
+    reply = { windows: [], panels: [], engagements: { hash: String(revision), value: { main: { requestedUtility }, foreign: { requestedUtility } } }, measures: { hash: "m", value: { main: [] } } };
+    await refresh(String(id), Number(instanceId));
+  }
+  expect.soft(writes).toEqual(programs.writes);
+  const keys = (name: string) => Object.keys(values.get("SET_SPAWNED_WINDOW_" + name) ?? {}).sort();
+  for (const name of ["ENGAGEMENTS", "MEASURES", "ACTIVITY"]) expect.soft(keys(name)).toEqual(programs.live);
+  windows.splice(0, 1, { id: "detail", windowKindId: "canvas" }, { id: "plan", windowKindId: "canvas" });
+  loadedPluginsRef.current = [];
+  await refresh("left", 3);
+  for (const name of ["ENGAGEMENTS", "MEASURES"]) expect.soft(keys(name)).toEqual(programs.afterLoss);
+  expect(keys("ACTIVITY")).toEqual(programs.unavailable);
+  unmount();
+});
+
+it("applies the same trace in primary sessions without accepting a foreign window", () => {
+  const app = { windowKinds: [{ id: "canvas", utilities: ["draw", "select"] }], utilities: [{ id: "draw" }, { id: "select" }] };
+  const writes: unknown[] = [];
+  const caches = new Map<number, Map<string, { hash: string; value: unknown }>>();
+  for (const [id, instanceId, revision, utility] of programs.events) {
+    const cache = caches.get(Number(instanceId)) ?? new Map();
+    caches.set(Number(instanceId), cache);
+    const requestedUtility = { revision, utility };
+    cache.set("engagements", { hash: String(revision), value: { main: { requestedUtility }, foreign: { requestedUtility } } });
+    applyProgramUtilitiesV1(cache, app as never, [{ id: "main", windowKindId: "canvas" }], null, (window, choice) => writes.push([id + "::" + window, choice]));
+  }
+  expect(writes).toEqual(programs.writes);
+});
+
+it("keeps revisions through hiding and starts a fresh ledger after retirement", () => {
+  const app = { windowKinds: [{ id: "canvas", utilities: lifetime.offered }], utilities: lifetime.registered.map(id => ({ id })) };
+  const writes: unknown[] = [];
+  const cache = new Map<string, { hash: string; value: unknown }>();
+  const windows = [{ id: lifetime.window, windowKindId: "canvas" }];
+  for (const [state, revision, utility] of lifetime.events) {
+    const requestedUtility = { revision, utility };
+    cache.set("engagements", { hash: String(revision), value: { [lifetime.window]: { requestedUtility } } });
+    applyProgramUtilitiesV1(cache, app as never, state === "mounted" ? windows : [], null, (_, choice) => writes.push(choice), state === "retired" ? [] : windows);
+  }
+  expect(writes).toEqual(lifetime.writes);
 });

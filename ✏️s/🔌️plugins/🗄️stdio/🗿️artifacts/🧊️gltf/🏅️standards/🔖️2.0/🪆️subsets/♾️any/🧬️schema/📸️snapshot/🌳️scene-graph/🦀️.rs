@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 //#region 🔖️Asset
 /// 📛 `asset` (§3.9) — the one universally mandatory glTF object; `version` is the one mandatory
 /// field on it.
-#[derive(semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue)]
+#[derive(semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, value_derive::NativeReceive)]
 #[cfg_attr(any(test, feature = "testing"), derive(Serialize, Deserialize))]
 #[cfg_attr(any(test, feature = "testing"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
@@ -28,10 +28,10 @@ pub struct GltfAsset {
     #[value(default, skip_serializing_if = "Option::is_none", rename = "minVersion")]
     pub min_version: Option<String>,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", native_receive_with = "super::presence::GltfJsonPresence", serialize_controlled_with = "present_json::to_value_controlled")]
     pub extensions: Option<GltfJson>,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", native_receive_with = "super::presence::GltfJsonPresence", serialize_controlled_with = "present_json::to_value_controlled")]
     pub extras: Option<GltfJson>,
 }
 
@@ -44,7 +44,7 @@ impl Default for GltfAsset {
 
 //#region 🔖️Scene
 /// 🎬 `scenes[i]` (§5.26).
-#[derive(semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue)]
+#[derive(semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, value_derive::NativeReceive)]
 #[cfg_attr(any(test, feature = "testing"), derive(Serialize, Deserialize))]
 #[cfg_attr(any(test, feature = "testing"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
@@ -57,10 +57,10 @@ pub struct GltfScene {
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", native_receive_with = "super::presence::GltfJsonPresence", serialize_controlled_with = "present_json::to_value_controlled")]
     pub extensions: Option<GltfJson>,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", native_receive_with = "super::presence::GltfJsonPresence", serialize_controlled_with = "present_json::to_value_controlled")]
     pub extras: Option<GltfJson>,
 }
 //#endregion 🔖️Scene
@@ -71,7 +71,7 @@ pub struct GltfScene {
 /// (incorrectly) carries both should still round-trip losslessly, and this shape keeps the diff
 /// symmetric with every other nullable field instead of needing a `Replace`-only whole-transform
 /// diff.
-#[derive(semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue)]
+#[derive(semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, value_derive::NativeReceive)]
 #[cfg_attr(any(test, feature = "testing"), derive(Serialize, Deserialize))]
 #[cfg_attr(any(test, feature = "testing"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
@@ -108,10 +108,10 @@ pub struct GltfNode {
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", native_receive_with = "super::presence::GltfJsonPresence", serialize_controlled_with = "present_json::to_value_controlled")]
     pub extensions: Option<GltfJson>,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", native_receive_with = "super::presence::GltfJsonPresence", serialize_controlled_with = "present_json::to_value_controlled")]
     pub extras: Option<GltfJson>,
 }
 //#endregion 🔖️Node
@@ -122,8 +122,7 @@ pub struct GltfNode {
 /// forwards straight to the raw `Vec<(String, usize)>` field's OWN `ToValue`/`FromValue` (a
 /// 2-element-array-per-entry encoding), bypassing the `ordered_attr_map` object-shaped encoding
 /// this type actually needs — same wire shape [`GltfPrimitive::attributes`] uses below.
-#[derive(semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, Clone, Debug, Default, PartialEq, semio_framework_value::CanonicalJsonTree)]
-#[canonical_json(owner = semio_framework_pack_json)]
+#[derive(semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, Clone, Debug, Default, PartialEq)]
 #[cfg_attr(any(test, feature = "testing"), derive(Serialize, Deserialize))]
 #[cfg_attr(any(test, feature = "testing"), serde(transparent))]
 pub struct GltfMorphTarget(#[cfg_attr(any(test, feature = "testing"), serde(with = "ordered_attr_map"))] pub Vec<(String, usize)>);
@@ -141,14 +140,24 @@ impl semio_framework_value::FromValue for GltfMorphTarget {
     }
 }
 
+impl semio_framework_value_native_owned::owned::NativeReceiveTryMap<super::attribute_map_and_defaults::GltfAttributeTree> for GltfMorphTarget {
+    fn validate_native(value: &super::attribute_map_and_defaults::GltfAttributeTree) -> Result<(), semio_framework_value::ValueError> { super::attribute_map_and_defaults::validate_attribute_tree(value) }
+    fn from_valid_native(value: super::attribute_map_and_defaults::GltfAttributeTree) -> Self { Self(super::attribute_map_and_defaults::take_attribute_tree(value)) }
+}
+
+impl<I: semio_framework_value_native_owned::owned::tree::NativeValueSource + ?Sized> semio_framework_value::NativeReceive<I> for GltfMorphTarget {
+    type Receiver = semio_framework_value_native_owned::owned::NativeTryMappedReceiver<I, super::attribute_map_and_defaults::GltfAttributeTree, Self>;
+    fn receiver() -> Self::Receiver { Self::Receiver::new() }
+}
+
 /// 🔺 `meshes[i].primitives[j]` (§5.19.4).
-#[derive(semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue)]
+#[derive(semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, value_derive::NativeReceive)]
 #[cfg_attr(any(test, feature = "testing"), derive(Serialize, Deserialize))]
 #[cfg_attr(any(test, feature = "testing"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
 pub struct GltfPrimitive {
     #[cfg_attr(any(test, feature = "testing"), serde(default, with = "ordered_attr_map"))]
-    #[value(default, serialize_with = "ordered_attr_map_to_value", deserialize_with = "ordered_attr_map_from_value", serialize_controlled_with = "ordered_attr_map_to_value_controlled")]
+    #[value(default, serialize_with = "ordered_attr_map_to_value", deserialize_with = "ordered_attr_map_from_value", native_receive_with = "super::attribute_map_and_defaults::GltfAttributeMap", serialize_controlled_with = "ordered_attr_map_to_value_controlled")]
     pub attributes: Vec<(String, usize)>,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
     #[value(default, skip_serializing_if = "Option::is_none")]
@@ -163,15 +172,15 @@ pub struct GltfPrimitive {
     #[value(default, skip_serializing_if = "Vec::is_empty")]
     pub targets: Vec<GltfMorphTarget>,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", native_receive_with = "super::presence::GltfJsonPresence", serialize_controlled_with = "present_json::to_value_controlled")]
     pub extensions: Option<GltfJson>,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", native_receive_with = "super::presence::GltfJsonPresence", serialize_controlled_with = "present_json::to_value_controlled")]
     pub extras: Option<GltfJson>,
 }
 
 /// 🕸️ `meshes[i]` (§5.19).
-#[derive(semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue)]
+#[derive(semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, value_derive::NativeReceive)]
 #[cfg_attr(any(test, feature = "testing"), derive(Serialize, Deserialize))]
 #[cfg_attr(any(test, feature = "testing"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
@@ -187,10 +196,14 @@ pub struct GltfMesh {
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", native_receive_with = "super::presence::GltfJsonPresence", serialize_controlled_with = "present_json::to_value_controlled")]
     pub extensions: Option<GltfJson>,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", native_receive_with = "super::presence::GltfJsonPresence", serialize_controlled_with = "present_json::to_value_controlled")]
     pub extras: Option<GltfJson>,
 }
 //#endregion 🔖️Mesh
+
+#[cfg(test)]
+#[path = "native-tests.rs"]
+mod native_tests;

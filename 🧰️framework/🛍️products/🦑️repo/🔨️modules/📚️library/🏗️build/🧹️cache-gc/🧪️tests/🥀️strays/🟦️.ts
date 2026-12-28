@@ -79,7 +79,7 @@ test("no way of collecting removes anything below a member folder: every entry i
   for(const path of expected){
    const named=out.out.filter(line=>line.includes(path+" ("));
    expect(named,`${path} ${language}`).toHaveLength(1);
-   expect(named[0]).toMatch(language==="en"?/never removed automatically: .*\(\d+(\.\d+)? (B|KiB|MiB), last used \d+ days ago\)/u:/wird nie automatisch entfernt: .*\(\d+(\.\d+)? (B|KiB|MiB), zuletzt vor \d+ Tagen benutzt\)/u);
+   expect(named[0]).toMatch(language==="en"?/^Kept the cache folder .*\(\d+(\.\d+)? (B|KiB|MiB), unused for \d+ h\): the cache ledger does not name it/u:/^Den Cache-Ordner .*\(\d+(\.\d+)? (B|KiB|MiB), seit \d+ h unbenutzt\) behalten/u);
   }
   expect(out.out.some(line=>line.includes("mount:"))).toBe(true);
   expect(out.out.filter(line=>line.includes("vol/a.bin")||line.includes("node_modules/p")||line.includes(".semio-tickets"))).toEqual([]);

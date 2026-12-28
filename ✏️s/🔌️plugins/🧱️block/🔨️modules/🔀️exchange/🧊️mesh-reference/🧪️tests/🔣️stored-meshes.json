@@ -1,0 +1,98 @@
+[
+  {
+    "name": "Chair.GLB",
+    "payload": "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:900001b",
+    "existing": [],
+    "valid": true,
+    "id": "representation-1",
+    "label": "Chair"
+  },
+  {
+    "name": "scene.gltf",
+    "payload": "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:42b",
+    "existing": [
+      "representation-1"
+    ],
+    "valid": true,
+    "id": "representation-2",
+    "label": "scene"
+  },
+  {
+    "name": "part.obj",
+    "payload": "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:2b",
+    "existing": [],
+    "valid": true,
+    "id": "representation-1",
+    "label": "part"
+  },
+  {
+    "name": "part.stl",
+    "payload": "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:2b",
+    "existing": [],
+    "valid": true,
+    "id": "representation-1",
+    "label": "part"
+  },
+  {
+    "name": "part.ply",
+    "payload": "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:2b",
+    "existing": [],
+    "valid": true,
+    "id": "representation-1",
+    "label": "part"
+  },
+  {
+    "name": "document.zip",
+    "payload": "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:2b",
+    "existing": [],
+    "valid": false
+  },
+  {
+    "name": "mesh.glb",
+    "payload": "semio-blob:bad",
+    "existing": [],
+    "valid": false
+  },
+  {
+    "name": "mesh.glb",
+    "payload": "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:0b",
+    "existing": [],
+    "valid": false
+  },
+  {
+    "name": "mesh.glb",
+    "payload": "semio-refused:malformed",
+    "existing": [],
+    "valid": false
+  },
+  {
+    "name": "mesh.glb",
+    "payload": "semio-refused:too-large",
+    "existing": [],
+    "valid": false
+  },
+  {
+    "name": "part.glb",
+    "payload": "semio-blob:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA:1b",
+    "existing": [],
+    "valid": false
+  },
+  {
+    "name": "part.glb",
+    "payload": "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:01b",
+    "existing": [],
+    "valid": false
+  },
+  {
+    "name": "part.glb",
+    "payload": "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:1073741825b",
+    "existing": [],
+    "valid": false
+  },
+  {
+    "name": "part.glb",
+    "payload": "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:1b,other",
+    "existing": [],
+    "valid": false
+  }
+]

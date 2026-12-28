@@ -1,0 +1,10 @@
+{
+  "replacement": {
+    "before": "empty drawing",
+    "after": "demo drawing",
+    "name": "Demo",
+    "outcome": "applied",
+    "newKey": true,
+    "hostRenders": 2
+  }
+}

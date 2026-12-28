@@ -116,6 +116,22 @@
         "order": 50
       }
     },
+    "id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-semio-ui": {
+        "widget": "text",
+        "role": "value",
+        "label": {
+          "en": "Rule ID",
+          "de": "Regel-ID"
+        },
+        "group": "kind",
+        "order": 55
+      }
+    },
     "index": {
       "type": [
         "integer",
@@ -138,6 +154,10 @@
         "group": "order",
         "order": 60
       }
+    },
+    "catalogId": {
+      "type": "string",
+      "minLength": 1
     }
   },
   "$defs": {
@@ -151,6 +171,19 @@
         "handle",
         "wire",
         "vortex"
+      ]
+    }
+  },
+  "dependencies": {
+    "catalogId": {
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id"
       ]
     }
   }

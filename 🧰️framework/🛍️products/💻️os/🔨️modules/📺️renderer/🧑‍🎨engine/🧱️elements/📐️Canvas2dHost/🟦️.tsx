@@ -28,9 +28,9 @@ import { usePublishCatalogueDragState } from "./🔸️publish-catalogue-drag/�
 import { useContextMenu } from "./🟠️context-menu/🟦️.tsx";
 
 export function Canvas2dHost({ node, onAction, requestContextMenu }: ComponentSceneHostProps) {
-  const { sessionRef, moveView, windowInstanceId, containerRef, cameraRef, readLayers, dragOverStateRef, dispatch, mapContextMenu, shellContextMenuFallback, setContextMenu, setViewportSize, scene, emptySceneLabel, onPresencePointerMove, onPresencePointerLeave, sessionFactory, onSessionReady, activeUtility, viewportSize, presenceRuntimeKey, presenceWindowId, localPresenceActor, presenceCamera, contextMenuTitleLabel, contextMenu } = useSceneState({ node, onAction });
+  const { gestureOwner, sessionRef, moveView, windowInstanceId, containerRef, cameraRef, readLayers, dragOverStateRef, dispatch, mapContextMenu, shellContextMenuFallback, setContextMenu, setViewportSize, scene, emptySceneLabel, onPresencePointerMove, onPresencePointerLeave, sessionFactory, onSessionReady, activeUtility, readUtility, viewportSize, presenceRuntimeKey, presenceWindowId, localPresenceActor, presenceCamera, contextMenuTitleLabel, contextMenu } = useSceneState({ node, onAction });
   const { handleDragOver, handleDragLeave, handleDrop } = usePublishCatalogueDragState({ windowInstanceId, containerRef, cameraRef, readLayers, dragOverStateRef, dispatch });
-  const { onContextMenu, onContextMenuKey } = useContextMenu({ sessionRef, requestContextMenu, node, windowInstanceId, mapContextMenu, shellContextMenuFallback, setContextMenu, containerRef, setViewportSize, dispatch });
+  const { onContextMenu, onContextMenuKey } = useContextMenu({ sessionRef, requestContextMenu, node, mapContextMenu, shellContextMenuFallback, setContextMenu, containerRef, setViewportSize, dispatch });
   const surfaceLabel = useSurfaceNameV1(useLabel("ui.host.canvas2d"));
   const gestureFlags = useMemo(() => canvasGestureFlagsV1(scene?.layersJson, activeUtility), [scene?.layersJson, activeUtility]);
   const emptyState = useMemo(() => canvasEmptyStateV1(scene?.layersJson), [scene?.layersJson]);
@@ -49,8 +49,8 @@ export function Canvas2dHost({ node, onAction, requestContextMenu }: ComponentSc
     return registerSurfacePointV1(element, (clientX, clientY) => {
       const box = element.getBoundingClientRect();
       return screenToWorldLogical(clientX - box.left, clientY - box.top, cameraRef.current, box.width, box.height);
-    });
-  }, [mounted, containerRef, cameraRef]);
+    }, gestureOwner, windowInstanceId ?? node.surfaceId);
+  }, [mounted, containerRef, cameraRef, gestureOwner, windowInstanceId, node.surfaceId]);
   const cursorZones = useMemo(() => canvasCursorZonesV1(scene?.layersJson), [scene?.layersJson]);
   const showCursor = (event: { readonly clientX: number; readonly clientY: number }) => {
     const element = containerRef.current;
@@ -60,6 +60,7 @@ export function Canvas2dHost({ node, onAction, requestContextMenu }: ComponentSc
     element.style.cursor = canvasCursorAtV1(cursorZones, x, y);
   };
   const keyboardCursor = useCanvasKeyboardCursorV1({
+    readUtility,
     layersJson: scene?.layersJson,
     camera: cameraRef,
     pointer: () => sessionRef.current,
@@ -74,6 +75,7 @@ export function Canvas2dHost({ node, onAction, requestContextMenu }: ComponentSc
       data-surface-id={node.surfaceId}
       data-window-instance-id={windowInstanceId || undefined}
       data-drawing-surface=""
+      data-canvas-keyboard-utility={keyboardCursor.utility}
       data-gesture-open={gestureFlags.running ? "" : undefined}
       tabIndex={0}
       role="group"
@@ -102,7 +104,7 @@ export function Canvas2dHost({ node, onAction, requestContextMenu }: ComponentSc
       {typeAhead.element}
       {emptyState && <SurfaceEmptyStateOverlayV1 key={emptyState.message} state={emptyState} run={(action, args) => void dispatch(action, args)} />}
       {textEdit && <CanvasTextEditV1Field key={`${textEdit.name} ${textEdit.text}`} edit={textEdit} camera={cameraRef} surface={containerRef} onAction={onTextEditAction} />}
-      <GestureBarV1 windowId={windowInstanceId} running={gestureFlags.running} cycle={gestureFlags.cycle} clear={gestureFlags.selected ? () => void dispatch("clearSelection") : undefined} surface={containerRef} />
+      <GestureBarV1 owner={gestureOwner} windowId={windowInstanceId} running={gestureFlags.running} cycle={gestureFlags.cycle} clear={gestureFlags.selected ? () => void dispatch("clearSelection") : undefined} surface={containerRef} />
       {parseCanvas2dTextOverlay(scene.layersJson) ? null : <Canvas2dGumballOverlay
         layersJson={scene.layersJson}
         activeUtility={activeUtility}
@@ -118,7 +120,6 @@ export function Canvas2dHost({ node, onAction, requestContextMenu }: ComponentSc
         windowId={presenceWindowId}
         space="canvas"
         myActor={localPresenceActor ?? ""}
-        locale={typeof document !== "undefined" ? document.documentElement.lang : undefined}
         localCanvas={presenceCamera}
         localSizePx={[viewportSize.width, viewportSize.height]}
         scenePath={`canvas/${presenceWindowId}`}

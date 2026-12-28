@@ -1,0 +1,12 @@
+# Paint input ownership
+
+The [paint host](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🟦️.tsx) now keeps a delayed press with its originating editor, window, session, app and document. It checks the original target and the element under the pointer before replay. A change of focus alone preserves input. A Navigator press keeps the composite it addressed at pointer down even if its link changes before delivery. Replacing the window instance, surface, controller or view mode starts a fresh canvas. The timeout override checks that its recipient still exists.
+
+The [pixel editor](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx) cancels an active stroke when clearing the selection returns to automatic layer choice. Confirmation of an automatically chosen layer preserves the stroke. With no selection, a brush uses the highest visible unlocked pixel layer and asks for a pixel layer if none is editable.
+
+## Verification
+
+- The [ownership cases](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🧪️tests/🧭️navigator-camera/held-owner.json) exposed seven wrong destinations before the changes. The [Navigator tests](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🧪️tests/🧭️navigator-camera/🟦️.tsx) also cover in-progress drags and delayed presses during relinking.
+- The [layer case](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🧪️tests/🖱️selection-focus/layer-choice.json) and [selection tests](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🧪️tests/🖱️selection-focus/🟦️.tsx) exercise automatic selection, confirmation and refusal. Existing JSON Patch cases use fast-json-patch to apply target revisions including deselection.
+- The [Vitest run](vitest-paint-ownership.config.ts) passed 184 tests across eight files using jsdom and Testing Library. Three.js warned about duplicate imports. The [type check](paint-ownership-types.cjs) reported zero diagnostics in four selected sources.
+- Simulated pointer events do not verify physical pointer capture on every platform. Linked navigation was compiling, headless routing was waiting for the artifact directory and mounted pane shortcuts were waiting for capacity. The whole repository audit remains open.

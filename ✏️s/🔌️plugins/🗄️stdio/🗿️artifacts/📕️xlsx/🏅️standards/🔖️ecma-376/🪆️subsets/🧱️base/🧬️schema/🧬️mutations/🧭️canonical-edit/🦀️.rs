@@ -12,7 +12,7 @@ use xlsx_model::vocabulary::revision::{WorksheetChildRemoval, WorksheetRemovalVi
 use xlsx_model::vocabulary::array_anchor_lexemes::ArrayAnchorCoordinates;
 use cell_address::XlsxWorksheetAddress;
 use std::sync::Arc;
-use xlsx_inferences::inventory::{collect_references, part_root, qualified_like, shared_strings, workbook_path, workbook_sheets, PackagePartNames, SharedStrings, Sheets};
+use xlsx_inferences::inventory::{collect_references, is_workbook_structure_locked, part_root, qualified_like, shared_strings, workbook_path, workbook_sheets, PackagePartNames, SharedStrings, Sheets};
 use xlsx_inferences::array_edit::{array_group_for_cell, refuse_partial_array};
 use xlsx_inferences::xml_edits::{removal_with_modifications_leaf, replacements_leaf};
 use xlsx_inferences::cell_placement::{cell_anchor_diff, worksheet_insertion, WorksheetInsertionProbe};
@@ -683,7 +683,7 @@ pub(super) fn update_array_formula_plan(snapshot: &XlsxSnapshot, update: &update
     let root = part_root(snapshot, &update.address.part_path)?;
     let group = array_formula_groups(root)?.into_iter().find(|group| group.anchor_path == update.address.node_path).ok_or_else(|| "array formula anchor required".to_string())?;
     if let Some(cache) = &update.cache {
-        if update.formula.is_some() || update.restore.is_some() || cache.len() as u64 != u64::from(group.last_row - group.first_row + 1) * u64::from(group.last_col - group.first_col + 1) || cache.iter().any(|value| !matches!(value, XlsxCellValue::Number(_) | XlsxCellValue::Boolean(_) | XlsxCellValue::InlineString(_) | XlsxCellValue::Error(_))) { return Err("array cache requires one scalar result per member".into()); }
+        if update.formula.is_some() || update.restore.is_some() || cache.len() as u64 != u64::from(group.last_row - group.first_row + 1) * u64::from(group.last_col - group.first_col + 1) || cache.iter().any(|value| !matches!(value, XlsxCellValue::Number(_) | XlsxCellValue::Boolean(_) | XlsxCellValue::InlineString(_) | XlsxCellValue::IsoDate(_) | XlsxCellValue::Error(_))) { return Err("array cache requires one scalar result per member".into()); }
         let scope = cell_address::addressed_cell_scope(snapshot, &update.address)?;
         let XlsxCellValue::Formula { expr, .. } = cell_value_of(snapshot, &update.address.part_path, anchor.node, &scope, &update.address.namespace_uri, Some(&update.address.node_path))? else { return Err("array anchor has no formula".into()) };
         let sheet_path = update.address.node_path.get(..update.address.node_path.len().checked_sub(2).ok_or("invalid array anchor path")?).ok_or("invalid array anchor path")?.to_vec();
@@ -1273,10 +1273,15 @@ pub(super) fn remove_shared_string_plan(snapshot: &XlsxSnapshot, index: usize) -
 //#endregion 🔖️SharedStringPlans
 
 //#region 🔖️SheetPlans
+fn editable_workbook_sheets(snapshot: &XlsxSnapshot) -> Result<Sheets<'_>, String> {
+    if is_workbook_structure_locked(snapshot)? { return Err("workbook structure is protected".into()); }
+    workbook_sheets(snapshot)
+}
+
 /// 🏷️ Renames the sheet `name` to `new_name`; the inverse renames it back.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub(super) fn rename_sheet_plan(snapshot: &XlsxSnapshot, name: &str, new_name: &str) -> Planned {
-    let sheets = workbook_sheets(snapshot)?;
+    let sheets = editable_workbook_sheets(snapshot)?;
     let entry = sheets.entries.iter().find(|entry| entry.name == name).ok_or_else(|| format!("missing worksheet {name:?}"))?;
     if name == new_name {
         return Ok(XlsxPlan { diff: XlsxDiff::default(), inverse: Vec::new() });
@@ -1297,7 +1302,7 @@ pub(super) fn rename_sheet_plan(snapshot: &XlsxSnapshot, name: &str, new_name: &
 /// `workbookView@activeTab`) follows its sheet. Relationships, parts and content types are keyed by id, not position, so they stay as they are. The inverse moves the sheet back.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub(super) fn move_sheet_plan(snapshot: &XlsxSnapshot, name: &str, index: usize) -> Planned {
-    let sheets = workbook_sheets(snapshot)?;
+    let sheets = editable_workbook_sheets(snapshot)?;
     let from = sheets.entries.iter().position(|entry| entry.name == name).ok_or_else(|| format!("missing worksheet {name:?}"))?;
     if index >= sheets.entries.len() {
         return Err(format!("sheet index {index} is outside the {} sheets of the workbook", sheets.entries.len()));
@@ -1341,7 +1346,7 @@ pub(super) fn move_sheet_plan(snapshot: &XlsxSnapshot, name: &str, index: usize)
 /// payload; the insert itself only writes what the payload names.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub(crate) fn mint_sheet_slot(snapshot: &XlsxSnapshot, sheet: &XlsxSheet) -> Result<insert_sheet::XlsxSheetSlot, String> {
-    let sheets = workbook_sheets(snapshot)?;
+    let sheets = editable_workbook_sheets(snapshot)?;
     validate_worksheet_name(&sheet.name, sheets.entries.iter().map(|entry| entry.name.as_str())).map_err(|error| error.to_string())?;
     let workbook_path = sheets.workbook_path.clone();
     let workbook_relationships = snapshot.opc.relationships_for(&workbook_path);
@@ -1419,7 +1424,7 @@ fn validate_sheet_slot(entry: &XmlNode, sheets: &Sheets<'_>, sheet_name: &str, s
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub(super) fn insert_sheet_plan(snapshot: &XlsxSnapshot, sheet: &XlsxSheet, index: Option<usize>, slot: Option<&insert_sheet::XlsxSheetSlot>) -> Planned {
     let slot = slot.ok_or_else(|| "insert-sheet carries the slot its gesture minted (see InsertSheet::minted)".to_string())?;
-    let sheets = workbook_sheets(snapshot)?;
+    let sheets = editable_workbook_sheets(snapshot)?;
     if slot.placement.is_none() {
         validate_worksheet_name(&sheet.name, sheets.entries.iter().map(|entry| entry.name.as_str())).map_err(|error| error.to_string())?;
     } else if sheets.entries.iter().any(|entry| entry.name == sheet.name) {
@@ -1525,7 +1530,7 @@ pub(super) fn insert_sheet_plan(snapshot: &XlsxSnapshot, sheet: &XlsxSheet, inde
 /// piece of the sheet's slot (entry attributes, relationship, part document and its own relationships) so the sheet returns verbatim.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub(super) fn remove_sheet_plan(snapshot: &XlsxSnapshot, name: &str, make_inverse: bool) -> Planned {
-    let sheets = workbook_sheets(snapshot)?;
+    let sheets = editable_workbook_sheets(snapshot)?;
     if sheets.entries.len() <= 1 {
         return Err("a workbook must retain at least one worksheet".into());
     }

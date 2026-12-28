@@ -79,6 +79,17 @@
           },
           "foreign": {
             "type": "string"
+          },
+          "rendererRoot": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       }

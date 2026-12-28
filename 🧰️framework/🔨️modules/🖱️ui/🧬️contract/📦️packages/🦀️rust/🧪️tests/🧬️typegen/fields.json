@@ -1,0 +1,5 @@
+[
+  { "name": "InputProps", "version": 7, "fields": ["presentation?: string | null", "completion?: string | null", "maxLength?: number | null", "maxBytes?: number | null"] },
+  { "name": "TableProps", "version": 3, "fields": ["rowHeaders?: boolean | null"] },
+  { "name": "TableRowProps", "version": 4, "fields": ["header?: Label | null"] }
+]

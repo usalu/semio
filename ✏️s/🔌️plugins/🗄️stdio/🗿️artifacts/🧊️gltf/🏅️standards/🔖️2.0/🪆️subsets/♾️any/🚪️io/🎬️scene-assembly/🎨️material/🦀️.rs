@@ -4,10 +4,26 @@ use super::{GltfFinding, GltfRenderMaterial, GltfRenderSampler, GltfRenderTextur
 use crate::standards::v2_0::subsets::any::io::{json_index, json_member, json_number};
 use crate::standards::v2_0::subsets::any::schema::snapshot::{GltfAlphaMode, GltfDocument, GltfJson};
 
-/// 🖼️ The image a texture shows: the WebP source of `EXT_texture_webp` when present, else `source`.
-pub(super) fn texture_image(document: &GltfDocument, texture: usize) -> Option<usize> {
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum ImageAvailability {
+    Missing,
+    Webp,
+    Other,
+}
+
+/// 🖼️ Chooses the verified WebP extension before the readable core image.
+pub(super) fn choose_texture<T>(document: &GltfDocument, texture: usize, mut load: impl FnMut(usize) -> Option<T>, is_webp: impl Fn(&T) -> bool) -> Option<(usize, T)> {
     let texture = document.textures.get(texture)?;
-    json_index(json_member(json_member(texture.extensions.as_ref(), "EXT_texture_webp"), "source")).filter(|image| *image < document.images.len()).or(texture.source)
+    let webp = json_member(texture.extensions.as_ref(), "EXT_texture_webp");
+    if let Some(index) = json_index(json_member(webp, "source")) {
+        if let Some(value) = load(index) { if is_webp(&value) || texture.source == Some(index) { return Some((index, value)); } }
+    }
+    let index = texture.source?;
+    load(index).map(|value| (index, value))
+}
+
+fn texture_image(document: &GltfDocument, texture: usize, images: &[ImageAvailability]) -> Option<usize> {
+    choose_texture(document, texture, |index| images.get(index).copied().filter(|kind| *kind != ImageAvailability::Missing), |kind| *kind == ImageAvailability::Webp).map(|(index, _)| index)
 }
 
 fn pair(json: Option<&GltfJson>, default: f64) -> [f64; 2] {
@@ -51,9 +67,24 @@ struct Binding<'a> {
     extensions: Option<&'a GltfJson>,
 }
 
+#[cfg(test)]
+#[path = "binding-tests.rs"]
+mod binding_tests;
+
+struct Bindings<'a> {
+    items: [Option<Binding<'a>>; 5 + EXTENSION_TEXTURES.len()],
+    length: usize,
+}
+
+impl<'a> Bindings<'a> {
+    fn new() -> Self { Self { items: std::array::from_fn(|_| None), length: 0 } }
+    fn push(&mut self, binding: Binding<'a>) { self.items[self.length] = Some(binding); self.length += 1; }
+    fn extend(&mut self, binding: Option<Binding<'a>>) { if let Some(binding) = binding { self.push(binding); } }
+}
+
 /// 🧵️ The material record of `material` for a primitive owning the UV sets `uv_sets`; textures that cannot be shown are
 /// left out and reported.
-pub(super) fn record(document: &GltfDocument, material: Option<usize>, uv_sets: u64, images: &[bool], pointer: &str, findings: &mut Vec<GltfFinding>) -> GltfRenderMaterial {
+pub(super) fn record(document: &GltfDocument, material: Option<usize>, uv_sets: u64, images: &[ImageAvailability], pointer: &str, findings: &mut Vec<GltfFinding>) -> GltfRenderMaterial {
     let source = material.and_then(|index| document.materials.get(index));
     let mut out = GltfRenderMaterial {
         material: material.filter(|_| source.is_some()),
@@ -73,7 +104,7 @@ pub(super) fn record(document: &GltfDocument, material: Option<usize>, uv_sets: 
         colors: Vec::new(),
     };
     let Some(source) = source else { return out };
-    let mut bindings = Vec::new();
+    let mut bindings = Bindings::new();
     if let Some(pbr) = &source.pbr_metallic_roughness {
         out.base_color = pbr.base_color_factor.map(|value| unit(value, 1.0));
         out.metallic = unit(pbr.metallic_factor, 1.0);
@@ -109,9 +140,9 @@ pub(super) fn record(document: &GltfDocument, material: Option<usize>, uv_sets: 
         let coordinate = json_index(json_member(Some(info), "texCoord")).unwrap_or(0) as u64;
         bindings.push(Binding { slot, texture, coordinate, extensions: json_member(Some(info), "extensions") });
     }
-    for binding in bindings {
+    for binding in bindings.items.into_iter().flatten() {
         let pointer = format!("{pointer}/{}", binding.slot);
-        let Some(image) = texture_image(document, binding.texture).filter(|image| images.get(*image) == Some(&true)) else {
+        let Some(image) = texture_image(document, binding.texture, images) else {
             findings.push(GltfFinding::new(GltfSeverity::Warning, "texture-unavailable", pointer, "A texture has no readable image and is not shown.", "Eine Textur hat kein lesbares Bild und wird nicht angezeigt."));
             continue;
         };

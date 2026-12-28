@@ -36,7 +36,8 @@ export function buildTaskEnvironmentV1(root:string,invocation:ScriptInvocation,e
   const canonical=canonicalArchitectureEnvironment(machineRootOfV1(capabilities),{...environment,SEMIO_BUILD_MODE:capabilities.buildMode,CARGO_NET_OFFLINE:String(capabilities.native.network.offline)});
   if(resolve(capabilities.native.artifactDirectory)!==canonical.CARGO_TARGET_DIR)throw refuseBuildV1("failed","caller.build-native-artifact-authority-changed");
   const request=execution.nativeOwnerCommand,effective=buildExecutionArgumentsV1(execution,args);
-  let selected:object=capabilities;
+  const {siteSourceGrant:_,flowSourceGrant:__,flowTask:___,flowPrerequisite:____,graphReadProof:_____,producerSourceGrant:______,producerTask:_______,staticPrerequisites:________,...unscoped}=capabilities;
+  let selected:object=unscoped;
   if(orchestration!==undefined){if(request!==undefined)throw refuseBuildV1("invalid","caller.native-commands-cannot-receive-orchestration-authority");selected=orchestration;}
   if(request!==undefined){
     if(validateJsonSchemaSubset(nativeSchema.properties.command,request).length)throw refuseBuildV1("invalid","caller.discovered-native-build-command-required");
@@ -45,6 +46,8 @@ export function buildTaskEnvironmentV1(root:string,invocation:ScriptInvocation,e
   }
   const result=scriptProcessEnvironment({...readIssuedScriptProcessEnvelopeV1(invocation),capabilities:selected},{...canonical,SEMIO_BUILD_TOOL:capabilities.tool,SEMIO_WORKSPACE_ROOT:root});
   delete result.SEMIO_SCRIPT_CAPABILITIES;
+  delete result.SEMIO_SITE_SOURCE_LANE_GRANT;
+  delete result.SEMIO_FLOW_GENERATION_GRANT;
   if(orchestration===undefined)delete result.SEMIO_BUILD_GENERATION_PIN;
   if(execution.ownerArguments)result.SEMIO_OWNER_ARGUMENTS=JSON.stringify({version:1,arguments:effective});
   return result;

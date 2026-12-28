@@ -124,6 +124,7 @@ fn cached_value_xml(cached: &XlsxCellValue) -> (Option<semio_s_artifact_stdio_xm
         XlsxCellValue::Number(n) => (None, Some(v_element(&format_number(*n)))),
         XlsxCellValue::SharedString(idx) => (Some(attr("t", "s")), Some(v_element(&idx.to_string()))),
         XlsxCellValue::InlineString(s) => (Some(attr("t", "str")), Some(v_element(&encode_cell_text(s)))),
+        XlsxCellValue::IsoDate(s) => (Some(attr("t", "d")), Some(v_element(s))),
         XlsxCellValue::Boolean(b) => (Some(attr("t", "b")), Some(v_element(if *b { "1" } else { "0" }))),
         XlsxCellValue::Error(error) => (Some(attr("t", "e")), Some(v_element(error))),
         XlsxCellValue::Formula { .. } => (None, None),
@@ -144,6 +145,10 @@ fn cell_to_xml(cell: &XlsxCell) -> XmlNode {
         XlsxCellValue::InlineString(s) => {
             attrs.push(attr("t", "inlineStr"));
             XmlNode::Element { name: "c".into(), attrs, children: vec![is_element(s)] }
+        }
+        XlsxCellValue::IsoDate(s) => {
+            attrs.push(attr("t", "d"));
+            XmlNode::Element { name: "c".into(), attrs, children: vec![v_element(s)] }
         }
         XlsxCellValue::Boolean(b) => {
             attrs.push(attr("t", "b"));
@@ -260,7 +265,7 @@ pub fn text_sheets(workbook: &XlsxWorkbook) -> Vec<XlsxTextSheet> {
         match value {
             XlsxCellValue::Number(number) => number.to_string(),
             XlsxCellValue::SharedString(index) => shared.get(*index).cloned().unwrap_or_default(),
-            XlsxCellValue::InlineString(text) | XlsxCellValue::Error(text) => text.clone(),
+            XlsxCellValue::InlineString(text) | XlsxCellValue::IsoDate(text) | XlsxCellValue::Error(text) => text.clone(),
             XlsxCellValue::Boolean(flag) => flag.to_string(),
             XlsxCellValue::Formula { cached, .. } => cached.as_deref().map(|value| text(value, shared)).unwrap_or_default(),
             XlsxCellValue::Empty => String::new(),

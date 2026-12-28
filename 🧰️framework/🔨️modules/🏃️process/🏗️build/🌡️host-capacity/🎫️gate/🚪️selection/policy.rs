@@ -123,6 +123,11 @@ pub(super) fn competing_ownership(roster: &Roster, evaluated: Option<&Value>) ->
         || transition_ahead(roster, evaluated)
 }
 
+pub(super) fn unreachable_wait(full: &Value, host: &Value, least: u64, ordinary: bool, reason: &str) -> Option<notice::Unreachable> {
+    if !ordinary || !matches!(reason, "memory" | "queue-order") { return None; }
+    notice::unreachable(full, host, least)
+}
+
 pub(super) fn pick(policy: &GatePolicy, pending: &Pending<'_>, host: &Value, roster: &Roster, now: u64, cancelled: &dyn Fn() -> bool) -> Result<Choice, Error> {
     let adjusted = decision::with_unmanaged(host, &roster.grants);
     let at = now as f64;
@@ -144,7 +149,7 @@ pub(super) fn pick(policy: &GatePolicy, pending: &Pending<'_>, host: &Value, ros
                 let capacity = notice::Capacity { reason: reason.into(), facts: notice::facts(policy, pending, host, roster, &full, now) };
                 let ordinary = matches!(pending.ownership, super::Ownership::Ordinary) && pending.prepared.request.operation != "cargo-growth";
                 let least = pending.minimum_memory.max(integer(&policy.plan.document()["estimates"], "minimumMegabytes"));
-                match notice::unreachable(&full, host, least).filter(|_| ordinary && reason == "memory") {
+                match unreachable_wait(&full, host, least, ordinary, reason) {
                     Some(facts) => Ok(Choice::Unreachable { capacity, facts }),
                     None => Ok(Choice::Wait(Wait::Capacity(capacity))),
                 }

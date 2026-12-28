@@ -97,3 +97,26 @@ export function importChunkWithIntegerCarriers(args: Readonly<Record<string, unk
 //#endregion 📤️FileOpenImport
 //#endregion InvocationResponse
 // #endregion 🎠️Kernel
+
+/** 🪪️ The pick identity carried by begin, file, finish and abort actions. */
+export const IMPORT_ARGUMENT_PICK_SEQUENCE = "pickSequence";
+/** 🟢️ Begins a newly ordered pick for the owner. */
+export const BEGIN_IMPORT_PICK_ACTION_ID = "importPickBegin";
+/** 🏁️ Retires the matching completed pick. */
+export const FINISH_IMPORT_PICK_ACTION_ID = "importPickFinish";
+
+/** 🪪️ Owner-scoped admission for ordered picks and their late callbacks. */
+export class PickLifecycle {
+  private latest: bigint | undefined;
+  private active = false;
+  apply(kind: string, sequence: string): boolean {
+    if (!/^(0|[1-9][0-9]{0,18})$/.test(sequence)) return false;
+    const value = BigInt(sequence);
+    if (kind === "begin" && (this.latest === undefined || value > this.latest)) { this.latest = value; this.active = true; return true; }
+    if (this.active && this.latest === value) {
+      if (kind === "file") return true;
+      if (kind === "finish" || kind === "abort") { this.active = false; return true; }
+    }
+    return false;
+  }
+}

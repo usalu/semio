@@ -366,7 +366,52 @@ impl<T, const N: usize> PagedList<T, N> {
     /// ⛽️ Quotes the exact index-digit and native-link path of one original bounded borrow.
     pub fn get_source_work_demand(&self,index:usize)->Result<u64,PagedListError>{if index>=self.length{return Err(PagedListError{kind:PagedListRefusalKind::InvariantViolated,reason:"original lookup index exceeds its occupied extent"})}let page=index/self.page_items();let digits=(usize::BITS-page.leading_zeros()).div_ceil(4)as u64;4u64.checked_add(self.height()as u64).and_then(|work|work.checked_add(digits)).ok_or(PagedListError{kind:PagedListRefusalKind::OwnershipLimit,reason:"original lookup work overflow"})}
     /// 📖️ Borrows one actual occupied slot only after its complete bounded path is funded.
-    pub fn get_source_step(&self,index:usize,maximum:u64)->semio_framework_value_control_contract::RetainedWorkOutcome<Option<&T>,PagedListError>{let mut work=0;let result=(||{let q=self.get_source_work_demand(index)?;if maximum<q{return Ok(None)}let page=index/self.page_items();let height=self.height();work=2;let mut digits=page;while digits!=0{digits>>=4;work+=1}let mut link=&self.root;for level in(0..=height).rev(){work+=1;match link.first(){Some(Page::Branch{children,..})=>link=&children[Self::slot(page,level)],Some(Page::Leaf{items,..})=>{work+=1;return items.get(index%self.page_items()).map(Some).ok_or(PagedListError{kind:PagedListRefusalKind::InvariantViolated,reason:"original lookup occupied leaf is absent"})},None=>break}}Err(PagedListError{kind:PagedListRefusalKind::InvariantViolated,reason:"original lookup occupied path is absent"})})();semio_framework_value_control_contract::RetainedWorkOutcome{result,work}}
+    pub fn get_source_step(&self, index: usize, maximum: u64) -> semio_framework_value_control_contract::RetainedWorkOutcome<Option<&T>, PagedListError> {
+        self.get_source_leaf_step(index, maximum, |items, offset| items.get(offset))
+    }
+
+    fn get_source_leaf_step<'a, R>(
+        &'a self,
+        index: usize,
+        maximum: u64,
+        project: impl FnOnce(&'a [T], usize) -> Option<R>,
+    ) -> semio_framework_value_control_contract::RetainedWorkOutcome<Option<R>, PagedListError> {
+        let mut work = 0;
+        let result = (|| {
+            if maximum < self.get_source_work_demand(index)? {
+                return Ok(None);
+            }
+            let page = index / self.page_items();
+            let height = self.height();
+            work = 2;
+            let mut digits = page;
+            while digits != 0 {
+                digits >>= 4;
+                work += 1;
+            }
+            let mut link = &self.root;
+            for level in (0..=height).rev() {
+                work += 1;
+                match link.first() {
+                    Some(Page::Branch { children, .. }) => link = &children[Self::slot(page, level)],
+                    Some(Page::Leaf { items, .. }) => {
+                        work += 1;
+                        return project(items, index % self.page_items()).map(Some).ok_or(PagedListError {
+                            kind: PagedListRefusalKind::InvariantViolated,
+                            reason: "original lookup occupied leaf is absent",
+                        });
+                    }
+                    None => break,
+                }
+            }
+            Err(PagedListError {
+                kind: PagedListRefusalKind::InvariantViolated,
+                reason: "original lookup occupied path is absent",
+            })
+        })();
+        semio_framework_value_control_contract::RetainedWorkOutcome { result, work }
+    }
+
     /// ✏️ Lends one occupied destination after its full path is funded; the caller separately funds its writes.
     pub fn get_mut_source_step(&mut self,index:usize,maximum:u64)->semio_framework_value_control_contract::RetainedWorkOutcome<Option<&mut T>,PagedListError>{let q=match self.get_source_work_demand(index){Ok(q)=>q,Err(error)=>return semio_framework_value_control_contract::RetainedWorkOutcome{result:Err(error),work:0}};if maximum<q{return semio_framework_value_control_contract::RetainedWorkOutcome{result:Ok(None),work:0}}let page_items=self.page_items();let page=index/page_items;let height=self.height();let mut work=2;let mut digits=page;while digits!=0{digits>>=4;work+=1}let mut link=&mut self.root;for level in(0..=height).rev(){work+=1;match link.first_mut(){Some(Page::Branch{children,..})=>link=&mut children[Self::slot(page,level)],Some(Page::Leaf{items,..})=>{work+=1;let result=items.get_mut(index%page_items).map(Some).ok_or(PagedListError{kind:PagedListRefusalKind::InvariantViolated,reason:"original mutable lookup occupied leaf is absent"});return semio_framework_value_control_contract::RetainedWorkOutcome{result,work}},None=>break}}semio_framework_value_control_contract::RetainedWorkOutcome{result:Err(PagedListError{kind:PagedListRefusalKind::InvariantViolated,reason:"original mutable lookup occupied path is absent"}),work}}
     /// 🔎️ Returns the first index whose element fails `predicate` on a list partitioned by it; see [`slice::partition_point`].

@@ -142,6 +142,55 @@ function crossings(a: Vec, b: Vec, occluder: Occluder): number[] {
   return out;
 }
 
+/** 🤝️ The stretches of the outline runs of a shape that still bound its surface once it is joined with the `mates` of the same surface: a stretch with the surface on both sides (inside the shape or a mate) is dropped. `probe` is the distance of the two side probes. */
+export function boundaryRuns(runs: readonly Run[], own: Occluder, mates: readonly Occluder[], probe: number): Run[] {
+  if (mates.length === 0) return [...runs];
+  const surfaces = [own, ...mates];
+  const covered = (p: Vec): boolean => surfaces.some((o) => p.x >= o.box.minX - probe && p.x <= o.box.maxX + probe && p.y >= o.box.minY - probe && p.y <= o.box.maxY + probe && pointInRings(p, o.rings, 0));
+  const out: Run[] = [];
+  for (const run of runs) {
+    const n = run.points.length;
+    const edges = run.closed ? n : n - 1;
+    const parts: Vec[][] = [];
+    let current: Vec[] = [];
+    let dropped = false;
+    for (let i = 0; i < edges; i++) {
+      const a = run.points[i]!;
+      const b = run.points[(i + 1) % n]!;
+      const d = sub(b, a);
+      const l = portable.hypot(d.x, d.y);
+      if (l === 0) continue;
+      const u = { x: d.x / l, y: d.y / l };
+      const cuts = surfaces.flatMap((o) => [...crossings(a, b, o), ...o.rings.flatMap((ring) => ring.flatMap((v) => (distanceToSegment(v, a, b) <= probe ? [((v.x - a.x) * u.x + (v.y - a.y) * u.y) / l] : [])))]).filter((t) => t > 0 && t < 1);
+      const ts = [0, ...cuts.sort((x, y) => x - y), 1];
+      for (let k = 0; k + 1 < ts.length; k++) {
+        const t0 = ts[k]!;
+        const t1 = ts[k + 1]!;
+        if ((t1 - t0) * l < probe) continue;
+        const mid = lerp(a, b, (t0 + t1) / 2);
+        const inner = covered({ x: mid.x - u.y * probe, y: mid.y + u.x * probe }) && covered({ x: mid.x + u.y * probe, y: mid.y - u.x * probe });
+        if (inner) {
+          dropped = true;
+          if (current.length > 1) parts.push(current);
+          current = [];
+        } else {
+          const from = lerp(a, b, t0);
+          const last = current[current.length - 1];
+          if (last === undefined || portable.hypot(last.x - from.x, last.y - from.y) > probe) {
+            if (current.length > 1) parts.push(current);
+            current = [from];
+          }
+          current.push(lerp(a, b, t1));
+        }
+      }
+    }
+    if (current.length > 1) parts.push(current);
+    if (!dropped) out.push(run);
+    else out.push(...parts.map((points) => ({ points, closed: false })));
+  }
+  return out;
+}
+
 function overlaps(box: Box, other: Box, pad: number): boolean {
   return box.minX <= other.maxX + pad && box.maxX >= other.minX - pad && box.minY <= other.maxY + pad && box.maxY >= other.minY - pad;
 }

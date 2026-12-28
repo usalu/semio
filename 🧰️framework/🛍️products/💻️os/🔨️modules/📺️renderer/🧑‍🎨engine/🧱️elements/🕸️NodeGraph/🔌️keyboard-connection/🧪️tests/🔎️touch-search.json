@@ -1,0 +1,80 @@
+{
+  "schema": {
+    "type": "object",
+    "required": [
+      "editable",
+      "flow",
+      "cluster",
+      "nodes"
+    ],
+    "properties": {
+      "editable": {
+        "const": true
+      },
+      "flow": {
+        "const": true
+      },
+      "cluster": {
+        "type": "boolean"
+      },
+      "nodes": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "anyOf": [
+      {
+        "properties": {
+          "cluster": {
+            "const": true
+          }
+        }
+      },
+      {
+        "properties": {
+          "nodes": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    ]
+  },
+  "cases": [
+    {
+      "editable": true,
+      "flow": true,
+      "cluster": false,
+      "nodes": 0,
+      "expected": false
+    },
+    {
+      "editable": true,
+      "flow": true,
+      "cluster": false,
+      "nodes": 1,
+      "expected": true
+    },
+    {
+      "editable": true,
+      "flow": true,
+      "cluster": true,
+      "nodes": 0,
+      "expected": true
+    },
+    {
+      "editable": false,
+      "flow": true,
+      "cluster": true,
+      "nodes": 1,
+      "expected": false
+    },
+    {
+      "editable": true,
+      "flow": false,
+      "cluster": false,
+      "nodes": 1,
+      "expected": false
+    }
+  ]
+}

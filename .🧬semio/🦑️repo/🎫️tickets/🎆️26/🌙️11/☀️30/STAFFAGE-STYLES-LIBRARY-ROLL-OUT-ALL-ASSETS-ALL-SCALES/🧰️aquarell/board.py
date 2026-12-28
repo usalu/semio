@@ -7,7 +7,10 @@ spells the solids as JSON and sets `representations[<scale>]` and `volumes[<scal
 Usage in a sheet: `from board import *`, then `s = Sheet("<category>/<slug>", 100)`, strokes, `s.body([...])`, `s.write()`. Run: `python3 <slug>.py`.
 Frames come from `frames.ts` (run automatically when the frames file of the asset is missing).
 """
-import glob, json, math, os, subprocess
+import json, math, os, sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import engine
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "../../../../../../../.."))
@@ -36,12 +39,8 @@ def text(en, de):
 
 
 def frames_of(path):
-    """🦴 The frames file of an asset (bones, materials, ruler of every scale), made by `frames.ts` when missing."""
-    file = os.path.join(GENERATED, "frames", os.path.basename(path) + ".json")
-    if not os.path.exists(file):
-        bun = sorted(glob.glob(os.path.expanduser("~/Library/Caches/semio/runtimes/bun/*/bun")) + glob.glob(os.path.expanduser("~/.cache/semio/runtimes/bun/*/bun")) + glob.glob(os.path.expandvars("%LOCALAPPDATA%/semio/runtimes/bun/*/bun.exe")))[0]
-        subprocess.run(["repo", "capacity", "run", "--memory=1500", "--cpu=1", "--", bun, os.path.join(HERE, "frames.ts"), path], check=True)
-    return json.load(open(file, encoding="utf-8"))
+    """🦴 The frames file of an asset (bones, materials, ruler of every scale), made by `frames.ts` when missing or outdated."""
+    return json.load(open(engine.facts("aquarell", path), encoding="utf-8"))
 
 
 def spline(points, closed, corners=()):
@@ -342,13 +341,12 @@ class Sheet:
         geometry = "{\n" + ",\n".join(f'          "{view}": ' + lines(self.views[view], "          ") for view in ALL) + "\n        }"
         representation = None if not self.drawn else '{\n        "status": "authored",\n        "denominator": ' + scale + ',\n        "validRange": ' + json.dumps(self.ruler[scale]["validRange"]) + ',\n        "geometry": ' + geometry + ',\n        "decisions": ' + notes(self.decisions, "        ") + "\n      }"
         volume = '{\n        "status": "authored",\n        "denominator": ' + scale + ',\n        "body": ' + lines(self.solids, "        ") + ',\n        "decisions": ' + notes(self.volume_decisions, "        ") + "\n      }"
-        folder = os.path.join(CATALOG, self.path, "🎭️styles", "aquarell")
-        file = os.path.join(folder, "🔣️.json")
-        if os.path.exists(file):
-            source = open(file, encoding="utf-8").read()
+        published, file = engine.rendition(self.path, "aquarell")
+        os.makedirs(os.path.dirname(file), exist_ok=True)
+        if os.path.exists(published):
+            source = open(published, encoding="utf-8").read()
         else:
             assert self.notes, "provenance notes"
-            os.makedirs(folder, exist_ok=True)
             source = json.dumps({"$schema": "../../../../../🧬️schema/🎭️style/🔣️.json", "version": "semio.staffage-style/v1", "rendition": {"asset": self.asset, "style": "aquarell", "provenance": {"author": AUTHOR, "method": "handcrafted", "created": CREATED, "notes": self.notes}, "representations": {}, "volumes": {}}}, ensure_ascii=False, indent=2) + "\n"
         source = _set(source, ["rendition", "volumes"], scale, volume)
         if self.drawn:

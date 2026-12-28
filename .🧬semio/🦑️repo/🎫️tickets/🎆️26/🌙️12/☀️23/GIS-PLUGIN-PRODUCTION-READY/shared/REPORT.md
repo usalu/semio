@@ -2,6 +2,39 @@
 
 State of 28 December 2026. The site is a folder of static files: start page, `/map/` (gis2d) and `/terrain/` (gis3d), React renderer, English and German, no server. It lies in `~/Documents/gis.semio-tech.com`; Ueli commits and pushes. Commit "5" there is an interim build with known faults; the folder holds the newer one.
 
+## 28 December: fault hunt
+
+Three testers used the delivered site for an hour each like demanding users (map, terrain, everything around them). Every fault below was seen at least twice in a fresh page before it was fixed.
+
+| Area | Fault | Now |
+|---|---|---|
+| saving | a tab that closed between storing an edit and hearing about it left a document that opened as "Not saved yet", if a coordinate was a whole number: the stored edit reads 8.0 back as 8, and the byte comparison called that a conflict | the store compares what an edit means (`same_operation_payload`) |
+| saving | an edit in a second tab was relayed, stored, and then also written by that tab, refused and replayed on the next opening | the following tab waits for the writer's receipt (`peer-edits`), or takes over if the writer is gone |
+| saving | with browser storage blocked the first edit paused the whole app | editing goes on unsaved, as the banner says |
+| saving | every reload flashed "could not be opened" for a tenth of a second | said only after the opening has really failed |
+| map | an untouched "Move Feature" form moved the newest feature to 0°, 0° | a command without a feature is refused |
+| map | holes of regions were missing in SVG, PNG, PDF, DWG | drawn |
+| map | CSV with semicolons or tabs was refused, decimal commas too | read |
+| map | import and export added a `label` the file never had | the file's own attributes only |
+| map | texts of 1,000 characters vanished from the inspection | shown shortened, can be removed |
+| map | Ö sorted after Z | dictionary order (DIN 5007-1) |
+| map | after Select All or an import the inspection showed a "map layer" | shows the features |
+| map | features without a geometry were dropped silently; a hull of two points got a wrong message; "Propose Bounds Region" did nothing | each says why |
+| terrain | importing the same file again was told as a failure | "nothing changed" |
+| terrain | a new document pointed to a Workflow the site does not have | names the three ways to get heights |
+| terrain | the slider for the elevation step jumped to thousands of metres; the contour form showed 25.1 for 25 | logarithmic from 0.1 to 1,000 m; steps of 0.1 |
+| terrain | a refused brush, grading or move said nothing | the reason is shown |
+| terrain | an exported heightmap came back 1.6 times too wide | the picture carries its bounds (`tEXt` "Geographic Bounds") |
+| terrain | a kept document was listed as `s.gis.gisterrain@1/*#editor`; German heights had decimal points | "Untitled"; decimal commas |
+| shell | the language chosen on the start page was lost on the first visit | kept |
+| shell | between 768 and 1,200 px buttons of the top bar covered each other | icons only below 1,280 px |
+| shell | a panel opened by key lost the focus and did not close on Escape | focus moves in, Escape closes and gives it back |
+| shell | Settings, Conflicts always said "unavailable"; the word "Mode" had no width; some German headings were English | fixed |
+
+`site/tests/shell.mjs` keeps the checks for the shell and for saving, including two tabs and a lost receipt.
+
+Left as it is: the exaggeration form starts at 2.5, not at the current value; a test asks for that, so that the untouched form changes something.
+
 ## Night to 28 December: the open failures
 
 After the first closing the remaining red items were worked off. They hid real faults.

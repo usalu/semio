@@ -1,0 +1,7 @@
+# Fleet and inbox recheck at 11:55 UTC
+
+Repo MCP host telemetry showed m15 free with 4,371 MB available, execution headroom and six queued requests; `fleet why-not-ready m15` said Ready and scheduler-registered, but explicitly serving last-good state `ab0c254383fd` while a newer implementation promotes, 300 seconds behind. This does not establish exact source-cut or toolkit compatibility for the canonical release. m12 was physically free with 7,003 MB available, but its readiness loop record was 8,940 minutes old; setup readiness remained unverified. These are transient reports, not a grant or admission guarantee.
+
+The existing [distribution route audit](fleet-distribution-route-audit.md) establishes that generic remote `run` is catalogued and requires matching cut, capability and admission, but did not establish that its standalone output is returned and installed locally. The separate graph project-record route can help inference only after compatible source and graph work; it does not transfer the already queued local parent. No newer exact candidate-return proof was found, and no work was dispatched.
+
+The supported native command suggested by prior notices, `repo fleet agents inbox --language=en`, returned exit 2: `agents` is not a recognized fleet subcommand in the installed binary. The current repo MCP catalogue exposes no fleet inbox tool. No messages were read, marked, or sent; no source or fleet state was changed.

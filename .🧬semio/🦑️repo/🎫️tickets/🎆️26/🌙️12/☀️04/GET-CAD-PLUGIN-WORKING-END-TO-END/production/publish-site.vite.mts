@@ -5,8 +5,13 @@ import { join } from "node:path";
 const root = process.env.BOOT_LIVE_ROOT!;
 const { existsSync } = await import("node:fs");
 
-const overlayPaths = (process.env.SITE_SOURCE_OVERLAY ?? "").split("\n").filter(Boolean);
-const overlayRoot = process.env.SITE_OVERLAY_ROOT;
+const catalogCapture = process.env.BOOT_CATALOG_CAPTURE;
+const capturedCatalog = "✏️s/🧑‍💻dev/🧩️catalog/🤖️generated";
+const catalogSources = ["🧩️plugins", "🎮️playgrounds"].map(kind => capturedCatalog + "/" + kind + "/🟦️.ts");
+const overlayRoot = process.env.SITE_OVERLAY_ROOT ?? catalogCapture;
+const overlayPaths = process.env.SITE_SOURCE_OVERLAY === undefined
+  ? catalogCapture ? catalogSources : []
+  : process.env.SITE_SOURCE_OVERLAY.split("\n").filter(Boolean);
 if (overlayPaths.length && !overlayRoot) throw Error("SITE_SOURCE_OVERLAY needs SITE_OVERLAY_ROOT");
 const overlayFiles = new Map(overlayPaths.map(relative => {
   if (relative.split("/").some(part => !part || part === "." || part === "..") || /[\\:]/u.test(relative) || !/\.(?:[cm]?ts|tsx|css)$/u.test(relative)) {
@@ -35,7 +40,7 @@ const overlay = {
 
 const base = (await import(root + "/✏️s/🧑‍💻dev/🎭️variants/📐️cad/🏗️builder/🌐️vite/🟦️.ts")).default;
 const { bootProgressVitePlugin } = await import(root + "/🧰️framework/🔨️modules/🖱️ui/🎨️styling/🏗️builder/🌐️vite/🚥️boot-progress/🟦️.ts");
-const dropped = /freshness|activation|refresh-coherence|agent|local-hub|hub-session|serve-receipt|extension-store|serve-close|react-refresh|vite:react|stream|descriptor-route|service-worker-scope/iu;
+const dropped = /^static-dir-build\/🧩️extension-modules$|freshness|activation|refresh-coherence|agent|local-hub|hub-session|serve-receipt|extension-store|serve-close|react-refresh|vite:react|stream|descriptor-route|service-worker-scope/iu;
 const session = process.env.SITE_SESSION!;
 const sessions: Record<string, string> = { "virtual:semio-playground-session": "session.ts", "virtual:semio-playground-plugins": "plugins.json", "virtual:semio-playground-variants": "playgrounds.json" };
 /** ✂️ Engines the CAD windows never mount; a use throws an error that names the engine. */

@@ -1,3 +1,4 @@
+import type {ArtifactPublicationOptions} from "../../../../../🔨️modules/🏃️process/📦️artifacts/📤️publication/🟦️.ts";
 import type {DescriptorEmitterPinV1} from "../🖨️describe/🛠️emitter/📋️contract/🟦️.ts";
 import {HOST_GUEST_CONTRACT_RECORD_FILE,encodeHostGuestContractIdentityV1,hostGuestContractIdentityV1} from "../🖨️describe/🏷️component-receipt/🤝️host-guest-contract/🟦️.ts";
 import {COMPONENT_SOURCES_FILE,componentSourcesV1,encodeComponentSourcesV1} from "../🖨️describe/🏷️component-receipt/🌳️sources/🟦️.ts";
@@ -42,7 +43,7 @@ import {COMPONENT_RECEIPT_SCHEMA_ID,COMPONENT_TARGET,rustToolchainIdentityFromVe
 import type {NativeBuildStageContextV1,ComponentProvenanceV1} from "@semio-tech/process/native-release";
 import nativeSchema from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🧩️component-pass/🧬️schema/🔣️json/🟦️.ts";
 export interface ComponentModelDeclarationV1{readonly manifest:string;readonly intent:ComponentModelIntentV1;readonly packageId:string;readonly packageName:string}
-export interface ComponentModelPublicationOptionsV1 extends ComponentSourceAuthorityV1{readonly workspace:string;readonly sourceRoot?:string;readonly invocation:ScriptInvocation;readonly storage:NativeStorageReservationV1;readonly storageControl:ResourceLeaseControl;readonly control:ResourceLeaseControl;readonly toolchain:RepositoryRustToolchainV1;readonly declarations:readonly ComponentModelDeclarationV1[];readonly withProductLeaseTask:ReturnType<typeof captureComponentProductLeaseTaskV1>}
+export interface ComponentModelPublicationOptionsV1 extends ComponentSourceAuthorityV1{readonly workspace:string;readonly sourceRoot?:string;readonly invocation:ScriptInvocation;readonly storage:NativeStorageReservationV1;readonly storageControl:ResourceLeaseControl;readonly control:ResourceLeaseControl;readonly toolchain:RepositoryRustToolchainV1;readonly declarations:readonly ComponentModelDeclarationV1[];readonly withProductLeaseTask:ReturnType<typeof captureComponentProductLeaseTaskV1>;readonly onModelPublished?:ArtifactPublicationOptions["onPublished"]}
 declare const modelBrand:unique symbol;
 export type ComponentModelPublicationV1=Readonly<{readonly[modelBrand]:true}>;
 type Scope={options:ComponentModelPublicationOptionsV1;leaseDirectory:string;allowed:ReadonlyMap<string,ComponentModelDeclarationV1>;live:boolean;accepting:boolean;pending:Set<Promise<unknown>>;failures:unknown[];seen:Set<string>;describing:Set<string>;records:Map<string,{component:LinkedComponentV1;emission:SemanticDescriptorEmissionV1}>;retainedBytes:number;toolchainIdentity?:Promise<string>};
@@ -139,7 +140,7 @@ export function publishComponentModelEvidenceV1(token:ComponentModelPublicationV
    }
    const cut=requireComponentSourceV1(options,options.invocation,sink.control),products=cut?sourceCutProductsRootV1(store.root,{version:1,sourceDigest:cut.sourceDigest}):store.root;
    const layout=componentModelLayoutV1(products,declared.intent),generation=componentModelGenerationV1({receipt:receiptBytes,sources:sourceBytes,contract:contractBytes,...bindingBytes?{binding:bindingBytes}:{},...actorImageSha256?{actorImageSha256}:{}});
-   await withRepositoryArtifactDestinationV1({workspace:options.workspace,invocation:options.invocation,storage:store.storage,control:store.control,phaseControl:sink.control,directory:componentModelGenerationPathV1(layout,generation)},destination=>stageRepositoryArtifacts(destination,layout.owner,files,{immutable:true,timeoutMs:layoutPolicy.writerTimeoutMilliseconds}));
+   await withRepositoryArtifactDestinationV1({workspace:options.workspace,invocation:options.invocation,storage:store.storage,control:store.control,phaseControl:sink.control,directory:componentModelGenerationPathV1(layout,generation)},destination=>stageRepositoryArtifacts(destination,layout.owner,files,{immutable:true,timeoutMs:layoutPolicy.writerTimeoutMilliseconds,...options.onModelPublished?{onPublished:options.onModelPublished}:{}}));
    requireComponentSourceV1(options,options.invocation,sink.control);
    await promoteComponentModelGenerationV1(layout,generation,{leaseDirectory:scope.leaseDirectory,signal:sink.control.signal,control:sink.control});
    publishedGeneration=generation;publishedRequest=componentModelRequestV1(products,declared.intent,generation);

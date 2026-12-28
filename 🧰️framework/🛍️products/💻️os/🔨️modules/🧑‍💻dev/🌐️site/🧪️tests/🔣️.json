@@ -1,4 +1,5 @@
 {
+  "nearPathLimit": { "maximum": 256 },
   "site": {
     "version": 1,
     "title": { "en": "Neutral studio", "de": "Neutrales Studio" },

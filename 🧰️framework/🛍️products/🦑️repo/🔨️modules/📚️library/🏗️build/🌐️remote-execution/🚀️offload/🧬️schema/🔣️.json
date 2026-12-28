@@ -737,8 +737,21 @@
           "type": "object",
           "additionalProperties": false,
           "description": "How much memory placement reserves for one unit: the peak this machine measured the last compiles of the crate to need (halfway down on a smaller measurement, up at once on a larger one) plus `marginPercent`, between `minimumMegabytes` and `maximumMegabytes`; a unit never measured here takes `unknownMegabytes` (a linked wasm unit the larger `wasm.peakMegabytes`). A unit that a worker killed for memory (`killedExit`) learns `killedFactor` times what it was placed with. A linked wasm unit of a crate never measured takes the family estimate (`family`) instead of the cold bound once enough crates of its family were measured.",
-          "required": ["unknownMegabytes", "marginPercent", "minimumMegabytes", "maximumMegabytes", "killedExit", "killedFactor", "family"],
+          "required": ["unknownMegabytes", "marginPercent", "minimumMegabytes", "maximumMegabytes", "killedExit", "killedFactor", "family", "travel"],
           "properties": {
+            "travel": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "EN: The size a unit takes with it to another machine, from the first source that knows: its own measured peak (`measured`, or `at-least` after a worker ended it), a measured peak of the same crate under another profile (only above `unknownMegabytes`: the files carry no kind, so a small one never lowers the size), the capacity gate's hint (a prediction: capped at `predictedMaximumMegabytes`, so a guess alone never keeps a unit off every 16 GB machine, and it overrides a measurement only when newer), else `unknownMegabytes` (99 of 100 crates of the hint list stay below it; a value too high only lets a machine take fewer unknown units at once). `atLeastPercent` is added to what a killed unit had reached. DE: Die Größe, die eine Einheit auf eine andere Maschine mitnimmt: die eigene Messung (bei abgebrochenem Lauf eine Untergrenze), sonst eine Messung derselben Crate unter anderem Profil (nur oberhalb des Standardwerts), sonst die Vorhersage des Kapazitätstors (gedeckelt, gilt neben einer Messung nur wenn neuer), sonst der Standardwert.",
+              "required": ["unknownMegabytes", "predictedMaximumMegabytes", "atLeastPercent", "linkedMegabytes", "debugProgramMegabytes"],
+              "properties": {
+                "unknownMegabytes": {"type": "integer", "minimum": 1},
+                "predictedMaximumMegabytes": {"type": "integer", "minimum": 1},
+                "atLeastPercent": {"type": "integer", "minimum": 0},
+                "linkedMegabytes": {"type": "integer", "minimum": 1, "description": "EN: The careful size of a unit that links: rustc and the linker are alive together and a local run measures only the larger of the two. DE: Die vorsichtige Größe einer bindenden Einheit: rustc und Binder leben gleichzeitig, ein lokaler Lauf misst nur den größeren."},
+                "debugProgramMegabytes": {"type": "integer", "minimum": 1, "description": "EN: The same for a test or binary with full debug information: on 28 December 2026 two such links held 5.9 and 5.7 GB. DE: Dasselbe für einen Test oder ein Programm mit voller Debug-Information: am 28. Dezember 2026 hielten zwei solche Bindeläufe 5,9 und 5,7 GB."}
+              }
+            },
             "unknownMegabytes": {"type": "integer", "minimum": 1},
             "marginPercent": {"type": "integer", "minimum": 0},
             "minimumMegabytes": {"type": "integer", "minimum": 1},
@@ -1324,6 +1337,7 @@
       "maximumMegabytes": 16384,
       "killedExit": 137,
       "killedFactor": 2,
+      "travel": {"unknownMegabytes": 3072, "predictedMaximumMegabytes": 6144, "atLeastPercent": 25, "linkedMegabytes": 3072, "debugProgramMegabytes": 6144},
       "family": {
         "crateSuffix": "_component",
         "quantilePercent": 90,
@@ -1521,6 +1535,7 @@
       "beyondHost.fallback": "Unit {crate} needs more memory than this machine carries and no larger machine claimed it within {seconds} s ({reason}): it compiles here alone under the memory warden.",
       "beyondHost.waitingBudget": "Unit {crate} is above the memory budget of one compile unit on this machine, which does carry it, and waits for a larger machine first: {queued} waiting in the queue, running on {holders}, typically {typical} s, {remaining} s left until it compiles here instead (alone, as soon as the memory is free).",
       "beyondHost.fallbackBudget": "Unit {crate} is above the memory budget of one compile unit on this machine, which does carry it, and no larger machine claimed it within {seconds} s ({reason}): it compiles here alone under the memory warden as soon as the running work has drained and the memory is free, never refused for memory that is only not free now.",
+      "travelPeak.noRoom": "Unit {crate} needs {megabytes} MB ({source}) and no machine of the fleet took it: it compiles here.",
       "beyondHost.alone": "Unit {crate} compiles here alone: every compile slot of this machine is held for it until it is done, under the memory warden.",
       "reason.pin-failed": "the pinned machine could not take or finish it"
     },
@@ -1586,6 +1601,7 @@
       "beyondHost.fallback": "Einheit {crate} braucht mehr Speicher als diese Maschine hat und keine größere Maschine hat sie innerhalb von {seconds} s übernommen ({reason}): sie wird hier allein unter dem Speicherwächter gebaut.",
       "beyondHost.waitingBudget": "Einheit {crate} liegt über dem Speicherbudget einer Kompiliereinheit dieser Maschine, die sie aber trägt, und wartet zuerst auf eine größere: {queued} in der Warteschlange, es laufen {holders}, üblich {typical} s, noch {remaining} s, dann wird sie hier gebaut (allein, sobald der Speicher frei ist).",
       "beyondHost.fallbackBudget": "Einheit {crate} liegt über dem Speicherbudget einer Kompiliereinheit dieser Maschine, die sie aber trägt, und keine größere Maschine hat sie innerhalb von {seconds} s übernommen ({reason}): sie wird hier allein unter dem Speicherwächter gebaut, sobald die laufende Arbeit abgeflossen und der Speicher frei ist, nie abgelehnt wegen Speicher, der nur jetzt nicht frei ist.",
+      "travelPeak.noRoom": "Die Einheit {crate} braucht {megabytes} MB ({source}), und keine Maschine der Flotte hat sie übernommen: Sie wird hier übersetzt.",
       "beyondHost.alone": "Einheit {crate} wird hier allein gebaut: jeder Kompilierplatz dieser Maschine ist für sie belegt, bis sie fertig ist, unter dem Speicherwächter.",
       "reason.pin-failed": "die festgelegte Maschine konnte sie nicht annehmen oder nicht beenden"
     }

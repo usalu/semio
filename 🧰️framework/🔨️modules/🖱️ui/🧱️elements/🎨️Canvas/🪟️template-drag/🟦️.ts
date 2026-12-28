@@ -2,8 +2,6 @@ import type { WindowConfig } from "../../🪟️Window/🟦️.tsx";
 import type { UiLabel } from "../../🎗️UiLabel/🟦️.tsx";
 import type { IconName } from "@semio-tech/assets";
 import * as React from "react";
-import { ephemeralBox } from "@semio-tech/framework-transient";
-import { panelGhostSessionBridge } from "../../👻️PanelGhost/🟦️.tsx";
 import type { TreeDragAndDropController } from "../../🌳️Tree/🧲️drag-drop/🟦️.tsx";
 
 /** 🪟️ Window descriptor rendered inside {@link Mode}. */
@@ -20,44 +18,49 @@ export const MODE_TEMPLATE_PREVIEW_WINDOW_ID = "__compose-mode-template-preview_
 
 export interface WindowTemplateDragSession {
   readonly payload: WindowTemplateDropPayload;
+  readonly pointerId?: number;
   readonly label: string;
 }
 
-const activeWindowTemplateDragSession = ephemeralBox<WindowTemplateDragSession | null>("framework.modules.ui.elements.Canvas.component.tsx.activeWindowTemplateDragSession", null);
+const transfers = new WeakMap<object, WindowTemplateDragSession>();
+const releaseListeners = new WeakMap<object, Set<() => void>>();
 
-/** ▶️ Records the active palette template drag until drop or dragend. */
-export function beginWindowTemplateDrag(session: WindowTemplateDragSession): void {
-  activeWindowTemplateDragSession.current = session;
-  panelGhostSessionBridge?.begin(null);
+/** 🧹 Clear a preview when its source finishes or disappears. */
+export function onWindowTemplateDragEnd(owner: object, listener: () => void): () => void {
+  const listeners = releaseListeners.get(owner) ?? new Set<() => void>();
+  releaseListeners.set(owner, listeners);
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
 }
 
-/** ⏹️ Clears the active palette template drag session. */
-export function endWindowTemplateDrag(): void {
-  activeWindowTemplateDragSession.current = null;
-  panelGhostSessionBridge?.end();
+/** 🪟️ Record the drag in its shell and return a cancellation specific to this source. */
+export function beginWindowTemplateDrag(session: WindowTemplateDragSession, owner: object): () => void {
+  endWindowTemplateDrag(owner);
+  transfers.set(owner, session);
+  return () => {
+    if (transfers.get(owner) === session) endWindowTemplateDrag(owner);
+  };
 }
 
-/** 📖️ Returns the in-flight palette template drag, if any. */
-export function readActiveWindowTemplateDragSession(): WindowTemplateDragSession | null {
-  return activeWindowTemplateDragSession.current;
+/** ⏹️ Retire the transfer before publishing a drop. */
+export function endWindowTemplateDrag(owner: object): void {
+  if (transfers.delete(owner)) releaseListeners.get(owner)?.forEach(listener => listener());
 }
 
-/** 🖱️ Active pointer-driven window-template drag from the Display tree. */
-export const windowTemplatePointerDragRef = { active: false };
-
-/** 🚩️ Marks a pointer-driven window-template drag as active. */
-export function beginWindowTemplatePointerDrag(_encoded: string): void {
-  windowTemplatePointerDragRef.active = true;
-}
-
-/** ✖️ Cancels a pointer-driven window-template drag. */
-export function cancelWindowTemplatePointerDrag(): void {
-  windowTemplatePointerDragRef.active = false;
-  endWindowTemplateDrag();
+/** 📖️ Read the current palette template in one shell. */
+export function readActiveWindowTemplateDragSession(owner: object): WindowTemplateDragSession | null {
+  return transfers.get(owner) ?? null;
 }
 
 /** 🌳️ {@link TreeDragAndDropController} for Display rows that carry window-template `dragData`. */
-export function windowTemplatePaletteTreeDragController(): TreeDragAndDropController {
+export function windowTemplatePaletteTreeDragController(owner: object): TreeDragAndDropController {
+  let pointerId: number | undefined;
+  let cancel: (() => void) | undefined;
+  const finish = () => {
+    pointerId = undefined;
+    cancel?.();
+    cancel = undefined;
+  };
   const readEncoded = (dragData: Record<string, string> | undefined): string | undefined => {
     const payload = dragData?.[COMPOSE_WINDOW_TEMPLATE_MIME];
     return payload?.trim() ? payload : undefined;
@@ -65,8 +68,8 @@ export function windowTemplatePaletteTreeDragController(): TreeDragAndDropContro
   return {
     pointerPaletteDrag: {
       readEncodedDragPayload: readEncoded,
-      begin: beginWindowTemplatePointerDrag,
-      cancel: cancelWindowTemplatePointerDrag,
+      begin: (_encoded, _types, id) => { pointerId = id; },
+      cancel: finish,
     },
     onDragStart: ({ sourceItem }) => {
       const encoded = readEncoded(sourceItem.dragData);
@@ -79,15 +82,10 @@ export function windowTemplatePaletteTreeDragController(): TreeDragAndDropContro
           return;
         }
         const label = typeof sourceItem.label === "string" ? sourceItem.label : typeof sourceItem.label === "number" ? String(sourceItem.label) : "Window";
-        beginWindowTemplateDrag({ payload, label });
+        cancel = beginWindowTemplateDrag({ payload, label, pointerId }, owner);
       } catch {}
     },
-    onDragEnd: () => {
-      if (windowTemplatePointerDragRef.active) {
-        return;
-      }
-      endWindowTemplateDrag();
-    },
+    onDragEnd: finish,
   };
 }
 

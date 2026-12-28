@@ -1,0 +1,7 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semio.staffage.model-export-quality/v1",
+  "description": "Authored scale-adaptive tessellation, or finer adaptive curved surfaces. Solids with explicit segment counts retain their authored geometry.",
+  "type": "string",
+  "enum": ["authored", "fine"]
+}

@@ -188,6 +188,56 @@ fn close(cursor:&mut BorrowedProjectedPackCursor) {
 }
 
 #[test]
+fn native_chunked_intrinsic_text_matches_the_reference_record_encoder() {
+    use semio_framework_value::paged::Utf8Text;
+
+    struct Chunks(Vec<String>);
+    impl Utf8Text for Chunks {
+        fn text_bytes(&self) -> usize { self.0.iter().map(String::len).sum() }
+        fn text_chunk_count(&self) -> usize { self.0.len() }
+        fn text_chunk(&self, index: usize) -> Option<&str> { self.0.get(index).map(String::as_str) }
+    }
+    struct Source(Chunks);
+    impl FieldProjectionSource for Source {
+        fn projection_view(&self, path: &[usize]) -> Result<V<'_>, ValueError> {
+            match path {
+                [] => Ok(V::Record(&[1])),
+                [0] => Ok(V::intrinsic_native_text(&self.0)),
+                _ => Err(invalid("native intrinsic text path")),
+            }
+        }
+    }
+    static FIELDS: [F; 1] = [F::new(1, "document", B::Value)];
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🌧️native-chunks/🔣️.json")).unwrap();
+    let spec = BorrowedRecordSpec { keyword: None, layout: RecordLayout::Inline, fields: &FIELDS };
+    for row in fixture["cases"].as_array().unwrap() {
+        let chunks = row["chunks"].as_array().unwrap().iter().map(|value| value.as_str().unwrap().to_owned()).collect();
+        let source = Source(Chunks(chunks));
+        let text = row["text"].as_str().unwrap();
+        let mut allow = |_| true;
+        let mut control = NativeEncodeControl::new(1 << 20, &mut allow);
+        let value = semio_framework_value::DslValue::String(text.to_owned());
+        let expected = semio_framework_pack_record_encode::encode_value_record_body_controlled(1, &value, &Default::default(), &mut control).unwrap();
+        for width in fixture["windows"].as_array().unwrap() {
+            let mut cursor = BorrowedProjectedPackCursor::default();
+            let mut output = [0; 64];
+            let mut actual = Vec::new();
+            for _ in 0..20000 {
+                let capacity = cursor.next_capacity_byte_demand().unwrap();
+                let (step, allocated, released) = turn(grant(capacity, 0), |effect| cursor.advance(&source, spec, &mut output[..width.as_u64().unwrap() as usize], effect).unwrap());
+                assert_eq!((allocated, released), (step.progress.retained_capacity_bytes, 0));
+                actual.extend_from_slice(&output[..step.written_bytes]);
+                if step.complete { break; }
+            }
+            let complete = cursor.is_complete();
+            close(&mut cursor);
+            assert!(complete);
+            assert_eq!(actual, expected);
+        }
+    }
+}
+
+#[test]
 fn authored_paged_utf8_projects_canonical_symbols_and_inline_text() {
     use semio_framework_dsl_record::DslField;
     use semio_framework_pack_record_encode::BorrowedProjectedPackOperation;
@@ -499,3 +549,66 @@ fn borrowed_pack_discovery_and_order_copy_is_bounded_by_n_log_n_and_every_step_h
     let (small,large)=(costs[costs.len()-3],costs[costs.len()-1]);
     assert!(large.1*small.0<small.1*large.0*3,"per-symbol copy grew faster than a logarithm: {costs:?}");
 }
+
+/// 🪙️ A ranked key is prepared under its Work ceiling before the hash adopts its bytes.
+#[test]
+fn funded_ranked_key_hash_is_transactional() {
+    struct Source { calls: std::cell::Cell<usize>, text: String, requires: bool }
+    impl FieldProjectionSource for Source {
+        fn projection_requires_funding(&self)->bool{self.requires}
+        fn projection_view(&self,_:&[usize])->Result<V<'_>,ValueError>{Err(invalid("unexpected unfunded projection"))}
+        fn projection_key_work_demand(&self,_:&[usize],_:usize)->Result<u64,ValueError>{Ok(3)}
+        fn projection_key_view_funded<'a>(&'a self,_:&[usize],_:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<TextReadView<'a>>,ValueError>{
+            if effect.grant().maximum_items==0{return Ok(None)}
+            assert!(effect.performed(2)?);self.calls.set(self.calls.get()+1);Ok(Some(TextReadView::from_str(&self.text)))
+        }
+    }
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("funded-hash.json")).unwrap();
+    let source=Source{calls:std::cell::Cell::new(0),text:fixture["key"].as_str().unwrap().to_owned(),requires:true};
+    let note=Symbol{path:[0;64],depth:0,occurrences:1,selected:false,forced:false,key:Some(0),rank:0,hash:0,next:NONE};
+    let mut cursor=BorrowedProjectedPackCursor::default();cursor.phase=Phase::Hash;cursor.note=Some(note);cursor.hash=FNV_OFFSET;
+    let policy=grant(0,0);
+    let mut bank=EffectBank::new(Wallet::new(policy,100));
+    for (units,items) in [(3,1),(4,0),(4,1)] {
+        let mut allowed=policy;allowed.maximum_items=items;
+        let result=bank.run(allowed,units,|effect|{
+            let before=effect.performed_work();
+            let prepared=note.prepare_text(&source,effect).unwrap();
+            if let Some(text)=prepared { assert!(effect.performed(1).unwrap());let mut progress=RetainedCloneProgress::default();cursor.adopt_hash(note,text,64,&mut progress).unwrap();assert_eq!(progress.copied_bytes,source.text.len()); }
+            RetainedWorkPoll::Complete(RetainedWorkOutcome::<(),()>{result:Ok(()),work:effect.performed_work()-before})
+        }).0;
+        assert!(matches!(result,RetainedWorkPoll::Complete(_)));
+        assert_eq!(bank.take_admitted(),if units==4&&items==1{Some(true)}else{None});
+        if units==3||items==0 {assert_eq!(cursor.hash,FNV_OFFSET);assert_eq!(cursor.symbol_offset,0);assert_eq!(source.calls.get(),0);} else {assert_eq!(cursor.hash,fixture["fnv1a32"].as_u64().unwrap() as u32);assert_eq!(cursor.symbol_offset,source.text.len());assert_eq!(source.calls.get(),1);}
+    }
+    close(&mut cursor);
+    let source=Source{calls:std::cell::Cell::new(0),text:fixture["key"].as_str().unwrap().to_owned(),requires:true};
+    let mut cursor=BorrowedProjectedPackCursor::default();cursor.phase=Phase::Hash;cursor.note=Some(note);cursor.hash=FNV_OFFSET;
+    assert_eq!(cursor.next_advance_work_demand_with_source(&source).unwrap(),4);
+    for units in [3,4] {
+        let result=bank.run(policy,units,|effect|{let before=effect.performed_work();let mut output=[];let step=cursor.advance_intrinsic(&source,1,&mut output,effect).unwrap();if units==3{assert_eq!(step.progress.copied_items,0);assert!(cursor.identity.is_none());}else{assert_eq!(step.progress.copied_items,1);}RetainedWorkPoll::Complete(RetainedWorkOutcome::<(),()>{result:Ok(()),work:effect.performed_work()-before})}).0;
+        assert!(matches!(result,RetainedWorkPoll::Complete(_)));
+        assert_eq!(bank.take_admitted(),if units==4{Some(true)}else{None});
+        if units==3{assert_eq!(cursor.hash,FNV_OFFSET);assert_eq!(cursor.symbol_offset,0);}else{assert_eq!(cursor.hash,fixture["fnv1a32"].as_u64().unwrap() as u32);}
+    }
+    close(&mut cursor);
+}
+
+/// 🌱️ A discovery shape is only borrowed after the complete action is funded.
+#[test]
+fn funded_discovery_shape_denial_preserves_source() {
+ struct Source(std::cell::Cell<usize>);
+ impl FieldProjectionSource for Source {
+  fn projection_view(&self,_:&[usize])->Result<V<'_>,ValueError>{Err(invalid("unfunded shape"))}
+  fn projection_work_demand(&self,_:&[usize])->Result<u64,ValueError>{Ok(3)}
+  fn projection_view_funded<'a>(&'a self,_:&[usize],effect:&mut RetainedAllocationEffect<'_>)->Result<Option<V<'a>>,ValueError>{assert!(effect.performed(2)?);self.0.set(self.0.get()+1);Ok(Some(V::IntrinsicBool(true)))}
+ }
+ let source=Source(std::cell::Cell::new(0));let policy=grant(0,0);let mut bank=EffectBank::new(Wallet::new(policy,100));
+ for units in [3,4]{let result=bank.run(policy,units,|effect|{let before=effect.performed_work();let value=prepare_view(&source,&[],effect).unwrap();if units==3{assert!(value.is_none());}else{assert!(matches!(value,Some(V::IntrinsicBool(true))));assert!(effect.performed(1).unwrap());}RetainedWorkPoll::Complete(RetainedWorkOutcome::<(),()>{result:Ok(()),work:effect.performed_work()-before})}).0;assert!(matches!(result,RetainedWorkPoll::Complete(_)));assert_eq!(bank.take_admitted(),if units==4{Some(true)}else{None});assert_eq!(source.0.get(),usize::from(units==4));}
+}
+
+#[path = "💸️funded.rs"]
+mod funded;
+
+#[path = "funded-chunk.rs"]
+mod funded_chunk;

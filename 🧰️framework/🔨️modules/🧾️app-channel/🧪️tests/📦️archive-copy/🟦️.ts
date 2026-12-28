@@ -1,3 +1,7 @@
+import protobuf from "protobufjs/minimal";
+import { APP_COMMAND_TAGS } from "../../🏷️codec-primitives/🟦️.ts";
+import { writeDocumentArchive } from "../../../🪢️wire-contracts/🟦️.ts";
+import { writeVarintU64 } from "../../../📡️replication/🚪️io/💾️binary/🟦️.ts";
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { encodeAppCommand, decodeAppCommand } from "../../🎛️command-codec/🟦️.ts";
@@ -43,4 +47,23 @@ test("an admitted copy is cancelled, polled and acknowledged", () => {
   expect(host.step(next)).toEqual({ kind: "send", seq: 4, command: { AcknowledgeDocumentArchiveLoad: { seq: 4, operation: 1 } } });
   host.answer(4, { Done: { in_reply_to: 4 } });
   expect(host.step(next)).toEqual({ kind: "finished", outcome: { kind: "cancelled" } });
+});
+
+test("archive commands match the original wire writer across boundaries and members", () => {
+  const rows = JSON.parse(readFileSync(new URL("./typed-archive.json", import.meta.url), "utf8"));
+  for (const row of rows) for (const [name, tag] of [["LoadDocumentArchive", APP_COMMAND_TAGS.LoadDocumentArchive], ["CopyDocumentArchive", APP_COMMAND_TAGS.CopyDocumentArchive], ["MergeDocumentArchive", APP_COMMAND_TAGS.MergeDocumentArchive]] as const) {
+    const archive = {parent_pack: row.pack, parent_spr: row.spr, members: row.members};
+    const expected: number[] = [tag]; writeVarintU64(expected, row.seq); writeDocumentArchive(expected, archive);
+    const actual = Buffer.from(encodeAppCommand({[name]: {seq: row.seq, archive}} as any));
+    expect(actual).toEqual(Buffer.from(expected));
+    const oracle = protobuf.Writer.create().uint32(tag).uint64(row.seq).bytes(Uint8Array.from(row.pack)).bytes(Uint8Array.from(row.spr)).uint32(row.members.length);
+    for (const member of row.members) {
+      oracle.uint64(member.ordinal);
+      for (const field of [member.reference.artifact_id, member.reference.artifact_kind, member.reference.standard, member.reference.subset, member.owner.parent.artifact_id, member.owner.parent.artifact_kind, member.owner.parent.standard, member.owner.parent.subset, member.owner.slot, member.owner.child_id]) oracle.string(field);
+      oracle.bytes(Uint8Array.from(member.envelope_pack));
+    }
+    expect(actual).toEqual(Buffer.from(oracle.finish()));
+  }
+  const tooMany = {parent_pack: [], parent_spr: [], members: Array(1025).fill(rows[2].members[0])};
+  expect(() => encodeAppCommand({LoadDocumentArchive: {seq: 1, archive: tooMany}})).toThrow();
 });

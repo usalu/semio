@@ -12,9 +12,10 @@ One script per house, one line per plate: `<kind> <bone> <id> <tone>[@material] 
 `House.preview()` writes a depth-buffered picture of every scale without the engine (numpy), for the modeller's eye between engine previews.
 See ../🎚️futuristic-scale-rules.md, ../../../☀️10 styles brief of the houses ticket.
 """
-import json, math, struct, subprocess, sys, zlib
-from repo_figure import figure
+import json, math, re, struct, sys, zlib
+from repo_figure import engine, figure
 from bench_c import box, CATALOG, HERE
+from house_openings import open_walls
 
 SCALES = (50, 100, 200, 500)
 TONES = dict(D="hull-deep", H="hull", L="hull-lift", V="visor", O="holo", C="cyan", M="magenta", G="glow")
@@ -40,13 +41,42 @@ def ribbon(points, width):
     return right + left[::-1]
 
 
+def bend(points, radius, steps=6):
+    """🧵 The corner points of one pipe as a string for a `pipe` line: every corner rounded by one equal arc of `radius` (or a list with one radius per corner) in `steps` steps."""
+    out = [points[0]]
+    radii = radius if isinstance(radius, (list, tuple)) else [radius] * (len(points) - 2)
+    for a, b, c, r in zip(points, points[1:], points[2:], radii):
+        unit = lambda p, q: [(q[i] - p[i]) / math.dist(p, q) for i in range(3)]
+        u, v = unit(b, a), unit(b, c)
+        half = math.acos(max(-1, min(1, sum(u[i] * v[i] for i in range(3))))) / 2
+        t, m = r / math.tan(half), [u[i] + v[i] for i in range(3)]
+        n = math.hypot(*m)
+        centre = [b[i] + m[i] / n * r / math.sin(half) for i in range(3)]
+        p, q = [b[i] + u[i] * t - centre[i] for i in range(3)], [b[i] + v[i] * t - centre[i] for i in range(3)]
+        turn = math.pi - 2 * half
+        for k in range(steps + 1):
+            f, g = math.sin(turn * (1 - k / steps)) / math.sin(turn), math.sin(turn * k / steps) / math.sin(turn)
+            out.append([centre[i] + p[i] * f + q[i] * g for i in range(3)])
+    out.append(points[-1])
+    kept = [out[0]] + [q for p, q in zip(out, out[1:]) if math.dist(p, q) > 1e-3]
+    return " ".join(",".join(f"{n:.3f}" for n in p) for p in kept)
+
+
+def beat(start, end, gaps, widths):
+    """🥁 The irregular rhythm of cast ribs: from `start` to `end` one mark (axis, width) after the other, the gaps and widths typed by hand and read in turn."""
+    out, a, i = [], start, 0
+    while a <= end + 1e-9:
+        out.append((a, widths[i % len(widths)])); a += gaps[i % len(gaps)]; i += 1
+    return out
+
+
 class House:
     def __init__(self, slug, default_material):
         self.slug, self.fig, self.default = slug, figure("🏠️houses/" + slug), default_material
         self.sheets = {s: self.fig.at(s, dim=False) for s in SCALES}
         self.parts = {s: [] for s in SCALES}
         self.consts = dict(P=(.03, .03, .05, .1), t=(.02, .02, .03, .0625), E=(.05, .05, .08, .2), K=(.02, .02, .04, .1), G=(.15, .15, .2, .3), J=(.03, .03, 0, 0), r=(.015, .02, .03, .0625))
-        text = subprocess.run(["repo", "tools", "exec", "--light", "bun", "--", str(HERE / "🔎️inspect-c.ts"), "🏠️houses/" + slug], capture_output=True, text=True).stdout
+        text = engine.facts("futuristic-report", "🏠️houses/" + slug).read_text(encoding="utf-8")
         boxes = [list(map(float, l.split()[3:7])) for l in text.splitlines() if l.startswith("   2D ")]
         self.real2d = {s: boxes[3 * i:3 * i + 3] for i, s in enumerate(SCALES)}
 
@@ -87,13 +117,52 @@ class House:
                     ds = d * (axis == dict(e="z", p="y", f="x")[plane])
                     self.add(scale, plane, bone, name + (f"-{j + 1}" if count > 1 else ""), TONES[tone], material or self.default[tone], moved, s0 + ds, s1 + ds, opts)
 
+    def field(self, face, bone, name, finish, span, s0, s1, across, up, half, holes=(), shape="rhombus", stagger=True, margin=0.06):
+        """💠 The pressed ornament of one facade as a few large figures on one plane: `face` e (wall along the house) or f (wall across it), `s0 s1` the depth of the relief, `across` the axes of the first row, `up` the heights of the rows, `half` the half width and half height of a figure (every second row stands between the axes of the first when `stagger`). A figure that an opening of `holes` (a0, a1, b0, b1) would cut is left out, so only whole ones stand."""
+        tone, _, material = finish.partition("@")
+        w, t = half
+        outline = dict(rhombus=[(-w, 0), (0, -t), (w, 0), (0, t)],
+                       roundel=[(w * math.cos(math.pi * i / 8), t * math.sin(math.pi * i / 8)) for i in range(16)],
+                       hexagon=[(0, -t), (w, -t + w * 0.8), (w, t - w * 0.8), (0, t), (-w, t - w * 0.8), (-w, -t + w * 0.8)])[shape]
+        def cut(a, b, hole):
+            dx, dy = max(hole[0] - a, 0, a - hole[1]), max(hole[2] - b, 0, b - hole[3])
+            if shape == "rhombus": return dx / (w + margin * 1.4) + dy / (t + margin * 1.4) < 1
+            if shape == "roundel": return math.hypot(dx / (w + margin), dy / (t + margin)) < 1
+            return dx < w + margin and dy < t + margin and (dy < t - w * 0.8 or dx / (w + margin) + (dy - t + w * 0.8) / (w * 0.8 + margin) < 1)
+        lo, _, hi = span.partition("-")
+        n = 0
+        for j, b in enumerate(up):
+            axes = list(across) if not (stagger and j % 2) else [(p + q) / 2 for p, q in zip(across, across[1:])]
+            for a in axes:
+                if any(cut(a, b, hole) for hole in holes): continue
+                n += 1
+                for scale in SCALES:
+                    if int(lo) <= scale <= int(hi or lo): self.add(scale, face, bone, f"{name}-{n}", TONES[tone], material or self.default[tone], [(a + x, b + y) if face == "e" else (b + y, a + x) for x, y in outline], s0, s1, ("r=body",))
+
+    def ribs(self, face, bone, name, finish, span, s0, s1, marks, ends, holes=(), lying=False, margin=0.1, least=0.25):
+        """🪵 The cast ribs of one facade: every mark (axis, width) of a `beat` is one strip between `ends` (numbers, or functions of the axis where the ground slopes), upright or `lying`, cut where it would run through an opening of `holes` (a0, a1, b0, b1)."""
+        tone, _, material = finish.partition("@")
+        lo, _, hi = span.partition("-")
+        n = 0
+        for a, w in marks:
+            spans = [tuple(e(a) if callable(e) else e for e in ends)]
+            for a0, a1, b0, b1 in holes:
+                p0, p1, q0, q1 = (b0, b1, a0, a1) if lying else (a0, a1, b0, b1)
+                if a + w / 2 <= p0 - margin or a - w / 2 >= p1 + margin: continue
+                spans = [piece for x, y in spans for piece in ((x, min(y, q0 - margin)), (max(x, q1 + margin), y)) if piece[1] - piece[0] > least]
+            for x, y in spans:
+                n += 1
+                box4 = [(x, a - w / 2), (y, a - w / 2), (y, a + w / 2), (x, a + w / 2)] if lying else [(a - w / 2, x), (a + w / 2, x), (a + w / 2, y), (a - w / 2, y)]
+                for scale in SCALES:
+                    if int(lo) <= scale <= int(hi or lo): self.add(scale, face, bone, f"{name}-{n}", TONES[tone], material or self.default[tone], [q if face == "e" else (q[1], q[0]) for q in box4], s0, s1, ("r=body",))
+
     def add(self, scale, plane, bone, name, swatch, material, prof, s0, s1, opts=()):
         sheet, frame = self.sheets[scale], self.fig.frames[bone]
         if sum(prof[i][0] * prof[(i + 1) % len(prof)][1] - prof[(i + 1) % len(prof)][0] * prof[i][1] for i in range(len(prof))) < 0: prof = prof[::-1]
         o = frame["o"]
         ground = "g" in opts
         o_ = {t[0]: t[2:] for t in opts if t[1:2] == "="}
-        role = o_.get("r") or ("body" if scale == 500 or ground or swatch in ("hull", "hull-deep", "hull-lift") else None)
+        role = o_.get("r") or ("body" if scale == 500 or ground or swatch in ("hull", "hull-deep", "hull-lift") or material == "skin" and swatch not in LIT else None)
         lift = next((float(t[1:]) for t in opts if t[0] == "+"), 0)
         keep = (list(sheet.lo), list(sheet.hi), {v: len(sheet.geometry[v]) for v in sheet.geometry})
         kw = dict(lift=lift, mat=material, role=role, views=o_.get("v", "efp"))
@@ -126,7 +195,8 @@ class House:
         grown = [local([q[0] + a * radius, q[1] + b * radius, q[2] + c * radius]) for q in points for a in (-1, 1) for b in (-1, 1) for c in (-1, 1)]
         order = sheet._order(bone, grown, 0)
         sheet._solid(bone, name, swatch, material, role, {"kind": "loft", "sections": sections, "capStart": True, "capEnd": True})
-        sheet._shape(bone, name, swatch, role, order, {"kind": "loft", "sections": sections})
+        views = next((t[2:] for t in opts if t[:2] == "v="), "efp")
+        sheet._shape(bone, name, swatch, role, order, {"kind": "loft", "sections": sections}, views)
         faces = []
         for a, b in zip(points, points[1:]):
             a, b = np.array(a, float), np.array(b, float)
@@ -226,15 +296,23 @@ class House:
 
     def finish(self, notes, levels):
         """💾 `notes` = essence en/de, proportions en/de; `levels` = per scale simplified en/de, omitted en/de."""
-        for scale, level, target in zip(SCALES, levels, (100, 65, 35, 18)):
-            share = round(100 * len(self.parts[scale]) / len(self.parts[50]))
-            if share > target and getattr(self, "why", None):
-                level = [level[0] + f". {len(self.parts[scale])} parts, {share} % of 1:50, above the {target} % of the scale rules: {self.why[0]}", level[1] + f". {len(self.parts[scale])} Teile, {share} % von 1:50, über den {target} % der Maßstabsregeln: {self.why[1]}", *level[2:]]
-            self.sheets[scale].decide(essence=notes[:2], proportions=notes[2:], simplified=level[:2], omitted=level[2:])
         for scale in SCALES: self.reorder(scale)
+        for scale in SCALES: print(f"1:{scale} openings {open_walls(self, scale)} · solids {len(self.sheets[scale].body)}")
+        for scale, level, target in zip(SCALES, levels, (100, 65, 35, 18)):
+            share = round(100 * len(self.sheets[scale].body) / len(self.sheets[50].body))
+            if share > target and getattr(self, "why", None):
+                level = [level[0] + f". {len(self.sheets[scale].body)} parts, {share} % of 1:50, above the {target} % of the scale rules: {self.why[0]}", level[1] + f". {len(self.sheets[scale].body)} Teile, {share} % von 1:50, über den {target} % der Maßstabsregeln: {self.why[1]}", *level[2:]]
+            self.sheets[scale].decide(essence=notes[:2], proportions=notes[2:], simplified=level[:2], omitted=level[2:])
         self.fig.write(notes[:2])
-        file = CATALOG / self.fig.folder / "🎭️styles" / "futuristic" / "🔣️.json"
-        file.write_text(file.read_text().replace('"created": "2026-11-30"', '"created": "2026-12-12"'))
+        file = engine.rendition(self.fig.folder, "futuristic")[1]
+        origin = {"author": "semio staffage atelier (futuristic)", "method": "handcrafted", "created": "2026-12-28", "notes": {"en": notes[0], "de": notes[1]}}
+        file.write_text("\n".join('    "provenance": ' + json.dumps(origin, ensure_ascii=False) + "," if row.startswith('    "provenance": ') else row for row in file.read_text(encoding="utf-8").split("\n")), encoding="utf-8")
+        if getattr(self, "outline", None):
+            drawings, volumes = file.read_text(encoding="utf-8").split('    "volumes": {', 1)
+            for scale, width in self.outline.items():
+                volumes, count = re.subn(rf'("denominator": {scale},)(\s*"outlineMm": [\d.]+,)?', rf'\1\n        "outlineMm": {width},', volumes)
+                assert count == 1, scale
+            file.write_text(drawings + '    "volumes": {' + volumes, encoding="utf-8")
         for scale in SCALES:
             worst = 0
             for mine, real in zip(self.bounds2d(scale), self.real2d[scale]):

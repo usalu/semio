@@ -99,7 +99,8 @@ function geometryFromTerrainMesh(mesh: TerrainTileMeshPayload): BufferGeometry {
 //#region WorldTerrainLayer
 /** ⛰️ Renders GIS 3D terrain as chunked DEM-tile meshes inside the shared `World3d` viewport —
  * mounted alongside `WorldInstancesLayer` when `scene.terrainJson` is present. */
-export function WorldTerrainLayer({ terrainJson, cameraPosition, cameraTarget, onFeatureHover, onOriginElevation, brush, onElevationStroke, movePosition, onPositionMoved, statusStore, measure, readout, shadows, waterLevel, selectedIds, onFeatureSelect, picks }: {
+export function WorldTerrainLayer({ locale, terrainJson, cameraPosition, cameraTarget, onFeatureHover, onOriginElevation, brush, onElevationStroke, movePosition, onPositionMoved, statusStore, measure, readout, shadows, waterLevel, selectedIds, onFeatureSelect, picks }: {
+  readonly locale: string;
   readonly terrainJson: string | undefined;
   readonly cameraPosition: readonly [number, number, number];
   readonly cameraTarget: readonly [number, number, number];
@@ -134,18 +135,20 @@ export function WorldTerrainLayer({ terrainJson, cameraPosition, cameraTarget, o
   const displayMode = style?.displayMode ?? "elevation";
   const colorRamp = style?.colorRamp ?? "hypsometric";
   const water = useMemo(() => ({ value: TERRAIN_DRY }), []);
+  const hasTerrain = style !== null;
   const material = useMemo(() => {
+    if (!hasTerrain) return null;
     const map = createTerrainRampTexture(displayMode, colorRamp);
     const result = displayMode === "elevation"
       ? new MeshStandardMaterial({ map, side: DoubleSide, roughness: 1, metalness: 0, vertexColors: true })
       : new MeshBasicMaterial({ map, side: DoubleSide, toneMapped: false, vertexColors: true });
     floodTerrainMaterial(result, water);
     return result;
-  }, [displayMode, colorRamp, water]);
+  }, [hasTerrain, displayMode, colorRamp, water]);
 
   useEffect(() => () => {
-    material.map?.dispose();
-    material.dispose();
+    material?.map?.dispose();
+    material?.dispose();
   }, [material]);
 
   useLayoutEffect(() => {
@@ -296,12 +299,12 @@ export function WorldTerrainLayer({ terrainJson, cameraPosition, cameraTarget, o
     };
   }, [measurePress, measure]);
 
-  if (!style) return null;
+  if (!style || !material) return null;
 
   return (
     <group>
       {[...geometries.entries()].map(([key, geometry]) => (
-        <TerrainTileVisual key={key} tileKey={key} geometry={geometry} material={material} renderer={rendererRef.current} overlaysJson={overlaysJson} regionSource={regionSource} selectedIds={selected} onFeatureHover={onFeatureHover} onFeatureSelect={onFeatureSelect} picks={picks} stroke={stroke} radius={brushRadius} onBrushHover={hoverBrush} onElevationStroke={onElevationStroke} previewStroke={previewStroke} positionDrag={positionDrag} onPositionMoved={style.elevationGridJson && movePosition ? onPositionMoved : undefined} measurePress={measurePress} measure={style.elevationGridJson ? measure : undefined} />
+        <TerrainTileVisual key={key} locale={locale} tileKey={key} geometry={geometry} material={material} renderer={rendererRef.current} overlaysJson={overlaysJson} regionSource={regionSource} selectedIds={selected} onFeatureHover={onFeatureHover} onFeatureSelect={onFeatureSelect} picks={picks} stroke={stroke} radius={brushRadius} onBrushHover={hoverBrush} onElevationStroke={onElevationStroke} previewStroke={previewStroke} positionDrag={positionDrag} onPositionMoved={style.elevationGridJson && movePosition ? onPositionMoved : undefined} measurePress={measurePress} measure={style.elevationGridJson ? measure : undefined} />
       ))}
       {measure && grid ? [...geometries.entries()].map(([key, geometry]) => <TerrainMeasureScene key={key} store={measure} grid={grid} geometry={geometry} exaggeration={style.exaggeration} />) : null}
       <TerrainContourDeclutter revision={geometries} pick={(origin, direction) => rendererRef.current?.pickElevationGrid(origin, direction)?.position} />

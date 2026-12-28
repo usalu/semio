@@ -1,0 +1,33 @@
+{
+  "bytes": [
+    11,
+    22,
+    33,
+    44,
+    55,
+    66,
+    77,
+    88
+  ],
+  "path": [
+    2,
+    3
+  ],
+  "chunkOffset": 2,
+  "chunkLength": 4,
+  "readOffset": 1,
+  "expected": [
+    44,
+    55,
+    66
+  ],
+  "projectionQuote": 3,
+  "projectionSpent": 2,
+  "actionWork": 1,
+  "shapes": [
+    "bytes",
+    "intrinsic",
+    "source",
+    "intrinsic-source"
+  ]
+}

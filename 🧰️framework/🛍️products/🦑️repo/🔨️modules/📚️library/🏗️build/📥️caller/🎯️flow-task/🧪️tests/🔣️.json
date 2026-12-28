@@ -1,0 +1,82 @@
+[
+  {
+    "selected": true,
+    "dependency": true,
+    "task": {
+      "project": "semio-framework-os-flow-browser-package",
+      "target": "wasm",
+      "configuration": "release"
+    },
+    "expected": true
+  },
+  {
+    "selected": false,
+    "dependency": true,
+    "task": {
+      "project": "semio-framework-os-flow-browser-package",
+      "target": "wasm",
+      "configuration": "release"
+    },
+    "expected": false
+  },
+  {
+    "selected": true,
+    "dependency": false,
+    "task": {
+      "project": "semio-framework-os-flow-browser-package",
+      "target": "wasm",
+      "configuration": "release"
+    },
+    "expected": false
+  },
+  {
+    "selected": true,
+    "dependency": true,
+    "task": {
+      "project": "semio-framework-os-dev",
+      "target": "wasm",
+      "configuration": "release"
+    },
+    "expected": false
+  },
+  {
+    "selected": true,
+    "dependency": true,
+    "task": {
+      "project": "semio-framework-os-flow-browser-package",
+      "target": "build",
+      "configuration": "release"
+    },
+    "expected": false
+  },
+  {
+    "selected": true,
+    "dependency": true,
+    "task": {
+      "project": "semio-framework-os-flow-browser-package",
+      "target": "wasm",
+      "configuration": "dev"
+    },
+    "expected": false
+  },
+  {
+    "selected": true,
+    "dependency": true,
+    "task": {
+      "project": "semio-framework-os-flow-browser-package",
+      "target": "wasm"
+    },
+    "expected": false
+  },
+  {
+    "selected": true,
+    "dependency": true,
+    "task": {
+      "project": "semio-framework-os-flow-browser-package",
+      "target": "wasm",
+      "configuration": "release",
+      "owner": "untrusted"
+    },
+    "expected": false
+  }
+]

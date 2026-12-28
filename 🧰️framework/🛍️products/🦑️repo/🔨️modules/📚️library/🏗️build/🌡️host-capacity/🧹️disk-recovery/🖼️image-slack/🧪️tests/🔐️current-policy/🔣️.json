@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "rows": [
+    {
+      "id": "rust",
+      "directory": "/fake/rust",
+      "mounted": true,
+      "allocatedBytes": 4294967296,
+      "usedBytes": 1073741824,
+      "slackBytes": 3154116608
+    },
+    {
+      "id": "products",
+      "directory": "/fake/products",
+      "mounted": true,
+      "allocatedBytes": 4294967296,
+      "usedBytes": 1073741824,
+      "slackBytes": 3154116608
+    },
+    {
+      "id": "graph",
+      "directory": "/fake/graph",
+      "mounted": true,
+      "allocatedBytes": 4294967296,
+      "usedBytes": 1073741824,
+      "slackBytes": 3154116608
+    }
+  ],
+  "expected": {
+    "retired": [],
+    "reclaimed": [],
+    "serving": [
+      "graph"
+    ]
+  }
+}

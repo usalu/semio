@@ -1,9 +1,9 @@
+import { editorMenuKey } from "../../⌨️editor-input/menu.ts";
 /** 🖱️ The app context menu of interpreted tree rows, opened by pointer or by Shift+F10 / the menu key. */
 import { ContextMenuController, useLabel } from "@semio-tech/ui-react";
 import { type UiNodeRecord } from "@semio-tech/framework";
-import { useContext, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactElement } from "../../⚛️react-port/🟦️.ts";
-import { contextPickV1, openSurfaceContextMenu, useMapContextMenuSpecs, type SurfaceContextMenuResult } from "../🖱️surface-menu/🟦️.ts";
-import { WindowInstanceIdContext } from "../🌉️scene-host-contract/🟦️.ts";
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactElement } from "../../⚛️react-port/🟦️.ts";
+import { contextPickV1, useWindowSurfaceMenuV1, useSurfaceMenuMapper, type SurfaceContextMenuResult } from "../🖱️surface-menu/🟦️.ts";
 import { type UiInterpreterContext } from "../🧷️interpreter-context/🟦️.ts";
 
 /** 🪪️ The record key of the tree row around `target`, or `null` when `target` is not inside a known row. */
@@ -24,41 +24,54 @@ export function treeMenuController(row: UiNodeRecord, nodes: Iterable<UiNodeReco
   return undefined;
 }
 
+function rowMenuPoint(element: Element) {
+  const rect = element.getBoundingClientRect();
+  return { x: rect.left + Math.min(24, rect.width / 2), y: rect.bottom };
+}
+
 export function useTreeRowContextMenu(context: UiInterpreterContext, rows: () => ReadonlyMap<string, UiNodeRecord> | undefined, domainId: string | null, selected: readonly string[]): { readonly onContextMenu: (event: MouseEvent) => void; readonly onKeyDown: (event: KeyboardEvent) => void; readonly menu: ReactElement | null } {
-  const windowInstanceId = useContext(WindowInstanceIdContext);
   const [open, setOpen] = useState<(SurfaceContextMenuResult & { readonly x: number; readonly y: number }) | null>(null);
   const title = useLabel(open?.titleKey ?? "ui.surfaceContextMenu.workspace");
-  const controllerRef = useRef("");
-  const latestRef = useRef(0);
-  const mapSpecs = useMapContextMenuSpecs((action, args) => void context.onAction({ controllerId: controllerRef.current, action, args }));
-  const onContextMenu = (event: MouseEvent): void => {
+  const surfaceId = context.store.getState().surface;
+  const startMenu = useWindowSurfaceMenuV1(context.store, surfaceId, !!context.requestContextMenu, setOpen);
+  const mapSpecs = useSurfaceMenuMapper();
+  const liveRows = useRef(rows);
+  useLayoutEffect(() => { liveRows.current = rows; }, [rows]);
+  const openMenuForRow = (event: MouseEvent | KeyboardEvent): void => {
     const request = context.requestContextMenu;
     if (event.defaultPrevented || !request) return;
     const row = treeMenuRow(event.target as Element, rows());
     if (!row) return;
-    const surfaceId = context.store.getState().surface;
     const controllerId = treeMenuController(row.record, context.store.getState().nodes.values());
     if (!controllerId) return;
     event.preventDefault();
     event.stopPropagation();
-    const point = { x: event.clientX, y: event.clientY };
-    const sequence = ++latestRef.current;
+    const keyboard = "key" in event;
+    const point = keyboard ? rowMenuPoint(row.element) : { x: event.clientX, y: event.clientY };
+    const ownsRow = () => {
+      if (!row.element.isConnected) return false;
+      const live = liveRows.current()?.get(row.element.id);
+      const state = context.store.getState();
+      return state.surface === surfaceId && live?.key === row.record.key && !!live && treeMenuController(live, state.nodes.values()) === controllerId;
+    };
     const granularity = row.record.component.type === "treeItem" ? row.record.component.granularity : undefined;
     const pick = contextPickV1(domainId && granularity ? { domainId, granularity } : null, row.record.key, selected);
-    void Promise.resolve(pick ? context.onAction({ controllerId, action: pick.action, args: { ...pick.args } }) : undefined).then(() => openSurfaceContextMenu(request, { menu: { id: "tree", args: null }, surface: { surfaceId, kind: "tree", hits: [{ domain: "row", id: row.record.key }], selection: [] }, windowInstanceId: windowInstanceId || undefined, point }, mapSpecs, undefined)).then((menu) => {
-      if (sequence !== latestRef.current || menu.items.length === 0) return;
-      controllerRef.current = controllerId;
-      setOpen({ ...point, ...menu });
-    });
+    void startMenu(row.element, async openMenu => {
+      if (pick) await context.onAction({ controllerId, action: pick.action, args: { ...pick.args } });
+      if (!ownsRow()) return;
+      const menu = await openMenu(request, {
+        menu: { id: "tree", args: null },
+        surface: { surfaceId, kind: "tree", hits: [{ domain: "row", id: row.record.key }], selection: [] },
+        point,
+      }, specs => mapSpecs(specs, (action, args) => {
+        if (ownsRow()) void context.onAction({ controllerId, action, args });
+      }), undefined);
+      if (menu?.items.length && ownsRow()) setOpen({ ...point, ...menu });
+    }, keyboard && event.target instanceof HTMLElement ? event.target : undefined);
   };
   const onKeyDown = (event: KeyboardEvent): void => {
-    if (event.defaultPrevented || !(event.key === "ContextMenu" || (event.shiftKey && event.key === "F10"))) return;
-    const element = (event.target as Element).closest('[role="treeitem"]');
-    if (!element) return;
-    event.preventDefault();
-    const rect = element.getBoundingClientRect();
-    element.dispatchEvent(new window.MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: rect.left + Math.min(24, rect.width / 2), clientY: rect.bottom }));
+    if (editorMenuKey(event)) openMenuForRow(event);
   };
   const menu = open ? <ContextMenuController title={title} open position={open} items={open.items} onOpenChange={(next) => { if (!next) setOpen(null); }} /> : null;
-  return { onContextMenu, onKeyDown, menu };
+  return { onContextMenu: openMenuForRow, onKeyDown, menu };
 }

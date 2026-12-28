@@ -1185,6 +1185,7 @@ exclude = [
     "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📰️xml",
     "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📰️xml/🏅️standards/🔖️1.0/🪆️subsets/🧱️base/🏭️generator/🔁️codec/📦️packages/🦀️rust",
     "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📰️xml/🔮️oracles/📦️packages/🦀️rust",
+    "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🥞️psd",
     "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📷️png",
     "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📷️png/🏅️standards/🔖️1.2/🪆️subsets/✳️any/🏭️generator/🔁️codec/📦️packages/🦀️rust",
     "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📷️png/🔮️oracles/📦️packages/🦀️rust",

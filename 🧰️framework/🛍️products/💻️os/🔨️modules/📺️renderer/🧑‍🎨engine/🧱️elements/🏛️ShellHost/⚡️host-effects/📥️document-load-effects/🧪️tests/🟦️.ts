@@ -9,6 +9,9 @@ import {droppedFileImportEffectV1} from "../../../../🛠️ShellHelpers/🛬️
 import {cancelOperationTaskV1,operationTasksSnapshotV1} from "../../../🏁️operation-settle/🧵️tasks/🟦️.ts";
 import { getEventListeners } from "node:events";
 
+const pendingPicture = vi.hoisted(() => vi.fn());
+vi.mock("../../../../🛠️ShellHelpers/🫥️pending-picture/🟦️.tsx", () => ({ showPendingImportV1: pendingPicture }));
+
 const mocks=vi.hoisted(()=>({allowed:vi.fn(()=>true),response:{output:{operationId:"42",generation:"7"}},selection:vi.fn(),read:vi.fn(),dispatch:vi.fn(),gate:vi.fn(async()=>{})}));
 vi.mock("../../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts",()=>({requestFileSelectionV1:mocks.selection,readSelectedFilesBoundedV1:mocks.read,requestFileOpen:vi.fn(),fileChooserAllowedV1:mocks.allowed,FileOpenSizeRefusalV1:class extends Error{}}));
 vi.mock("../../../../🛠️ShellHelpers/🔩️plumbing/🚀️effect-dispatch/🟦️.ts",()=>({makeEffectDispatchOne:(_plugin:unknown,session:unknown,sink:(response:unknown,session:unknown)=>Promise<void>)=>async(action:string,args:unknown)=>{mocks.dispatch(action,args);await mocks.gate();await sink(mocks.response,session);},ownedEffectInvocationV1:vi.fn()}));
@@ -29,7 +32,7 @@ test("bounded chooser keeps its admitted native task until its exact completion"
   const awaitOperationSettle=vi.fn(()=>new Promise(()=>{}));
   Object.assign(effectOwner,{plugin:handle,session});
   const core={sessionWorkRef:{current:createSessionWorkLedgerV1()},openDocumentSessionsRef:{current:new Map()},operationRevealDelay:1,onActionRef:{current:onAction},awaitOperationSettle,documentTransferRef:{current:{trackDocumentTransfer:()=>({signal:new AbortController().signal,progress:vi.fn(),finish}),notifyDocumentTransfer:vi.fn()}}};
-  await applyRequestFileOpenEffect({ originWindow: null, loadedPlugins:[{handle}],isCurrentEffectOwner:()=>true,resolvedTargetViewState:()=>session.viewState,effect:{requestFileOpen:{accept:"image/png",readAs:"dataUrl",importAction:"importPngFile",multiple:false,maxFileBytes:1024}},baseSession:session,core,applyDeferredResponse:sink,effectOwner} as never);
+  await applyRequestFileOpenEffect({loadedPlugins:[{handle}],isCurrentEffectOwner:()=>true,resolvedTargetViewState:()=>session.viewState,effect:{requestFileOpen:{accept:"image/png",readAs:"dataUrl",importAction:"importPngFile",multiple:false,maxFileBytes:1024}},baseSession:session,core,applyDeferredResponse:sink,effectOwner} as never);
   expect(finish).toHaveBeenCalledOnce();expect(subscribe).toHaveBeenCalledOnce();expect(mocks.dispatch).toHaveBeenCalledWith("importPngFile",expect.objectContaining({name:fixture.fileName,payload:fixture.payload}));
   await vi.advanceTimersByTimeAsync(2);
   const task=operationTasksSnapshotV1().find(row=>row.owner===fixture.pluginId);expect(task).toBeDefined();expect(task!.title).toContain(fixture.fileName);expect(operationTasksV1([task!])).toMatchObject([{id:task!.id,lane:"operation",title:task!.title,state:"running"}]);
@@ -60,7 +63,7 @@ for(const scenario of ["abort before admission","settlement before task reveal",
   const settled=scenario==="settlement before task reveal"?Promise.resolve({instanceId:fixture.instanceId,operation:BigInt(fixture.operationId)}):new Promise(()=>{});
   Object.assign(effectOwner,{plugin:handle,session});
   const core={sessionWorkRef:{current:createSessionWorkLedgerV1()},openDocumentSessionsRef:{current:new Map()},operationRevealDelay:1,onActionRef:{current:onAction},awaitOperationSettle:()=>settled,documentTransferRef:{current:{trackDocumentTransfer:()=>({signal:abort.signal,progress:vi.fn(),finish}),notifyDocumentTransfer:vi.fn()}}};
-  const result=applyRequestFileOpenEffect({ originWindow: null, loadedPlugins:[{handle}],isCurrentEffectOwner:()=>true,resolvedTargetViewState:()=>session.viewState,effect:{requestFileOpen:{accept:"image/png",readAs:"dataUrl",importAction:"importPngFile",multiple:false,maxFileBytes:1024}},baseSession:session,core,applyDeferredResponse:sink,effectOwner} as never);
+  const result=applyRequestFileOpenEffect({loadedPlugins:[{handle}],isCurrentEffectOwner:()=>true,resolvedTargetViewState:()=>session.viewState,effect:{requestFileOpen:{accept:"image/png",readAs:"dataUrl",importAction:"importPngFile",multiple:false,maxFileBytes:1024}},baseSession:session,core,applyDeferredResponse:sink,effectOwner} as never);
   if(scenario==="abort before admission"){
     for(let i=0;i<10&&!mocks.dispatch.mock.calls.length;i++)await Promise.resolve();
     expect(mocks.dispatch).toHaveBeenCalled();abort.abort();release();
@@ -84,7 +87,7 @@ test("an admitted import forwards cancellation until settlement and releases its
   const session={pluginId:fixture.pluginId,instanceId:fixture.instanceId,app:{id:"raster",controllerId:"raster",actions:[],windowKinds:[]},viewState:{windowId:fixture.windowId}};
   const handle={pluginId:fixture.pluginId,subscribeOperationCompletions:()=>()=>{},subscribeOperationTerminals:()=>()=>{}},effectOwner={inputSeq:3,source:null,plugin:handle,session};
   const core={sessionWorkRef:{current:createSessionWorkLedgerV1()},openDocumentSessionsRef:{current:new Map()},operationRevealDelay:1,onActionRef:{current:onAction},awaitOperationSettle:(_handle:unknown,_instance:number,_id:bigint,s:AbortSignal)=>{signal=s;return new Promise(resolve=>{settle=resolve;});},documentTransferRef:{current:{trackDocumentTransfer:()=>({signal:abort.signal,progress:()=>{},finish:()=>{}}),notifyDocumentTransfer:vi.fn()}}};
-  await applyRequestFileOpenEffect({ originWindow: null, loadedPlugins:[{handle}],isCurrentEffectOwner:()=>true,resolvedTargetViewState:()=>session.viewState,effect:{requestFileOpen:{accept:"image/png",readAs:"dataUrl",importAction:"importPngFile",multiple:false,maxFileBytes:1024}},baseSession:session,core,applyDeferredResponse:async()=>{},effectOwner,selectedFileOperations:{},uiTerminologyRef:{current:"native"},showTransientNoticeRef:{current:vi.fn()}} as never);
+  await applyRequestFileOpenEffect({loadedPlugins:[{handle}],isCurrentEffectOwner:()=>true,resolvedTargetViewState:()=>session.viewState,effect:{requestFileOpen:{accept:"image/png",readAs:"dataUrl",importAction:"importPngFile",multiple:false,maxFileBytes:1024}},baseSession:session,core,applyDeferredResponse:async()=>{},effectOwner,selectedFileOperations:{},uiTerminologyRef:{current:"native"},showTransientNoticeRef:{current:vi.fn()}} as never);
   await vi.waitFor(()=>expect(settle).toBeDefined());
   expect(getEventListeners(signal,"abort")).toHaveLength(1);
   abort.abort();
@@ -116,7 +119,7 @@ test("signed chooser stops at its first refused import chunk and tells the progr
       },
     },
   };
-  await applyRequestFileOpenEffect({ originWindow: null,
+  await applyRequestFileOpenEffect({
     loadedPlugins: [{ handle }], isCurrentEffectOwner: () => true, resolvedTargetViewState: () => session.viewState,
     effect: { requestFileOpen: { accept: "image/png", readAs: "dataUrl", importAction: "importPngFile", multiple: false, maxFileBytes: 128_000 } },
     baseSession: session, core, applyDeferredResponse: vi.fn(), effectOwner,
@@ -138,7 +141,7 @@ test("a dropped file is read under the port's limit and imported without opening
   mocks.response = {} as never;
   const core = { sessionWorkRef: { current: createSessionWorkLedgerV1() }, openDocumentSessionsRef: { current: new Map() }, documentTransferRef: { current: { trackDocumentTransfer: () => ({ signal: new AbortController().signal, progress: vi.fn(), finish }), notifyDocumentTransfer: vi.fn() } } };
   const effect = droppedFileImportEffectV1({ action: "importModel", accept: [".glb"], maximumBytes: 1024 }, [file]);
-  await applyRequestFileOpenEffect({ originWindow: null, loadedPlugins: [{ handle }], isCurrentEffectOwner: () => true, resolvedTargetViewState: () => session.viewState, effect, baseSession: session, core, applyDeferredResponse: vi.fn(async () => {}), effectOwner } as never);
+  await applyRequestFileOpenEffect({ loadedPlugins: [{ handle }], isCurrentEffectOwner: () => true, resolvedTargetViewState: () => session.viewState, effect, baseSession: session, core, applyDeferredResponse: vi.fn(async () => {}), effectOwner } as never);
   expect(mocks.selection).not.toHaveBeenCalled();
   expect(mocks.read).toHaveBeenCalledWith([file], "dataUrl", 1024, expect.anything());
   expect(mocks.dispatch).toHaveBeenCalledWith("importModel", expect.objectContaining({ name: "chair.glb", payload: "data:model" }));
@@ -153,7 +156,7 @@ function pickedImport(dispatch: () => Promise<void>) {
   const session = { pluginId: "p", instanceId: 1, app: { id: "a", actions: [], windowKinds: [], faultNotices: row.faultNotices }, viewState: { windowId: "w" } };
   const effectOwner = { inputSeq: 3, plugin: handle, session };
   const core = { sessionWorkRef: { current: createSessionWorkLedgerV1() }, openDocumentSessionsRef: { current: new Map() }, documentTransferRef: { current: { trackDocumentTransfer: () => ({ signal: new AbortController().signal, progress: vi.fn(), finish: vi.fn() }), notifyDocumentTransfer: transfers } } };
-  const run = () => applyRequestFileOpenEffect({ originWindow: null, loadedPlugins: [{ handle }], isCurrentEffectOwner: () => true, resolvedTargetViewState: () => session.viewState, effect: { requestFileOpen: { accept: ".json", readAs: "text", importAction: "importMediaFile", multiple: false, maxFileBytes: 1024 } }, baseSession: session, core, applyDeferredResponse: vi.fn(async () => {}), effectOwner, uiTerminologyRef: { current: row.terminology }, showTransientNoticeRef: { current: notices } } as never);
+  const run = () => applyRequestFileOpenEffect({ loadedPlugins: [{ handle }], isCurrentEffectOwner: () => true, resolvedTargetViewState: () => session.viewState, effect: { requestFileOpen: { accept: ".json", readAs: "text", importAction: "importMediaFile", multiple: false, maxFileBytes: 1024 } }, baseSession: session, core, applyDeferredResponse: vi.fn(async () => {}), effectOwner, uiTerminologyRef: { current: row.terminology }, showTransientNoticeRef: { current: notices } } as never);
   return { run, notices, transfers };
 }
 
@@ -206,7 +209,7 @@ test("imports take turns and an overtaken one runs again until it lands",async()
   const session={pluginId:fixture.pluginId,instanceId:fixture.instanceId,app:{id:"raster",controllerId:"raster",actions:[],windowKinds:[]},viewState:{windowId:fixture.windowId}};
   const handle={pluginId:fixture.pluginId,subscribeOperationCompletions:()=>()=>{},subscribeOperationTerminals:()=>()=>{}},effectOwner={inputSeq:3,source:null,plugin:handle,session};
   const core={sessionWorkRef:{current:createSessionWorkLedgerV1()},openDocumentSessionsRef:{current:new Map()},operationRevealDelay:1,onActionRef:{current:vi.fn()},awaitOperationSettle:(_handle:unknown,_instance:number,operation:bigint)=>new Promise(resolve=>settles.set(operation,resolve)),documentTransferRef:{current:{trackDocumentTransfer:()=>({signal:new AbortController().signal,progress:()=>{},finish:()=>{}}),notifyDocumentTransfer:notify}}};
-  const open=(name:string)=>{mocks.selection.mockResolvedValueOnce([{name}]);return applyRequestFileOpenEffect({ originWindow: null, loadedPlugins:[{handle}],isCurrentEffectOwner:()=>true,resolvedTargetViewState:()=>session.viewState,effect:{requestFileOpen:{accept:"image/png",readAs:"dataUrl",importAction:"importPngFile",multiple:false,maxFileBytes:1024}},baseSession:session,core,applyDeferredResponse:async()=>{},effectOwner,selectedFileOperations:{},uiTerminologyRef:{current:"native"},showTransientNoticeRef:{current:vi.fn()}} as never);};
+  const open=(name:string)=>{mocks.selection.mockResolvedValueOnce([{name}]);return applyRequestFileOpenEffect({loadedPlugins:[{handle}],isCurrentEffectOwner:()=>true,resolvedTargetViewState:()=>session.viewState,effect:{requestFileOpen:{accept:"image/png",readAs:"dataUrl",importAction:"importPngFile",multiple:false,maxFileBytes:1024}},baseSession:session,core,applyDeferredResponse:async()=>{},effectOwner,selectedFileOperations:{},uiTerminologyRef:{current:"native"},showTransientNoticeRef:{current:vi.fn()}} as never);};
   await open(files[0]!);
   const second=open(files[1]!);
   for(let run=0;run<runs.length;run+=1){
@@ -217,21 +220,21 @@ test("imports take turns and an overtaken one runs again until it lands",async()
   await second;expect(order).toEqual(runs.map(entry=>entry.file));expect(notify).not.toHaveBeenCalled();
 });
 
-for(const changes of [true,false])test(`a stepped import is judged by the document it leaves behind (${changes?"changed":"unchanged"})`,async()=>{
+for(const testCase of fixture.importFeedback)test(`a stepped import reports its owner’s outcome (${testCase.id})`,async()=>{
   mocks.selection.mockResolvedValue([{name:fixture.fileName}]);mocks.read.mockResolvedValue([{name:fixture.fileName,contents:fixture.payload}]);
   mocks.response={output:{operationId:fixture.operationId,generation:fixture.generation}};
   let settle!:(value:unknown)=>void,byte=1;const notify=vi.fn(),reads=vi.fn(async()=>({parent_pack:Uint8Array.of(byte),parent_spr:Uint8Array.of(0),members:[]}));
   const session={pluginId:fixture.pluginId,instanceId:fixture.instanceId,app:{id:"raster",controllerId:"raster",actions:[],windowKinds:[]},viewState:{windowId:fixture.windowId}};
-  const handle={pluginId:fixture.pluginId,readAppDocumentArchive:reads,subscribeOperationCompletions:()=>()=>{},subscribeOperationTerminals:()=>()=>{}},effectOwner={inputSeq:3,source:null,plugin:handle,session};
+  const handle={pluginId:fixture.pluginId,readAppDocumentArchive:reads,loadAppDocumentArchive:vi.fn(),subscribeOperationCompletions:()=>()=>{},subscribeOperationTerminals:()=>()=>{}},effectOwner={inputSeq:3,source:null,plugin:handle,session};
   const core={sessionWorkRef:{current:createSessionWorkLedgerV1()},openDocumentSessionsRef:{current:new Map()},operationRevealDelay:1,onActionRef:{current:vi.fn()},awaitOperationSettle:()=>new Promise(resolve=>{settle=resolve;}),documentTransferRef:{current:{trackDocumentTransfer:()=>({signal:new AbortController().signal,progress:()=>{},finish:()=>{}}),notifyDocumentTransfer:notify}}};
-  await applyRequestFileOpenEffect({ originWindow: null, loadedPlugins:[{handle}],isCurrentEffectOwner:()=>true,resolvedTargetViewState:()=>session.viewState,effect:{requestFileOpen:{accept:"image/png",readAs:"dataUrl",importAction:"importPngFile",multiple:false,maxFileBytes:1024}},baseSession:session,core,applyDeferredResponse:async()=>{},effectOwner,selectedFileOperations:{},uiTerminologyRef:{current:"native"},showTransientNoticeRef:{current:vi.fn()}} as never);
+  await applyRequestFileOpenEffect({loadedPlugins:[{handle}],isCurrentEffectOwner:()=>true,resolvedTargetViewState:()=>session.viewState,effect:{requestFileOpen:{accept:"image/png",readAs:"dataUrl",importAction:"importPngFile",multiple:false,maxFileBytes:1024}},baseSession:session,core,applyDeferredResponse:async()=>{},effectOwner,selectedFileOperations:{},uiTerminologyRef:{current:"native"},showTransientNoticeRef:{current:vi.fn()}} as never);
   await vi.waitFor(()=>expect(settle).toBeDefined());
   expect(notify).not.toHaveBeenCalled();
-  if(changes)byte=2;
-  settle({instanceId:fixture.instanceId,operation:BigInt(fixture.operationId)});
+  if(testCase.changes)byte=2;
+  settle({instanceId:fixture.instanceId,operation:BigInt(fixture.operationId),requestedEffects:testCase.effects});
   await vi.waitFor(()=>expect(reads).toHaveBeenCalledTimes(2));
   await new Promise(resolve=>setTimeout(resolve,0));
-  expect(notify.mock.calls).toEqual(changes?[]:[["import-failed",fixture.fileName,"error"]]);
+  expect(notify.mock.calls).toEqual(testCase.fallback?[["import-failed",fixture.fileName,"error"]]:[]);
 });
 
 test("a long import says so, can be cancelled and withdraws its notice when it ends",async()=>{
@@ -241,7 +244,7 @@ test("a long import says so, can be cancelled and withdraws its notice when it e
   const session={pluginId:fixture.pluginId,instanceId:fixture.instanceId,app:{id:"raster",controllerId:"raster",actions:[],windowKinds:[]},viewState:{windowId:fixture.windowId}};
   const handle={pluginId:fixture.pluginId,subscribeOperationCompletions:()=>()=>{},subscribeOperationTerminals:()=>()=>{}},effectOwner={inputSeq:3,source:null,plugin:handle,session};
   const core={holdTransientNotice:hold,sessionWorkRef:{current:createSessionWorkLedgerV1()},openDocumentSessionsRef:{current:new Map()},operationRevealDelay:1,onActionRef:{current:onAction},awaitOperationSettle:()=>new Promise(resolve=>{settle=resolve;}),documentTransferRef:{current:{trackDocumentTransfer:()=>({signal:abort.signal,cancel:()=>abort.abort(),progress:()=>{},finish:()=>{}}),notifyDocumentTransfer:notify}}};
-  await applyRequestFileOpenEffect({ originWindow: null, loadedPlugins:[{handle}],isCurrentEffectOwner:()=>true,resolvedTargetViewState:()=>session.viewState,effect:{requestFileOpen:{accept:"image/png",readAs:"dataUrl",importAction:"importPngFile",multiple:false,maxFileBytes:1024}},baseSession:session,core,applyDeferredResponse:async()=>{},effectOwner,selectedFileOperations:{},uiTerminologyRef:{current:"native"},showTransientNoticeRef:{current:vi.fn()}} as never);
+  await applyRequestFileOpenEffect({loadedPlugins:[{handle}],isCurrentEffectOwner:()=>true,resolvedTargetViewState:()=>session.viewState,effect:{requestFileOpen:{accept:"image/png",readAs:"dataUrl",importAction:"importPngFile",multiple:false,maxFileBytes:1024}},baseSession:session,core,applyDeferredResponse:async()=>{},effectOwner,selectedFileOperations:{},uiTerminologyRef:{current:"native"},showTransientNoticeRef:{current:vi.fn()}} as never);
   await vi.waitFor(()=>expect(hold).toHaveBeenCalledOnce());
   const [text,code,action]=hold.mock.calls[0] as unknown as [string,string,{label:string;run():void}];
   expect([text,code,action.label]).toEqual([`Importing “${fixture.fileName}”…`,"shell.documentTransfer.importing","Cancel"]);
@@ -251,4 +254,73 @@ test("a long import says so, can be cancelled and withdraws its notice when it e
   settle({instanceId:fixture.instanceId,operation:BigInt(fixture.operationId),fault:{fault:{code:"operation.cancelled"}}});
   await vi.waitFor(()=>expect(release).toHaveBeenCalledOnce());
   expect(notify.mock.calls).toEqual([["import-cancelled",fixture.fileName,"info"]]);
+});
+
+test("can cancel the window-owned import while reading it", async () => {
+  vi.useFakeTimers();
+  const declaration = fixture.pendingRead;
+  const file = new File([Uint8Array.from(declaration.bytes)], fixture.fileName, { type: "image/png" });
+  const held = Promise.withResolvers<AbortSignal>();
+  const finish = vi.fn(), notify = vi.fn(), drop = vi.fn();
+  const task = new AbortController();
+  const release = vi.fn(), hold = vi.fn((_text: string, _code: string, _action: { run(): void }) => release);
+  pendingPicture.mockReturnValueOnce({ drop, sent: vi.fn(), ready: Promise.resolve(true) });
+  mocks.selection.mockResolvedValueOnce([file]);
+  mocks.read.mockImplementationOnce((_files, _readAs, _limit, { signal }: { signal: AbortSignal }) => {
+    held.resolve(signal);
+    return new Promise((_resolve, reject) => signal.addEventListener("abort", () => reject(signal.reason), { once: true }));
+  });
+  const handle = { pluginId: fixture.pluginId };
+  const app = {
+    id: "raster", controllerId: "raster", actions: [], windowKinds: [],
+    commands: [{ id: declaration.action, args: [{ id: "pictureMaximumPixels", schema: { max: declaration.maximumPixels } }] }],
+  };
+  const session = { pluginId: fixture.pluginId, instanceId: fixture.instanceId, app, viewState: { windowId: fixture.windowId } };
+  const core = {
+    mobile: false, operationRevealDelay: 10, holdTransientNotice: hold, scope: { rootRef: {} },
+    documentTransferRef: { current: { trackDocumentTransfer: () => ({ signal: task.signal, progress: vi.fn(), finish }), notifyDocumentTransfer: notify } },
+  };
+  const result = applyRequestFileOpenEffect({
+    originWindow: fixture.windowId, loadedPlugins: [{ handle }], isCurrentEffectOwner: () => true, resolvedTargetViewState: () => session.viewState,
+    effect: { requestFileOpen: { accept: "image/png", readAs: "dataUrl", importAction: declaration.action, multiple: false, maxFileBytes: declaration.maximumBytes } },
+    baseSession: session, core, applyDeferredResponse: vi.fn(), effectOwner: { inputSeq: 3, source: null, plugin: handle, session },
+  } as never);
+  const reading = await held.promise;
+  expect(pendingPicture).toHaveBeenCalledOnce();
+  const display = pendingPicture.mock.calls[0]![0];
+  expect(display).toMatchObject({ file, maximumPixels: expect.any(Number), owner: { plugin: fixture.pluginId, app: "raster", instance: fixture.instanceId, window: fixture.windowId } });
+  display.cancel();
+  await result;
+  expect(reading.aborted).toBe(true);
+  expect(task.signal.aborted).toBe(false);
+  expect(drop).toHaveBeenCalled();
+  expect(finish).toHaveBeenCalledOnce();
+  expect(release).not.toHaveBeenCalled();
+  expect(notify.mock.calls).toEqual([["import-cancelled", fixture.fileName, "info"]]);
+  expect(mocks.dispatch).not.toHaveBeenCalled();
+});
+
+
+test.each([
+  { name: "picture.webp", type: "image/webp", webp: true, expected: true },
+  { name: "picture", type: "application/octet-stream", webp: true, expected: true },
+  { name: "data", type: "application/octet-stream", webp: false, expected: false },
+])("routes early pending preview by WebP type or header: $name", async ({name,type,webp,expected}) => {
+ const head = webp ? Uint8Array.from([82,73,70,70,0,0,0,0,87,69,66,80]) : Uint8Array.from([1,2,3]);
+ const file=new File([head],name,{type});file.slice=()=>({arrayBuffer:async()=>head.buffer}) as unknown as Blob;
+ const read=Promise.withResolvers<unknown[]>(),started=Promise.withResolvers<void>(),drop=vi.fn(),task=new AbortController(),declaration=fixture.pendingRead;
+ pendingPicture.mockClear();pendingPicture.mockReturnValueOnce({drop,sent:vi.fn(),ready:Promise.resolve(true)});mocks.selection.mockResolvedValueOnce([file]);mocks.read.mockImplementationOnce(()=>{started.resolve();return read.promise});
+ const handle={pluginId:fixture.pluginId},app={id:"raster",controllerId:"raster",actions:[],windowKinds:[],commands:[{id:declaration.action,args:[{id:"pictureMaximumPixels",schema:{max:declaration.maximumPixels}}]}]},session={pluginId:fixture.pluginId,instanceId:fixture.instanceId,app,viewState:{windowId:fixture.windowId}};
+ const core={mobile:false,scope:{rootRef:{}},documentTransferRef:{current:{trackDocumentTransfer:()=>({signal:task.signal,progress:vi.fn(),finish:vi.fn()}),notifyDocumentTransfer:vi.fn()}}};
+ const work=applyRequestFileOpenEffect({originWindow:fixture.windowId,loadedPlugins:[{handle}],isCurrentEffectOwner:()=>true,resolvedTargetViewState:()=>session.viewState,effect:{requestFileOpen:{accept:"image/webp",readAs:"dataUrl",importAction:declaration.action,multiple:false,maxFileBytes:declaration.maximumBytes}},baseSession:session,core,applyDeferredResponse:vi.fn(),effectOwner:{inputSeq:3,source:null,plugin:handle,session}} as never);
+ await started.promise;if(expected)await vi.waitFor(()=>expect(pendingPicture).toHaveBeenCalledOnce());else {await Promise.resolve();expect(pendingPicture).not.toHaveBeenCalled();}if(expected)expect(pendingPicture.mock.calls[0]![0].file).toBe(file);read.resolve([]);await work;
+});
+
+
+test("generic WebP sniff never delays reading or creates a thumbnail after retirement",async()=>{
+ const head=Uint8Array.from([82,73,70,70,0,0,0,0,87,69,66,80]),header=Promise.withResolvers<ArrayBuffer>(),file=new File([head],"picture",{type:"application/octet-stream"});let sniffs=0;file.slice=(_start,end)=>({arrayBuffer:()=>end===4096&&++sniffs>1?header.promise:Promise.resolve(head.buffer)}) as unknown as Blob;
+ const read=Promise.withResolvers<unknown[]>(),started=Promise.withResolvers<void>(),task=new AbortController(),declaration=fixture.pendingRead;pendingPicture.mockClear();mocks.selection.mockResolvedValueOnce([file]);mocks.read.mockImplementationOnce(()=>{started.resolve();return read.promise});
+ const handle={pluginId:fixture.pluginId},app={id:"raster",controllerId:"raster",actions:[],windowKinds:[],commands:[{id:declaration.action,args:[{id:"pictureMaximumPixels",schema:{max:declaration.maximumPixels}}]}]},session={pluginId:fixture.pluginId,instanceId:fixture.instanceId,app,viewState:{windowId:fixture.windowId}},core={mobile:false,scope:{rootRef:{}},documentTransferRef:{current:{trackDocumentTransfer:()=>({signal:task.signal,progress:vi.fn(),finish:vi.fn()}),notifyDocumentTransfer:vi.fn()}}};
+ const work=applyRequestFileOpenEffect({originWindow:fixture.windowId,loadedPlugins:[{handle}],isCurrentEffectOwner:()=>true,resolvedTargetViewState:()=>session.viewState,effect:{requestFileOpen:{accept:"image/webp",readAs:"dataUrl",importAction:declaration.action,multiple:false,maxFileBytes:declaration.maximumBytes}},baseSession:session,core,applyDeferredResponse:vi.fn(),effectOwner:{inputSeq:3,source:null,plugin:handle,session}} as never);
+ await started.promise;expect(pendingPicture).not.toHaveBeenCalled();read.resolve([]);await work;header.resolve(head.buffer);await Promise.resolve();await Promise.resolve();expect(pendingPicture).not.toHaveBeenCalled();
 });

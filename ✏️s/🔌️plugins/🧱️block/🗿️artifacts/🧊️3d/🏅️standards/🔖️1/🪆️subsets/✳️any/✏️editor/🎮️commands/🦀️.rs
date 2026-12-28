@@ -19,10 +19,16 @@ pub mod add_vortex_kind;
 pub mod edit;
 #[path = "🖌️hover-surface/🦀️.rs"]
 pub mod hover_surface;
+#[path = "📤️export-brep-source/🦀️.rs"]
+pub mod export_brep_source;
+#[path = "📤️export-puzzle-catalog/🦀️.rs"]
+pub mod export_puzzle_catalog;
 #[path = "📤️export-snapshot/🦀️.rs"]
 pub mod export_snapshot;
 #[path = "📥️import-snapshot/🦀️.rs"]
 pub mod import_snapshot;
+#[path = "🧊️import-mesh/🦀️.rs"]
+pub mod import_mesh;
 #[path = "🗂️open-import-snapshot/🦀️.rs"]
 pub mod open_import_snapshot;
 #[path = "👋️leave-surface/🦀️.rs"]

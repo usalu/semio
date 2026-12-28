@@ -1,0 +1,192 @@
+{
+  "cases": [
+    {
+      "name": "same buffer twice at exact limit",
+      "references": 2,
+      "resource": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "limit": 12,
+      "accepted": true
+    },
+    {
+      "name": "same buffer twice over limit",
+      "references": 2,
+      "resource": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "limit": 11,
+      "accepted": false
+    },
+    {
+      "name": "expanded image data URI at exact limit",
+      "images": 2,
+      "resource": [
+        1,
+        2,
+        3
+      ],
+      "limit": 52,
+      "accepted": true
+    },
+    {
+      "name": "expanded image data URI over limit",
+      "images": 2,
+      "resource": [
+        1,
+        2,
+        3
+      ],
+      "limit": 51,
+      "accepted": false
+    },
+    {
+      "name": "inline and sidecar buffers share the same limit",
+      "inline": "data:application/octet-stream;base64,AQID",
+      "references": 1,
+      "resource": [
+        1,
+        2,
+        3
+      ],
+      "limit": 45,
+      "accepted": false
+    }
+  ],
+  "mime": "image/png",
+  "encodingSeed": [
+    9,
+    55,
+    127,
+    255
+  ],
+  "encodings": [
+    {
+      "bytes": 0,
+      "length": 22,
+      "start": "",
+      "end": ""
+    },
+    {
+      "bytes": 1,
+      "length": 26,
+      "start": "CQ==",
+      "end": "CQ=="
+    },
+    {
+      "bytes": 2,
+      "length": 26,
+      "start": "CTc=",
+      "end": "CTc="
+    },
+    {
+      "bytes": 3,
+      "length": 26,
+      "start": "CTd/",
+      "end": "CTd/"
+    },
+    {
+      "bytes": 4094,
+      "length": 5482,
+      "start": "CTd//wk3",
+      "end": "N3//CTc="
+    },
+    {
+      "bytes": 4095,
+      "length": 5482,
+      "start": "CTd//wk3",
+      "end": "N3//CTd/"
+    },
+    {
+      "bytes": 4096,
+      "length": 5486,
+      "start": "CTd//wk3",
+      "end": "CTd//w=="
+    },
+    {
+      "bytes": 4097,
+      "length": 5486,
+      "start": "CTd//wk3",
+      "end": "CTd//wk="
+    }
+  ],
+  "inlineBudgets": [
+    {
+      "name": "base64 exact",
+      "uri": "data:application/octet-stream;base64,AQID",
+      "resourceLimit": 44,
+      "accepted": true,
+      "decoded": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "name": "base64 over",
+      "uri": "data:application/octet-stream;base64,AQID",
+      "resourceLimit": 43,
+      "accepted": false,
+      "decoded": null
+    },
+    {
+      "name": "folded base64 exact",
+      "uri": "data:application/octet-stream;base64,A QI\nD",
+      "resourceLimit": 46,
+      "accepted": true,
+      "decoded": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "name": "escaped percent exact",
+      "uri": "data:application/octet-stream,%01%02%03",
+      "resourceLimit": 42,
+      "accepted": true,
+      "decoded": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "name": "escaped percent over",
+      "uri": "data:application/octet-stream,%01%02%03",
+      "resourceLimit": 41,
+      "accepted": false,
+      "decoded": null
+    },
+    {
+      "name": "invalid percent remains unresolved",
+      "uri": "data:application/octet-stream,%01%0Z",
+      "resourceLimit": 36,
+      "accepted": true,
+      "decoded": [],
+      "payloadValid": false
+    },
+    {
+      "name": "empty payload exact",
+      "uri": "data:application/octet-stream;base64,",
+      "resourceLimit": 37,
+      "accepted": true,
+      "decoded": []
+    }
+  ],
+  "utf8Bom": [
+    239,
+    187,
+    191
+  ]
+}

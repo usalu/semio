@@ -26,3 +26,9 @@ test("a replica that holds the revision writes no wait line",async()=>{
  expect((await tests.begin(request(),new AbortController().signal)).kind).toBe("run");
  expect(lines).toEqual([]);
 });
+
+test("an offloaded test run says that it is on a worker, so the test ban list holds there",async()=>{
+ const tests=createCheckoutTestsV1({root:"/checkout",replica:replica({}),repo:"/bin/repo",environment:{PATH:"/bin"},waitMilliseconds:1000,pollMilliseconds:1001,waitNote:()=>{}});
+ const answer=await tests.begin(request(),new AbortController().signal);
+ expect(answer.kind==="run"?answer.env.SEMIO_TEST_PLACE:undefined).toBe("worker");
+});

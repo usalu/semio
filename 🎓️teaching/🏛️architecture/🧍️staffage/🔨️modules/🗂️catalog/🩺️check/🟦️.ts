@@ -18,9 +18,9 @@ import { SCALE_DENOMINATORS, PLANAR_VIEWPOINTS, STYLE_IDS } from "../../../🧬�
 import { VIEWS, type View, type EvaluatedState, type EvaluationQuery, type JobControl, type StructuralResult, type Suitability } from "../../🔗️contracts/🟦️.ts";
 import { defaultDepictionOptions, depictDrawing, depictResolved, resolveDepiction } from "../../🎨️depiction/🟦️.ts";
 import { sharedOf } from "../../🎨️depiction/🧩️shapes/🟦️.ts";
-import { drawingsOf, planOf } from "../../🎨️depiction/🏛️drawing/🟦️.ts";
+import { drawingsOf, planOf, resolveDrawing } from "../../🎨️depiction/🏛️drawing/🟦️.ts";
 import { evaluate } from "../../🧮️evaluation/🟦️.ts";
-import { DEFAULT_PRINT_PROFILE, PRINT_PROFILES, measureSuitability } from "../../🖨️representation/🟦️.ts";
+import { DEFAULT_PRINT_PROFILE, PRINT_PROFILES, coverNote, measureSuitability } from "../../🖨️representation/🟦️.ts";
 import { solveStructure } from "../../🏗️structure/🟦️.ts";
 import { solveThermalAt } from "../../🌡️thermal/🟦️.ts";
 import { DEFAULT_CATALOG_ROOT, assetPathsFromFiles, availableStyles, availableStylesByAsset, loadCatalogFromFiles, loadEnvironments, loadStyles, readRendition, type LoadedStyle } from "../📥️files/🟦️.ts";
@@ -220,7 +220,7 @@ export function planCheck(asset: Asset, options: CheckOptions, control: JobContr
       const { suitability } = first;
       scales.push({ denominator, status: "authored", suitability });
       lines.push(`1:${denominator} authored, ${describe(suitability)}`);
-      for (const violation of suitability.violations.slice(0, 6)) problems.push(`suitability-${violation.check} 1:${denominator} ${violation.shapes.join("+")}: ${violation.measuredMm.toFixed(3)} mm < ${violation.requiredMm} mm`);
+      for (const violation of suitability.violations.slice(0, 6)) problems.push(`suitability-${violation.check} 1:${denominator} ${violation.shapes.join("+")}${coverNote(violation, "en")}: ${violation.measuredMm.toFixed(3)} mm < ${violation.requiredMm} mm`);
       let broken = drawingsError;
       for (const drawing of drawings) {
         const drawn = results[drawing.at] as Outcome;
@@ -229,7 +229,7 @@ export function planCheck(asset: Asset, options: CheckOptions, control: JobContr
           break;
         }
         lines.push(`1:${denominator} drawing ${drawing.id}: ${describe(drawn.suitability)}`);
-        for (const violation of drawn.suitability.violations.slice(0, 6)) problems.push(`suitability-${violation.check} 1:${denominator} drawing ${drawing.id} ${violation.shapes.join("+")}: ${violation.measuredMm.toFixed(3)} mm < ${violation.requiredMm} mm`);
+        for (const violation of drawn.suitability.violations.slice(0, 6)) problems.push(`suitability-${violation.check} 1:${denominator} drawing ${drawing.id} ${violation.shapes.join("+")}${coverNote(violation, "en")}: ${violation.measuredMm.toFixed(3)} mm < ${violation.requiredMm} mm`);
       }
       if (broken !== undefined) failed(broken);
     }
@@ -314,8 +314,9 @@ export function runCheckTask(asset: Asset, context: CheckContext, task: CheckTas
   if (task.kind === "drawing-scene") return sceneProblems(asset, task.denominator, task.drawing);
   if (task.kind === "suitability") return measuredOutcome(() => measureSuitability(asset, asset.representations[`${task.denominator}`] as AuthoredRepresentation, task.denominator, context.profile));
   return measuredOutcome(() => {
-    const plan = planOf(asset, task.denominator, task.drawing);
-    return measureSuitability(plan.asset, plan.asset.representations[`${task.denominator}`] as AuthoredRepresentation, task.denominator, context.profile);
+    const resolution = resolveDrawing(planOf(asset, task.denominator, task.drawing), task.denominator, context.profile);
+    if (resolution.kind !== "authored" && resolution.kind !== "unsuitable") throw new Error(`1:${task.denominator} has no drawing to measure`);
+    return resolution.suitability;
   });
 }
 

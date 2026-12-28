@@ -215,7 +215,8 @@ export function cornerNormals(mesh: SolidMesh): Float32Array {
   return out;
 }
 
-export type Item = { mesh: SolidMesh; color: RGB };
+/** 🧱️ One solid of a panel: `key` (a material) drops the seam between flush faces of two solids of the same key, `opacity` below 1 glazes it over the opaque solids. */
+export type Item = { mesh: SolidMesh; color: RGB; key?: string; opacity?: number };
 /** 🎚️ Depth tie (m): a surface within this distance behind the stored one still wins, so coincident faces of neighbouring solids resolve to the later one instead of a float-noise moiré. */
 const TIE_M = 1e-5;
 const normalCache = new WeakMap<SolidMesh, Float32Array>();
@@ -230,6 +231,7 @@ export class Panel {
   readonly solid: Int32Array;
   readonly image: Uint8ClampedArray;
   private next = 1;
+  private readonly keys: (string | undefined)[] = [undefined];
   constructor(readonly width: number, readonly height: number, readonly background: RGB = [247, 247, 244], readonly aa = 2) {
     this.W = width * aa;
     this.H = height * aa;
@@ -248,8 +250,9 @@ export class Panel {
   draw(placement: Placement, items: readonly Item[], clipDepth = Infinity): void {
     const p = this.place(placement);
     const { r, u, e } = p.cam;
-    for (const { mesh, color } of items) {
+    for (const { mesh, color, key } of items) {
       const id = this.next++;
+      this.keys[id] = key;
       const w = mesh.world;
       const n = w.length / 3;
       const sx = new Float32Array(n);
@@ -320,7 +323,7 @@ export class Panel {
       if (a === 0 && b === 0) return;
       let kind = 0;
       if (a === 0 || b === 0 || Math.abs(this.depth[i]! - this.depth[j]!) > step) kind = 3;
-      else if (a !== b) kind = 2;
+      else if (a !== b && !(this.keys[a] !== undefined && this.keys[a] === this.keys[b] && Math.abs(this.depth[i]! - this.depth[j]!) <= step / 4 && n[i * 3]! * n[j * 3]! + n[i * 3 + 1]! * n[j * 3 + 1]! + n[i * 3 + 2]! * n[j * 3 + 2]! > 0.999)) kind = 2;
       else if (n[i * 3]! * n[j * 3]! + n[i * 3 + 1]! * n[j * 3 + 1]! + n[i * 3 + 2]! * n[j * 3 + 2]! < creaseCos) kind = 1;
       if (kind === 0) return;
       const near = a === 0 ? j : b === 0 ? i : this.depth[i]! >= this.depth[j]! ? i : j;
@@ -337,6 +340,43 @@ export class Panel {
     }
     const mix = [1, 0.62, 0.5, 0.12];
     for (let i = 0; i < W * H; i++) if (edge[i]! > 0) for (let q = 0; q < 3; q++) this.image[i * 3 + q] = (this.solid[i] === 0 ? 40 : this.image[i * 3 + q]!) * (this.solid[i] === 0 ? 1 : mix[edge[i]!]!);
+  }
+
+  /** 🪟️ Blends translucent solids over the shaded picture, back faces left out, triangles from the farthest to the nearest, hidden where the opaque geometry lies in front. */
+  glaze(placement: Placement, items: readonly Item[], clipDepth = Infinity): void {
+    const p = this.place(placement);
+    const { r, u, e } = p.cam;
+    const lv = [-0.5, 0.72, 0.62];
+    const light = [0, 1, 2].map((k) => (lv[0]! * r[k]! + lv[1]! * u[k]! + lv[2]! * e[k]!) / Math.hypot(...lv));
+    const faces: { depth: number; x: number[]; y: number[]; d: number[]; color: number[]; alpha: number }[] = [];
+    for (const { mesh, color, opacity = 1 } of items) {
+      const w = mesh.world;
+      for (let t = 0; t < mesh.indices.length; t += 3) {
+        const v = [0, 1, 2].map((k) => [0, 1, 2].map((q) => w[mesh.indices[t + k]! * 3 + q]!));
+        const [s, q] = [v[1]!.map((c, k) => c - v[0]![k]!), v[2]!.map((c, k) => c - v[0]![k]!)];
+        const m = [s[1]! * q[2]! - s[2]! * q[1]!, s[2]! * q[0]! - s[0]! * q[2]!, s[0]! * q[1]! - s[1]! * q[0]!];
+        const l = Math.hypot(...m) || 1;
+        if ((m[0]! * e[0] + m[1]! * e[1] + m[2]! * e[2]) / l <= 0) continue;
+        const k = 0.45 + 0.6 * Math.max(0, (m[0]! * light[0]! + m[1]! * light[1]! + m[2]! * light[2]!) / l);
+        const d = v.map((c) => c[0]! * e[0] + c[1]! * e[1] + c[2]! * e[2]);
+        faces.push({ depth: (d[0]! + d[1]! + d[2]!) / 3, x: v.map((c) => p.ox + (c[0]! * r[0] + c[1]! * r[1] + c[2]! * r[2] - p.cx) * p.scale), y: v.map((c) => p.oy - (c[0]! * u[0] + c[1]! * u[1] + c[2]! * u[2] - p.cy) * p.scale), d, color: color.map((c) => Math.min(255, c * k)), alpha: opacity });
+      }
+    }
+    faces.sort((a, b) => a.depth - b.depth);
+    for (const { x: sx, y: sy, d: sd, color, alpha } of faces) {
+      const den = (sy[1]! - sy[2]!) * (sx[0]! - sx[2]!) + (sx[2]! - sx[1]!) * (sy[0]! - sy[2]!);
+      if (Math.abs(den) < 1e-9) continue;
+      for (let y = Math.max(0, Math.floor(Math.min(...sy))); y <= Math.min(this.H - 1, Math.ceil(Math.max(...sy))); y++) for (let x = Math.max(0, Math.floor(Math.min(...sx))); x <= Math.min(this.W - 1, Math.ceil(Math.max(...sx))); x++) {
+        const l0 = ((sy[1]! - sy[2]!) * (x + 0.5 - sx[2]!) + (sx[2]! - sx[1]!) * (y + 0.5 - sy[2]!)) / den;
+        const l1 = ((sy[2]! - sy[0]!) * (x + 0.5 - sx[2]!) + (sx[0]! - sx[2]!) * (y + 0.5 - sy[2]!)) / den;
+        const l2 = 1 - l0 - l1;
+        if (l0 < 0 || l1 < 0 || l2 < 0) continue;
+        const i = y * this.W + x;
+        const d = l0 * sd[0]! + l1 * sd[1]! + l2 * sd[2]!;
+        if (d > clipDepth || d < this.depth[i]! + TIE_M) continue;
+        for (let q = 0; q < 3; q++) this.image[i * 3 + q] = this.image[i * 3 + q]! * (1 - alpha) + color[q]! * alpha;
+      }
+    }
   }
 
   /** 👻️ Fades what is shaded so far towards the background and forgets its geometry, so that the next draw lies over a ghost. */

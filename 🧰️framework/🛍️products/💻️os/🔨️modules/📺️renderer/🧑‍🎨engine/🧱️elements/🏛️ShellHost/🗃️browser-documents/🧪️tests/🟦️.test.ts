@@ -188,9 +188,12 @@ test.each(attachmentCases)("$name", row => {
   const expected = db.query<{ id: string; path: string }, [string]>(`select entry.value ->> 0 as id, binding.value ->> 'path' as path
     from json_each(?1) as entry, json_each(entry.value, '$[1].persistenceBindings') as binding
     where binding.value ->> 'kind' = 'folder' and (binding.value ->> 'path' = '/@browser' or substr(binding.value ->> 'path', 1, 10) = '/@browser/')
-    order by entry.key, binding.key limit 1`).get(JSON.stringify(row.attachments));
-  const actual = browserDocumentAttachmentV1(entries);
+    group by 1 + 0 having count(*) = 1`).get(JSON.stringify(row.attachments));
   expect(expected === null ? null : [expected.id, expected.path]).toEqual(row.expected);
-  expect(actual ? [actual.key, actual.path] : null).toEqual(row.expected);
-  if (actual) expect(entries.find(([key]) => key === actual.key)?.[1]).toBe(actual.entry);
+  for (const order of [entries, [...entries].reverse()]) {
+    const actual = browserDocumentAttachmentV1(order);
+    expect(row.kind).toBe(actual.kind);
+    expect(actual.kind === "folder" ? [actual.key, actual.path] : null).toEqual(row.expected);
+    if ("entry" in actual) expect(entries.find(([key]) => key === actual.key)?.[1]).toBe(actual.entry);
+  }
 });

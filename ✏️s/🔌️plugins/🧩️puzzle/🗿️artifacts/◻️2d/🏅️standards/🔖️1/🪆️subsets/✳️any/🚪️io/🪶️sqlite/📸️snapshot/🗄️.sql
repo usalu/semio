@@ -84,7 +84,9 @@ CREATE TABLE puzzle2d_kind_compatibility (
  ordinal INTEGER NOT NULL CHECK (ordinal >= 0),
  source TEXT NOT NULL, target TEXT NOT NULL,
  bidirectional INTEGER NOT NULL CHECK (bidirectional IN (0,1)), important INTEGER NOT NULL CHECK (important IN (0,1)),
- specificity TEXT NOT NULL CHECK (specificity IN ('general','node','edge','handle','wire','vortex'))
+ specificity TEXT NOT NULL CHECK (specificity IN ('general','node','edge','handle','wire','vortex')),
+ rule_id TEXT, catalog_id TEXT,
+ CHECK (catalog_id IS NULL OR (rule_id IS NOT NULL AND length(trim(rule_id)) > 0))
 );
 CREATE TABLE puzzle2d_kind_catalogs (
  id INTEGER PRIMARY KEY CHECK (id > 0),
@@ -95,8 +97,18 @@ CREATE TABLE puzzle2d_catalog_node_kind (
  catalogs_id INTEGER NOT NULL REFERENCES puzzle2d_kind_catalogs(id),
  ordinal INTEGER NOT NULL CHECK (ordinal >= 0),
  kind_id TEXT NOT NULL, name TEXT NOT NULL, label TEXT NOT NULL, description TEXT NOT NULL,
- icon TEXT NOT NULL, image TEXT NOT NULL, unit TEXT NOT NULL,
- abstract INTEGER NOT NULL CHECK (abstract IN (0,1))
+ icon TEXT, image TEXT NOT NULL, unit TEXT,
+ abstract INTEGER NOT NULL CHECK (abstract IN (0,1)),
+ shape TEXT, radius REAL, width REAL, height REAL, color TEXT, icon_kind TEXT,
+ presentation_present INTEGER NOT NULL CHECK (presentation_present IN (0,1)),
+ variant TEXT,
+ radius_bits INTEGER, radius_class TEXT CHECK (radius_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+ width_bits INTEGER, width_class TEXT CHECK (width_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+ height_bits INTEGER, height_class TEXT CHECK (height_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+ CHECK ((radius IS NULL AND radius_bits IS NULL AND radius_class IS NULL) OR (radius_bits IS NOT NULL AND radius_class IS NOT NULL)),
+ CHECK ((width IS NULL AND width_bits IS NULL AND width_class IS NULL) OR (width_bits IS NOT NULL AND width_class IS NOT NULL)),
+ CHECK ((height IS NULL AND height_bits IS NULL AND height_class IS NULL) OR (height_bits IS NOT NULL AND height_class IS NOT NULL)),
+ CHECK (presentation_present = 1 OR (shape IS NULL AND radius_bits IS NULL AND width_bits IS NULL AND height_bits IS NULL AND color IS NULL AND icon_kind IS NULL))
 );
 CREATE TABLE puzzle2d_base_kind (
  id INTEGER PRIMARY KEY CHECK (id > 0),
@@ -138,7 +150,7 @@ CREATE TABLE puzzle2d_author (
  id INTEGER PRIMARY KEY CHECK (id > 0),
  node_kind_id INTEGER NOT NULL REFERENCES puzzle2d_catalog_node_kind(id),
  ordinal INTEGER NOT NULL CHECK (ordinal >= 0),
- author_id TEXT NOT NULL, name TEXT NOT NULL, email TEXT NOT NULL, role TEXT,
+ author_id TEXT NOT NULL, name TEXT NOT NULL, email TEXT, role TEXT,
  rank INTEGER CHECK (rank BETWEEN -2147483648 AND 2147483647)
 );
 CREATE TABLE puzzle2d_catalog_handle_kind (
@@ -147,7 +159,8 @@ CREATE TABLE puzzle2d_catalog_handle_kind (
  ordinal INTEGER NOT NULL CHECK (ordinal >= 0),
  kind_id TEXT NOT NULL, code TEXT, label TEXT,
  order_value INTEGER CHECK (order_value BETWEEN -2147483648 AND 2147483647),
- description TEXT NOT NULL, icon TEXT NOT NULL, color TEXT NOT NULL, default_wire_kind TEXT NOT NULL
+ description TEXT NOT NULL, icon TEXT NOT NULL, color TEXT NOT NULL, default_wire_kind TEXT NOT NULL,
+ name TEXT, catalog_id TEXT CHECK (catalog_id IS NULL OR length(CAST(catalog_id AS BLOB)) > 0)
 );
 CREATE TABLE puzzle2d_compatible_kind (
  id INTEGER PRIMARY KEY CHECK (id > 0),

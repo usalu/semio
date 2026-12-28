@@ -25,3 +25,14 @@ test("a declaration in a sibling window names the group without adding the sibli
   expect(group?.kind === "collection" ? group.label : null).toBe(fixture.groupLabel.de);
   expect(group?.kind === "collection" && group.children.map(child => child.id)).toEqual([utilities[0]!.id, local.id]);
 });
+
+test("app utility groups label only the domain's window utilities", () => {
+  const local = utilities.map(utility => ({...utility, groupLabel:undefined}));
+  const utilityGroups = fixture.utilityGroups;
+  const nodes = resolveUtilityNodes({...app, utilities:local, utilityGroups}, kind, null, "copy", undefined, "native", "de");
+  const collection = nodes.find(node => node.id === "group:shapes");
+  expect(collection?.kind).toBe("collection");
+  if (collection?.kind !== "collection") return;
+  expect(collection.label).toBe(fixture.utilityGroups.shapes.native.de);
+  expect(collection.children.map(child => child.id)).toEqual(kind.utilities);
+});

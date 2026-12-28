@@ -1,0 +1,3 @@
+# Process literal source closure
+
+Direct current-worktree recursive scan of ✏️s/🔌️plugins/🏭️process production .rs/.ts/.tsx, excluding tests, fixtures, target and node_modules, found no unresolved literal Rust #[path], include_str!, include_bytes!, include! or TypeScript relative imports under simple filesystem normalization (run 20261227T082313738Z-54529-xt88tu). No plugin source was edited. This is not a compiler or mounted release check: nested Rust module path semantics, conditional compilation, nonliteral macros, package aliases, generated artifacts and test-only sources are outside this scan.

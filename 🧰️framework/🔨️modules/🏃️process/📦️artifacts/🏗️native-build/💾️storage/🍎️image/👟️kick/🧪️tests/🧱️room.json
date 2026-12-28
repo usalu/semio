@@ -1,0 +1,75 @@
+{
+ "room": [
+  {
+   "name": "ample",
+   "host": 4294967296,
+   "volume": 4294967296,
+   "fits": true
+  },
+  {
+   "name": "exactly eight canaries",
+   "host": 2147483648,
+   "volume": 2147483648,
+   "fits": true
+  },
+  {
+   "name": "nearly full image",
+   "host": 4294967296,
+   "volume": 104857600,
+   "fits": false
+  },
+  {
+   "name": "nearly full host",
+   "host": 104857600,
+   "volume": 4294967296,
+   "fits": false
+  },
+  {
+   "name": "unknown volume",
+   "host": 4294967296,
+   "volume": null,
+   "fits": false
+  },
+  {
+   "name": "unknown host",
+   "host": null,
+   "volume": 4294967296,
+   "fits": false
+  }
+ ],
+ "lists": [
+  {
+   "name": "a list without containers is refused before any write",
+   "lists": [
+    "<dict/>"
+   ],
+   "error": "apfs-volume-list-unreadable",
+   "added": false
+  },
+  {
+   "name": "an empty container list is refused before any write",
+   "lists": [
+    "<dict><key>Containers</key><array/></dict>"
+   ],
+   "error": "apfs-volume-list-unreadable",
+   "added": false
+  },
+  {
+   "name": "a container without volumes is refused before any write",
+   "lists": [
+    "<dict><key>Containers</key><array><dict/></array></dict>"
+   ],
+   "error": "apfs-volume-list-unreadable",
+   "added": false
+  },
+  {
+   "name": "added and then unreadable names the volume that is left",
+   "lists": [
+    "<dict><key>Containers</key><array><dict><key>Volumes</key><array/></dict></array></dict>",
+    "<dict/>"
+   ],
+   "error": "semio-trim",
+   "added": true
+  }
+ ]
+}

@@ -1,4 +1,5 @@
-import { Surface } from "@semio-tech/ui-react";
+import { Progress, SharedBorderRow, SharedBorderRowCell } from "@semio-tech/ui-react";
+import { WorldStatusRow, worldStatusActionClass } from "../🪟️status-rail/🟦️.tsx";
 import { uiChromeTranslationBundles } from "@semio-tech/ui-react/i18n";
 /** 🎯️ Connect rubber band, voxel preview, attraction lines, status panes, engagement preview, suggestion menu items, marquee and click picking math, and the camera, introduction and hit-stamp bridges.
  *
@@ -21,7 +22,6 @@ import {
   marqueeModeFromModifiers,
   ndcToViewportPoint,
   registerIntroductionSurfaceResolver,
-  Spinner,
   type IntroductionResolvedGeometry,
   type SelectionMarqueeCoverage,
   type SelectionMarqueeMethod,
@@ -33,7 +33,7 @@ import {
   EdgesGeometry,
   OrthographicCamera,
   Quaternion,
-  Vector3, sharedBorderlessBoxProps } from "@semio-tech/ui-react";
+  Vector3 } from "@semio-tech/ui-react";
 // #endregion 🔌️Adapters
 import { windowElementId, world3dComputeStatusV1, type ContextMenuItemSpec, type MergeMode, type World3dSection } from "@semio-tech/framework";
 import { cadVec3ToThree } from "@semio-tech/framework/infinite/world/r3f";
@@ -48,7 +48,7 @@ import { worldInstancePoint,
 import { world3dAuthoredComponents, world3dAuthoredReferences, world3dComponentInteractionTarget, world3dPickThresholdWorld, type World3dAuthoredComponent } from "../🔗️instance-selection/🟦️.ts";
 import { WORLD3D_TOOL_PICK_TOLERANCE_PX } from "../🎯️tool-pick/🟦️.ts";
 import { useFrame, useThree } from "../🎨️mesh-render/🟦️.tsx";
-import { resolveWorld3dToneHex, world3dSectionPlane } from "../📏️modelling/🟦️.tsx";
+import { type resolveWorld3dToneHex, world3dSectionPlane } from "../📏️modelling/🟦️.tsx";
 import { SECTION_CUT_TOLERANCE, raycastSurfaceHit } from "../📐️working-plane/🧱️surface/🟦️.ts";
 export { rayTriangleDistance } from "../📐️working-plane/🧱️surface/🟦️.ts";
 import { world3dAxisPointerV1 } from "../🧲️handle-drag/🟦️.ts";
@@ -155,22 +155,39 @@ export function DemandInvalidateOnToken({ token }: { readonly token: string }) {
  * (ticket 26/09/09/PROCEDURAL-3D-END-TO-END).
  */
 /** 🎨️ Announces the current owned surface publication without copying mesh or appearance state. */
-export function WorldSurfaceStatusPane({visuals,locale,glassClass}:{readonly visuals:ReadonlyMap<string,MeshVisuals>;readonly locale?:string;readonly glassClass:string}){
+export function WorldSurfaceStatusPane({visuals,locale}:{readonly visuals:ReadonlyMap<string,MeshVisuals>;readonly locale?:string}){
   const snapshot=()=>{let pending=0,failed=0,cancelled=0,missing=0;for(const visual of visuals.values()){pending+=visual.appearance?.closed?0:visual.appearance?.pending ?? 0;if(visual.fault||visual.appearance?.fault && visual.appearance.fault!=="cancelled"){failed++;if(!visual.geometry)missing++;}if(visual.appearance?.fault==="cancelled")cancelled++;}return `${pending}:${failed}:${cancelled}:${missing}`;};
   const version=useSyncExternalStore(useCallback(listener=>{const appearances=[...visuals.values()].flatMap(visual=>visual.appearance?[visual.appearance]:[]);for(const appearance of appearances)appearance.listeners.add(listener);return()=>{for(const appearance of appearances)appearance.listeners.delete(listener);};},[visuals]),snapshot,snapshot);
   const [pending,failed,cancelled,missing]=version.split(":").map(Number);if(pending===undefined||failed===undefined||cancelled===undefined||missing===undefined)throw Error("Complete owned surface status required");const labels=localizedTextsV1(SURFACE_STATUS_TEXTS,locale ?? "");
   const active=Boolean(pending||failed||cancelled);
-  return <div role="status" aria-live="polite" aria-busy={pending>0 || undefined} data-glass-chip={active?"":undefined} data-slot="world-surface-status" data-surface-pending={pending} data-surface-failed={failed} data-surface-cancelled={cancelled} className={active?cn("pointer-events-auto px-single py-half text-xs",glassClass):"sr-only"}>{active&&<><span>{failed?(missing?labels.failed:labels.materialFailed):pending?labels.loading:labels.cancelled}</span>{pending>0&&<><progress value={worldTextureProgress(visuals.values()).done} max={worldTextureProgress(visuals.values()).total} aria-label={labels.loading}/><button {...sharedBorderlessBoxProps} type="button" onClick={()=>{for(const visual of visuals.values()){const appearance=visual.appearance;if(appearance&&!appearance.closed&&appearance.pending){appearance.fault="cancelled";disposeWorldMeshAppearance(appearance);}}}}>{labels.cancel}</button></>}</>}</div>;
+  const progress = pending ? worldTextureProgress(visuals.values()) : null;
+  const cancel = () => {
+    for (const visual of visuals.values()) {
+      const appearance = visual.appearance;
+      if (!appearance || appearance.closed || !appearance.pending) continue;
+      appearance.fault = "cancelled";
+      disposeWorldMeshAppearance(appearance);
+    }
+  };
+  if (!active) return <div role="status" data-slot="world-surface-status" data-surface-pending={0} data-surface-failed={0} data-surface-cancelled={0} className="sr-only" />;
+  return (
+    <WorldStatusRow role="status" aria-busy={pending > 0 || undefined} data-slot="world-surface-status"
+      data-surface-pending={pending} data-surface-failed={failed} data-surface-cancelled={cancelled}>
+      <SharedBorderRow orientation="vertical" framed={false} data-shared-border-cell="" className="min-w-0 flex-1">
+        <SharedBorderRowCell>{failed ? missing ? labels.failed : labels.materialFailed : pending ? labels.loading : labels.cancelled}</SharedBorderRowCell>
+        {progress && <Progress value={progress.done} max={progress.total} label={labels.loading} />}
+      </SharedBorderRow>
+      {pending > 0 && <button type="button" data-shared-border-cell="" className={worldStatusActionClass} onClick={cancel}>{labels.cancel}</button>}
+    </WorldStatusRow>
+  );
 }
 
 export function WorldComputeStatusPane({
   status,
-  glassClass,
   locale,
   onCancel,
 }: {
   readonly status: ReturnType<typeof world3dComputeStatusV1>;
-  readonly glassClass: string;
   readonly locale: string | undefined;
   readonly onCancel: () => void;
 }) {
@@ -183,16 +200,14 @@ export function WorldComputeStatusPane({
   if (idle) {
     if (!status.hint) return <div className="sr-only" data-slot="world-compute-status" data-compute-phase={status.phase} role="status" aria-busy={undefined} />;
     return (
-      <Surface level="chip" className="pointer-events-none flex items-center gap-single px-single py-half text-xs text-muted-foreground" data-slot="world-compute-status" data-compute-phase={status.phase} role="status" aria-busy={undefined}>
-        <span data-slot="world-compute-hint">{status.hint}</span>
-      </Surface>
+      <WorldStatusRow data-slot="world-compute-status" data-compute-phase={status.phase} role="status">
+        <SharedBorderRowCell data-slot="world-compute-hint" className="flex-1 text-muted-foreground">{status.hint}</SharedBorderRowCell>
+      </WorldStatusRow>
     );
   }
   if (!labels) return <div className="sr-only" data-slot="world-compute-status" data-compute-phase={status.phase} data-language-required="" role="status" aria-busy={status.computing ? "true" : undefined} />;
   return (
-    <Surface
-      level="chip" 
-      className="pointer-events-auto flex items-center gap-single px-single py-half text-xs"
+    <WorldStatusRow
       data-slot="world-compute-status"
       data-compute-phase={status.phase}
       data-compute-cancellable={status.cancellable ? "" : undefined}
@@ -202,19 +217,17 @@ export function WorldComputeStatusPane({
       role="status"
       aria-busy={status.computing ? "true" : undefined}
     >
-      {status.computing ? <Spinner size="small" /> : null}
-      <span data-slot="world-compute-phase">{phaseText ?? labels.loading}</span>
-      {percent === null ? null : (
-        <span data-slot="world-compute-progress">
-          {status.unitsDone}/{status.unitsTotal} ({percent}%)
-        </span>
-      )}
+      <SharedBorderRow orientation="vertical" framed={false} data-shared-border-cell="" className="min-w-0 flex-1">
+        <SharedBorderRowCell data-slot="world-compute-phase">{phaseText ?? labels.loading}</SharedBorderRowCell>
+        {percent !== null && <SharedBorderRowCell data-slot="world-compute-progress" className="tabular-nums">{status.unitsDone}/{status.unitsTotal} ({percent}%)</SharedBorderRowCell>}
+        {status.computing && <Progress label={phaseText ?? labels.loading} value={percent === null ? undefined : status.unitsDone} max={status.unitsTotal || 1} />}
+      </SharedBorderRow>
       {status.cancellable ? (
-        <button {...sharedBorderlessBoxProps} type="button" data-slot="world-compute-cancel" data-cancel-action={status.cancelAction} data-cancel-run-id={status.cancelArgs.runId} data-cancel-generation={status.cancelArgs.generation} className="border px-half py-0 text-xs" onClick={onCancel}>
+        <button data-shared-border-cell="" type="button" data-slot="world-compute-cancel" data-cancel-action={status.cancelAction} data-cancel-run-id={status.cancelArgs.runId} data-cancel-generation={status.cancelArgs.generation} className={worldStatusActionClass} onClick={onCancel}>
           {labels.cancel}
         </button>
       ) : null}
-    </Surface>
+    </WorldStatusRow>
   );
 }
 
@@ -237,29 +250,15 @@ export function world3dPreviewBoxTransform(item: { readonly cornerA: readonly [n
   return { position, size, rotation: [0, 0, yaw] as [number, number, number] };
 }
 
-/** ➖️ One preview segment; its geometry lives as long as its end points stay. */
-function EngagementPreviewSegment({ from, to, color }: { readonly from: readonly [number, number, number]; readonly to: readonly [number, number, number]; readonly color: string }) {
-  const [x0, y0, z0] = from;
-  const [x1, y1, z1] = to;
-  const geometry = useMemo(() => {
-    const next = new BufferGeometry();
-    next.setAttribute("position", new BufferAttribute(new Float32Array([x0, y0, z0, x1, y1, z1]), 3));
-    return next;
-  }, [x0, y0, z0, x1, y1, z1]);
-  useEffect(() => () => geometry.dispose(), [geometry]);
-  return (
-    <lineSegments geometry={geometry} raycast={() => null}>
-      <lineBasicMaterial color={color} linewidth={2} />
-    </lineSegments>
-  );
-}
+const PREVIEW_UNIT_SEGMENT = new BufferGeometry();
+PREVIEW_UNIT_SEGMENT.setAttribute("position", new BufferAttribute(new Float32Array([0, 0, 0, 1, 1, 1]), 3));
 
-export function EngagementPreviewLayer({ items, color }: { readonly items: readonly WorldEngagementPreviewItem[]; readonly color: string }) {
+export function EngagementPreviewLayer({ items, color, toneHex }: { readonly toneHex: typeof resolveWorld3dToneHex; readonly items: readonly WorldEngagementPreviewItem[]; readonly color: string }) {
   if (!items.length) return null;
   return (
     <group>
       {items.map((item, index) => {
-        const paint = "tone" in item && item.tone ? resolveWorld3dToneHex(item.tone) : color;
+        const paint = "tone" in item && item.tone ? toneHex(item.tone) : color;
         if (item.kind === "point") {
           return (
             <mesh key={`preview-point-${index}`} position={item.position as [number, number, number]} raycast={() => null}>
@@ -269,17 +268,23 @@ export function EngagementPreviewLayer({ items, color }: { readonly items: reado
           );
         }
         if (item.kind === "segment") {
-          return <EngagementPreviewSegment key={`preview-segment-${index}`} from={item.from} to={item.to} color={paint} />;
+          const [x, y, z] = item.from;
+          const [endX, endY, endZ] = item.to;
+          return (
+            <lineSegments key={`preview-segment-${index}`} geometry={PREVIEW_UNIT_SEGMENT} position={[x, y, z]} scale={[endX - x, endY - y, endZ - z]} raycast={() => null}>
+              <lineBasicMaterial color={paint} linewidth={2} />
+            </lineSegments>
+          );
         }
         if (item.kind === "box-preview" && item.cornerA && item.cornerB) {
           const { position, size, rotation } = world3dPreviewBoxTransform({ cornerA: item.cornerA, cornerB: item.cornerB, height: item.height, yaw: item.yaw });
           const unit = world3dPreviewUnitBox();
           return (
             <group key={`preview-box-${index}`} position={position} rotation={rotation} scale={size}>
-              <mesh geometry={unit.box} dispose={null} raycast={() => null}>
+              <mesh geometry={unit.box} raycast={() => null}>
                 <meshBasicMaterial color={paint} transparent opacity={0.18} depthWrite={false} />
               </mesh>
-              <lineSegments geometry={unit.edges} dispose={null} raycast={() => null}>
+              <lineSegments geometry={unit.edges} raycast={() => null}>
                 <lineBasicMaterial color={paint} />
               </lineSegments>
             </group>

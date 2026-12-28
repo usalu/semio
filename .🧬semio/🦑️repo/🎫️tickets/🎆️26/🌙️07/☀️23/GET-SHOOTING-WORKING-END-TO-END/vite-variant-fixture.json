@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "variants": [
+    {
+      "id": "lowpoly",
+      "directory": "✏️s/🧑‍💻dev/🎭️variants/💠️lowpoly",
+      "binding": "lowpolyViteOptions",
+      "properties": [
+        "inventory",
+        "brands",
+        "browserSessionFactories",
+        "engines",
+        "referencedAssets",
+        "browserEntry"
+      ]
+    },
+    {
+      "id": "xlsx",
+      "directory": "✏️s/🧑‍💻dev/🎭️variants/📕️stdio-xlsx",
+      "binding": "createXlsxViteConfig",
+      "properties": [
+        "inventory",
+        "brands",
+        "browserSessionFactories",
+        "engines",
+        "referencedAssets",
+        "browserEntry"
+      ]
+    }
+  ]
+}

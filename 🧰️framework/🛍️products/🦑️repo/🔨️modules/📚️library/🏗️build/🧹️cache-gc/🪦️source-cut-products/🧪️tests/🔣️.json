@@ -1489,8 +1489,8 @@
    },
    "scope": "launch",
    "expected": {
-    "en": "Source-cut products kept: the products image is in use.",
-    "de": "Produkte der Quellschnitte behalten: das Produkt-Image wird benutzt."
+    "en": "Source-cut products passed over: the products image is in use (how much would be freed and who holds it: not known).",
+    "de": "Produkte der Quellschnitte übergangen: das Produkt-Image wird benutzt (wie viel frei würde und wer es hält: unbekannt)."
    }
   },
   {

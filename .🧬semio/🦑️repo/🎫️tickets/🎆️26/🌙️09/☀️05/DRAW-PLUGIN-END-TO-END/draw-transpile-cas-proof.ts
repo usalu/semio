@@ -1,0 +1,8 @@
+import {createHash} from "node:crypto";
+import {readFile,mkdir} from "node:fs/promises";
+import {join} from "node:path";
+import {nativeTranspileBinaryV1,nativeTranspileArgsV1,PLUGIN_COMPONENT_IMPORT_MAPS_V1} from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🦀️native-transpile/🟦️.ts";
+import {offloadCommandV1} from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts";
+const root=process.cwd(),input=join(root,".cache/b/p/m/browser/release/component-models/285067b377def16ed6e8c388/6b99c14e5981717a6dd2b412/📦️component.wasm"),output=join(import.meta.dir,"🗑️generated/transpile-cas"),binary=nativeTranspileBinaryV1(root,"release"),digest=createHash("sha256").update(await readFile(binary)).digest("hex"),base="semio_hub_draw_component";
+if(digest!=="bd80b6dd333fe586b3321adec48aa34224680d26b7de257598c027c3ab5fb8c8")throw Error("Transpiler does not match held receipt");await mkdir(output,{recursive:true});
+const result=await offloadCommandV1({tool:{name:"native-transpile",digest,file:binary},arguments:nativeTranspileArgsV1("@root/in/component.wasm","@root/out/transpiled",base,PLUGIN_COMPONENT_IMPORT_MAPS_V1),inputs:new Map([["in/component.wasm",input]]),outputs:new Map(),directories:new Map([["out/transpiled",output]]),root:join(import.meta.dir,"🗑️generated/transpile-offload"),environment:{...process.env,SEMIO_WORKSPACE_ROOT:root},label:"draw CAS transpile proof",key:null,peakMegabytes:3429,signal:AbortSignal.timeout(600000),onStage:stage=>console.error(JSON.stringify({stage}))});console.log(JSON.stringify({digest,result}));

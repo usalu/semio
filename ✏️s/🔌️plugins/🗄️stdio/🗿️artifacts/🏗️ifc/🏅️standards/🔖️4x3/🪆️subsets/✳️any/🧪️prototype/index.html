@@ -43,9 +43,11 @@
       .language-control, #status, #note, #search-result { color: var(--secondary); }
       .document-toolbar { display: grid; gap: .55rem; padding: .7rem; border: 1px solid var(--edge); border-radius: .6rem; background: var(--panel); }
       .file-actions { padding-block-start: .55rem; border-block-start: 1px solid var(--edge); }
-      .file-input { flex-wrap: wrap; }
-      #file { width: 7.3rem; font-size: 0; }
-      #file::file-selector-button { font: 15px/1.45 system-ui, sans-serif; color: #102623; background: var(--accent); border: 0; border-radius: .3rem; padding: .42rem .65rem; cursor: pointer; }
+      .file-input { position: relative; }
+      #file { position: absolute; inset-inline-start: 0; inset-block-start: 50%; width: 1px; height: 1px; margin: 0; clip-path: inset(50%); }
+      #filelabel { min-height: 2.35rem; padding: .38rem .63rem; color: #102623; background: var(--accent); border: 1px solid transparent; border-radius: .35rem; cursor: pointer; }
+      #file:focus-visible + #filelabel { outline: 2px solid var(--focus); outline-offset: 3px; }
+      #file:disabled + #filelabel { color: #a4b0ba; background: var(--surface); border-color: var(--edge); cursor: default; }
       #cancel:disabled { display: none; }
       .document-status { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; margin: .55rem 0 .7rem; }
       #document-filename { color: var(--accent); font-weight: 650; overflow-wrap: anywhere; max-width: 100%; }
@@ -95,7 +97,9 @@
         .document-actions select { width: 100%; }
         .document-toolbar button { min-width: 0; overflow-wrap: anywhere; }
         #draft-status:empty { display: none; }
-        .file-input { flex-wrap: nowrap; }
+        #draft-chooser { box-sizing: border-box; width: min(36rem, calc(100vw - 2rem)); max-width: calc(100vw - 2rem); max-height: calc(100dvh - 2rem); overflow: auto; }
+        #draft-chooser label, #draft-chooser select { display: block; width: 100%; min-width: 0; max-width: 100%; }
+        #draft-chooser option { overflow: hidden; text-overflow: ellipsis; }
         .language-control label, #new-edition-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
         .camera-tools, .camera-movement { gap: .35rem; }
       }
@@ -119,7 +123,7 @@
       <div id="editor" hidden>
         <div class="document-toolbar">
           <div class="document-actions">
-            <label class="file-input"><span id="filelabel"></span> <input id="file" type="file" accept=".ifc,.ifczip,.zip,application/x-ifc,application/x-step,application/zip"></label>
+            <label class="file-input"><input id="file" type="file" accept=".ifc,.ifczip,.zip,application/x-ifc,application/x-step,application/zip"><span id="filelabel"></span></label>
             <button id="sample"></button>
             <label><span id="new-edition-label"></span> <select id="new-edition">
               <option id="new-edition-choice" value="" selected disabled></option>
@@ -135,7 +139,25 @@
             <button id="cancel" disabled></button>
             <button id="draft-save" disabled></button>
             <button id="draft-resume" disabled></button>
+            <button id="draft-copy" type="button" disabled hidden></button>
             <span id="draft-status" role="status"></span>
+            <dialog id="draft-chooser" aria-labelledby="draft-chooser-title">
+              <h2 id="draft-chooser-title"></h2>
+              <p id="draft-chooser-status" role="status" aria-live="polite"></p>
+              <label><span id="draft-documents-label"></span><select id="draft-documents" size="5"></select></label>
+              <button id="draft-documents-previous" type="button"></button>
+              <button id="draft-documents-next" type="button"></button>
+              <label><span id="draft-revisions-label"></span><select id="draft-revisions" size="5"></select></label>
+              <button id="draft-revisions-previous" type="button"></button>
+              <button id="draft-revisions-next" type="button"></button>
+              <button id="draft-open" type="button"></button>
+              <div id="draft-replace-confirmation" hidden>
+                <p id="draft-replace-message"></p>
+                <button id="draft-replace-accept" type="button"></button>
+                <button id="draft-replace-cancel" type="button"></button>
+              </div>
+              <button id="draft-close" type="button"></button>
+            </dialog>
           </div>
         </div>
         <div class="document-status">
@@ -205,6 +227,8 @@
               <span id="search-result" role="status"></span>
               <span id="search-pages" hidden><button id="search-previous" type="button"></button> <button id="search-next" type="button"></button></span>
               <label><span id="entitylabel"></span> <select id="entity"></select></label>
+              <label><span id="global-id-label"></span> <input id="global-id-value" type="text" readonly aria-describedby="global-id-status"></label>
+              <button id="global-id-copy" type="button"></button> <span id="global-id-status" role="status" aria-live="polite"></span>
               <label><span id="fieldlabel"></span> <select id="field"></select></label>
               <label><span id="namelabel"></span> <textarea id="name" rows="1"></textarea></label>
               <div class="inspector-actions">
@@ -233,6 +257,11 @@
               <span id="geometry-result" role="status"></span>
               <form id="extrusion-form" hidden>
                 <label><span id="extrusion-label"></span> <input id="extrusion-depth" type="number" step="any"></label>
+                <div id="beam-section-fields" hidden>
+                  <p id="beam-section-origin"></p>
+                  <label><span id="beam-section-width-label"></span> <input id="beam-section-width" type="number" step="any" min="0" aria-describedby="beam-section-origin" required></label>
+                  <label><span id="beam-section-height-label"></span> <input id="beam-section-height" type="number" step="any" min="0" aria-describedby="beam-section-origin" required></label>
+                </div>
                 <button type="submit" id="extrusion-apply"></button>
               </form>
               <span id="placement-result" role="status" hidden></span>
@@ -258,6 +287,68 @@
                 </form>
               </details>
             </div>
+            <section id="slab-opening-navigation" aria-labelledby="slab-opening-navigation-title" hidden>
+              <h2 id="slab-opening-navigation-title" tabindex="-1"></h2>
+              <ol id="slab-opening-navigation-rows"></ol>
+              <div><button id="slab-opening-navigation-previous" type="button"></button> <span id="slab-opening-navigation-page" aria-live="polite"></span> <button id="slab-opening-navigation-next" type="button"></button></div>
+            </section>
+            <details id="slab-cut-authoring" hidden>
+              <summary id="slab-cut-title"></summary>
+              <p id="slab-cut-note" role="status"></p>
+              <form id="slab-cut-form" hidden>
+                <fieldset id="slab-cut-fields" aria-labelledby="slab-cut-title" disabled>
+                  <fieldset id="slab-cut-mode"><legend id="slab-cut-mode-label"></legend><label><input id="slab-cut-through" type="radio" name="slab-cut-kind" value="through" checked> <span id="slab-cut-through-label"></span></label><label><input id="slab-cut-recess" type="radio" name="slab-cut-kind" value="recess"> <span id="slab-cut-recess-label"></span></label></fieldset>
+                  <label id="slab-cut-depth-field" hidden><span id="slab-cut-depth-label"></span> <input id="slab-cut-depth" type="number" step="any" required disabled></label>
+                  <label><span id="slab-cut-x-label"></span> <input id="slab-cut-x" type="number" step="any" value="0" required></label>
+                  <label><span id="slab-cut-y-label"></span> <input id="slab-cut-y" type="number" step="any" value="0" required></label>
+                  <label><span id="slab-cut-length-label"></span> <input id="slab-cut-length" type="number" step="any" required></label>
+                  <label><span id="slab-cut-width-label"></span> <input id="slab-cut-width" type="number" step="any" required></label>
+                  <button id="slab-cut-create" type="submit"></button>
+                </fieldset>
+              </form>
+            </details>
+            <details id="opening-authoring" hidden>
+              <summary id="opening-title"></summary>
+              <p id="opening-note" role="status" hidden></p>
+              <dl id="slab-opening-preview" aria-labelledby="opening-title" hidden></dl>
+              <form id="slab-remove-form" hidden><label><input id="slab-remove-confirm" type="checkbox"> <span id="slab-remove-confirm-label"></span></label> <button id="slab-remove-apply" type="submit" disabled></button></form>
+              <form id="opening-form">
+                <fieldset id="opening-fields" aria-labelledby="opening-title" disabled>
+                  <label><span id="opening-x-label"></span> <input id="opening-x" type="number" step="any" value="0" required></label>
+                  <label><span id="opening-y-label"></span> <input id="opening-y" type="number" step="any" value="0" required></label>
+                  <label><span id="opening-z-label"></span> <input id="opening-z" type="number" step="any" value="1" required></label>
+                  <label><span id="opening-length-label"></span> <input id="opening-length" type="number" step="any" value="1" required></label>
+                  <label><span id="opening-thickness-label"></span> <input id="opening-thickness" type="number" step="any" value="0.4" required></label>
+                  <label><span id="opening-height-label"></span> <input id="opening-height" type="number" step="any" value="1" required></label>
+                  <button id="opening-apply" type="submit"></button>
+                </fieldset>
+              </form>
+              <details id="opening-filling" hidden>
+                <summary id="opening-filling-title"></summary>
+                <form id="opening-filling-form">
+                  <fieldset id="opening-filling-fields" aria-labelledby="opening-filling-title" disabled>
+                    <fieldset id="opening-filling-kind">
+                      <legend id="opening-filling-kind-label"></legend>
+                      <label><input id="opening-filling-door" type="radio" name="opening-filling-kind" value="door" checked> <span id="opening-filling-kind-door"></span></label>
+                      <label><input id="opening-filling-window" type="radio" name="opening-filling-kind" value="window"> <span id="opening-filling-kind-window"></span></label>
+                    </fieldset>
+                    <label><span id="opening-filling-name-label"></span> <input id="opening-filling-name" type="text" maxlength="255" pattern=".*\S.*" required></label>
+                    <label><span id="opening-filling-thickness-label"></span> <input id="opening-filling-thickness" type="number" step="any" value="0.05" required></label>
+                    <button id="opening-filling-apply" type="submit"></button>
+                  </fieldset>
+                </form>
+              </details>
+            </details>
+            <details id="filling-depth-edit" hidden>
+              <summary id="filling-depth-title"></summary>
+              <p id="filling-depth-note" role="status"></p>
+              <form id="filling-depth-form" hidden>
+                <fieldset id="filling-depth-fields" aria-labelledby="filling-depth-title" disabled>
+                  <label><span id="filling-depth-label"></span> <input id="filling-depth-value" type="number" step="any" required></label>
+                  <button id="filling-depth-apply" type="submit"></button>
+                </fieldset>
+              </form>
+            </details>
             <details id="delete-occurrence" hidden>
               <summary id="delete-occurrence-title"></summary>
               <p id="delete-occurrence-description"></p>
@@ -291,6 +382,7 @@
                       <button type="button" id="material-choice-next"></button>
                     </div>
                     <button id="material-create-apply" type="submit"></button>
+                    <button id="material-remove" type="button" hidden disabled></button>
                   </form>
                 </details>
               </nav>
@@ -348,7 +440,9 @@
                   <option value="wall" id="prism-wall" selected></option>
                   <option value="slab" id="prism-slab"></option>
                   <option value="column" id="prism-column"></option>
+                  <option value="beam" id="prism-beam"></option>
                 </select></label>
+                <p id="prism-beam-note" hidden></p>
                 <label id="prism-storey-field" hidden><span id="prism-storey-label"></span> <select id="prism-storey" aria-labelledby="prism-storey-label" required disabled></select></label>
                 <label><span id="wall-name-label"></span> <input id="wall-name"></label>
                 <label><span id="wall-length-label"></span> <input id="wall-length" type="number" step="any" value="4" required></label>

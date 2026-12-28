@@ -53,6 +53,11 @@ impl<'ctx> WindowActionsCtx<'ctx> {
 
     /// 🪪️ Retains the exact originating app for deferred guest callbacks.
     pub fn queue_owned_host_effects(&mut self, controller_id: &str, effects: Vec<semio_framework::kernel::Effect>, action_owner: Option<(String, u32)>) {
+        self.queue_operation_host_effects(controller_id, effects, action_owner, None);
+    }
+
+    /// 🎫 Preserves the issuing operation across deferred host effects.
+    pub fn queue_operation_host_effects(&mut self, controller_id: &str, effects: Vec<semio_framework::kernel::Effect>, action_owner: Option<(String, u32)>, operation: Option<u64>) {
         if effects.is_empty() { return; }
         let origins = semio_renderer_wgpu_shell_surfaces::replacement_origins(&effects);
         if let Some((plugin, instance)) = action_owner.clone().or_else(|| self.document_effect_session()).filter(|_| !origins.is_empty()) {
@@ -66,6 +71,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
         if clipboard_pending || self.settle.deferred_document_load.is_some() || self.settle.held_host_continuation.is_some() || !self.settle.held_host_effects.is_empty() {
             let session = self.document_effect_session();
             self.settle.held_host_effects.push_back(DeferredHostEffects {
+                operation,
                 session,
                 action_owner,
                 controller_id: controller_id.into(),
@@ -74,7 +80,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
             });
             return;
         }
-        self.apply_host_effects_until_load(controller_id, effects.into_iter(), true, action_owner);
+        self.apply_host_effects_until_load(controller_id, effects.into_iter(), true, action_owner, operation);
     }
 
     fn document_effect_session(&self) -> Option<(String, u32)> {
@@ -95,7 +101,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
             }
             let Some(batch) = self.settle.held_host_continuation.take().or_else(|| self.settle.held_host_effects.pop_front()) else { return false; };
             if batch.session == self.document_effect_session() {
-                self.apply_caused_host_effects(batch.cause, &batch.controller_id, batch.effects, batch.action_owner);
+                self.apply_caused_host_effects(batch.cause, &batch.controller_id, batch.effects, batch.action_owner, batch.operation);
             }
             return true;
         };
@@ -163,7 +169,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                     }
                     self.settle.owe_refresh(UiDirtyScope::Full);
                     if let Some((plugin_id, instance_id)) = &following.session { self.chrome.chrome_build.agent.settle_agent_follow_ups(plugin_id, *instance_id, true); }
-                    self.apply_caused_host_effects(following.cause, &following.controller_id, following.effects, following.action_owner);
+                    self.apply_caused_host_effects(following.cause, &following.controller_id, following.effects, following.action_owner, following.operation);
                 }
                 Ok(Err(error)) => {
                     if let Some((plugin_id, instance_id)) = &following.session { self.chrome.chrome_build.agent.settle_agent_follow_ups(plugin_id, *instance_id, false); }
@@ -199,18 +205,18 @@ impl<'ctx> WindowActionsCtx<'ctx> {
         }
     }
 
-    fn apply_caused_host_effects(&mut self, cause: Option<u64>, controller_id: &str, effects: std::vec::IntoIter<semio_framework::kernel::Effect>, action_owner: Option<(String, u32)>) {
+    fn apply_caused_host_effects(&mut self, cause: Option<u64>, controller_id: &str, effects: std::vec::IntoIter<semio_framework::kernel::Effect>, action_owner: Option<(String, u32)>, operation: Option<u64>) {
         let previous = self.chrome.chrome_build.agent.replacement_guard.enter(cause);
-        self.apply_host_effects_until_load(controller_id, effects, false, action_owner);
+        self.apply_host_effects_until_load(controller_id, effects, false, action_owner, operation);
         self.chrome.chrome_build.agent.replacement_guard.enter(previous);
     }
 
-    fn apply_host_effects_until_load(&mut self, controller_id: &str, mut effects: std::vec::IntoIter<semio_framework::kernel::Effect>, _from_dispatch: bool, action_owner: Option<(String, u32)>) {
+    fn apply_host_effects_until_load(&mut self, controller_id: &str, mut effects: std::vec::IntoIter<semio_framework::kernel::Effect>, _from_dispatch: bool, action_owner: Option<(String, u32)>, operation: Option<u64>) {
         loop {
             #[cfg(not(target_arch = "wasm32"))]
             if !_from_dispatch && !self.docs.native_clipboard.is_bound()
                 && matches!(effects.as_slice().first(), Some(semio_framework::kernel::Effect::ClipboardWrite { .. })) {
-                self.settle.held_host_continuation = Some(DeferredHostEffects { session: self.document_effect_session(), action_owner, controller_id: controller_id.into(), effects, cause: self.chrome.chrome_build.agent.replacement_guard.current() });
+                self.settle.held_host_continuation = Some(DeferredHostEffects { operation, session: self.document_effect_session(), action_owner, controller_id: controller_id.into(), effects, cause: self.chrome.chrome_build.agent.replacement_guard.current() });
                 return;
             }
             let Some(effect) = effects.next() else { break };
@@ -244,6 +250,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                     self.settle.deferred_document_load = Some(DeferredDocumentLoad::Queued {
                         pack, spr, origin: None,
                         following: DeferredHostEffects {
+                            operation,
                             session: self.document_effect_session(),
                             action_owner,
                             controller_id: controller_id.into(),
@@ -257,6 +264,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                     self.settle.deferred_document_load = Some(DeferredDocumentLoad::Queued {
                         pack, spr, origin: Some(origin),
                         following: DeferredHostEffects {
+                            operation,
                             session: self.document_effect_session(),
                             action_owner,
                             controller_id: controller_id.into(),
@@ -338,10 +346,31 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                     let Some(owner) = action_owner.clone().or_else(|| self.document_effect_session()) else { continue };
                     self.chrome.chrome_build.agent.replacement_guard.follow_action(controller_id, &import_action);
                     #[cfg(target_arch = "wasm32")]
-                    self.opening.pending_file_opens.push(PendingFileOpen { owner, controller_id: controller_id.to_string(), accept, read_as, import_action, args, multiple, max_file_bytes });
+                    {
+                        let begin = ActionDescriptor { controller_id: controller_id.to_string(), action: semio_framework::kernel::BEGIN_IMPORT_PICK_ACTION_ID.into(), args: None };
+                        let enabled = self.docs.action_session_for_owner(&begin, self.plugins, Some((&owner.0, owner.1)))
+                            .is_some_and(|session| session.app.actions.iter().any(|action| action.id == semio_framework::kernel::BEGIN_IMPORT_PICK_ACTION_ID));
+                        let args = if enabled {
+                            let Some(sequence) = self.opening.pick_schedule.allocate(&owner, true) else { continue };
+                            self.opening.pending_pick_begins.push((owner.clone(), controller_id.to_string(), sequence.clone()));
+                            Some(semio_renderer_wgpu_shell_doc_open::pick_sequence_args(args, &sequence))
+                        } else { args };
+                        self.opening.pending_file_opens.push(PendingFileOpen { owner, controller_id: controller_id.to_string(), accept, read_as, import_action, args, multiple, max_file_bytes, pick_guarded: enabled });
+                        if enabled { self.opening.submit_pending_file_opens(self.settle); }
+                    }
                     #[cfg(not(target_arch = "wasm32"))]
                     {
-                        if self.queue_original_media(controller_id, args.as_ref()) { continue; }
+                        if self.queue_original_media(controller_id, args.as_ref(), &accept, &owner, operation) { continue; }
+                        let begin = ActionDescriptor { controller_id: controller_id.to_string(), action: semio_framework::kernel::BEGIN_IMPORT_PICK_ACTION_ID.into(), args: None };
+                        let enabled = self.docs.action_session_for_owner(&begin, self.plugins, Some((&owner.0, owner.1)))
+                            .is_some_and(|session| session.app.actions.iter().any(|action| action.id == semio_framework::kernel::BEGIN_IMPORT_PICK_ACTION_ID));
+                        if enabled {
+                            if let Some(sequence) = self.opening.pick_schedule.allocate(&owner, true) {
+                                let args = Some(semio_renderer_wgpu_shell_doc_open::pick_sequence_args(args, &sequence));
+                                self.opening.pending_guarded_file_opens.push((semio_renderer_wgpu_shell_doc_open::PendingFileOpen { owner, controller_id: controller_id.to_string(), accept, read_as, import_action, args, multiple, max_file_bytes, pick_guarded: true }, sequence));
+                            }
+                            continue;
+                        }
                         let controller_id = controller_id.to_string();
                         self.settle.submit_shell_io_future(async move {
                             let FileOpenAnswer { opened, refusal } =
@@ -357,7 +386,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                         let bound = self.docs.native_clipboard.is_bound();
                         self.docs.native_clipboard.wrote(bound);
                         if bound && !effects.as_slice().is_empty() {
-                            self.settle.held_host_continuation = Some(DeferredHostEffects { session: self.document_effect_session(), action_owner, controller_id: controller_id.into(), effects, cause: self.chrome.chrome_build.agent.replacement_guard.current() });
+                            self.settle.held_host_continuation = Some(DeferredHostEffects { operation, session: self.document_effect_session(), action_owner, controller_id: controller_id.into(), effects, cause: self.chrome.chrome_build.agent.replacement_guard.current() });
                             return;
                         }
                     }

@@ -1,0 +1,7 @@
+# Browser tools Original ingress
+
+`🎛️commands/🛠️dev/🌐️browser-tools/🟦️.ts` supplies `BrowserToolsScript` for a root `dev browser-tools <engine>…` route. It validates finite unique engine IDs against the authored renderer registry before effects, checks the Original checkout and live source, derives mode from Original, prepares the canonical browser wasm toolchain and Binaryen, invokes each exact registered `WasmScript`, then builds the font packer and invokes the Infinite font publication owner. Existing producer storage, capacity and compiler receipt custody remain in force. It deliberately runs the owners rather than interpreting existing markers as evidence of freshness. The explicit `surface graph` selection does not consult the generated playground catalog. Cancellation is checked between stages and carried controls reach the existing producers.
+
+Root integration must issue repository script providers, import the module and call `new BrowserToolsScript(this.implementationRoot, this.repoRoot, this.invocation).run(segments.slice(1))`. The root command file is owned by the coordinator and was not edited here.
+
+Focused Bun tests passed: 3 tests, 18 assertions; a language-neutral JSON corpus is checked with Ajv and a SQLite registry membership oracle, and tests cover selection, failure and cancellation. No real producer or heavy build was run. The route itself still requires end-to-end verification with a genuine Original.

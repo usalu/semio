@@ -60,8 +60,8 @@ fn default_camera_json() -> String {
     world3d_camera_json([3.0, -3.0, 2.0], [0.0, 0.0, 0.0], 45.0)
 }
 
-/// 📦️ Measures imported vertices after their world-space rotation and translation.
-fn imported_bounds(positions: &[f32], position: [f64; 3], rotation: [f64; 4]) -> Option<([f64; 3], [f64; 3])> {
+/// 📦️ Measures mesh vertices after their world-space rotation and translation.
+fn mesh_bounds(positions: &[f32], position: [f64; 3], rotation: [f64; 4]) -> Option<([f64; 3], [f64; 3])> {
     let [x, y, z, w] = rotation;
     let mut minimum = [f64::INFINITY; 3];
     let mut maximum = [f64::NEG_INFINITY; 3];
@@ -80,7 +80,7 @@ fn view_preview_payload(snapshot: &Process3dSnapshot) -> UiAssemblyResult<(Strin
     use semio_framework::mesh_io::{GlbImporter, MeshImporter};
     use semio_s_artifact_process_process3d_model::snapshot::{decode_process3d_model_data_url, WorkingSolid};
     let scene = semio_s_artifact_process_process3d_model::snapshot::process_working_scene_from_snapshot(snapshot);
-    let (mesh, position, rotation, imported) = match &scene.stock.solid {
+    let (mesh, position, rotation) = match &scene.stock.solid {
         WorkingSolid::ImportedMesh { mesh_url } => {
             let bytes = decode_process3d_model_data_url(mesh_url).ok_or_else(|| PluginAssemblyError::new("process3d.preview.failed", "Invalid imported mesh data URL"))?;
             let mesh = GlbImporter.import(&bytes).map_err(|error| PluginAssemblyError::new("process3d.preview.failed", error.to_string()))?;
@@ -90,12 +90,12 @@ fn view_preview_payload(snapshot: &Process3dSnapshot) -> UiAssemblyResult<(Strin
                 let (sine, cosine) = (snapshot.stock_pose.angle * 0.5).sin_cos();
                 [x * sine / length, y * sine / length, z * sine / length, cosine]
             } else { [0.0, 0.0, 0.0, 1.0] };
-            (Some(mesh), snapshot.stock_pose.position, rotation, true)
+            (Some(mesh), snapshot.stock_pose.position, rotation)
         }
-        _ => (processed_mesh(&scene, None).map_err(|error| PluginAssemblyError::new("process3d.preview.failed", error.to_string()))?, [0.0; 3], [0.0, 0.0, 0.0, 1.0], false),
+        _ => (processed_mesh(&scene, None).map_err(|error| PluginAssemblyError::new("process3d.preview.failed", error.to_string()))?, [0.0; 3], [0.0, 0.0, 0.0, 1.0]),
     };
     let Some(mesh) = mesh else { return Ok(("[]".into(), "[]".into(), None)) };
-    let bounds = imported.then(|| imported_bounds(&mesh.positions, position, rotation)).flatten();
+    let bounds = mesh_bounds(&mesh.positions, position, rotation);
     let meshes = json::Value::Array(vec![json::object([("id".to_string(), json::Value::String("processed".to_string())), ("data".to_string(), json::Value::from(mesh))])]);
     let floats = |values: &[f64]| json::Value::Array(values.iter().copied().map(json::Value::from).collect());
     let instances = json::Value::Array(vec![json::object([
@@ -118,7 +118,7 @@ pub fn render(snapshot: &Process3dSnapshot, locale: semio_plugin::Locale) -> UiA
     if let Some(bounds) = bounds {
         let mut scene = semio_plugin::world3d_scene(default_camera_json(), meshes_json, instances_json, selection_json, &semio_plugin::WorldSunConfig::default());
         scene.fit_json = Some(semio_plugin::world3d_fit_json(0, 1.2, Some(bounds)));
-        semio_plugin::scene_surface(MeshWindowKit::KIND_ID, SurfaceKind::World3d, &scene, semio_plugin::surface_name(locale, "3D view", "3D-Ansicht"), None)
+        semio_plugin::scene_surface(MeshWindowKit::KIND_ID, semio_plugin::app::SurfaceKind::World3d, &scene, semio_plugin::surface_name(locale, "3D view", "3D-Ansicht"), None)
     } else {
         MeshWindowKit::render(&MeshView { camera_json: default_camera_json(), meshes_json, instances_json, selection_json }, locale)
     }

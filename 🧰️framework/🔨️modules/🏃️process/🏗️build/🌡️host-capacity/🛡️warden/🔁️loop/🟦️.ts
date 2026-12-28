@@ -18,7 +18,7 @@ import {readWardenHostSampleV1} from "../📡️sample/🟦️.ts";
 import {readHostProcessRowsV1} from "../../🧺️unmanaged/🟦️.ts";
 import type {HostCapacityPortsV1} from "../../🎫️gate/📋️contract/🟦️.ts";
 import {buildScriptOutputDirectoryV1,type CompileBudgetPolicyV1} from "../../../../📦️artifacts/🏗️native-build/🎟️admission/🏔️ceiling/🟦️.ts";
-import {ownedCompressedWardenV1,paceHostWardenV1,formatHostWardenHoldV1,HOST_WARDEN_PLATFORMS_V1,HOST_WARDEN_ENTRY_V1,HOST_WARDEN_POLICY_V1,swapGrowthWardenV1,unadmittedWardenRootsV1,idleOrphanWardenRootsV1,claimGrowthWardenV1,hostWardenHoldsV1,HOST_WARDEN_SWAP_V1,HOST_WARDEN_TABLES_V1,HOST_WARDEN_TABLE_V1,buildHostWardenAlarmV1,classifyWardenSubjectsV1,decideHostWardenV1,discoverWardenWorkspacesV1,wardenTreeV1,parseWardenSwapV1,formatHostWardenCancelFailureV1,formatHostWardenNoticeV1,applyWardenClaimsV1,markWardenDoorsV1,judgeWardenPauseV1,wardenPauseRoleKeyV1,wardenPauseBackoffV1,formatHostWardenRequeueV1,hostWardenCancelRetryableV1,formatHostWardenStopReasonV1,isHostWardenV1,parseWardenProcessTableV1,planWardenSignalsV1,requireHostWardenV1,topWardenOthersV1,grantedWardenSubjectsV1,protectInteractiveWardenSubjectsV1,markWardenSubjectsV1,growingWardenSubjectsV1,foreignWardenHoldersV1,type HostWardenGrantV1,type HostWardenIncidentGrantsV1,type HostWardenAlarmV1,type HostWardenCancelV1,type HostWardenClaimV1,type HostWardenHostV1,type HostWardenMirrorV1,type HostWardenOtherV1,type HostWardenPolicyV1,type HostWardenPreviousV1,type HostWardenStateV1,type HostWardenRowV1,type HostWardenSubjectV1,type HostWardenTablesV1} from "../🟦️.ts";
+import {ownedCompressedWardenV1,paceHostWardenV1,formatHostWardenHoldV1,HOST_WARDEN_PLATFORMS_V1,HOST_WARDEN_ENTRY_V1,HOST_WARDEN_POLICY_V1,swapGrowthWardenV1,unadmittedWardenRootsV1,coveredUnadmittedWardenClaimsV1,idleOrphanWardenRootsV1,claimGrowthWardenV1,hostWardenHoldsV1,HOST_WARDEN_SWAP_V1,HOST_WARDEN_TABLES_V1,HOST_WARDEN_TABLE_V1,buildHostWardenAlarmV1,classifyWardenSubjectsV1,decideHostWardenV1,discoverWardenWorkspacesV1,wardenTreeV1,parseWardenSwapV1,formatHostWardenCancelFailureV1,formatHostWardenNoticeV1,applyWardenClaimsV1,markWardenDoorsV1,judgeWardenPauseV1,wardenPauseRoleKeyV1,wardenPauseBackoffV1,formatHostWardenRequeueV1,hostWardenCancelRetryableV1,formatHostWardenStopReasonV1,isHostWardenV1,parseWardenProcessTableV1,planWardenSignalsV1,requireHostWardenV1,topWardenOthersV1,grantedWardenSubjectsV1,protectInteractiveWardenSubjectsV1,markWardenSubjectsV1,growingWardenSubjectsV1,foreignWardenHoldersV1,type HostWardenGrantV1,type HostWardenIncidentGrantsV1,type HostWardenAlarmV1,type HostWardenCancelV1,type HostWardenClaimV1,type HostWardenHostV1,type HostWardenMirrorV1,type HostWardenOtherV1,type HostWardenPolicyV1,type HostWardenPreviousV1,type HostWardenStateV1,type HostWardenRowV1,type HostWardenSubjectV1,type HostWardenTablesV1} from "../🟦️.ts";
 import {sleepUnlessAborted} from "../../../../../⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 import {applyHostMemorySafetyV1,decideHostMemorySafetyV1} from "../🪓️memory-safety/🟦️.ts";
 import {findRunawayWardenBranchV1} from "../🚨️runaway/🟦️.ts";
@@ -205,7 +205,10 @@ export function readHostWardenGrantsV1(wardenDirectory:string,charge?:Readonly<{
    const row=diskGrant&&isHostCapacityV1("GrantLadder",ladder)?mergeHostGrantLadderV1(diskGrant,ladder as HostGrantLadderV1):diskGrant;
    const stats=charge!==undefined&&row?.retainReservation===true&&row.footprintUnknown!==true?readJson(join(folder,value.id+".stats")):undefined;
    const charged=charge!==undefined&&row?.retainReservation===true?chargedHostMegabytesV1(charge.policy,isHostCapacityV1("GrantStats",stats)?{...row,...stats as object}:row,charge.nowMs):value.reservedMegabytes;
-   found.push({id:value.id,pid:value.pid as number,reservedMegabytes:Math.floor(charged),...typeof value.startMs==="number"?{startMs:value.startMs}:{},...typeof value.label==="string"?{label:value.label}:{},...value.operation==="interactive-service"&&value.priority==="interactive"&&value.retainReservation===true&&diskGrant!==undefined?{interactiveService:true,serviceMegabytes:value.reservedMegabytes}:{},...row?.priority==="speculative"?{speculative:true}:{},...value.operation==="cargo-growth"&&typeof value.label==="string"&&value.label.startsWith("unit-growth:")?{parentId:value.label.slice(12)}:{}});
+   const custody = row === undefined || row.foreign !== undefined || row.lentSinceMs !== undefined || !(typeof row.startMs === "number" && row.startMs > 0)
+    ? undefined
+    : row.operation !== "unadmitted-run" ? "explicit" : row.priority === "lent" && row.retainReservation === true ? "synthetic" : undefined;
+   found.push({id:value.id,pid:value.pid as number,reservedMegabytes:Math.floor(charged),...custody === undefined ? {} : { custody },...typeof value.startMs==="number"?{startMs:value.startMs}:{},...typeof value.label==="string"?{label:value.label}:{},...value.operation==="interactive-service"&&value.priority==="interactive"&&value.retainReservation===true&&diskGrant!==undefined?{interactiveService:true,serviceMegabytes:value.reservedMegabytes}:{},...row?.priority==="speculative"?{speculative:true}:{},...value.operation==="cargo-growth"&&typeof value.label==="string"&&value.label.startsWith("unit-growth:")?{parentId:value.label.slice(12)}:{}});
   }
  }}catch{}
  return found;
@@ -213,12 +216,15 @@ export function readHostWardenGrantsV1(wardenDirectory:string,charge?:Readonly<{
 
 /** ⏳️ Reads the pids that wait at the capacity gate (`queue/<arrival>-<id>.json` beside the warden directory): the process of each pending request, except the claims the warden itself booked (`unadmitted-run`: they carry the pid of the tree they claim for and would shelter it for ever). A file that is not a request is skipped.
  * @see ../🟦️.ts `unadmittedWardenRootsV1` */
-export function readHostWardenWaitersV1(wardenDirectory:string):readonly Pick<HostWardenGrantV1,"pid">[]{
- const folder=join(dirname(wardenDirectory),"queue"),found:Pick<HostWardenGrantV1,"pid">[]=[];
+export function readHostWardenWaitersV1(wardenDirectory:string):readonly Pick<HostWardenGrantV1,"pid"|"startMs">[]{
+ const folder=join(dirname(wardenDirectory),"queue"),found:Pick<HostWardenGrantV1,"pid"|"startMs">[]=[];
  try{for(const name of readdirSync(folder)){
   if(!name.endsWith(".json"))continue;
-  const value=readJson(join(folder,name)) as {request?:{operation?:unknown};pid?:unknown}|undefined;
-  if(value!==undefined&&value!==null&&Number.isInteger(value.pid)&&(value.pid as number)>1&&value.request?.operation!=="unadmitted-run")found.push({pid:value.pid as number});
+  const value=readJson(join(folder,name)) as {request?:{operation?:unknown};pid?:unknown;startMs?:unknown}|undefined;
+  if(value!==undefined&&value!==null&&Number.isInteger(value.pid)&&(value.pid as number)>1&&value.request?.operation!=="unadmitted-run"){
+   const startMs = isHostCapacityV1("Waiter", value) && typeof value.startMs === "number" ? value.startMs : undefined;
+   found.push({pid:value.pid as number,...startMs===undefined?{}:{startMs}});
+  }
  }}catch{}
  return found;
 }
@@ -669,8 +675,13 @@ export async function runHostWardenLoopV1(options:HostWardenLoopOptionsV1):Promi
  const claims=new Map<string,{firstMs:number;granted:boolean;running:boolean}>();
  const idleHistory=new Map<string,Readonly<{atMs:number;cpuSeconds:number}>>(),idleReported=new Set<string>();
  let previousGrants:readonly number[]=[];
- const flagUnadmitted=(rows:readonly HostWardenRowV1[],list:readonly HostWardenSubjectV1[],grants:readonly HostWardenGrantV1[],waiting:readonly Pick<HostWardenGrantV1,"pid">[],now:number):readonly HostWardenSubjectV1[]=>{
+ const flagUnadmitted=(rows:readonly HostWardenRowV1[],list:readonly HostWardenSubjectV1[],grants:readonly HostWardenGrantV1[],waiting:readonly Pick<HostWardenGrantV1,"pid"|"startMs">[],now:number):readonly HostWardenSubjectV1[]=>{
   if(ports.admit===undefined)return list;
+  const idlePolicy = options.hostPolicy?.memory.idle;
+  if (ports.release && idlePolicy && mode() === "enforce") {
+   const maximumWrapperKilobytes = 1024 * (idlePolicy.serviceKeepMegabytes ?? idlePolicy.keepMegabytes);
+   for (const wrapper of coveredUnadmittedWardenClaimsV1(rows, grants, maximumWrapperKilobytes, readProcessStartV1, waiting)) ports.release(wrapper);
+  }
   const held=[...grants,...previousGrants.filter(pid=>!grants.some(grant=>grant.pid===pid)&&rows.some(row=>row.pid===pid)).map(pid=>({id:"previous",pid,reservedMegabytes:0}))];previousGrants=grants.map(grant=>grant.pid);
   const candidates=unadmittedWardenRootsV1(rows,list,held,waiting,options.doors),idle=new Map(idleOrphanWardenRootsV1(idleHistory,rows,candidates,now,policy).map(entry=>[entry.subject.id,entry] as const)),roots=candidates.filter(root=>!idle.has(root.id)),ids=new Set(roots.map(root=>root.id)),flags=new Map<string,"claiming"|"refused">();
   for(const id of[...claims.keys()])if(!ids.has(id))claims.delete(id);

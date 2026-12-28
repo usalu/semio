@@ -108,6 +108,21 @@ pub fn parse_address_text(text: &str) -> Option<[u8; 32]> {
     Some(address)
 }
 
+/// 🪧️ The scheme under which a scene names a stored byte file.
+pub const BYTE_FILE_URL_SCHEME: &str = "semio-blob:";
+
+/// 👓️ The exact content reference named by a canonical byte-file URL.
+pub fn parse_byte_file_url(url: &str) -> Option<ByteReference> {
+    let (root, extent) = url.strip_prefix(BYTE_FILE_URL_SCHEME)?.split_once(':')?;
+    let digits = extent.strip_suffix('b')?;
+    if digits.is_empty() || digits.len() > 10 || digits.starts_with('0') || !digits.bytes().all(|byte| byte.is_ascii_digit()) {
+        return None;
+    }
+    let byte_size = digits.parse::<u64>().ok()?;
+    let root = parse_address_text(root)?;
+    (1..=BYTE_FILE_MAXIMUM_BYTES).contains(&byte_size).then_some(ByteReference { root, byte_size })
+}
+
 /// 📎️ What a plugin document says about a file it does not hold: root, length and media type.
 #[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
@@ -182,14 +197,17 @@ pub fn byte_link(file: &ByteReference) -> Result<ByteTreeLink, ByteTreeError> {
 
 /// 🚶️ Checks that `bytes` are the blob `link` asks for and names the blobs they name, in file order; a chunk names none.
 pub fn byte_links(link: &ByteTreeLink, bytes: &[u8]) -> Result<Vec<ByteTreeLink>, ByteTreeError> {
-    let (expected, links) = match link.kind {
-        ByteTreeKind::Chunk { bytes: expected } => (expected as usize, None),
+    Ok(checked_child_links(link, bytes)?.collect())
+}
+
+fn checked_child_links<'a>(link: &ByteTreeLink, bytes: &'a [u8]) -> Result<impl ExactSizeIterator<Item = ByteTreeLink> + DoubleEndedIterator + 'a, ByteTreeError> {
+    let (expected, level, byte_size) = match link.kind {
+        ByteTreeKind::Chunk { bytes } => (bytes as usize, 0, 0),
         ByteTreeKind::Node { level, byte_size } => {
             if level == 0 || byte_size == 0 || byte_size > span(level) {
                 return Err(ByteTreeError::Size);
             }
-            let children = byte_size.div_ceil(span(level - 1)) as usize;
-            (children * 32, Some((level - 1, byte_size)))
+            (byte_size.div_ceil(span(level - 1)) as usize * 32, level - 1, byte_size)
         }
     };
     if bytes.len() != expected {
@@ -198,16 +216,12 @@ pub fn byte_links(link: &ByteTreeLink, bytes: &[u8]) -> Result<Vec<ByteTreeLink>
     if *semio_framework_hash::hash(bytes).as_bytes() != link.hash {
         return Err(ByteTreeError::Hash);
     }
-    let Some((level, byte_size)) = links else { return Ok(Vec::new()) };
-    Ok(bytes
-        .chunks_exact(32)
-        .enumerate()
-        .map(|(at, child)| {
-            let mut hash = [0; 32];
-            hash.copy_from_slice(child);
-            link_of(hash, level, span(level).min(byte_size - at as u64 * span(level)))
-        })
-        .collect())
+    let below = span(level);
+    let links = if byte_size == 0 { &[] } else { bytes };
+    Ok(links.chunks_exact(32).enumerate().map(move |(at, child)| {
+        let hash = child.try_into().expect("fixed-width tree link");
+        link_of(hash, level, below.min(byte_size - at as u64 * below))
+    }))
 }
 
 /// ✍️ Builds a byte tree from bytes in pieces of any size. Every finished blob is handed to the sink once, chunks before
@@ -284,47 +298,86 @@ impl ByteTreeWriter {
     }
 }
 
+/// 📏️ Logical element limits for a range read; allocator capacity and retained-work grants remain the caller’s responsibility.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ByteTreeRangeDemand {
+    pub output_bytes: usize,
+    pub frontier_links: usize,
+}
+
 /// 📖️ Reads a byte tree blob by blob in file order: ask [`Self::next`], then [`Self::accept`] its bytes.
 #[derive(Clone, Debug)]
 pub struct ByteTreeReader {
-    open: Vec<ByteTreeLink>,
+    open: Vec<(ByteTreeLink, u64)>,
     bytes: Vec<u8>,
+    from: u64,
+    to: u64,
 }
 
 impl ByteTreeReader {
     /// 🚪️ A reader of `file`.
     pub fn new(file: &ByteReference) -> Result<Self, ByteTreeError> {
-        Ok(Self { open: vec![byte_link(file)?], bytes: Vec::new() })
+        Self::range(file, 0, file.byte_size)
+    }
+
+    /// 📏️ A reader of the half-open byte interval [from, to).
+    pub fn range(file: &ByteReference, from: u64, to: u64) -> Result<Self, ByteTreeError> {
+        Self::range_demand(file, from, to)?;
+        let root = byte_link(file)?;
+        Ok(Self { open: if from == to { Vec::new() } else { vec![(root, 0)] }, bytes: Vec::new(), from, to })
+    }
+
+    /// 📏️ Bounds live output, pending links without loading a blob.
+    pub fn range_demand(file: &ByteReference, from: u64, to: u64) -> Result<ByteTreeRangeDemand, ByteTreeError> {
+        let root = byte_link(file)?;
+        if from > to || to > file.byte_size { return Err(ByteTreeError::Size); }
+        if from == to { return Ok(ByteTreeRangeDemand { output_bytes: 0, frontier_links: 0 }); }
+        let level = match root.kind { ByteTreeKind::Chunk { .. } => 0, ByteTreeKind::Node { level, .. } => level as usize };
+        let leaves = ((to - 1) / BYTE_CHUNK_BYTES as u64 - from / BYTE_CHUNK_BYTES as u64 + 1) as usize;
+        Ok(ByteTreeRangeDemand {
+            output_bytes: (to - from) as usize,
+            frontier_links: leaves.min(1 + level * (BYTE_NODE_CHILDREN - 1)),
+        })
     }
 
     /// 🏁️ A reader with nothing left to read and no bytes.
     pub fn done() -> Self {
-        Self { open: Vec::new(), bytes: Vec::new() }
+        Self { open: Vec::new(), bytes: Vec::new(), from: 0, to: 0 }
     }
 
     /// ⏭️ The blob needed now; `None` once the file is complete.
     pub fn next(&self) -> Option<ByteTreeLink> {
-        self.open.last().copied()
+        self.open.last().map(|(link, _)| *link)
     }
 
     /// 🔭️ The next `count` blobs already known, in reading order, so that they can be asked for together.
     pub fn upcoming(&self, count: usize) -> impl Iterator<Item = ByteTreeLink> + '_ {
-        self.open.iter().rev().take(count).copied()
+        self.open.iter().rev().take(count).map(|(link, _)| *link)
     }
 
     /// 📥️ Takes the bytes of [`Self::next`]; refused bytes leave the reader unchanged.
     pub fn accept(&mut self, bytes: &[u8]) -> Result<(), ByteTreeError> {
         let Some(link) = self.next() else { return Err(ByteTreeError::Length) };
-        let children = byte_links(&link, bytes)?;
-        self.open.pop();
-        if matches!(link.kind, ByteTreeKind::Chunk { .. }) {
-            self.bytes.extend_from_slice(bytes);
+        let children = checked_child_links(&link, bytes)?;
+        let (_, offset) = self.open.pop().expect("next link");
+        match link.kind {
+            ByteTreeKind::Chunk { .. } => {
+                let from = self.from.saturating_sub(offset) as usize;
+                let to = (self.to - offset).min(bytes.len() as u64) as usize;
+                self.bytes.extend_from_slice(&bytes[from..to]);
+            }
+            ByteTreeKind::Node { level, .. } => {
+                let below = span(level - 1);
+                let first = (self.from.saturating_sub(offset) / below) as usize;
+                let end = ((self.to - offset).div_ceil(below) as usize).min(children.len());
+                self.open.extend(children.enumerate().skip(first).take(end - first).rev()
+                    .map(|(index, child)| (child, offset + index as u64 * below)));
+            }
         }
-        self.open.extend(children.into_iter().rev());
         Ok(())
     }
 
-    /// 📤️ The whole file once [`Self::next`] is `None`.
+    /// 📤️ The requested bytes once [`Self::next`] is `None`.
     pub fn into_bytes(self) -> Option<Vec<u8>> {
         self.open.is_empty().then_some(self.bytes)
     }

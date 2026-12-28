@@ -154,6 +154,8 @@ export function evaluateRemoteExecutionAdmissionV1(input:Readonly<{view:RemoteEx
  if(input.running>=input.concurrency)return answer({admit:false,reason:"slots"});
  if(remoteExecutionLoadSaturatedV1(input.view.host))return answer({admit:false,reason:"load"});
  if(gate==="pressure-warn"||gate==="pressure-critical")return answer({admit:false,reason:gate});
+ const large=(size:number):boolean=>size*10000>=input.view.host.totalMegabytes*REMOTE_EXECUTION_ADMISSION_POLICY_V1.largeUnitBasisPoints;
+ if(large(megabytes)&&[...held.map(row=>row.megabytes),...input.view.grants.filter(grant=>grant.operation==="remote-execution").map(grant=>grant.reservedMegabytes)].some(large))return answer({admit:false,reason:"memory"});
  if(decision?.verdict==="admit")return answer({admit:true});
  return answer({admit:false,reason:(decision?.reason??"memory") as RemoteExecutionRefusalV1});
 }

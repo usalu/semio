@@ -1,0 +1,44 @@
+[
+  {
+    "selection": {
+      "kind": "closure",
+      "roots": [
+        {
+          "project": "registry",
+          "target": "session",
+          "configuration": "release"
+        }
+      ]
+    },
+    "task": "registry:session:release",
+    "exclude": false,
+    "served": false
+  },
+  {
+    "selection": {
+      "kind": "tasks",
+      "tasks": [
+        {
+          "project": "registry",
+          "target": "session"
+        }
+      ],
+      "excludeDependencies": true
+    },
+    "task": "registry:session",
+    "exclude": true,
+    "served": true
+  },
+  {
+    "selection": {
+      "kind": "owners",
+      "projects": [
+        "registry"
+      ],
+      "exclude": []
+    },
+    "task": null,
+    "exclude": false,
+    "served": true
+  }
+]

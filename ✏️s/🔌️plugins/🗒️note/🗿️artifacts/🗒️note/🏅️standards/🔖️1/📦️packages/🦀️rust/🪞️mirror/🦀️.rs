@@ -45,7 +45,18 @@ pub mod standards {
                         pub mod deserializers {
                             #[path = "."]
                             pub mod artifacts {
-                                pub use semio_s_artifact_note_note_mutations::standards::v1::subsets::any::io::import::deserializers::artifacts::svg;
+                                #[path = "."]
+                                pub mod svg {
+                                    #[path = "."]
+                                    pub mod v1_1 {
+                                        #[path = "."]
+                                        pub mod any {
+                                            #[path = "../../../🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
                                 pub use semio_s_artifact_note_note_mut_family_4::standards::v1::subsets::any::io::import::deserializers::artifacts::pdf;
                                 pub use semio_s_artifact_note_note_mut_family_4::standards::v1::subsets::any::io::import::deserializers::artifacts::png;
                                 pub use semio_s_artifact_note_note_insert_table_row::standards::v1::subsets::any::io::import::deserializers::artifacts::json;

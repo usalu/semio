@@ -33,9 +33,14 @@ test("Forms has an owned static site for its full and scoped browser builds", as
 
 test("POC accepts only the selected successful Forms build-only receipt", () => {
  const id = "20261227T012345678Z-123-abc";
- const row = {id, state:"finished", exitCode:0, command:"repo tools exec --light bun -- ./current-forms-release.ts one two three four --build-only"};
- const output = "Starting Forms static React build\n";
+ const command = "repo tools exec --light bun -- ./.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/FORMS-PLUGIN-END-TO-END/current-forms-release.ts " + id + " 20261227T012345678Z-124-def";
+ const row = {id, state:"finished", exitCode:0, command};
+ const stage = "Starting Forms static React build\n";
+ const bundle = "Bundling os-dev:forms:react\n";
+ const output = stage + bundle + "FORMS_FULL_BUILD_V1 " + "a".repeat(64) + "\n";
  expect(checkFormsPocBuildReceipt(id,row,output)).toBe(true);
+ expect(() => checkFormsPocBuildReceipt(id,row,stage)).toThrow();
+ expect(() => checkFormsPocBuildReceipt(id,row,stage+bundle+"FORMS_FULL_BUILD_V1 invalid\n")).toThrow();
  expect(() => checkFormsPocBuildReceipt(id,row,"")).toThrow();
  expect(() => checkFormsPocBuildReceipt(id,row,output+"Starting packed Forms Chromium acceptance and Pages staging")).toThrow();
  expect(checkFormsPocBuildReceipt(id,{...row,state:"running"})).toBe(false);

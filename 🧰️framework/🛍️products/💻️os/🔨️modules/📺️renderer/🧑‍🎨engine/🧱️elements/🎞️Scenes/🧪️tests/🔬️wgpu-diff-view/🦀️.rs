@@ -89,6 +89,10 @@ fn neutral_presentation_fixture_drives_mono_geometry_color_and_pre_wrap() {
     close(metrics.inner.w, fixture["unified"]["contentWidth"].as_f64().unwrap());
     close(metrics.row_height, fixture["unified"]["rowHeight"].as_f64().unwrap());
     close(metrics.unified_text_x, fixture["unified"]["textX"].as_f64().unwrap());
+    close(metrics.inner.x, fixture["host"]["inset"].as_f64().unwrap());
+    close(metrics.split_divider_width, fixture["split"]["dividerWidth"].as_f64().unwrap());
+    assert_eq!(metrics.split_divider_x, metrics.inner.x + metrics.split_pane_width);
+    assert_eq!(metrics.split_right_x, metrics.split_divider_x + metrics.split_divider_width);
     close(metrics.split_pane_width, fixture["split"]["paneWidth"].as_f64().unwrap());
     close(metrics.split_right_x, fixture["split"]["rightX"].as_f64().unwrap());
     close(metrics.inner.x + theme.padding_standard + DIFF_GUTTER_COLUMN_W + theme.gap_standard, fixture["split"]["leftTextX"].as_f64().unwrap());

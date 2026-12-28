@@ -1,0 +1,47 @@
+{
+  "query": {
+    "part": "current-byte-references-v1"
+  },
+  "invalidQueries": [
+    {
+      "part": "current-byte-references-v1",
+      "at": 0
+    },
+    {
+      "part": "archive-byte-references-v1"
+    },
+    {
+      "part": "current-byte-references-v1",
+      "release": true
+    }
+  ],
+  "receipt": {
+    "version": 1,
+    "generation": "18446744073709551615",
+    "incarnation": "17",
+    "revision": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+    "references": [
+      "0101010101010101010101010101010101010101010101010101010101010101:3b",
+      "0202020202020202020202020202020202020202020202020202020202020202:65537b"
+    ]
+  },
+  "actorCapability": "current-byte-reference-v1",
+  "rootRequest": "semio-blob:0202020202020202020202020202020202020202020202020202020202020202:65537b",
+  "rootReceipt": {
+    "version": 1,
+    "generation": "18446744073709551615",
+    "incarnation": "17",
+    "revision": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+    "references": [
+      "0202020202020202020202020202020202020202020202020202020202020202:65537b"
+    ]
+  },
+  "identityReceipt": {
+    "version": 1,
+    "generation": "18446744073709551615",
+    "incarnation": "17",
+    "revision": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+    "references": []
+  },
+  "identityRequest": "identity"
+}

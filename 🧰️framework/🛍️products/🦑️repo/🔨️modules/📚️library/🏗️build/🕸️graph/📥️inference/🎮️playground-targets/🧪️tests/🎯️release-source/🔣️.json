@@ -50,6 +50,22 @@
       "freshness": false,
       "entries": [],
       "foreign": "variants/b/entry.ts"
+    },
+    {
+      "id": "optional-renderer",
+      "contribution": {
+        "ownerRoot": "variants/a",
+        "viteConfig": "variants/a/vite.ts",
+        "browserEntry": "variants/a/entry.ts",
+        "browserSessionFactories": []
+      },
+      "rendererRoot": null,
+      "freshness": true,
+      "entries": [
+        "variants/a/vite.ts",
+        "variants/a/entry.ts"
+      ],
+      "foreign": "variants/b/entry.ts"
     }
   ]
 }

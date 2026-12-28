@@ -9,7 +9,7 @@ import type { VolumeSolid } from "../../../../🧬️schema/🟦️.ts";
 import { outwardOrientation } from "../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
 import { FLOOD_BLOCK, floodOutside } from "../🌊️flood/🟦️.ts";
 import { VOLUME_LIMITS } from "../🧱️rules/🟦️.ts";
-import { edt1, extentOf, type World } from "../🌓️silhouette/🟦️.ts";
+import { extentOf, type World } from "../🌓️silhouette/🟦️.ts";
 import { copyMesh } from "../../../🧊️volume/🥽️posed/🟦️.ts";
 
 type Vec = readonly [number, number, number];
@@ -93,7 +93,7 @@ export function unionVolume(solids: readonly World[], cell: number): number {
   return total * cell * cell;
 }
 
-/** 🧊️ The volumes in m³ of two unions of closed meshes and of the first one eroded and dilated by `distanceM`, on one voxel grid of `cellM` metres: a quarter of the distance, raised only until the grid has at most `maxVoxels` cells and, for objects so large that this leaves the cell above the distance, the band is the cell (`bandM`). `coarse` is the second union, `fine` the first, `eroded` the cells of `fine` farther than the band from every empty cell and `dilated` the cells within the band of a cell of `fine`. The grid is never allocated whole: blocks of `BAND_BLOCK` columns with a margin of the band are transformed one at a time and empty blocks cost nothing, so memory stays bounded for a 70 m crane and a 10 m excavator keeps a band of two cells. */
+/** 🧊️ The volumes in m³ of two unions of closed meshes and of the first one eroded and dilated by `distanceM`, on one voxel grid of `cellM` metres: a quarter of the distance, raised only until the grid has at most `maxVoxels` cells and, for objects so large that this leaves the cell above the distance, the band is the cell (`bandM`). `coarse` is the second union, `fine` the first, `eroded` the cells of `fine` farther than the band from every empty cell and `dilated` the cells within the band of a cell of `fine`. The grid is never allocated: every column of cells is kept as its filled runs along y, and a ball of the band is a disc of neighbouring columns whose runs grow or shrink by the height of the ball above each, so memory and time follow the surfaces and not the cells. */
 export function bandVolumes(fine: readonly World[], coarse: readonly World[], distanceM: number, maxVoxels = 150_000_000): { readonly fine: number; readonly coarse: number; readonly eroded: number; readonly dilated: number; readonly cellM: number; readonly bandM: number } {
   const all = extentOf([...fine, ...coarse]);
   if (!Number.isFinite(all.min[0])) return { fine: 0, coarse: 0, eroded: 0, dilated: 0, cellM: distanceM, bandM: distanceM };
@@ -106,7 +106,7 @@ export function bandVolumes(fine: readonly World[], coarse: readonly World[], di
   const box = { min: grown.min, max: [grown.min[0]! + nx * h, grown.min[1]! + ny * h, grown.min[2]! + nz * h] as unknown as Vec };
   const fineMeshes = columnMeshes(fine, box, h), coarseMeshes = columnMeshes(coarse, box, h);
   const margin = Math.ceil(band / h) + 1;
-  const limit = (band / h) ** 2;
+  const disc = discOf((band / h) ** 2);
   const yRange = (lo: number, hi: number): [number, number] => [Math.ceil((lo - grown.min[1]!) / h - 0.5), Math.floor((hi - grown.min[1]!) / h - 0.5)];
   let [volFine, volCoarse, eroded, dilated] = [0, 0, 0, 0];
   for (let k0 = 0; k0 < nz; k0 += BAND_BLOCK)
@@ -124,31 +124,51 @@ export function bandVolumes(fine: readonly World[], coarse: readonly World[], di
         }
       if (!Number.isFinite(lo)) continue;
       const [y0, y1] = [Math.max(0, yRange(lo, lo)[0] - margin), Math.min(ny - 1, yRange(hi, hi)[1] + margin)];
-      const [bx, bz, by] = [e1 - e0, f1 - f0, y1 - y0 + 1];
-      if (by <= 0) continue;
-      const a = new Uint8Array(bx * by * bz);
-      const b = new Uint8Array(bx * by * bz);
-      const fill = (grid: Uint8Array, source: Map<number, [number, number][]>): void => {
+      const [bx, bz] = [e1 - e0, f1 - f0];
+      if (y1 < y0) continue;
+      const runsOf = (source: Map<number, [number, number][]>): Runs[] => {
+        const out: Runs[] = new Array<Runs>(bx * bz).fill(NO_RUNS);
         for (let k = f0; k < f1; k++)
           for (let i = e0; i < e1; i++) {
             const spans = source.get(k * nx + i);
             if (spans === undefined) continue;
-            for (const [u, v] of spans) for (let y = Math.max(y0, yRange(u, v)[0]); y <= Math.min(y1, yRange(u, v)[1]); y++) grid[((y - y0) * bz + (k - f0)) * bx + (i - e0)] = 1;
+            const runs: number[] = [];
+            for (const [u, v] of spans) {
+              const [from, to] = yRange(u, v);
+              appendRun(runs, Math.max(y0, from), Math.min(y1, to));
+            }
+            out[(k - f0) * bx + (i - e0)] = runs;
           }
+        return out;
       };
-      fill(a, spansFine);
-      fill(b, spansCoarse);
-      const near = distance3(a, bx, by, bz, 1);
-      const far = distance3(a, bx, by, bz, 0);
-      for (let y = 0; y < by; y++)
-        for (let k = k0; k < k1; k++)
-          for (let i = i0; i < i1; i++) {
-            const at = (y * bz + (k - f0)) * bx + (i - e0);
-            if (a[at]) volFine++;
-            if (b[at]) volCoarse++;
-            if (near[at]! <= limit) dilated++;
-            if (a[at] === 1 && far[at]! > limit) eroded++;
+      const a = runsOf(spansFine);
+      const b = runsOf(spansCoarse);
+      const shrunk = new Map<number, Runs>();
+      const shrunkOf = (at: number, ry: number): Runs => {
+        const key = at * margin + ry;
+        let hit = shrunk.get(key);
+        if (hit === undefined) shrunk.set(key, (hit = shrinkRuns(a[at]!, ry, y0, y1)));
+        return hit;
+      };
+      const near: number[] = [];
+      for (let k = k0; k < k1; k++)
+        for (let i = i0; i < i1; i++) {
+          const at = (k - f0) * bx + (i - e0);
+          volFine += runLength(a[at]!);
+          volCoarse += runLength(b[at]!);
+          near.length = 0;
+          let core: Runs = a[at]!;
+          for (const [di, dk, ry] of disc) {
+            const [x, z] = [i - e0 + di, k - f0 + dk];
+            if (x < 0 || z < 0 || x >= bx || z >= bz) continue;
+            const other = z * bx + x;
+            const runs = a[other]!;
+            for (let n = 0; n < runs.length; n += 2) near.push((Math.max(y0, runs[n]! - ry)) * RUN_KEY + Math.min(y1, runs[n + 1]! + ry));
+            if (core.length > 0) core = intersectRuns(core, shrunkOf(other, ry));
           }
+          eroded += runLength(core);
+          dilated += unionLength(near);
+        }
     }
   const cube = h * h * h;
   return { fine: volFine * cube, coarse: volCoarse * cube, eroded: eroded * cube, dilated: dilated * cube, cellM: h, bandM: band };
@@ -157,39 +177,76 @@ export function bandVolumes(fine: readonly World[], coarse: readonly World[], di
 /** 🧱️ How many columns a block of {@link bandVolumes} spans along x and z. */
 export const BAND_BLOCK = 48;
 
-/** 📏️ The squared distance in cells from every cell to the nearest cell whose value is `wanted` (Felzenszwalb-Huttenlocher in three passes). */
-export function distance3(grid: Uint8Array, nx: number, ny: number, nz: number, wanted: 0 | 1): Float32Array {
-  const big = 1e20;
-  const unset = Math.fround(big);
-  const out = new Float32Array(grid.length);
-  for (let i = 0; i < grid.length; i++) out[i] = grid[i] === wanted ? 0 : big;
-  const n = Math.max(nx, ny, nz);
-  const [f, d, z] = [new Float64Array(n), new Float64Array(n), new Float64Array(n + 1)];
-  const v = new Int32Array(n);
-  const pass = (length: number, stride: number, starts: readonly number[]): void => {
-    for (const start of starts) {
-      let [lo, hi] = [Infinity, -Infinity];
-      for (let q = 0; q < length; q++) {
-        const value = out[start + q * stride]!;
-        f[q] = value;
-        if (value < lo) lo = value;
-        if (value > hi) hi = value;
-      }
-      if (lo === hi && (lo === 0 || lo === unset)) continue;
-      edt1(f, length, d, v, z);
-      for (let q = 0; q < length; q++) out[start + q * stride] = d[q]!;
+/** 🪜️ The filled runs of one column of cells: first and last cell of each, ascending, neither overlapping nor touching. */
+type Runs = readonly number[];
+const NO_RUNS: Runs = [];
+const RUN_KEY = 2 ** 26;
+
+/** 🥏️ The column offsets of a ball of squared radius `limit` in cells, nearest first: along x, along z and how far the ball reaches along y above that column. */
+function discOf(limit: number): readonly (readonly [number, number, number])[] {
+  const radius = Math.floor(Math.sqrt(limit));
+  const out: [number, number, number][] = [];
+  for (let dk = -radius; dk <= radius; dk++)
+    for (let di = -radius; di <= radius; di++) {
+      if (di * di + dk * dk > limit) continue;
+      let ry = 0;
+      while (di * di + dk * dk + (ry + 1) * (ry + 1) <= limit) ry++;
+      out.push([di, dk, ry]);
     }
-  };
-  const xs: number[] = [];
-  for (let y = 0; y < ny; y++) for (let k = 0; k < nz; k++) xs.push((y * nz + k) * nx);
-  pass(nx, 1, xs);
-  const zs: number[] = [];
-  for (let y = 0; y < ny; y++) for (let i = 0; i < nx; i++) zs.push(y * nz * nx + i);
-  pass(nz, nx, zs);
-  const ys: number[] = [];
-  for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) ys.push(k * nx + i);
-  pass(ny, nz * nx, ys);
+  return out.sort((p, q) => p[0] * p[0] + p[1] * p[1] - (q[0] * q[0] + q[1] * q[1]));
+}
+
+function appendRun(runs: number[], from: number, to: number): void {
+  if (to < from) return;
+  const last = runs.length - 1;
+  if (last > 0 && from <= runs[last]! + 1) runs[last] = Math.max(runs[last]!, to);
+  else runs.push(from, to);
+}
+
+/** 🪚️ The cells of `runs` whose cells up to `ry` above and below, as far as they lie between `y0` and `y1`, are all filled. */
+function shrinkRuns(runs: Runs, ry: number, y0: number, y1: number): Runs {
+  const out: number[] = [];
+  for (let n = 0; n < runs.length; n += 2) {
+    const from = runs[n] === y0 ? y0 : runs[n]! + ry;
+    const to = runs[n + 1] === y1 ? y1 : runs[n + 1]! - ry;
+    if (from <= to) out.push(from, to);
+  }
   return out;
+}
+
+function intersectRuns(p: Runs, q: Runs): Runs {
+  const out: number[] = [];
+  for (let m = 0, n = 0; m < p.length && n < q.length; ) {
+    const from = Math.max(p[m]!, q[n]!), to = Math.min(p[m + 1]!, q[n + 1]!);
+    if (from <= to) out.push(from, to);
+    if (p[m + 1]! < q[n + 1]!) m += 2;
+    else n += 2;
+  }
+  return out;
+}
+
+function runLength(runs: Runs): number {
+  let total = 0;
+  for (let n = 0; n < runs.length; n += 2) total += runs[n + 1]! - runs[n]! + 1;
+  return total;
+}
+
+/** 🧵️ The number of cells that any of the runs packed as `from * RUN_KEY + to` covers. */
+function unionLength(packed: number[]): number {
+  for (let n = 1; n < packed.length; n++) {
+    const value = packed[n]!;
+    let m = n - 1;
+    for (; m >= 0 && packed[m]! > value; m--) packed[m + 1] = packed[m]!;
+    packed[m + 1] = value;
+  }
+  let total = 0, covered = -1;
+  for (const value of packed) {
+    const from = Math.floor(value / RUN_KEY), to = value - from * RUN_KEY;
+    if (to <= covered) continue;
+    total += to - Math.max(from, covered + 1) + 1;
+    covered = to;
+  }
+  return total;
 }
 
 type Orientation = { readonly normals: Float64Array; readonly closed: boolean };
@@ -307,49 +364,89 @@ const binOf =(v: number, lo: number, hi: number, n: number): number => Math.max(
 
 /** 🔎️ Whether the point is inside any of the closed meshes that `skip` does not exclude: parity of the crossings of a slightly skewed ray along +y (Möller-Trumbore), candidates taken from a grid over x and z of each mesh. */
 export function insideAny(solids: readonly World[], p: Vec, skip: (solid: World, index: number) => boolean = () => false): boolean {
-  const [d0, d1, d2] = [SKEW[0], SKEW[2], SKEW[1]];
   const [px, py, pz] = [p[0], p[1], p[2]];
   for (let k = 0; k < solids.length; k++) {
     const solid = solids[k]!;
-    const { min, max } = boxOf(solid);
-    const drift = 0.0004 * (max[1] - min[1]) + 1e-9;
-    if (px < min[0] - drift || px > max[0] + drift || pz < min[2] - drift || pz > max[2] + drift || py < min[1] || py > max[1] || skip(solid, k) || !isClosed(solid)) continue;
-    if (solid.separateCopies) {
-      if (insideAny(disjointParts(solid), p)) return true;
-      continue;
-    }
-    const g = gridOf(solid);
-    const { n, bins, stamp, rays } = g;
-    const [i0, i1] = [binOf(px - drift, g.min[0], g.max[0], n), binOf(px + drift, g.min[0], g.max[0], n)];
-    const [j0, j1] = [binOf(pz - drift, g.min[2], g.max[2], n), binOf(pz + drift, g.min[2], g.max[2], n)];
-    const mark = ++g.stampValue;
-    let crossings = 0;
-    for (let j = j0; j <= j1; j++)
-      for (let i = i0; i <= i1; i++) {
-        const bin = bins[j * n + i]!;
-        for (let m = 0; m < bin.length; m++) {
-          const face = bin[m]! / 3;
-          if (stamp[face] === mark) continue;
-          stamp[face] = mark;
-          const o = face * RAY_STRIDE;
-          const det = rays[o + 12]!;
-          if (Math.abs(det) < 1e-18) continue;
-          const s0 = px - rays[o]!;
-          const s1 = py - rays[o + 1]!;
-          const s2 = pz - rays[o + 2]!;
-          const u = (s0 * rays[o + 9]! + s1 * rays[o + 10]! + s2 * rays[o + 11]!) / det;
-          if (u < 0 || u > 1) continue;
-          const r0 = s1 * rays[o + 5]! - s2 * rays[o + 4]!;
-          const r1 = s2 * rays[o + 3]! - s0 * rays[o + 5]!;
-          const r2 = s0 * rays[o + 4]! - s1 * rays[o + 3]!;
-          const v = (d0 * r0 + d1 * r1 + d2 * r2) / det;
-          if (v < 0 || u + v > 1) continue;
-          if ((rays[o + 6]! * r0 + rays[o + 7]! * r1 + rays[o + 8]! * r2) / det > 0) crossings++;
-        }
-      }
-    if (crossings % 2 === 1) return true;
+    const box = boxOf(solid);
+    if (mayHold(box, px, py, pz) && !skip(solid, k) && holds(solid, box, px, py, pz)) return true;
   }
   return false;
+}
+
+type Bounds = { readonly min: Vec; readonly max: Vec };
+
+const driftOf = (box: Bounds): number => 0.0004 * (box.max[1] - box.min[1]) + 1e-9;
+
+function mayHold(box: Bounds, px: number, py: number, pz: number): boolean {
+  const { min, max } = box;
+  if (py < min[1] || py > max[1]) return false;
+  const drift = driftOf(box);
+  return !(px < min[0] - drift || px > max[0] + drift || pz < min[2] - drift || pz > max[2] + drift);
+}
+
+/** 🎯️ The parity test of {@link insideAny} for one mesh whose box may hold the point. */
+function holds(solid: World, box: Bounds, px: number, py: number, pz: number): boolean {
+  if (!isClosed(solid)) return false;
+  if (solid.separateCopies) return insideAny(disjointParts(solid), [px, py, pz]);
+  const [d0, d1, d2] = [SKEW[0], SKEW[2], SKEW[1]];
+  const drift = driftOf(box);
+  const g = gridOf(solid);
+  const { n, bins, stamp, rays } = g;
+  const i0 = binOf(px - drift, g.min[0], g.max[0], n), i1 = binOf(px + drift, g.min[0], g.max[0], n);
+  const j0 = binOf(pz - drift, g.min[2], g.max[2], n), j1 = binOf(pz + drift, g.min[2], g.max[2], n);
+  const mark = ++g.stampValue;
+  let crossings = 0;
+  for (let j = j0; j <= j1; j++)
+    for (let i = i0; i <= i1; i++) {
+      const bin = bins[j * n + i]!;
+      for (let m = 0; m < bin.length; m++) {
+        const face = bin[m]! / 3;
+        if (stamp[face] === mark) continue;
+        stamp[face] = mark;
+        const o = face * RAY_STRIDE;
+        const det = rays[o + 12]!;
+        if (Math.abs(det) < 1e-18) continue;
+        const s0 = px - rays[o]!;
+        const s1 = py - rays[o + 1]!;
+        const s2 = pz - rays[o + 2]!;
+        const u = (s0 * rays[o + 9]! + s1 * rays[o + 10]! + s2 * rays[o + 11]!) / det;
+        if (u < 0 || u > 1) continue;
+        const r0 = s1 * rays[o + 5]! - s2 * rays[o + 4]!;
+        const r1 = s2 * rays[o + 3]! - s0 * rays[o + 5]!;
+        const r2 = s0 * rays[o + 4]! - s1 * rays[o + 3]!;
+        const v = (d0 * r0 + d1 * r1 + d2 * r2) / det;
+        if (v < 0 || u + v > 1) continue;
+        if ((rays[o + 6]! * r0 + rays[o + 7]! * r1 + rays[o + 8]! * r2) / det > 0) crossings++;
+      }
+    }
+  return crossings % 2 === 1;
+}
+
+/** 🗂️ {@link insideAny} of one fixed list of meshes asked very often: a grid over x and z names the few meshes whose box can hold a point. */
+function enclosureOf(solids: readonly World[]): (p: Vec, skip?: (solid: World, index: number) => boolean) => boolean {
+  if (solids.length <= 8) return (p, skip) => insideAny(solids, p, skip);
+  const boxes = solids.map(boxOf);
+  const grown = boxes.map((box) => {
+    const drift = driftOf(box);
+    return [box.min[0] - drift, box.max[0] + drift, box.min[2] - drift, box.max[2] + drift] as const;
+  });
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const [a, b, c, d] of grown) if (a <= b && c <= d) [x0, x1, z0, z1] = [Math.min(x0, a), Math.max(x1, b), Math.min(z0, c), Math.max(z1, d)];
+  const n = Math.max(1, Math.min(64, Math.ceil(2 * Math.sqrt(solids.length))));
+  const lists: number[][] = Array.from({ length: n * n }, () => []);
+  grown.forEach(([a, b, c, d], k) => {
+    if (!(a <= b && c <= d)) return;
+    for (let j = binOf(c, z0, z1, n); j <= binOf(d, z0, z1, n); j++) for (let i = binOf(a, x0, x1, n); i <= binOf(b, x0, x1, n); i++) lists[j * n + i]!.push(k);
+  });
+  return (p, skip) => {
+    const [px, py, pz] = [p[0], p[1], p[2]];
+    if (px < x0 || px > x1 || pz < z0 || pz > z1) return false;
+    for (const k of lists[binOf(pz, z0, z1, n) * n + binOf(px, x0, x1, n)]!) {
+      const solid = solids[k]!;
+      if (mayHold(boxes[k]!, px, py, pz) && !skip?.(solid, k) && holds(solid, boxes[k]!, px, py, pz)) return true;
+    }
+    return false;
+  };
 }
 
 /** 🧱️ A contact plane through `point` with the unit `normal`: faces lying in it within `toleranceM` and facing along it do not count as exposed (the ground under a foot, the wall behind a casing). */
@@ -423,11 +520,16 @@ export function exposedShares(target: readonly World[], against: readonly World[
     const outward = orientationOf(solid).normals;
     const reachM = Math.max(probeM, contactM) + 1e-6;
     const [lo, hi] = [boxOf(solid).min, boxOf(solid).max];
-    const near = against.filter((other) => {
-      if (other === solid || ignore(other)) return false;
+    const near: World[] = [];
+    const nearBoxes: Bounds[] = [];
+    for (const other of against) {
+      if (other === solid || ignore(other)) continue;
       const box = boxOf(other);
-      return [0, 1, 2].every((k) => box.min[k]! - reachM <= hi[k]! && box.max[k]! + reachM >= lo[k]!) && isClosed(other);
-    });
+      if (!([0, 1, 2].every((k) => box.min[k]! - reachM <= hi[k]! && box.max[k]! + reachM >= lo[k]!) && isClosed(other))) continue;
+      near.push(other);
+      nearBoxes.push(box);
+    }
+    const around: number[] = [];
     for (let t = 0; t < solid.indices.length; t += 3) {
       const [a, b, c] = [solid.indices[t]! * 3, solid.indices[t + 1]! * 3, solid.indices[t + 2]! * 3];
       const e1 = [q[b]! - q[a]!, q[b + 1]! - q[a + 1]!, q[b + 2]! - q[a + 2]!];
@@ -442,10 +544,16 @@ export function exposedShares(target: readonly World[], against: readonly World[
         return (face[0] === "-" ? -1 : 1) * (n[0] * axis.x + n[1] * axis.y + n[2] * axis.z) >= cos;
       })) continue;
       if (planes.some((plane) => Math.abs(n[0] * plane.normal[0] + n[1] * plane.normal[1] + n[2] * plane.normal[2]) >= 0.9 && Math.abs((centroid[0] - plane.point[0]) * plane.normal[0] + (centroid[1] - plane.point[1]) * plane.normal[1] + (centroid[2] - plane.point[2]) * plane.normal[2]) <= plane.toleranceM)) continue;
-      const around = near.filter((other) => {
-        const box = boxOf(other);
-        return [0, 1, 2].every((k) => box.min[k]! - reachM <= Math.max(q[a + k]!, q[b + k]!, q[c + k]!) && box.max[k]! + reachM >= Math.min(q[a + k]!, q[b + k]!, q[c + k]!));
-      });
+      around.length = 0;
+      if (near.length > 0) {
+        const x0 = Math.min(q[a]!, q[b]!, q[c]!), x1 = Math.max(q[a]!, q[b]!, q[c]!);
+        const y0 = Math.min(q[a + 1]!, q[b + 1]!, q[c + 1]!), y1 = Math.max(q[a + 1]!, q[b + 1]!, q[c + 1]!);
+        const z0 = Math.min(q[a + 2]!, q[b + 2]!, q[c + 2]!), z1 = Math.max(q[a + 2]!, q[b + 2]!, q[c + 2]!);
+        for (let k = 0; k < near.length; k++) {
+          const { min, max } = nearBoxes[k]!;
+          if (min[0] - reachM <= x1 && max[0] + reachM >= x0 && min[1] - reachM <= y1 && max[1] + reachM >= y0 && min[2] - reachM <= z1 && max[2] + reachM >= z0) around.push(k);
+        }
+      }
       if (around.length === 0 && outside === undefined) {
         shares.air += twice / 2;
         continue;
@@ -457,7 +565,16 @@ export function exposedShares(target: readonly World[], against: readonly World[
       for (let s = 0; s < weights.length; s++) {
         const [wa, wb, wc] = weights[s]!;
         const base: Vec = [wa * q[a]! + wb * q[b]! + wc * q[c]!, wa * q[a + 1]! + wb * q[b + 1]! + wc * q[c + 1]!, wa * q[a + 2]! + wb * q[b + 2]! + wc * q[c + 2]!];
-        if (around.length > 0 && reach.some((r) => insideAny(around, [base[0] + n[0] * r, base[1] + n[1] * r, base[2] + n[2] * r]))) continue;
+        let buried = false;
+        for (let m = 0; m < reach.length && !buried; m++) {
+          const r = reach[m]!;
+          const px = base[0] + n[0] * r, py = base[1] + n[1] * r, pz = base[2] + n[2] * r;
+          for (let k = 0; k < around.length && !buried; k++) {
+            const box = nearBoxes[around[k]!]!;
+            buried = mayHold(box, px, py, pz) && holds(near[around[k]!]!, box, px, py, pz);
+          }
+        }
+        if (buried) continue;
         const why = outside === undefined ? "air" : outside(base, n, (first + t / 3) * SAMPLES_PER_FACE + s);
         if (why !== undefined) free[why]++;
       }
@@ -505,6 +622,7 @@ export function outsideOf(walls: readonly World[], featureM: number, probeM: num
     }
     return hit;
   };
+  const inWalls = enclosureOf(walls);
   const coverM = COVER_FEATURES * featureM;
   const seamM = SEAM_FEATURES * featureM;
   const stepM = FLOOD_BLOCK * flood.cellM;
@@ -529,7 +647,7 @@ export function outsideOf(walls: readonly World[], featureM: number, probeM: num
       const d = hits[k]!;
       march(d + seamM + probeM);
       const x = at(d + probeM);
-      if (insideAny(walls, x, (solid) => !own(solid))) continue;
+      if (inWalls(x, (solid) => !own(solid))) continue;
       if (hits.some((h) => h > d + probeM && h <= d + seamM)) continue;
       return flood.reaches(x, back);
     }
@@ -551,7 +669,7 @@ export function outsideOf(walls: readonly World[], featureM: number, probeM: num
       const d = hits[k]!;
       march(d + coverM + probeM);
       const x = at(d + probeM);
-      if (insideAny(walls, x)) continue;
+      if (inWalls(x)) continue;
       if (hits.some((h) => h > d + probeM && h <= d + coverM)) continue;
       return flood.reaches(x, n);
     }
@@ -561,7 +679,7 @@ export function outsideOf(walls: readonly World[], featureM: number, probeM: num
     reach: (base, n, own) => {
       const p: Vec = [base[0] + n[0] * probeM, base[1] + n[1] * probeM, base[2] + n[2] * probeM];
       if (flood.reaches(p, n)) return "air";
-      const hit = insideAny(walls, p, (solid) => own(solid) || !isOpen(solid)) ? -2 : flood.firstHit(p, [base[0] + n[0] * coverM, base[1] + n[1] * coverM, base[2] + n[2] * coverM]);
+      const hit = inWalls(p, (solid) => own(solid) || !isOpen(solid)) ? -2 : flood.firstHit(p, [base[0] + n[0] * coverM, base[1] + n[1] * coverM, base[2] + n[2] * coverM]);
       if ((hit === -2 || (hit >= 0 && !own(walls[hit]!) && isOpen(walls[hit]!))) && beyond(p, n)) return "cover";
       return closure(base, n, own) ? undefined : "cavity";
     },

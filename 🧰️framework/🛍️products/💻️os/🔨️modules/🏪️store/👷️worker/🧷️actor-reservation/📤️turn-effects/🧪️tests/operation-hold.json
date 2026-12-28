@@ -1,0 +1,4 @@
+{
+  "orders": [["guest-ack", "reply"], ["reply", "guest-ack"]],
+  "abortCases": ["retired", "rejected"]
+}

@@ -27,6 +27,32 @@ impl ShellDockState {
         Some((session, kind))
     }
 
+    /// 🎯️ Applies each window's committed utility request once per revision; a window's first sight only records its revision.
+    pub fn apply_requested_utilities(&self, windows: &mut WindowState, plugins: &PluginState, chrome: &mut ChromeState, docs: &mut DocumentState) {
+        let mut due = Vec::new();
+        for (window_id, engagement) in &windows.window_engagements {
+            let Some((owner, _)) = self.mounted_window(docs, plugins, window_id) else { continue };
+            if !docs.is_primary_session(owner) { continue; }
+            let request = engagement.requested_utility.as_ref();
+            let revision = request.map_or(0, |request| request.revision);
+            let seen = windows.utility_request_revisions.get(window_id).copied();
+            if seen.is_none_or(|seen| revision > seen) {
+                windows.utility_request_revisions.insert(window_id.clone(), revision);
+            }
+            if let (Some(seen), Some(request)) = (seen, request) {
+                if revision > seen {
+                    due.push((window_id.clone(), request.utility.clone()));
+                }
+            }
+        }
+        for (window_id, utility) in due {
+            let choice = (!utility.is_empty()).then_some(utility.as_str());
+            if self.utility_owner(docs, plugins, &window_id, choice).is_some() {
+                windows.set_active_utility(&window_id, choice, chrome, docs);
+            }
+        }
+    }
+
     /// 🎛️ Admit an action draft only for a mounted pane and a visible definition.
     pub fn accepts_action_draft(&self, docs: &DocumentState, plugins: &PluginState, id: &str, action_id: Option<&str>, arg_id: Option<&str>) -> bool {
         let Some((owner, kind)) = self.mounted_window(docs, plugins, id) else { return false };
@@ -105,21 +131,7 @@ impl ShellDockState {
             })
             .collect();
         let active = windows.active_utility_by_window.get(window_id).map(String::as_str);
-        fn bind_window(nodes: &mut [UtilityNode], window_id: &str) {
-            for node in nodes {
-                match node {
-                    UtilityNode::Toggle { on_change, .. } => {
-                        if let Some(semio_framework::DslValue::Object(args)) = on_change.args.as_mut() {
-                            args.push(("windowId".into(), semio_framework::DslValue::String(window_id.into())));
-                        }
-                    }
-                    UtilityNode::Collection { children, .. } => bind_window(children, window_id),
-                    _ => {}
-                }
-            }
-        }
-        let mut nodes = semio_ui_declaration::utilities::derive_utility_nodes(&session.app.controller_id, &specs, active);
-        bind_window(&mut nodes, window_id);
+        let nodes = semio_ui_declaration::utilities::derive_utility_nodes(&session.app.controller_id, window_id, &specs, active, windows.utility_generation(window_id));
         window_utility_bar_nodes(&nodes)
     }
 }

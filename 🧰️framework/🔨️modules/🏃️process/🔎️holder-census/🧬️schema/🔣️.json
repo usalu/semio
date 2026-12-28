@@ -1,0 +1,245 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "semio:framework:process:holder-census",
+ "title": "Holder census: the one question \"which processes hold this?\", answered held, free or unknown, for every caller that would remove, detach or reclaim.",
+ "definitions": {
+  "Policy": {
+   "const": {
+    "program": "lsof",
+    "darwinProgram": "/usr/sbin/lsof",
+    "arguments": {
+     "paths": [
+      "-n",
+      "-P",
+      "-F",
+      "pc",
+      "--"
+     ],
+     "mount": [
+      "-n",
+      "-P",
+      "-F",
+      "pc",
+      "+f",
+      "--"
+     ],
+     "tree": [
+      "-n",
+      "-P",
+      "-F",
+      "pc",
+      "+D"
+     ]
+    },
+    "milliseconds": {
+     "paths": 10000,
+     "mount": 10000,
+     "tree": 60000
+    },
+    "maximumBytes": 8388608,
+    "answeredStatuses": [
+     0,
+     1
+    ],
+    "foreignMountWarningHead": "lsof: WARNING: can't stat() ",
+    "foreignMountWarningMount": " file system ",
+    "wholeListings": [
+      "open",
+      "descriptors",
+      "working-directories"
+    ],
+    "listings": {
+     "open": [
+      "-n",
+      "-P",
+      "-F",
+      "pcfn"
+     ],
+     "descriptors": [
+      "-n",
+      "-P",
+      "-F0pcfatn"
+     ],
+     "working-directories": [
+      "-n",
+      "-P",
+      "-d",
+      "cwd",
+      "-F",
+      "pn"
+     ],
+     "working-directories-of": [
+      "-n",
+      "-P",
+      "-a",
+      "-d",
+      "cwd",
+      "-F",
+      "pn",
+      "-p",
+      "<pids>"
+     ],
+     "unlinked": [
+      "-n",
+      "-P",
+      "+L1"
+     ],
+     "listeners": [
+      "-n",
+      "-P",
+      "-iTCP:<port>",
+      "-sTCP:LISTEN"
+     ],
+     "sockets-of": [
+      "-a",
+      "-p",
+      "<pid>",
+      "-U",
+      "-F",
+      "n"
+     ],
+     "files-of": [
+      "-a",
+      "-p",
+      "<pid>",
+      "-F",
+      "ftn"
+     ]
+    },
+    "listingMilliseconds": 120000,
+    "listingMaximumBytes": 268435456
+   }
+  },
+  "Texts": {
+   "const": {
+    "no-census": {
+     "en": "Nothing on this system can say which processes hold <path>.",
+     "de": "Auf diesem System kann nichts angeben, welche Prozesse <path> halten."
+    },
+    "no-program": {
+     "en": "The program that lists open files is missing, so the holders of <path> are unknown.",
+     "de": "Das Programm, das offene Dateien auflistet, fehlt; die Halter von <path> sind unbekannt."
+    },
+    "timeout": {
+     "en": "The holders of <path> were not answered within <seconds> s.",
+     "de": "Die Halter von <path> wurden nicht innerhalb von <seconds> s beantwortet."
+    },
+    "failed": {
+     "en": "Listing the holders of <path> failed: <detail>",
+     "de": "Die Halter von <path> aufzulisten ist fehlgeschlagen: <detail>"
+    },
+    "unreadable": {
+     "en": "<path> could not be read completely, so its holders are unknown: <detail>",
+     "de": "<path> war nicht vollständig lesbar; seine Halter sind unbekannt: <detail>"
+    }
+   }
+  },
+  "Question": {
+   "oneOf": [
+    {
+     "type": "object",
+     "required": [
+      "of",
+      "paths"
+     ],
+     "properties": {
+      "of": {
+       "const": "paths"
+      },
+      "paths": {
+       "type": "array",
+       "minItems": 1,
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "required": [
+      "of",
+      "paths"
+     ],
+     "properties": {
+      "of": {
+       "enum": [
+        "mount",
+        "tree"
+       ]
+      },
+      "paths": {
+       "type": "array",
+       "minItems": 1,
+       "maxItems": 1,
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     "additionalProperties": false
+    }
+   ]
+  },
+  "Answer": {
+   "oneOf": [
+    {
+     "type": "object",
+     "required": [
+      "kind",
+      "holders"
+     ],
+     "properties": {
+      "kind": {
+       "const": "held"
+      },
+      "holders": {
+       "type": "array",
+       "minItems": 1
+      }
+     },
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "required": [
+      "kind"
+     ],
+     "properties": {
+      "kind": {
+       "const": "free"
+      }
+     },
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "required": [
+      "kind",
+      "reason",
+      "detail"
+     ],
+     "properties": {
+      "kind": {
+       "const": "unknown"
+      },
+      "reason": {
+       "enum": [
+        "no-census",
+        "no-program",
+        "timeout",
+        "failed",
+        "unreadable"
+       ]
+      },
+      "detail": {
+       "type": "string"
+      }
+     },
+     "additionalProperties": false
+    }
+   ]
+  }
+ }
+}

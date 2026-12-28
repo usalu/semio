@@ -7,6 +7,7 @@
 // #endregion 🧲️Header
 
 // #region 🔌️Adapters
+import "../🧊️scene-refs/🟦️.ts";
 import { act, cleanup, render } from "@semio-tech/ui-react/test";
 import { createElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -20,7 +21,7 @@ vi.mock("@react-three/fiber", async (importOriginal) => {
   camera.position.set(10, -10, 10);
   camera.lookAt(0, 0, 0);
   camera.updateMatrixWorld(true);
-  const state = { camera, gl: { domElement: { clientWidth: 800, clientHeight: 800 } }, scene: new three.Scene(), size: { width: 800, height: 800 }, raycaster: new three.Raycaster(), invalidate: () => {}, clock: { elapsedTime: 0 } };
+  const state = { events: { connected: document.createElement("canvas") }, camera, gl: { domElement: { clientWidth: 800, clientHeight: 800 } }, scene: new three.Scene(), size: { width: 800, height: 800 }, raycaster: new three.Raycaster(), invalidate: () => {}, clock: { elapsedTime: 0 } };
   return { ...actual, useFrame: () => {}, useThree: (selector?: (value: typeof state) => unknown) => (selector ? selector(state) : state), useLoader: () => null };
 });
 
@@ -41,14 +42,17 @@ vi.mock("@semio-tech/infinite-world-r3f", async (importOriginal) => {
 });
 
 import { World3dHost } from "../../🟦️.tsx";
-import { WindowInstanceIdContext } from "../../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
+import { createVersionedRegisterV1 } from "../../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
+import { windowInputReadersV1 } from "../../../🏛️ShellHost/📋️panel-hosting/🖱️input-registers/🟦️.ts";
+import fixture from "../🚦️input-order/window-utility.json";
+import { WindowActiveUtilityContext, WindowInstanceIdContext } from "../../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
 
 const dispatched: string[] = [];
 
-function sceneNode() {
+function sceneNode(windowId = "touch-window:1", activeUtility = "select") {
   return createElement(
     WindowInstanceIdContext.Provider,
-    { value: "touch-window:1" },
+    { value: windowId },
     createElement(World3dHost as never, {
       node: {
         type: "componentScene",
@@ -62,7 +66,7 @@ function sceneNode() {
           selectionJson: "{}",
           vorticesJson: "[]",
           attractionsJson: "[]",
-          interactionJson: '{"activeUtility":"select"}',
+          interactionJson: JSON.stringify({ activeUtility }),
         },
       },
       onAction: (descriptor: { action: string }) => {
@@ -88,6 +92,26 @@ describe("🤏️ world 3d host multi-touch", () => {
   afterEach(() => {
     cleanup();
     dispatched.length = 0;
+  });
+
+  it("tracks a utility per pane while the app tool and the picture are shared", () => {
+    const cell = (initial: string | null) => createVersionedRegisterV1<string | null>(initial);
+    const app = cell(null);
+    const left = cell(fixture.initial[0]!);
+    const right = cell(fixture.initial[1]!);
+    const pane = (id: string, register: typeof left, surfaceId = fixture.surface) => {
+      const readers = windowInputReadersV1(register, app);
+      const value = { surfaceId, utilityId: undefined, read: readers.readWindowUtility, readTool: readers.readTool };
+      return <WindowActiveUtilityContext.Provider value={value}>{sceneNode(id, fixture.scene)}</WindowActiveUtilityContext.Provider>;
+    };
+    const view = render(<>{pane("left", left)}{pane("right", right)}{pane("foreign", left, "elsewhere")}</>);
+    const choices = () => Array.from(view.container.querySelectorAll(".semio-world-3d-host"), host => JSON.parse(host.getAttribute("data-interaction-json")!).activeUtility);
+    expect(choices()).toEqual([...fixture.initial, fixture.scene]);
+    for (const { target, value, generation, expected } of fixture.events) {
+      const register = target === "app" ? app : target === "left" ? left : right;
+      act(() => { register.write(value, generation); });
+      expect(choices()).toEqual([...expected, fixture.scene]);
+    }
   });
 
   it("declares touch-action: none so the browser cannot steal the second contact for a page scroll", () => {

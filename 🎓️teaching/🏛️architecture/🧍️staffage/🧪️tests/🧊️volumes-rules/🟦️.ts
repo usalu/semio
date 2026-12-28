@@ -15,7 +15,7 @@ import { VOLUME_LIMITS, VOLUME_RULES, bandVolumes, checkVolumes, compareSolidLis
 import { insideAny } from "../../🔨️modules/🗂️catalog/🧊️volumes/🧮️measures/🟦️.ts";
 import { centreLineOf } from "../../🔨️modules/🗂️catalog/🧊️volumes/🧵️centreline/🟦️.ts";
 import { minimumWidth, slendernessOf, sortedExtents } from "../../🔨️modules/🗂️catalog/🧊️volumes/🧱️rules/🟦️.ts";
-import { CUT, Mask, bodyOutline, projectedBodyDistance, TILE_CELLS, extentOf, measureAsset, measureView, referenceOf, worldSolids, type World } from "../../🔨️modules/🗂️catalog/🧊️volumes/🌓️silhouette/🟦️.ts";
+import { CUT, Mask, bodyOutline, projectedBodyDistance, TILE_CELLS, extentOf, measureAsset, measureView, project, referenceOf, strokesOf, worldSolids, type World } from "../../🔨️modules/🗂️catalog/🧊️volumes/🌓️silhouette/🟦️.ts";
 import { evaluate } from "../../🔨️modules/🧮️evaluation/🟦️.ts";
 import { qualityOf } from "../../🔨️modules/🧊️volume/⏱️job/🟦️.ts";
 import { fixture } from "../🧰️support/🧰️.ts";
@@ -35,6 +35,7 @@ type Vectors = {
   envelopeArea: { pocketFraction: number; name: string; scale: ScaleDenominator; region: string; patch: Operation[]; fineScale: number; finePatch: Operation[] };
   retained: { cell: number; toleranceM2: number; cases: { view: "elevation" | "front" | "plan"; axis: number; far: number; near: number }[]; sampleSection: { scale: number; view: "elevation" | "front" | "plan"; plane: number; label: { en: string; de: string } } };
   emitters: { scale: ScaleDenominator; region: string; solid: string; untagged: Operation[]; removed: Operation[] };
+  sectionSpine: { scale: ScaleDenominator; bone: string; radiusM: number; arcRadiusM: number; arcM: number; sections: number; widthM: number; areaM2: number; toleranceM2: number };
   stroke: { pen: number; cases: { name: string; size: number[]; centres: number[][]; area: number }[] };
   burial: { table: { centre: number[]; size: number[] }; laptop: { centre: number[]; size: number[] }; area: number; probeM: number; toleranceM2: number };
   outer: { solids: { centre: number[]; size: number[] }[]; area: number; toleranceFraction: number };
@@ -899,6 +900,47 @@ describe("🧊️ C24: a slender solid is drawn as a stroke", () => {
   it("agrees with the buffered centre lines of shapely", { timeout: 300_000 }, () => {
     const input = cases.map((c) => ({ name: c.name, stroke: { lines: c.centres.map((p) => [[p[0]! - c.size[0]! / 2, p[1]!], [p[0]! + c.size[0]! / 2, p[1]!]]), width: Math.max(pen, c.size[1]!) } }));
     reference("stroke", { cases: input, own: Object.fromEntries(cases.map((c) => [c.name, area(slender(c))])), toleranceM2: 0.004 });
+  });
+});
+
+describe("🧊️ C24 refined: a thin curved loft is stroked along its sections", () => {
+  scenario("section-spine");
+  const spine = vectors.sectionSpine;
+  const strand = () => {
+    const half = spine.arcM / spine.arcRadiusM / 2;
+    const sections = Array.from({ length: spine.sections }, (_, i) => {
+      const t = -half + (2 * half * i) / (spine.sections - 1);
+      return { at: [0, spine.arcRadiusM * Math.cos(t), spine.arcRadiusM * Math.sin(t)], rx: spine.radiusM, ry: spine.radiusM };
+    });
+    const solid = { id: "strand", kind: "loft", bone: spine.bone, material: "skin", role: "body", tone: 0.5, slender: true, capStart: true, capEnd: true, sections };
+    const asset = patch(sample, [{ op: "replace", path: `/volumes/${spine.scale}/body`, value: [solid] }]) as Asset;
+    const state = evaluate(asset, { kind: "pose", pose: asset.presentation.defaultPose }, { kind: "scale", scale: { denominator: spine.scale } });
+    return worldSolids(asset, state.bones as never, spine.scale, "body")[0]!;
+  };
+  const faceOn = () => {
+    const world = strand();
+    return (["elevation", "front", "plan"] as const).map((view) => {
+      const rings = strokesOf(view, world, []);
+      const points = rings.flat();
+      const mask = new Mask({ minX: Math.min(...points.map((p) => p.x)) - 0.01, minY: Math.min(...points.map((p) => p.y)) - 0.01, maxX: Math.max(...points.map((p) => p.x)) + 0.01, maxY: Math.max(...points.map((p) => p.y)) + 0.01 }, 0.002);
+      for (const ring of rings) mask.fill([ring]);
+      const widths = rings.map((r) => Math.min(Math.hypot(r[0]!.x - r[1]!.x, r[0]!.y - r[1]!.y), Math.hypot(r[1]!.x - r[2]!.x, r[1]!.y - r[2]!.y)));
+      const centres = world.spine!.points;
+      const path = Array.from({ length: spine.sections }, (_, i) => project(view, centres[3 * i]!, centres[3 * i + 1]!, centres[3 * i + 2]!)).map((p) => [p.x, p.y]);
+      return { area: mask.cells.reduce((s, c) => s + c, 0) * 0.002 * 0.002, widths, path };
+    }).reduce((a, b) => (b.area > a.area ? b : a));
+  };
+
+  it("draws every segment as wide as the section, and the arc in full", () => {
+    const { area, widths } = faceOn();
+    expect(widths.length).toBe(spine.sections - 1);
+    for (const width of widths) expect(Math.abs(width - spine.widthM)).toBeLessThan(0.0005);
+    expect(Math.abs(area - spine.areaM2)).toBeLessThan(spine.toleranceM2);
+  });
+
+  it("agrees with the buffered path of shapely", { timeout: 300_000 }, () => {
+    const { area, path } = faceOn();
+    reference("section-spine", { cases: [{ name: "strand", stroke: { lines: [path], width: spine.widthM } }], own: { strand: area }, toleranceM2: spine.toleranceM2 });
   });
 });
 

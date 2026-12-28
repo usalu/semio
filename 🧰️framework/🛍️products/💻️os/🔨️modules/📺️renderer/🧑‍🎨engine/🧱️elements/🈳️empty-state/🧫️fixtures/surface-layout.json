@@ -1,0 +1,6 @@
+[
+  { "language": "en", "width": 156, "height": 104, "scroll": true, "examples": ["Bridge", "SampleWithoutBreaks012345678901234567890"] },
+  { "language": "de", "width": 202, "height": 138, "scroll": true, "examples": ["Brücke", "BeispielgrundrissmitlangemDokumentnamen"] },
+  { "language": "en", "width": 720, "height": 480, "scroll": false, "examples": ["Bridge", "Office"] },
+  { "language": "de", "width": 720, "height": 480, "scroll": false, "examples": ["Brücke", "Büro"] }
+]

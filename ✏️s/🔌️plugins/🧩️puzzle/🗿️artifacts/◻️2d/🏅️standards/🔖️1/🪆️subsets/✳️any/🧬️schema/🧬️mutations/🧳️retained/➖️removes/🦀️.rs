@@ -77,7 +77,7 @@ pub mod disconnect_handles{
 pub mod disconnect_kind_compatibility{
     use super::*;
     fn count(s:&Puzzle2dSnapshot)->usize{s.meta.kind_compatibility.len()}
-    fn is_at(s:&Puzzle2dSnapshot,at:usize,m:&M)->bool{match m{M::DisconnectKindCompatibility(p)=>s.meta.kind_compatibility.get(at).is_some_and(|r|r.source==p.source&&r.target==p.target),_=>unreachable!("admitted leaf")}}
+    fn is_at(s:&Puzzle2dSnapshot,at:usize,m:&M)->bool{match m{M::DisconnectKindCompatibility(p)=>s.meta.kind_compatibility.get(at).is_some_and(|r|r.identity()==p.identity()),_=>unreachable!("admitted leaf")}}
     fn open(d:&mut Puzzle2dDiff,_:&M,_:&Puzzle2dSnapshot,_:usize)->Result<usize,TryReserveError>{
         let mut delta=Puzzle2dKindCompatibilityDelta::default();
         delta.removed.try_reserve_exact(1)?;
@@ -85,7 +85,7 @@ pub mod disconnect_kind_compatibility{
         d.meta=Some(Puzzle2dMetaPatch{kind_compatibility:Some(delta),..Default::default()});
         Ok(capacity)
     }
-    fn skeleton(_:&M,s:&Puzzle2dSnapshot,at:usize,rows:&mut Inverse){let r=s.meta.kind_compatibility.get(at).expect("admitted original row");rows.push(M::ConnectKindCompatibility(ConnectKindCompatibility{source:Text::default(),target:Text::default(),bidirectional:r.bidirectional,important:r.important,specificity:r.specificity,index:Some(at)}))}
+    fn skeleton(_:&M,s:&Puzzle2dSnapshot,at:usize,rows:&mut Inverse){let r=s.meta.kind_compatibility.get(at).expect("admitted original row");rows.push(M::ConnectKindCompatibility(ConnectKindCompatibility{source:Text::default(),target:Text::default(),bidirectional:r.bidirectional,important:r.important,specificity:r.specificity,index:Some(at),id:None,catalog_id:None}))}
     fn sel_source(m:&M)->&Text{match m{M::DisconnectKindCompatibility(p)=>&p.source,_=>unreachable!("admitted leaf")}}
     fn sel_target(m:&M)->&Text{match m{M::DisconnectKindCompatibility(p)=>&p.target,_=>unreachable!("admitted leaf")}}
     src!(source,Text,420,DisconnectKindCompatibility,|p|&p.source);
@@ -93,14 +93,22 @@ pub mod disconnect_kind_compatibility{
     fn base_row<'a>(s:Ref<'a,Puzzle2dSnapshot>,at:usize)->Ref<'a,Puzzle2dKindCompatibility>{s.project(4,|s|&s.meta).project(5,|m|&m.kind_compatibility).project(at,move|v|v.get(at).expect("admitted original row"))}
     fn base_source<'a>(_:Ref<'a,M>,s:Ref<'a,Puzzle2dSnapshot>,at:usize)->Ref<'a,Text>{base_row(s,at).project(422,|r|&r.source)}
     fn base_target<'a>(_:Ref<'a,M>,s:Ref<'a,Puzzle2dSnapshot>,at:usize)->Ref<'a,Text>{base_row(s,at).project(423,|r|&r.target)}
-    fn put_source(d:&mut Puzzle2dDiff,_:&M,_:&Puzzle2dSnapshot,at:usize,v:Text){if let Some(delta)=d.meta.as_mut().and_then(|m|m.kind_compatibility.as_mut()){delta.removed.push(Puzzle2dKindCompatibilityRemoval{id:Puzzle2dKindCompatibilityKey{source:v,target:Text::default()},index:at})}}
+    fn base_id<'a>(_:Ref<'a,M>,s:Ref<'a,Puzzle2dSnapshot>,at:usize)->Ref<'a,OptText>{base_row(s,at).project(424,|r|&r.id)}
+    fn base_catalog_id<'a>(_:Ref<'a,M>,s:Ref<'a,Puzzle2dSnapshot>,at:usize)->Ref<'a,OptText>{base_row(s,at).project(425,|r|&r.catalog_id)}
+    fn owned(_:&M,s:&Puzzle2dSnapshot,at:usize)->bool{s.meta.kind_compatibility[at].catalog_id.is_some()}
+    fn put_source(d:&mut Puzzle2dDiff,_:&M,_:&Puzzle2dSnapshot,at:usize,v:Text){if let Some(delta)=d.meta.as_mut().and_then(|m|m.kind_compatibility.as_mut()){delta.removed.push(Puzzle2dKindCompatibilityRemoval{id:Puzzle2dKindCompatibilityKey{source:v,target:Text::default(),..Default::default()},index:at})}}
     fn put_target(d:&mut Puzzle2dDiff,_:&M,_:&Puzzle2dSnapshot,_:usize,v:Text){if let Some(row)=d.meta.as_mut().and_then(|m|m.kind_compatibility.as_mut()).and_then(|d|d.removed.last_mut()){row.id.target=v}}
     fn put_inverse_source(rows:&mut Inverse,_:&M,_:&Puzzle2dSnapshot,_:usize,v:Text){if let Some(M::ConnectKindCompatibility(p))=rows.first_mut(){p.source=v}}
     fn put_inverse_target(rows:&mut Inverse,_:&M,_:&Puzzle2dSnapshot,_:usize,v:Text){if let Some(M::ConnectKindCompatibility(p))=rows.first_mut(){p.target=v}}
+    fn put_inverse_id(rows:&mut Inverse,_:&M,_:&Puzzle2dSnapshot,_:usize,v:OptText){if let Some(M::ConnectKindCompatibility(p))=rows.first_mut(){p.id=v}}
+    fn put_catalog_id(d:&mut Puzzle2dDiff,_:&M,_:&Puzzle2dSnapshot,_:usize,v:OptText){if let Some(row)=d.meta.as_mut().and_then(|m|m.kind_compatibility.as_mut()).and_then(|d|d.removed.last_mut()){row.id.catalog_id=v}}
+    fn put_rule_id(d:&mut Puzzle2dDiff,_:&M,_:&Puzzle2dSnapshot,_:usize,v:OptText){if let Some(row)=d.meta.as_mut().and_then(|m|m.kind_compatibility.as_mut()).and_then(|d|d.removed.last_mut()){row.id.rule_id=v}}
+    fn put_inverse_catalog_id(rows:&mut Inverse,_:&M,_:&Puzzle2dSnapshot,_:usize,v:OptText){if let Some(M::ConnectKindCompatibility(p))=rows.first_mut(){p.catalog_id=v}}
+    fn invalid(m:&M)->Option<&'static str>{match m{M::DisconnectKindCompatibility(p)=>p.ownership_error(),_=>unreachable!("admitted leaf")}}
     pub static SPEC:Spec=Spec{
-        mode:Mode::Target,count,is_at,place:zero,invalid:never,missing:Msg::Fixed("kind-compatibility not found"),nested_missing:Msg::Fixed(""),duplicate:Msg::Fixed(""),noop:Msg::Fixed(""),tg:Tg{invalid:NONE,missing:A|B,nested:NONE,duplicate:NONE,noop:NONE},ta:Some(sel_source),tb:Some(sel_target),shape:None,check:go,open,open_bytes:size_of::<Puzzle2dKindCompatibilityRemoval>(),row_bytes:size_of::<Puzzle2dKindCompatibilityRemoval>(),skeleton,ireserve:1,cascade:None,
-        dfills:&[Fill::T(Step{n:0,source,put:put_source,when:always}),Fill::T(Step{n:1,source:target,put:put_target,when:always})],
-        ifills:&[Fill::T(Step{n:2,source:base_source,put:put_inverse_source,when:always}),Fill::T(Step{n:3,source:base_target,put:put_inverse_target,when:always})],
+        mode:Mode::Target,count,is_at,place:zero,invalid,missing:Msg::Fixed("kind-compatibility not found"),nested_missing:Msg::Fixed(""),duplicate:Msg::Fixed(""),noop:Msg::Fixed(""),tg:Tg{invalid:A|B,missing:A|B,nested:NONE,duplicate:NONE,noop:NONE},ta:Some(sel_source),tb:Some(sel_target),shape:None,check:go,open,open_bytes:size_of::<Puzzle2dKindCompatibilityRemoval>(),row_bytes:size_of::<Puzzle2dKindCompatibilityRemoval>(),skeleton,ireserve:1,cascade:None,
+        dfills:&[Fill::T(Step{n:0,source,put:put_source,when:always}),Fill::T(Step{n:1,source:target,put:put_target,when:always}),Fill::O(Step{n:0,source:base_catalog_id,put:put_catalog_id,when:owned}),Fill::O(Step{n:1,source:base_id,put:put_rule_id,when:owned})],
+        ifills:&[Fill::T(Step{n:2,source:base_source,put:put_inverse_source,when:always}),Fill::T(Step{n:3,source:base_target,put:put_inverse_target,when:always}),Fill::O(Step{n:2,source:base_id,put:put_inverse_id,when:always}),Fill::O(Step{n:3,source:base_catalog_id,put:put_inverse_catalog_id,when:owned})],
     };
 }
 

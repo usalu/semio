@@ -1,4 +1,6 @@
 /** 🧰️ Board2dHost session state: the scene, peer scope and window instance, the container, canvas, session and scheduler refs, the pending lanes, the gesture recognizer, the selection, epoch, error, context menu and suggestion state, the labels, the dispatchers, the vitals publishing, the render scheduler and the container size reader. */
+import { surfaceActionArgs } from "../../🗣️Interpreter/🌉️scene-host-contract/surface-action.ts";
+import { useWindowUtilityV1 } from "../../🚦️input-order/🖱️viewport/window-utility.ts";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "../../⚛️react-port/🟦️.ts";
 import { useLabel, useShellScopeOptional, registerIntroductionSurfaceResolver, windowElementId } from "@semio-tech/ui-react";
 import { type DemandFrameSchedulerV1, type Board2dWasmSession } from "@semio-tech/framework/canvas/react-renderer";
@@ -23,6 +25,14 @@ export function useBoardSessionState({ node, onAction, requestContextMenu }: Com
   sceneRef.current = scene;
   const emptySceneLabel = useLabel("ui.host.emptyScene");
   const containerRef = useRef<HTMLDivElement>(null);
+  const readUtility = useWindowUtilityV1(containerRef, node.surfaceId, scene?.activeUtility, "select");
+  const applied = useRef<{ session: Board2dWasmSession; utility: string } | null>(null);
+  const syncUtility = useCallback((session: Board2dWasmSession) => {
+    const utility = readUtility();
+    if (applied.current?.session === session && applied.current.utility === utility) return;
+    session.setActiveUtility?.(utility);
+    applied.current = { session, utility };
+  }, [readUtility]);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sessionRef = useRef<Board2dWasmSession | null>(null);
   const rawSessionRef = useRef<Board2dWasmSession | null>(null);
@@ -52,7 +62,7 @@ export function useBoardSessionState({ node, onAction, requestContextMenu }: Com
 
   const dispatch = useCallback(
     (action: string, args?: Record<string, unknown>) => {
-      onAction({ controllerId: node.controllerId, action, args: { surfaceId: node.surfaceId, ...args } });
+      onAction({ controllerId: node.controllerId, action, args: surfaceActionArgs(node.surfaceId, args) });
     },
     [peerScope, node.controllerId, node.surfaceId, onAction],
   );
@@ -61,7 +71,7 @@ export function useBoardSessionState({ node, onAction, requestContextMenu }: Com
    * "at most one round trip outstanding" gate can actually arm, since `dispatch` throws `onAction`'s
    * promise away (World3dHost wave B33: 72 hover turns enqueued by one 70-move storm, 11 settled). */
   const dispatchSettled = useCallback(
-    (action: string, args?: Record<string, unknown>) => Promise.resolve(onAction({ controllerId: node.controllerId, action, args: { surfaceId: node.surfaceId, ...args } })),
+    (action: string, args?: Record<string, unknown>) => Promise.resolve(onAction({ controllerId: node.controllerId, action, args: surfaceActionArgs(node.surfaceId, args) })),
     [node.controllerId, node.surfaceId, onAction],
   );
 
@@ -130,7 +140,7 @@ export function useBoardSessionState({ node, onAction, requestContextMenu }: Com
       },
     });
   }, [windowInstanceId, readContainerSize]);
-  return { board2dHostShellScope, boardStatusRef, bootSyncedRef, cameraInteractionActiveRef, cameraSettleTimeoutRef, canvasRef, containerRef, contextMenu, contextMenuTitleLabel, dispatch, dispatchSettled, dispatchSuggestion, emptySceneLabel, factory, gestureRecognizer, hoverActiveRef, localSelectionJson, mapContextMenu, mapSuggestionMenu, node, onPeerGestureEndedRef, peerRef, peerScope, pendingCameraDispatchRef, pendingEventRowsRef, pendingSelectionJsonRef, pendingSnapshotSceneRef, publishBoardVitals, publishBoardVitalsRef, rawSessionRef, readContainerSize, requestContextMenu, scene, sceneRef, scheduleRender, schedulerRef, sessionEpoch, sessionError, sessionRef, setContextMenu, setLocalSelectionJson, setSessionEpoch, setSessionError, setSuggestionFocus, shellContextMenuFallback, suggestionCheckingPlacementLabel, suggestionFocus, suggestionMenuTitleLabel, suggestionNoPlacementLabel, vitalsPendingRef, windowInstanceId };
+  return { board2dHostShellScope, boardStatusRef, bootSyncedRef, cameraInteractionActiveRef, cameraSettleTimeoutRef, canvasRef, containerRef, readUtility, syncUtility, contextMenu, contextMenuTitleLabel, dispatch, dispatchSettled, dispatchSuggestion, emptySceneLabel, factory, gestureRecognizer, hoverActiveRef, localSelectionJson, mapContextMenu, mapSuggestionMenu, node, onPeerGestureEndedRef, peerRef, peerScope, pendingCameraDispatchRef, pendingEventRowsRef, pendingSelectionJsonRef, pendingSnapshotSceneRef, publishBoardVitals, publishBoardVitalsRef, rawSessionRef, readContainerSize, requestContextMenu, scene, sceneRef, scheduleRender, schedulerRef, sessionEpoch, sessionError, sessionRef, setContextMenu, setLocalSelectionJson, setSessionEpoch, setSessionError, setSuggestionFocus, shellContextMenuFallback, suggestionCheckingPlacementLabel, suggestionFocus, suggestionMenuTitleLabel, suggestionNoPlacementLabel, vitalsPendingRef, windowInstanceId };
 }
 
 export type BoardCore1 = ReturnType<typeof useBoardSessionState>;

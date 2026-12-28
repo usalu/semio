@@ -68,7 +68,7 @@ const preparedOf = (swatch: string, id = "block", role: Shape["role"] = "body"):
   occluder: null,
   weightMm,
   hatch: null,
-  parent: null,
+  parent: null, paint: null, surface: null,
 });
 
 const context = (style: FileStyle, solid = true, viewpoint: "elevation" | "plan" = "elevation"): PaintContext => ({ style, theme: "light", solid, viewpoint, seedBase: "demo|goofy" });

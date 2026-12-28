@@ -17,10 +17,13 @@ import {hostEndpointsV1} from "../../📨️protocol/📍️endpoint/🏠️host
 import * as hostService from "../../🏛️service/🌐️host/🟨️.mjs";
 import {createGraphPlannerPortV1} from "../../🔌️ports/🧭️plan/🟨️.mjs";
 import {HERE} from "../🟦️.ts";
+import staleRefreshCases from "./stale-refresh.json" with {type:"json"};
+import {snapshotRefresherSetV1} from "../../../📸️snapshot/📌️read/🟦️.ts";
 
 const base=mkdtempSync(join(process.platform==="win32"?tmpdir():"/tmp","qs-"));
 afterAll(()=>rmSync(base,{recursive:true,force:true}));
 const REPLY={t:"plan-reply",revision:"r",plan:{tasks:[]},progress:[],cacheHits:false};
+const testEnvironment=(dir:string)=>({XDG_RUNTIME_DIR:dir,TMPDIR:dir,LOCALAPPDATA:dir});
 const {createHostServiceV1}=hostService;
 
 test("a slow client has bounded progress writes and receives reliable replies in order", async()=>{
@@ -59,9 +62,9 @@ test("a slow client has bounded progress writes and receives reliable replies in
 });
 const fixture=async(name:string,behave:(plan:{n:number;socket:Socket;id:number;frame:any},connection:{hello:number})=>void,options:{answerHello?:(count:number)=>boolean;pid?:number}={})=>{
  const dir=join(base,name);mkdirSync(dir,{recursive:true});
- const env={...process.env,XDG_RUNTIME_DIR:dir,TMPDIR:dir,LOCALAPPDATA:dir} as Record<string,string>,implementation=createHash("sha256").update("quiet-"+name).digest("hex"),runtime=hostEndpointsV1(implementation,env);
- mkdirSync(runtime.directory,{recursive:true,mode:0o700});chmodSync(runtime.directory,0o700);writeFileSync(runtime.key,Buffer.alloc(32,7),{mode:0o600});
  const root=join(base,"w-"+name);mkdirSync(root,{recursive:true});
+ const env=testEnvironment(dir),implementation=createHash("sha256").update("quiet-"+name).digest("hex"),runtime=hostEndpointsV1(implementation,env,undefined,undefined,root);
+ mkdirSync(runtime.directory,{recursive:true,mode:0o700});chmodSync(runtime.directory,0o700);writeFileSync(runtime.key,Buffer.alloc(32,7),{mode:0o600});
  let plans=0,hellos=0;const sockets=new Set<Socket>(),server=createServer(socket=>{
   sockets.add(socket);
   const decoder=createFrameDecoderV1({maximumFrameBytes:HOST_POLICY_V1.maximumFrameBytes,onError:()=>undefined,onFrame:(frame:any)=>{
@@ -175,8 +178,9 @@ test("the declared policy keeps the follow bound, the probe and the hold finite,
 
 test("while the worker of a plan reports nothing (held by the host, waiting for capacity) the service keeps sending typed progress with a notice that says so in both languages",async()=>{
  const dir=join(base,"worker-quiet");mkdirSync(dir,{recursive:true});
- const env={...process.env,XDG_RUNTIME_DIR:dir,TMPDIR:dir,LOCALAPPDATA:dir} as Record<string,string>,implementation=createHash("sha256").update("quiet-worker").digest("hex"),runtime=hostEndpointsV1(implementation,env);
- const root=join(base,"w-worker");mkdirSync(root,{recursive:true});copyFileSync(join(HERE,"🧫️fixtures/🛰️host-graph.json"),join(root,"graph.json"));
+ const root=join(base,"w-worker");mkdirSync(root,{recursive:true});
+ const env=testEnvironment(dir),implementation=createHash("sha256").update("quiet-worker").digest("hex"),runtime=hostEndpointsV1(implementation,env,undefined,undefined,root);
+ copyFileSync(join(HERE,"🧫️fixtures/🛰️host-graph.json"),join(root,"graph.json"));
  const graph=JSON.parse(readFileSync(join(HERE,"🧫️fixtures/🛰️host-graph.json"),"utf8"));
  let release!:()=>void;const gate=new Promise<void>(resolve=>{release=resolve;});
  const planner=createGraphPlannerPortV1({identify:async()=>"w".repeat(64),loadGraph:async()=>graph,loadSlice:async({onProgress}:any)=>{
@@ -222,8 +226,8 @@ test("while the worker of a plan reports nothing (held by the host, waiting for 
  }finally{release();await service.stop("test");}
 },20000);
 
-const successor=async(env:Record<string,string>,implementation:string)=>{
- const runtime=hostEndpointsV1(implementation,env);mkdirSync(runtime.directory,{recursive:true,mode:0o700});chmodSync(runtime.directory,0o700);writeFileSync(runtime.key,Buffer.alloc(32,7),{mode:0o600});
+const successor=async(env:Record<string,string>,implementation:string,root:string)=>{
+ const runtime=hostEndpointsV1(implementation,env,undefined,undefined,root);mkdirSync(runtime.directory,{recursive:true,mode:0o700});chmodSync(runtime.directory,0o700);writeFileSync(runtime.key,Buffer.alloc(32,7),{mode:0o600});
  let plans=0;const sockets=new Set<Socket>(),server=createServer(socket=>{
   sockets.add(socket);
   const decoder=createFrameDecoderV1({maximumFrameBytes:HOST_POLICY_V1.maximumFrameBytes,onError:()=>undefined,onFrame:(frame:any)=>{
@@ -239,7 +243,7 @@ const successor=async(env:Record<string,string>,implementation:string)=>{
 test("hold, then a second silence, then the service is gone, then follow: the client holds while the process lives and answers nothing, sees the process gone at the next silence and follows the successor with the plan kept",async()=>{
  const doomed=Bun.spawn(["sleep","30"]);let starved=true,old!:Awaited<ReturnType<typeof fixture>>;
  old=await fixture("gone",({socket,id})=>progress(socket,id),{answerHello:count=>count===1||!starved,pid:doomed.pid});
- const next=await successor({...process.env,XDG_RUNTIME_DIR:join(base,"gone"),TMPDIR:join(base,"gone"),LOCALAPPDATA:join(base,"gone")} as Record<string,string>,"b".repeat(64));
+ const next=await successor(testEnvironment(join(base,"gone")),"b".repeat(64),old.root);
  const texts:string[]=[];
  try{
   const asked=old.ask({silenceMilliseconds:150,quietHoldMilliseconds:30000,identify:()=>"b".repeat(64),spawnService:async()=>undefined,probe:(input:any)=>probeServiceV1({...input,milliseconds:80}),onProgress:(frame:any)=>{if(frame.phase==="alive"||frame.phase==="start")texts.push(frame.message.en);}});
@@ -286,7 +290,7 @@ test("a single automatic planning cut retries once while batched plans retain th
  const cut=join(base,"stale-cut-lane"),receipt=join(base,"stale-cut-lane.receipt.json"),first="sha256:"+"a".repeat(64),next="sha256:"+"b".repeat(64);
  mkdirSync(cut,{recursive:true});
  writeFileSync(receipt,JSON.stringify({version:1,digest:first,files:1,copied:1,removed:0,rounds:1,consistent:true,seconds:0,liveRoot:f.root,snapshotRoot:cut,mode:"digest"}));
- const environment={...process.env,XDG_RUNTIME_DIR:join(base,"stale-cut"),TMPDIR:join(base,"stale-cut"),LOCALAPPDATA:join(base,"stale-cut"),SEMIO_SOURCE_SNAPSHOT:first,SEMIO_SOURCE_SNAPSHOT_RECEIPT:receipt};
+ const environment={...testEnvironment(join(base,"stale-cut")),SEMIO_SOURCE_SNAPSHOT:first,SEMIO_SOURCE_SNAPSHOT_RECEIPT:receipt};
  let refreshes=0;
  try{
   const result=await f.ask({environment,refreshSnapshot:async()=>{refreshes++;return{digest:next,root:cut};},snapshotRefresh:{maximum:3,settleMilliseconds:1}});
@@ -306,4 +310,23 @@ test("a single automatic planning cut retries once while batched plans retain th
   const error=await h.ask({environment:repeatEnvironment,refreshSnapshot:async()=>{refreshes++;return{digest:next,root:cut};},snapshotRefresh:{maximum:3,settleMilliseconds:1}}).then(()=>undefined,error=>error);
   expect(error.code).toBe("snapshot-stale");expect(h.counts().plans).toBe(2);expect(refreshes).toBe(2);
  }finally{await h.close();}
+});
+
+
+test("stale snapshot announces an update only for an actually registered refresher",async()=>{
+ const oracle=new Database(":memory:");
+ try{for(const row of staleRefreshCases){
+  const expected=oracle.query("select ?1 as reports, 1 + ?1 as plans").get(Number(row.registered)) as {reports:number;plans:number};
+  expect(expected.plans).toBe(row.plans);
+  const fields={importer:"owner/a.ts",missing:"owner/b.ts"};
+  const f=await fixture("actual-refresh-"+row.id,({socket,id,n})=>{if(n===1)socket.write(encodeFrameV1({t:"refused",id,code:"snapshot-stale",message:renderBothV1("host-slice-snapshot-stale",fields),fields,retry:"later"}));else socket.write(encodeFrameV1({...REPLY,id}));});
+  const cut=join(base,"actual-cut-"+row.id),receipt=cut+".receipt.json",first="sha256:"+"c".repeat(64),next="sha256:"+"d".repeat(64),messages:string[]=[];mkdirSync(cut,{recursive:true});
+  writeFileSync(receipt,JSON.stringify({version:1,digest:first,files:1,copied:1,removed:0,rounds:1,consistent:true,seconds:0,liveRoot:f.root,snapshotRoot:cut,mode:row.mode}));
+  const environment={...testEnvironment(join(base,"actual-refresh-"+row.id)),SEMIO_SOURCE_SNAPSHOT:first,SEMIO_SOURCE_SNAPSHOT_RECEIPT:receipt};
+  if(row.registered)snapshotRefresherSetV1(receipt,async()=>({digest:next,root:cut}));
+  try{const result=await within(f.ask({environment,...row.mode==="root"?{root:cut}:{},snapshotRefresh:{maximum:1,settleMilliseconds:row.registered?1:5000},onProgress:(frame:any)=>messages.push(frame.message.en)}),2000).then(value=>({value}),error=>({error}));
+   if(row.registered)expect("value" in result).toBe(true);else expect((result as {error:any}).error.code,String((result as {error:any}).error)).toBe("snapshot-stale");
+   expect(f.counts().plans).toBe(expected.plans);expect(messages.some(message=>message.includes("Waiting")&&message.includes("updating the snapshot"))).toBe(Boolean(expected.reports));
+  }finally{snapshotRefresherSetV1(receipt,undefined);await f.close();}
+ }}finally{oracle.close();}
 });

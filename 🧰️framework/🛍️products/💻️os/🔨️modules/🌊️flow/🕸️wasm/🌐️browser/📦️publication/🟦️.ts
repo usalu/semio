@@ -12,6 +12,7 @@ import {requireOwnedPlaygroundSourceCutControlV1,requireOwnedPlaygroundSourceCut
 import {holdOwnedRunSourceV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🎯️run-source/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import { artifactsStorageSchema as policy } from "@semio-tech/repo-lib/artifacts";
+import type {ArtifactPublicationOptions} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/📤️publication/🟦️.ts";
 import {join} from "node:path";
 import {writeFile,readFile} from "node:fs/promises";
 const protocol=schema.definitions.Protocol.const,browserSource=join(import.meta.dirname,"../🏃️runtime/🟨️.js"),hostSource=join(import.meta.dirname,"../../🖥️host/🏃️runtime/🟨️.js");
@@ -31,7 +32,11 @@ async function bundleBrowserSourceV1(invocation:ScriptInvocation,control:Compile
  return Object.freeze({source:result.source});
 }
 /** 📤️ Publishes a fixed Flow product while the actual paid compiler package and all consumers remain enrolled. A caller without a command lease scope passes `bundled`: the open package refuses to open the compiler lease store a second time. */
-export function publishFlowBrowserPackage(capture:ProducedWasmPackageV1,invocation:ScriptInvocation,cut?:PlaygroundSourceCutV1,bundled?:Readonly<{source:string}>):Promise<void>{
+export function publishFlowBrowserPackage(capture:ProducedWasmPackageV1,invocation:ScriptInvocation,options:Readonly<{cut?:PlaygroundSourceCutV1;bundled?:Readonly<{source:string}>;taskSource?:unknown;onPublished?:ArtifactPublicationOptions["onPublished"]}>={}):Promise<void>{
+ const {cut,bundled,taskSource,onPublished}=options;
+ const selected=(invocation.capabilities as {flowTask?:unknown}).flowTask!==undefined;
+ if(onPublished&&(selected||cut))throw Error("Native Flow publication observer requires an ordinary producer");
+ if(selected!==(taskSource!==undefined))throw Error("Exact Flow task source required");
  return withProducedWasmPackageTaskV1(capture,async package_=>{
   requireIssuedResourceControlInvocationV1(package_.control,invocation);
   const {repositoryRoot:workspace,original:{buildMode:mode}}=readNativeCallerAuthorityV1(invocation.capabilities);
@@ -76,7 +81,7 @@ export function publishFlowBrowserPackage(capture:ProducedWasmPackageV1,invocati
     }
     await package_.recheck();
     if(cut)requireOwnedPlaygroundSourceCutControlV1(invocation,cut,sink.control);
-    await withRepositoryArtifactDestinationV1({workspace,invocation,storage:store.storage,control:store.control,phaseControl:sink.control,directory:request.path},destination=>stageRepositoryArtifacts(destination,request.owner,files));
+    await withRepositoryArtifactDestinationV1({workspace,invocation,storage:store.storage,control:store.control,phaseControl:sink.control,directory:request.path},destination=>stageRepositoryArtifacts(destination,request.owner,files,{onPublished:taskSource===undefined?onPublished:async(_generation,proof)=>{const {recordFlowTaskGenerationV1}=await import("../../../../../../🦑️repo/🔨️modules/📚️library/🏗️build/📥️caller/🎯️flow-task/🟦️.ts");await recordFlowTaskGenerationV1(invocation,sink.control,taskSource,proof)}}));
    }));
   });
  });

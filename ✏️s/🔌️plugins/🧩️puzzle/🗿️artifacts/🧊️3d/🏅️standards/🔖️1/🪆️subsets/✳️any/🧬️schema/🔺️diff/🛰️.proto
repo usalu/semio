@@ -29,7 +29,16 @@ message Puzzle3dObjectPatch { optional string label = 1; optional string object_
 message Puzzle3dAttractionPatch { optional string attracting = 1; optional string attracted = 2; optional double gap = 3; optional double shift = 4; optional double rise = 5; optional double rotation = 6; optional double turn = 7; optional double tilt = 8; optional double x = 9; optional double y = 10; }
 message Puzzle3dTargetVolumePatch { repeated double origin = 1; repeated double orientation = 2; optional Puzzle3dScale scale = 3; optional bool hidden = 4; optional bool locked = 5; }
 message Puzzle3dReferencePatch { optional Puzzle3dReferenceSource source = 1; repeated double origin = 2; optional double width_world = 3; optional bool locked = 4; optional bool hidden = 5; }
-message Puzzle3dKindCompatibilityPatch { optional bool bidirectional = 1; optional bool important = 2; optional Puzzle3dCompatSpecificity specificity = 3; }
+message Puzzle3dKindCompatibilityPatch {
+  message ClearId {}
+  optional bool bidirectional = 1;
+  optional bool important = 2;
+  optional Puzzle3dCompatSpecificity specificity = 3;
+  oneof id_change {
+    string id = 4;
+    ClearId clear_id = 5;
+  }
+}
 message Puzzle3dMetaPatch { optional Puzzle3dKindCatalogs kind_catalogs = 1; optional Puzzle3dKindCompatibilityDelta kind_compatibility = 2; }
 message Puzzle3dVorticesDelta { repeated Puzzle3dVortexRemoval removed = 1; repeated Puzzle3dVortexInsertion inserted = 2; repeated Puzzle3dVortexRelocation moved = 3; repeated Puzzle3dVortexModification modified = 4; }
 message Puzzle3dVortexRemoval { string id = 1; uint64 index = 2; }

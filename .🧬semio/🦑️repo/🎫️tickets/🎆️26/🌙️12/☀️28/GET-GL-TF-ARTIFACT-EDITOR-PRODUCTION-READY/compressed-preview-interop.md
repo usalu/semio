@@ -1,0 +1,9 @@
+# Compressed glTF preview interoperability
+
+The model [validator](/Users/ueli/Documents/semio/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/🎬️scene-assembly/✅️validate/🦀️.rs:13) recognizes required meshopt and Draco and reports specific Draco decode failures. The adjacent required-extension tests cover meshopt and Draco. The KTX2 image case exercises dimensions and metadata only.
+
+`KHR_texture_basisu` currently produces a localized `unsupported-required-extension` error when listed as required. The [material selector](/Users/ueli/Documents/semio/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/🎬️scene-assembly/🎨️material/🦀️.rs:15) loads verified WebP or the core source. An optional BasisU texture with a valid core source uses that core image and yields an informational extension finding. A required extension-only BasisU texture retains its authored data but produces no texture binding.
+
+The viewer declares Findings beside its viewport. The editor declares it as the second tab after Inspector in its right-hand stack. The Findings body resolves its severity and localized extension message for the current model. These are source observations. GPU decoding, user-visible fallback and opening behavior remain to be verified in the bundled browser.
+
+The installed Three package includes `examples/jsm/loaders/KTX2Loader.js` and browser Basis transcoder JavaScript and WASM. The checked Cargo manifests and locks do not declare a BasisU or KTX2 decoder; `bun.lock` includes the `ktx-parse` parser through glTF Transform. No live application import or distribution owner was established for the Three loader assets. The inspected React texture loader and browser WGPU image broker use generic `createImageBitmap`. Browser transcoding through Three and native WGPU decode remain separate integration work.

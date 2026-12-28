@@ -158,7 +158,7 @@ mod diagnostic_tests {
     #[test]
     fn original_diagnostic_is_opt_in_bounded_and_hides_owner_payload() {
         let law: serde_json::Value = serde_json::from_str(include_str!("📦️original-diagnostic.json")).unwrap();
-        let owner = super::super::ShellSyncOwner { plugin_id: law["plugin"].as_str().unwrap().into(), instance_id: law["instance"].as_u64().unwrap() as u32, binding_generation: law["generation"].as_u64().unwrap(), actor_uri: law["actor"].as_str().unwrap().into(), document_key: law["document"].as_str().unwrap().into() };
+        let owner = super::super::ShellSyncOwner { plugin_id: law["plugin"].as_str().unwrap().into(), app_id: law["app"].as_str().unwrap().into(), instance_id: law["instance"].as_u64().unwrap() as u32, binding_generation: law["generation"].as_u64().unwrap(), actor_uri: law["actor"].as_str().unwrap().into(), document_key: law["document"].as_str().unwrap().into() };
         let make = |enabled| CanvasOriginalDiagnostic::capture(enabled, law["request"].as_u64().unwrap(), &owner, law["document"].as_str().unwrap(), Some(law["surface"].as_str().unwrap()), law["link"].as_str().unwrap(), law["source"].as_str().unwrap());
         assert!(make(false).is_none());
         let observation = make(true).unwrap();

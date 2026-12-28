@@ -1,0 +1,9 @@
+[
+  {"case":"plain","events":["create","load","destroy"]},
+  {"case":"attached","events":["create","load","read","destroy"]},
+  {"case":"rejected","events":["create","load","destroy"],"failure":"reader"},
+  {"case":"cancelled","events":["create","load","destroy"],"failure":"cancel"},
+  {"case":"cancelled-create","events":["create","destroy"],"failure":"cancel"},
+  {"case":"missing-reference","events":["create","load","read","destroy"],"failure":"reference"},
+  {"case":"no-reader","events":[],"failure":"unavailable"}
+]

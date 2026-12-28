@@ -4,7 +4,7 @@
 
 use semio_plugin::ArtifactSerializer;
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::export::{encode_glb, serialize_gltf_document};
-use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::import::{decode_glb, parse_gltf_document};
+use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::import::{decode_glb, parse_gltf_document, parse_gltf_file_set, GltfCompanionFile, GltfFileSetLimits};
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::{decode_data_uri, encode_data_uri};
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::{GltfNode, GltfScene, GltfSnapshot};
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint3;
@@ -452,6 +452,32 @@ pub fn import_part(bytes: &[u8]) -> Result<String, String> {
     } else {
         Ok(part_url(&encode_glb(&read_gltf(bytes)?)?))
     }
+}
+
+/// 🧺️ A bounded set containing exactly one glTF document and its relative files as a self-contained GLB.
+pub fn normalize_gltf_file_set(files: &[(&str, &[u8])]) -> Result<Vec<u8>, String> {
+    if files.len() > 64 { return Err("the file set exceeds the file count limit".into()); }
+    let total = files.iter().try_fold(0usize, |total, (name, bytes)| total.checked_add(name.len())?.checked_add(bytes.len())).ok_or("the file set byte count overflow")?;
+    if total > MAXIMUM_PART_BYTES { return Err("the file set exceeds the size limit".into()); }
+    let mut documents = files.iter().filter(|(name, _)| name.to_ascii_lowercase().ends_with(".gltf"));
+    let &(name, document) = documents.next().ok_or("the file set needs one glTF document")?;
+    if documents.next().is_some() { return Err("the file set needs exactly one glTF document".into()); }
+    let normalized = semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::resolve_relative_uri(name)?;
+    if normalized != name { return Err("the glTF document path is not normalized".into()); }
+    let base = name.rsplit_once('/').map_or("", |(base, _)| base);
+    let prefix = if base.is_empty() { String::new() } else { format!("{base}/") };
+    let mut companions = Vec::new();
+    for &(path, bytes) in files {
+        if path == name { continue; }
+        let relative = path.strip_prefix(&prefix).ok_or("a companion is outside the document folder")?;
+        companions.push(GltfCompanionFile { path: relative, bytes });
+    }
+    let limits = GltfFileSetLimits { maximum_files: 64, maximum_total_bytes: MAXIMUM_PART_BYTES, maximum_resolved_bytes: MAXIMUM_PART_BYTES };
+    let snapshot = parse_gltf_file_set(document, &companions, limits)?;
+    let glb = encode_glb(&snapshot)?;
+    if glb.len() > MAXIMUM_PART_BYTES { return Err("the normalized part exceeds the size limit".into()); }
+    geometry(&glb)?;
+    Ok(glb)
 }
 //#endregion 🔖️Import
 

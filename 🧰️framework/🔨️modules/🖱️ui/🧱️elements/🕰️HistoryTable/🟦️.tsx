@@ -9,6 +9,7 @@
 import * as React from "react";
 import { cn } from "../../🔨️modules/🏷️class-name-composition/🟦️.ts";
 import { borderNormalBottomClass } from "../../🔨️modules/📏️border-presentation/🟦️.ts";
+import { useLabel } from "../🏷️Label/🟦️.tsx";
 import { TableAvatar } from "../📻️TableAvatar/🟦️.tsx";
 import { type ElementProps } from "../../🔨️modules/🆔️element-identity/🟦️.ts";
 import { sharedBorderlessBoxProps } from "../🗂️WindowChrome/shared-border.ts";
@@ -57,15 +58,19 @@ const HISTORY_AUTHOR_SLOT = 40;
 const HISTORY_GRAPH_STROKE = "color-mix(in oklab, var(--muted-foreground) 40%, transparent)";
 
 function historyLaneCount(columns: readonly HistoryColumn[]): number {
-  return Math.max(1, ...columns.map((column) => column.lane + 1));
+  return columns.reduce((count, column) => Math.max(count, column.lane + 1), 1);
 }
 
 function historyGraphWidth(laneCount: number, laneWidth?: number): number {
   return laneWidth ?? Math.max(56, HISTORY_LANE_PAD * 2 + laneCount * HISTORY_LANE_PITCH);
 }
 
-function historyGraphColumnWidth(laneCount: number, laneWidth?: number): number {
-  return historyGraphWidth(laneCount, laneWidth) + HISTORY_AUTHOR_SLOT;
+function historyGraphColumnWidth(columns: readonly HistoryColumn[], lanes: number, width: number, size: number): number {
+  return columns.reduce((space, column) => {
+    const start = Math.max(0, historyLaneX(column.lane, lanes, width) - size / 2);
+    const extra = Math.max(0, column.authors.length - 1) * Math.max(0, size - 8);
+    return Math.max(space, start + size + extra);
+  }, width + HISTORY_AUTHOR_SLOT);
 }
 
 function historyLaneX(lane: number, laneCount: number, graphWidth: number): number {
@@ -133,7 +138,7 @@ function HistoryGraphSvg({ columns, graphWidth, rowHeight }: { readonly columns:
 }
 
 function HistoryRowAuthors({ column }: { readonly column: HistoryColumn }): React.ReactElement {
-  return <div className="flex shrink-0 -space-x-2">{column.authors.length > 0 ? column.authors.map((author) => <TableAvatar key={author.id} id={author.id} name={author.name} icon={author.avatar} className="border-0 ring-2 ring-background" />) : <TableAvatar id="unknown" name="?" className="border-0 ring-2 ring-background" />}</div>;
+  return <div className="flex shrink-0 -space-x-2">{column.authors.length > 0 ? column.authors.map((author) => <TableAvatar key={author.id} data-author-id={author.id} name={author.name} icon={author.avatar} className="border-0 ring-2 ring-background" />) : <TableAvatar name="?" className="border-0 ring-2 ring-background" />}</div>;
 }
 
 const HISTORY_LEVEL_BADGE_CLASS: Record<HistoryMutationLevel, string> = {
@@ -145,16 +150,17 @@ const HISTORY_LEVEL_BADGE_CLASS: Record<HistoryMutationLevel, string> = {
 
 /** 🏷️ Small uppercase level chip for a checkpoint's worst `mutationLevel` — see {@link HistoryColumn}. */
 function HistoryLevelBadge({ level }: { readonly level: HistoryMutationLevel }): React.ReactElement {
+  const label = useLabel(`ui.mutation.level.${level}`);
   return (
-    <span className={cn("shrink-0 px-1.5 py-0.5 text-2xs uppercase", HISTORY_LEVEL_BADGE_CLASS[level])} title={level}>
-      {level}
+    <span className={cn("shrink-0 px-1.5 py-0.5 text-2xs uppercase", HISTORY_LEVEL_BADGE_CLASS[level])} data-mutation-level={level} title={label}>
+      {label}
     </span>
   );
 }
 
 function HistoryRowLabels({ column }: { readonly column: HistoryColumn }): React.ReactElement {
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-1">
+    <div className="flex items-center whitespace-nowrap">
       {column.labels.length > 0 ? (
         column.labels.map((label) => (
           <span key={`${column.checkpointId}-${label}`} className="px-1.5 py-0.5 text-2xs bg-[var(--accent)] text-[var(--accent-foreground)]">
@@ -162,7 +168,7 @@ function HistoryRowLabels({ column }: { readonly column: HistoryColumn }): React
           </span>
         ))
       ) : (
-        <span className="text-2xs text-muted-foreground">checkpoint</span>
+        <span className="text-2xs text-muted-foreground">{column.checkpointId}</span>
       )}
     </div>
   );
@@ -180,50 +186,75 @@ export const HistoryTable: React.FC<HistoryTableProps> = ({ id, columns, classNa
   const sorted = React.useMemo(() => columns, [columns]);
   const laneCount = historyLaneCount(sorted);
   const graphWidth = historyGraphWidth(laneCount, laneWidth);
-  const graphColumnWidth = historyGraphColumnWidth(laneCount, laneWidth);
+  const descriptionPrefix = React.useId();
+  const focused = React.useRef<string | undefined>(undefined);
+  const tabStop = focused.current && sorted.some(column => column.checkpointId === focused.current) ? focused.current : sorted[0]?.checkpointId;
   const rowProbeRef = React.useRef<HTMLDivElement>(null);
-  const [rowHeight, setRowHeight] = React.useState(30);
+  const [rowHeight, setRowHeight] = React.useState(24);
+  const graphColumnWidth = historyGraphColumnWidth(sorted, laneCount, graphWidth, rowHeight);
   React.useLayoutEffect(() => {
-    const height = rowProbeRef.current?.offsetHeight;
-    if (height && height > 0) setRowHeight(height);
-  }, [sorted.length]);
-  const graphHeight = Math.max(sorted.length, 1) * rowHeight;
+    const row = rowProbeRef.current;
+    if (!row) return;
+    const measure = () => {
+      const height = row.getBoundingClientRect().height;
+      if (height > 0) setRowHeight(height);
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, [sorted[0]?.checkpointId]);
   return (
     <div id={id} className={cn("text-xs", className)}>
       {sorted.length === 0 ? (
         <div className="px-single py-single text-muted-foreground">—</div>
       ) : (
         <div
-          className="relative grid min-w-0"
+          className="relative grid min-w-max"
           style={{
             gridTemplateColumns: `auto ${graphColumnWidth}px minmax(0, 1fr)`,
             gridTemplateRows: `repeat(${sorted.length}, minmax(0, auto))`,
           }}
         >
-          <div className="pointer-events-none relative" style={{ gridColumn: 2, gridRow: `1 / ${sorted.length + 1}`, height: graphHeight }}>
+          <div className="pointer-events-none relative" style={{ gridColumn: 2, gridRow: `1 / ${sorted.length + 1}` }}>
             <HistoryGraphSvg columns={sorted} graphWidth={graphWidth} rowHeight={rowHeight} />
           </div>
           {sorted.map((column, index) => {
             const nodeX = historyLaneX(column.lane, laneCount, graphWidth);
-            const authorLeft = Math.max(nodeX - 12, 0);
+            const authorLeft = Math.max(nodeX - rowHeight / 2, 0);
+            const descriptionId = `${descriptionPrefix}-${index}`;
             return (
               <React.Fragment key={column.checkpointId}>
                 <div
                   ref={index === 0 ? rowProbeRef : undefined}
                   className={cn(HISTORY_ROW_SHELL_CLASS, "grid items-center", onSelectCheckpoint && "cursor-pointer")}
-                  style={{ gridColumn: "1 / 3", gridRow: index + 1, gridTemplateColumns: `auto ${graphColumnWidth}px` }}
+                  style={{ gridColumn: "1 / 3", gridRow: index + 1, gridTemplateColumns: "subgrid" }}
                   {...(onSelectCheckpoint ? sharedBorderlessBoxProps : undefined)}
                   role={onSelectCheckpoint ? "button" : undefined}
                   aria-label={onSelectCheckpoint ? historyCheckpointAccessibleName(column) : undefined}
-                  tabIndex={onSelectCheckpoint ? 0 : undefined}
+                  aria-describedby={onSelectCheckpoint ? descriptionId : undefined}
+                  data-history-checkpoint={column.checkpointId}
+                  tabIndex={onSelectCheckpoint ? (column.checkpointId === tabStop ? 0 : -1) : undefined}
+                  onFocus={onSelectCheckpoint ? event => {
+                    const row = event.currentTarget;
+                    const previous = row.parentElement?.querySelector<HTMLElement>(':scope > [data-history-checkpoint][tabindex="0"]');
+                    if (previous && previous !== row) previous.tabIndex = -1;
+                    focused.current = column.checkpointId;
+                    row.tabIndex = 0;
+                  } : undefined}
                   onClick={onSelectCheckpoint ? () => onSelectCheckpoint(column.checkpointId) : undefined}
                   onKeyDown={
                     onSelectCheckpoint
                       ? (event) => {
-                          if (event.key !== "Enter" && event.key !== " ") return;
+                          if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.nativeEvent.isComposing || event.defaultPrevented) return;
+                          const target = event.key === "Home" ? 0 : event.key === "End" ? sorted.length - 1
+                            : event.key === "ArrowUp" ? Math.max(0, index - 1) : event.key === "ArrowDown" ? Math.min(sorted.length - 1, index + 1) : undefined;
+                          if (target === undefined && event.key !== "Enter" && event.key !== " ") return;
                           event.preventDefault();
                           event.stopPropagation();
-                          onSelectCheckpoint(column.checkpointId);
+                          if (target !== undefined) event.currentTarget.parentElement?.querySelectorAll<HTMLElement>(":scope > [data-history-checkpoint]")[target]?.focus();
+                          else if (!event.repeat) onSelectCheckpoint(column.checkpointId);
                         }
                       : undefined
                   }
@@ -238,9 +269,9 @@ export const HistoryTable: React.FC<HistoryTableProps> = ({ id, columns, classNa
                     </div>
                   </div>
                 </div>
-                <div className={cn(HISTORY_ROW_SHELL_CLASS, "flex items-center gap-1 px-single")} style={{ gridColumn: 3, gridRow: index + 1 }}>
+                <div id={descriptionId} className={cn(HISTORY_ROW_SHELL_CLASS, "flex items-center px-single")} style={{ gridColumn: 3, gridRow: index + 1 }}>
                   {column.mutationLevel ? <HistoryLevelBadge level={column.mutationLevel} /> : null}
-                  <span className="min-w-0 truncate text-muted-foreground" title={column.description ?? ""}>
+                  <span className={cn("whitespace-nowrap text-muted-foreground", column.mutationLevel && "ps-1")} title={column.description ?? ""}>
                     {column.description ?? ""}
                   </span>
                 </div>

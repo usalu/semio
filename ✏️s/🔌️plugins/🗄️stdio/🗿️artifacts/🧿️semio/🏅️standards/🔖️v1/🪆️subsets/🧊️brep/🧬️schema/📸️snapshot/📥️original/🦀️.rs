@@ -1,7 +1,7 @@
 //! 🪢️ Preserves the original Pack receiver's exact pending Source action.
 
 use crate::schema::snapshot::SemioBrepSnapshot;
-use semio_framework_dsl_record::receiving::OwnedAdvanceSelection;
+use semio_framework_dsl_record::receiving::owned::OwnedAdvanceSelection;
 use semio_framework_job::{
     InteractiveJobCloseStep, OriginalConstructionAdmission, OriginalConstructionDemand, OriginalNativeDecodeSource,
     OriginalSourceBinding, OriginalTurnFailure, OriginalTurnPrimary, StepContext,

@@ -57,8 +57,7 @@ pub fn brush_build_preview_with_offset(scene: &BoardSceneState, style: &BoardSty
     let target_handle_index = candidate.target_handle_index;
     kind.handles.get(target_handle_index)?;
     let node_kind_id = candidate.node_kind_id;
-    let radius = brush.brush_node_size * 0.5 * kind.scale;
-    let (width, height) = if kind.shape == NodeShape::Rectangle { (brush.brush_node_size * kind.scale, brush.brush_node_size * kind.scale) } else { (radius * 2.0, radius * 2.0) };
+    let (radius, width, height) = kind.dimensions(brush.brush_node_size);
     Some(BrushPreviewSnapshot {
         source_handle_id: source_handle_id.to_string(),
         node_kind_id: node_kind_id.to_string(),

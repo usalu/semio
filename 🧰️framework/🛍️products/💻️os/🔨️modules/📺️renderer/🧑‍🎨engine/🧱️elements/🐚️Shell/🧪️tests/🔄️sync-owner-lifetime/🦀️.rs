@@ -15,7 +15,7 @@ fn KERNEL_SOURCE() -> &'static str {
 }
 
 fn owner(generation: u64, uri: &str) -> ShellSyncOwner {
-    ShellSyncOwner { plugin_id: "s.plugin.puzzle".into(), instance_id: 7, binding_generation: generation, actor_uri: uri.into(), document_key: "space-a/map".into() }
+    ShellSyncOwner { plugin_id: "s.plugin.puzzle".into(), app_id: "puzzle".into(), instance_id: 7, binding_generation: generation, actor_uri: uri.into(), document_key: "space-a/map".into() }
 }
 
 #[test]
@@ -24,6 +24,8 @@ fn exact_sync_owner_rejects_late_and_foreign_completions() {
     assert!(shell_sync_owner_matches(&active, &owner(3, "actor://space-a/map")));
     assert!(!shell_sync_owner_matches(&active, &owner(2, "actor://space-a/map")));
     assert!(!shell_sync_owner_matches(&active, &owner(3, "actor://space-b/map")));
+    let foreign_app = ShellSyncOwner { app_id: "viewer".into(), ..owner(3, "actor://space-a/map") };
+    assert!(!shell_sync_owner_matches(&active, &foreign_app));
     let foreign_instance = ShellSyncOwner { instance_id: 8, ..owner(3, "actor://space-a/map") };
     assert!(!shell_sync_owner_matches(&active, &foreign_instance));
 }

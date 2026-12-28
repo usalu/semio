@@ -1,0 +1,197 @@
+{
+  "windows": [
+    {
+      "id": "left",
+      "app": "art",
+      "mode": "composite",
+      "scene": "paintBrush"
+    },
+    {
+      "id": "right",
+      "app": "art",
+      "mode": "composite",
+      "scene": "paintBrush"
+    },
+    {
+      "id": "navigator",
+      "app": "art",
+      "mode": "navigator",
+      "scene": "selectLayers"
+    },
+    {
+      "id": "viewer",
+      "app": "art",
+      "mode": "viewer",
+      "scene": "selectLayers"
+    },
+    {
+      "id": "remote",
+      "app": "copy",
+      "mode": "composite",
+      "scene": "paintBrush"
+    },
+    {
+      "id": "unrelated",
+      "app": "art",
+      "mode": "composite",
+      "scene": "paintBrush",
+      "register": "other"
+    }
+  ],
+  "steps": [
+    {
+      "begin": "left",
+      "pending": [
+        "left"
+      ]
+    },
+    {
+      "begin": "left",
+      "pending": [
+        "left"
+      ]
+    },
+    {
+      "begin": "art",
+      "pending": [
+        "left",
+        "right"
+      ]
+    },
+    {
+      "end": 0,
+      "pending": [
+        "left",
+        "right"
+      ]
+    },
+    {
+      "end": 2,
+      "pending": [
+        "left"
+      ]
+    },
+    {
+      "end": 1,
+      "pending": []
+    },
+    {
+      "begin": "navigator",
+      "pending": [
+        "navigator"
+      ]
+    },
+    {
+      "begin": "viewer",
+      "pending": [
+        "navigator",
+        "viewer"
+      ]
+    },
+    {
+      "end": 3,
+      "pending": [
+        "viewer"
+      ]
+    },
+    {
+      "end": 4,
+      "pending": []
+    },
+    {
+      "write": "art",
+      "value": "paintEraser",
+      "pending": [
+        "left",
+        "right"
+      ]
+    },
+    {
+      "write": "art",
+      "value": "paintBrush",
+      "pending": []
+    },
+    {
+      "write": "right",
+      "value": "panCanvas",
+      "pending": [
+        "right"
+      ]
+    },
+    {
+      "write": "right",
+      "value": null,
+      "pending": []
+    },
+    {
+      "begin": "copy",
+      "pending": [
+        "remote"
+      ]
+    },
+    {
+      "end": 5,
+      "pending": []
+    }
+  ],
+  "labels": {
+    "en": {
+      "cancel": "Cancel rendering",
+      "pending": "Switching tools…",
+      "failed": "Image rendering failed"
+    },
+    "de": {
+      "cancel": "Rendern abbrechen",
+      "pending": "Werkzeug wird gewechselt …",
+      "failed": "Bild konnte nicht gerendert werden"
+    }
+  },
+  "progress": {
+    "pending": true,
+    "completed": 4,
+    "total": 10,
+    "error": null
+  },
+  "notifications": [
+    [
+      0,
+      1,
+      true
+    ],
+    [
+      0,
+      2,
+      true
+    ],
+    [
+      1,
+      2,
+      true
+    ],
+    [
+      1,
+      2,
+      false
+    ]
+  ],
+  "layouts": [
+    {
+      "width": 156,
+      "height": 168,
+      "locale": "de",
+      "touch": true
+    },
+    {
+      "width": 214,
+      "height": 210,
+      "locale": "en",
+      "touch": false
+    },
+    {
+      "width": 560,
+      "height": 399,
+      "locale": "de",
+      "touch": false
+    }
+  ]
+}

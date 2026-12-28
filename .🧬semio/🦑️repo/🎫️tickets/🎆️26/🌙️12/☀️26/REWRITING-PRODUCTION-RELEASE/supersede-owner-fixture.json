@@ -1,0 +1,40 @@
+[
+  {
+    "id": "same-document",
+    "expected": {
+      "current": true
+    }
+  },
+  {
+    "id": "changed-document",
+    "expected": {
+      "current": false
+    }
+  },
+  {
+    "id": "wrong-instance",
+    "expected": {
+      "error": "supersede.owner-retired"
+    }
+  },
+  {
+    "id": "retired-during-identity",
+    "expected": {
+      "error": "supersede.owner-retired"
+    }
+  },
+  {
+    "id": "abort-during-final-check",
+    "expected": {
+      "error": "AbortError",
+      "deliveries": 0
+    }
+  },
+  {
+    "id": "successful-delivery",
+    "expected": {
+      "deliveries": 1,
+      "synchronous": true
+    }
+  }
+]

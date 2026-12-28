@@ -9,7 +9,9 @@ import type {SemioCacheSelectionPortV1} from "../📥️cache-inputs/🔍️sele
 import {SemioStoreV1,semioOutputAuthorityV1} from "../🗄️store/🟦️.ts";
 import {packSemioEntryV1,unpackSemioEntryV1,type SemioRemoteV1} from "../🌐️remote/🟦️.ts";
 import type {SemioActionKeyPortV1} from "../🔑️action-key/🟦️.ts";
-import type {SemioExecutorV1} from "../🚀️exec/🟦️.ts";
+import type {SemioExecutorV1,SemioDependencyGenerationV1} from "../🚀️exec/🟦️.ts";
+import type {FlowGenerationOutcomeV1} from "../../../📥️caller/🎯️flow-task/🟦️.ts";
+import type {StaticGenerationOutcomeV1} from "../../../📥️caller/🎯️static-task/🟦️.ts";
 import {readReadinessDeclarationV1,resolveReadinessV1,watchReadinessV1,type ReadinessWatchV1} from "../../../🟢️readiness/🟦️.ts";
 import {buildCacheDecisionV1,buildTaskInputsV1,planBuildTasksV1,type BuildTaskPlanV1,type BuildTaskRequestV1,type BuildTaskV1} from "../../../🧮️task-model/🟦️.ts";
 import type { BuildGraphV1 } from "../../../🕸️graph/📋️model/🟦️.ts";
@@ -118,7 +120,7 @@ class Slots{
  }
 }
 
-type Outcome=Readonly<{status:SemioStatusV1;digest:string}>;
+type Outcome=Readonly<{status:SemioStatusV1;digest:string;flowGeneration?:FlowGenerationOutcomeV1;staticGeneration?:StaticGenerationOutcomeV1}>;
 type Deferred=Readonly<{promise:Promise<Outcome>;accept(outcome:Outcome):void}>;
 
 const READY:Outcome=Object.freeze({status:"executed",digest:"none"}),LOST:Outcome=Object.freeze({status:"failed",digest:"none"});
@@ -139,13 +141,14 @@ export async function runPlannedSemioTasksV1(graph:BuildGraphV1,request:BuildTas
  const digest=semioCacheInputDigestsV1(ports.workspace,signal,ports.cacheInputs);
  const service=(id:string):Deferred=>{let known=services.get(id);if(!known){let accept!:(outcome:Outcome)=>void;const promise=new Promise<Outcome>(resolve=>{accept=resolve;});known={promise,accept};services.set(id,known);}return known;};
  const outputsOf=(task:BuildTaskV1)=>(task.definition.outputs??[]).map(pattern=>pattern.replaceAll("{projectRoot}",task.root==="."?"":task.root).replaceAll("{projectName}",task.project).replaceAll("{workspaceRoot}/","").replaceAll("{workspaceRoot}","").replace(/^\.\//u,"").replace(/^\/+/u,""));
- const finish=async(task:BuildTaskV1,started:number,status:SemioStatusV1,outputs:string,detail:Partial<SemioRecordTaskV1>={}):Promise<Outcome>=>{
+ const finish=async(task:BuildTaskV1,started:number,status:SemioStatusV1,outputs:string,detail:Partial<SemioRecordTaskV1>={},flowGeneration?:FlowGenerationOutcomeV1,staticGeneration?:StaticGenerationOutcomeV1):Promise<Outcome>=>{
   if(status==="failed")failed=true;
   done++;records.push({id:task.id,status,startedMs:started,endedMs:ports.now(),...detail});
   await emit({kind:"end",task:task.id,status});
-  return {status,digest:outputs};
+  return {status,digest:outputs,...flowGeneration?{flowGeneration}:{},...staticGeneration?{staticGeneration}:{}};
  };
  const waitFor=(dependency:string)=>continuous(dependency)?service(dependency).promise:results.get(dependency)!;
+ const inherited=(task:BuildTaskV1,rows:readonly Outcome[]):readonly SemioDependencyGenerationV1[]=>Object.freeze(rows.flatMap((row,index)=>row.flowGeneration||row.staticGeneration?[Object.freeze({task:task.dependencies[index]!,...row.flowGeneration?{outcome:row.flowGeneration}:{},...row.staticGeneration?{staticOutcome:row.staticGeneration}:{}})]:[]));
  const serve=async(task:BuildTaskV1):Promise<Outcome>=>{
   const ready=service(task.id);
   const dependencies=await Promise.all(task.dependencies.map(waitFor)),started=ports.now();
@@ -163,7 +166,7 @@ export async function runPlannedSemioTasksV1(graph:BuildGraphV1,request:BuildTas
    if(markers.length){tail=(tail+chunk).slice(-4096);for(const marker of markers)if(tail.includes(marker))seen.add(marker);if(seen.size===markers.length)mark();}
   };
   let result;
-  try{result=await ports.execute(task,signal,write,watch||markers.length?undefined:mark);}
+  try{result=await ports.execute(task,signal,write,watch||markers.length?undefined:mark,inherited(task,dependencies));}
   catch(error){watch?.stop();if(!observed)ready.accept(LOST);if(closing||signal.aborted)return finish(task,started,closing&&!hooks.signal.aborted?"executed":"cancelled","none",closing?{reason:"stopped"}:{});return finish(task,started,"failed","none",{reason:String((error as Error).message??error)});}
   watch?.stop();
   if(closing||signal.aborted){if(!observed)ready.accept(LOST);return finish(task,started,hooks.signal.aborted?"cancelled":"executed","none",{reason:"stopped"});}
@@ -203,7 +206,7 @@ export async function runPlannedSemioTasksV1(graph:BuildGraphV1,request:BuildTas
    const execute=async(_owner:boolean,held:AbortSignal=signal,entry?:SemioEntryV1):Promise<Outcome>=>{
     if(entry)return restore(entry,"local",held);
     let result;
-    try{result=task.definition.execution.kind==="noop"?{exitCode:0}:await ports.execute(task,held,ports.write);}
+    try{result=task.definition.execution.kind==="noop"?{exitCode:0}:await ports.execute(task,held,ports.write,undefined,inherited(task,dependencies));}
     catch(error){if(signal.aborted)return finish(task,started,"cancelled","none");return finish(task,started,"failed","none",{reason:String((error as Error).message??error)});}
     if(result.exitCode!==0)return finish(task,started,"failed","none",{exitCode:result.exitCode});
     const captured=await ports.store.capture(ports.workspace,task.id,key??"0".repeat(64),outputs,key!==undefined,held);
@@ -217,7 +220,7 @@ export async function runPlannedSemioTasksV1(graph:BuildGraphV1,request:BuildTas
       held.throwIfAborted();
      }
     }
-    return finish(task,started,"executed",captured.entry.digest,key?{key}:{});
+    return finish(task,started,"executed",captured.entry.digest,key?{key}:{},result.flowGeneration,result.staticGeneration);
    };
    if(decision.cache&&key!==undefined){
     const local=await ports.store.lookup(key,accepts,signal);

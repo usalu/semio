@@ -71,7 +71,10 @@ fn catalog_part_kind_carries_representations_and_grip_templates() {
         unit: "m".into(),
         is_abstract: false,
         base_kinds: vec!["solid".into()],
-        representations: vec![Puzzle5dRepresentation { id: "lod0".into(), name: "mesh".into(), url: "/mesh/hex.glb".into(), mime: "model/gltf-binary".into(), tags: vec!["mesh".into()], lod: Some("0".into()), description: "".into() }],
+        presentation_2d: None,
+        presentation_3d: None,
+        block_source: None,
+        representations: vec![Puzzle5dRepresentation { id: "lod0".into(), name: "mesh".into(), url: "/mesh/hex.glb".into(), mime: "model/gltf-binary".into(), tags: vec!["mesh".into()], lod: Some("0".into()), description: "".into(), attributes: Vec::new() }],
         grips: vec![Puzzle5dGripTemplate {
             id: "g0".into(),
             name: "north".into(),
@@ -85,7 +88,7 @@ fn catalog_part_kind_carries_representations_and_grip_templates() {
             ..Default::default()
         }],
         attributes: vec![Puzzle5dAttribute { id: "a1".into(), key: "material".into(), value: "concrete".into(), definition: None }],
-        authors: vec![Puzzle5dAuthor { id: "u1".into(), name: "Ada".into(), email: "ada@semio.tech".into(), role: Some("author".into()), rank: Some(1) }],
+        authors: vec![Puzzle5dAuthor { id: "u1".into(), name: "Ada".into(), email: Some("ada@semio.tech".into()), role: Some("author".into()), rank: Some(1) }],
     };
     let value = encode(&kind);
     assert_eq!(value["abstract"], false);

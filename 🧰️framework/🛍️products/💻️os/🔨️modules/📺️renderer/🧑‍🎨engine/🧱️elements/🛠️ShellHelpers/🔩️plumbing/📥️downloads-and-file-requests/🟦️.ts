@@ -32,17 +32,23 @@ export function downloadMediaExportBytes(filename: string, mimeType: string, byt
 /** 🧾️ Keeps the anchored Blob alive through a complete browser download handoff. */
 export function downloadMediaExportBlob(filename: string, blob: Blob): void {
   if (typeof document === "undefined") return;
-  const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.style.display = "none";
-  document.body.appendChild(anchor);
-  anchor.click();
-  window.setTimeout(() => {
+  const url = URL.createObjectURL(blob);
+  const release = () => {
     anchor.remove();
     URL.revokeObjectURL(url);
-  }, DOWNLOAD_MEDIA_EXPORT_REVOKE_MS);
+  };
+  try {
+    anchor.href = url;
+    anchor.download = filename;
+    anchor.style.display = "none";
+    document.body.appendChild(anchor);
+    anchor.click();
+    window.setTimeout(release, DOWNLOAD_MEDIA_EXPORT_REVOKE_MS);
+  } catch (error) {
+    release();
+    throw error;
+  }
 }
 
 /** 🌊 The default shell sink delivers the verified Blob of its ordered pages. */

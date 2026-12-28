@@ -110,6 +110,41 @@ fn manager_requires_resolvable_schedule_and_ordered_reset() {
 }
 
 #[test]
+fn scheduled_and_reset_setpoints_respect_design_limits() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/supply-limits.json")).unwrap();
+    let case = fixture().steps.remove(0);
+    for row in rows.as_array().unwrap() {
+        let value = |name| row[name].as_f64().expect(name);
+        let mut design = case.design.clone();
+        design.minimum_supply_temperature_c = value("low_c");
+        design.maximum_supply_temperature_c = value("high_c");
+        let mut input = case.input.clone();
+        input.outdoor_temperature_c = value("outdoor_c");
+        let manager = if row["manager"] == "scheduled" {
+            input.scheduled_setpoint_c = Some(value("requested_c"));
+            SetpointManagerKind::Scheduled
+        } else {
+            SetpointManagerKind::OutdoorAirReset {
+                low_outdoor_c: value("low_outdoor_c"),
+                high_outdoor_c: value("high_outdoor_c"),
+                low_setpoint_c: value("low_reset_c"),
+                high_setpoint_c: value("high_reset_c"),
+            }
+        };
+        let output = central_air_step(&design, manager, &input).expect("valid step");
+        assert!((output.setpoint_c - value("expected_c")).abs() < 1e-12, "{}", row["name"]);
+    }
+    let mut invalid = case.input.clone();
+    invalid.scheduled_setpoint_c = Some(f64::NAN);
+    assert!(AirStepWork::new(&case.design, SetpointManagerKind::Scheduled, &invalid).is_none());
+    let mut invalid_design = case.design.clone();
+    invalid_design.minimum_supply_temperature_c = invalid_design.maximum_supply_temperature_c + 1.0;
+    assert!(AirStepWork::new(&invalid_design, SetpointManagerKind::Scheduled, &case.input).is_none());
+    invalid_design.minimum_supply_temperature_c = f64::NAN;
+    assert!(AirStepWork::new(&invalid_design, SetpointManagerKind::Scheduled, &case.input).is_none());
+}
+
+#[test]
 fn bounded_steps_match_the_same_fixture() {
     for case in fixture().steps {
         let mut work = AirStepWork::new(&case.design, case.manager, &case.input).expect("valid step");
@@ -129,4 +164,103 @@ fn bounded_step_rejects_mismatched_terminal() {
     let mut work = AirStepWork::new(&case.design, case.manager, &case.input).expect("matching lengths");
     assert_eq!(work.advance(&case.design, case.manager, &case.input), Ok(false));
     assert_eq!(work.advance(&case.design, case.manager, &case.input), Err(()));
+}
+
+#[test]
+fn balanced_recovery_preserves_passthrough_and_effectiveness_cap() {
+    let input = fixture().steps.remove(0).input;
+    assert_eq!(recovered_temperature_c(0.7, &input, 24.0, 0.008, 1.0e-10), input.outdoor_temperature_c);
+    let capacity = 0.1 * RHO_AIR_REF * CP_DRY_AIR;
+    let expected = input.outdoor_temperature_c + 0.95 * capacity * (24.0 - input.outdoor_temperature_c) / capacity;
+    assert_eq!(recovered_temperature_c(1.0, &input, 24.0, 0.008, 0.1 * RHO_AIR_REF), expected);
+}
+
+#[test]
+fn bounded_work_requires_capacity_and_retires_output() {
+    let case = fixture().steps.remove(0);
+    let mut grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 512, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 1 };
+    assert!(AirStepWork::admit(&case.design, case.manager, &case.input, grant).expect("admission").is_none());
+    grant.maximum_capacity_bytes = 4096;
+    let (mut work, admission) = AirStepWork::admit(&case.design, case.manager, &case.input, grant).expect("admission").expect("funded");
+    while !work.advance_funded(&case.design, case.manager, &case.input, grant).expect("step").0 {}
+    assert_eq!(work.close_funded(grant).0, false);
+    assert_eq!(work.close_funded(grant).0, false);
+    assert_eq!(work.close_funded(grant).0, false);
+    grant.maximum_release_bytes = 4096;
+    let (done, release) = work.close_funded(grant);
+    assert!(done);
+    assert_eq!(release.released_bytes, admission.retained_capacity_bytes);
+}
+
+#[test]
+fn funded_step_restores_lost_backing_after_decode() {
+    let case = fixture().steps.remove(0);
+    let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/air-output-restoration.json")).expect("restoration law");
+    assert_eq!(Some(case.name.as_str()), law["step"].as_str());
+    let mut work = AirStepWork::new(&case.design, case.manager, &case.input).expect("step");
+    for _ in 0..=case.design.terminals.len() + 1 { work.advance(&case.design, case.manager, &case.input).expect("step"); }
+    let encoded = serde_json::to_string(&work).expect("encode");
+    let mut work: AirStepWork = serde_json::from_str(&encoded).expect("decode");
+    work.output.zones.shrink_to_fit();
+    assert_eq!(serde_json::to_value(work.output.zones.iter().map(|zone| zone.zone_id.0).collect::<Vec<_>>()).unwrap(), law["partialZoneIds"]);
+    let mut grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 512, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 1 };
+    let before_denial = serde_json::to_value(&work).expect("state before denial");
+    assert_eq!(work.advance_funded(&case.design, case.manager, &case.input, grant).expect("denied").1.copied_items, 0);
+    assert_eq!(serde_json::to_value(&work).expect("state after denial"), before_denial);
+    grant.maximum_capacity_bytes = 4096;
+    grant.maximum_release_bytes = 4096;
+    work.advance_funded(&case.design, case.manager, &case.input, grant).expect("allocate");
+    work.advance_funded(&case.design, case.manager, &case.input, grant).expect("copy");
+    let encoded = serde_json::to_string(&work).expect("encode restoration");
+    let mut work: AirStepWork = serde_json::from_str(&encoded).expect("decode restoration");
+    work.restoration.as_mut().expect("restoration").zones.shrink_to_fit();
+    let mut turns = 0;
+    while !work.advance_funded(&case.design, case.manager, &case.input, grant).expect("step").0 {
+        turns += 1;
+        assert!(turns < 100);
+    }
+    let output = work.finish();
+    assert_eq!(serde_json::to_value(output.zones.iter().map(|zone| zone.zone_id.0).collect::<Vec<_>>()).unwrap(), law["completedZoneIds"]);
+    assert_close(&serde_json::to_value(output).expect("output"), &case.expected, &case.name);
+}
+
+#[test]
+fn restoration_cancellation_releases_both_backings() {
+    let case = fixture().steps.remove(0);
+    let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/air-output-restoration.json")).expect("restoration law");
+    let mut work = AirStepWork::new(&case.design, case.manager, &case.input).expect("step");
+    for _ in 0..=case.design.terminals.len() + 1 { work.advance(&case.design, case.manager, &case.input).expect("step"); }
+    work.output.zones.shrink_to_fit();
+    let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 512, maximum_capacity_bytes: 4096, maximum_release_bytes: 4096, maximum_depth: 1 };
+    let admitted = work.advance_funded(&case.design, case.manager, &case.input, grant).expect("allocate").1.retained_capacity_bytes;
+    work.advance_funded(&case.design, case.manager, &case.input, grant).expect("copy");
+    let original = work.output.zones.capacity() * std::mem::size_of::<AirZoneSupply>();
+    let denied_release = semio_framework_value::RetainedCloneGrant { maximum_release_bytes: 0, ..grant };
+    assert!(!work.close_funded(denied_release).0);
+    let (done, denied) = work.close_funded(denied_release);
+    assert!(!done);
+    assert_eq!(denied.released_bytes, 0);
+    let mut released = 0;
+    for _ in 0..100 {
+        let (done, progress) = work.close_funded(grant);
+        released += progress.released_bytes;
+        if done { break; }
+    }
+    assert_eq!(released, admitted + original);
+    assert_eq!(serde_json::to_value(work.output.zones.iter().map(|zone| zone.zone_id.0).collect::<Vec<_>>()).unwrap(), law["cancelledZoneIds"]);
+}
+
+#[test]
+fn terminal_validation_is_funded_and_resumable() {
+    let Fixture { model, designs, .. } = fixture();
+    let model: Model = serde_json::from_value(model).expect("model");
+    let design = &designs[0];
+    let air_loop = &model.air_loops[0];
+    let mut work = crate::model::AirTerminalValidationWork::default();
+    let mut grant = semio_framework_value::RetainedCloneGrant { maximum_items: 0, maximum_copy_bytes: 0, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 1 };
+    assert_eq!(work.step(design, &model, air_loop, grant).expect("denied").1.copied_items, 0);
+    grant.maximum_items = 1;
+    let mut turns = 0;
+    while !work.step(design, &model, air_loop, grant).expect("valid").0 { turns += 1; assert!(turns < 100); }
+    assert!((work.total_m3_s() - air_loop.design_supply_air_flow_m3_s).abs() < 1e-12);
 }

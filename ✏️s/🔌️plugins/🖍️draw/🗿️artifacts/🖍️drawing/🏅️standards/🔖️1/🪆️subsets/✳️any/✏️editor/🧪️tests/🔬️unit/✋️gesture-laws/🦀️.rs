@@ -352,6 +352,8 @@ async fn a_press_admitted_after_an_inspector_fill_edit_ends_and_the_next_gesture
 /// ✏️ Law: the first press after a pencil stroke of 400 samples answers as quickly as the press after it.
 #[semio_framework_async_macros::async_test]
 async fn the_first_press_after_a_pencil_stroke_is_as_quick_as_the_next() {
+    let preview_scope: semio_framework::kernel::UiDirtyScope =
+        serde_json::from_str(include_str!("pencil-preview.json")).expect("pencil preview scope");
     let mut slow = Vec::new();
     for count in [40_usize, 120, 400, 1400] {
         let mut app = drawing_app().await;
@@ -363,7 +365,9 @@ async fn the_first_press_after_a_pencil_stroke_is_as_quick_as_the_next() {
         let samples = (1..count).map(at).collect::<Vec<_>>();
         for batch in samples.chunks(256) {
             let [x, y] = batch[batch.len() - 1];
-            settled(&mut app, DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false, x, y, width: 800.0, height: 800.0, samples: batch.to_vec() }), &pencil).await;
+            let (_, receipt) = settled(&mut app, DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false, x, y, width: 800.0, height: 800.0, samples: batch.to_vec() }), &pencil).await;
+            assert_eq!(receipt.ui_scope.as_ref(), Some(&preview_scope));
+            assert!(receipt.history_patches.is_empty(), "a pencil sample stays in its preview");
         }
         settled(&mut app, up(at(count - 1)), &pencil).await;
         let cubics = format!("{:?}", app.snapshot_ref().layers).matches("Cubic").count();

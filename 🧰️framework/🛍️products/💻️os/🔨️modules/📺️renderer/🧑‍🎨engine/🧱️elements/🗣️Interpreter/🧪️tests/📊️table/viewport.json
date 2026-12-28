@@ -1,0 +1,15 @@
+{
+  "hosts": [
+    { "width": 720, "height": 220, "pinnedColumn": true, "pinnedRow": true },
+    { "width": 448, "height": 220, "pinnedColumn": true, "pinnedRow": true },
+    { "width": 440, "height": 220, "pinnedColumn": false, "pinnedRow": true },
+    { "width": 218, "height": 56, "pinnedColumn": false, "pinnedRow": false },
+    { "width": 1440, "height": 240, "pinnedColumn": true, "pinnedRow": true }
+  ],
+  "columns": 6,
+  "offset": 4,
+  "rows": 18,
+  "rowHeader": 64,
+  "column": 192,
+  "maxEdgeError": 1
+}

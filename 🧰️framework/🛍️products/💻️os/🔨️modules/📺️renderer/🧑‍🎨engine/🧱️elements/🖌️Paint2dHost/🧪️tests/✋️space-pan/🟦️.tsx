@@ -24,11 +24,12 @@ it("✋️ holding Space turns a left drag into a camera pan instead of a recent
   input.hasPointerCapture = () => false;
   const pointer = (type: string, [clientX, clientY]: number[]) => input.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, button: 0, clientX, clientY }));
   await act(async () => {
-    window.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
+    input.focus();
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true }));
     pointer("pointerdown", fixture.down);
     pointer("pointermove", fixture.up);
     pointer("pointerup", fixture.up);
-    window.dispatchEvent(new KeyboardEvent("keyup", { key: " ", bubbles: true }));
+    input.dispatchEvent(new KeyboardEvent("keyup", { key: " ", bubbles: true }));
   });
   const expected = new Vector2(fixture.camera.x, fixture.camera.y).sub(new Vector2(...(fixture.up as [number, number])).sub(new Vector2(...(fixture.down as [number, number]))).divideScalar(fixture.camera.zoom));
   expect(actions.map((action) => action.action)).toEqual(["setCamera"]);

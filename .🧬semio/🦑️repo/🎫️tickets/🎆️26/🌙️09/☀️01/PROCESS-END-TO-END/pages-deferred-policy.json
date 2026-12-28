@@ -1,0 +1,1 @@
+{"files":[{"path":"/extension/process-extension-concrete/a.wasm","load":"on-demand","parts":[{"path":"/part/concrete","bytes":42}]},{"path":"/startup","load":"startup","parts":[{"path":"/part/shared","bytes":5}]}],"expected":"/part/concrete"}

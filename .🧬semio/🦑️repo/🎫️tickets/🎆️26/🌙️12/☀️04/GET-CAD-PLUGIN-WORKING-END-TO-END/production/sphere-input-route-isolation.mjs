@@ -27,7 +27,7 @@ async function run(route) {
     });
     await s.open();
     await s.newDocument();
-    await s.search("sphere");
+    await s.interaction("sphere");
     const before = await s.snap();
     await s.click(90, 330);
     await sleep(400);

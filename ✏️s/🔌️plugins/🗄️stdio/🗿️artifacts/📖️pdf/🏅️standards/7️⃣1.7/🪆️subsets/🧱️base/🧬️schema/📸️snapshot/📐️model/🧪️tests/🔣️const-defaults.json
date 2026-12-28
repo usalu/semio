@@ -1,0 +1,47 @@
+[
+  {
+    "module": "🔗️object-model",
+    "function": "default_columns",
+    "value": "1728"
+  },
+  {
+    "module": "🔗️object-model",
+    "function": "default_end_of_block",
+    "value": "true"
+  },
+  {
+    "module": "📄️document-metadata",
+    "function": "all_permissions",
+    "value": "-1"
+  },
+  {
+    "module": "📄️document-metadata",
+    "function": "yes",
+    "value": "true"
+  },
+  {
+    "module": "📄️document-metadata",
+    "function": "one",
+    "value": "1"
+  },
+  {
+    "module": "🔤️font-model",
+    "function": "default_width",
+    "value": "1000.0"
+  },
+  {
+    "module": "🌈️colour-and-graphics-state",
+    "function": "identity",
+    "value": "PDF_IDENTITY_MATRIX"
+  },
+  {
+    "module": "🖼️xobjects",
+    "function": "identity",
+    "value": "PDF_IDENTITY_MATRIX"
+  },
+  {
+    "module": "🎯️navigation",
+    "function": "one",
+    "value": "1"
+  }
+]

@@ -262,6 +262,7 @@ export interface ChangeDomain {
 
 /** 🤝 `connect-kind-compatibility` payload — allows one vortex-kind-id pair to attract. */
 export interface ConnectKindCompatibility {
+  id?: string | null;
   source: string;
   target: string;
   bidirectional: boolean;

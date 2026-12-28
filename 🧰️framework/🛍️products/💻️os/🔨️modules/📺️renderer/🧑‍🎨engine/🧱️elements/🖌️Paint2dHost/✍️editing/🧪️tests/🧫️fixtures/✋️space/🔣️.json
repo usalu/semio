@@ -1,0 +1,10 @@
+{
+  "cases": [
+    { "name": "Space tap paints once", "events": [{ "type": "keyDown" }, { "type": "keyUp" }], "strokesAfter": [0, 1], "strokes": 1, "pan": null },
+    { "name": "Space drag pans without painting", "events": [{ "type": "keyDown" }, { "type": "pointerDown", "at": [5, 5] }, { "type": "pointerMove", "at": [9, 8] }, { "type": "pointerUp", "at": [9, 8] }, { "type": "keyUp" }], "strokesAfter": [0, 0, 0, 0, 0], "strokes": 0, "pan": [-4, -3] },
+    { "name": "repeated Space keys paint once", "events": [{ "type": "keyDown" }, { "type": "keyRepeat" }, { "type": "keyUp" }], "strokesAfter": [0, 0, 1], "strokes": 1, "pan": null },
+    { "name": "blur cancels a held Space", "events": [{ "type": "keyDown" }, { "type": "blur" }, { "type": "keyUp" }], "strokesAfter": [0, 0, 0], "strokes": 0, "pan": null },
+    { "name": "Escape cancels a held Space", "events": [{ "type": "keyDown" }, { "type": "escape" }, { "type": "keyUp" }], "strokesAfter": [0, 0, 0], "strokes": 0, "pan": null },
+    { "name": "tool change cancels a held Space", "events": [{ "type": "keyDown" }, { "type": "tool", "utility": "paintEraser" }, { "type": "keyUp" }], "strokesAfter": [0, 0, 0], "strokes": 0, "pan": null }
+  ]
+}

@@ -69,14 +69,15 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 })?;
                 return Ok(PluginLifecycleStep::Progress(if changed { progress } else { Default::default() }));
             }
-            let frontier = if state == protocol::DocumentArchiveLoadState::Ready {
-                Some(self.ingest.document_archive_loads.get(id).and_then(|load| load.committed_frontier).ok_or_else(|| ValueError::invariant("ready retiring archive lost its commit frontier"))?)
-            } else { None };
             let load = self.ingest.document_archive_loads.get(id).ok_or_else(|| ValueError::invariant("retiring picker lost its terminal archive"))?;
+            let picker = self.media.original_picker.as_ref().filter(|picker|picker.mount_id.is_some_and(|parent|parent.0==operation_id)).ok_or_else(||ValueError::invariant("retiring archive lost its picker"))?;
+            let owner = self.tools.tool_operations.get(operation_id).ok_or_else(||ValueError::invariant("retiring archive lost its mounted owner"))?;
+            if load.picker_authority!=Some((owner.operation.operation,id,owner.canonical_revision,picker.source)){return Err(ValueError::invariant("retiring archive picker authority changed").into())}
+            let frontier = if state == protocol::DocumentArchiveLoadState::Ready {load.committed_frontier.map(|(generation,revision)|(generation,revision,load.committed_incarnation))}else{None};
             if !load.inputs_are_empty() { return Ok(PluginLifecycleStep::Progress(Default::default())); }
             let removal = load.terminal_removal_demands();
             let picker_commit_bytes = self.media.original_picker.as_ref().map_or(0, |picker| size_of_val(&picker.committed));
-            let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: removal.copy_bytes.saturating_add(size_of::<Option<u64>>() + size_of::<Option<(u64, [u8; 32])>>() + picker_commit_bytes + size_of::<bool>()), released_bytes: removal.release_bytes, ..Default::default() };
+            let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: removal.copy_bytes.saturating_add(2 * size_of::<Option<u64>>() + size_of::<Option<(u64, [u8; 32])>>() + picker_commit_bytes + size_of::<bool>()), released_bytes: removal.release_bytes, ..Default::default() };
             if cx.retirement_should_yield() || cx.fuel_remaining() == 0 || cx.retained_grant().maximum_depth < removal.depth.max(1) || !progress.fits(cx.retained_grant()) { return Ok(PluginLifecycleStep::Progress(Default::default())); }
             cx.with_original_retirement(|cx| {
                 self.ingest.acknowledge_document_archive_load(id)?;
@@ -87,10 +88,11 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 *slot = None;
                 Ok(())
             })?;
-            if let Some((generation, revision)) = frontier {
-                if generation != self.stores.store.generation_now() || revision != self.stores.store.content_revision_now() { return Err(ValueError::invariant("retiring archive commit frontier changed before receipt").into()); }
-                let picker = self.media.original_picker.as_mut().filter(|picker| picker.mount_id.is_some_and(|parent| parent.0 == operation_id)).ok_or_else(|| ValueError::invariant("committed retiring archive lost its picker"))?;
-                picker.mark_committed(operation_id, u64::from_be_bytes(revision[..8].try_into().expect("revision lane width")));
+            if let Some((generation, revision, Some(incarnation))) = frontier {
+                if incarnation == self.child_composition.document_incarnation && generation == self.stores.store.generation_now() && revision == self.stores.store.content_revision_now() {
+                    let picker = self.media.original_picker.as_mut().filter(|picker| picker.mount_id.is_some_and(|parent| parent.0 == operation_id)).ok_or_else(|| ValueError::invariant("committed retiring archive lost its picker"))?;
+                    picker.mark_committed(operation_id, u64::from_be_bytes(revision[..8].try_into().expect("revision lane width")));
+                }
             }
             return Ok(PluginLifecycleStep::Progress(progress));
         }

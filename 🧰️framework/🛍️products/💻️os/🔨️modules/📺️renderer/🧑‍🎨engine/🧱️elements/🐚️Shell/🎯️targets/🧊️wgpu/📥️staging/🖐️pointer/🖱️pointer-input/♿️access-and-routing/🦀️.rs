@@ -70,7 +70,7 @@ impl<'ctx> PointerCtx<'ctx> {
         let Some(window_id) = pressed else { return Ok(()) };
         let interaction_input = self.windows.window_interaction_input(&window_id,
             self.docs.input_session(Some(&window_id), &self.plugins).is_some_and(|owner| owner.app.scopes.window_catalogue));
-        if !interaction_input && self.windows.window_search_folded(&window_id) || self.action_line(&window_id).is_none() {
+        if (!interaction_input && self.windows.window_search_folded(&window_id)) || self.action_line(&window_id).is_none() {
             return self.reveal_action_line(&window_id, interaction_input);
         }
         let Some(line) = self.action_line(&window_id) else { return Ok(()) };
@@ -113,13 +113,14 @@ impl<'ctx> PointerCtx<'ctx> {
     }
 
     /// 💡️ A window's suggestions for `draft`: whether the list shows, which row is highlighted, and the matching rows.
-    fn line_suggestions(&self, window_id: &str, draft: &str) -> (bool, usize, Vec<semio_ui_declaration::layout::WindowEngagementPossible>) {
-        let Some(engagement) = self.windows.window_engagements.get(window_id) else { return (false, 0, Vec::new()) };
-        let idle_commands = self.docs.idle_catalogue_search_options(window_id, engagement, self.chrome, self.plugins, self.prefs);
-        let possibles = idle_commands.as_deref().unwrap_or_else(|| engagement.possible_engagements.as_deref().unwrap_or(&[]));
+    fn line_suggestions(&mut self, window_id: &str, draft: &str) -> (bool, Option<usize>, Vec<semio_ui_declaration::layout::WindowEngagementPossible>) {
+        let (idle_catalogue, idle_commands) = self.as_window_actions().window_search_options(window_id);
+        let Some(engagement) = self.windows.window_engagements.get(window_id) else { return (false, None, Vec::new()) };
+        let possibles = semio_renderer_wgpu_shell_commands::window_input_possibles(engagement, idle_catalogue, idle_commands.as_deref());
         let matches: Vec<_> = filter_search_possibles(draft, possibles).into_iter().cloned().collect();
-        let open = !matches.is_empty() && self.commands.search_possibles_open.get(window_id).copied().unwrap_or(false);
-        let highlighted = self.commands.search_highlight.get(window_id).copied().unwrap_or(0).min(matches.len().saturating_sub(1));
+        let open = !possibles.is_empty() && self.commands.search_possibles_open.get(window_id).copied().unwrap_or(false);
+        let highlighted = self.commands.search_highlight.get(window_id).and_then(|choice| choice.index(draft, matches.iter()));
+        if highlighted.is_none() { self.commands.search_highlight.remove(window_id); }
         (open, highlighted, matches)
     }
 
@@ -139,7 +140,8 @@ impl<'ctx> PointerCtx<'ctx> {
     /// text, Tab completes, the arrows move the highlighted suggestion, Enter picks it, and every other key is the field's own.
     pub async fn handle_action_line_key(&mut self, window_id: &str, line: &ActionLine, draft: &str, action: &semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers, input: &mut InputState<ActionDescriptor>) -> Result<bool, String> {
         use semio_ui_wgpu_input::KeyAction;
-        let (open, highlighted, matches) = self.line_suggestions(window_id, draft);
+        let (open, chosen, matches) = self.line_suggestions(window_id, draft);
+        let highlighted = chosen.unwrap_or(0);
         match action {
             KeyAction::Escape if open => {
                 self.commands.search_possibles_open.remove(window_id);
@@ -156,9 +158,15 @@ impl<'ctx> PointerCtx<'ctx> {
                     return Ok(true);
                 }
             }
+            KeyAction::ArrowUp | KeyAction::ArrowDown if modifiers.alt && (open || !matches.is_empty()) => {
+                self.commands.search_possibles_open.insert(window_id.to_string(), *action == KeyAction::ArrowDown);
+                self.as_window_actions().republish_window_action_panes()?;
+                return Ok(true);
+            }
             KeyAction::ArrowUp | KeyAction::ArrowDown if !matches.is_empty() => {
                 let step = if *action == KeyAction::ArrowUp { matches.len() - 1 } else { 1 };
-                self.commands.search_highlight.insert(window_id.to_string(), (highlighted + step) % matches.len());
+                let next = &matches[(highlighted + step) % matches.len()];
+                self.commands.search_highlight.insert(window_id.to_string(), semio_renderer_wgpu_shell_commands::SearchChoice::new(draft, &next.id));
                 if open {
                     self.as_window_actions().republish_window_action_panes()?;
                 }
@@ -166,8 +174,10 @@ impl<'ctx> PointerCtx<'ctx> {
                 return Ok(true);
             }
             KeyAction::Enter if search_activates_possible(draft, open, matches.len()) => {
-                self.activate_suggestion(window_id, line, matches[highlighted].action.clone(), input).await?;
-                return Ok(true);
+                if let Some(index) = semio_renderer_wgpu_shell_commands::search_confirmed_index(draft, &matches, chosen, false) {
+                    self.activate_suggestion(window_id, line, matches[index].action.clone(), input).await?;
+                    return Ok(true);
+                }
             }
             _ => {}
         }
@@ -196,10 +206,12 @@ impl<'ctx> PointerCtx<'ctx> {
                         let engagement = self.windows.window_engagements.get(window_id);
                         let session = engagement.is_some_and(|engagement| engagement.session_active.unwrap_or(false));
                         let keyed = session && engagement.is_some_and(|engagement| semio_ui_declaration::layout::engagement_keys::engagement_is_keyed(engagement.possible_engagements.as_deref().unwrap_or(&[])));
-                        let (open, highlighted, matches) = self.line_suggestions(window_id, &line.text);
+                        let (open, chosen, matches) = self.line_suggestions(window_id, &line.text);
                         if (!keyed || open) && search_activates_possible(&line.text, open, matches.len()) {
-                            self.activate_suggestion(window_id, &line, matches[highlighted].action.clone(), input).await?;
-                            return Ok(true);
+                            if let Some(index) = semio_renderer_wgpu_shell_commands::search_confirmed_index(&line.text, &matches, chosen, !open) {
+                                self.activate_suggestion(window_id, &line, matches[index].action.clone(), input).await?;
+                                return Ok(true);
+                            }
                         }
                         if !line.text.trim().is_empty() && search_space_confirms_line(&line.text, session, keyed) {
                             event = semio_ui_wgpu_events::UiEvent::KeyDown { key: "Enter".into(), modifiers: Default::default() };

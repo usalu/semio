@@ -2,6 +2,8 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { createMemoryStoragePort } from "@semio-tech/framework";
+import { createActor, createMachine } from "xstate";
+import commitCases from "./commit-cases.json";
 import { useCloseDocumentState } from "../../🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🟠️close-document/🟦️.ts";
 import { createSealedInstanceLedgerV1 } from "../../🧱️elements/🏛️ShellHost/🔀️surface-switch/🟦️.ts";
 import type { ProgramRetirementLeaseV1, ProgramRetirementRequestV1 } from "../../🧱️elements/🏛️ShellHost/🚪️program-retirement/🟦️.ts";
@@ -65,4 +67,46 @@ it("reserves a captured owner across routes until the asynchronous destruction f
   expect(view.core.programRetirementsInFlightRef.current.has(retiring)).toBe(true);
   admission!.release(); expect(view.ledger.size()).toBe(2); expect(await view.admit()).toBeNull();
   resolve(); expect(await retiring).toBe(true); expect(view.core.programRetirementsInFlightRef.current.size).toBe(0); expect(view.handle.destroyApp).toHaveBeenCalledTimes(2);
+});
+
+for (const scenario of commitCases) it(`retirement publication ${scenario.mode}`, async () => {
+  const view = setup();
+  let current = true;
+  let admission!: ProgramRetirementLeaseV1 | null;
+  await act(async () => { admission = await view.admit(() => current); });
+  expect(admission?.current()).toBe(true);
+  if (scenario.mode === "stale") current = false;
+  const phases = createActor(createMachine({ initial: "held", states: {
+    held: { on: { publish: "published", refuse: "retained" } },
+    published: { on: { drain: "retired", refuse: "retained" } },
+    retired: { type: "final" }, retained: { type: "final" },
+  } })).start();
+  const publish = vi.fn(() => {
+    expect(admission!.current()).toBe(true);
+    phases.send({ type: "publish" });
+    view.events.push("publish");
+    if (scenario.mode === "failed") throw new Error("publication-refused");
+    current = false;
+  });
+  const result = admission!.retire(publish);
+  if (scenario.mode === "failed") {
+    await expect(result).rejects.toThrow("publication-refused");
+    phases.send({ type: "refuse" });
+  } else {
+    const retired = await result;
+    phases.send({ type: retired ? "drain" : "refuse" });
+    expect(retired).toBe(scenario.mode === "published");
+  }
+  expect(phases.getSnapshot().value).toBe(scenario.outcome);
+  expect(view.events).toEqual(scenario.events);
+  expect(await admission!.retire(publish)).toBe(false);
+  expect(publish).toHaveBeenCalledTimes(scenario.mode === "stale" ? 0 : 1);
+  admission!.release();
+  if (scenario.outcome === "retained") {
+    let retry!: ProgramRetirementLeaseV1 | null;
+    await act(async () => { retry = await view.admit(); });
+    expect(retry).not.toBeNull();
+    retry!.release();
+  }
+  phases.stop();
 });

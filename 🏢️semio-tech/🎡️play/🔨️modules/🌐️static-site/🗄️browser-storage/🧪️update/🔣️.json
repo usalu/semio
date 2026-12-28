@@ -1,0 +1,1 @@
+{"cases":[{"state":{"blocked":true,"failed":false},"message":"unsaved"},{"state":{"blocked":true,"failed":true},"message":"failed"},{"state":{"blocked":false,"failed":false},"message":"ready"},{"state":{"blocked":false,"failed":true},"message":"failed"}]}

@@ -1,16 +1,20 @@
 /** 💾️ LAW: a program's document is persisted local-only without a gesture, so a reload restores its committed edits. Language-agnostic corpus `🔣️.json`.
  * @see ../../🟦️.tsx */
 import { describe, expect, it } from "bun:test";
+import { Database } from "bun:sqlite";
 import corpus from "./🔣️.json" with { type: "json" };
 import { localFolderAutoPersistenceV1, localFolderBootRestoresV1, localFolderIdentityReadableV1, localFolderProgramIdentityV1, localFolderSupersededBindingsV1 } from "../../🟦️.tsx";
 import type { LocalFolderBinding } from "@semio-tech/framework/config/mutations";
 
 describe("the autosave decision of a program document", () => {
+  const browserLibraryOracle = new Database(":memory:", { strict: true }).query<{ allowed: number }, [number]>("SELECT CASE WHEN ? = 1 THEN 0 ELSE 1 END AS allowed");
   for (const row of corpus.rows) {
     it(row.name, () => {
       const bindings = { bindings: row.bindings.map((index) => corpus.bindings[index] as LocalFolderBinding) };
       const identity = row.identity === null ? null : { documentId: row.identity, ...corpus.program };
-      const decision = localFolderAutoPersistenceV1(row.dataDir ?? undefined, bindings, identity, new Set(row.attached), "holdsDocument" in row && row.holdsDocument === true, "last" in row ? row.last : null);
+      const browserLibrary = "browserLibrary" in row && row.browserLibrary === true;
+      const decision = localFolderAutoPersistenceV1(row.dataDir ?? undefined, bindings, identity, new Set(row.attached), "holdsDocument" in row && row.holdsDocument === true, "last" in row ? row.last : null, browserLibrary);
+      if (browserLibrary) expect(Number(decision !== null)).toBe(browserLibraryOracle.get(1)?.allowed);
       const shape = decision === null ? null : decision.kind === "reconnect" ? { kind: decision.kind, documentId: decision.binding.documentId } : decision;
       expect<unknown>(shape).toEqual(row.decision);
     });

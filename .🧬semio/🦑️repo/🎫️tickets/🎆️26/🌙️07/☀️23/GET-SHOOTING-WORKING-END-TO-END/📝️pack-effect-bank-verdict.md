@@ -1,0 +1,7 @@
+# Effect-bank test verdict and recursive Self scan
+
+The real focused run `20261228T120920773Z-59243-1j5g8j` passed six cases and failed `funded_ranked_key_hash_is_transactional` with the effect-bank assertion that an original Work verdict must be inspected. In that test the first exact-funded hash turn completed and left `Some(true)` in its bank; the following loop reused the bank before consuming that verdict. This is test harness lifecycle misuse, not evidence of a production Work failure.
+
+The test now calls `bank.take_admitted()` after every turn and checks `None` on zero-Work denials and `Some(true)` on actual admitted work. The adjacent discovery test and the newly authored chunk/document effect-bank regressions also explicitly consume/check each verdict. The existing hash, output, source-call, and denial assertions remain. Test-only edits `20261228T140758198Z-27927-zfrazi` and `20261228T140820286Z-28597-to1ib2`. No additional Cargo job was started; a fresh actual Rust rerun is still necessary.
+
+Before switching to the failure, the bounded `scan-retire-self.py` scanned the live authored stdio and Shooting trees: 10,241 Rust files, 2,819 `RetireOwned` declarations, zero `Self` tokens in detected field declarations (`20261228T140658752Z-26044-cf1swi`). The same scanner detected the known pre-fix `Array(Vec<Self>)` in the old glTF cut (`20261228T140727737Z-26916-vbiup5`). This lexical scan ignores method bodies, comments and string contents; it is not an exhaustive Rust parser or compiler proof.

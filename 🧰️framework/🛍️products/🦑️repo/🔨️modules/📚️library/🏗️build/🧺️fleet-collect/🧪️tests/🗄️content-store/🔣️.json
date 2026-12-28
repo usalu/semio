@@ -6,6 +6,7 @@
   {"class": "linked", "size": 40000},
   {"class": "leased", "size": 500}
  ],
+ "holderReason": {"source": "held", "expected": "unit-cache-held", "live": "held", "en": "held by a unit-cache entry", "de": "von einem Unit-Cache-Eintrag gehalten"},
  "statuses": ["store-idle", "store-collected"],
- "reasons": ["store-idle", "store-collected", "pinned", "held", "leased", "linked", "expired", "young", "unreferenced"]
+ "reasons": ["store-idle", "store-collected", "pinned", "unit-cache-held", "held", "leased", "linked", "expired", "young", "unreferenced"]
 }

@@ -378,7 +378,7 @@ fn display_window_kind_reaches_shell_as_a_transfer_handle_and_new_window_drag() 
     shell.surfaces.world3d_retirement_fault = Some(infinite_world::world::WorldDynamicFault::Canceled);
     assert_eq!(shell.surfaces.world3d_retirement_pending(), maintenance["faultBlockedPending"].as_bool().unwrap());
     assert_eq!(shell.surfaces.retired_world3d_states.len(), maintenance["faultOwnerRetained"].as_u64().unwrap() as usize);
-    caller.limited(semio_framework_value::RetainedCloneGrant::default(), |cx| { shell.surfaces.advance_world3d_retirement_step_in(cx).expect("denied retry retains its fault"); });
+    caller.limited(semio_framework_value::RetainedCloneGrant::default(), |cx| { shell.surfaces.advance_world3d_retirement_step_in(cx, |scene, grant| infinite_world::world::world3d_return_native_mesh_gpu_step(scene, grant, |_, _| panic!("fixture has no GPU-owned native mesh"))).expect("denied retry retains its fault"); });
     assert_eq!(shell.surfaces.world3d_retirement_fault().is_some(), maintenance["deniedRetryPreservesFault"].as_bool().unwrap());
     let terrain = serde_json::from_value(serde_json::json!({"positions": [], "normals": [], "indices": [], "colors": []})).unwrap();
     shell.surfaces.retired_world3d_states.front_mut().unwrap().1.terrain.terrain_pending = Some(((0, 0, 0), terrain, 0, 0, 0));
@@ -390,17 +390,17 @@ fn display_window_kind_reaches_shell_as_a_transfer_handle_and_new_window_drag() 
     assert_eq!(shell.chrome.chrome_present.maintenance.introduction_read.is_none(), maintenance["unrelatedChromeAdvanced"].as_bool().unwrap());
     assert!(shell.surfaces.world3d_retirement_fault().is_some());
     shell.chrome.chrome_present.maintenance.load_requested = prior_load;
-    caller.turn_funded(0, |cx| shell.surfaces.advance_world3d_retirement_step_in(cx).expect("denied retirement remains pending"));
+    caller.turn_funded(0, |cx| shell.surfaces.advance_world3d_retirement_step_in(cx, |scene, grant| infinite_world::world::world3d_return_native_mesh_gpu_step(scene, grant, |_, _| panic!("fixture has no GPU-owned native mesh"))).expect("denied retirement remains pending"));
     assert_eq!(shell.surfaces.retired_world3d_states.len(), maintenance["deniedPending"].as_u64().unwrap() as usize);
     caller.limited(semio_framework_value::RetainedCloneGrant::default(), |cx| {
         let before = cx.retained_progress();
-        assert!(shell.surfaces.advance_world3d_retirement_step_in(cx).expect("zero-grant retirement remains pending"));
+        assert!(shell.surfaces.advance_world3d_retirement_step_in(cx, |scene, grant| infinite_world::world::world3d_return_native_mesh_gpu_step(scene, grant, |_, _| panic!("fixture has no GPU-owned native mesh"))).expect("zero-grant retirement remains pending"));
         assert_eq!(cx.retained_progress(), before);
     });
     assert_eq!(shell.surfaces.retired_world3d_states.len(), maintenance["zeroGrantPending"].as_u64().unwrap() as usize);
     caller.turn_funded(TEST_TURN_WORK, |cx| {
         let before = cx.retained_progress();
-        assert!(shell.surfaces.advance_world3d_retirement_step_in(cx).expect("funded terrain retirement"));
+        assert!(shell.surfaces.advance_world3d_retirement_step_in(cx, |scene, grant| infinite_world::world::world3d_return_native_mesh_gpu_step(scene, grant, |_, _| panic!("fixture has no GPU-owned native mesh"))).expect("funded terrain retirement"));
         assert_eq!(cx.retained_progress().copied_items - before.copied_items, maintenance["terrainBirthItems"].as_u64().unwrap() as usize);
     });
     assert_eq!(shell.surfaces.world3d_retirement_fault().is_none(), maintenance["fundedRetryClearsFault"].as_bool().unwrap());
@@ -412,7 +412,7 @@ fn display_window_kind_reaches_shell_as_a_transfer_handle_and_new_window_drag() 
         if shell.surfaces.retired_world3d_states.is_empty() {
             break;
         }
-        caller.turn_funded(TEST_TURN_WORK, |cx| shell.surfaces.advance_world3d_retirement_step_in(cx).expect("funded world retirement"));
+        caller.turn_funded(TEST_TURN_WORK, |cx| shell.surfaces.advance_world3d_retirement_step_in(cx, |scene, grant| infinite_world::world::world3d_return_native_mesh_gpu_step(scene, grant, |_, _| panic!("fixture has no GPU-owned native mesh"))).expect("funded world retirement"));
     }
     assert_eq!(shell.surfaces.retired_world3d_states.len(), maintenance["fundedPending"].as_u64().unwrap() as usize, "the retired World3d owner reaches terminal empty under maintenance");
     for _ in 0..SHELL_WINDOW_PAINT_OPPORTUNITIES.min(1 << 20) {
@@ -474,7 +474,7 @@ fn display_window_kind_reaches_shell_as_a_transfer_handle_and_new_window_drag() 
         if shell.surfaces.retired_world3d_states.is_empty() {
             break;
         }
-        caller.turn_funded(TEST_TURN_WORK, |cx| shell.surfaces.advance_world3d_retirement_step_in(cx).expect("funded world retirement"));
+        caller.turn_funded(TEST_TURN_WORK, |cx| shell.surfaces.advance_world3d_retirement_step_in(cx, |scene, grant| infinite_world::world::world3d_return_native_mesh_gpu_step(scene, grant, |_, _| panic!("fixture has no GPU-owned native mesh"))).expect("funded world retirement"));
     }
     assert!(shell.surfaces.retired_world3d_states.is_empty(), "the refreshed owner also reaches terminal retirement");
     for _ in 0..SHELL_WINDOW_PAINT_OPPORTUNITIES.min(1 << 20) {

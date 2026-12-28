@@ -163,8 +163,8 @@ pub mod utilities {
     }
 
     /// 🧬️ Derives the utility bar `UtilityNode` tree from resolved utilities and the host-owned active utility id. [Design notes](README.md#source-notes-164).
-    pub fn derive_utility_nodes(controller_id: &str, utilities: &[DerivedUtilitySpec], active_utility_id: Option<&str>) -> Vec<UtilityNode> {
-        fn utility_toggle_node(controller_id: &str, utility: &DerivedUtilitySpec, active_utility_id: Option<&str>) -> UtilityNode {
+    pub fn derive_utility_nodes(controller_id: &str, window_id: &str, utilities: &[DerivedUtilitySpec], active_utility_id: Option<&str>, generation: u64) -> Vec<UtilityNode> {
+        fn utility_toggle_node(controller_id: &str, window_id: &str, utility: &DerivedUtilitySpec, active_utility_id: Option<&str>, generation: u64) -> UtilityNode {
             UtilityNode::Toggle {
                 id: utility.id.clone(),
                 icon_id: utility.icon_id,
@@ -175,14 +175,20 @@ pub mod utilities {
                 pressed: Some(active_utility_id == Some(utility.id.as_str())),
                 disabled: None,
                 category: utility.category,
-                on_change: ActionDescriptor { controller_id: controller_id.to_string(), action: "setActiveUtility".into(), args: Some(DslValue::Object(vec![("utilityId".into(), DslValue::String(utility.id.clone()))])) },
+                on_change: ActionDescriptor { controller_id: controller_id.to_string(), action: "setActiveUtility".into(), args: Some(DslValue::Object(vec![("utilityId".into(), DslValue::String(utility.id.clone())), ("windowId".into(), DslValue::String(window_id.into())), ("expectedGeneration".into(), DslValue::Number(generation.into()))])) },
             }
         }
 
         let mut nodes: Vec<UtilityNode> = Vec::new();
+        let mut labels = std::collections::HashMap::new();
+        for utility in utilities {
+            if let (Some(group), Some(label)) = (&utility.group, &utility.group_label) {
+                labels.entry(group).or_insert(label);
+            }
+        }
         let mut group_positions: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
         for utility in utilities {
-            let node = utility_toggle_node(controller_id, utility, active_utility_id);
+            let node = utility_toggle_node(controller_id, window_id, utility, active_utility_id, generation);
             match &utility.group {
                 None => nodes.push(node),
                 Some(group) => {
@@ -192,7 +198,7 @@ pub mod utilities {
                         }
                     } else {
                         group_positions.insert(group.clone(), nodes.len());
-                        let label = utilities.iter().filter(|other| other.group.as_ref() == Some(group)).find_map(|other| other.group_label.clone()).unwrap_or_else(|| group.clone());
+                        let label = labels.get(group).copied().unwrap_or(group).clone();
                         nodes.push(UtilityNode::Collection {
                             id: format!("group:{group}"),
                             icon_id: utility.icon_id,

@@ -13,6 +13,7 @@
     {
       "id": "in",
       "label": "Amount",
+      "cardinality": "*",
       "shape": "semicircle",
       "visible": false
     }

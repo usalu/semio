@@ -53,7 +53,11 @@ describe("unsaved marker", () => {
     expect(view.container.querySelector("[data-semio-unsaved-marker]")).toBeNull();
     view.rerender(<UnsavedMarker saved={{ kind: "unsaved", pending: 1, failure: { code: "folder-write-failed" } }} locale="de" onRetry={() => { retries += 1; }} />);
     expect(screen.getByRole("status").textContent).toContain("Der Ordner hat das Schreiben abgelehnt.");
-    fireEvent.click(screen.getByRole("button", { name: closeGuardTextV1("retry", "de") }));
+    const retry = screen.getByRole("button", { name: closeGuardTextV1("retry", "de") });
+    expect(screen.getByRole("status").hasAttribute("data-shared-border-cell")).toBe(true);
+    expect(retry.hasAttribute("data-shared-border-cell")).toBe(true);
+    expect(retry.previousElementSibling).toBe(screen.getByRole("status"));
+    fireEvent.click(retry);
     expect(retries).toBe(1);
   });
 });

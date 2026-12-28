@@ -21,7 +21,7 @@ import {readCargoPreparationObservationFileV1,readCargoPreparationProgramContext
 import {cargoPreparationWitnessHoldsV1,cargoPriorListingV1,cargoStatTextV1,observeCargoPhysicalV1,type CargoPriorListingV1,type CargoPhysicalObservationsV1,type CargoPhysicalOperationKindV1} from "./🛠️preparation/👁️witness/🟦️.ts";
 import custodySchema from "./🛠️preparation/🧾️custody/🧬️schema/🔣️.json" with { type: "json" };
 import invocationSchema from "./🧬️schema/🏃️invocation/🔣️.json" with { type: "json" };
-import {cargoHeldMembersV1,cargoMembershipUnhealableV1,sayCargoMembershipFindingsV1,type CargoMembershipFindingV1} from "./🧭️membership/🟦️.ts";
+import {cargoHeldMembersV1,cargoMembershipUnhealableV1,sayCargoMembershipFindingsV1,type CargoMembershipFindingV1, cargoAwaitedMembersV1, cargoReplicaBehindV1 } from "./🧭️membership/🟦️.ts";
 import {snapshotLaneRootOfV1} from "../../🏗️build/📸️snapshot/🪞️lane-root/🟦️.ts";
 import {cargoFrozenLockCommandV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🟦️.ts";
 import { existsSync, lstatSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync, type Dirent } from "node:fs";
@@ -29,7 +29,7 @@ import workspaceModule from "../🟨️.cjs";
 import { runToolSyncV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts";
 import { runtimeCommandNameV1 } from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/🏷️identity/🟦️.ts";
 const{workspaceTestingCollectionRoot:collectionRoot}=workspaceModule;
-import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { GlobV1 } from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/🌐️glob/🟦️.ts";
 import { runtimeParseTomlV1 } from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
 
@@ -196,7 +196,11 @@ function* membersPlan(root:string,owner:CargoWorkspaceScope,within?:string,sink?
   }
   yield* walk("");
   const owned:string[]=[];
-  for(const manifest of paths)if((yield* readDocument(manifest)).package!==undefined && (yield* selectPlan(root,manifest,readDocument,scopes)).directory===owner.directory)owned.push(manifest);
+  for(const manifest of paths){
+    const named=(yield* readDocument(manifest)).package;
+    if(named===undefined||named.workspace!==undefined&&!(yield {operation:"presence",path:resolve(root,dirname(manifest),named.workspace,"Cargo.toml"),root}))continue;
+    if((yield* selectPlan(root,manifest,readDocument,scopes)).directory===owner.directory)owned.push(manifest);
+  }
   if(!owned.length&&within===undefined&&!sink)throw Error(`Cargo workspace has no current source-bound members: ${owner.manifest}`);
   const listed=new Set(owner.contribution.members),patterns=owner.contribution.members.filter(entry=>/[*?[{]/u.test(entry)).map(entry=>new GlobV1(entry));
   const held=cargoHeldMembersV1(root,owned.filter(manifest=>{const member=slash(relative(cwd,resolve(root,dirname(manifest))))||".";return !listed.has(member)&&!patterns.some(pattern=>pattern.match(member));}));
@@ -294,6 +298,17 @@ export function cargoNextestConfiguration(root:string,directory:string):string {
  return physical(repository,relative(repository,path));
 }
 
+/** 🗺️ The workspace a manifest belongs to, by the same selection as {@link cargoWorkspaceForManifest} and with every text from `read` (a repository-relative `/` path, `undefined` when there is no such file) instead of the disk, so a change that is not on disk yet can be judged. Throws where the disk form throws, except on symbolic links, which a reader has none of.
+ * @see ./🧭️membership/🧪️tests/👯️two-owners.json */
+export function cargoWorkspaceForManifestReadingV1(manifest:string,read:(path:string)=>string|undefined):CargoWorkspaceScope {
+ const root=resolve("/","semio-cargo-reader"),plan=selectPlan(root,manifest,function*(path){return yield* readPlan(root,path);},new Map()),local=(path:string):string=>slash(relative(root,path));
+ let step=plan.next();
+ while(!step.done){
+  const{operation,path}=step.value,text=read(local(path));
+  step=plan.next(operation==="text"?text:operation==="presence"?text!==undefined:{isSymbolicLink:()=>false,isFile:()=>text!==undefined});
+ }
+ return step.value;
+}
 /** 📇️ Reuses parsed authority only within the caller's current physical membership scan. */
 function selectCargoWorkspace(root:string,manifest:string,readDocument:(path:string)=>Record<string,any>,scopes:Map<string,CargoWorkspaceScope>):CargoWorkspaceScope {
  return drain(selectPlan(root,manifest,function*(path){return readDocument(path);},scopes));
@@ -438,7 +453,23 @@ function membershipTarget(root: string, owner: CargoWorkspaceScope, owners: read
   }
   const foreign=[...known.values()].filter(other=>other.directory!==owner.directory&&!(owner.directory==="."||other.directory.startsWith(owner.directory+"/"))&&(other.directory==="."||owner.directory.startsWith(other.directory+"/"))).flatMap(other=>drain(membersPlan(root,other,owner.directory,undefined,identities))).map(row=>slash(relative(resolve(root,owner.directory),resolve(root,row.directory)))).filter(directory=>directory!=="."&&directory!==".."&&!directory.startsWith("../")&&!children.some(child=>directory===child||directory.startsWith(child+"/")));
   const exclude=[...new Set([...owner.contribution.exclude,...cargoUncoveredChildrenV1([...retainedExclusions(root,owner,document.workspace.exclude??[],retainExclusions),...children,...foreign],owner.contribution.exclude)])].sort();
-  return {path,source,document,members,exclude};
+  const authored:string[]=document.workspace.members??[];
+  if(cargoReplicaBehindV1(root))return {path,source,document,members:[...authored],exclude:[...(document.workspace.exclude??[])]};
+  const manifestOf=(entry:string):string=>slash(relative(root,resolve(root,owner.directory,entry,"Cargo.toml"))),awaited=awaitedMembersV1(root,owner.manifest,authored);
+  const listed=awaited.length?[...new Set([...members,...awaited])].sort((left,right)=>manifestOf(left)<manifestOf(right)?-1:manifestOf(left)>manifestOf(right)?1:0):members;
+  return {path,source,document,members:listed,exclude};
+}
+/** ⏳️ The authored `members` entries of one workspace, never patterns, whose manifest is absent here and whose deletion is not known. */
+function awaitedMembersV1(root:string,manifest:string,authored:readonly string[]):readonly string[]{
+  const base=dirname(manifest),absent=new Map(authored.filter(entry=>!/[*?[{]/u.test(entry)).map(entry=>[slash(relative(root,resolve(root,base,entry,"Cargo.toml"))),entry] as const).filter(([path])=>!path.startsWith("../")&&!existsSync(resolve(root,path))));
+  return [...cargoAwaitedMembersV1(root,manifest,[...absent.keys()])].map(path=>absent.get(path)!);
+}
+/** 🚏️ Stops before Cargo does, with our own line, while a member of the workspace has not arrived on this machine: Cargo would refuse the workspace, and the list must not be repaired to get going. */
+export function requireCargoMembersArrivedV1(root:string,manifest:string):void{
+  const awaited=awaitedMembersV1(root,manifest,read(root,manifest).workspace?.members??[]);
+  if(!awaited.length)return;
+  const values={manifest,path:awaited.join(", "),count:awaited.length};
+  sayWorkspacesV1("cargo.member-not-arrived",values,"error");throw refuseWorkspacesV1("failed","cargo.member-not-arrived",values);
 }
 /** 🪪️ Binds a manifest to the file identity and metadata observed before and after its read. */
 function membershipManifestIdentityV1(row:{dev:bigint;ino:bigint;mode:bigint;size:bigint;mtimeNs:bigint;ctimeNs:bigint}):string{return [row.dev,row.ino,row.mode,row.size,row.mtimeNs,row.ctimeNs].map(String).join(":");}
@@ -446,6 +477,50 @@ function membershipManifestIdentityV1(row:{dev:bigint;ino:bigint;mode:bigint;siz
 function membershipManifestStampV1(root:string,path:string):string{try{const full=physical(root,path),before=lstatSync(full,{bigint:true});if(!before.isFile()||before.isSymbolicLink())throw Error("Ordinary Cargo manifest required");const bytes=readFileSync(full),after=lstatSync(full,{bigint:true}),identity=membershipManifestIdentityV1(before);if(identity!==membershipManifestIdentityV1(after))throw Error("Cargo manifest changed during read");return identity+":"+createHash("sha256").update(bytes).digest("hex");}catch(error){throw concurrentEditV1("bytes",resolve(root,path),`Cargo member changed during discovery: ${path}`,"build");}}
 /** 🧷️ Refuses publication when an observed member no longer has the same identity and bytes. */
 function assertMembershipManifestsCurrentV1(root:string,identities:ReadonlyMap<string,string>):void{for(const[path,expected]of identities)if(membershipManifestStampV1(root,path)!==expected)throw concurrentEditV1("bytes",resolve(root,path),`Cargo member changed during discovery: ${path}`,"build");}
+/** 📐️ Where the `[workspace]` table of a manifest starts and, when it has one, the text span of one of its arrays. */
+function workspaceArraySpanV1(source:string,name:string,manifest:string):Readonly<{bodyStart:number;span?:readonly [number,number]}>{
+  const heading=/^\[workspace\]\r?$/m.exec(source);if(!heading)throw Error(`Cargo workspace table is absent: ${manifest}`);
+  const bodyStart=heading.index+heading[0].length,next=/^\[/m.exec(source.slice(bodyStart)),section=source.slice(bodyStart,next?bodyStart+next.index:source.length),field=new RegExp("^"+name+"\\s*=\\s*\\[","m").exec(section);
+  if(!field)return{bodyStart};
+  const start=bodyStart+field.index;let end=start+field[0].length,quote="",escaped=false;
+  for(;end<source.length;end++){const character=source[end]!;if(quote){if(escaped)escaped=false;else if(quote==='"' && character==="\\")escaped=true;else if(character===quote)quote="";}else if(character==='"' || character==="'")quote=character;else if(character==="]"){end++;break;}}
+  if(end>=source.length)throw Error(`Unterminated Cargo workspace array: ${manifest}`);
+  return{bodyStart,span:[start,end]};
+}
+/** ✂️ Takes the named entries out of the `members` array of one manifest and changes nothing else. */
+function unlistMembersV1(root:string,manifest:string,entries:ReadonlySet<string>):void{
+  const path=physical(root,manifest),source=readFileSync(path,"utf8"),{span}=workspaceArraySpanV1(source,"members",manifest);
+  if(!span)throw Error(`Cargo workspace members are absent: ${manifest}`);
+  const array=source.slice(...span).replace(/(^[ \t]*)?("(?:[^"\\]|\\.)*"|'[^']*')([ \t]*,)?([ \t]*\r?\n)?|#[^\n]*/gmu,(found:string,indent:string|undefined,literal:string|undefined,_comma:string|undefined,end:string|undefined)=>literal===undefined||!entries.has(literal.startsWith("'")?literal.slice(1,-1):JSON.parse(literal))?found:indent===undefined?end??"":"");
+  const after=source.slice(0,span[0])+array+source.slice(span[1]),listed=(text:string)=>object(parsedTomlV1(text)).workspace.members as string[];
+  if(JSON.stringify(listed(after))!==JSON.stringify(listed(source).filter(entry=>!entries.has(entry))))throw Error(`Cargo member removal would change more than the named entries: ${manifest}`);
+  if(readFileSync(path,"utf8")!==source)throw concurrentEditV1("bytes",path,`Cargo workspace changed during member removal: ${manifest}`,"build");
+  const temporary=`${path}.${process.pid}.tmp`;writeFileSync(temporary,after);renameSync(temporary,path);
+}
+/** 🌐️ The package folders one `members` pattern of a workspace folder reaches on disk. */
+function patternFoldersV1(folder:string,segments:readonly string[]):readonly string[]{
+  const [segment,...rest]=segments;if(segment===undefined)return existsSync(join(folder,"Cargo.toml"))?[folder]:[];
+  if(!/[*?[{]/u.test(segment))return patternFoldersV1(join(folder,segment),rest);
+  const children=existsSync(folder)?readdirSync(folder,{withFileTypes:true}).filter(entry=>entry.isDirectory()&&!entry.name.startsWith(".")&&!["node_modules","target"].includes(entry.name)):[];
+  if(segment==="**")return[...patternFoldersV1(folder,rest),...children.flatMap(entry=>patternFoldersV1(join(folder,entry.name),segments))];
+  const matcher=new GlobV1(segment);return children.filter(entry=>matcher.match(entry.name)).flatMap(entry=>patternFoldersV1(join(folder,entry.name),rest));
+}
+/** 👯️ The packages two or more workspaces list, by an exact entry or a pattern their exclusions leave in force (as Cargo reads them), each with the workspace `selectPlan` gives it. The owner is `null` when that rule fails or the package names a `workspace` folder that is none, which Cargo refuses.
+ * @see ./🧭️membership/🧪️tests/👯️two-owners.json */
+function listedTwiceV1(root:string,owners:readonly CargoWorkspaceScope[]):readonly Extract<CargoMembershipFindingV1,{kind:"listed-twice"}>[]{
+  const workspaces=owners.map(owner=>{const table=read(root,owner.manifest).workspace,strings=(value:unknown):string[]=>Array.isArray(value)?value as string[]:[];return{directory:owner.directory,base:resolve(root,owner.directory),members:strings(table.members),excluded:strings(table.exclude).map(entry=>resolve(root,owner.directory,entry))};});
+  const pattern=/[*?[{]/u,exact=new Map<string,{index:number;workspace:string;entry:string}[]>(),reached=new Set<string>();
+  workspaces.forEach((row,index)=>{for(const entry of row.members){if(pattern.test(entry)){for(const folder of patternFoldersV1(row.base,entry.split("/")))reached.add(folder);continue;}const folder=resolve(row.base,entry);if(!exact.has(folder))exact.set(folder,[]);exact.get(folder)!.push({index,workspace:row.directory,entry});}});
+  const patterned=workspaces.map((row,index)=>({...row,index,patterns:row.members.filter(entry=>pattern.test(entry)).map(entry=>[entry,new GlobV1(entry)] as const)})).filter(row=>row.patterns.length),folders=new Set([...reached,...[...exact.keys()].filter(folder=>existsSync(join(folder,"Cargo.toml")))]);
+  return [...folders].sort().flatMap(folder=>{
+    const named=exact.get(folder)??[],matched=patterned.flatMap(row=>{if(named.some(listing=>listing.index===row.index)||row.excluded.some(path=>folder===path||folder.startsWith(path+sep)))return[];const local=slash(relative(row.base,folder));return row.patterns.filter(([,matcher])=>matcher.match(local)).map(([entry])=>({index:row.index,workspace:row.directory,entry}));}),listings=[...named,...matched].sort((left,right)=>left.index-right.index).map(({workspace,entry})=>({workspace,entry}));
+    if(new Set(listings.map(listing=>listing.workspace)).size<2)return[];
+    const manifest=slash(relative(root,join(folder,"Cargo.toml"))),row=read(root,manifest).package;if(!row)return[];
+    let owner:string|null=null;
+    try{if(row.workspace===undefined||read(root,slash(relative(root,join(resolve(folder,row.workspace),"Cargo.toml")))).workspace!==undefined)owner=drain(selectPlan(root,manifest,path=>readPlan(root,path),new Map())).directory;}catch{owner=null;}
+    return[{kind:"listed-twice" as const,workspace:owner??listings[0]!.workspace,manifest,name:String(row.name),listings,owner}];
+  });
+}
 function publishMembership(root: string, owner: CargoWorkspaceScope, mode: "check" | "write", owners: readonly CargoWorkspaceScope[], retainExclusions:CargoExclusionRetentionV1=false, canonical=false): boolean {
   const identities=new Map<string,string>(),{path,source,document,members,exclude}=membershipTarget(root,owner,owners,retainExclusions,undefined,mode==="write"?identities:undefined);
   const authored=document.workspace.members,authoredSet=new Set(authored),sameMembers=authored.length===members.length&&authoredSet.size===members.length&&members.every(member=>authoredSet.has(member))&&(!canonical||members.every((member,index)=>authored[index]===member));
@@ -454,14 +529,8 @@ function publishMembership(root: string, owner: CargoWorkspaceScope, mode: "chec
   let after=source;
   for(const [name,values] of [["members",members],["exclude",exclude]] as const){
     if(name==="members"&&sameMembers)continue;
-    const heading=/^\[workspace\]\r?$/m.exec(after);if(!heading)throw Error(`Cargo workspace table is absent: ${owner.manifest}`);
-    const bodyStart=heading.index+heading[0].length,next=/^\[/m.exec(after.slice(bodyStart)),section=after.slice(bodyStart,next?bodyStart+next.index:after.length),field=new RegExp("^"+name+"\\s*=\\s*\\[","m").exec(section);
-    const replacement=name+" = [\n"+values.map(value=>"    "+JSON.stringify(value)+",").join("\n")+"\n]";
-    if(!field){after=after.slice(0,bodyStart)+"\n"+replacement+after.slice(bodyStart);continue;}
-    const start=bodyStart+field.index;let end=start+field[0].length,quote="",escaped=false;
-    for(;end<after.length;end++){const character=after[end]!;if(quote){if(escaped)escaped=false;else if(quote==='"' && character==="\\")escaped=true;else if(character===quote)quote="";}else if(character==='"' || character==="'")quote=character;else if(character==="]"){end++;break;}}
-    if(end>=after.length)throw Error(`Unterminated Cargo workspace array: ${owner.manifest}`);
-    after=after.slice(0,start)+replacement+after.slice(end);
+    const {bodyStart,span}=workspaceArraySpanV1(after,name,owner.manifest),replacement=name+" = [\n"+values.map(value=>"    "+JSON.stringify(value)+",").join("\n")+"\n]";
+    after=span?after.slice(0,span[0])+replacement+after.slice(span[1]):after.slice(0,bodyStart)+"\n"+replacement+after.slice(bodyStart);
   }
   if(readFileSync(physical(root,owner.manifest),"utf8")!==source)throw concurrentEditV1("bytes",physical(root,owner.manifest),`Cargo workspace changed during member discovery: ${owner.manifest}`,"build");
   runtimeParseTomlV1(after);const temporary=`${path}.${process.pid}.tmp`;writeFileSync(temporary,after);try{assertMembershipManifestsCurrentV1(root,identities);renameSync(temporary,path);}finally{rmSync(temporary,{force:true});}return true;
@@ -471,6 +540,7 @@ function publishMembership(root: string, owner: CargoWorkspaceScope, mode: "chec
  * @see ./🧭️membership/🧬️schema/🔣️.json */
 export function cargoMembershipFindingsV1(root: string, owners: readonly CargoWorkspaceScope[] = discoverCargoWorkspaces(root), only?: CargoWorkspaceScope): readonly CargoMembershipFindingV1[] {
   const result: CargoMembershipFindingV1[] = [], glob = /[*?[\]{}!]/u;
+  result.push(...listedTwiceV1(root, owners).filter(row => !only || row.owner === only.directory || row.listings.some(listing => listing.workspace === only.directory)));
   for (const owner of only ? [only] : owners) {
     const found: CargoMembershipFindingV1[] = [], target = membershipTarget(root, owner, owners, "live", found), workspace = owner.directory, declared = target.document.workspace;
     const listed = (field: "members" | "exclude"): string[] => Array.isArray(declared[field]) ? declared[field] : [];
@@ -553,9 +623,19 @@ export async function healCargoMembershipV1(root: string, args: readonly string[
   const { owners, targets } = selection;
   const manifest = cargoManifestRelativeV1(root, cargoInvocationManifestV1(args, cwd), { ...process.env, ...environment });
   const selected = cargoWorkspaceForManifest(root, manifest);
+  requireCargoMembersArrivedV1(root, selected.manifest);
+  if (cargoReplicaBehindV1(root)) return [];
   const healed: CargoMembershipFindingV1[] = [], pending = targets.map(owner => ({ owner, findings: cargoMembershipFindingsV1(root, owners, owner) })).filter(row => row.findings.length);
   const blocked = pending.flatMap(row => cargoMembershipUnhealableV1(row.findings));
   if (blocked.length) { sayCargoMembershipFindingsV1(blocked); throw refuseWorkspacesV1("failed", "cargo.membership-drift", { count: blocked.length, first: JSON.stringify(blocked[0]) }); }
+  const pairs = new Map(pending.flatMap(row => row.findings.flatMap(finding => finding.kind === "listed-twice" ? [[finding.manifest, finding] as const] : []))), regenerated = new Set(targets.map(owner => owner.directory)), removals = new Map<string, Set<string>>(), kept = new Set<Extract<CargoMembershipFindingV1, { kind: "listed-twice" }>>();
+  for (const pair of pairs.values()) for (const listing of pair.listings.filter(listing => listing.workspace !== pair.owner)) {
+    if (/[*?[{]/u.test(listing.entry)) { if (!regenerated.has(listing.workspace)) kept.add(pair); continue; }
+    removals.set(listing.workspace, (removals.get(listing.workspace) ?? new Set()).add(listing.entry));
+  }
+  for (const [directory, entries] of removals) { control.signal.throwIfAborted(); unlistMembersV1(root, directory === "." ? "Cargo.toml" : `${directory}/Cargo.toml`, entries); }
+  sayCargoMembershipFindingsV1([...kept]);
+  const said = new Set([...kept].map(finding => finding.manifest));
   for (const { owner, findings } of pending) {
     control.signal.throwIfAborted();
     for (let attempt = 1; ; attempt++) try { publishMembership(root, owner, "write", owners, "live", true); break; } catch (error) { if (attempt >= 3 || !(error instanceof ConcurrentEditErrorV1)) throw error; }
@@ -564,7 +644,7 @@ export async function healCargoMembershipV1(root: string, args: readonly string[
       else { const { refreshCargoLocksV1 } = await import("./🔒️lock/🟦️.ts"); await refreshCargoLocksV1(root, [owner], environment, control); }
     }
     if (ports.report) ports.report(owner, findings); else sayWorkspacesV1("cargo.membership-healed", { manifest: owner.manifest, count: findings.length });
-    healed.push(...findings);
+    healed.push(...findings.filter(finding => finding.kind !== "listed-twice" || !said.has(finding.manifest) && said.add(finding.manifest)));
   }
   return healed;
 }
@@ -744,6 +824,7 @@ export function cargoPreparationInvocationCurrentV1(storage:CargoPreparationStor
 export async function prepareCargoWorkspaceInvocation(storage:CargoPreparationStorageV1,root:string,args:readonly string[],cwd:string,environment:Readonly<Record<string,string|undefined>>,control:ResourceLeaseControl):Promise<void>{
  const select=():CargoPreparationInvocationV1|undefined=>profilePhaseV1("cargo.prepare.select",()=>cargoWorkspacePreparationInvocationV1(storage,root,args,cwd,environment));
  let request:CargoPreparationInvocationV1|undefined;try{request=select();}catch(error){if(!(await healCargoMembershipV1(root,args,cwd,environment,control)).length)throw error;request=select();}
+ if(request)requireCargoMembersArrivedV1(root,request.args[3]!);
  if(!request||profilePhaseV1("cargo.prepare.witness",()=>cargoPreparationInvocationCurrentV1(storage,root,request!)))return;
  const closing=profilePhaseV1("cargo.prepare.close",()=>closePreparationV1({root,manifest:request!.args[3]!,packages:request!.args.slice(4).filter((_,index)=>index%2===1),environment:{...process.env,...environment},signal:control.signal}));
  if(closing.kind!=="closed"){

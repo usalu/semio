@@ -635,16 +635,16 @@ struct DiffViewMetrics {
 
 fn diff_view_metrics(bounds: Rect, theme: &Theme) -> DiffViewMetrics {
     let (pad, gap) = (theme.padding_standard, theme.gap_standard);
-    let inner = Rect::new(bounds.x + pad, bounds.y + pad, (bounds.w - pad * 2.0).max(0.0), (bounds.h - pad * 2.0).max(0.0));
+    let inner = bounds;
     let row_content_x = inner.x + pad;
     let unified_before_right_x = row_content_x + DIFF_GUTTER_COLUMN_W;
     let unified_after_right_x = unified_before_right_x + gap + DIFF_GUTTER_COLUMN_W;
     let unified_marker_x = unified_after_right_x + gap;
     let unified_text_x = unified_marker_x + theme.root_rem_pixels * DIFF_MARKER_COLUMN_REM + gap;
     let split_divider_width = theme.stroke_hairline.max(1.0);
-    let split_pane_width = ((inner.w - gap * 2.0 - split_divider_width) * 0.5).max(1.0);
-    let split_divider_x = inner.x + split_pane_width + gap;
-    let split_right_x = split_divider_x + split_divider_width + gap;
+    let split_pane_width = ((inner.w - split_divider_width) * 0.5).max(1.0);
+    let split_divider_x = inner.x + split_pane_width;
+    let split_right_x = split_divider_x + split_divider_width;
     DiffViewMetrics {
         inner,
         row_height: semio_ui_text::line_height(theme.font_size_small),
@@ -753,7 +753,7 @@ fn split_diff_rows<'a>(operations: &[DiffLine<'a>]) -> Vec<(Option<DiffLine<'a>>
     rows
 }
 
-/// 🩹️ Renders `SurfaceKind::DiffView` with React's inset, Share Tech Mono face, 16 px line
+/// 🩹️ Renders `SurfaceKind::DiffView` with a shared divider, Share Tech Mono face, 16 px line
 /// boxes, semantic added/removed ink, fixed number gutters, and preserved-space wrapping.
 pub fn render_diff_view(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut FrameworkWidgetContext<'_>) {
     let theme = ctx.theme;
@@ -774,6 +774,10 @@ pub fn render_diff_view(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut Fr
     ctx.input.register_hit(HitTarget { rect: bounds, event: None, control_id: Some(scroll_key(&scene.host_id, "diff")), kind: HitKind::ScrollRegion, drag_axis: None, drag_data: None });
     ctx.draw.push_scissor(bounds);
     reserve_list_rows(ctx, list_visible_row_capacity(inner, row_h));
+    if split {
+        let x = metrics.split_divider_x + metrics.split_divider_width * 0.5;
+        ctx.draw.push_line(x, inner.y, x, inner.y + inner.h, theme.separator, metrics.split_divider_width);
+    }
     if operations.is_empty() {
         draw_text_face(ctx, TextFace::Mono, "—", inner.x + pad, inner.y + size, size, theme.text_muted);
         ctx.draw.pop_scissor();
@@ -790,7 +794,6 @@ pub fn render_diff_view(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut Fr
             plans.push((content_h, height, left, left_lines, right, right_lines));
             content_h += height;
         }
-        ctx.draw.push_line(metrics.split_divider_x + metrics.split_divider_width * 0.5, inner.y - scroll, metrics.split_divider_x + metrics.split_divider_width * 0.5, inner.y + content_h - scroll, theme.separator, metrics.split_divider_width);
         for (offset, height, left, left_lines, right, right_lines) in plans {
             let y = inner.y + offset - scroll;
             if y + height < inner.y || y > inner.y + inner.h {

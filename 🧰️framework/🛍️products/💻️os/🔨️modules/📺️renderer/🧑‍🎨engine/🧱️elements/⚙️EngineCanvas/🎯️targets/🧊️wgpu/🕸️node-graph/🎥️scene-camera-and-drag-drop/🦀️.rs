@@ -368,9 +368,17 @@ fn node_graph_world_at(surface_id: &str, bounds: &Rect, x: f32, y: f32) -> Optio
 }
 
 pub fn node_graph_clear_all_ghost_widgets() {
+    sync_flow_ghost(None);
+}
+
+fn sync_flow_ghost(target: Option<(&str, &str, f64, f64)>) {
     ENGINE_SURFACES.with(|cell| {
-        for entry in cell.borrow_mut().values_mut() {
-            if let Some(NodeGraphEngine::Flow(host)) = entry.node_graph.as_mut() {
+        for (id, entry) in cell.borrow_mut().iter_mut() {
+            let Some(NodeGraphEngine::Flow(host)) = entry.node_graph.as_mut() else { continue };
+            if let Some((_, descriptor, sx, sy)) = target.filter(|(owner, ..)| *owner == id) {
+                let (world_x, world_y) = dag_screen_to_world(&host.dag.viewport, &host.dag.graph, sx, sy);
+                let _ = host.set_ghost_widget(descriptor, world_x, world_y);
+            } else {
                 host.clear_ghost_widget();
             }
         }
@@ -378,31 +386,9 @@ pub fn node_graph_clear_all_ghost_widgets() {
 }
 
 pub fn node_graph_sync_flow_widget_ghost(x: f32, y: f32, drag_data: &HashMap<String, String>, surfaces: &[(&str, Rect)]) {
-    let Some(descriptor) = node_graph_drag_ghost_descriptor(drag_data) else {
-        node_graph_clear_all_ghost_widgets();
-        return;
-    };
-    let mut over_graph = false;
-    for (surface_id, bounds) in surfaces {
-        if !bounds.contains(x, y) {
-            continue;
-        }
-        let sx = (x - bounds.x) as f64;
-        let sy = (y - bounds.y) as f64;
-        ENGINE_SURFACES.with(|cell| {
-            if let Some(entry) = cell.borrow_mut().get_mut(*surface_id) {
-                if let Some(NodeGraphEngine::Flow(host)) = entry.node_graph.as_mut() {
-                    let (world_x, world_y) = dag_screen_to_world(&host.dag.viewport, &host.dag.graph, sx, sy);
-                    let _ = host.set_ghost_widget(&descriptor, world_x, world_y);
-                    over_graph = true;
-                }
-            }
-        });
-        break;
-    }
-    if !over_graph {
-        node_graph_clear_all_ghost_widgets();
-    }
+    let descriptor = node_graph_drag_ghost_descriptor(drag_data);
+    let target = surfaces.iter().find(|(_, bounds)| bounds.contains(x, y));
+    sync_flow_ghost(target.zip(descriptor.as_deref()).map(|((id, bounds), descriptor)| (*id, descriptor, (x - bounds.x) as f64, (y - bounds.y) as f64)));
 }
 
 /// 🖱️ `addWidget` args for a flow-widget drop, including format and action when the descriptor has them.

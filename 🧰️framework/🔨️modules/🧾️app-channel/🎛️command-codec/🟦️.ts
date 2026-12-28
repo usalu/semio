@@ -2,7 +2,7 @@
 
 import { decodeLocalInteractionQueryCommand, encodeLocalInteractionQueryCommand, mutationEnvelopeFromWire, mutationEnvelopeToWire, readBytes, readStr, readVarintU64, readVarintU64Exact, readVecBytes, readVecEnvelope, writeBool, writeBytes, writeStr, writeVarintU64, writeVarintU64Exact, writeVecBytes, writeVecEnvelope } from "../../📡️replication/📦️packages/🟦️typescript/🟦️.ts";
 import { replicationPackCodec } from "../../🎁️packs/🟦️.ts";
-import { type AppCommandValue, type MediaExportHandle, readDocumentArchive, readOptU8, readVecChildPackEntry, readWindowConfigPackEntry, writeDocumentArchive, writeOptU8, writeVecChildPackEntry, writeWindowConfigPackEntry } from "../../🪢️wire-contracts/🟦️.ts";
+import { type AppCommandValue, type MediaExportHandle, readDocumentArchive, encodeDocumentArchiveWithPrefix, readOptU8, readVecChildPackEntry, readWindowConfigPackEntry, writeOptU8, writeVecChildPackEntry, writeWindowConfigPackEntry } from "../../🪢️wire-contracts/🟦️.ts";
 import { APP_COMMAND_TAGS, assertProjectionPageSize, exactMediaExportFrame, readMediaExportHandle, readProjectionReceipt, writeMediaExportHandle, writeProjectionReceipt } from "../🏷️codec-primitives/🟦️.ts";
 
 //#region 🔖️AppChannelCodec
@@ -10,6 +10,8 @@ import { APP_COMMAND_TAGS, assertProjectionPageSize, exactMediaExportFrame, read
 /** 📤️ `tag u8 | fields` — the TS twin of `protocol_channel::encode_app_command` (agreed contract). */
 export function encodeAppCommand(cmd: AppCommandValue): Uint8Array {
   const out: number[] = [];
+  const archive = "LoadDocumentArchive" in cmd ? [APP_COMMAND_TAGS.LoadDocumentArchive, cmd.LoadDocumentArchive] as const : "CopyDocumentArchive" in cmd ? [APP_COMMAND_TAGS.CopyDocumentArchive, cmd.CopyDocumentArchive] as const : "MergeDocumentArchive" in cmd ? [APP_COMMAND_TAGS.MergeDocumentArchive, cmd.MergeDocumentArchive] as const : null;
+  if (archive) { out.push(archive[0]); writeVarintU64(out, archive[1].seq); return encodeDocumentArchiveWithPrefix(archive[1].archive, Uint8Array.from(out)); }
   if ("ReadDocumentIdentity" in cmd) {
     out.push(APP_COMMAND_TAGS.ReadDocumentIdentity);
     writeVarintU64Exact(out, cmd.ReadDocumentIdentity.seq);
@@ -92,18 +94,6 @@ export function encodeAppCommand(cmd: AppCommandValue): Uint8Array {
   } else if ("ReadWindowConfigs" in cmd) {
     out.push(APP_COMMAND_TAGS.ReadWindowConfigs);
     writeVarintU64(out, cmd.ReadWindowConfigs.seq);
-  } else if ("LoadDocumentArchive" in cmd) {
-    out.push(APP_COMMAND_TAGS.LoadDocumentArchive);
-    writeVarintU64(out, cmd.LoadDocumentArchive.seq);
-    writeDocumentArchive(out, cmd.LoadDocumentArchive.archive);
-  } else if ("CopyDocumentArchive" in cmd) {
-    out.push(APP_COMMAND_TAGS.CopyDocumentArchive);
-    writeVarintU64(out, cmd.CopyDocumentArchive.seq);
-    writeDocumentArchive(out, cmd.CopyDocumentArchive.archive);
-  } else if ("MergeDocumentArchive" in cmd) {
-    out.push(APP_COMMAND_TAGS.MergeDocumentArchive);
-    writeVarintU64(out, cmd.MergeDocumentArchive.seq);
-    writeDocumentArchive(out, cmd.MergeDocumentArchive.archive);
   } else if ("ReadDocumentArchive" in cmd) {
     out.push(APP_COMMAND_TAGS.ReadDocumentArchive);
     writeVarintU64(out, cmd.ReadDocumentArchive.seq);

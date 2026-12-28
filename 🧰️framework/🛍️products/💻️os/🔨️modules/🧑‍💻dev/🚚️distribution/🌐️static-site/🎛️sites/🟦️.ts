@@ -1,4 +1,4 @@
-import { lstat } from "node:fs/promises";
+import { lstat, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 
@@ -22,7 +22,7 @@ async function hasBuildInput(root: string, path: string): Promise<boolean> {
 }
 
 /** 📋️ Checks a distribution for every required regular file or one valid alternative per group. */
-export async function verifyStaticSiteInputs(root: string, requiredFiles: readonly (string | readonly string[])[] = [], signal?: AbortSignal): Promise<void> {
+export async function verifyStaticSiteInputs(root: string, requiredFiles: readonly (string | readonly string[])[] = [], signal?: AbortSignal, requiredApps: readonly Readonly<{ descriptor: string; app: string }>[] = []): Promise<void> {
   const paths = requiredFiles.map(file => {
     const alternatives = typeof file === "string" ? [file] : file;
     for (const path of alternatives) {
@@ -40,5 +40,13 @@ export async function verifyStaticSiteInputs(root: string, requiredFiles: readon
   if (missing.length) {
     const list = (or: string) => missing.map(alternatives => alternatives.join(or)).join(", ");
     throw new Error(`Missing or empty static site build inputs: ${list(" or ")} / Fehlende oder leere Build-Eingaben für die statische Website: ${list(" oder ")}`);
+  }
+  for (const { descriptor, app } of requiredApps) {
+    signal?.throwIfAborted();
+    if (!buildInputPath.test(descriptor) || !app) throw new Error(`Invalid static site application requirement: ${descriptor}`);
+    let value: unknown;
+    try { if (await hasBuildInput(root, descriptor)) value = JSON.parse(await readFile(join(root, descriptor), { encoding: "utf8", signal })); } catch { signal?.throwIfAborted(); }
+    const apps = (value as { manifest?: { apps?: unknown } } | undefined)?.manifest?.apps;
+    if (!Array.isArray(apps) || !apps.some(row => row && typeof row === "object" && row.id === app)) throw new Error(`Missing static site application ${app} in ${descriptor} / Fehlende Anwendung ${app} in ${descriptor}`);
   }
 }

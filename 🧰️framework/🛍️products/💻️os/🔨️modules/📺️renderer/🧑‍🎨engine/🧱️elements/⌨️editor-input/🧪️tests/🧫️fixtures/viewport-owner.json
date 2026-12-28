@@ -1,0 +1,58 @@
+{
+  "destinations": [
+    {
+      "change": "active",
+      "deliver": true
+    },
+    {
+      "change": "camera",
+      "deliver": true
+    },
+    {
+      "change": "surface-id",
+      "deliver": false
+    },
+    {
+      "change": "controller-id",
+      "deliver": false
+    },
+    {
+      "change": "window-instance-id",
+      "deliver": false
+    },
+    {
+      "change": "surface-window-id",
+      "deliver": false
+    },
+    {
+      "change": "surface-document-id",
+      "deliver": false
+    },
+    {
+      "change": "surface-session-instance-id",
+      "deliver": false
+    },
+    {
+      "change": "surface-app-id",
+      "deliver": false
+    },
+    {
+      "change": "surface-space-id",
+      "deliver": false
+    },
+    {
+      "change": "canvas",
+      "deliver": false
+    }
+  ],
+  "controls": [
+    "slider",
+    "textbox",
+    "treeitem",
+    "switch",
+    "combobox",
+    "tab",
+    "menuitemcheckbox",
+    "option"
+  ]
+}

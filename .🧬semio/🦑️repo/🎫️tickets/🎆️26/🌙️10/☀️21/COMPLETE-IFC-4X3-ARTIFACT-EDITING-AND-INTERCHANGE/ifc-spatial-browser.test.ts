@@ -58,7 +58,7 @@ test("the spatial browser follows native containment and remains current through
     await page.locator("#redo").click();
     expect(await download()).toEqual(withTwo);
     await second.waitFor();
-    await writeFile(join(import.meta.dirname, "🗑️generated/ifc-spatial-authored.ifc"), withTwo);
+    await writeFile(join(process.env.IFC_CAPTURE_DIR ?? join(import.meta.dirname, "🗑️generated"), "ifc-spatial-authored.ifc"), withTwo);
     await page.locator("#spatial-up").click();
     expect(await rows.textContent()).toContain("IFCBUILDINGSTOREY");
   } finally {

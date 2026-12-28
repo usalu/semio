@@ -10,19 +10,19 @@
 
 use crate::coils::{heating_coil_output_w, CoilAirState, HeatingCoil};
 use crate::coverage::{CollectionCoverage, CoverageFinding, CoverageLevel};
-use crate::heat_recovery::{heat_recovery_exchange_w, HeatExchangerType, HeatRecoveryUnit, HxAirstream};
 use crate::model::{AirEconomizerDesign, AirHeatingCoilDesign, AirSystemDesign, AirTerminalDesign, EntityId, HeatSourceKind, Model, SetpointManagerKind};
-use crate::props::moist_air_enthalpy_j_per_kg;
+use crate::props::{moist_air_enthalpy_j_per_kg, sensible_air_exchange_w};
 use crate::results::ledger::{Carrier, EndUse, Ledger};
 use crate::units::{CP_DRY_AIR, RHO_AIR_REF};
 use crate::zone_hvac::UnitFan;
 use serde::{Deserialize, Serialize};
+use semio_framework_value_derive::{FromValue as FromValueDerive, ToValue as ToValueDerive};
 
 // #region 🔖️Step
 /// 🏠️ One terminal zone as the previous step left it. `delivered_w` is the signed heat this system gave the zone,
 /// `conductance_w_k` the zone's last known `required / (setpoint - free temperature)` without the supply air, zero
 /// while unknown.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, ToValueDerive, FromValueDerive, semio_framework_value::RetireOwned)]
 pub struct AirZoneState {
     pub zone_id: EntityId,
     pub multiplier: u32,
@@ -35,7 +35,7 @@ pub struct AirZoneState {
 }
 
 /// 📥️ Everything a step reads beside the design; `zones` follows the design's terminals.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, ToValueDerive, FromValueDerive, semio_framework_value::RetireOwned)]
 pub struct AirStepInput {
     pub available: bool,
     pub outdoor_temperature_c: f64,
@@ -47,7 +47,7 @@ pub struct AirStepInput {
 }
 
 /// 🧾️ Mean powers bought by the system or by one terminal.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize, ToValueDerive, FromValueDerive, semio_framework_value::RetireOwned)]
 pub struct AirPurchases {
     pub fan_w: f64,
     pub heating_electric_w: f64,
@@ -70,7 +70,7 @@ impl AirPurchases {
 }
 
 /// 🚪️ Supply air at one terminal per zone instance; a zone at temperature `T` receives `source_w - conductance_w_k * T`.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, ToValueDerive, FromValueDerive, semio_framework_value::RetireOwned)]
 pub struct AirZoneSupply {
     pub zone_id: EntityId,
     pub mass_flow_kg_s: f64,
@@ -79,7 +79,7 @@ pub struct AirZoneSupply {
 }
 
 /// 📤️ The central system over one step.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, ToValueDerive, FromValueDerive, semio_framework_value::RetireOwned)]
 pub struct CentralAir {
     pub setpoint_c: f64,
     pub supply_temperature_c: f64,
@@ -93,66 +93,24 @@ pub struct CentralAir {
     pub zones: Vec<AirZoneSupply>,
 }
 
-/// 🎯️ The supply temperature the setpoint manager asks for.
-fn supply_setpoint_c(design: &AirSystemDesign, kind: SetpointManagerKind, input: &AirStepInput) -> Option<f64> {
-    let (low, high) = (design.minimum_supply_temperature_c, design.maximum_supply_temperature_c);
-    let needed = |warmest: bool| {
-        design.terminals.iter().zip(&input.zones).filter_map(move |(terminal, zone)| {
-            let setpoint = if warmest { zone.cooling_setpoint_c } else { zone.heating_setpoint_c }?;
-            let load = zone.delivered_w + zone.conductance_w_k * (setpoint - zone.temperature_c);
-            let wanted = if warmest { load < 0.0 } else { load > 0.0 };
-            wanted.then(|| setpoint + load / (terminal.supply_flow_m3_s * RHO_AIR_REF * CP_DRY_AIR))
-        })
-    };
-    match kind {
-        SetpointManagerKind::Scheduled => input.scheduled_setpoint_c,
-        SetpointManagerKind::OutdoorAirReset { low_outdoor_c, high_outdoor_c, low_setpoint_c, high_setpoint_c } => {
-            let share = ((input.outdoor_temperature_c - low_outdoor_c) / (high_outdoor_c - low_outdoor_c)).clamp(0.0, 1.0);
-            Some(low_setpoint_c + share * (high_setpoint_c - low_setpoint_c))
-        }
-        SetpointManagerKind::WarmestZone => Some(needed(true).fold(high, f64::min).max(low)),
-        SetpointManagerKind::ColdestZone => Some(needed(false).fold(low, f64::max).min(high)),
-    }
-}
-
 /// ♻️ Outdoor air temperature behind the exchanger with balanced relief flow.
-fn recovered_temperature_c(effectiveness: f64, input: &AirStepInput, return_c: f64, return_w: f64, mass_flow_kg_s: f64) -> f64 {
-    let unit = HeatRecoveryUnit { hx_type: HeatExchangerType::CounterFlow, sensible_effectiveness: effectiveness, latent_effectiveness: 0.0, frost_control_temp_c: f64::MIN, defrost_power_w: 0.0 };
-    let outdoor = HxAirstream { temperature_c: input.outdoor_temperature_c, humidity_ratio: input.outdoor_humidity_ratio, mass_flow_kg_s, pressure_pa: input.pressure_pa };
-    let relief = HxAirstream { temperature_c: return_c, humidity_ratio: return_w, mass_flow_kg_s, pressure_pa: input.pressure_pa };
-    heat_recovery_exchange_w(&unit, &outdoor, &relief).supply_out.temperature_c
+fn recovered_temperature_c(effectiveness: f64, input: &AirStepInput, return_c: f64, _return_w: f64, mass_flow_kg_s: f64) -> f64 {
+    let mass_flow = mass_flow_kg_s.max(0.0);
+    if mass_flow < 1.0e-9 { return input.outdoor_temperature_c; }
+    let capacity = mass_flow * CP_DRY_AIR;
+    let mut effectiveness = effectiveness.clamp(0.0, 0.95);
+    if input.outdoor_temperature_c < f64::MIN && return_c > input.outdoor_temperature_c { effectiveness *= 0.5; }
+    input.outdoor_temperature_c + sensible_air_exchange_w(effectiveness, capacity, return_c - input.outdoor_temperature_c) / capacity
 }
 
 /// 🌬️ One step of the supply side: setpoint, heat recovery and economizer, coils and fan. `None` when the input does
 /// not fit the design or a scheduled setpoint is missing.
 pub fn central_air_step(design: &AirSystemDesign, manager: SetpointManagerKind, input: &AirStepInput) -> Option<CentralAir> {
-    if design.terminals.len() != input.zones.len() || design.terminals.iter().zip(&input.zones).any(|(terminal, zone)| terminal.zone_id != zone.zone_id) {
-        return None;
-    }
-    let setpoint_c = supply_setpoint_c(design, manager, input)?;
-    let (mut flow_m3_s, mut return_c, mut return_w) = (0.0, 0.0, 0.0);
-    for (terminal, zone) in design.terminals.iter().zip(&input.zones) {
-        let flow = terminal.supply_flow_m3_s * f64::from(zone.multiplier.max(1));
-        flow_m3_s += flow;
-        return_c += flow * zone.temperature_c;
-        return_w += flow * zone.humidity_ratio;
-    }
-    if !input.available || flow_m3_s <= 0.0 {
-        let zones = input.zones.iter().map(|zone| AirZoneSupply { zone_id: zone.zone_id, mass_flow_kg_s: 0.0, conductance_w_k: 0.0, source_w: 0.0 }).collect();
-        return Some(CentralAir { setpoint_c, zones, ..CentralAir::default() });
-    }
-    let mut out = central_air_at_flow(design, input, setpoint_c, flow_m3_s, return_c, return_w);
-    out.zones = design
-        .terminals
-        .iter()
-        .map(|terminal| {
-            let mass_flow_kg_s = terminal.supply_flow_m3_s * RHO_AIR_REF;
-            let conductance_w_k = mass_flow_kg_s * CP_DRY_AIR;
-            AirZoneSupply { zone_id: terminal.zone_id, mass_flow_kg_s, conductance_w_k, source_w: conductance_w_k * out.supply_temperature_c }
-        })
-        .collect();
-    Some(out)
+    let mut work = AirStepWork::new(design, manager, input)?;
+    while !work.advance(design, manager, input).ok()? {}
+    Some(work.finish())
 }
+
 fn central_air_at_flow(design: &AirSystemDesign, input: &AirStepInput, setpoint_c: f64, flow_m3_s: f64, mut return_c: f64, mut return_w: f64) -> CentralAir {
     return_c /= flow_m3_s;
     return_w /= flow_m3_s;
@@ -209,6 +167,7 @@ fn central_air_at_flow(design: &AirSystemDesign, input: &AirStepInput, setpoint_
 }
 
 /// ⏱️ Cooperative central-air calculation; each advance visits at most one terminal.
+#[derive(Clone, Debug, Serialize, Deserialize, ToValueDerive, FromValueDerive, semio_framework_value::RetireOwned)]
 pub struct AirStepWork {
     cursor: usize,
     supplying: bool,
@@ -217,14 +176,26 @@ pub struct AirStepWork {
     return_w: f64,
     setpoint_c: f64,
     output: CentralAir,
+    restoration: Option<AirOutputRestoration>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, ToValueDerive, FromValueDerive, semio_framework_value::RetireOwned)]
+struct AirOutputRestoration {
+    zones: Vec<AirZoneSupply>,
 }
 
 impl AirStepWork {
-    /// 📥️ Reserves terminal output before stepping. A caller retaining this work must account for its capacity.
+    /// 📥️ Reserves terminal output for an unbounded caller.
     pub fn new(design: &AirSystemDesign, manager: SetpointManagerKind, input: &AirStepInput) -> Option<Self> {
-        if design.terminals.len() != input.zones.len() { return None; }
+        let grant = semio_framework_value::RetainedCloneGrant { maximum_items: usize::MAX, maximum_copy_bytes: usize::MAX, maximum_capacity_bytes: usize::MAX, maximum_release_bytes: usize::MAX, maximum_depth: usize::MAX };
+        Self::admit(design, manager, input, grant).ok()?.map(|(work, _)| work)
+    }
+
+    /// 📥️ Reserves output only when the caller funds its retained capacity.
+    pub fn admit(design: &AirSystemDesign, manager: SetpointManagerKind, input: &AirStepInput, grant: semio_framework_value::RetainedCloneGrant) -> Result<Option<(Self, semio_framework_value::RetainedCloneProgress)>, ()> {
+        if design.terminals.len() != input.zones.len() { return Err(()); }
         let setpoint_c = match manager {
-            SetpointManagerKind::Scheduled => input.scheduled_setpoint_c?,
+            SetpointManagerKind::Scheduled => input.scheduled_setpoint_c.ok_or(())?,
             SetpointManagerKind::OutdoorAirReset { low_outdoor_c, high_outdoor_c, low_setpoint_c, high_setpoint_c } => {
                 let share = ((input.outdoor_temperature_c - low_outdoor_c) / (high_outdoor_c - low_outdoor_c)).clamp(0.0, 1.0);
                 low_setpoint_c + share * (high_setpoint_c - low_setpoint_c)
@@ -232,9 +203,17 @@ impl AirStepWork {
             SetpointManagerKind::WarmestZone => design.maximum_supply_temperature_c,
             SetpointManagerKind::ColdestZone => design.minimum_supply_temperature_c,
         };
+        if !setpoint_c.is_finite() || !design.minimum_supply_temperature_c.is_finite() || !design.maximum_supply_temperature_c.is_finite()
+            || design.minimum_supply_temperature_c > design.maximum_supply_temperature_c { return Err(()); }
+        let setpoint_c = setpoint_c.clamp(design.minimum_supply_temperature_c, design.maximum_supply_temperature_c);
+        let bytes = design.terminals.len().checked_mul(std::mem::size_of::<AirZoneSupply>()).ok_or(())?;
+        if grant.maximum_items < 1 || grant.maximum_depth < 1 || grant.maximum_capacity_bytes < bytes { return Ok(None); }
         let mut output = CentralAir::default();
-        output.zones.try_reserve_exact(design.terminals.len()).ok()?;
-        Some(Self { cursor: 0, supplying: false, flow_m3_s: 0.0, return_c: 0.0, return_w: 0.0, setpoint_c, output })
+        output.zones.try_reserve_exact(design.terminals.len()).map_err(|_| ())?;
+        let capacity = output.zones.capacity().checked_mul(std::mem::size_of::<AirZoneSupply>()).ok_or(())?;
+        if capacity > grant.maximum_capacity_bytes { return Err(()); }
+        let progress = semio_framework_value::RetainedCloneProgress { copied_items: 1, retained_capacity_bytes: capacity, ..Default::default() };
+        Ok(Some((Self { cursor: 0, supplying: false, flow_m3_s: 0.0, return_c: 0.0, return_w: 0.0, setpoint_c, output, restoration: None }, progress)))
     }
 
     /// 🔄️ Reduces or publishes one terminal and returns true when complete. The design, manager and input must remain unchanged across turns.
@@ -279,6 +258,79 @@ impl AirStepWork {
             return Ok(false);
         }
         Ok(true)
+    }
+
+    /// ⏱️ Advances one funded terminal or scalar step.
+    pub fn advance_funded(&mut self, design: &AirSystemDesign, manager: SetpointManagerKind, input: &AirStepInput, grant: semio_framework_value::RetainedCloneGrant) -> Result<(bool, semio_framework_value::RetainedCloneProgress), ()> {
+        let publishing = self.supplying && self.cursor < design.terminals.len();
+        if self.restoration.is_some() || (publishing && self.output.zones.capacity() < design.terminals.len()) {
+            return self.restore_output(design.terminals.len(), grant);
+        }
+        let copy = if publishing { std::mem::size_of::<AirZoneSupply>() } else { 0 };
+        if grant.maximum_items < 1 || grant.maximum_depth < 1 || grant.maximum_copy_bytes < copy { return Ok((false, Default::default())); }
+        let done = self.advance(design, manager, input)?;
+        Ok((done, semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() }))
+    }
+
+    fn restore_output(&mut self, count: usize, grant: semio_framework_value::RetainedCloneGrant) -> Result<(bool, semio_framework_value::RetainedCloneProgress), ()> {
+        use semio_framework_value::RetainedCloneProgress;
+        if grant.maximum_items < 1 || grant.maximum_depth < 1 { return Ok((false, Default::default())); }
+        if self.output.zones.len() > count { return Err(()); }
+        if self.restoration.is_none() {
+            let bytes = count.checked_mul(std::mem::size_of::<AirZoneSupply>()).ok_or(())?;
+            if grant.maximum_capacity_bytes < bytes { return Ok((false, Default::default())); }
+        }
+        let restoration = self.restoration.get_or_insert_with(|| AirOutputRestoration { zones: Vec::new() });
+        if restoration.zones.len() > self.output.zones.len() { return Err(()); }
+        if restoration.zones.capacity() < count {
+            if restoration.zones.pop().is_some() {
+                return Ok((false, RetainedCloneProgress { copied_items: 1, ..Default::default() }));
+            }
+            let old = restoration.zones.capacity().checked_mul(std::mem::size_of::<AirZoneSupply>()).ok_or(())?;
+            if old > 0 {
+                if grant.maximum_release_bytes < old { return Ok((false, Default::default())); }
+                restoration.zones = Vec::new();
+                return Ok((false, RetainedCloneProgress { copied_items: 1, released_bytes: old, ..Default::default() }));
+            }
+            let bytes = count.checked_mul(std::mem::size_of::<AirZoneSupply>()).ok_or(())?;
+            if grant.maximum_capacity_bytes < bytes { return Ok((false, Default::default())); }
+            restoration.zones.try_reserve_exact(count).map_err(|_| ())?;
+            let capacity = restoration.zones.capacity().checked_mul(std::mem::size_of::<AirZoneSupply>()).ok_or(())?;
+            if capacity > grant.maximum_capacity_bytes { return Err(()); }
+            return Ok((false, RetainedCloneProgress { copied_items: 1, retained_capacity_bytes: capacity, ..Default::default() }));
+        }
+        if let Some(zone) = self.output.zones.get(restoration.zones.len()) {
+            let bytes = std::mem::size_of::<AirZoneSupply>();
+            if grant.maximum_copy_bytes < bytes { return Ok((false, Default::default())); }
+            restoration.zones.push(*zone);
+            return Ok((false, RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() }));
+        }
+        let old = self.output.zones.capacity().checked_mul(std::mem::size_of::<AirZoneSupply>()).ok_or(())?;
+        if grant.maximum_release_bytes < old { return Ok((false, Default::default())); }
+        self.output.zones = std::mem::take(&mut restoration.zones);
+        self.restoration = None;
+        Ok((false, RetainedCloneProgress { copied_items: 1, released_bytes: old, ..Default::default() }))
+    }
+
+    /// 🧹️ Retires one output terminal or its funded backing per turn.
+    pub fn close_funded(&mut self, grant: semio_framework_value::RetainedCloneGrant) -> (bool, semio_framework_value::RetainedCloneProgress) {
+        if grant.maximum_items < 1 || grant.maximum_depth < 1 { return (false, Default::default()); }
+        if let Some(restoration) = &mut self.restoration {
+            if restoration.zones.pop().is_some() {
+                return (false, semio_framework_value::RetainedCloneProgress { copied_items: 1, ..Default::default() });
+            }
+            let bytes = restoration.zones.capacity().saturating_mul(std::mem::size_of::<AirZoneSupply>());
+            if grant.maximum_release_bytes < bytes { return (false, Default::default()); }
+            self.restoration = None;
+            return (false, semio_framework_value::RetainedCloneProgress { copied_items: 1, released_bytes: bytes, ..Default::default() });
+        }
+        if self.output.zones.pop().is_some() {
+            return (false, semio_framework_value::RetainedCloneProgress { copied_items: 1, ..Default::default() });
+        }
+        let bytes = self.output.zones.capacity().saturating_mul(std::mem::size_of::<AirZoneSupply>());
+        if grant.maximum_release_bytes < bytes { return (false, Default::default()); }
+        self.output.zones = Vec::new();
+        (true, semio_framework_value::RetainedCloneProgress { copied_items: 1, released_bytes: bytes, ..Default::default() })
     }
 
     /// 📤️ Takes the completed result.

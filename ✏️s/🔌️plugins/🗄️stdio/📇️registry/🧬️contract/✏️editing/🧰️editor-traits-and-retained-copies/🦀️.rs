@@ -13,6 +13,12 @@ pub trait SnapshotEditingEditor: ArtifactEditor {
     /// 🪪️ Finalizes an authored edit with its captured operation authority before publication.
     fn finalize_edit_emission(emit: Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, _snapshot: &Self::Snapshot, _operation: &semio_plugin::AppOperationContext) -> Result<Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, Fault> { Ok(emit) }
 
+    /// 📤️ The lanes snapshot edits may publish for this editor.
+    const SNAPSHOT_PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = SNAPSHOT_EDIT_PUBLICATION_CONTRACTS;
+
+    /// 🎚️ Adds view changes after a successful snapshot edit.
+    fn finalize_snapshot_view(emit: Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, _event: &SnapshotEditEvent, _config: &Self::Config, _document_id: &str) -> Result<Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, Fault> { Ok(emit) }
+
     fn snapshot_edit_event(command: &Self::Command) -> Option<&SnapshotEditEvent>;
     /// 🫴️ Transfers an admitted original event into resumable native work before immutable views.
     fn snapshot_edit_event_mut(_command: &mut Self::Command) -> Option<&mut SnapshotEditEvent> { None }

@@ -1,0 +1,36 @@
+{
+  "animations": {
+    "modified": [
+      {
+        "index": 0,
+        "diff": {
+          "samplers": {
+            "inserted": [
+              {
+                "index": 1,
+                "row": {
+                  "input": 0,
+                  "output": 2
+                }
+              }
+            ]
+          },
+          "channels": {
+            "inserted": [
+              {
+                "index": 1,
+                "row": {
+                  "sampler": 1,
+                  "target": {
+                    "node": 1,
+                    "path": "scale"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

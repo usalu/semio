@@ -284,3 +284,19 @@ fn a_guest_reads_back_what_it_wrote() {
     assert_eq!(staging.write_content(&vec![0; GUEST_BLOB_MAXIMUM_BYTES + 1]), Err(BlobError::Extent(GUEST_BLOB_MAXIMUM_BYTES + 1)));
     assert_eq!(BlobFolder::read_content(&[&document], &[9; 32]), Err(BlobError::Missing([9; 32])));
 }
+
+#[test]
+fn bounded_guest_reads_stop_at_the_byte_tree_extent() {
+    let local = Folder::new();
+    let folder = BlobFolder::at(&local.0);
+    let bytes = vec![19; GUEST_BLOB_MAXIMUM_BYTES];
+    let digest = *semio_framework_hash::hash(&bytes).as_bytes();
+    let address = folder.write_content(&bytes).unwrap();
+    assert_eq!(parse_address(&address), Ok(digest));
+    assert!(matches!(folder.read_bounded(&digest), Ok(BlobRead::Present(read)) if read == bytes));
+    let path = folder.path(&digest);
+    fs::write(&path, [20; 1]).unwrap();
+    assert!(matches!(folder.read_bounded(&digest), Err(BlobError::Corrupt(hash)) if hash == digest));
+    fs::write(&path, vec![19; GUEST_BLOB_MAXIMUM_BYTES * 8]).unwrap();
+    assert!(matches!(folder.read_bounded(&digest), Err(BlobError::Extent(length)) if length == GUEST_BLOB_MAXIMUM_BYTES + 1));
+}

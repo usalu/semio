@@ -520,7 +520,7 @@ export function topWardenOthersV1(rows:readonly HostWardenRowV1[],subjects:reado
 }
 
 /** 🎟️ One live grant of the capacity gate: its process, reserved megabytes and, for a supplementary growth, the parent grant id. */
-export type HostWardenGrantV1=Readonly<{id:string;pid:number;reservedMegabytes:number;label?:string;startMs?:number;parentId?:string;interactiveService?:boolean;serviceMegabytes?:number;speculative?:boolean}>;
+export type HostWardenGrantV1=Readonly<{id:string;pid:number;reservedMegabytes:number;label?:string;startMs?:number;parentId?:string;interactiveService?:boolean;serviceMegabytes?:number;speculative?:boolean;custody?:"synthetic"|"explicit"}>;
 
 /** 🛟️ Gives every live grant that books memory a subject (a grant whose charge decayed to 0 MB, an idle holder that observed nothing for a long time, books nothing: its holder is no subject and never runs above its grant), so a grant is enforced whatever its process runs: a subject at the pid of a grant carries the sum of the reservations booked on it; a subject of a kind with `ownGrant` (a stage child that asks the gate for a grant of its own) never shelters below its ancestor: while its own request is pending or unbooked it is judged against the `ownGrant` megabytes of its kind and never counted into the grant of its root; any other subject without a grant of its own below a granted process carries the reservation of its nearest granted ancestor, so a kind cap never cancels work its owner booked memory for (the whole tree stays bounded by the `granted` subject of that ancestor); a separately booked child carries its own reservation; a grant whose pid is no subject (a test runner, a shell, an editor job started by the owner; never infrastructure: a process the `Never` or `Services` patterns name, such as the replica daemon, holds its grant and stays unsignalled) becomes the subject `granted` of its process tree (everything below the pid, including other subjects, except the trees of descendants that hold a grant of their own: those are booked against their own grant, never twice), which the danger cancel takes after every other candidate (`lastResort`). A supplementary growth linked to a live ancestor grant adds the ancestor reservation to the child and its own reservation to the parent tree; unrelated grants remain independent. A grant whose pid is not in the table, or whose start time (`startMs`, tolerance `startToleranceMilliseconds`) is another process, is ignored. Pure.
  * @see ./🧬️schema/🔣️.json (`grantOverMinimumMegabytes`, `grantOverBasisPoints`) */
@@ -623,6 +623,34 @@ export function unadmittedWardenRootsV1(rows:readonly HostWardenRowV1[],subjects
   }
   return true;
  }).sort((left,right)=>left.pid-right.pid);
+}
+
+/** 🪶 Releases a small dispatch wrapper's synthetic reservation once its only child has an exact live grant or capacity request. */
+export function coveredUnadmittedWardenClaimsV1(
+ rows: readonly HostWardenRowV1[],
+ grants: readonly HostWardenGrantV1[],
+ maximumWrapperKilobytes: number,
+ processStart: (pid: number) => number | "unknown" | null | undefined,
+ waiting: readonly Pick<HostWardenGrantV1, "pid" | "startMs">[] = [],
+): readonly Readonly<{ pid: number; start: string }>[] {
+ const wrappers = grants.filter(grant => grant.custody === "synthetic");
+ if (wrappers.length === 0) return [];
+ const byPid = new Map(rows.map(row => [row.pid, row] as const));
+ const singleChild = new Map<number, HostWardenRowV1 | null>();
+ for (const row of rows) singleChild.set(row.parent, singleChild.has(row.parent) ? null : row);
+ const explicit = new Map<number, HostWardenGrantV1>();
+ for (const grant of grants) if (grant.custody === "explicit") explicit.set(grant.pid, grant);
+ const queued = new Map(waiting.map(waiter => [waiter.pid, waiter] as const));
+ const current = (grant: Pick<HostWardenGrantV1, "pid" | "startMs">): boolean =>
+  grant.startMs !== undefined && grant.startMs > 0 && processStart(grant.pid) === grant.startMs;
+ const covered: { pid: number; start: string }[] = [];
+ for (const wrapper of wrappers) {
+  const parent = byPid.get(wrapper.pid), child = singleChild.get(wrapper.pid);
+  if (!parent || !child || parent.stopped || child.stopped || parent.start === "" || parent.memoryKilobytes > maximumWrapperKilobytes) continue;
+  const admission = explicit.get(child.pid), request = queued.get(child.pid);
+  if (((admission && current(admission)) || (request && current(request))) && current(wrapper)) covered.push({ pid: parent.pid, start: parent.start });
+ }
+ return covered;
 }
 
 /** 💤️ The unadmitted roots that are idle orphans: the parent is the init process (the spawner died) and the whole tree below the root used under `unadmittedIdleCpuSeconds` of processor time over the last `unadmittedIdleSeconds` (the observation `history`, kept by the caller between ticks, holds per root the first reading of the current window; a reading that spent more processor time starts a new window, a root that is no longer unadmitted is forgotten). A tree whose processor time is unknown is never idle. The loop neither claims nor refuses such a root and releases the claim it holds (a 30 MB dummy that waits for nothing held 1024 MB at the gate); `kill` is set only for the known test dummy (`bun -e setInterval(()=>{},1000)`, schema `unadmittedIdleKillPattern`), any other idle orphan is reported and left to its owner. Pure apart from `history`, sorted by pid.

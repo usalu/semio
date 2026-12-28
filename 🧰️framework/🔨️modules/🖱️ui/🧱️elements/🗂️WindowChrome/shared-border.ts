@@ -161,6 +161,7 @@ export function sharedBorderCellOwner(element: Element, memo?: Map<Element, HTML
 function resolveSharedBorderCellOwner(element: Element, memo?: Map<Element, HTMLElement | null>): HTMLElement | null {
   const parent = element.parentElement;
   if (!parent) return null;
+  if (parent.hasAttribute("data-shared-border-scroll") && (element.matches(selector) || element.matches(bareFieldSelector) || element.matches(cellSelector))) return parent.parentElement;
   if (parent.hasAttribute("data-shared-border-cells") && (element.matches(selector) || element.matches(bareFieldSelector))) return parent;
   if (!element.matches(cellSelector)) return null;
   let scroller: HTMLElement | null = null;
@@ -661,7 +662,10 @@ export class BorderCompositor {
       const clip = this.clipRectOf(box.kind === "cell" ? box.element : box.paint, box.paint);
       if (state === "normal" && box.kind === "cell") {
         const owner = byElement.get(box.paint);
-        if (owner && (owner.kind === "cell" || owner.kind === "frame")) snapClippedCellEdges(measured, geo.rect, clip, declared(owner));
+        const perimeter = owner?.kind === "group" ? flushParent(owner) : owner;
+        if (perimeter && (perimeter.kind === "cell" || perimeter.kind === "frame")) {
+          snapClippedCellEdges(measured, perimeter === owner ? geo.rect : this.measure(perimeter.element).snapped, clip, declared(perimeter));
+        }
       }
       const rect = state === "normal" ? measured : clampToClip(measured, clip);
       if (!rect) continue;
@@ -760,8 +764,8 @@ export class BorderCompositor {
       const unclipped = owned.every(source => (source.from.x === source.logicalFrom.x && source.from.y === source.logicalFrom.y && source.to.x === source.logicalTo.x && source.to.y === source.logicalTo.y) || (source.to.x === source.logicalFrom.x && source.to.y === source.logicalFrom.y && source.from.x === source.logicalTo.x && source.from.y === source.logicalTo.y));
       updates.set(entry, entry.geometry.chipRegions.length === 0 && complete && sameState && unclipped && !interacting.has(id) ? [{ d: entry.geometry.borderPath, state: won[0]!.state }] : output.get(id) ?? []);
     }
-    const insets = new Map<string, { readonly left: string; readonly top: string; readonly measure: Measure }>();
-    for (const [id, { element, frame, width, height }] of frameSources) if (fresh || frame.sized !== `${width}x${height}`) insets.set(id, { left: `${-borderOf(element, "left")}px`, top: `${-borderOf(element, "top")}px`, measure: this.measure(element) });
+    const insets = new Map<string, { readonly left: string; readonly top: string; readonly viewBox: string; readonly measure: Measure }>();
+    for (const [id, { element, frame, width, height }] of frameSources) if (fresh || frame.sized !== `${width}x${height}`) insets.set(id, { left: `${-borderOf(element, "left")}px`, top: `${-borderOf(element, "top")}px`, viewBox: `${-element.scrollLeft} ${-element.scrollTop} ${width} ${height}`, measure: this.measure(element) });
     for (const write of writes) write();
     for (const [id, { element, frame, width, height, sides }] of frameSources) {
       const size = `${width}x${height}`;
@@ -770,10 +774,12 @@ export class BorderCompositor {
         if (frame.svg.style.left !== inset.left) frame.svg.style.left = inset.left;
         if (frame.svg.style.top !== inset.top) frame.svg.style.top = inset.top;
         sizeSharedBorderOverlay(frame.svg, width, height, inset.measure);
+        if (width > 0 && height > 0) {
+          if (frame.svg.getAttribute("viewBox") !== inset.viewBox) frame.svg.setAttribute("viewBox", inset.viewBox);
+        } else frame.svg.removeAttribute("viewBox");
       }
       if (frame.sized !== size) {
         frame.svg.setAttribute("width", String(width)); frame.svg.setAttribute("height", String(height));
-        if (width > 0 && height > 0) frame.svg.setAttribute("viewBox", `0 0 ${width} ${height}`); else frame.svg.removeAttribute("viewBox");
         frame.sized = size;
       }
       const segments = [...output.get(id) ?? []].sort((a, b) => borderStatePriority[a.state] - borderStatePriority[b.state]);

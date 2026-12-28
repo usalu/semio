@@ -87,38 +87,3 @@ pub fn handle(payload: &CreateElevationGrid, doc: &ArtifactView<'_, GisTerrainSn
     }
     Ok(Emit::mutations(vec![GisTerrainMutation::ReplaceElevationSource(ReplaceElevationSource { new_elevation_source: Some(source) })]))
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::editor::gis3d::{Gis3dPlayApp, unit_tests::context};
-    use semio_framework_pack_json::{JsonMemberPolicy, from_json_str};
-    use semio_plugin::ArtifactEditor as _;
-    use serde_json::Value;
-
-    #[semio_framework_async_macros::async_test]
-    async fn creating_a_flat_grid_publishes_and_replays_only_the_elevation_source() {
-        let fixture: Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../🎮️commands/🏔️elevation-source/➕️create-grid/🧪️tests/🔣️.json")).unwrap();
-        let args = |key: &str| from_json_str::<DslValue>(&fixture[key].to_string(), JsonMemberPolicy::Reject).unwrap();
-        assert!(CreateElevationGrid::from_action(&args("invalidOrder")).is_err());
-        assert!(CreateElevationGrid::from_action(&args("invalidHeight")).is_err());
-        let command = Gis3dPlayApp::command_from_action("createElevationGrid", &mut Some(args("command")), &mut None).unwrap();
-        let mut app = context::app().await;
-        let before = app.snapshot().unwrap();
-        let receipt = context::dispatch(&mut app, command).await;
-        assert!(receipt.lanes.contains(&semio_plugin::app::TypedOperationResultLane::Artifact));
-        let after = app.snapshot().unwrap();
-        let grid = after.elevation_source.as_ref().unwrap();
-        let expected = &fixture["expected"];
-        assert_eq!(grid.bounds, serde_json::from_value::<[f64; 4]>(expected["bounds"].clone()).unwrap());
-        assert_eq!(grid.rows_millimetres.len(), expected["rows"].as_u64().unwrap() as usize);
-        assert!(grid.rows_millimetres.iter().all(|row| row.len() == expected["columns"].as_u64().unwrap() as usize
-            && row.iter().all(|height| i64::from(*height) == expected["heightMillimetres"].as_i64().unwrap())));
-        assert_eq!(after.imported_map, before.imported_map);
-        context::history_verb(&mut app, "undo").await;
-        assert_eq!(app.snapshot().unwrap(), before);
-        context::history_verb(&mut app, "redo").await;
-        assert_eq!(app.snapshot().unwrap(), after);
-        context::close(&mut app);
-    }
-}

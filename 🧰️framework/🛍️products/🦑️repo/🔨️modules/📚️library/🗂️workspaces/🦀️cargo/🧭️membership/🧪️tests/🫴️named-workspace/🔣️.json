@@ -1,0 +1,131 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "id": "a complete tree: a package that names the framework never enters the root list",
+   "root": [
+    "a"
+   ],
+   "framework": true,
+   "packages": [
+    {
+     "directory": "a",
+     "workspace": null
+    },
+    {
+     "directory": "fw/x",
+     "workspace": ".."
+    },
+    {
+     "directory": "stray",
+     "workspace": "../fw"
+    }
+   ],
+   "waiting": null,
+   "expected": [
+    "a"
+   ]
+  },
+  {
+   "id": "a root list that is behind is healed without the packages that name the framework",
+   "root": [
+    "gone"
+   ],
+   "framework": true,
+   "packages": [
+    {
+     "directory": "a",
+     "workspace": null
+    },
+    {
+     "directory": "fw/x",
+     "workspace": ".."
+    },
+    {
+     "directory": "stray",
+     "workspace": "../fw"
+    }
+   ],
+   "waiting": null,
+   "expected": [
+    "a",
+    "gone"
+   ]
+  },
+  {
+   "id": "a machine a few files behind adds no package that names the framework",
+   "root": [
+    "a"
+   ],
+   "framework": true,
+   "packages": [
+    {
+     "directory": "a",
+     "workspace": null
+    },
+    {
+     "directory": "fw/x",
+     "workspace": ".."
+    },
+    {
+     "directory": "stray",
+     "workspace": "../fw"
+    }
+   ],
+   "waiting": 12,
+   "expected": [
+    "a"
+   ]
+  },
+  {
+   "id": "a machine far behind adds nothing at all",
+   "root": [
+    "gone"
+   ],
+   "framework": true,
+   "packages": [
+    {
+     "directory": "a",
+     "workspace": null
+    },
+    {
+     "directory": "fw/x",
+     "workspace": ".."
+    },
+    {
+     "directory": "stray",
+     "workspace": "../fw"
+    }
+   ],
+   "waiting": 745,
+   "expected": [
+    "gone"
+   ]
+  },
+  {
+   "id": "the named framework has not arrived: the package is nobody's, never the root's",
+   "root": [
+    "a"
+   ],
+   "framework": false,
+   "packages": [
+    {
+     "directory": "a",
+     "workspace": null
+    },
+    {
+     "directory": "fw/x",
+     "workspace": ".."
+    },
+    {
+     "directory": "stray",
+     "workspace": "../fw"
+    }
+   ],
+   "waiting": null,
+   "expected": [
+    "a"
+   ]
+  }
+ ]
+}

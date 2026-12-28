@@ -1,0 +1,23 @@
+{
+  "snapshot": {
+    "catalog": [
+      "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:750001b"
+    ],
+    "objects": [
+      "semio-blob:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:4b"
+    ]
+  },
+  "forwardCatalog": [
+    "semio-blob:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc:8b"
+  ],
+  "inverseCatalog": [
+    "semio-blob:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd:16b"
+  ],
+  "invalid": "semio-blob:foreign",
+  "expected": [
+    "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:750001b",
+    "semio-blob:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:4b",
+    "semio-blob:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc:8b",
+    "semio-blob:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd:16b"
+  ]
+}

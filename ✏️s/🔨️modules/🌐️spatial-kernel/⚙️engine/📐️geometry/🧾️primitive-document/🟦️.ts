@@ -139,8 +139,9 @@ export type PropertyComputer = (ctx: PropertyComputeContext) => Promise<Record<s
 const propertyComputers = ephemeralMap<string, PropertyComputer>("s.spatial-kernel.geometry.propertyComputers");
 
 /** 📐️ Registers a TypeScript computer for one property definition id. */
-export function registerPropertyComputer(propertyId: string, computer: PropertyComputer): void {
+export function registerPropertyComputer(propertyId: string, computer: PropertyComputer): () => void {
   propertyComputers.set(propertyId, computer);
+  return () => { if (propertyComputers.get(propertyId) === computer) propertyComputers.delete(propertyId); };
 }
 
 /** 📐️ Derives property output for one model object from a property definition. */

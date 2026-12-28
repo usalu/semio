@@ -32,8 +32,11 @@ export type AxisFrame = { readonly u: { readonly x: number; readonly y: number; 
 
 type SeparateCopies = { readonly coordinatesPerCopy: number; readonly indices: Uint32Array };
 
+/** 🦴️ The path a slender `loft` is defined along: the centres of its sections in the world, `copyPoints` per copy of its `repeat`, and the widest section across. */
+export type Spine = { readonly points: Float64Array; readonly copyPoints: number; readonly gaugeM: number };
+
 /** 🧊️ A posed triangle mesh with its bone frame and authored presentation attributes. Exact body references may share the same geometry. */
-export type World = { readonly geometrySource?: World; readonly separateCopies?: SeparateCopies; readonly id: string; readonly bone?: string; readonly material?: string; readonly positions: Float64Array; readonly indices: Uint32Array; readonly frame?: AxisFrame; readonly slender?: boolean; readonly penM?: number; readonly copyVertices?: number; readonly envelope?: boolean; readonly emitter?: boolean; readonly texture?: boolean; readonly soft?: boolean; readonly sectionFaces?: readonly string[] };
+export type World = { readonly geometrySource?: World; readonly separateCopies?: SeparateCopies; readonly id: string; readonly bone?: string; readonly material?: string; readonly positions: Float64Array; readonly indices: Uint32Array; readonly frame?: AxisFrame; readonly slender?: boolean; readonly penM?: number; readonly copyVertices?: number; readonly envelope?: boolean; readonly emitter?: boolean; readonly texture?: boolean; readonly soft?: boolean; readonly sectionFaces?: readonly string[]; readonly spine?: Spine };
 type Vec = readonly [number, number, number];
 
 /** 🧭️ The cut axis (world x, y, z) and the sign of the retained side of the section of each viewpoint: the elevation is seen from -z (what lies at larger z remains), the front from +x (smaller x), the plan from +y (smaller y); a section with `retained: "near"` keeps the opposite side. */
@@ -93,9 +96,9 @@ export function worldSolids(asset: Asset, bones: Readonly<Record<string, { reado
   return solidsOf(volume as never, list).map((solid: VolumeSolid) => {
     const f = posed(solid);
     const source = references.get(solid.id);
-    let positions: Float64Array, indices: Uint32Array, separateCopies: SeparateCopies | undefined, copyVertices: number | undefined;
+    let positions: Float64Array, indices: Uint32Array, separateCopies: SeparateCopies | undefined, copyVertices: number | undefined, spine: Spine | undefined;
     if (source) {
-      ({ positions, indices, separateCopies, copyVertices } = source);
+      ({ positions, indices, separateCopies, copyVertices, spine } = source);
     } else {
       const base = copyMesh(solid, quality);
       const maps = solid.repeat === undefined ? [{ a: [1, 0, 0, 0, 1, 0, 0, 0, 1], b: [0, 0, 0] }] : repeatMaps(solid.repeat);
@@ -114,8 +117,16 @@ export function worldSolids(asset: Asset, bones: Readonly<Record<string, { reado
       });
       if (maps.length > 1 && !solid.repeat?.rotationRad && disjointTranslations(positions, per)) separateCopies = { coordinatesPerCopy: per, indices: base.indices };
       copyVertices = per / 3;
+      if (solid.slender === true && solid.kind === "loft") {
+        const { sections } = solid;
+        const points = Float64Array.from(maps.flatMap(({ a: A, b }) => sections.flatMap(({ at: [px, py, pz] }) => {
+          const [a, bb, c] = [A[0]! * px + A[1]! * py + A[2]! * pz + b[0]!, A[3]! * px + A[4]! * py + A[5]! * pz + b[1]!, A[6]! * px + A[7]! * py + A[8]! * pz + b[2]!];
+          return [f.o.x + a * f.u.x + bb * f.v.x + c * f.w.x, f.o.y + a * f.u.y + bb * f.v.y + c * f.w.y, f.o.z + a * f.u.z + bb * f.v.z + c * f.w.z];
+        })));
+        spine = { points, copyPoints: sections.length, gaugeM: 2 * Math.max(...sections.map((q) => Math.max(q.rx, q.ry))) };
+      }
     }
-    return { ...(source ? { geometrySource: source } : {}), ...(separateCopies ? { separateCopies } : {}), id: solid.id, bone: solid.bone, material: solid.material, positions, indices, frame: solid.weights?.length && solid.sectionFaces?.length ? sectionAxes(f) : { u: f.u, v: f.v, w: f.w }, ...(solid.slender === true ? { slender: true, copyVertices, ...(((pens[solid.role] ?? pens.body) ?? 0) > 0 ? { penM: (((pens[solid.role] ?? pens.body) as number) * scale) / 1000 } : {}) } : {}), ...(solid.envelope === true ? { envelope: true } : {}), ...(solid.tags?.some((tag) => tag === "emitter" || emitters.has(tag)) === true ? { emitter: true } : {}), ...(solid.texture === true ? { texture: true } : {}), ...(solid.sectionFaces === undefined ? {} : { sectionFaces: solid.sectionFaces }) };
+    return { ...(source ? { geometrySource: source } : {}), ...(separateCopies ? { separateCopies } : {}), id: solid.id, bone: solid.bone, material: solid.material, positions, indices, frame: solid.weights?.length && solid.sectionFaces?.length ? sectionAxes(f) : { u: f.u, v: f.v, w: f.w }, ...(solid.slender === true ? { slender: true, copyVertices, ...(((pens[solid.role] ?? pens.body) ?? 0) > 0 ? { penM: (((pens[solid.role] ?? pens.body) as number) * scale) / 1000 } : {}) } : {}), ...(solid.envelope === true ? { envelope: true } : {}), ...(solid.tags?.some((tag) => tag === "emitter" || emitters.has(tag)) === true ? { emitter: true } : {}), ...(solid.texture === true ? { texture: true } : {}), ...(solid.sectionFaces === undefined ? {} : { sectionFaces: solid.sectionFaces }), ...(spine === undefined ? {} : { spine }) };
   });
 }
 
@@ -312,7 +323,10 @@ export function drawsBody(bone: string | undefined, centre: readonly Point[], dr
   return drawn.some((d) => d.bone === bone && d.body === true && d.closed && d.filled && d.rings.length > 0 && (material === undefined || d.material === undefined || d.material === material) && centre.filter((p) => d.rings.some((ring) => inside(p, ring)) || distanceToPolylines(p, polylines(d)) <= truthM / 2).length >= 0.9 * centre.length);
 }
 
-/** 🧵️ The strokes a slender solid is drawn as (C24 refined): per copy of its `repeat`, its centre line (curved or closed as the solid is, see {@link centreLineOf}; a straight principal axis where the mesh gives none) widened to the width of the 2D shape it follows ({@link followedWidth}), else to its true projected width, and where no drawing is given to the larger of the pen of its role and that true width. One quadrilateral per segment of the centre line, like the strokes of the drawing. A slender solid that a filled `body` shape of the drawing names is drawn as that solid itself, so its reference is the solid as it is: its projected triangles, whether its mesh gives a centre line or not. */
+/** 🧭️ The width, in widest sections of a slender `loft`, from which its line from the mesh counts as having lost the path. */
+const LOST_GAUGES = 10;
+
+/** 🧵️ The strokes a slender solid is drawn as (C24 refined): per copy of its `repeat`, its centre line (curved or closed as the solid is, see {@link centreLineOf}; a straight principal axis where the mesh gives none; the {@link Spine} of a slender `loft` where the line from the mesh runs more than {@link LOST_GAUGES} times the widest section away from the surface, as on a thin arch of few sections) widened to the width of the 2D shape it follows ({@link followedWidth}), else to its true projected width, and where no drawing is given to the larger of the pen of its role and that true width. One quadrilateral per segment of the centre line, like the strokes of the drawing. A slender solid that a filled `body` shape of the drawing names is drawn as that solid itself, so its reference is the solid as it is: its projected triangles, whether its mesh gives a centre line or not. */
 export function strokesOf(view: Viewpoint, solid: World, drawn?: Drawn): readonly Ring[] {
   const per = solid.copyVertices ?? solid.positions.length / 3;
   const copies = Math.max(1, Math.round(solid.positions.length / 3 / per));
@@ -325,15 +339,24 @@ export function strokesOf(view: Viewpoint, solid: World, drawn?: Drawn): readonl
   const out: Ring[] = [];
   for (let c = 0; c < copies; c++) {
     const vertices = Array.from({ length: per }, (_, i) => project(view, solid.positions[(c * per + i) * 3]!, solid.positions[(c * per + i) * 3 + 1]!, solid.positions[(c * per + i) * 3 + 2]!));
-    if (line === undefined) {
-      out.push(...axisStroke(vertices, drawn === undefined ? solid.penM ?? 0 : followedWidth(solid.bone, vertices, drawn, solid.material, stripOf(vertices).width) ?? 0));
+    const step = Math.max(1, Math.ceil(vertices.length / 300));
+    const widthAbout = (segments: readonly (readonly [Point, Point])[]): number => {
+      const offsets = vertices.filter((_, i) => i % step === 0).map((v) => Math.min(...segments.map(([a, b]) => distanceToPolylines(v, [[a, b]])))).sort((x, y) => x - y);
+      return Math.max(1e-4, 2 * (offsets[Math.floor(0.9 * (offsets.length - 1))] ?? 0));
+    };
+    let centre = line === undefined ? vertices : clusterPoints(line, solid.positions, c * per).map((q) => project(view, q[0], q[1], q[2]));
+    let segments: readonly (readonly [Point, Point])[] = line === undefined ? [] : line.edges.length === 0 ? centre.map((p) => [p, p] as const) : line.edges.map(([i, j]) => [centre[i]!, centre[j]!] as const);
+    let truth = line === undefined ? stripOf(vertices).width : widthAbout(segments);
+    const lost = solid.spine !== undefined && truth > LOST_GAUGES * solid.spine.gaugeM;
+    if (lost) {
+      const { points, copyPoints } = solid.spine!;
+      centre = Array.from({ length: copyPoints }, (_, i) => project(view, points[(c * copyPoints + i) * 3]!, points[(c * copyPoints + i) * 3 + 1]!, points[(c * copyPoints + i) * 3 + 2]!));
+      segments = centre.slice(1).map((p, i) => [centre[i]!, p] as const);
+      truth = widthAbout(segments);
+    } else if (line === undefined) {
+      out.push(...axisStroke(vertices, drawn === undefined ? solid.penM ?? 0 : followedWidth(solid.bone, vertices, drawn, solid.material, truth) ?? 0));
       continue;
     }
-    const centre = clusterPoints(line, solid.positions, c * per).map((q) => project(view, q[0], q[1], q[2]));
-    const segments = line.edges.length === 0 ? centre.map((p) => [p, p] as const) : line.edges.map(([i, j]) => [centre[i]!, centre[j]!] as const);
-    const step = Math.max(1, Math.ceil(vertices.length / 300));
-    const offsets = vertices.filter((_, i) => i % step === 0).map((v) => Math.min(...segments.map(([a, b]) => distanceToPolylines(v, [[a, b]])))).sort((x, y) => x - y);
-    const truth = Math.max(1e-4, 2 * (offsets[Math.floor(0.9 * (offsets.length - 1))] ?? 0));
     if (drawn !== undefined && drawsBody(solid.bone, centre, drawn, solid.material, truth)) {
       for (let t = 0; t + 2 < local.length; t += 3) out.push([0, 1, 2].map((k) => vertices[local[t + k]!]!));
       continue;
@@ -661,16 +684,26 @@ export class Mask {
       if (seal) (this.triangles ??= []).push([p0, p1, p2]);
       for (let j = Math.max(0, Math.ceil((lo - box.minY) / cell - 0.5)); j <= Math.min(height - 1, Math.floor((hi - box.minY) / cell - 0.5)); j++) {
         const y = box.minY + (j + 0.5) * cell;
-        let [x0, x1, n] = [Infinity, -Infinity, 0];
-        for (const [a, b] of [[p0, p1], [p1, p2], [p2, p0]] as const)
-          if (a.y <= y !== b.y <= y) {
-            const x = a.x + ((y - a.y) / (b.y - a.y)) * (b.x - a.x);
-            if (x < x0) x0 = x;
-            if (x > x1) x1 = x;
-            n++;
-          }
-        if (n < 2) continue;
-        for (let i = Math.max(0, Math.ceil((x0 - box.minX) / cell - 0.5)); i <= Math.min(width - 1, Math.ceil((x1 - box.minX) / cell - 0.5) - 1); i++) cells[j * width + i] = 1;
+        const below0 = p0.y <= y, below1 = p1.y <= y, below2 = p2.y <= y;
+        if (below0 === below1 && below1 === below2) continue;
+        let x0 = Infinity, x1 = -Infinity;
+        if (below0 !== below1) {
+          const x = p0.x + ((y - p0.y) / (p1.y - p0.y)) * (p1.x - p0.x);
+          if (x < x0) x0 = x;
+          if (x > x1) x1 = x;
+        }
+        if (below1 !== below2) {
+          const x = p1.x + ((y - p1.y) / (p2.y - p1.y)) * (p2.x - p1.x);
+          if (x < x0) x0 = x;
+          if (x > x1) x1 = x;
+        }
+        if (below2 !== below0) {
+          const x = p2.x + ((y - p2.y) / (p0.y - p2.y)) * (p0.x - p2.x);
+          if (x < x0) x0 = x;
+          if (x > x1) x1 = x;
+        }
+        const from = Math.max(0, Math.ceil((x0 - box.minX) / cell - 0.5)), to = Math.min(width - 1, Math.ceil((x1 - box.minX) / cell - 0.5) - 1);
+        for (let k = j * width + from, end = j * width + to; k <= end; k++) cells[k] = 1;
       }
       return;
     }
@@ -681,7 +714,7 @@ export class Mask {
       cx.length = 0;
       cd.length = 0;
       for (const ring of rings) for (let i = 0, k = ring.length - 1; i < ring.length; k = i++) {
-        const [a, b] = [ring[k]!, ring[i]!];
+        const a = ring[k]!, b = ring[i]!;
         if (a.y <= y !== b.y <= y) {
           const x = a.x + ((y - a.y) / (b.y - a.y)) * (b.x - a.x);
           let n = cx.length;
@@ -1182,7 +1215,7 @@ export function measureView(asset: Asset, state: Evaluated, solids: readonly Wor
   for (let j = core.j0; j < core.j1; j++)
     for (let i = core.i0; i < core.i1; i++) {
       const k = j * area.width + i;
-      const [f, o, y, u, w] = [area.cells[k]!, ink.cells[k]!, volume.cells[k]!, upper.cells[k]!, whole.cells[k]!];
+      const f = area.cells[k]!, o = ink.cells[k]!, y = volume.cells[k]!, u = upper.cells[k]!, w = whole.cells[k]!;
       const x = f | o;
       a += x;
       v += y;

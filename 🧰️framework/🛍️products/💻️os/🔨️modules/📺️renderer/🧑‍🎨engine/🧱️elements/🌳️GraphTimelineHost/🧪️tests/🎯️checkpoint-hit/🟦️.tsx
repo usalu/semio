@@ -59,7 +59,13 @@ describe("GraphTimeline checkpoint hit regions", () => {
       />,
     );
     const button = view.getByRole(fixture.accessibility.role, { name: fixture.accessibility.accessibleName });
-    expect(button.getAttribute("tabindex")).toBe("0");
+    const first = view.container.querySelector<HTMLElement>('[role="button"][tabindex="0"]')!;
+    expect(first.tabIndex).toBe(0);
+    first.focus();
+    fireEvent.keyDown(first, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(button);
+    expect(first.tabIndex).toBe(-1);
+    expect(button.tabIndex).toBe(0);
     expect(view.getByText("Original state").closest("[role='button']")).toBeNull();
     fireEvent.keyDown(button, { key: "Enter" });
     fireEvent.keyDown(button, { key: " " });

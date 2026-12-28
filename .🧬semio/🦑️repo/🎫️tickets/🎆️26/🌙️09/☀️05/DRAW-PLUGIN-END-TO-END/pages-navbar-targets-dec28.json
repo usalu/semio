@@ -1,0 +1,13 @@
+{
+  "targets": "[data-slot=language-switch] button, [id='playground.navbar.roles'] button, [id=\"ui.mobilePanel.toggle\"]",
+  "widths": [
+    320,
+    390
+  ],
+  "minimum": 44,
+  "count": 5,
+  "saveState": {
+    "selector": "[role=status][data-semio-save-state=saved]",
+    "count": 1
+  }
+}

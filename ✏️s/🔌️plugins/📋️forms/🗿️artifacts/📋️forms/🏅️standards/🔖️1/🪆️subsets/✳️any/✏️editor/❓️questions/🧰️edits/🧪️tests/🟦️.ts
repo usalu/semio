@@ -1,6 +1,7 @@
 /** ⚖️ The TypeScript planner reproduces the shared gesture vectors; fast-json-patch derives each resulting document on its own. */
 import { expect, test } from "bun:test";
 import { applyPatch, type Operation } from "fast-json-patch";
+import { findLastIndex, flatMap } from "lodash";
 import fixture from "./🧫️fixtures/🔣️.json";
 import { bulkOptions, copying, duplication, insertionPoint, movement, pasting, relocation, removal, resolveSelection, stepInsertIndex, type FormsEditEvent } from "../🟦️.ts";
 
@@ -34,14 +35,15 @@ function ids(): (prefix: string) => string {
 
 for (const row of fixture.cases as any[]) {
   test(row.name, () => {
-    const selection = resolveSelection(steps, row.selected ?? []);
-    const events: FormsEditEvent[] = row.op === "remove" ? removal(steps, selection)
-      : row.op === "duplicate" ? duplication(steps, selection, ids())
-      : row.op === "moveUp" || row.op === "moveDown" ? movement(steps, selection, row.op === "moveUp")
-      : row.op === "relocate" ? relocation(steps, row.questionIds, row.toStepId, row.index)
-      : pasting(steps, selection, row.clipboard, ids());
+    const document = row.steps ?? steps;
+    const selection = resolveSelection(document, row.selected ?? []);
+    const events: FormsEditEvent[] = row.op === "remove" ? removal(document, selection)
+      : row.op === "duplicate" ? duplication(document, selection, ids())
+      : row.op === "moveUp" || row.op === "moveDown" ? movement(document, selection, row.op === "moveUp")
+      : row.op === "relocate" ? relocation(document, row.questionIds, row.toStepId, row.index)
+      : pasting(document, selection, row.clipboard, ids());
     expect(events).toEqual(row.events);
-    const after = events.reduce((document, event) => applyPatch(document, operations(document, event), true, false).newDocument, structuredClone(steps));
+    const after = events.reduce((document, event) => applyPatch(document, operations(document, event), true, false).newDocument, structuredClone(document));
     expect(Object.entries(Object.fromEntries(after.map(step => [step.id, step.blocks.map((question: any) => question.id)])))).toEqual(Object.entries(row.order));
   });
 }
@@ -64,4 +66,33 @@ test("bulk entry keeps identities of unchanged lines", () => {
     if (row.error) expect(() => bulkOptions(fixture.options, row.text), row.name).toThrow(row.error);
     else expect(bulkOptions(fixture.options, row.text), row.name).toEqual(row.expected!);
   }
+});
+
+test("bulk placement and removal bound the number of question ID reads", () => {
+  const row = fixture.placementScale;
+  let idReads = 0;
+  const document = Array.from({ length: row.stepCount }, (_, at) => ({
+    id: "page-" + at,
+    title: "Page " + at,
+    blocks: Array.from({ length: row.questionsPerStep }, (_, index) => ({
+      get id() { idReads++; return at + "-" + index; },
+      label: "Question " + index,
+      kind: "text" as const,
+    })),
+  }));
+  const selection = resolveSelection(document, document.flatMap(step => step.blocks.map(question => question.id)));
+  const selected = new Set(selection.questions);
+  const target = document.find(step => step.id === row.target)!;
+  const expectedQuestionIndex = findLastIndex(target.blocks, question => selected.has(question.id)) + 1;
+  const expectedStepIndex = findLastIndex(document, step => step.blocks.some(question => selected.has(question.id))) + 1;
+  idReads = 0;
+  expect(insertionPoint(document, selection, row.target)).toEqual({ stepId: row.stepId, index: row.index });
+  expect(row.index).toBe(expectedQuestionIndex);
+  expect(stepInsertIndex(document, selection)).toBe(row.stepIndex);
+  expect(row.stepIndex).toBe(expectedStepIndex);
+  expect(idReads).toBeLessThanOrEqual(row.idReadLimit);
+  const expectedRemoval = flatMap(document, step => step.blocks.map(question => ({ mutation: "deleteBlock", stepId: step.id, id: question.id })));
+  idReads = 0;
+  expect(removal(document, selection)).toEqual(expectedRemoval);
+  expect(idReads).toBeLessThanOrEqual(row.idReadLimit);
 });

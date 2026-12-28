@@ -139,7 +139,7 @@ impl BoardFillSnapshotCapture {
                     current.stage = BoardFillHandleCaptureStage::WireKind;
                 }
                 BoardFillHandleCaptureStage::WireKind => {
-                    let wire = style.board_fill_default_wire_kind(current.handle.handle_kind.as_str())?;
+                    let wire = style.board_fill_default_wire_kind_scoped(current.handle.node_kind.as_str(), current.handle.handle_kind.as_str())?;
                     current.handle.wire_kind = BoardFillText::try_from_str(wire)?;
                     current.stage = BoardFillHandleCaptureStage::EdgeKind;
                 }
@@ -242,7 +242,7 @@ impl BoardFillSnapshotCapture {
                                 template.stage = BoardFillTemplateCaptureStage::WireKind;
                             }
                             BoardFillTemplateCaptureStage::WireKind => {
-                                let wire = style.board_fill_default_wire_kind(template.value.handle_kind.as_str())?;
+                                let wire = style.board_fill_default_wire_kind_scoped(current.value.id.as_str(), template.value.handle_kind.as_str())?;
                                 template.value.wire_kind = BoardFillText::try_from_str(wire)?;
                                 template.stage = BoardFillTemplateCaptureStage::EdgeKind;
                             }

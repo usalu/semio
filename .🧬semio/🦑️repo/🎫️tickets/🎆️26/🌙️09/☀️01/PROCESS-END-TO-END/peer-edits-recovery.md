@@ -1,0 +1,7 @@
+# Peer-edit fixture and Set custody
+
+The missing `🤝️peer-edits/🧪️tests/🔣️.json` was recovered unchanged from g1-m14, m15, m17, m20 and m21 (487 bytes, SHA-256 `b8db166f7395874d3634739563c08b001208952f8daaa591f89dd2c252f51c49`). Its live test matches m14, m15, m17 and m20 (SHA-256 `de90386e16362d42d63c45e9aff0feb2622bfefce457b64868ba3bf6aac52951` before updating its obsolete callback assumption). Independent Ajv and ordered SQLite custody checks passed in 20261228T054955315Z-90357-fq6o3b.
+
+The restored live suite initially failed 2 of 3 tests in 20261228T054907174Z-88428-n2gnn1: production document-state declares and constructs `Set<string>`, while the peer-edits owner replaced it with an array and later called array-only `.filter`. The owner now inserts and removes IDs in place, retaining the Set and avoiding revisiting its pending entries. The actual artifact-open listener uses returned covered envelopes; the old test's callback expectation was updated to that boundary, and the earlier Store SQLite companion now uses the production Set contract.
+
+Run 20261228T055111164Z-94514-4jicav passed the live peer tests and both SQLite/Ajv companions (5 tests, 22 assertions). Run 20261228T055135834Z-95855-lvl8ab passed the full folder/hub durability suite including a new actual `listenToPeers` follower delivery check for invalid, duplicate, covered and later IDs (11 tests, 35 assertions). Expected simulated 403/507 and malformed archive errors were logged by existing failure-path tests. No build was started.

@@ -408,16 +408,8 @@ fn native_group_tags(entry: &ProgramBridgeEntry) -> (String, Vec<String>) {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn native_group_members(tag: &str, source: &[ProgramBridgeEntry], residents: Vec<(String, Vec<String>)>) -> Vec<String> {
-    semio_renderer_wgpu_shell_plugins::source_plugin_group_ids(tag, source.iter().map(native_group_tags), residents)
-}
-
-#[cfg(not(target_arch = "wasm32"))]
 fn native_selected_group_members(tag: &str, source: &[ProgramBridgeEntry], residents: Vec<(String, Vec<String>)>, unloading: bool) -> Vec<String> {
-    if unloading {
-        return semio_renderer_wgpu_shell_plugins::source_plugin_group_ids(tag, source.iter().map(native_group_tags).chain(residents), std::iter::empty());
-    }
-    native_group_members(tag, source, residents)
+    semio_renderer_wgpu_shell_plugins::source_plugin_group_ids(tag, source.iter().map(native_group_tags), residents, unloading)
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -1389,7 +1381,7 @@ impl<'ctx> ActionsCtx<'ctx> {
             let catalog_entries = described.iter().map(|(_, candidate)| candidate.entry().clone()).collect();
             let mut prepared = Vec::new();
             if !unloading && !described.is_empty() {
-                let selected = if named { vec![worker_tag] } else { native_group_members(&worker_tag, &entries, worker_residents.iter().map(native_group_tags).collect()) };
+                let selected = if named { vec![worker_tag] } else { native_selected_group_members(&worker_tag, &entries, worker_residents.iter().map(native_group_tags).collect(), unloading) };
                 let preflight = native_store_preflight_ids(&entries, &worker_residents, &selected, reloading);
                 let count = described.iter().filter(|(id, _)| preflight.contains(id)).count();
                 worker_total.store(records.len() + count + 1, std::sync::atomic::Ordering::Release);

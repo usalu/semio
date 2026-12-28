@@ -1,0 +1,9 @@
+# Fleet overlay writer custody
+
+Signed dry-run `bba486c370c2` identified `st-agent-162788` on `g1-m10` as the sole eligible overlay, with 2,601,299,968 bytes in allocated blocks. `g1-m20` request `e71449f46959` finished with zero eligible bytes. The survey measured allocated blocks and could not establish their exclusive APFS ownership. No collection was performed. The m10 census at `20261228T045653175Z-99697-24dk8t` showed 3,493 MiB available and scheduler refusal, so space alone would not have admitted CAD.
+
+The `st-` overlay is a tool-generated staging checkout. Its sibling `.lock` is the stage writer authority. The generic fleet overlay removal checked access inside the folder, whereas the stage owner can hold only the sibling lock. The new dry-run regression reproduced the omission for an aged `st-agent-…` directory and its `.real` sibling while one disposable kernel-backed writer lock held both.
+
+`🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🧼️clean/🟦️.ts` uses the existing stage holder probe. The dry preview rechecks the probe after the asynchronous open-handle survey. A real collection must acquire and retain the same stage writer lock across checks and removal. A busy or unverified stage writer keeps the overlay.
+
+The neutral cases are in `overlay-mount-safety.json` and the existing overlay mount regression exercises the actual fleet preview with disposable lock holders. SQLite checks the independent kept-set decision and the existing Python filesystem oracle checks allocated-byte totals. The regression failed before repair in `20261228T050000519Z-9122-peqpp6` and passed in `20261228T050042405Z-10913-lgj85u`. Six focused tests covering stage protection, checkout namespaces, and the kernel lock passed in `20261228T050102725Z-11843-wd3vu5`. No remote build, collection, promotion, or restart was sent. The source change is local and has not been verified on a fleet worker.

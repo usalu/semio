@@ -1,0 +1,11 @@
+{
+  "columns": 9,
+  "rows": 7,
+  "spacing": 10,
+  "exaggeration": 2,
+  "heights": "ridge and a single peak",
+  "ridgeColumn": 4,
+  "ridgeHeight": 18,
+  "peak": [1, 2, 25],
+  "suns": [[90, 30], [270, 20], [315, 45], [180, 10], [33, 25], [120, 65], [0, 90]]
+}

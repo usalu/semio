@@ -22,7 +22,8 @@ import { analyticRules } from "./🧊️volumes/🧱️rules/🟦️.ts";
 import { copyMesh, repeatMaps } from "../🧊️volume/🥽️posed/🟦️.ts";
 import { qualityOf } from "../🧊️volume/⏱️job/🟦️.ts";
 import { compareRepresentations } from "../🖨️representation/🪞️copies/🟦️.ts";
-import { DEFAULT_PRINT_PROFILE, measureSuitability, measureSymbolSuitability } from "../🖨️representation/🟦️.ts";
+import { drawingsOf, planOf, resolveDrawing } from "../🎨️depiction/🏛️drawing/🟦️.ts";
+import { DEFAULT_PRINT_PROFILE, coverNote, measureSuitability, measureSymbolSuitability } from "../🖨️representation/🟦️.ts";
 import { effectiveOffset, restFrames, solveChain } from "../🦴️rig/🟦️.ts";
 import * as portable from "../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🧮️math/🎯️portable/🟦️.ts";
 
@@ -185,6 +186,18 @@ function shapeFieldIssues(shape: Shape, path: string, add: (path: string, code: 
   for (const key of [...SHAPE_REQUIRED, ...kind.required]) if (entry[key] === undefined) add(`${path}.${key}`, "shape-field", `Shape "${shape.id}" of kind ${shape.kind} lacks the member "${key}", which it requires.`, `Form "${shape.id}" der Art ${shape.kind} fehlt das Mitglied "${key}", das sie verlangt.`);
 }
 
+/** 🎨️ The findings of the display colours of the materials: an `opacity` without a `colour` (`material-opacity-colourless`), and a material of a house without a colour (`house-material-colour`). */
+export function materialColourIssues(asset: Pick<Asset, "category" | "materials">): readonly Issue[] {
+  return asset.materials.flatMap((material, index): Issue[] => {
+    if (material.colour !== undefined) return [];
+    const path = `materials[${index}]`;
+    return [
+      ...(material.opacity === undefined ? [] : [{ path: `${path}.opacity`, code: "material-opacity-colourless", message: text(`Material "${material.id}" has an opacity but no colour; the opacity paints nothing.`, `Material "${material.id}" hat eine Deckkraft, aber keine Farbe; die Deckkraft färbt nichts.`) }]),
+      ...(asset.category === "houses" ? [{ path: `${path}.colour`, code: "house-material-colour", message: text(`Material "${material.id}" of a house has no colour.`, `Material "${material.id}" eines Hauses hat keine Farbe.`) }] : []),
+    ];
+  });
+}
+
 /** ✅️ Every semantic problem of an asset; an empty list means the asset is valid. `context.assets` lets `asset` alternatives of unavailable representations resolve. */
 export function validateAsset(source: Asset, context: AssetContext = {}): readonly Issue[] {
   const out: Issue[] = [];
@@ -319,6 +332,7 @@ export function validateAsset(source: Asset, context: AssetContext = {}): readon
       }
     });
   }
+  out.push(...materialColourIssues(asset));
   asset.materials.forEach((material, index) => {
     const path = `materials[${index}]`;
     if (!(material.emissivity > 0 && material.emissivity <= 1)) add(`${path}.emissivity`, "emissivity-range", `Emissivity of "${material.id}" must lie in (0, 1].`, `Emissionsgrad von "${material.id}" muss in (0, 1] liegen.`);
@@ -475,6 +489,7 @@ export function validateAsset(source: Asset, context: AssetContext = {}): readon
           entry.errorMm = Math.max(entry.errorMm, errorMm);
         }
       }
+      if (shape.mask === true) add(sp, "shape-mask", `Shape "${shape.id}" is a mask; only the geometry of an architectural drawing has masks.`, `Form "${shape.id}" ist eine Maske; nur die Geometrie einer Architekturzeichnung hat Masken.`);
       if (shape.role === "glazing" && shape.hatch !== undefined) add(sp, "glazing-hatch", `Glazing shape "${shape.id}" names the hatch "${shape.hatch}"; glazing is transparent, never occludes and is never hatched.`, `Verglasungsform "${shape.id}" nennt die Schraffur "${shape.hatch}"; Verglasung ist durchsichtig, verdeckt nie und wird nie schraffiert.`);
       need(`${sp}.region`, shape.region, regions, "Thermal region");
       for (const region of shape.regions ?? []) need(`${sp}.regions`, region, regions, "Thermal region");
@@ -655,6 +670,7 @@ export function validateAsset(source: Asset, context: AssetContext = {}): readon
     if (!satisfied) add(path, "unavailable-but-drawable", `The asset measures ${paperMm.toFixed(1)} mm on paper at 1:${denominator}, at least ${UNAVAILABLE_MIN_PAPER_MM} mm: draw it, or offer a true-extent symbol that has all three views and passes the extent and print-minimum checks.`, `Das Asset misst bei 1:${denominator} ${paperMm.toFixed(1)} mm auf dem Papier, mindestens ${UNAVAILABLE_MIN_PAPER_MM} mm: zeichnen, oder ein maßstäbliches Symbol (true-extent) mit allen drei Ansichten anbieten, das die Ausdehnungs- und die Druckminimum-Prüfung besteht.`);
   }
   phase(3, "Symbols checked", "Symbole geprüft");
+  const circuits = new Map<string, Set<number>>();
   asset.thermal.regions.forEach((region, index) => {
     const path = `thermal.regions[${index}]`;
     need(`${path}.material`, region.material, materials, "Material");
@@ -674,7 +690,10 @@ export function validateAsset(source: Asset, context: AssetContext = {}): readon
     if (region.hydronic !== undefined) {
       const { key, rows, flowPosition } = region.hydronic;
       if (!declaredOperating.has(key)) add(`${path}.hydronic.key`, "unresolved-reference", `Circuit key "${key}" is not declared in thermal.operating.`, `Kreislaufschlüssel "${key}" ist nicht in thermal.operating deklariert.`);
-      if (rows.some((row, at) => at > 0 && !(row.v > rows[at - 1]!.v))) add(`${path}.hydronic.rows`, "circuit-rows", `The circuit rows of region "${region.id}" must ascend in level.`, `Die Kreislaufzeilen der Region "${region.id}" müssen in der Stufe aufsteigen.`);
+      const sides = circuits.get(key) ?? new Set<number>();
+      circuits.set(key, sides);
+      for (const row of rows) sides.add(Math.sign(row.supplyTempC - row.returnTempC));
+      if (rows.some((row, at) => at > 0 && !(row.v > rows[at - 1]!.v)) || (sides.has(1) && sides.has(-1))) add(`${path}.hydronic.rows`, "circuit-rows", `The circuit rows of region "${region.id}" must ascend in level, and circuit "${key}" must either heat (supply at least the return temperature) or cool (supply at most the return temperature) in every row.`, `Die Kreislaufzeilen der Region "${region.id}" müssen in der Stufe aufsteigen, und der Kreislauf "${key}" muss in jeder Zeile entweder heizen (Vorlauf mindestens Rücklauftemperatur) oder kühlen (Vorlauf höchstens Rücklauftemperatur).`);
       if (!(flowPosition >= 0 && flowPosition <= 1)) add(`${path}.hydronic.flowPosition`, "circuit-position", `The flow position of region "${region.id}" must lie between 0 and 1.`, `Die Strömungsposition der Region "${region.id}" muss zwischen 0 und 1 liegen.`);
     }
     if (region.coupled !== undefined) {
@@ -964,7 +983,7 @@ export function validateRanges(asset: Asset, profile: PrintProfile): readonly Is
   const out: Issue[] = [];
   const measureAt = (denominator: number, rep: AuthoredRepresentation, end: number, at: "nominal" | "range-end"): void => {
     const suitability = measureSuitability(asset, rep, end, profile);
-    for (const violation of suitability.violations) out.push({ path: `representations.${denominator}.validRange`, code: `${at === "nominal" ? "nominal" : "range-end"}-${violation.check}`, message: text(`The ${violation.check} of ${violation.shapes.join("+")} is ${violation.measuredMm.toFixed(3)} mm at 1:${end}${at === "nominal" ? ", the nominal scale of this band," : `, the end of the declared range of 1:${denominator},`} below the ${profile.id} minimum ${violation.requiredMm} mm: ${at === "nominal" ? "redraw the band" : "redraw the band so it prints over its whole range (narrowing the range opens a hole, rule valid-range-gap)"}.`, `Das Merkmal ${violation.check} von ${violation.shapes.join("+")} beträgt ${violation.measuredMm.toFixed(3)} mm bei 1:${end}${at === "nominal" ? ", dem Nennmaßstab dieses Bands," : `, dem Ende des deklarierten Bereichs von 1:${denominator},`} unter dem Minimum ${violation.requiredMm} mm von ${profile.id}: ${at === "nominal" ? "Band neu zeichnen" : "das Band neu zeichnen, damit es über seinen ganzen Bereich druckt (Einengen öffnet eine Lücke, Regel valid-range-gap)"}.`), data: { at, denominator, scale: end, check: violation.check, shapes: violation.shapes, measuredMm: Number(violation.measuredMm.toFixed(3)), requiredMm: violation.requiredMm } });
+    for (const violation of suitability.violations) out.push({ path: `representations.${denominator}.validRange`, code: `${at === "nominal" ? "nominal" : "range-end"}-${violation.check}`, message: text(`The ${violation.check} of ${violation.shapes.join("+")}${coverNote(violation, "en")} is ${violation.measuredMm.toFixed(3)} mm at 1:${end}${at === "nominal" ? ", the nominal scale of this band," : `, the end of the declared range of 1:${denominator},`} below the ${profile.id} minimum ${violation.requiredMm} mm: ${at === "nominal" ? "redraw the band" : "redraw the band so it prints over its whole range (narrowing the range opens a hole, rule valid-range-gap)"}.`, `Das Merkmal ${violation.check} von ${violation.shapes.join("+")}${coverNote(violation, "de")} beträgt ${violation.measuredMm.toFixed(3)} mm bei 1:${end}${at === "nominal" ? ", dem Nennmaßstab dieses Bands," : `, dem Ende des deklarierten Bereichs von 1:${denominator},`} unter dem Minimum ${violation.requiredMm} mm von ${profile.id}: ${at === "nominal" ? "Band neu zeichnen" : "das Band neu zeichnen, damit es über seinen ganzen Bereich druckt (Einengen öffnet eine Lücke, Regel valid-range-gap)"}.`), data: { at, denominator, scale: end, check: violation.check, shapes: violation.shapes, ...(violation.coveredBy === undefined ? {} : { coveredBy: violation.coveredBy }), measuredMm: Number(violation.measuredMm.toFixed(3)), requiredMm: violation.requiredMm } });
   };
   for (const denominator of SCALE_DENOMINATORS) {
     const rep = asset.representations[`${denominator}`];
@@ -976,12 +995,32 @@ export function validateRanges(asset: Asset, profile: PrintProfile): readonly Is
   return out;
 }
 
+/** 🏛️ The print-profile findings of the drawings of the architectural set, each measured as `depictDrawing` resolves it: at the scale of its representation and in the rest pose ({@link resolveDrawing}). One `drawing-<check>` issue per violation, `drawing-unmeasurable` for a drawing that cannot be measured. */
+export function validateDrawings(asset: Asset, profile: PrintProfile): readonly Issue[] {
+  const out: Issue[] = [];
+  for (const denominator of SCALE_DENOMINATORS) {
+    const rep = asset.representations[`${denominator}`];
+    if (rep?.status !== "authored") continue;
+    drawingsOf(rep).forEach((drawing, index) => {
+      const path = `representations.${denominator}.drawings[${index}]`;
+      try {
+        const resolution = resolveDrawing(planOf(asset, denominator, drawing.id), denominator, profile);
+        if (resolution.kind !== "unsuitable") return;
+        for (const violation of resolution.suitability.violations) out.push({ path, code: `drawing-${violation.check}`, message: text(`The ${violation.check} of ${violation.shapes.join("+")}${coverNote(violation, "en")} in the drawing "${drawing.id}" is ${violation.measuredMm.toFixed(3)} mm at 1:${denominator}, below the ${profile.id} minimum ${violation.requiredMm} mm: the product refuses to draw it.`, `Das Merkmal ${violation.check} von ${violation.shapes.join("+")}${coverNote(violation, "de")} in der Zeichnung "${drawing.id}" beträgt ${violation.measuredMm.toFixed(3)} mm bei 1:${denominator}, unter dem Minimum ${violation.requiredMm} mm von ${profile.id}: Das Produkt zeichnet sie nicht.`), data: { denominator, drawing: drawing.id, check: violation.check, shapes: violation.shapes, ...(violation.coveredBy === undefined ? {} : { coveredBy: violation.coveredBy }), measuredMm: Number(violation.measuredMm.toFixed(3)), requiredMm: violation.requiredMm } });
+      } catch (error) {
+        out.push({ path, code: "drawing-unmeasurable", message: text(`The drawing "${drawing.id}" cannot be measured at 1:${denominator}: ${(error as Error).message}`, `Die Zeichnung "${drawing.id}" lässt sich bei 1:${denominator} nicht messen: ${(error as Error).message}`), data: { denominator, drawing: drawing.id } });
+      }
+    });
+  }
+  return out;
+}
+
 /** 🔣️ The print-profile findings of the symbols of an asset at every scale they declare: every symbol is measured like an authored representation, a true-extent one at its scale and a paper-millimetre one at its fixed paper size (pens, hatch spacing, gaps and feature widths over its three viewpoints) and each violation is one `symbol-print-<check>` issue. */
 export function validateSymbols(asset: Asset, profile: PrintProfile): readonly Issue[] {
   const out: Issue[] = [];
   asset.symbols.forEach((symbol, index) => {
     for (const denominator of symbol.denominators) {
-      for (const violation of measureSymbolSuitability(asset, symbol, denominator, profile).violations) out.push({ path: `symbols[${index}]`, code: `symbol-print-${violation.check}`, message: text(`The ${violation.check} of ${violation.shapes.join("+")} in the symbol "${symbol.id}" is ${violation.measuredMm.toFixed(3)} mm at 1:${denominator}, below the ${profile.id} minimum ${violation.requiredMm} mm.`, `Das Merkmal ${violation.check} von ${violation.shapes.join("+")} im Symbol "${symbol.id}" beträgt ${violation.measuredMm.toFixed(3)} mm bei 1:${denominator}, unter dem Minimum ${violation.requiredMm} mm von ${profile.id}.`), data: { denominator, check: violation.check, shapes: violation.shapes, measuredMm: Number(violation.measuredMm.toFixed(3)), requiredMm: violation.requiredMm } });
+      for (const violation of measureSymbolSuitability(asset, symbol, denominator, profile).violations) out.push({ path: `symbols[${index}]`, code: `symbol-print-${violation.check}`, message: text(`The ${violation.check} of ${violation.shapes.join("+")}${coverNote(violation, "en")} in the symbol "${symbol.id}" is ${violation.measuredMm.toFixed(3)} mm at 1:${denominator}, below the ${profile.id} minimum ${violation.requiredMm} mm.`, `Das Merkmal ${violation.check} von ${violation.shapes.join("+")} im Symbol "${symbol.id}" beträgt ${violation.measuredMm.toFixed(3)} mm bei 1:${denominator}, unter dem Minimum ${violation.requiredMm} mm von ${profile.id}.`), data: { denominator, check: violation.check, shapes: violation.shapes, ...(violation.coveredBy === undefined ? {} : { coveredBy: violation.coveredBy }), measuredMm: Number(violation.measuredMm.toFixed(3)), requiredMm: violation.requiredMm } });
     }
   });
   return out;

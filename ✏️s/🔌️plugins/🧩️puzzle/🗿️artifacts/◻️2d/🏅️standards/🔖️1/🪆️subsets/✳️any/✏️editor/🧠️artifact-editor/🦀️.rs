@@ -197,7 +197,11 @@ impl ArtifactEditor for Puzzle2dPlayApp {
 
     /// 📥️ The reassembled import uses the declared Puzzle file wire budget.
     fn original_action_command_producer() -> Option<&'static dyn semio_plugin::ArtifactOriginalCommandProducerFactory<Self::Command>> {
-        Some(&semio_plugin::OriginalActionCommandBridge(Self::command_from_action, |command| if command.action_id() == "importSnapshot" { PUZZLE2D_COMMAND_RAW_BYTES } else { semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM }))
+        Some(&semio_plugin::OriginalActionCommandBridge(Self::command_from_action, |command| if matches!(command.action_id(), "importSnapshot" | PUZZLE2D_CATALOG_IMPORT_ACTION) { PUZZLE2D_COMMAND_RAW_BYTES } else { semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM }))
+    }
+
+    fn import_maximum_bytes(action: &str) -> usize {
+        if action == PUZZLE2D_CATALOG_IMPORT_ACTION { PUZZLE2D_CATALOG_PAYLOAD_BYTES } else { semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES }
     }
 
     /// 🎬️ Routes the example load through its own `Work` before document materialization; every other
@@ -266,6 +270,8 @@ impl ArtifactEditor for Puzzle2dPlayApp {
             "reorganize" => owned!(Puzzle2dForceLayoutWork,|scope| Puzzle2dForceLayoutWork::from_original_construction("reorganize",scope)),
             "addNode" => work!(|request| Puzzle2dWindowCommandWork::<Puzzle2dPlayApp>::new("addNode", puzzle2d_add_node_extent)),
             "exportSnapshot" => work!(|request| Puzzle2dExportWork::default()),
+            PUZZLE2D_CATALOG_PICKER_ACTION => work!(|request| Puzzle2dOpenCatalogWork),
+            PUZZLE2D_CATALOG_IMPORT_ACTION => work!(|request| Puzzle2dCatalogFileWork::default()),
             "applyBoardEvents" => work!(|request| Puzzle2dWindowCommandWork::<Puzzle2dPlayApp>::new("applyBoardEvents", puzzle2d_board_events_extent)),
             generic if PUZZLE2D_GENERIC_TOOL_IDS.contains(&generic) => work!(|request| Puzzle2dWindowCommandWork::<Puzzle2dPlayApp>::new(generic, puzzle2d_generic_extent)),
             host_only if PUZZLE2D_HOST_ONLY_TOOL_IDS.contains(&host_only) => work!(|request| crate::retained_command::NoopPuzzleCommandWork::new(host_only)),

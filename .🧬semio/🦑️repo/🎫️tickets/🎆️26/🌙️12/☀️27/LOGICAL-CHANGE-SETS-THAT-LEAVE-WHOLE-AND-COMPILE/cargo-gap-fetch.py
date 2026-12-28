@@ -1,4 +1,4 @@
-"""📦️ Fetches the Cargo packages that live's manifests name and live lacks, with their sources, at most four rounds: `cargo-gaps.py` of the main session finds them, `fetch-batch.py` holds all the rules. Exit 0: no manifest is missing.
+"""📦️ Fetches the Cargo packages that live's manifests name and live lacks, with their sources, at most four rounds: `cargo-gaps-all.py` finds them in every workspace, `fetch-batch.py` holds all the rules. Exit 0: no manifest is missing.
 
 Usage: python3 -I cargo-gap-fetch.py"""
 import os
@@ -9,7 +9,7 @@ import time
 os.environ["SEMIO_REPO_SELF_REINSTALL"] = "off"
 ROOT = "/Users/ueli/Documents/semio"
 HERE = os.path.dirname(os.path.abspath(__file__))
-GAPS = ROOT + "/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/SATURATE-WORK-FLEET-WITH-REMOTE-EXECUTION-AND-REMOTE-CACHE/cargo-gaps.py"
+GAPS = os.path.join(HERE, "cargo-gaps-all.py")
 
 
 def gaps():

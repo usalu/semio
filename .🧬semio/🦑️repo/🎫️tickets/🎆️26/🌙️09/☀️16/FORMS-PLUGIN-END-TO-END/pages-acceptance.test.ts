@@ -6,9 +6,35 @@ import { createHash } from "node:crypto";
 import { JSDOM } from "jsdom";
 import fixture from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🧪️tests/🧫️fixtures/🔣️.json" with { type: "json" };
 import cases from "./pages-acceptance.json" with { type: "json" };
-import { discoverJourneys, formsPreviewJourneyEnvironment, requirePassedJourneys, stageAcceptedPages, waitForFormsNativeRun, waitForFormsNativeRunFile, formsNativeRunSelection } from "./publish-forms.ts";
+import { discoverJourneys, formsPreviewJourneyEnvironment, requirePassedJourneys, stageAcceptedPages, waitForFormsNativeRun, waitForFormsNativeRunFile, formsNativeRunSelection, formsPublicationEvidence } from "./publish-forms.ts";
 import routes from "./pages-origin.json" with { type: "json" };
 import discovery from "./pages-journeys-report.json" with { type: "json" };
+
+test("final staging requires both full build and native evidence; dry run remains available", () => {
+  const id = "20261227T012345678Z-123-abc";
+  for (const [dry, build, native, accepted] of [[false, undefined, undefined, false], [false, id, undefined, false], [false, undefined, {id}, false], [false, id, {id}, true], [true, undefined, undefined, true]] as const) {
+    const invoke = () => formsPublicationEvidence(dry, build, native);
+    if (accepted) expect(invoke).not.toThrow(); else expect(invoke).toThrow("Full build and native evidence required");
+  }
+});
+
+test("the direct coordinator refuses staging before waiting for owners", async () => {
+  const id = "20261227T012345678Z-123-abc";
+  const child = Bun.spawn([process.execPath, join(import.meta.dir, "current-forms-release.ts"), id, id, id, id, id], { stdout: "pipe", stderr: "pipe" });
+  const [code, error] = await Promise.all([child.exited, new Response(child.stderr).text()]);
+  expect(code).not.toBe(0);
+  expect(error).toContain("Build with --build-only, then stage with --publish-after");
+});
+
+test("the publication command refuses missing evidence before accessing the checkout", async () => {
+  const id = "20261227T012345678Z-123-abc";
+  for (const args of [[], ["--build-run", id], ["--native-run", id]]) {
+    const child = Bun.spawn([process.execPath, join(import.meta.dir, "publish-forms.ts"), ...args, "/missing-checkout"], { stdout: "pipe", stderr: "pipe" });
+    const [code, error] = await Promise.all([child.exited, new Response(child.stderr).text()]);
+    expect(code).not.toBe(0);
+    expect(error).toContain("Full build and native evidence required");
+  }
+});
 
 test("acceptance ignores inherited journey route and published-origin overrides", () => {
   for (const row of routes) {

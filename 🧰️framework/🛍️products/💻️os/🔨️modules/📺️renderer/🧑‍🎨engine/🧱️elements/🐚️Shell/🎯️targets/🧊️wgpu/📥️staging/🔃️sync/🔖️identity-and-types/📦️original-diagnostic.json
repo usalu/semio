@@ -4,6 +4,7 @@
   "instance": 7,
   "generation": 2,
   "plugin": "layout",
+  "app": "editor",
   "actor": "actor://private",
   "document": "private-document",
   "surface": "layout-a",

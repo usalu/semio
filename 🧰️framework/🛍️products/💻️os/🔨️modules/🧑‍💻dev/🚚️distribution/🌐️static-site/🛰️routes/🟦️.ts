@@ -1,7 +1,11 @@
+import { staticSitePartSizeV1 } from "../📐️policy/🟦️.ts";
+import packedSchema from "../../../../🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🧬️schema/🔣️.json" with { type: "json" };
+import { PACKED_LOAD_SCOPE_PREFIX, type PackedLoadCode, type PackedLoadEvent, type PackedLoadStage } from "../../../../🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/📥️loader/🟦️.ts";
+
 /** 🛰️ The local routes of a static site, installed in the page and in every worker: documents and blobs live in IndexedDB and large program files are joined from compressed parts. No server and no service worker is involved. */
 
 export type StaticSitePart = Readonly<{ path: string; bytes: number }>;
-export type StaticSiteSplitFile = Readonly<{ path: string; type: string; encoding?: "identity"; bytes: number; sha256: string; parts: readonly StaticSitePart[] }>;
+export type StaticSiteSplitFile = Readonly<{ path: string; type: string; encoding?: "identity"; load?: "startup" | "on-demand"; bytes: number; sha256: string; parts: readonly StaticSitePart[] }>;
 export type StaticSiteManifest = Readonly<{ version: 1; release?: string; files: readonly StaticSiteSplitFile[]; entries: readonly string[]; documentStorage?: "application" }>;
 
 export const STATIC_SITE_DATABASE = "semio-static-store";
@@ -25,40 +29,54 @@ export async function openStaticSitePartCacheV1(scope: Pick<typeof globalThis, "
   try { return await scope.caches?.open(name); } catch { return undefined; }
 }
 
+/** 🧾️ Checks manifest authority separately from the contents of any cache entry. */
+function staticSitePartDigestRequiredV1(part: StaticSitePart): string {
+  const expected = staticSitePartDigestV1(part.path);
+  if (!expected) throw new Error(`Invalid static site part address: ${part.path}`);
+  if (!staticSitePartSizeV1(part.bytes)) throw new Error(`Invalid static site part size: ${part.path}`);
+  return expected;
+}
+
 /** 🧾️ Reads a bounded part and verifies its bytes before they enter the content-addressed cache. */
 export async function readStaticSitePartV1(part: StaticSitePart, response: Response, progress?: (bytes: number) => void, crypto: Crypto = globalThis.crypto, signal?: AbortSignal): Promise<Blob> {
   if (!response.ok || !response.body) throw new Error(`Static site part ${part.path} answered ${response.status} without a usable body`);
-  const expected = staticSitePartDigestV1(part.path);
-  if (!expected) throw new Error(`Invalid static site part address: ${part.path}`);
-  const reader = response.body.getReader(), chunks: BlobPart[] = [];
-  let bytes = 0;
+  const expected = staticSitePartDigestRequiredV1(part);
+  const reader = response.body.getReader();
+  let bytes = 0, body: Uint8Array;
   const cancel = (): void => { void reader.cancel(signal?.reason).catch(() => undefined); };
   signal?.addEventListener("abort", cancel, { once: true });
   try {
+    if (signal?.aborted) cancel();
     signal?.throwIfAborted();
+    body = new Uint8Array(part.bytes);
     for (let step = await reader.read(); !step.done; step = await reader.read()) {
       signal?.throwIfAborted();
-      bytes += step.value.length;
-      if (bytes > part.bytes) {
-        await reader.cancel();
-        throw new Error(`Static site part exceeds its declared size: ${part.path}`);
+      if (step.value.byteLength > part.bytes - bytes) {
+        const error = new Error(`Static site part exceeds its declared size: ${part.path}`);
+        void reader.cancel(error).catch(() => undefined);
+        throw error;
       }
-      chunks.push(step.value as BlobPart);
-      progress?.(step.value.length);
+      body.set(step.value, bytes);
+      bytes += step.value.byteLength;
+      progress?.(step.value.byteLength);
     }
     signal?.throwIfAborted();
-  } finally { signal?.removeEventListener("abort", cancel); }
+  } finally {
+    signal?.removeEventListener("abort", cancel);
+    reader.releaseLock();
+  }
   if (bytes !== part.bytes) throw new Error(`Invalid static site part size: ${part.path}`);
-  const body = new Blob(chunks);
-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", await body.arrayBuffer()));
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", body.buffer as ArrayBuffer));
+  signal?.throwIfAborted();
   const hex = Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("");
   if (hex !== expected) throw new Error(`Invalid static site part checksum: ${part.path}`);
-  return body;
+  return new Blob([body.buffer as ArrayBuffer]);
 }
 
 /** 🔎️ Validates cached bytes before reuse and discards damaged entries. */
 export async function cachedStaticSitePartV1(part: StaticSitePart, cache: Cache | undefined, signal: AbortSignal, crypto: Crypto = globalThis.crypto): Promise<Response | undefined> {
   signal.throwIfAborted();
+  staticSitePartDigestRequiredV1(part);
   const { key } = staticSitePartCacheV1(part.path);
   const held = await cache?.match(key).catch(() => undefined);
   signal.throwIfAborted();
@@ -75,9 +93,9 @@ export async function cachedStaticSitePartV1(part: StaticSitePart, cache: Cache 
   }
 }
 
-type Scope = typeof globalThis & { __semioRoutes?: (url: URL) => boolean };
-type Row = Readonly<{ revision: number; body: ArrayBuffer }>;
-type Owner = Readonly<{ epoch: number; state: "reserved" | "published" | "retired" | "generic"; capability?: string; archive?: ArrayBuffer }>;
+type Scope = typeof globalThis & { __semioRoutes?: (url: URL) => boolean; __semioStaticDocumentStorage?: StaticSiteManifest["documentStorage"] };
+type Row = Readonly<{ revision: number; body: Blob }>;
+type Owner = Readonly<{ epoch: number; state: "reserved" | "published" | "retired" | "generic"; capability?: string; archive?: Blob }>;
 type Store = Readonly<{ get<T>(store: string, key: string): Promise<T | undefined>; put(store: string, key: string, value: unknown): void; refuse(status: number): never }>;
 
 class Refusal extends Error {
@@ -92,6 +110,7 @@ function splitRoutePath(path: string): string | undefined {
  * A document is overwritten only by a context that has read or written its latest revision, so a second tab never silently destroys the first one's work (`409`). */
 export function installStaticRoutesV1(site: StaticSiteManifest, scope: Scope = globalThis): void {
   if (scope.__semioRoutes) return;
+  scope.__semioStaticDocumentStorage = site.documentStorage;
   const network = scope.fetch.bind(scope), seen = new Map<string, number>();
   const splitFiles = new Map<string, StaticSiteSplitFile>();
   for (const file of site.files) {
@@ -160,8 +179,8 @@ export function installStaticRoutesV1(site: StaticSiteManifest, scope: Scope = g
       const hidden = found.owner && found.owner.state !== "generic" && found.owner.state !== "published";
       return found.row && !hidden ? bytes(found.row.body, "application/octet-stream") : empty(204);
     }
-    const body = await request.arrayBuffer();
-    if (body.byteLength > LIMIT) return empty(413);
+    const body = await request.blob();
+    if (body.size > LIMIT) return empty(413);
     if (action === null && request.method === "PUT") {
       const revision = await transact("readwrite", async store => {
         const owner = await store.get<Owner>("owners", key), row = await store.get<Row>("documents", key);
@@ -209,35 +228,108 @@ export function installStaticRoutesV1(site: StaticSiteManifest, scope: Scope = g
     if (request.method === "PUT") {
       const hash = url.searchParams.get("hash");
       if (!hash) return json(422, { code: "blob.hash-mismatch" });
-      const body = await request.arrayBuffer(), type = url.searchParams.get("mediaType") ?? "application/octet-stream";
+      const body = await request.blob(), type = url.searchParams.get("mediaType") ?? "application/octet-stream";
       await transact("readwrite", async store => { if (!await store.get("blobs", hash)) store.put("blobs", hash, { type, body }); });
       return json(200, { hash });
     }
     if (request.method !== "GET") return empty(405);
     const hash = url.pathname.slice("/semio-blob/".length);
     if (!hash) return empty(400);
-    const row = await transact("readonly", store => store.get<{ type: string; body: ArrayBuffer }>("blobs", hash));
+    const row = await transact("readonly", store => store.get<{ type: string; body: Blob }>("blobs", hash));
     return row ? bytes(row.body, row.type) : empty(404);
   }
 
+  let cacheWriting = false;
+  let cacheWaiting: { run: () => Promise<void>; signal: AbortSignal; cancel: () => void } | undefined;
+  function runCachePart(task: () => Promise<void>): void {
+    cacheWriting = true;
+    void Promise.resolve().then(task).catch(() => undefined).finally(() => {
+      const next = cacheWaiting;
+      cacheWaiting = undefined;
+      if (next) {
+        next.signal.removeEventListener("abort", next.cancel);
+        runCachePart(next.run);
+      } else cacheWriting = false;
+    });
+  }
+  function cachePart(cache: Cache, key: string, verified: Response, signal: AbortSignal): void {
+    if (cacheWriting && cacheWaiting) return;
+    const copy = verified.clone();
+    const task = async (): Promise<void> => {
+      if (signal.aborted) { void copy.body?.cancel().catch(() => undefined); return; }
+      await cache.put(key, copy);
+    };
+    if (!cacheWriting) { runCachePart(task); return; }
+    const waiting: { run: () => Promise<void>; signal: AbortSignal; cancel: () => void } = { run: task, signal, cancel: () => {
+      signal.removeEventListener("abort", waiting.cancel);
+      if (cacheWaiting !== waiting) return;
+      cacheWaiting = undefined;
+      void copy.body?.cancel().catch(() => undefined);
+    } };
+    cacheWaiting = waiting;
+    signal.addEventListener("abort", waiting.cancel, { once: true });
+    if (signal.aborted) waiting.cancel();
+  }
+
   /** 📦️ One verified part of a split file, from the cache or else the network. */
-  async function part(row: StaticSitePart, signal: AbortSignal): Promise<Response> {
+  async function part(row: StaticSitePart, signal: AbortSignal, progress?: (bytes: number) => void): Promise<Response> {
     const { path } = row;
     const { name, key } = staticSitePartCacheV1(path);
     const cache = await openStaticSitePartCacheV1(scope, name);
     const held = await cachedStaticSitePartV1(row, cache, signal, scope.crypto);
-    if (held) return held;
-    const payload = await readStaticSitePartV1(row, await network(path, { signal }), undefined, scope.crypto);
+    if (held) { progress?.(row.bytes); return held; }
+    const payload = await readStaticSitePartV1(row, await network(path, { signal }), progress, scope.crypto, signal);
     signal.throwIfAborted();
     const verified = new Response(payload, { headers: { "content-type": "application/gzip" } });
-    await cache?.put(key, verified.clone()).catch(() => undefined);
+    if (cache && !signal.aborted) cachePart(cache, key, verified, signal);
     return verified;
   }
 
-  /** 🧵️ The original file as one stream: its compressed parts in order through the browser's gzip decoder. */
+  const demand = new Set<AbortController>();
+  let channel: BroadcastChannel | undefined;
+  const listen = (): BroadcastChannel | undefined => {
+    const name = (scope as typeof globalThis & { name?: unknown }).name;
+    if (channel || typeof name !== "string" || !name.startsWith(PACKED_LOAD_SCOPE_PREFIX) || name.length === PACKED_LOAD_SCOPE_PREFIX.length || typeof scope.BroadcastChannel !== "function") return channel;
+    try { channel = new scope.BroadcastChannel(packedSchema.$defs.PackedSitePolicyV1.const.channel + ":" + name.slice(PACKED_LOAD_SCOPE_PREFIX.length)); } catch { return undefined; }
+    channel.onmessage = event => { if (event.data?.kind === "cancel") for (const owner of demand) owner.abort(); };
+    return channel;
+  };
+
+  /** 🧵️ The original file as one stream, with scoped demand progress through validated cached or network parts. */
   function joined(file: StaticSiteSplitFile, requestSignal: AbortSignal): Response {
     const cancellation = new AbortController();
     const signal = AbortSignal.any([requestSignal, cancellation.signal]);
+    const progressChannel = file.load === "on-demand" ? listen() : undefined;
+    const fileId = progressChannel ? file.path + "#" + scope.crypto.randomUUID() : file.path;
+    const totalBytes = file.parts.reduce((sum, row) => sum + row.bytes, 0);
+    let loadedBytes = 0, unpackedBytes = 0, terminal = false, reportedAt = 0;
+    let lastStage: PackedLoadStage | undefined;
+    const report = (stage: PackedLoadStage, code?: PackedLoadCode): void => {
+      if (!progressChannel) return;
+      const now = Date.now();
+      if ((stage === "loading" || stage === "unpacking") && stage === lastStage && now - reportedAt < 100) return;
+      lastStage = stage; reportedAt = now;
+      const event: PackedLoadEvent = { kind: "load", file: fileId, stage, loadedBytes, totalBytes, unpackedBytes, sizeBytes: file.bytes, ...(code ? { code } : {}) };
+      try { progressChannel.postMessage(event); } catch {}
+    };
+    const finish = (stage: "ready" | "failed" | "cancelled", code?: PackedLoadCode): void => {
+      if (terminal) return;
+      terminal = true;
+      signal.removeEventListener("abort", aborted);
+      demand.delete(cancellation);
+      report(stage, code);
+    };
+    let output: ReadableStreamDefaultReader<Uint8Array> | undefined;
+    const aborted = (): void => {
+      finish("cancelled", "cancelled");
+      void output?.cancel(signal.reason).catch(() => undefined);
+    };
+    if (progressChannel) {
+      demand.add(cancellation);
+      report("loading");
+    }
+    signal.addEventListener("abort", aborted, { once: true });
+    if (signal.aborted) aborted();
     let index = 0, reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
     const parts = new ReadableStream<Uint8Array>({
       async pull(controller) {
@@ -245,7 +337,7 @@ export function installStaticRoutesV1(site: StaticSiteManifest, scope: Scope = g
           signal.throwIfAborted();
           if (!reader) {
             if (index === file.parts.length) return controller.close();
-            reader = (await part(file.parts[index++]!, signal)).body!.getReader();
+            reader = (await part(file.parts[index++]!, signal, bytes => { loadedBytes += bytes; report("loading"); })).body!.getReader();
           }
           const step = await reader.read();
           signal.throwIfAborted();
@@ -259,7 +351,28 @@ export function installStaticRoutesV1(site: StaticSiteManifest, scope: Scope = g
         return reader?.cancel(reason);
       },
     });
-    const body = file.encoding === "identity" ? parts : parts.pipeThrough(new DecompressionStream("gzip") as unknown as ReadableWritablePair<Uint8Array, Uint8Array>);
+    const decoded = file.encoding === "identity" ? parts : parts.pipeThrough(new DecompressionStream("gzip") as unknown as ReadableWritablePair<Uint8Array, Uint8Array>);
+    output = decoded.getReader();
+    const body = new ReadableStream<Uint8Array>({
+      async pull(controller) {
+        try {
+          signal.throwIfAborted();
+          const step = await output!.read();
+          signal.throwIfAborted();
+          if (step.done) { finish("ready"); controller.close(); return; }
+          unpackedBytes += step.value.byteLength;
+          report("unpacking");
+          controller.enqueue(step.value);
+        } catch (error) {
+          finish(signal.aborted ? "cancelled" : "failed", signal.aborted ? "cancelled" : "network");
+          controller.error(error);
+        }
+      },
+      cancel(reason) {
+        cancellation.abort(reason);
+        return output?.cancel(reason);
+      },
+    });
     return new Response(body, { headers: { "content-type": file.type } });
   }
 

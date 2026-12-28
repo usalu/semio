@@ -1,0 +1,17 @@
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+const read = p => readFileSync(p, 'utf8');
+const prep = read("/Users/ueli/Documents/semio/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📬️store-preparation/🦀️.rs");
+const place = read("/Users/ueli/Documents/semio/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/👆️placement/🦀️.rs");
+const manifest = read("/Users/ueli/Documents/semio/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml");
+const owned = read("/Users/ueli/Documents/semio/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust/🦀️.rs");
+const emission = read("/Users/ueli/Documents/semio/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📨️emission/🦀️.rs");
+const write = read("/Users/ueli/Documents/semio/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🫧️transient/✍️ephemeral-write/🦀️.rs");
+assert.match(manifest, /semio-framework-value-native-owned\s*=\s*\{/);
+assert.match(owned, /pub use semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl/);
+assert.match(prep, /semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl<'_, '_>/);
+assert.doesNotMatch(prep, /semio_framework_value_native_decoding_loan::/);
+assert.match(emission, /ephemeral_writes:\s*Vec<EphemeralWrite>/);
+assert.match(write, /impl From<WindowTransientMutation> for EphemeralWrite/);
+assert.match(place, /emit\.ephemeral_writes\.push\(mutation\.into\(\)\)/);
+console.log('Editor recovery and ephemeral conversion paths agree with owned declarations');

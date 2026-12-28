@@ -1,0 +1,13 @@
+# Workpiece preview payload copying
+
+## Interaction and ownership
+
+Process editor and Play Workpiece projection call `render_with_route_placement` with live hover and placement state. On each render the prior `shown_pieces_cached` cloned the entire cached vector, including each decoded JSON mesh, and `pieces_payload` cloned all visible mesh and instance values again before serializing them. Cache hits avoided geometry replay, but this work scaled with the entire visible mesh even when only the placement ghost, selection or camera changed. The earlier Prototype ghost probe in `workpiece-ghost-preview.md` observed the interactive path; it is not a measurement of current-source latency.
+
+The current `World3dScene::base` protocol requires owned `String` mesh and instance lanes. The synchronous Workpiece render has no original retained-allocation or retirement authority for an additional persistent encoded cache. Simply retaining JSON Strings in the global preview memo would introduce unaccounted retained allocation and eviction and still require an owned copy for each scene. A fully paid retained-geometry publication or shared lane requires a broader owner and protocol design.
+
+## Bounded change
+
+Workpiece now borrows pieces inside the existing preview cache and writes each visible mesh and instance into one compact array String using the shared JSON writer’s new `to_string_array` borrowed iterator. It removes both decoded-value clones and the `ShownPiece: Clone` derive, while avoiding a per-piece serialized temporary. Ordering, isolation, camera, selected/hovered IDs, geometry invalidation and ghost publication use their existing paths. Final owned JSON strings are still rebuilt per render; there is no new long-lived cache and no claim that serialization or full-payload copying is solved.
+
+A schema-first neutral fixture under `✏️editor/🧪️tests/🧫️fixtures/workpiece-borrowed-payload*.json` covers all, isolated, absent IDs, Unicode and escaped text. The authored internal Rust test compares each produced lane byte-for-byte with the prior clone-and-array serializer and checks visible order. The shared writer also has an authored empty, subset and escaped-text byte-equivalence test. Independent Ajv schema and JavaScript JSON serialization passed `20261228T081635156Z-57696-1ffrxs`. Pinned `nightly-2026-07-20` rustfmt parsed both full source files in `20261228T081935717Z-66948-ogv6n4`; an earlier unpinned nightly lacked rustfmt and did not parse. No native compile, native test or browser measurement was run, so type correctness, actual guest execution and speedup remain unverified.

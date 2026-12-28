@@ -3,6 +3,7 @@ import { validateJsonSchemaSubset } from "../../../../../../../../🔨️modules
 import { readBuildMode } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
 import { browserDescribeArgumentsV1 } from "../../🌐️browser-describe/🟦️.ts";
 import toolsSchema from "../../🌐️browser-tools/🧬️schema/🔣️.json" with {type:"json"};
+import {nativeBrowserSiteSelectionV1} from "../../🌐️browser-site/🧭️selection/🟦️.ts";
 
 /** 🌐️ Selects the declared browser profile for an exact valid producer request. */
 export function rootDevBrowserModeV1(argv:readonly string[],environment:NodeJS.ProcessEnv):"prototype"|"release"|null{
@@ -13,7 +14,8 @@ export function rootDevBrowserModeV1(argv:readonly string[],environment:NodeJS.P
  else if(route==="browser-tools"){if(validateJsonSchemaSubset(toolsSchema,argv.slice(2)).length)throw Error("Invalid browser tools selection");mode=environment.SEMIO_BUILD_MODE??"prototype";}
  else if(route==="browser-assets")mode=argv.length===3?argv[2]:undefined;
  else if(route==="browser-build")mode=argv.length===4&&hasVariant?argv[3]:undefined;
- else if(route==="browser-site")mode=argv.length===4&&hasVariant&&argv[3]?"release":undefined;
+ else if(route==="browser-pack")mode=argv.length===5&&hasVariant&&argv[3]!==""&&argv[4]!==""?"release":undefined;
+ else if(route==="browser-site")mode=nativeBrowserSiteSelectionV1(["repo",...argv])?"release":undefined;
  else return null;
  if(mode!=="prototype"&&mode!=="release")throw Error("Invalid browser request profile");
  if(environment.SEMIO_BUILD_MODE!==undefined&&environment.SEMIO_BUILD_MODE!==mode)throw Error("Browser request profile disagrees with the requested build mode");

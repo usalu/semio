@@ -14,8 +14,8 @@
 // #endregion 🧲️Header
 
 // #region 🔌️Adapters
-import { type ActiveInputReadV1, WindowActiveUtilityContext, type ChosenToolReaderV1 } from "./🌉️scene-host-contract/🟦️.ts";
-import { memo, Profiler, useCallback, type ReactNode } from "../⚛️react-port/🟦️.ts";
+import { type ActiveInputReaderV1, WindowActiveUtilityContext, type ChosenToolReaderV1 } from "./🌉️scene-host-contract/🟦️.ts";
+import { memo, Profiler, useCallback, useContext, type ReactNode } from "../⚛️react-port/🟦️.ts";
 import { GuestDocumentWindowContext, LocalDocumentOwnerContext, LocalDocumentWindowContext, type LocalDocumentOwnerV1 } from "./🧭️local-document-owner/🟦️.ts";
 import { inputActionWithWindowV1, type ShellInputActionV1 } from "../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 import {
@@ -36,6 +36,7 @@ import {
 } from "@semio-tech/framework";
 import { DEFAULT_UI_DOCUMENT_LIMITS, UiDocumentStore, useUiDocumentRoot, type UiDocumentState } from "../📃️UiDocumentStore/🟦️.tsx";
 import { type UiIntent, type UiNodeRecord } from "@semio-tech/framework";
+import { HistoryBodyScopeContext, HistoryShortcutSettingsContext } from "../🛠️ShellHelpers/🌳️tree-windows/history-shortcuts";
 import { type UiInterpreterContext, usePluginSurfaceActions } from "./🧷️interpreter-context/🟦️.ts";
 import { surfaceKindSceneLanes } from "./🔌️surface-bridge/🟦️.tsx";
 import { surfaceLaneTexts, surfaceSceneLaneCache, surfaceSceneLaneText, utf8ByteLength } from "./🚚️surface-scene-lanes/🟦️.ts";
@@ -82,8 +83,10 @@ export function interpretUiNode(store: UiDocumentStore, context: UiInterpreterCo
  * handled entirely by `UiNodeView`'s own per-id subscription several levels down, never by
  * re-rendering from here.
  */
-export const InterpretedUiNode = memo(function InterpretedUiNode({ store, windowId, guestWindowId = windowId, windowUtilityId, readWindowUtility, readTool, readChosenTool, localDocumentOwner = null, onAction, onIntent, requestContextMenu, queryDraft }: { readonly store: UiDocumentStore; readonly windowId?: string; readonly guestWindowId?: string; readonly readChosenTool?: ChosenToolReaderV1; readonly windowUtilityId?: string | null; readonly readWindowUtility?: () => ActiveInputReadV1<string | null>; readonly readTool?: () => ActiveInputReadV1<string | null>; readonly localDocumentOwner?: LocalDocumentOwnerV1 | null } & Pick<UiInterpreterContext, "onAction" | "onIntent" | "requestContextMenu" | "queryDraft">): ReactNode {
+export const InterpretedUiNode = memo(function InterpretedUiNode({ store, windowId, guestWindowId = windowId, windowUtilityId, readWindowUtility, readTool, readChosenTool, localDocumentOwner = null, onAction, onIntent, requestContextMenu, queryDraft }: { readonly store: UiDocumentStore; readonly windowId?: string; readonly guestWindowId?: string; readonly readChosenTool?: ChosenToolReaderV1; readonly windowUtilityId?: string | null; readonly readWindowUtility?: ActiveInputReaderV1<string | null>; readonly readTool?: ActiveInputReaderV1<string | null>; readonly localDocumentOwner?: LocalDocumentOwnerV1 | null } & Pick<UiInterpreterContext, "onAction" | "onIntent" | "requestContextMenu" | "queryDraft">): ReactNode {
   const surfaceActions = usePluginSurfaceActions();
+  const historyBody = useContext(HistoryBodyScopeContext);
+  const historySettings = useContext(HistoryShortcutSettingsContext);
   const root = useUiDocumentRoot(store);
   const ownedAction = useCallback((action: ShellInputActionV1, lifecycle?: ActionDispatchLifecycleV1) => onAction(windowId === undefined ? action : inputActionWithWindowV1(action, windowId), lifecycle), [onAction, windowId]);
   const treeWindows = useTreeWindowContext();
@@ -99,7 +102,7 @@ export const InterpretedUiNode = memo(function InterpretedUiNode({ store, window
   }, [onIntent, treeWindows, windowId]);
   if (root === null) return null;
   const windowUtility = windowId === undefined ? null : { surfaceId: String(store.getState().surface), utilityId: windowUtilityId, read: readWindowUtility, readTool, readChosenTool };
-  return <LocalDocumentOwnerContext.Provider value={localDocumentOwner}><LocalDocumentWindowContext.Provider value={windowId ?? null}><GuestDocumentWindowContext.Provider value={guestWindowId ?? null}><WindowActiveUtilityContext.Provider value={windowUtility}><UiNodeView store={store} id={root} context={{ store, localDocumentOwner, onAction: ownedAction, onIntent: ownedIntent, queryDraft, requestContextMenu: requestContextMenu ?? surfaceActions }} /></WindowActiveUtilityContext.Provider></GuestDocumentWindowContext.Provider></LocalDocumentWindowContext.Provider></LocalDocumentOwnerContext.Provider>;
+  return <LocalDocumentOwnerContext.Provider value={localDocumentOwner}><LocalDocumentWindowContext.Provider value={windowId ?? null}><GuestDocumentWindowContext.Provider value={guestWindowId ?? null}><WindowActiveUtilityContext.Provider value={windowUtility}><UiNodeView store={store} id={root} context={{ store, localDocumentOwner, historyControllerId: historyBody ? historySettings?.controllerId : undefined, onAction: ownedAction, onIntent: ownedIntent, queryDraft, requestContextMenu: requestContextMenu ?? surfaceActions }} /></WindowActiveUtilityContext.Provider></GuestDocumentWindowContext.Provider></LocalDocumentWindowContext.Provider></LocalDocumentOwnerContext.Provider>;
 });
 //#endregion 🔖️UiInterpreter
 

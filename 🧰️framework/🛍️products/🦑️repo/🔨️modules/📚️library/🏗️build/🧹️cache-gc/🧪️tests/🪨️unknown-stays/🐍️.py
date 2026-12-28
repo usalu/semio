@@ -1,4 +1,4 @@
-"""🪨️ Independent model of what a collection removes: everything old enough that the ledger names (an area's unit, a retired root), and an unknown entry only outside the checkout cache root. Reads 🔣️.json and prints per mode the removed and the named paths."""
+"""🪨️ Independent model of what a collection removes: everything old enough that the ledger names (an area's unit, a retired root), and no unknown entry of any root. Reads 🔣️.json and prints per mode the removed and the named paths."""
 import json, sys
 
 fixture = json.load(open(sys.argv[1], encoding="utf-8"))
@@ -9,7 +9,7 @@ def outcome(mode):
     removed, named = [], []
     for row in fixture["entries"]:
         kind, path = row["class"], f'{row["root"]}:{row["path"]}'
-        if kind == "unknown" and row["root"] == "native":
+        if kind == "unknown":
             named.append(path)
         elif only is not None and ("undeclared" if kind == "unknown" else kind) not in only:
             continue

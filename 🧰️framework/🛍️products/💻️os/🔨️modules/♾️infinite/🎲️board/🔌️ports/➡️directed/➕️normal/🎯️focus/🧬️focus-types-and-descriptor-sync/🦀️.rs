@@ -243,7 +243,7 @@ pub fn sync_descriptor_with(scene: &mut BoardSceneState, focus: &mut BoardFocusS
             .as_ref()
             .map(|s| s.trim().to_string())
             .filter(|s| !s.is_empty())
-            .or_else(|| scene.handles.get(w.source.as_str()).map(|h| style_state.resolve_default_wire_kind_for_handle(h)))
+            .or_else(|| scene.handles.get(w.source.as_str()).map(|h| style_state.resolve_default_wire_kind_for_handle_scoped(scene.nodes.get(&h.node_id).map_or("", |n| n.node_kind.as_str()), h)))
             .unwrap_or_else(|| DEFAULT_WIRE_KIND_ID.to_string());
         let properties = w.user_data.as_ref().map(|v| property_bag_from_value(v)).unwrap_or_default();
         scene.wires.insert(

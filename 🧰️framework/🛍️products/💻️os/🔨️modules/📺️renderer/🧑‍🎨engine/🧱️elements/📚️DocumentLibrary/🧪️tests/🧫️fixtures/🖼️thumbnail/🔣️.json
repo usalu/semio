@@ -8,7 +8,15 @@
   "pictures": [
     { "name": "wide view box", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-10 -10 800 400\"><rect width=\"800\" height=\"400\"/></svg>", "size": [160, 80], "viewBox": "-10 -10 800 400" },
     { "name": "tall with own size and declaration", "svg": "<?xml version=\"1.0\"?><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"200\" stroke-width=\"2\"><path d=\"M0 0\"/></svg>", "size": [80, 160], "viewBox": "0 0 100 200" },
+    { "name": "tiny finite viewport with preserved aspect", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 2e-320 1e-320\"></svg>", "size": [160, 80], "viewBox": "0 0 2e-320 1e-320" },
+    { "name": "nonfinite viewport extent", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1e309 200\"></svg>", "size": null },
+    { "name": "nonfinite viewport origin", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"1e309 0 100 200\"></svg>", "size": null },
     { "name": "no extent", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\"/>", "size": null },
     { "name": "not a picture", "svg": "{\"layers\":[]}", "size": null }
+  ],
+  "rasters": [
+    { "name": "ordinary raster", "width": 64, "height": 32, "size": [160, 80] },
+    { "name": "zero-width raster", "width": 0, "height": 32, "size": null },
+    { "name": "compressed raster with an oversized decoded surface", "width": 19200, "height": 10800, "size": null }
   ]
 }

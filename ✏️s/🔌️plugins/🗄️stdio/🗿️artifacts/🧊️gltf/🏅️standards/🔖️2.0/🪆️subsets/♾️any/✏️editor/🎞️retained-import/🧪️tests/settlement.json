@@ -1,0 +1,10 @@
+{
+  "maxClockCut": 128,
+  "encoded": "data:application/octet-stream;base64,QUJD",
+  "raw": "abc",
+  "bytes": [
+    65,
+    66,
+    67
+  ]
+}

@@ -3,29 +3,41 @@ import { useCallback, useContext, useEffect, useMemo, useRef, useState } from ".
 import { GestureRecognizer, type ComponentSceneHostProps, windowElementId } from "@semio-tech/framework";
 import { registerIntroductionSurfaceResolver, useLabel, type IntroductionResolvedGeometry, type SelectionMarqueePoint } from "@semio-tech/ui-react";
 import { type SurfaceContextMenuResult } from "../../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
-import { WindowActiveUtilityContext, WindowInstanceIdContext } from "../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
+import { useWindowUtilityV1 } from "../../🚦️input-order/🖱️viewport/window-utility.ts";
+import { WindowInstanceIdContext } from "../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
 import { useLocalPresenceActorIdV1 , usePresenceRuntimeKeyV1} from "../../👕️canvas-presence/🟦️.tsx";
 import { PRESENCE_VIEW_PUBLISH_MIN_INTERVAL_MS, clearLocalPresenceWindowViewV1, publishLocalPresenceWindowViewV1 } from "../../👕️canvas-presence/🟦️.ts";
 import { type InkCamera, type InkDocument, type InkPendingLive, parseInkScene, parseSelectionIds, type Vec2 } from "../🧾️ink-model/🟦️.ts";
 import { findInkItem, flattenInkItems, inkItemBounds, inkPresenceCanvasV1, worldToScreen } from "../📐️ink-geometry/🟦️.ts";
 import { type InkDragState, type InkTableEditState, type InkTextEditState } from "../🧲️ink-host-state/🟦️.ts";
 
+/** 🖊️ A burst of pointer samples can finish before React renders the first sample. */
+function useGestureValue<T>(initial: T) {
+  const [value, render] = useState(initial);
+  const latest = useRef(initial);
+  const write = useCallback((next: T | ((previous: T) => T)) => {
+    const current = typeof next === "function" ? (next as (previous: T) => T)(latest.current) : next;
+    latest.current = current;
+    render(current);
+  }, []);
+  return [value, write, latest] as const;
+}
+
 // #region InkCanvasHost
 /** 🧰️ Holds the refs, state, parsed lanes and presence publishing of the ink window. */
 export function useInkSessionState({ node, onAction, requestContextMenu }: ComponentSceneHostProps) {
   const scene = node.inkCanvas;
   const windowInstanceId = useContext(WindowInstanceIdContext);
-  const utilityRegister = useContext(WindowActiveUtilityContext);
-  const windowUtility = utilityRegister?.surfaceId === node.surfaceId ? utilityRegister.utilityId : undefined;
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const readUtility = useWindowUtilityV1(rootRef, node.surfaceId, scene?.activeUtility, "selectDirect");
   const gestureActiveRef = useRef(false);
   const rafRef = useRef<number | null>(null);
   const pendingLiveRef = useRef<InkPendingLive | null>(null);
-  const [draftDoc, setDraftDoc] = useState<InkDocument | null>(null);
+  const [draftDoc, setDraftDoc, liveDraftDoc] = useGestureValue<InkDocument | null>(null);
   const [gestureRecognizer] = useState(() => new GestureRecognizer());
   const pinchCameraRef = useRef<InkCamera | null>(null);
-  const [dragState, setDragState] = useState<InkDragState | null>(null);
-  const [marqueePoints, setMarqueePoints] = useState<readonly SelectionMarqueePoint[]>([]);
+  const [dragState, setDragState, liveDragState] = useGestureValue<InkDragState | null>(null);
+  const [marqueePoints, setMarqueePoints, liveMarqueePoints] = useGestureValue<readonly SelectionMarqueePoint[]>([]);
   const [textEdit, setTextEdit] = useState<InkTextEditState | null>(null);
   const [tableEdit, setTableEdit] = useState<InkTableEditState | null>(null);
   const [contextMenu, setContextMenu] = useState<(SurfaceContextMenuResult & { readonly x: number; readonly y: number }) | null>(null);
@@ -34,6 +46,11 @@ export function useInkSessionState({ node, onAction, requestContextMenu }: Compo
 
   const sceneDoc = useMemo(() => parseInkScene(scene?.documentJson), [scene?.documentJson]);
   const doc = draftDoc ?? sceneDoc;
+  const readGesture = useCallback(() => ({
+    doc: liveDraftDoc.current ?? sceneDoc,
+    dragState: liveDragState.current,
+    marqueePoints: liveMarqueePoints.current,
+  }), [liveDraftDoc, liveDragState, liveMarqueePoints, sceneDoc]);
   const docRef = useRef(doc);
   docRef.current = doc;
   const selectedIds = useMemo(() => parseSelectionIds(scene?.selectionJson), [scene?.selectionJson]);
@@ -115,7 +132,7 @@ export function useInkSessionState({ node, onAction, requestContextMenu }: Compo
       },
     });
   }, [windowInstanceId]);
-  return { contextMenu, contextMenuTitleLabel, doc, dragState, emptySceneLabel, gestureActiveRef, gestureRecognizer, hoveredId, interactionDomain, interactive, isNavigator, localPresenceActor, marqueePoints, node, onAction, pendingLiveRef, pinchCameraRef, presencePointerRef, presenceWindowId, publishInkPresenceView, rafRef, requestContextMenu, rootRef, scene, sceneDoc, selectedIds, selectedSet, setContextMenu, setDraftDoc, setDragState, setMarqueePoints, setTableEdit, setTextEdit, tableEdit, textEdit, windowInstanceId, windowUtility , presenceRuntimeKey };
+  return { contextMenu, contextMenuTitleLabel, doc, dragState, emptySceneLabel, gestureActiveRef, gestureRecognizer, hoveredId, interactionDomain, interactive, isNavigator, localPresenceActor, marqueePoints, node, onAction, pendingLiveRef, pinchCameraRef, presencePointerRef, presenceWindowId, publishInkPresenceView, rafRef, requestContextMenu, rootRef, scene, sceneDoc, selectedIds, selectedSet, setContextMenu, setDraftDoc, setDragState, setMarqueePoints, setTableEdit, setTextEdit, tableEdit, textEdit, windowInstanceId, readGesture, readUtility, presenceRuntimeKey };
 }
 
 export type InkCore1 = ReturnType<typeof useInkSessionState>;

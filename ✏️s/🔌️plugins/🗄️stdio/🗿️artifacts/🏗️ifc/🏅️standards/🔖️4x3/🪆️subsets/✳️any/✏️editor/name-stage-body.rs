@@ -31,8 +31,9 @@ impl StagedBodySource for NameBodySource{
  }
 }
 #[derive(Default,semio_framework_value::RetireOwned)]
+#[value(send_only)]
 pub(super) struct NameBodyWork{
- owner:Option<NameStageOwner>,copy:crate::details::type_guidance_request::RequestCopy,args:Option<DslValue>,
+ owner:Option<NameStageOwner>,copy:semio_s_artifact_stdio_ifc_details::type_guidance_request::RequestCopy,args:Option<DslValue>,
  parts:Parts,construction:OriginalConstructionAdmission,source:Option<NameBodySource>,
  body:StagedBodyCursor,output:StagedBodyOutput,phase:u8,
 }
@@ -100,7 +101,7 @@ mod tests{
    let locale=if row["locale"]=="en"{semio_ui_locale::Locale::En}else{semio_ui_locale::Locale::De};
    let source=Arc::new(crate::io::parse_ifc4x3_step(crate::demo::EXCHANGE_TEXT).unwrap());let revision=[0xab;32];
    let args=serde_json::json!({"entityId":"16","baseName":"Demo Wall","name":"Selected Wall","expectedRevision":"ab".repeat(32),"instanceId":7});
-   let mut request=Some(StagedFormRequest{token:StagedFormToken{action:ACTION.into(),window:"ifc-inspector-1".into(),generation:"1".into(),revision:"ab".repeat(32)},args:semio_framework_pack_json::to_dsl_value(&args),locale,page:None});
+   let mut request=Some(StagedFormRequest{token:StagedFormToken{action:ACTION.into(),window:"ifc-inspector-1".into(),generation:"1".into(),revision:"ab".repeat(32)},args:semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::parse(&args.to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap()),locale,page:None});
    let mut caller=OriginalWorkFixture::with_identity(semio_framework_job::OperationId(921),semio_framework_job::Generation(1));
    let mut owner=NameStageOwner::default();assert!(caller.work_turn(grant(),1_000_000,|cx|owner.receive(&mut request,cx)).unwrap());
    let mut ready=false;for _ in 0..100_000{if caller.work_turn(grant(),1_000_000,|cx|owner.advance(&source,source.as_ref(),revision,7,Some("ifc-inspector-1"),locale,cx)).unwrap(){ready=true;break}}assert!(ready);

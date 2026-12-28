@@ -1,0 +1,50 @@
+[
+  {
+    "name": "same",
+    "now": 100,
+    "allowance": 1024,
+    "extra": 50,
+    "wait": 100,
+    "skip": true
+  },
+  {
+    "name": "larger request",
+    "now": 101,
+    "allowance": 1024,
+    "extra": 60,
+    "wait": 100,
+    "skip": true
+  },
+  {
+    "name": "smaller request",
+    "now": 101,
+    "allowance": 1024,
+    "extra": 49,
+    "wait": 100,
+    "skip": false
+  },
+  {
+    "name": "expired",
+    "now": 200,
+    "allowance": 1024,
+    "extra": 50,
+    "wait": 100,
+    "skip": false
+  },
+  {
+    "name": "grant changed",
+    "now": 101,
+    "allowance": 2048,
+    "extra": 50,
+    "wait": 100,
+    "skip": false
+  },
+  {
+    "name": "clock reversed",
+    "now": 99,
+    "allowance": 1024,
+    "extra": 50,
+    "wait": 100,
+    "skip": false
+  }
+]

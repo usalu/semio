@@ -74,10 +74,25 @@ for p,(o,b,t) in own.items():
     for m in A:
         if p in A[m] and sha(A[m][p][0])!=sha(b): rival[p].append((m,time.strftime("%d. %H:%M",time.localtime(A[m][p][1])),"newer" if A[m][p][1]>t else "older"));f=R+m+"/"+p;os.makedirs(os.path.dirname(f),exist_ok=True);open(f,"wb").write(A[m][p][0])
 dead=set(filter(None,subprocess.run(["git","--no-optional-locks","-c","core.quotepath=off","log","--diff-filter=D","--name-only","--format=","--since=2026-11-01","--",*own],capture_output=True,text=True).stdout.split("\n"))) if own else set()
-take={p for p in own if p not in dead and not os.path.exists(p) and p not in tools}
+fresh={p for p in own if time.time()-own[p][2]<900}
+take={p for p in own if p not in dead and not os.path.exists(p) and p not in tools and p not in fresh}
+if fresh: print(time.strftime("%T"),"still being written, left for the next round",[(own[p][0],p[-70:]) for p in sorted(fresh)])
 if take:
     for p in take: f=S+name+"-stage/tree/"+p;os.makedirs(os.path.dirname(f),exist_ok=True);open(f,"wb").write(own[p][1])
     json.dump({"version":1,"id":name+"-stage","lane":"agent","title":"Files live declares or imports but the workers that wrote them could not publish","bases":{p:None for p in take},"deletes":[]},open(S+name+"-stage/stage.json","w",encoding="utf-8"),ensure_ascii=False,indent=1)
+if take:
+    more=collections.defaultdict(list)
+    for p in take:
+        x=own[p][1].decode("utf-8","replace")
+        for n in set(re.findall(r"""(?:from|import)\s*\(?\s*["'](\.{1,2}/[^"']+)["']""",x))|set(re.findall(r'(?:#\[path\s*=\s*|include(?:_str|_bytes)?!\(\s*)"([^"]+)"',x)):
+            q=os.path.normpath(os.path.join(os.path.dirname(p),n))
+            if not os.path.exists(q) and q not in take and "replica/🥾️entry" not in q and "🧷️sidecars" not in q: more[own[p][0]].append(q)
+    for o,Q in more.items():
+        subprocess.run([sys.executable,"-I",os.path.join(os.path.dirname(os.path.abspath(__file__)),"from-sender.py"),o,name+"-more",*sorted(set(Q))],stdout=subprocess.DEVNULL)
+        f=S+name+"-more/";j=json.load(open(f+"stage.json"));k=json.load(open(S+name+"-stage/stage.json"))
+        for q in j["bases"]:
+            g=S+name+"-stage/tree/"+q;os.makedirs(os.path.dirname(g),exist_ok=True);os.replace(f+"tree/"+q,g);k["bases"][q]=None
+        json.dump(k,open(S+name+"-stage/stage.json","w",encoding="utf-8"),ensure_ascii=False,indent=1);print(time.strftime("%T"),"named by fetched files, from",o,"added",[q[-60:] for q in j["bases"]],"not there",[q[-60:] for q in set(Q)-set(j["bases"])]);__import__("shutil").rmtree(f)
 print(time.strftime("%T"),"stage",name+"-stage" if take else "none",len(take),"with a rival",sum(p in rival for p in take),"deleted before",[p[-70:] for p in dead],"tool files left out",[p[-80:] for p in own if p in tools],"no full answer from",silent)
 for p in sorted(take): print("  ",own[p][0],time.strftime("%H:%M",time.localtime(own[p][2])),p[-105:],("RIVALS "+str(rival[p])) if p in rival else "")
 for p,o in lost:

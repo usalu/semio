@@ -1,0 +1,7 @@
+# Decoded Workshop roster identity and reuse
+
+Previously the single-entry process memo displaced a different mounted roster on every alternating render. An isolated test of the actual memo source reproduced this at `20261227T070537958Z-62112-cjjd19`.
+
+The current memo keeps up to four recently viewed rosters. Non-owning identities on immutable UTF-8 leases are preserved by both ordinary and paid clones. These identifiers allow reuse without scanning large source buffers or retaining strong or weak aliases to configuration backing. An identical string on a separately created lease has a different identity. The selected cache entry completes its parse once even when multiple native callers arrive together. Different entries can decode outside the roster table lock, and overflow discards the least recently used entry outside that lock.
+
+The extracted production cache and identity functions compiled under the pinned native compiler with warnings denied in `20261227T071511419Z-85789-8olipe`. The execution `20261227T071826944Z-95000-nx91pg` passed the alternating, concurrent, eviction, and original source ownership checks within its standalone fixture. The catalog parser and value types in this standalone fixture are stubs. Real Process tests now cover two mounted rosters and cold retirement without a retained source alias. The managed Rust runner mismatch still prevents native verification of those full tests.

@@ -1,0 +1,1 @@
+export default {"test": {"environment": "jsdom", "include": ["🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/👕️canvas-presence/🧪️tests/🔬️unit/🟦️.ts", "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/👕️canvas-presence/🧪️tests/🎭️react-overlay/🟦️.tsx", "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🧪️tests/ownership.test.tsx"]}};

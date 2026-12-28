@@ -328,3 +328,50 @@ async fn gltf_json_serialize_embeds_glb_sourced_buffer_as_data_uri() {
     assert_eq!(reparsed.buffers[0], bytes);
 }
 //#endregion 🔖️DualCodecTests
+
+
+#[semio_framework_async_macros::async_test]
+async fn self_contained_download_embeds_original_buffers_without_editing_the_snapshot() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("self-contained.json")).unwrap();
+    let mut snapshot = parse_gltf_document(law["document"].to_string().as_bytes()).unwrap();
+    snapshot.buffers = serde_json::from_value(law["buffers"].clone()).unwrap();
+    let pointers: Vec<_> = snapshot.buffers.iter().map(|bytes| bytes.as_ptr()).collect();
+
+    for form in [GltfSourceForm::Json, GltfSourceForm::Glb] {
+        let bytes = export_self_contained(&snapshot, form.clone()).unwrap();
+        let exported = match form {
+            GltfSourceForm::Json => parse_gltf_document(&bytes),
+            GltfSourceForm::Glb => decode_glb(&bytes),
+        }.unwrap();
+        assert_eq!(exported.buffers, snapshot.buffers);
+        assert!(exported.document.buffers.iter().all(|buffer| buffer.uri.as_ref().is_none_or(|uri| uri.starts_with("data:"))));
+        assert_eq!(snapshot.buffers.iter().map(|bytes| bytes.as_ptr()).collect::<Vec<_>>(), pointers);
+        assert_eq!(snapshot.document.buffers[0].uri.as_deref(), Some("positions.bin"));
+        assert_eq!(snapshot.document.buffers[1].uri.as_deref(), Some("indices.bin"));
+    }
+
+    for case in law["images"].as_array().unwrap() {
+        let uri = case["uri"].as_str().unwrap();
+        let valid = case["valid"].as_bool().unwrap();
+        assert_eq!(crate::standards::v2_0::subsets::any::io::data_uri::is_valid_data_uri(uri), valid, "{uri}");
+        assert_eq!(decode_data_uri(uri).is_ok(), valid, "{uri}");
+    }
+}
+
+/// 🧪️ The shared IO owner exports one canonical codec through the split package.
+#[test]
+fn shared_data_uri_owner_survives_the_package_boundary() {
+    use crate::standards::v2_0::subsets::any::io::{append_base64, data_uri_encoded_len, try_encode_data_uri};
+    let law: serde_json::Value = serde_json::from_str(include_str!("data-uri-shared.json")).unwrap();
+    let media = law["media"].as_str().unwrap();
+    for row in law["cases"].as_array().unwrap() {
+        let bytes: Vec<u8> = row["bytes"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u8).collect();
+        let mut encoded = String::from("prefix:");
+        append_base64(&mut encoded, &bytes);
+        assert_eq!(encoded, format!("prefix:{}", row["base64"].as_str().unwrap()));
+        let uri = try_encode_data_uri(media, &bytes).unwrap();
+        assert_eq!(uri, format!("data:{media};base64,{}", row["base64"].as_str().unwrap()));
+        assert_eq!(data_uri_encoded_len(media, bytes.len()), Some(uri.len()));
+    }
+    assert_eq!(data_uri_encoded_len(media, usize::MAX), None);
+}

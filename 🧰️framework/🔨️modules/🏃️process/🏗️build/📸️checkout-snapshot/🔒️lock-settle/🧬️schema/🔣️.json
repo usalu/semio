@@ -22,10 +22,6 @@
     },
     "Messages": {
       "const": {
-        "scopeRefused": {
-          "en": "Cargo lock scope could not be proven: {reason}.",
-          "de": "Der Cargo-Sperrdateibereich konnte nicht nachgewiesen werden: {reason}."
-        },
         "awaitingMembers": {
           "en": "Waiting {seconds} s of at most {limit} s for workspace members that are not on this machine yet: {detail}",
           "de": "Warte seit {seconds} s (höchstens {limit} s) auf Workspace-Mitglieder, die noch nicht auf diesem Rechner sind: {detail}"

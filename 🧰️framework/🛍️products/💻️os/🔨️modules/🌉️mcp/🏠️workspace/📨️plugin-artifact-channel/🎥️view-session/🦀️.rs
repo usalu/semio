@@ -22,15 +22,18 @@ impl PluginArtifactChannel {
         let invocation = match self.addressed_command_invocation(capability_id, arguments.clone()) {
             Some(command) => semio_framework_value::ToValue::to_value(&command),
             None => {
-                let mut action = self.addressed_action_invocation(capability_id, || Ok(arguments))?;
+                let mut action = self.addressed_action_invocation(capability_id, Some(&view), || Ok(arguments))?;
                 if let Some(mode) = view.active_mode_id.clone() {
                     action.address.mode_id = mode;
                 }
-                let kind = action.address.window_kind_id.clone();
-                let owns = |id: &str| view.window_instances.iter().any(|window| window.id == id && (kind == "*" || window.window_kind_id == kind));
-                let target = view.focused_window_id.clone().filter(|id| owns(id)).or_else(|| view.window_instances.iter().find(|window| kind == "*" || window.window_kind_id == kind).map(|window| window.id.clone()));
-                if let Some(target) = target {
-                    action.address.window_instance_id = target;
+                if action.address.window_kind_id == "*" {
+                    let owns = |id: &str| view.window_instances.iter().any(|window| window.id == id);
+                    if let Some(target) = view.window_id.as_deref().or(view.focused_window_id.as_deref()).filter(|id| owns(id)).or_else(|| view.window_instances.first().map(|w| w.id.as_str())) {
+                        action.address.window_instance_id = target.to_string();
+                    }
+                }
+                if let Some(projected) = view.for_window_instance(&action.address.window_instance_id) {
+                    view = projected.into();
                 }
                 semio_framework_value::ToValue::to_value(&action)
             }

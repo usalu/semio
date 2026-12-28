@@ -1,462 +1,239 @@
-"""🎨 Garden veranda house in aquarell: an L-shaped bungalow floating over its lawn, the bar reaching out as a bridge with a glazed loggia, a larch veranda in the inner corner and one yellow pipe."""
+"""🎨 Garden veranda house in aquarell: a reed green L on a flat lawn, rhombi laid on its walls with a loaded brush, the bar reaching out over the grass with three chosen windows and a loggia, a larch veranda in two steps in the inner corner and one yellow pipe that rises beside the tip and runs round the roof terrace."""
 import sys
 from h_kit import *
 
 PALETTE = {
-    "render": ("render", "paper", 0.95), "shade": ("render", "neutral-tint-pale", 0.75), "cool": ("render", "shadow-blue", 0.7),
-    "stone": ("concrete", "neutral-tint-pale", 0.7), "deep": ("concrete", "neutral-tint", 0.45), "roof": ("roof-finish", "neutral-tint-pale", 0.8),
+    "skin": ("skin", "sap-green-pale", 0.75), "mark": ("skin", "sap-green", 0.5), "shade": ("skin", "sap-green", 0.55), "cool": ("concrete", "shadow-blue", 0.7),
+    "stone": ("concrete", "neutral-tint-pale", 0.7), "rim": ("coping", "paper", 0.95), "roof": ("roof-finish", "neutral-tint-pale", 0.8), "terrace": ("paving", "yellow-ochre-pale", 0.92),
     "glass": ("glass", "ultramarine-pale", 0.75), "glint": ("glass", "ultramarine", 0.5), "plate": ("rail-glass", "ultramarine-pale", 0.9),
-    "larch": ("larch", "burnt-sienna-pale", 0.75), "larch-d": ("larch", "burnt-sienna", 0.5), "pipe": ("pipe-steel", "yellow-ochre", 0.6), "pipe-l": ("pipe-steel", "yellow-ochre-pale", 0.85),
-    "lawn": ("lawn", "sap-green-pale", 0.8), "lawn-d": ("lawn", "sap-green", 0.55), "soil": ("soil", "burnt-sienna-pale", 0.7), "soil-d": ("soil", "sepia", 0.3), "soil-m": ("soil", "burnt-sienna", 0.5),
-    "paving": ("paving", "paper", 0.92), "steel": ("unit-steel", "neutral-tint", 0.45), "alu": ("aluminium", "neutral-tint-pale", 0.7),
+    "larch": ("larch", "burnt-sienna-pale", 0.75), "larch-d": ("larch", "burnt-sienna", 0.5), "pipe": ("pipe-steel", "yellow-ochre", 0.6),
+    "lawn": ("lawn", "sap-green-pale", 0.8), "lawn-d": ("lawn", "sap-green", 0.55), "soil": ("soil", "burnt-sienna-pale", 0.7), "soil-d": ("soil", "sepia", 0.3),
+    "paving": ("paving", "paper", 0.92), "steel": ("unit-steel", "neutral-tint", 0.45),
+    "room": ("gypsum", "sepia", 0.35), "floor": ("screed", "yellow-ochre-pale", 0.8),
 }
-NOTES = ("Painted by hand for the aquarell style on the rig of the garden veranda house; the realistic model was only read for the site block, the levels, the outline of bar, wing, cantilever and veranda, the openings and the course of the yellow pipe.",
-         "Von Hand für den Aquarell-Stil auf dem Rig des Gartenhauses mit Veranda gemalt; das realistische Modell wurde nur für den Geländeblock, die Höhen, den Umriss von Riegel, Flügel, Auskragung und Veranda, die Öffnungen und den Verlauf des gelben Rohrs gelesen.")
+NOTES = ("Painted by hand for the aquarell style on the rig of the garden veranda house; the realistic model was only read for the site block, the levels, the outlines of bar, wing, cantilever and veranda, the chosen windows, the stair to the roof terrace and the course of the yellow pipe.",
+         "Von Hand für den Aquarell-Stil auf dem Rig des Gartenhauses mit Veranda gemalt; das realistische Modell wurde nur für den Geländeblock, die Höhen, die Umrisse von Riegel, Flügel, Auskragung und Veranda, die gewählten Fenster, die Treppe zur Dachterrasse und den Verlauf des gelben Rohrs gelesen.")
+SOUTH_WING, SOUTH_BAR = [(-6.55, -3.95, 1.0, 3.4)], [(-2.0, 3.5, 1.0, 3.4), (5.95, 6.55, 2.2, 2.6), (8.2, 8.8, 1.6, 2.2)]
+EAST_WING = [(-8.6, -7.0, 1.0, 3.4), (-5.05, -3.05, 1.0, 3.4), (-2.05, -1.05, 1.0, 3.4), (-0.05, 1.95, 1.0, 3.4)]
+NORTH = [(-8.2, -6.8, 1.8, 3.4), (-5.3, -4.2, 1.0, 3.4), (-4.2, -3.7, 1.0, 3.4), (6.95, 7.55, 1.6, 2.2)]
+WEST = [(-7.2, -6.4, 2.2, 3.4), (-4.2, -3.4, 2.2, 3.4), (-3.0, -1.6, 1.8, 3.4), (0.0, 1.4, 1.8, 3.4), (3.8, 4.6, 2.2, 3.4), (6.5, 7.9, 1.8, 3.4)]
 
 
-def s500():
-    p = House("garden-veranda-house", 500, PALETTE)
-    # side elevation, from the south
-    p.rect(E_, "soil", "site", "soil", -16, -2, 16, 0, ((0.05, -0.04), 0.1, (-0.12, 0.1), 0.12), 14)
-    p.touch(E_, "lawn", "site", "lawn-d", [(-16, 0.0, K), (-6, 0.03), (5, -0.02), (16, 0.0, K), (16, -0.3, K), (3, -0.36), (-9, -0.28), (-16, -0.32, K)], 14.1)
-    p.wash(E_, "guard", "cantilever", "render", [(4.0, 4.2, K), (4.02, 5.2, K), (6.4, 5.26), (9.0, 5.22, K), (9.0, 4.2, K)], -7.6)
-    p.touch(E_, "podium", "site", "stone", [(-11.9, 0.0, K), (-10.4, 1.0, K), (-8.9, 1.02, K), (-8.9, 0.0, K)], -5)
-    p.wash(E_, "house", "house", "render", [(-9.0, 0.55, K), (-9.04, 4.65, K), (-3.2, 4.72), (4.0, 4.66, K), (4.0, 0.55, K), (-2.6, 0.5)], -1.5)
-    p.wash(E_, "tip", "cantilever", "render", [(4.0, 0.55, K), (4.0, 4.3, K), (6.6, 4.36), (9.0, 4.28, K), (9.05, 0.56, K), (6.3, 0.5)], -1.5)
-    p.touch(E_, "plinth", "house", "deep", [(-8.5, 0.0, K), (-8.5, 0.55, K), (3.5, 0.55, K), (3.45, 0.0, K)], -1.6)
-    p.rect(E_, "bar-glass", "house", "glass", -1.7, 1.0, 0.85, 3.4, (0.04, 0, -0.03, 0.03), -1.4, "glazing")
-    p.rect(E_, "slide-glass", "slider", "glass", 0.85, 1.0, 3.3, 3.4, (-0.03, 0.04, 0.03, 0), -1.4, "glazing")
-    p.touch(E_, "drop", "cantilever", "shade", [(4.1, 0.6, K), (8.95, 0.6, K), (8.95, 4.1, K), (7.5, 3.9), (7.3, 1.4), (4.2, 1.2, K)], -1.45)
-    for i, x in enumerate((4.85, 5.85, 6.85, 7.85)):
-        p.rect(E_, f"eye-{i + 1}", "cantilever", "glint", x - 0.3, 2.45 + 0.03 * (i % 2), x + 0.3, 3.05 + 0.03 * (i % 2), (0.03, 0.02, 0.03, 0.02), -1.3, "glazing")
-    p.wash(E_, "deck", "site", "larch", [(-2.5, 0.0, K), (-2.52, 1.0, K), (1.0, 1.05), (4.0, 1.0, K), (5.73, 0.0, K)], 1.5)
-    p.rect(E_, "wing-glass", "house", "glass", -7.5, 1.0, -4.0, 3.4, (0.05, 0.03, -0.03, 0.04), 8.01, "glazing")
-    p.cast(E_, "ground-dash", "site", [(3.4, 0.0), (6.5, 0.04), (9.9, 0.0), (9.4, -0.2), (5.0, -0.22)])
-    # front, from the east
-    p.rect(F_, "soil", "site", "soil", -14, -2, 14, 0, ((0.04, -0.05), 0.12, (0.1, -0.1), 0.1), 16)
-    p.touch(F_, "lawn", "site", "lawn-d", [(-14, 0.0, K), (-3, 0.03), (6, -0.02), (14, 0.0, K), (14, -0.3, K), (2, -0.35), (-14, -0.3, K)], 16.1)
-    p.wash(F_, "wing", "house", "render", [(-8.0, 0.55, K), (-8.03, 4.65, K), (-3.0, 4.72), (1.5, 4.65, K), (1.5, 0.55, K), (-3.5, 0.5)], -2.5)
-    p.touch(F_, "plinth", "house", "deep", [(-7.5, 0.0, K), (-7.5, 0.55, K), (7.5, 0.55, K), (7.5, 0.0, K)], -2.6)
-    p.rect(F_, "wing-glass-s", "house", "glass", -7.1, 1.0, -4.9, 3.4, (0.03, 0.03, 0, 0.03), -2.4, "glazing")
-    p.rect(F_, "wing-glass-n", "house", "glass", -3.5, 1.0, -1.3, 3.4, (0.03, 0, 0.03, 0.03), -2.4, "glazing")
-    p.wash(F_, "deck", "site", "larch", [(-9.73, 0.0, K), (-8.0, 1.0, K), (-3.0, 1.05), (1.5, 1.0, K), (1.5, 0.0, K)], 5.7)
-    p.wash(F_, "tip", "cantilever", "render", [(1.5, 0.55, K), (1.5, 4.3, K), (4.5, 4.36), (7.6, 4.3, K), (7.6, 5.23, K), (8.0, 5.23, K), (8.03, 0.55, K), (4.6, 0.5)], 9)
-    p.rect(F_, "front-glass", "cantilever", "glass", 1.9, 1.0, 7.6, 3.7, (0.05, 0, -0.04, 0.03), 9.1, "glazing")
-    p.touch(F_, "drop", "cantilever", "glint", [(5.7, 1.05, K), (7.55, 1.05, K), (7.55, 3.65, K), (6.6, 3.3), (5.9, 1.9)], 9.2)
-    p.rect(F_, "guard", "cantilever", "plate", 1.9, 4.3, 7.6, 5.15, (0.04, 0, 0, 0.03), 8.8, "glazing")
-    p.cast(F_, "ground-dash", "site", [(1.0, 0.0), (4.5, 0.04), (8.6, 0.0), (8.0, -0.2), (3.0, -0.22)])
-    # plan
-    p.rect(P_, "lawn", "site", "lawn", -16, -14, 16, 14, ((0.1, -0.12), (-0.1, 0.12), (0.12, -0.1), 0.1), 0)
-    p.touch(P_, "lawn-drop", "site", "lawn-d", [(2, -13.6), (15.6, -13.6, K), (15.6, -3), (12.5, -7.5), (8, -11.5)], 0.01)
-    p.touch(P_, "path", "site", "paving", [(-16, 5.0, K), (-16, 7.0, K), (-9.0, 7.05, K), (-9.0, 4.95, K)], 0.02)
-    p.touch(P_, "podium", "site", "stone", [(-11.9, 5.0, K), (-11.9, 7.0, K), (-9.0, 7.0, K), (-9.0, 5.0, K)], 1.0)
-    p.cast(P_, "ground-pool", "site", [(-9.0, -8.0, K), (-2.3, -8.0), (-1.2, -9.4), (1.6, -9.4), (1.9, -2.4), (6.6, -2.3), (10.4, 0.6), (10.5, 7.2), (9.0, 8.0, K), (9.0, 1.5, K), (-2.5, 1.5, K), (-2.5, -8.9), (-8.0, -9.0)])
-    p.wash(P_, "deck", "site", "larch", [(-2.5, -9.73, K), (0.5, -9.73, K), (0.55, -1.5, K), (5.73, -1.5, K), (5.73, 1.5, K), (-2.5, 1.5, K)], 1.0)
-    p.wash(P_, "house", "house", "render", [(-9.0, -8.0, K), (-2.5, -8.0, K), (-2.45, -3.0), (-2.5, 1.5, K), (4.0, 1.5, K), (4.0, 8.0, K), (-3.0, 8.08), (-9.0, 8.0, K), (-9.07, 0.5)], 4.65)
-    p.touch(P_, "roof", "house", "roof", [(-8.4, -7.4, K), (-3.1, -7.4, K), (-3.1, 2.1, K), (3.9, 2.1, K), (3.9, 7.4, K), (-8.4, 7.4, K)], 4.66)
-    p.wash(P_, "tip", "cantilever", "render", [(4.0, 1.5, K), (4.0, 8.0, K), (6.6, 8.06), (9.0, 8.0, K), (9.05, 4.6), (9.0, 1.5, K), (6.4, 1.45)], 4.3)
-    p.touch(P_, "balcony", "cantilever", "roof", [(4.3, 2.0, K), (4.3, 7.5, K), (8.6, 7.5, K), (8.6, 2.0, K)], 4.31)
-    p.rect(P_, "hatch", "hatch-lid", "glass", -0.05, 6.35, 4.05, 7.6, (0.03, 0.03, 0.03, 0.03), 4.87, "glazing")
-    # the yellow pipe, one brush line in every view
-    p.pipe("pipe", "cantilever", "pipe", [(9.15, 0.0, 0.7, 0.1), (9.15, 1.3, 1.4, 0.11), (9.15, 3.0, 1.7, 0.11), (9.15, 4.5, 1.7, 0.1), (8.9, 5.0, 1.7, 0.1), (8.4, 5.14, 1.7, 0.11), (4.7, 5.14, 1.7, 0.1), (4.15, 5.14, 1.85, 0.1), (4.0, 5.14, 2.4, 0.1), (4.0, 5.14, 5.5, 0.1), (4.0, 4.9, 6.0, 0.1), (4.0, 4.3, 6.15, 0.1)])
-    # the model
-    p.lump("soil", "site", "soil", (-16, 16), (-2, -0.15), (-14, 14), role="ground", ease=0.12)
-    p.lump("lawn", "site", "lawn", (-16, 16), (-0.15, 0), (-14, 14), role="ground", ease=0.04)
-    p.lump("plinth-wing", "house", "deep", (-8.5, -3.0), (-0.8, 0.55), (-7.5, 2.0), role="body")
-    p.lump("plinth-bar", "house", "deep", (-8.5, 3.5), (-0.8, 0.55), (2.0, 7.5), role="body")
-    p.lump("wing", "house", "render", (-9, -2.5), (0.55, 4.65), (-8, 1.5), role="body", ease=0.15, swell=(0.05, 0.04))
-    p.lump("bar", "house", "render", (-9, 4), (0.55, 4.65), (1.5, 8), role="body", ease=0.15, swell=(0.05, 0.04))
-    p.lump("tip", "cantilever", "render", (4, 9), (0.55, 4.3), (1.5, 8), role="body", ease=0.15, swell=(0.04, 0.03))
-    p.lump("guard", "cantilever", "render", (4, 9), (4.3, 5.2), (7.6, 8.0), role="body", ease=0.1)
-    p.lump("drop", "cantilever", "shade", (4.15, 8.9), (0.43, 0.55), (1.65, 7.85), ease=0.05)
-    p.pane("front-glass", "cantilever", "glass", "e", 1.9, 7.6, 1.0, 3.7, 9.0, proud=0.1, thick=0.2)
-    p.pane("guard-plate", "cantilever", "plate", "e", 1.9, 7.6, 4.3, 5.15, 8.9, thick=0.15)
-    p.pane("bar-glass", "house", "glass", "s", -1.7, 0.85, 1.0, 3.4, 1.5, proud=0.1, thick=0.2)
-    p.pane("slide-glass", "slider", "glass", "s", 0.85, 3.3, 1.0, 3.4, 1.5, proud=0.1, thick=0.2)
-    p.pane("wing-glass", "house", "glass", "s", -7.5, -4.0, 1.0, 3.4, -8.0, proud=0.1, thick=0.2)
-    p.pane("wing-glass-e", "house", "glass", "e", -7.1, -1.3, 1.0, 3.4, -2.5, proud=0.1, thick=0.2)
-    p.lump("deck-bar", "site", "larch", (-2.5, 5.73), (0.3, 1.0), (-1.5, 1.5), role="body", ease=0.1)
-    p.lump("deck-wing", "site", "larch", (-2.5, 0.5), (0.3, 1.0), (-9.73, -1.5), role="body", ease=0.1)
-    p.lump("podium", "site", "stone", (-11.9, -9.0), (0, 1.0), (5, 7), role="body", ease=0.1)
-    p.lid("hatch", "hatch-lid", "glass", (-0.05, 4.05), (6.35, 7.6), 4.65, proud=0.22, thick=0.3, solid="glazing")
-    p.finish(
-        {"essence": ("A pale paper blot of an L on a dark recessed foot, the bar running out over the lawn; three ultramarine touches of glass, four dots in the bridge wall, one yellow line that rises at the tip and rings the roof, a sienna touch of veranda, on a sienna block of ground with a green edge.", "Ein heller Papierfleck in L-Form auf dunklem, zurückgesetztem Fuss, der Riegel läuft über den Rasen hinaus; drei Ultramarin-Tupfer Glas, vier Punkte in der Brückenwand, eine gelbe Linie, die an der Spitze aufsteigt und das Dach umläuft, ein Siena-Tupfer Veranda, auf einem Siena-Block Boden mit grünem Rand."),
-         "proportions": ("Site block 32 x 28 m, 2 m deep; house 18 m long, 4.1 m high over a 0.55 m gap, cantilever 5 m; pipe painted 0.2 m thick, window dots 0.6 m.", "Geländeblock 32 x 28 m, 2 m tief; Haus 18 m lang, 4,1 m hoch über 0,55 m Fuge, Auskragung 5 m; Rohr 0,2 m dick gemalt, Fensterpunkte 0,6 m."),
-         "simplified": ("Wing and bar are one wash, veranda and its steps one touch, the loggia one pad of glass with a deep drop, all shade one touch under and beside the cantilever.", "Flügel und Riegel sind eine Lavierung, Veranda und Treppen ein Tupfer, die Loggia ein Glasfeld mit tiefem Tropfen, aller Schatten ein Tupfer unter und neben der Auskragung."),
-         "omitted": ("Pencil details, mullions, posts, door, small windows of west and north, heat pump, railing plates of the south and west.", "Bleistiftdetails, Sprossen, Pfosten, Tür, kleine Fenster im Westen und Norden, Wärmepumpe, Brüstungsgläser im Süden und Westen.")},
-        {"essence": ("Soft blocks: wing, bar and cantilever in paper white on two dark plinth blocks, glass pads proud of the faces, the pipe as one soft line, the shade as a body under the soffit, the ground as a soft slab with a lawn skin.", "Weiche Blöcke: Flügel, Riegel und Auskragung in Papierweiss auf zwei dunklen Sockelblöcken, Glasfelder vor den Flächen, das Rohr als weiche Linie, der Schatten als Körper unter der Untersicht, der Boden als weiche Platte mit Rasenhaut."),
-         "proportions": ("As the drawing of this scale; glass pads 0.2 m thick and 0.1 m proud, shade body 0.12 m under the soffit.", "Wie die Zeichnung dieses Massstabs; Glasfelder 0,2 m dick und 0,1 m vorstehend, Schattenkörper 0,12 m unter der Untersicht."),
-         "simplified": ("The loggia is closed by its glass pad at the tip; veranda and steps are two soft slabs.", "Die Loggia ist an der Spitze durch ihr Glasfeld geschlossen; Veranda und Treppen sind zwei weiche Platten."),
-         "omitted": ("Tiny windows as bodies, posts, railing plates of the south and west, heat pump, paving.", "Kleinstfenster als Körper, Pfosten, Brüstungsgläser im Süden und Westen, Wärmepumpe, Belag.")},
-        NOTES)
-
-PIPE200 = [(9.15, 0.0, 0.7, 0.085), (9.15, 0.7, 1.14, 0.09), (9.15, 1.8, 1.56, 0.095), (9.15, 3.0, 1.7, 0.09), (9.15, 4.5, 1.7, 0.085), (9.05, 4.9, 1.7, 0.085), (8.7, 5.12, 1.7, 0.09), (8.3, 5.15, 1.7, 0.09), (4.7, 5.15, 1.7, 0.085), (4.2, 5.15, 1.86, 0.085), (4.0, 5.15, 2.4, 0.09), (4.0, 5.15, 5.5, 0.085), (4.0, 5.05, 5.9, 0.085), (4.0, 4.7, 6.13, 0.085), (4.0, 4.2, 6.15, 0.085)]
+def rhombi(a0, a1, y0, y1, openings, L, bare=()):
+    """♦️ Rhombi of one wall in offset rows, whole figures only, never on an opening; `bare` names (row, place) pairs left out by hand where the light eats the pigment."""
+    w, h, dx, dy = (0.42, 0.74, 0.76, 0.56) if L == 3 else (0.56, 0.94, 1.0, 0.7)
+    nudge = (0.02, -0.03, 0.01, 0.03, -0.02)
+    rows = int((y1 - y0 - h) / dy + 1e-6) + 1
+    foot = y0 + (y1 - y0 - h - (rows - 1) * dy) / 2 + h / 2
+    out = []
+    for r_ in range(rows):
+        odd = r_ % 2
+        n_ = int((a1 - a0 - w) / dx + 1e-6) + 1
+        first = (a0 + a1) / 2 - (n_ - 1) * dx / 2 + odd * dx / 2
+        for i in range(n_ - odd):
+            if (r_, i) in bare: continue
+            x, y = first + i * dx + nudge[(r_ + 2 * i) % 5] * w, foot + r_ * dy
+            if any(x + w / 2 + 0.05 > o[0] and x - w / 2 - 0.05 < o[1] and y + h / 2 + 0.05 > o[2] and y - h / 2 - 0.05 < o[3] for o in openings): continue
+            k = 1 + nudge[(3 * r_ + i) % 5]
+            out.append([(x - w / 2 * k, y + 0.02 * h), (x, y - h / 2), (x + w / 2, y - 0.01 * h), (x + 0.02 * w, y + h / 2 * k)])
+    return out
 
 
-def s200():
-    p = House("garden-veranda-house", 200, PALETTE)
-    # side elevation, from the south
-    p.rect(E_, "soil", "site", "soil", -16, -2, 16, 0, ((0.03, -0.03, 0.02), 0.06, (-0.08, 0.06, -0.05), 0.07), 14)
-    p.touch(E_, "lawn", "site", "lawn-d", [(-16, 0.0, K), (-8, 0.02), (2, -0.01), (10, 0.02), (16, 0.0, K), (16, -0.16, K), (6, -0.2), (-5, -0.15), (-16, -0.18, K)], 14.1)
-    p.touch(E_, "soil-drop", "site", "soil-d", [(10, -1.95), (16, -1.95, K), (16, -1.0), (14, -1.4), (12, -1.75)], 14.2)
-    p.rect(E_, "guard", "cantilever", "render", 4.0, 4.25, 9.0, 5.23, ((0.03, -0.02), 0.02, 0, 0.02), -7.6)
-    p.wash(E_, "podium", "site", "stone", [(-11.9, 0.0, K), (-10.4, 1.0, K), (-8.95, 1.01, K), (-8.95, 0.0, K)], -5)
-    p.rect(E_, "bar", "house", "render", -2.6, 0.55, 4.0, 4.65, ((0.03, -0.02), 0, (0.02, -0.02), 0), -1.5)
-    p.rect(E_, "tip", "cantilever", "render", 4.0, 0.55, 9.0, 4.3, ((-0.02, 0.03), 0.03, (0.03, -0.02), 0), -1.5)
-    p.touch(E_, "plinth", "house", "deep", [(-8.5, 0.0, K), (-8.5, 0.55, K), (-2.0, 0.57), (3.5, 0.55, K), (3.47, 0.0, K)], -1.6)
-    p.rect(E_, "bar-glass", "house", "glass", -1.7, 1.0, 0.85, 3.4, (0.02, 0, -0.02, 0.02), -1.4, "glazing")
-    p.rect(E_, "slide-glass", "slider", "glass", 0.85, 1.0, 3.3, 3.4, (-0.02, 0.02, 0.02, 0), -1.4, "glazing")
-    p.touch(E_, "bar-glint", "house", "glint", [(-0.6, 1.05, K), (0.8, 1.05, K), (0.8, 3.3, K), (0.3, 2.6), (-0.1, 1.6)], -1.39)
-    p.line(E_, "mullion", "house", [(0.85, 1.0), (0.87, 2.2), (0.85, 3.4)], -1.38)
-    p.touch(E_, "shade-tip", "cantilever", "shade", [(4.05, 0.58, K), (8.97, 0.58, K), (8.97, 4.2, K), (8.1, 4.1), (7.9, 2.2), (7.7, 1.2), (4.1, 1.05, K)], -1.45)
-    p.touch(E_, "cool-soffit", "house", "cool", [(3.5, 0.0, K), (3.5, 0.55, K), (5.3, 0.55), (4.4, 0.25)], -1.44)
-    for i, x in enumerate((4.85, 5.85, 6.85, 7.85)):
-        p.rect(E_, f"eye-{i + 1}", "cantilever", "glint", x - 0.25, 2.5 + 0.02 * (i % 2), x + 0.25, 3.0 + 0.02 * (i % 2), (0.02, 0.01, 0.02, 0.01), -1.3, "glazing")
-    p.rect(E_, "rail-plate", "cantilever", "plate", 4.7, 4.3, 8.5, 5.07, (0, 0.02, 0, 0.02), -1.69, "glazing")
-    p.rect(E_, "deck", "site", "larch", -2.5, 0.55, 4.0, 1.0, ((0.02, -0.02), 0, 0.02, 0), 1.5)
-    p.wash(E_, "steps-east", "site", "larch", [(4.0, 0.0, K), (4.0, 1.0, K), (5.73, 0.0, K)], 1.5)
-    p.rect(E_, "wing", "house", "render", -9.0, 0.55, -2.5, 4.65, ((0.03, -0.02), 0.02, (-0.02, 0.02), 0.03), 8)
-    p.rect(E_, "wing-glass", "house", "glass", -7.5, 1.0, -4.0, 3.4, (0.03, 0.02, -0.02, 0.02), 8.01, "glazing")
-    p.touch(E_, "wing-glint", "house", "glint", [(-5.6, 1.05, K), (-4.05, 1.05, K), (-4.05, 3.3, K), (-4.7, 2.7), (-5.2, 1.7)], 8.02)
-    p.touch(E_, "shade-wing", "house", "shade", [(-3.2, 0.58, K), (-2.52, 0.58, K), (-2.52, 4.6, K), (-3.0, 4.5), (-3.1, 2.5)], 8.02)
-    p.rect(E_, "steps-south", "site", "larch", -2.5, 0.0, 0.5, 1.0, (0.02, 0.02, 0, 0.02), 9.7)
-    p.line(E_, "tread", "site", [(-2.4, 0.5), (-1.0, 0.52), (0.4, 0.5)], 9.71)
-    p.cast(E_, "ground-dash", "site", [(3.4, 0.0), (5.5, 0.02), (8.0, 0.0), (9.8, 0.0), (9.4, -0.1), (6.0, -0.11)])
-    # front, from the east
-    p.rect(F_, "soil", "site", "soil", -14, -2, 14, 0, ((0.03, -0.03, 0.02), 0.07, (0.06, -0.06, 0.05), 0.06), 16)
-    p.touch(F_, "lawn", "site", "lawn-d", [(-14, 0.0, K), (-5, 0.02), (4, -0.01), (14, 0.0, K), (14, -0.16, K), (3, -0.2), (-6, -0.15), (-14, -0.17, K)], 16.1)
-    p.touch(F_, "soil-drop", "site", "soil-d", [(8.5, -1.95), (14, -1.95, K), (14, -1.0), (12.3, -1.4), (10.4, -1.75)], 16.2)
-    p.rect(F_, "wing", "house", "render", -8.0, 0.55, 1.5, 4.65, ((0.03, -0.02), 0, (0.02, -0.02), 0.03), -2.5)
-    p.touch(F_, "plinth", "house", "deep", [(-7.5, 0.0, K), (-7.5, 0.55, K), (0.0, 0.57), (7.5, 0.55, K), (7.5, 0.0, K)], -2.6)
-    p.rect(F_, "wing-glass-s", "house", "glass", -7.1, 1.0, -4.9, 3.4, (0.02, 0.02, 0, 0.02), -2.4, "glazing")
-    p.rect(F_, "wing-glass-n", "house", "glass", -3.5, 1.0, -1.3, 3.4, (0.02, 0, 0.02, 0.02), -2.4, "glazing")
-    p.rect(F_, "wing-eye", "house", "glint", 0.0, 2.2, 0.8, 3.0, (0.02, 0.01, 0.02, 0.01), -2.4, "glazing")
-    p.touch(F_, "wing-glint", "house", "glint", [(-2.3, 1.05, K), (-1.35, 1.05, K), (-1.35, 3.3, K), (-1.8, 2.5)], -2.39)
-    p.rect(F_, "deck-wing", "site", "larch", -8.0, 0.55, -1.5, 1.0, ((0.02, -0.02), 0, 0.02, 0), 0.5)
-    p.wash(F_, "steps-south", "site", "larch", [(-9.73, 0.0, K), (-8.0, 1.0, K), (-8.0, 0.0, K)], 0.5)
-    p.rect(F_, "steps-east", "site", "larch", -1.5, 0.0, 1.5, 1.0, (0.02, 0.02, 0, 0.02), 5.7)
-    p.line(F_, "tread", "site", [(-1.4, 0.5), (0.0, 0.52), (1.4, 0.5)], 5.71)
-    p.wash(F_, "tip", "cantilever", "render", [(1.5, 0.55, K), (1.5, 4.3, K), (4.6, 4.33), (7.6, 4.3, K), (7.6, 5.23, K), (8.0, 5.23, K), (8.02, 2.9), (8.0, 0.55, K), (4.7, 0.52)], 9)
-    p.rect(F_, "front-glass", "cantilever", "glass", 1.9, 1.0, 7.6, 3.7, (0.03, 0, -0.02, 0.02), 7.5, "glazing")
-    p.touch(F_, "loggia-cool", "cantilever", "cool", [(1.9, 3.7, K), (7.6, 3.7, K), (7.6, 1.0, K), (6.9, 1.0), (6.7, 2.7), (5.0, 3.0), (1.9, 3.1, K)], 7.6)
-    p.rect(F_, "railing", "cantilever", "plate", 1.9, 1.0, 7.6, 2.1, (0.02, 0, 0, 0), 8.8, "body")
-    p.rect(F_, "rail-plate", "cantilever", "plate", 1.9, 4.3, 7.6, 5.2, (0.02, 0, 0, 0.02), 8.8, "glazing")
-    p.cast(F_, "ground-dash", "site", [(1.2, 0.0), (3.5, 0.02), (6.0, 0.0), (8.5, 0.0), (8.1, -0.1), (4.0, -0.11)])
-    # plan
-    p.rect(P_, "lawn", "site", "lawn", -16, -14, 16, 14, ((0.06, -0.06, 0.05), (-0.06, 0.07), (0.07, -0.06, 0.05), (0.06, -0.05)), 0)
-    p.touch(P_, "lawn-drop", "site", "lawn-d", [(0, -13.8), (15.8, -13.8, K), (15.8, -2), (13.5, -6), (10, -10), (5, -12.6)], 0.01)
-    p.wash(P_, "path", "site", "paving", [(-16, 5.0, K), (-16, 7.0, K), (-12.0, 7.03), (-9.0, 7.0, K), (-9.0, 5.0, K), (-12.5, 4.97)], 0.02)
-    p.touch(P_, "podium", "site", "stone", [(-11.9, 5.05, K), (-11.9, 6.95, K), (-9.05, 6.95, K), (-9.05, 5.05, K)], 1.0)
-    p.cast(P_, "ground-pool", "site", [(-9.0, -8.0, K), (-2.4, -8.0), (-1.5, -9.2), (1.4, -9.3), (1.7, -2.4), (6.4, -2.2), (9.6, -0.6), (10.3, 0.6), (10.4, 7.0), (9.0, 8.0, K), (9.0, 1.5, K), (-2.5, 1.5, K), (-2.5, -8.8), (-8.2, -8.9)])
-    p.wash(P_, "deck", "site", "larch", [(-2.5, -8.0, K), (0.5, -8.0, K), (0.53, -4.5), (0.5, -1.5, K), (4.0, -1.5, K), (4.0, 1.5, K), (-2.5, 1.5, K)], 1.0)
-    p.rect(P_, "steps-east", "site", "larch", 4.0, -1.5, 5.73, 1.5, (0, 0.02, 0, 0), 0.9)
-    p.rect(P_, "steps-south", "site", "larch", -2.5, -9.73, 0.5, -8.0, (0, 0, 0.02, 0), 0.9)
-    p.touch(P_, "deck-shade", "site", "larch-d", [(-2.5, 1.5, K), (4.0, 1.5, K), (4.0, 0.6), (-1.4, 0.5), (-1.6, -7.9), (-2.5, -8.0, K)], 1.01)
-    p.wash(P_, "house", "house", "render", [(-9.0, -8.0, K), (-2.5, -8.0, K), (-2.47, -3.0), (-2.5, 1.5, K), (0.8, 1.47), (4.0, 1.5, K), (4.0, 8.0, K), (-2.5, 8.04), (-9.0, 8.0, K), (-9.04, 0.5)], 4.65)
-    p.touch(P_, "roof", "house", "roof", [(-8.5, -7.5, K), (-3.0, -7.5, K), (-3.0, 2.0, K), (3.9, 2.0, K), (3.9, 7.5, K), (-8.5, 7.5, K)], 4.66)
-    p.touch(P_, "roof-shade", "house", "shade", [(-5.0, -7.4), (-3.1, -7.4, K), (-3.1, 1.9, K), (3.8, 2.1, K), (3.8, 6.0), (3.0, 3.0), (-3.6, 2.6), (-4.0, -4.0)], 4.67)
-    p.rect(P_, "tip", "cantilever", "render", 4.0, 1.5, 9.0, 8.0, (0.03, 0.03, (-0.02, 0.02), 0), 4.3)
-    p.touch(P_, "balcony", "cantilever", "roof", [(4.2, 1.95, K), (4.2, 7.55, K), (8.6, 7.55, K), (8.6, 1.95, K)], 4.31)
-    p.rect(P_, "hatch", "hatch-lid", "glass", -0.05, 6.35, 4.05, 7.6, (0.02, 0.02, 0.02, 0.02), 4.87, "glazing")
-    p.pipe("pipe", "cantilever", "pipe", PIPE200)
-    # the model
-    p.lump("soil", "site", "soil", (-16, 16), (-2, -0.15), (-14, 14), role="ground", ease=0.08)
-    p.lump("lawn", "site", "lawn", (-16, 16), (-0.15, 0), (-14, 14), role="ground", ease=0.03)
-    p.lid("path", "site", "paving", (-16, -9.0), (5.0, 7.0), 0.0, proud=0.02, thick=0.1, solid="ground")
-    p.lump("plinth-wing", "house", "deep", (-8.5, -3.0), (-0.8, 0.55), (-7.5, 2.0), role="body")
-    p.lump("plinth-bar", "house", "deep", (-8.5, 3.5), (-0.8, 0.55), (2.0, 7.5), role="body")
-    p.lump("wing", "house", "render", (-9, -2.5), (0.55, 4.65), (-8, 1.5), role="body", ease=0.08, swell=(0.03, 0.03))
-    p.lump("bar", "house", "render", (-9, 4), (0.55, 4.65), (1.5, 8), role="body", ease=0.08, swell=(0.03, 0.03))
-    p.lid("roof-wing", "house", "roof", (-8.5, -3.0), (-7.5, 2.0), 4.65, proud=0.03, thick=0.1)
-    p.lid("roof-bar", "house", "roof", (-8.5, 3.9), (2.0, 7.5), 4.65, proud=0.03, thick=0.1)
-    p.lump("tip-room", "cantilever", "render", (4, 7.5), (0.55, 4.3), (1.5, 8), role="body", ease=0.08, swell=(0.0, 0.03))
-    p.lump("loggia-floor", "cantilever", "render", (7.4, 9), (0.55, 1.0), (1.5, 8), role="body")
-    p.lump("loggia-roof", "cantilever", "render", (7.4, 9), (3.7, 4.3), (1.5, 8), role="body")
-    p.lump("loggia-south", "cantilever", "render", (7.4, 9), (0.95, 3.75), (1.5, 1.9), role="body")
-    p.lump("loggia-north", "cantilever", "render", (7.4, 9), (0.95, 3.75), (7.6, 8.0), role="body")
-    p.lump("guard", "cantilever", "render", (4, 9), (4.25, 5.23), (7.6, 8.0), role="body")
-    p.lid("balcony", "cantilever", "roof", (4.2, 8.6), (1.95, 7.55), 4.3, proud=0.03, thick=0.1)
-    p.lump("shade-soffit", "cantilever", "shade", (4.1, 8.95), (0.5, 0.56), (1.6, 7.9), ease=0.03)
-    p.pane("shade-tip", "cantilever", "shade", "s", 7.7, 8.95, 0.6, 4.2, 1.5, proud=0.03, thick=0.08, solid="texture")
-    p.pane("shade-wing", "house", "shade", "e", -4.0, 1.4, 0.6, 2.2, -2.5, proud=0.03, thick=0.08, solid="texture")
-    p.pane("front-glass", "cantilever", "glass", "e", 1.9, 7.6, 1.0, 3.7, 7.5, proud=0.04, thick=0.12)
-    p.pane("railing", "cantilever", "plate", "e", 1.9, 7.6, 1.0, 2.1, 8.8, proud=0.0, thick=0.08)
-    p.pane("rail-plate-east", "cantilever", "plate", "e", 1.9, 7.6, 4.3, 5.2, 8.8, proud=0.0, thick=0.08)
-    p.pane("rail-plate", "cantilever", "plate", "s", 4.7, 8.5, 4.3, 5.07, 1.7, proud=0.0, thick=0.08)
-    p.pane("bar-glass", "house", "glass", "s", -1.7, 0.85, 1.0, 3.4, 1.5, proud=0.05, thick=0.12)
-    p.pane("slide-glass", "slider", "glass", "s", 0.85, 3.3, 1.0, 3.4, 1.5, proud=0.05, thick=0.12)
-    p.pane("wing-glass", "house", "glass", "s", -7.5, -4.0, 1.0, 3.4, -8.0, proud=0.05, thick=0.12)
-    p.pane("wing-glass-s", "house", "glass", "e", -7.1, -4.9, 1.0, 3.4, -2.5, proud=0.05, thick=0.12)
-    p.pane("wing-glass-n", "house", "glass", "e", -3.5, -1.3, 1.0, 3.4, -2.5, proud=0.05, thick=0.12)
-    for i, x in enumerate((4.85, 5.85, 6.85, 7.85)):
-        p.pane(f"eye-{i + 1}", "cantilever", "glint", "s", x - 0.25, x + 0.25, 2.5, 3.0, 1.5, proud=0.04, thick=0.1)
-        p.pane(f"eye-n-{i + 1}", "cantilever", "glint", "n", x - 0.25, x + 0.25, 2.5, 3.0, 8.0, proud=0.04, thick=0.1)
-    p.lump("deck-bar", "site", "larch", (-2.5, 4.0), (0.55, 1.0), (-1.5, 1.5), role="body")
-    p.lump("deck-wing", "site", "larch", (-2.5, 0.5), (0.55, 1.0), (-8.0, -1.5), role="body")
-    p.lump("steps-east-low", "site", "larch", (4.0, 5.73), (0, 0.5), (-1.5, 1.5), role="body")
-    p.lump("steps-east-high", "site", "larch", (4.0, 4.85), (0.5, 1.0), (-1.5, 1.5), role="body")
-    p.lump("steps-south-low", "site", "larch", (-2.5, 0.5), (0, 0.5), (-9.73, -8.0), role="body")
-    p.lump("steps-south-high", "site", "larch", (-2.5, 0.5), (0.5, 1.0), (-8.85, -8.0), role="body")
-    p.lump("podium", "site", "stone", (-10.4, -9.0), (0, 1.0), (5, 7), role="body")
-    p.lump("podium-step", "site", "stone", (-11.9, -10.4), (0, 0.5), (5, 7), role="body")
-    p.lid("hatch", "hatch-lid", "glass", (-0.05, 4.05), (6.35, 7.6), 4.65, proud=0.22, thick=0.3, solid="glazing")
-    p.finish(
-        {"essence": ("Paper-white walls with a thin pencil line on a dark recessed foot: the wing in front, the bar behind it running out as a bridge whose end is a blue loggia; glass as pale ultramarine pads with one deep reflection, the four bridge windows as deep touches, the veranda as a sienna band, the yellow pipe as one brush line, the site as a sienna block with a green lawn edge.", "Papierweisse Wände mit dünner Bleistiftlinie auf dunklem, zurückgesetztem Fuss: vorn der Flügel, dahinter der Riegel, der als Brücke hinausläuft und in einer blauen Loggia endet; Glas als helle Ultramarinfelder mit einer tiefen Spiegelung, die vier Brückenfenster als tiefe Tupfer, die Veranda als Siena-Band, das gelbe Rohr als ein Pinselstrich, das Grundstück als Siena-Block mit grünem Rasenrand."),
-         "proportions": ("Site block 32 x 28 x 2 m; walls 0.55 to 4.65 m, cantilever 5 m with the parapet at 4.3 m and the north guard at 5.23 m; pipe 0.17 to 0.19 m thick, bridge windows 0.5 m.", "Geländeblock 32 x 28 x 2 m; Wände 0,55 bis 4,65 m, Auskragung 5 m mit Attika auf 4,3 m und Nordbrüstung auf 5,23 m; Rohr 0,17 bis 0,19 m dick, Brückenfenster 0,5 m."),
-         "simplified": ("One second wash for the cantilever (soffit and east end), one for the wing, one cool touch in the corner under the bridge; steps are ramps with one tread line; roof fields are one touch with one shade.", "Eine zweite Lavierung für die Auskragung (Untersicht und Ostende), eine für den Flügel, ein kühler Tupfer in der Ecke unter der Brücke; Treppen sind Rampen mit einer Stufenlinie; Dachflächen sind ein Tupfer mit einem Schatten."),
-         "omitted": ("Deck posts and boards, door, west and north windows, heat pump, hatch upstand, pipe plates, mullions except one.", "Deckpfosten und -bretter, Tür, West- und Nordfenster, Wärmepumpe, Lukenaufkantung, Rohrplatten, Sprossen bis auf eine.")},
-        {"essence": ("Soft blocks in paper white on two dark plinth blocks; the cantilever is a room block with an open loggia frame, the glass front set back behind the railing plate; roof fields, soffit shade and the shade on the east faces are thin bodies proud of their block; panes stand a little proud of the walls; the pipe is one soft line.", "Weiche Blöcke in Papierweiss auf zwei dunklen Sockelblöcken; die Auskragung ist ein Raumblock mit offenem Loggiarahmen, die Glasfront steht hinter der Brüstungsplatte zurück; Dachflächen, Untersichtschatten und der Schatten der Ostflächen sind dünne Körper vor ihrem Block; Scheiben stehen leicht vor der Wand; das Rohr ist eine weiche Linie."),
-         "proportions": ("As the drawing of this scale; panes 0.12 m thick and 0.05 m proud, shade bodies 0.03 to 0.06 m proud.", "Wie die Zeichnung dieses Massstabs; Scheiben 0,12 m dick und 0,05 m vorstehend, Schattenkörper 0,03 bis 0,06 m vorstehend."),
-         "simplified": ("Steps are two soft blocks each; the roofs are flat lids without parapet relief.", "Treppen sind je zwei weiche Blöcke; die Dächer sind flache Deckel ohne Attikarelief."),
-         "omitted": ("Posts, boards, door, west windows, heat pump, pipe plates.", "Pfosten, Bretter, Tür, Westfenster, Wärmepumpe, Rohrplatten.")},
-        NOTES)
-
-PIPE50 = [(9.15, 0.0, 0.7, 0.082), (9.15, 0.34, 0.93, 0.086), (9.15, 0.7, 1.14, 0.088), (9.15, 1.1, 1.32, 0.09), (9.15, 1.6, 1.5, 0.09), (9.15, 2.2, 1.64, 0.088), (9.15, 3.0, 1.7, 0.086), (9.15, 3.8, 1.7, 0.084), (9.15, 4.5, 1.7, 0.084), (9.1, 4.78, 1.7, 0.084), (8.95, 5.0, 1.7, 0.086), (8.72, 5.12, 1.7, 0.088), (8.4, 5.15, 1.7, 0.088), (6.6, 5.16, 1.7, 0.086), (4.7, 5.15, 1.7, 0.084), (4.35, 5.15, 1.76, 0.084), (4.1, 5.15, 1.96, 0.084), (4.0, 5.15, 2.4, 0.086), (4.0, 5.16, 4.0, 0.088), (4.0, 5.15, 5.5, 0.086), (4.0, 5.08, 5.84, 0.084), (4.0, 4.88, 6.05, 0.084), (4.0, 4.6, 6.14, 0.084), (4.0, 4.17, 6.15, 0.084)]
-
-
-def fine(scale):
-    """The two rich scales: 1:50 with every wash, 1:100 with the washes that are at least half a millimetre on paper."""
+def paint(scale):
+    """🖌️ One scale of the house."""
     p = House("garden-veranda-house", scale, PALETTE)
-    rich = scale == 50
-    sw = lambda a, b: a if rich else b
-    hatch = "granulation"
-    # ---- side elevation, from the south
-    p.rect(E_, "soil", "site", "soil", -16, -2, 16, 0, (sw((0.02, -0.02, 0.015, -0.01, 0.02), (0.02, -0.02, 0.02)), (0.04, -0.03), sw((-0.05, 0.04, -0.04, 0.05, -0.03), (-0.05, 0.05, -0.04)), (0.04, -0.03)), 14, hatch=hatch)
-    if rich: p.touch(E_, "soil-deep", "site", "soil-m", [(-16, -1.98, K), (-16, -1.35), (-10, -1.2), (-3, -1.42), (4, -1.25), (11, -1.38), (16, -1.2), (16, -1.98, K)], 14.05)
-    p.touch(E_, "lawn", "site", "lawn-d", [(-16, 0.0, K), (-10, 0.012), (-3, -0.008), (4, 0.012), (11, -0.005), (16, 0.0, K), (16, -0.15, K), (9, -0.17), (1, -0.13), (-8, -0.17), (-16, -0.15, K)], 14.1)
-    p.rect(E_, "guard", "cantilever", "render", 4.0, 4.25, 9.0, 5.234, (sw((0.015, -0.01, 0.012), (0.015, -0.01)), 0.01, 0, 0.01), -7.6)
-    if rich: p.touch(E_, "guard-shade", "cantilever", "shade", [(8.3, 4.32, K), (8.97, 4.32, K), (8.97, 5.2, K), (8.55, 5.15), (8.4, 4.7)], -7.59)
-    p.rect(E_, "hatch", "hatch-lid", "glass", -0.05, 4.65, 4.05, 4.87, (0.01, 0.01, 0, 0.01), -6.35, "glazing")
-    p.wash(E_, "podium", "site", "stone", [(-11.9, 0.0, K), (-11.9, 0.33, K), (-11.4, 0.34, K), (-11.4, 0.67, K), (-10.9, 0.67, K), (-10.9, 1.0, K), (-9.9, 1.01), (-8.98, 1.0, K), (-8.98, 0.0, K)], -5)
-    if rich: p.touch(E_, "podium-shade", "site", "deep", [(-10.85, 0.03, K), (-9.0, 0.03, K), (-9.0, 0.95, K), (-9.5, 0.6), (-10.2, 0.3)], -4.99)
-    p.rect(E_, "bar", "house", "render", -2.6, 0.55, 4.0, 4.65, (sw((0.02, -0.015, 0.01), (0.02, -0.015)), 0, sw((0.01, -0.015, 0.01), (0.01, -0.01)), 0), -1.5)
-    p.rect(E_, "tip", "cantilever", "render", 4.0, 0.55, 9.0, 4.3, (sw((-0.012, 0.018, -0.01), (-0.012, 0.015)), (0.015, -0.01), sw((0.015, -0.012, 0.01), (0.012, -0.01)), 0), -1.5)
-    p.touch(E_, "plinth", "house", "deep", [(-8.5, 0.0, K), (-8.5, 0.55, K), (-4.0, 0.56), (0.0, 0.55), (3.5, 0.55, K), (3.48, 0.0, K)], -2.0)
-    p.touch(E_, "plinth-cool", "house", "cool", [(1.6, 0.02), (3.47, 0.02, K), (3.47, 0.53, K), (2.6, 0.5), (2.0, 0.3)], -1.99)
-    p.rect(E_, "bar-glass", "house", "glass", -1.7, 1.0, 0.85, 3.4, (0.012, 0, -0.01, 0.01), -1.4, "glazing")
-    p.rect(E_, "slide-glass", "slider", "glass", 0.85, 1.0, 3.3, 3.4, (-0.01, 0.012, 0.01, 0), -1.4, "glazing")
-    p.touch(E_, "bar-glint", "house", "glint", [(-0.75, 1.04, K), (0.8, 1.04, K), (0.8, 3.3, K), (0.45, 2.75), (0.1, 2.0), (-0.3, 1.4)], -1.39)
-    if rich: p.touch(E_, "slide-glint", "slider", "glint", [(2.2, 1.04, K), (3.26, 1.04, K), (3.26, 3.2, K), (2.9, 2.5), (2.55, 1.7)], -1.39)
-    if rich: p.wash(E_, "bar-light", "house", "render", [(-1.55, 2.3), (-1.2, 3.25), (-0.95, 3.25), (-1.3, 2.2)], -1.385, role="detail")
-    p.line(E_, "mullion", "house", [(0.85, 1.0), (0.862, 2.2), (0.85, 3.4)], -1.38)
-    if rich: p.line(E_, "bar-head", "house", [(-1.72, 3.41), (0.8, 3.425), (3.32, 3.41)], -1.38)
-    p.touch(E_, "shade-tip", "cantilever", "shade", [(4.03, 0.57, K), (8.98, 0.57, K), (8.98, 4.25, K), (8.35, 4.2), (8.25, 3.0), (8.15, 1.6), (7.9, 1.08), (6.0, 1.0), (4.05, 1.0, K)], -1.45)
-    p.touch(E_, "soffit", "cantilever", "deep", [(4.03, 0.56, K), (8.9, 0.56, K), (8.85, 0.7), (6.5, 0.72), (4.05, 0.68, K)], -1.44)
-    p.line(E_, "slab-line", "cantilever", [(4.1, 1.0), (6.4, 1.012), (8.2, 1.0)], -1.43)
-    for i, x in enumerate((4.85, 5.85, 6.85, 7.85)):
-        lift = (0.0, 0.012, -0.008, 0.01)[i]
-        p.rect(E_, f"eye-{i + 1}", "cantilever", "glass" if rich else "glint", x - 0.25, 2.5 + lift, x + 0.25, 3.0 + lift, (0.01, 0.008, 0.01, 0.008), -1.3, "glazing")
-        if rich: p.touch(E_, f"eye-{i + 1}-deep", "cantilever", "glint", [(x - 0.12, 2.52 + lift), (x + 0.23, 2.52 + lift, K), (x + 0.23, 2.9 + lift), (x + 0.05, 2.7 + lift)], -1.29)
-    p.rect(E_, "rail-plate", "cantilever", "plate", 4.7, 4.3, 8.5, 5.07, (0, 0.01, 0, 0.01), -1.69, "glazing")
-    p.rect(E_, "deck", "site", "larch", -2.5, 0.59, 4.0, 1.0, (sw((0.01, -0.01, 0.008), (0.01, -0.01)), 0, 0.01, 0), 1.5)
-    p.touch(E_, "deck-shade", "site", "larch-d", [(-2.48, 0.6, K), (3.98, 0.6, K), (3.98, 0.8, K), (1.0, 0.77), (-2.48, 0.79, K)], 1.51)
-    for name, x in (("post-a", 0.74), ("post-b", 3.84)) if rich else ():
-        p.rect(E_, name, "site", "larch-d", x, 0.0, x + 0.12, 0.59, (0, 0.005, 0, 0.005), 1.2, "texture")
-    p.wash(E_, "steps-east", "site", "larch", [(4.0, 0.0, K), (4.0, 0.98, K), (4.28, 0.98, K), (4.28, 0.82, K), (4.57, 0.82, K), (4.57, 0.66, K), (4.86, 0.65, K), (4.86, 0.49, K), (5.15, 0.49, K), (5.15, 0.33, K), (5.44, 0.33, K), (5.44, 0.16, K), (5.73, 0.16, K), (5.73, 0.0, K)], 1.5, curve=False)
-    if rich: p.rect(E_, "heat-pump", "site", "steel", -9.55, 0.1, -9.1, 1.05, (0.008, 0, 0, 0.008), 1.1, "texture")
-    p.touch(E_, "wing-plinth", "house", "deep", [(-8.5, 0.0, K), (-8.5, 0.55, K), (-5.6, 0.56), (-3.0, 0.55, K), (-3.0, 0.0, K)], 7.5)
-    p.rect(E_, "wing", "house", "render", -9.0, 0.55, -2.5, 4.65, (sw((0.02, -0.012, 0.015), (0.02, -0.012)), (0.01, -0.01), sw((-0.01, 0.012, -0.01), (-0.01, 0.01)), (0.012, -0.01)), 8)
-    p.rect(E_, "wing-glass", "house", "glass", -7.5, 1.0, -4.0, 3.4, (0.015, 0.01, -0.01, 0.01), 8.01, "glazing")
-    p.touch(E_, "wing-glint", "house", "glint", [(-5.9, 1.04, K), (-4.04, 1.04, K), (-4.04, 3.3, K), (-4.5, 2.8), (-5.0, 2.0), (-5.5, 1.4)], 8.02)
-    p.wash(E_, "wing-light", "house", "render", [(-7.3, 2.2), (-6.9, 3.25), (-6.6, 3.25), (-7.0, 2.1)], 8.03, role="detail")
-    p.line(E_, "wing-mullion", "house", [(-5.75, 1.0), (-5.74, 2.3), (-5.75, 3.4)], 8.04)
-    p.touch(E_, "shade-wing", "house", "shade", [(-3.25, 0.57, K), (-2.52, 0.57, K), (-2.52, 4.62, K), (-2.95, 4.55), (-3.05, 3.0), (-3.15, 1.5)], 8.02)
-    p.line(E_, "floor-line", "house", [(-8.95, 1.0), (-7.6, 1.01)], 8.04)
-    p.rect(E_, "steps-south", "site", "larch", -2.5, 0.0, 0.5, 0.98, (0.01, 0.01, 0, 0.01), 9.7)
-    for i, y in enumerate((0.33, 0.66) if not rich else (0.16, 0.33, 0.49, 0.66, 0.82)):
-        p.line(E_, f"tread-{i + 1}", "site", [(-2.45, y), (-1.0, y + 0.008), (0.45, y)], 9.71)
-    if rich: p.touch(E_, "steps-shade", "site", "larch-d", [(-0.3, 0.02), (0.48, 0.02, K), (0.48, 0.95, K), (0.2, 0.6)], 9.72)
-    p.cast(E_, "ground-dash", "site", [(3.4, 0.0), (5.0, 0.012), (7.0, 0.0), (9.0, 0.01), (9.8, 0.0), (9.5, -0.045), (7.0, -0.05), (4.4, -0.045)])
-    if rich:
-        p.touch(E_, "soil-drop", "site", "soil-d", [(10.5, -1.97), (16, -1.97, K), (16, -1.0), (14.6, -1.3), (12.6, -1.7)], 14.2)
-        p.line(E_, "lawn-blade-a", "site", [(-13.2, 0.0), (-13.12, 0.12)], 14.3)
-        p.line(E_, "lawn-blade-b", "site", [(11.6, 0.0), (11.7, 0.13)], 14.3)
-        p.line(E_, "lawn-blade-c", "site", [(13.0, 0.0), (12.94, 0.1)], 14.3)
-        p.wash(E_, "slide-light", "slider", "render", [(1.0, 2.4), (1.3, 3.25), (1.5, 3.25), (1.2, 2.3)], -1.385, role="detail")
-        p.line(E_, "wing-mullion-b", "house", [(-6.62, 1.0), (-6.61, 2.1), (-6.62, 3.4)], 8.04)
-        p.line(E_, "wing-mullion-c", "house", [(-4.88, 1.0), (-4.87, 2.4), (-4.88, 3.4)], 8.04)
-        p.rect(E_, "post-c", "site", "larch-d", -2.4, 0.0, -2.28, 0.59, (0, 0.005, 0, 0.005), 1.2, "texture")
-        p.line(E_, "parapet-line", "house", [(-2.4, 4.16), (0.5, 4.172), (3.9, 4.16)], -1.38)
-        p.touch(E_, "pipe-foot", "site", "deep", [(8.97, 0.0, K), (8.97, 0.04, K), (9.33, 0.04, K), (9.33, 0.0, K)], -0.5)
-        p.cast(E_, "ground-step", "site", [(-2.7, 0.0), (-1.0, 0.01), (0.7, 0.0), (0.4, -0.04), (-2.3, -0.04)])
-    # ---- front, from the east
-    p.rect(F_, "soil", "site", "soil", -14, -2, 14, 0, (sw((0.02, -0.02, 0.015, -0.01), (0.02, -0.02)), (0.04, -0.03), sw((0.04, -0.05, 0.04, -0.03), (0.05, -0.04)), (0.03, -0.04)), 16, hatch=hatch)
-    if rich: p.touch(F_, "soil-deep", "site", "soil-m", [(-14, -1.98, K), (-14, -1.3), (-8, -1.42), (-1, -1.22), (6, -1.4), (14, -1.25), (14, -1.98, K)], 16.05)
-    p.touch(F_, "lawn", "site", "lawn-d", [(-14, 0.0, K), (-7, 0.012), (0, -0.008), (7, 0.01), (14, 0.0, K), (14, -0.15, K), (6, -0.17), (-3, -0.13), (-14, -0.16, K)], 16.1)
-    p.touch(F_, "wing-plinth", "house", "deep", [(-7.5, 0.0, K), (-7.5, 0.55, K), (-3.0, 0.56), (2.0, 0.55, K), (2.0, 0.0, K)], -3.0)
-    p.rect(F_, "wing", "house", "render", -8.0, 0.55, 1.5, 4.65, (sw((0.02, -0.015, 0.012), (0.02, -0.012)), 0, sw((0.012, -0.01, 0.01), (0.01, -0.01)), (0.012, -0.01)), -2.5)
-    for name, z0, z1, mid in (("wing-glass-s", -7.1, -4.9, -6.0), ("wing-glass-n", -3.5, -1.3, -2.4)):
-        p.rect(F_, name, "house", "glass", z0, 1.0, z1, 3.4, (0.012, 0.01, -0.008, 0.01), -2.4, "glazing")
-        p.touch(F_, name + "-glint", "house", "glint", [(mid - 0.2, 1.04, K), (z1 - 0.04, 1.04, K), (z1 - 0.04, 3.3, K), (z1 - 0.4, 2.6), (mid + 0.2, 1.8)], -2.39)
-        if rich: p.line(F_, name + "-mullion", "house", [(mid, 1.0), (mid + 0.01, 2.2), (mid, 3.4)], -2.38)
-    p.rect(F_, "wing-eye", "house", "glass", 0.0, 2.2, 0.8, 3.0, (0.01, 0.008, 0.01, 0.008), -2.4, "glazing")
-    if rich: p.touch(F_, "wing-eye-deep", "house", "glint", [(0.25, 2.23), (0.77, 2.23, K), (0.77, 2.85), (0.5, 2.5)], -2.39)
-    p.touch(F_, "shade-wing", "house", "shade", [(-8.0, 0.57, K), (1.48, 0.57, K), (1.48, 4.6, K), (1.05, 4.5), (0.95, 3.2), (0.9, 1.2), (-3.0, 1.02), (-8.0, 1.0, K)], -2.45)
-    p.rect(F_, "deck-wing", "site", "larch", -8.0, 0.59, -1.5, 1.0, (sw((0.01, -0.01, 0.008), (0.01, -0.01)), 0, 0.01, 0), 0.5)
-    p.touch(F_, "deck-shade", "site", "larch-d", [(-7.98, 0.6, K), (-1.52, 0.6, K), (-1.52, 0.8, K), (-4.5, 0.77), (-7.98, 0.79, K)], 0.51)
-    for name, z in (("post-a", -7.95), ("post-b", -5.75), ("post-c", -3.55)) if rich else ():
-        p.rect(F_, name, "site", "larch-d", z, 0.0, z + 0.12, 0.59, (0, 0.005, 0, 0.005), 0.2, "texture")
-    p.wash(F_, "steps-south", "site", "larch", [(-8.0, 0.0, K), (-8.0, 0.98, K), (-8.28, 0.98, K), (-8.28, 0.82, K), (-8.57, 0.82, K), (-8.57, 0.66, K), (-8.86, 0.65, K), (-8.86, 0.49, K), (-9.15, 0.49, K), (-9.15, 0.33, K), (-9.44, 0.33, K), (-9.44, 0.16, K), (-9.73, 0.16, K), (-9.73, 0.0, K)], 0.5, curve=False)
-    p.touch(F_, "bar-plinth", "house", "deep", [(2.0, 0.0, K), (2.0, 0.55, K), (4.8, 0.56), (7.5, 0.55, K), (7.5, 0.0, K)], 3.5)
-    if rich: p.touch(F_, "plinth-cool", "house", "cool", [(4.5, 0.02), (7.48, 0.02, K), (7.48, 0.53, K), (6.2, 0.5), (5.2, 0.3)], 3.51)
-    p.rect(F_, "steps-east", "site", "larch", -1.5, 0.0, 1.5, 0.98, (0.01, 0.01, 0, 0.01), 5.7)
-    for i, y in enumerate((0.33, 0.66) if not rich else (0.16, 0.33, 0.49, 0.66, 0.82)):
-        p.line(F_, f"tread-{i + 1}", "site", [(-1.45, y), (0.0, y + 0.008), (1.45, y)], 5.71)
-    if rich: p.touch(F_, "steps-shade", "site", "larch-d", [(0.7, 0.02), (1.48, 0.02, K), (1.48, 0.95, K), (1.2, 0.6)], 5.72)
-    p.rect(F_, "hatch", "hatch-lid", "glass", 6.35, 4.65, 7.6, 4.87, (0.008, 0.008, 0, 0.008), 4.05, "glazing")
-    p.rect(F_, "front-glass", "cantilever", "glass", 1.9, 1.0, 7.6, 3.7, (0.012, 0, -0.01, 0.01), 7.5, "glazing")
-    for i, z in enumerate((1.9, 3.8, 5.7)):
-        p.touch(F_, f"front-glint-{i + 1}", "cantilever", "glint", [(z + 0.9, 1.04, K), (z + 1.86, 1.04, K), (z + 1.86, 2.9, K), (z + 1.6, 2.3), (z + 1.25, 1.6)], 7.51)
-    p.line(F_, "front-mullion-a", "cantilever", [(3.8, 1.0), (3.81, 2.4), (3.8, 3.7)], 7.52)
-    p.line(F_, "front-mullion-b", "cantilever", [(5.7, 1.0), (5.71, 2.2), (5.7, 3.7)], 7.52)
-    p.touch(F_, "loggia-cool", "cantilever", "cool", [(1.9, 3.7, K), (7.6, 3.7, K), (7.6, 3.0), (5.0, 2.9), (2.9, 2.75), (2.7, 1.0, K), (1.9, 1.0, K)], 7.6)
-    p.rect(F_, "railing", "cantilever", "plate", 1.9, 1.0, 7.6, 2.1, (sw((0.01, -0.008), 0.01), 0, 0, 0), 8.8, "body")
-    p.wash(F_, "tip", "cantilever", "render", [(1.5, 0.55, K), (1.5, 2.4), (1.5, 4.3, K), (3.6, 4.312), (5.6, 4.295), (7.6, 4.3, K), (7.6, 5.234, K), (8.0, 5.234, K), (8.012, 3.0), (8.0, 0.55, K), (6.0, 0.54), (3.5, 0.56)], 9, holes=([(1.9, 1.0, K), (4.6, 1.01), (7.6, 1.0, K), (7.6, 3.7, K), (4.8, 3.69), (1.9, 3.7, K)],))
-    p.touch(F_, "shade-tip", "cantilever", "shade", [(1.52, 0.57, K), (7.98, 0.57, K), (7.98, 5.2, K), (7.65, 5.15), (7.62, 1.0, K), (1.52, 0.98, K)], 9.01)
-    p.touch(F_, "soffit", "cantilever", "deep", [(1.55, 0.56, K), (7.95, 0.56, K), (7.9, 0.7), (4.6, 0.72), (1.6, 0.68, K)], 9.02)
-    p.rect(F_, "rail-plate", "cantilever", "plate", 1.9, 4.3, 7.6, 5.2, (0.01, 0, 0, 0.01), 8.8, "glazing")
-    if rich: p.line(F_, "rail-top", "cantilever", [(1.9, 5.2), (4.6, 5.212), (7.6, 5.2)], 8.81)
-    p.cast(F_, "ground-dash", "site", [(1.2, 0.0), (3.0, 0.012), (5.5, 0.0), (8.5, 0.0), (8.2, -0.045), (5.0, -0.05), (2.2, -0.045)])
-    if rich:
-        p.touch(F_, "soil-drop", "site", "soil-d", [(9, -1.97), (14, -1.97, K), (14, -1.0), (12.7, -1.3), (10.9, -1.7)], 16.2)
-        p.line(F_, "lawn-blade-a", "site", [(-11.4, 0.0), (-11.32, 0.12)], 16.3)
-        p.line(F_, "lawn-blade-b", "site", [(11.0, 0.0), (11.08, 0.13)], 16.3)
-        p.wash(F_, "front-light", "cantilever", "render", [(2.1, 1.5), (2.45, 2.6), (2.65, 2.6), (2.3, 1.4)], 7.515, role="detail")
-        p.wash(F_, "wing-light", "house", "render", [(-6.95, 2.2), (-6.6, 3.25), (-6.4, 3.25), (-6.75, 2.1)], -2.385, role="detail")
-        p.line(F_, "floor-line", "house", [(-7.95, 1.0), (-4.0, 1.012), (1.4, 1.0)], -2.38)
-        p.cast(F_, "ground-step", "site", [(-1.7, 0.0), (0.0, 0.01), (1.7, 0.0), (1.4, -0.04), (-1.3, -0.04)])
-    # ---- plan
-    p.rect(P_, "lawn", "site", "lawn", -16, -14, 16, 14, (sw((0.04, -0.04, 0.03, -0.03, 0.04), (0.04, -0.04, 0.03)), sw((-0.04, 0.04, -0.03, 0.04), (-0.04, 0.04)), sw((0.04, -0.04, 0.04, -0.03, 0.03), (0.04, -0.04, 0.03)), sw((0.04, -0.03, 0.04, -0.03), (0.04, -0.03))), 0)
-    p.touch(P_, "lawn-drop", "site", "lawn-d", [(-2, -13.9), (15.9, -13.9, K), (15.9, 0), (14.6, -4), (12.5, -8), (9, -11), (4, -12.9)], 0.01)
-    if rich: p.touch(P_, "lawn-north", "site", "lawn-d", [(-13.5, 11.2), (-9.5, 12.9), (-4.0, 12.4), (-5.5, 10.6), (-10.0, 10.2)], 0.01)
-    p.wash(P_, "path", "site", "paving", [(-16, 5.0, K), (-16, 7.0, K), (-13.0, 7.02), (-10.4, 7.0, K), (-10.4, 5.0, K), (-13.5, 4.98)], 0.02, hatch=hatch)
-    p.rect(P_, "podium", "site", "stone", -11.9, 5.0, -9.0, 7.0, (0.01, 0, 0.01, 0.01), 1.0)
-    for i, x in enumerate((-11.4, -10.9, -10.4)):
-        p.line(P_, f"podium-tread-{i + 1}", "site", [(x, 5.05), (x + 0.008, 6.0), (x, 6.95)], 1.01)
-    p.cast(P_, "ground-pool", "site", [(-9.0, -8.0, K), (-2.4, -8.0), (-2.3, -9.9), (0.9, -10.0), (1.3, -9.2), (1.5, -2.5), (5.9, -2.4), (6.6, -1.6), (9.3, -0.3), (10.1, 0.7), (10.2, 4.0), (10.1, 7.2), (9.0, 8.0, K), (9.0, 1.5, K), (-2.5, 1.5, K), (-2.5, -8.7), (-5.5, -8.8), (-8.4, -8.75)])
-    if rich: p.rect(P_, "heat-pump", "site", "steel", -9.55, -1.1, -9.1, 0.0, (0.006, 0, 0.006, 0.006), 1.05, "texture")
-    p.wash(P_, "deck", "site", "larch", [(-2.5, -8.0, K), (-1.0, -8.01), (0.5, -8.0, K), (0.512, -4.8), (0.5, -1.5, K), (2.2, -1.51), (4.0, -1.5, K), (4.01, 0.0), (4.0, 1.5, K), (-2.5, 1.5, K)], 1.0)
-    p.touch(P_, "deck-shade", "site", "larch-d", [(-2.5, 1.5, K), (4.0, 1.5, K), (3.98, 1.05), (0.5, 0.95), (-1.85, 0.85), (-1.95, -3.0), (-2.0, -7.95), (-2.5, -8.0, K)], 1.01)
-    for i, z in enumerate((-0.9, 0.0, 0.9) if not rich else (-1.15, -0.72, -0.29, 0.14, 0.57, 1.0)):
-        p.line(P_, f"board-bar-{i + 1}", "site", [(0.6 if z < -0.5 else -2.4, z), (2.0, z + 0.008), (3.95, z)], 1.02)
-    for i, x in enumerate((-1.5, -0.5) if not rich else (-2.07, -1.64, -1.21, -0.78, -0.35, 0.08)):
-        p.line(P_, f"board-wing-{i + 1}", "site", [(x, -7.95), (x + 0.008, -5.0), (x, -1.6)], 1.02)
-    p.rect(P_, "steps-east", "site", "larch", 4.0, -1.5, 5.73, 1.5, (0, 0.01, 0, 0), 0.9)
-    p.rect(P_, "steps-south", "site", "larch", -2.5, -9.73, 0.5, -8.0, (0, 0, 0.01, 0), 0.9)
-    for i, d in enumerate((0.58, 1.16) if not rich else (0.29, 0.58, 0.87, 1.16, 1.45)):
-        p.line(P_, f"tread-east-{i + 1}", "site", [(4.0 + d, -1.45), (4.008 + d, 0.0), (4.0 + d, 1.45)], 0.91)
-        p.line(P_, f"tread-south-{i + 1}", "site", [(-2.45, -8.0 - d), (-1.0, -8.008 - d), (0.45, -8.0 - d)], 0.91)
-    p.wash(P_, "house", "house", "render", [(-9.0, -8.0, K), (-5.8, -8.012), (-2.5, -8.0, K), (-2.488, -3.2), (-2.5, 1.5, K), (0.7, 1.488), (4.0, 1.5, K), (4.0, 8.0, K), (-0.5, 8.015), (-5.0, 7.99), (-9.0, 8.0, K), (-9.015, 3.0), (-8.99, -3.0)], 4.65)
-    p.touch(P_, "roof", "house", "roof", [(-8.5, -7.5, K), (-3.0, -7.5, K), (-3.0, 2.0, K), (3.92, 2.0, K), (3.92, 7.5, K), (-8.5, 7.5, K)], 4.66, hatch=hatch)
-    p.touch(P_, "roof-shade", "house", "shade", [(-5.2, -7.45), (-3.05, -7.45, K), (-3.05, 1.95, K), (3.87, 2.05, K), (3.87, 6.2), (3.2, 3.6), (0.5, 2.9), (-3.5, 2.7), (-3.9, -1.0), (-4.3, -5.0)], 4.67)
-    if rich: p.wash(P_, "roof-light", "house", "render", [(-7.9, 4.6), (-6.6, 6.9), (-3.4, 7.0), (-4.5, 5.2), (-6.6, 4.3)], 4.68, role="detail")
-    p.line(P_, "parapet-line", "house", [(-8.5, -7.5), (-8.51, 0.0), (-8.5, 7.5, K), (-2.0, 7.51), (3.9, 7.5)], 4.69)
-    p.rect(P_, "hatch-upstand", "house", "alu", -0.05, 6.35, 4.05, 7.6, (0.01, 0.008, 0.01, 0.008), 4.7)
-    p.rect(P_, "hatch", "hatch-lid", "glass", 0.03, 6.43, 3.97, 7.52, (0.008, 0.008, 0.008, 0.008), 4.87, "glazing")
-    if rich: p.touch(P_, "hatch-glint", "hatch-lid", "glint", [(2.2, 6.46), (3.94, 6.46, K), (3.94, 7.3), (3.2, 6.8)], 4.88)
-    p.rect(P_, "tip", "cantilever", "render", 4.0, 1.5, 9.0, 8.0, (sw((0.015, -0.01), 0.015), sw((0.015, -0.01), 0.012), sw((-0.01, 0.012), -0.01), 0), 4.3)
-    p.touch(P_, "balcony", "cantilever", "roof", [(4.15, 1.95, K), (4.15, 7.55, K), (8.6, 7.55, K), (8.6, 1.95, K)], 4.31, hatch=hatch)
-    if rich: p.touch(P_, "balcony-shade", "cantilever", "shade", [(5.6, 2.0), (8.55, 2.0, K), (8.55, 6.4), (8.0, 4.0), (7.0, 2.7)], 4.32)
-    p.rect(P_, "rail-plate-east", "cantilever", "glint", 8.76, 1.9, 8.84, 7.6, (0, 0.004, 0, 0.004), 5.2, "glazing")
-    p.rect(P_, "rail-plate-west", "cantilever", "glint", 3.96, 1.92, 4.04, 5.55, (0, 0.004, 0, 0.004), 5.07, "glazing")
-    p.rect(P_, "rail-plate", "cantilever", "glint", 4.7, 1.66, 8.5, 1.74, (0.004, 0, 0.004, 0), 5.07, "glazing")
-    if rich:
-        p.touch(P_, "lawn-west", "site", "lawn-d", [(-15.2, -6.0), (-12.4, -3.2), (-11.0, -6.8), (-13.0, -9.5)], 0.01)
-        p.touch(P_, "lawn-east", "site", "lawn-d", [(11.6, 9.0), (14.4, 11.6), (13.6, 6.2)], 0.01)
-        p.line(P_, "path-joint-a", "site", [(-14.0, 5.05), (-13.99, 6.95)], 0.03)
-        p.line(P_, "path-joint-b", "site", [(-12.0, 5.05), (-12.01, 6.95)], 0.03)
-        p.wash(P_, "balcony-light", "cantilever", "render", [(4.5, 5.6), (5.3, 7.2), (6.8, 7.2), (5.9, 5.4)], 4.33, role="detail")
-        p.touch(P_, "pipe-foot", "site", "deep", [(8.97, 0.52, K), (8.97, 0.88, K), (9.33, 0.88, K), (9.33, 0.52, K)], 0.03)
-    p.pipe("pipe", "cantilever", "pipe", PIPE50 if rich else PIPE200)
-    # ---- the model
-    p.lump("soil", "site", "soil", (-16, 16), (-2, -0.15), (-14, 14), role="ground", ease=0.05)
-    p.lump("lawn", "site", "lawn", (-16, 16), (-0.15, 0), (-14, 14), role="ground", ease=0.02)
-    p.lid("path", "site", "paving", (-16, -10.4), (5.0, 7.0), 0.0, proud=0.015, thick=0.08, solid="ground")
-    p.lump("plinth-wing", "house", "deep", (-8.5, -3.0), (-0.8, 0.55), (-7.5, 2.0), role="body")
-    p.lump("plinth-bar", "house", "deep", (-8.5, 3.5), (-0.8, 0.55), (2.0, 7.5), role="body")
-    p.lump("wing", "house", "render", (-9, -2.5), (0.55, 4.65), (-8, 1.5), role="body", ease=0.05, swell=(0.02, 0.02))
-    p.lump("bar", "house", "render", (-9, 4), (0.55, 4.65), (1.5, 8), role="body", ease=0.05, swell=(0.02, 0.02))
-    p.lid("roof-wing", "house", "roof", (-8.5, -3.0), (-7.5, 2.0), 4.65, proud=0.02, thick=0.08)
-    p.lid("roof-bar", "house", "roof", (-8.5, 3.92), (2.0, 7.5), 4.65, proud=0.02, thick=0.08)
-    p.lid("roof-shade", "house", "shade", (-4.6, -3.05), (-7.45, 1.95), 4.67, proud=0.02, thick=0.06)
-    p.lump("tip-room", "cantilever", "render", (4, 7.5), (0.55, 4.3), (1.5, 8), role="body", ease=0.05, swell=(0.0, 0.02))
-    p.lump("loggia-floor", "cantilever", "render", (7.45, 9), (0.55, 1.0), (1.5, 8), role="body", ease=0.03)
-    p.lump("loggia-roof", "cantilever", "render", (7.45, 9), (3.7, 4.3), (1.5, 8), role="body", ease=0.03)
-    p.lump("loggia-south", "cantilever", "render", (7.45, 9), (0.97, 3.73), (1.5, 1.9), role="body", ease=0.03)
-    p.lump("loggia-north", "cantilever", "render", (7.45, 9), (0.97, 3.73), (7.6, 8.0), role="body", ease=0.03)
-    p.lump("guard", "cantilever", "render", (4, 9), (4.25, 5.234), (7.6, 8.0), role="body", ease=0.03)
-    p.lid("balcony", "cantilever", "roof", (4.15, 8.6), (1.95, 7.55), 4.3, proud=0.02, thick=0.08)
-    if rich: p.lid("balcony-shade", "cantilever", "shade", (6.6, 8.55), (2.0, 4.6), 4.32, proud=0.02, thick=0.06)
-    p.lump("soffit", "cantilever", "deep", (4.06, 8.95), (0.51, 0.56), (1.56, 7.94), ease=0.02)
-    p.pane("shade-tip", "cantilever", "shade", "s", 8.2, 8.97, 0.58, 4.25, 1.5, proud=0.02, thick=0.06, solid="texture")
-    p.pane("shade-wing", "house", "shade", "s", -3.2, -2.52, 0.58, 4.6, -8.0, proud=0.02, thick=0.06, solid="texture")
-    p.pane("shade-wing-east", "house", "shade", "e", 0.9, 1.47, 0.58, 4.6, -2.5, proud=0.02, thick=0.06, solid="texture")
-    p.pane("shade-tip-north", "cantilever", "shade", "e", 7.62, 7.98, 0.58, 5.2, 9.0, proud=0.02, thick=0.06, solid="texture")
-    for i, z in enumerate((1.9, 3.8, 5.7)):
-        p.pane(f"front-glass-{i + 1}", "cantilever", "glass", "e", z + 0.02, z + 1.88, 1.0, 3.7, 7.5, proud=0.03, thick=0.08)
-        if rich: p.pane(f"front-glint-{i + 1}", "cantilever", "glint", "e", z + 1.0, z + 1.84, 1.05, 2.6, 7.53, proud=0.02, thick=0.04, solid="texture")
-    p.pane("railing", "cantilever", "plate", "e", 1.9, 7.6, 1.0, 2.1, 8.8, proud=0.0, thick=0.05)
-    p.pane("rail-plate-east", "cantilever", "plate", "e", 1.9, 7.6, 4.3, 5.2, 8.8, proud=0.0, thick=0.05)
-    p.pane("rail-plate-west", "cantilever", "plate", "w", 1.92, 5.55, 4.3, 5.07, 4.0, proud=0.0, thick=0.05)
-    p.pane("rail-plate", "cantilever", "plate", "s", 4.7, 8.5, 4.3, 5.07, 1.7, proud=0.0, thick=0.05)
-    p.pane("bar-glass", "house", "glass", "s", -1.7, 0.85, 1.0, 3.4, 1.5, proud=0.03, thick=0.08)
-    p.pane("bar-glint", "house", "glint", "s", -0.5, 0.8, 1.05, 2.9, 1.47, proud=0.02, thick=0.04, solid="texture")
-    p.pane("slide-glass", "slider", "glass", "s", 0.85, 3.3, 1.0, 3.4, 1.5, proud=0.05, thick=0.08)
-    if rich: p.pane("slide-glint", "slider", "glint", "s", 2.3, 3.25, 1.05, 2.8, 1.45, proud=0.02, thick=0.04, solid="texture")
-    p.pane("wing-glass", "house", "glass", "s", -7.5, -4.0, 1.0, 3.4, -8.0, proud=0.03, thick=0.08)
-    p.pane("wing-glint", "house", "glint", "s", -5.7, -4.05, 1.05, 2.9, -8.03, proud=0.02, thick=0.04, solid="texture")
-    p.pane("wing-glass-s", "house", "glass", "e", -7.1, -4.9, 1.0, 3.4, -2.5, proud=0.03, thick=0.08)
-    p.pane("wing-glass-n", "house", "glass", "e", -3.5, -1.3, 1.0, 3.4, -2.5, proud=0.03, thick=0.08)
-    p.pane("wing-eye", "house", "glass", "e", 0.0, 0.8, 2.2, 3.0, -2.5, proud=0.03, thick=0.08)
-    for i, x in enumerate((4.85, 5.85, 6.85, 7.85)):
-        p.pane(f"eye-{i + 1}", "cantilever", "glint", "s", x - 0.25, x + 0.25, 2.5, 3.0, 1.5, proud=0.03, thick=0.08)
-        p.pane(f"eye-n-{i + 1}", "cantilever", "glint", "n", x - 0.25, x + 0.25, 2.5, 3.0, 8.0, proud=0.03, thick=0.08)
-    p.pane("north-glass", "house", "glass", "n", -8.0, -6.5, 2.5, 3.0, 8.0, proud=0.03, thick=0.08)
-    p.pane("north-eye", "house", "glint", "n", -2.0, -1.5, 2.5, 3.0, 8.0, proud=0.03, thick=0.08)
-    p.pane("west-glass-a", "house", "glass", "w", -7.0, -5.4, 1.9, 3.4, -9.0, proud=0.03, thick=0.08)
-    p.pane("west-glass-b", "house", "glass", "w", -3.5, -1.5, 2.4, 3.0, -9.0, proud=0.03, thick=0.08)
-    p.pane("west-glass-c", "house", "glass", "w", -0.1, 0.9, 2.4, 3.0, -9.0, proud=0.03, thick=0.08)
-    p.pane("door", "house", "larch", "w", 5.5, 6.6, 1.0, 3.2, -9.0, proud=0.03, thick=0.08, solid="body")
-    p.lump("deck-bar", "site", "larch", (-2.5, 4.0), (0.59, 1.0), (-1.5, 1.5), role="body", ease=0.03)
-    p.lump("deck-wing", "site", "larch", (-2.5, 0.5), (0.59, 1.0), (-8.0, -1.5), role="body", ease=0.03)
-    p.lid("deck-shade-bar", "site", "larch-d", (-1.9, 3.98), (0.95, 1.47), 1.0, proud=0.012, thick=0.05)
-    p.lid("deck-shade-wing", "site", "larch-d", (-2.47, -1.95), (-7.95, 0.95), 1.0, proud=0.012, thick=0.05)
-    for name, x, z in (("post-a", 0.8, -1.15), ("post-b", 3.9, -1.15), ("post-c", -2.34, -1.15), ("post-d", 0.15, -7.89), ("post-e", 0.15, -5.69), ("post-f", 0.15, -3.49))[:6 if rich else 0]:
-        p.lump(name, "site", "larch-d", (x - 0.06, x + 0.06), (0, 0.6), (z - 0.06, z + 0.06), role="body", ease=0.02)
-    treads = ((0.0, 0.33, 1.73), (0.33, 0.66, 1.15), (0.66, 0.98, 0.57)) if not rich else ((0.0, 0.16, 1.73), (0.16, 0.33, 1.44), (0.33, 0.49, 1.15), (0.49, 0.66, 0.86), (0.66, 0.82, 0.57), (0.82, 0.98, 0.28))
-    for i, (y0, y1, run) in enumerate(treads):
-        p.lump(f"step-east-{i + 1}", "site", "larch", (4.0, 4.0 + run), (y0, y1), (-1.5, 1.5), role="body", ease=0.02)
-        p.lump(f"step-south-{i + 1}", "site", "larch", (-2.5, 0.5), (y0, y1), (-8.0 - run, -8.0), role="body", ease=0.02)
-    p.lump("podium", "site", "stone", (-10.9, -9.0), (0, 1.0), (5, 7), role="body", ease=0.03)
-    p.lump("podium-step-a", "site", "stone", (-11.4, -10.9), (0, 0.67), (5, 7), role="body", ease=0.03)
-    p.lump("podium-step-b", "site", "stone", (-11.9, -11.4), (0, 0.33), (5, 7), role="body", ease=0.03)
-    if rich: p.lump("heat-pump", "site", "steel", (-9.55, -9.1), (0.1, 1.05), (-1.1, 0.0), role="body", ease=0.04)
-    p.lump("hatch-upstand", "house", "alu", (-0.05, 4.05), (4.6, 4.7), (6.35, 7.6), role="body", ease=0.02)
-    p.lid("hatch", "hatch-lid", "glass", (0.0, 4.0), (6.4, 7.55), 4.7, proud=0.17, thick=0.17, solid="glazing")
-    if rich:
-        p.lump("pipe-foot", "site", "deep", (8.97, 9.33), (0, 0.04), (0.52, 0.88), role="body", ease=0.01)
-        p.lid("hatch-glint", "hatch-lid", "glint", (2.3, 3.94), (6.46, 7.2), 4.87, proud=0.02, thick=0.04)
-        p.lid("roof-light", "house", "render", (-7.6, -4.2), (4.6, 6.9), 4.67, proud=0.02, thick=0.05, solid="detail")
-    words = lambda a, b: a if rich else b
-    if not rich: p.leave({"model": "wing-glint bar-glint"})
-    p.finish(
-        {"essence": ("A white house in watercolour: walls are bare paper inside a light, wavering pencil line, their east ends and the soffit of the bridge carry a grey second wash, the recessed plinth is a dark neutral band with a cool blue touch where the bridge leaves it. Glass is a pale ultramarine pad with a deep reflection low on the right and a slip of paper as the light; the four small windows of the bridge wall are deep blue touches. The loggia at the tip is a blue field behind its glass plate, shaded cool under its roof. The veranda and its steps are sienna, the pipe is one stroke of yellow ochre that rises in an arc at the tip and rings the roof balcony; the site is a granulated sienna block with a darker stratum and a green lawn edge.", "Ein weisses Haus im Aquarell: die Wände sind blankes Papier in einer leichten, schwankenden Bleistiftlinie, ihre Ostenden und die Untersicht der Brücke tragen eine graue zweite Lavierung, der zurückgesetzte Sockel ist ein dunkles neutrales Band mit einem kühlen blauen Tupfer, wo die Brücke ihn verlässt. Glas ist ein helles Ultramarinfeld mit einer tiefen Spiegelung unten rechts und einem Streifen Papier als Licht; die vier kleinen Fenster der Brückenwand sind tiefblaue Tupfer. Die Loggia an der Spitze ist ein blaues Feld hinter ihrer Glasplatte, unter ihrem Dach kühl verschattet. Veranda und Treppen sind Siena, das Rohr ist ein Strich gelber Ocker, der an der Spitze im Bogen aufsteigt und den Dachbalkon umläuft; das Grundstück ist ein granulierter Siena-Block mit dunklerer Schicht und grünem Rasenrand."),
-         "proportions": ("Site block 32 x 28 x 2 m; floor at 1.0 m, walls to 4.65 m, cantilever 5 m long with its parapet at 4.3 m and the north guard at 5.23 m; glass front 5.7 x 2.7 m set back 1.5 m; pipe 0.17 m thick; edges sway by 8 to 20 mm.", "Geländeblock 32 x 28 x 2 m; Boden auf 1,0 m, Wände bis 4,65 m, Auskragung 5 m lang mit Attika auf 4,3 m und Nordbrüstung auf 5,23 m; Glasfront 5,7 x 2,7 m, 1,5 m zurückgesetzt; Rohr 0,17 m dick; Kanten schwanken um 8 bis 20 mm."),
-         "simplified": (words("Wall build-ups are one wash; frames are single pencil strokes; deck boards and treads are a few graphite lines; the roof is one granulated field with one shade and one paper light.", "As 1:50 with fewer strokes: two tread lines per stair, three board lines, one mullion per pane, reflections only on the large panes."), words("Wandaufbauten sind eine Lavierung; Rahmen sind einzelne Bleistiftstriche; Deckbretter und Stufen sind wenige Graphitlinien; das Dach ist ein granuliertes Feld mit einem Schatten und einem Papierlicht.", "Wie 1:50 mit weniger Strichen: zwei Stufenlinien je Treppe, drei Brettlinien, eine Sprosse je Scheibe, Spiegelungen nur auf den grossen Scheiben.")),
-         "omitted": (words("Joists and beams of the deck, glazing beads, door (west), west and north windows (not seen in these views), pipe fin plate.", "Deck joists, beams and posts, heat pump, blades of grass, paper lights of the small panes, pipe plates, door and windows of west and north."), words("Balken und Träger des Decks, Glasleisten, Tür (West), West- und Nordfenster (in diesen Ansichten nicht sichtbar), Rohrlasche.", "Balken, Träger und Pfosten des Decks, Wärmepumpe, Grashalme, Papierlichter der kleinen Scheiben, Rohrplatten, Tür und Fenster in West und Nord."))},
-        {"essence": ("Soft blocks: wing and bar in paper white on two dark plinth blocks, the cantilever as a room block with an open loggia frame at its end, the glass front set back behind the railing plate. Second washes are thin bodies proud of their first wash: grey on the east ends, on the lower right of the roofs and under the soffit, sienna on the deck along the walls. Panes stand 30 mm proud with a deep reflection body on the large ones; the bridge windows are deep blue pads on both bridge walls. The pipe is one soft line; steps are soft treads.", "Weiche Blöcke: Flügel und Riegel in Papierweiss auf zwei dunklen Sockelblöcken, die Auskragung als Raumblock mit offenem Loggiarahmen am Ende, die Glasfront hinter der Brüstungsplatte zurückgesetzt. Zweite Lavierungen sind dünne Körper vor ihrer ersten: grau an den Ostenden, rechts unten auf den Dächern und unter der Untersicht, Siena auf dem Deck entlang der Wände. Scheiben stehen 30 mm vor, die grossen mit einem tiefen Spiegelkörper; die Brückenfenster sind tiefblaue Felder auf beiden Brückenwänden. Das Rohr ist eine weiche Linie; Treppen sind weiche Stufen."),
-         "proportions": ("As the drawing of this scale; panes 80 mm thick and 30 mm proud, second-wash bodies 12 to 20 mm proud, block edges eased by 20 to 50 mm.", "Wie die Zeichnung dieses Massstabs; Scheiben 80 mm dick und 30 mm vorstehend, Körper der zweiten Lavierung 12 bis 20 mm vorstehend, Blockkanten um 20 bis 50 mm gerundet."),
-         "simplified": (words("Six soft treads per stair; roofs are lids without parapet relief; the loggia frame is four soft bars.", "Three soft treads per stair; roofs are lids without parapet relief; the loggia frame is four soft bars."), words("Sechs weiche Stufen je Treppe; Dächer sind Deckel ohne Attikarelief; der Loggiarahmen besteht aus vier weichen Balken.", "Drei weiche Stufen je Treppe; Dächer sind Deckel ohne Attikarelief; der Loggiarahmen besteht aus vier weichen Balken.")),
-         "omitted": ("Graphite strokes as bodies, deck joists, glazing frames, pipe fin plate.", "Graphitstriche als Körper, Deckbalken, Verglasungsrahmen, Rohrlasche.")},
-        NOTES)
+    L = p.level
+    p.brush = True
+    g = (6, 2.6, 1.6, 1)[L]
+    b = 0.012 * g
+    hatch = "granulation" if L >= 2 else None
+    least = (1.2, 0.8, 0.6, 0.0)[L]
+    lap = 0.3 if L == 0 else 0.0
 
+    p.lay(E_, "soil", "site", "soil", -17, -1.3, 17, 0, 30, sway=((0.02, -0.02, 0.015), (0.03, -0.02), (-0.04, 0.03, -0.03), (0.03, -0.02)), hatch=hatch)
+    p.touch(E_, "lawn", "site", "lawn-d", [(-17, 0.0, K), (-6, b), (5, -b / 2), (17, 0.0, K), (17, -0.15 - b, K), (3, -0.17 - 2 * b), (-9, -0.14 - b), (-17, -0.16 - b, K)], 30.1)
+    if L >= 1: p.touch(E_, "soil-drop", "site", "soil-d", [(10.5, -1.27), (17, -1.27, K), (17, -0.7), (14.8, -0.95), (12.6, -1.15)], 30.2)
+    p.lay(E_, "guard-north", "house", "skin", 2.37, 4.25, 9.5, 5.3, -8.5)
+    if L >= 2: p.lay(E_, "guard-post", "house", "skin", 0.8, 4.25, 1.31, 5.3, -8.5)
+    p.form(E_, "bar", "house", "skin", [(-3.0, 0.49, K), (-3.0, 4.65, K), (-1.1, 4.65 + b), (0.8, 4.65, K), (0.8, 4.3, K), (2.6, 4.3 + b), (4.5, 4.3, K), (4.5, 0.49 - b, K), (4.5, 0.0, K), (-3.0, 0.0, K)], -2.41, cover=True)
+    p.lay(E_, "tip", "cantilever", "skin", 4.5, 0.49, 9.5, 4.3, -2.4, cover=L >= 1)
+    if L >= 1: p.lay(E_, "rail-plate", "cantilever", "plate", 1.3, 4.32, 9.0, 5.05, -2.6, role="glazing")
+    if L >= 2:
+        p.facade("skin-bar-south", "house", "skin", "s", 2.4, [(-3.0, 0.49), (4.5, 0.49), (4.5, 4.3), (0.8, 4.3), (0.8, 4.65), (-3.0, 4.65)], (), rhombi(-2.95, 4.5, 1.0, 4.3, SOUTH_BAR, L) if L == 3 else [[(x - 0.27, y), (x, y - 0.47), (x + 0.28, y), (x, y + 0.46)] for x, y in ((-2.5, 1.7), (-2.47, 2.95), (4.02, 1.5), (3.98, 2.75))])
+        p.facade("skin-tip-south", "cantilever", "skin", "s", 2.4, box2(4.5, 0.49, 9.5, 4.3), (), rhombi(4.5, 9.45, 0.5, 4.3, SOUTH_BAR, L, bare=((6, 0), (5, 0), (5, 1)) if L == 3 else ()))
+    p.window("bar-glass", "house", "s", -2.0, 0.75, 1.0, 3.4, 2.4, back=1, glint=L >= 1)
+    p.window("slide-glass", "slider", "s", 0.75, 3.5, 1.0, 3.4, 2.4, glint=L >= 2)
+    if L >= 2: p.line(E_, "mullion", "house", [(0.75, 1.0), (0.76, 2.2), (0.75, 3.4)], -2.3)
+    p.window("lamp-window", "cantilever", "s", 5.95, 6.55, 2.2, 2.6, 2.4, ink="glint", least=least)
+    p.window("bench-window", "cantilever", "s", 8.2, 8.8, 1.6, 2.2, 2.4, ink="glint", least=least)
+    p.touch(E_, "shade-tip", "cantilever", "shade", [(4.55, 0.51, K), (9.47, 0.51, K), (9.47, 4.2, K), (9.2, 3.9), (9.12, 2.0), (9.05, 1.0), (7.2, 0.72), (4.6, 0.66, K)] if L else [(4.55, 0.55, K), (9.4, 0.55, K), (9.4, 4.1, K), (8.95, 3.7), (8.8, 1.4), (4.6, 1.0, K)], -2.35)
+    if L >= 2: p.touch(E_, "cool-under", "house", "cool", [(4.5, 0.02, K), (4.5, 0.47, K), (6.4, 0.47), (5.2, 0.2)], -2.34)
+    if L >= 1:
+        p.lay(E_, "deck", "site", "larch", -3.0, 0.49, 4.5, 0.98, 0.6, cover=True)
+        p.lay(E_, "tier", "site", "larch-d", 0.0, 0.0, 5.4, 0.49, 1.5, cover=True)
+        p.lay(E_, "deck-wing", "site", "larch", -3.0, 0.49, 0.0, 0.98, 10.0, cover=True)
+        p.lay(E_, "tier-wing", "site", "larch-d", -3.0, 0.0, 0.9, 0.49, 10.9, cover=True)
+        for i, (x0, y0) in enumerate(((4.5, 0.49), (5.4, 0.0))): p.form(E_, f"steps-east-{i + 1}", "site", "larch", [(x0, y0, K), (x0, y0 + 0.33, K), (x0 + 0.3, y0 + 0.33, K), (x0 + 0.3, y0 + 0.165, K), (x0 + 0.6, y0 + 0.165, K), (x0 + 0.6, y0, K)], 1.4, curve=False)
+        if L >= 2:
+            for i, y in enumerate((0.0, 0.49)): p.lay(E_, f"steps-south-{i + 1}", "site", "larch", -2.4, y, -0.6, y + 0.33, 11.5 - i, role="body")
+    else:
+        p.form(E_, "deck", "site", "larch", [(-3.0, 0.0, K), (-3.02, 0.98, K), (0.8, 0.98 + b), (4.5, 0.98, K), (6.0, 0.0, K)], 0.6, cover=True)
+    if L == 3:
+        for i, y in enumerate((0.165, 0.655)): p.line(E_, f"tread-south-{i + 1}", "site", [(-2.36, y), (-1.5, y + 0.008), (-0.64, y)], 11.52)
+    p.lay(E_, "wing", "house", "skin", -9.5, 0.49, -3.0, 4.65, 10, cover=True)
+    p.lay(E_, "wing-foot", "house", "stone", -9.5, 0.0, -3.0, 0.49, 10, role="texture")
+    if L >= 2: p.facade("skin-wing-south", "house", "skin", "s", -10.0, box2(-9.5, 0.49, -3.0, 4.65), (), rhombi(-9.45, -3.05, 0.55, 4.6, SOUTH_WING, L, bare=((6, 0), (6, 1), (5, 0)) if L == 3 else ((3, 0),)))
+    p.window("wing-glass", "house", "s", -6.55, -3.95, 1.0, 3.4, -10.0, glint=L >= 1)
+    if L >= 1: p.touch(E_, "wing-shade", "house", "shade", [(-3.3, 0.52, K), (-3.02, 0.52, K), (-3.02, 4.6, K), (-3.26, 4.45), (-3.34, 2.4)], 10.06)
+    if L == 3:
+        p.lay(E_, "heat-pump", "site", "steel", -10.05, 0.0, -9.6, 1.05, -3.15, role="texture")
+        p.line(E_, "wing-coping", "house", [(-9.48, 4.52), (-6.0, 4.53), (-3.02, 4.52)], 10.05)
+        p.line(E_, "blade-a", "site", [(-13.4, 0.0), (-13.32, 0.12)], 30.3)
+        p.line(E_, "blade-b", "site", [(12.0, 0.0), (12.08, 0.13)], 30.3)
+    p.cast(E_, "ground-dash", "site", [(4.6, 0.0), (7.0, b), (10.4, 0.0), (9.9, -0.05 - 2 * b), (5.5, -0.05 - 2 * b)])
 
-def s50(): fine(50)
+    p.lay(F_, "soil", "site", "soil", -16, -1.3, 16, 0, 30, sway=((0.02, -0.02, 0.015), (0.03, -0.02), (-0.04, 0.03, -0.03), (0.03, -0.02)), hatch=hatch)
+    p.touch(F_, "lawn", "site", "lawn-d", [(-16, 0.0, K), (-3, b), (6, -b / 2), (16, 0.0, K), (16, -0.15 - b, K), (2, -0.17 - 2 * b), (-16, -0.15 - b, K)], 30.1)
+    p.lay(F_, "wing-east", "house", "skin", -10.0, 0.49, 2.4, 4.65, -3.0)
+    if L >= 2: p.facade("skin-wing-east", "house", "skin", "e", -3.0, box2(-9.95, 0.49, 2.45, 4.65), (), rhombi(-9.95, 2.35, 1.0, 4.6, EAST_WING, L, bare=((5, 0), (5, 1), (4, 0))) if L == 3 else [[(z - 0.27, y), (z, y - 0.46), (z + 0.28, y), (z, y + 0.45)] for z, y in ((-9.3, 1.75), (-9.27, 2.95), (-6.35, 1.7), (-5.72, 2.35), (-6.38, 3.0), (-2.55, 1.75), (-2.52, 2.9), (-0.56, 1.8), (-0.53, 2.95), (-7.5, 4.02), (-6.4, 4.05), (-5.3, 4.02), (-4.2, 4.04), (-3.1, 4.0), (-2.0, 4.03), (-0.9, 4.02), (0.2, 4.04), (1.3, 4.01))])
+    p.window("wing-glass-a", "house", "e", -8.6, -7.0, 1.0, 3.4, -3.0)
+    p.window("wing-glass-b", "house", "e", -5.05, -3.05, 1.0, 3.4, -3.0, glint=L >= 2, again=(2, (0, 0, 5.0)) if L < 3 else None)
+    if L >= 1: p.window("wing-door", "house", "e", -2.05, -1.05, 1.0, 3.4, -3.0, ink="glint" if L < 2 else "glass", glint=L == 3)
+    p.window("wing-glass-c", "house", "e", -0.05, 1.95, 1.0, 3.4, -3.0, glint=L >= 2, model=L == 3)
+    p.lay(F_, "podium", "site", "stone", 8.9, 0.0, 10.3, 0.98, -3.6)
+    p.form(F_, "entrance-steps", "site", "stone", [(10.3, 0.0, K)] + [(z, y, K) for k in range(5) for z, y in ((11.8 - 0.3 * k, 0.164 * k), (11.8 - 0.3 * k, 0.164 * (k + 1)))] + [(10.3, 0.82, K)] if L >= 2 else [(10.3, 0.0, K), (10.3, 0.98, K), (11.8, 0.0, K)], -3.6, curve=False)
+    if L >= 2: p.lay(F_, "canopy", "house", "stone", 8.9, 3.46, 10.3, 3.6, -3.5)
+    p.lay(F_, "roof-stair", "house", "stone", 8.9, 0.98, 9.9, 4.15, -3.4)
+    if L >= 1: p.lay(F_, "stair-guard", "house", "plate", 8.9, 4.15, 9.92, 5.12, -3.4, role="glazing")
+    if L >= 1:
+        p.lay(F_, "deck", "site", "larch", -10.0, 0.49, 2.4, 0.98, 0.0, cover=True)
+        p.lay(F_, "tier", "site", "larch-d", -10.9, 0.0, 2.4, 0.49, 0.9, cover=True)
+        for i, (z0, y0) in enumerate(((-10.0, 0.49), (-10.9, 0.0))): p.form(F_, f"steps-south-{i + 1}", "site", "larch", [(z0, y0, K), (z0, y0 + 0.33, K), (z0 - 0.3, y0 + 0.33, K), (z0 - 0.3, y0 + 0.165, K), (z0 - 0.6, y0 + 0.165, K), (z0 - 0.6, y0, K)], 0.95, curve=False)
+        if L >= 2:
+            for i, (x, y) in enumerate(((6.0, 0.0), (5.1, 0.49))): p.lay(F_, f"steps-east-{i + 1}", "site", "larch", 0.0, y, 1.8, y + 0.33, x)
+    else:
+        p.form(F_, "deck", "site", "larch", [(-11.5, 0.0, K), (-10.0, 0.98, K), (-4.0, 0.98 + b), (2.4, 0.98, K), (2.4, 0.0, K)], 0.9, cover=True)
+    p.lay(F_, "bar-foot", "house", "cool", 2.4, 0.0, 8.9, 0.49, 4.5, role="texture")
+    p.form(F_, "tip", "cantilever", "skin", [(2.4, 0.49, K), (2.4, 4.3, K), (5.5, 4.3 + b), (8.5, 4.3, K), (8.5, 5.3, K), (8.9, 5.3, K), (8.9 + b, 3.0), (8.9, 0.49, K), (5.6, 0.49 - b)], 9.5, cover=True)
+    p.window("front-glass-a", "cantilever", "e", 2.8, 4.7, 1.0, 3.7, 9.53, model=False)
+    p.window("front-glass-b", "loggia-slider", "e", 4.7, 6.6, 1.0, 3.7, 9.52, glint=L >= 2, model=False)
+    p.window("front-glass-c", "cantilever", "e", 6.6, 8.5, 1.0, 3.7, 9.53, glint=L >= 1, model=False)
+    if L >= 1:
+        p.touch(F_, "loggia-cool", "cantilever", "glint", [(2.82, 3.68, K), (8.48, 3.68, K), (8.48, 3.3), (5.9, 3.38), (3.3, 3.25), (3.08, 2.2), (2.82, 2.1, K)], 9.6)
+        p.lay(F_, "railing", "cantilever", "plate", 2.8, 1.0, 8.5, 2.1, 9.61, role="body" if L >= 2 else "glazing")
+        p.lay(F_, "rail-plate", "cantilever", "plate", 2.9, 4.32, 8.5, 5.05, 9.3, role="glazing")
+    p.touch(F_, "shade-tip", "cantilever", "shade", [(2.45, 0.51, K), (8.88, 0.51, K), (8.88, 5.2, K), (8.56, 5.1), (8.6, 2.4), (8.52, 0.84), (5.4, 0.72), (2.5, 0.7, K)], 9.62)
+    if L == 3:
+        p.line(F_, "mullion-a", "cantilever", [(4.7, 2.12), (4.71, 2.9), (4.7, 3.7)], 9.65)
+        p.line(F_, "mullion-b", "cantilever", [(6.6, 2.12), (6.61, 2.9), (6.6, 3.7)], 9.65)
+        p.line(F_, "wing-coping", "house", [(-9.95, 4.52), (-4.0, 4.532), (2.3, 4.52)], -2.9)
+    p.cast(F_, "ground-dash", "site", [(2.6, 0.0), (5.5, b), (9.6, 0.0), (9.2, -0.05 - 2 * b), (4.0, -0.05 - 2 * b)])
 
+    p.lay(P_, "lawn", "site", "lawn", -17, -16, 17, 16, 0, sway=((0.03, -0.03, 0.02), (-0.03, 0.03), (0.03, -0.03, 0.03), (0.03, -0.02)))
+    p.touch(P_, "lawn-drop", "site", "lawn-d", [(1, -15.9, K), (16.9, -15.9, K), (16.9, -4, K), (14.2, -8.5), (9, -13.0)], 0.01)
+    if L >= 1: p.lay(P_, "path", "site", "paving", -5.6, 11.8, -3.6, 16, 0.02)
+    if L >= 2:
+        p.touch(P_, "lawn-west", "site", "lawn-d", [(-16.2, -6.0), (-13.4, -3.2), (-12.0, -6.8), (-14.0, -9.5)], 0.01)
+        p.touch(P_, "lawn-north", "site", "lawn-d", [(11.5, 12.2), (13.5, 14.4), (15.4, 12.0), (13.0, 10.2)], 0.01)
+    p.lay(P_, "podium", "site", "stone", -5.6, 8.9, -3.6, 11.8, 0.98)
+    for i, z in enumerate((10.6, 10.9, 11.2, 11.5) if L == 3 else (10.8, 11.3) if L == 2 else ()): p.line(P_, f"podium-tread-{i + 1}", "site", [(-5.55, z), (-4.6, z + 0.008), (-3.65, z)], 0.99)
+    p.cast(P_, "ground-pool", "site", [(9.5, 8.9, K), (10.9, 7.5), (10.9, 1.0), (6.3, 1.0), (6.3, -2.6), (1.9, -2.6), (1.9, -12.2), (-8.1, -11.6), (-9.5, -10.0, K), (-3.0, -10.0, K), (-3.0, 2.4, K), (9.5, 2.4, K)])
+    if L == 3: p.lay(P_, "heat-pump", "site", "steel", -10.05, 3.15, -9.6, 4.25, 1.05, role="texture")
+    if L >= 1: p.form(P_, "tier", "site", "larch-d", [(-3.0, -10.9, K), (0.9, -10.9, K), (0.9 + b, -6.0), (0.9, -1.5, K), (5.4, -1.5, K), (5.4, 2.4, K), (4.5, 2.4, K), (4.5, -0.6, K), (0.0, -0.6, K), (0.0, -10.0, K), (-3.0, -10.0, K)], 0.49)
+    p.form(P_, "deck", "site", "larch", [(-3.0, -10.0, K), (-1.5, -10.0 - b), (0.0, -10.0, K), (0.0 + b, -5.4), (0.0, -0.6, K), (2.2, -0.6 - b), (4.5, -0.6, K), (4.5, 2.4, K), (-3.0, 2.4, K)], 0.98)
+    if L >= 1:
+        p.touch(P_, "deck-shade", "site", "larch-d", [(-3.0, 2.4, K), (4.5, 2.4, K), (4.48, 1.95), (1.0, 1.85), (-2.35, 1.75), (-2.45, -3.0), (-2.5, -9.95), (-3.0, -10.0, K)], 0.99)
+        p.lay(P_, "steps-east", "site", "larch", 5.4, 0.0, 6.0, 1.8, 0.5)
+        p.lay(P_, "steps-south", "site", "larch", -2.4, -11.5, -0.6, -10.9, 0.5)
+    for i, z in enumerate((-0.2, 0.3, 0.8, 1.3) if L == 3 else (0.4,) if L == 2 else ()): p.line(P_, f"board-bar-{i + 1}", "site", [(0.1, z), (2.2, z + 0.008), (4.45, z)], 1.0)
+    for i, x in enumerate((-2.0, -1.5, -1.0, -0.5) if L == 3 else (-1.6, -0.8) if L == 2 else ()): p.line(P_, f"board-wing-{i + 1}", "site", [(x, -9.95), (x + 0.008, -5.0), (x, 1.6 if L == 3 else -0.7)], 1.0)
+    p.form(P_, "house", "house", "rim", [(-9.5, -10.0, K), (-6.2, -10.0 - b), (-3.0, -10.0, K), (-3.0 + b, -4.0), (-3.0, 2.4, K), (0.7, 2.4 - b), (4.5, 2.4, K), (4.5, 8.9, K), (-2.5, 8.9 + b), (-9.5, 8.9, K), (-9.5 - b, 0.0)], 4.65)
+    p.form(P_, "roof", "house", "roof", [(-9.1, -9.6, K), (-3.4, -9.6, K), (-3.4, 2.8, K), (0.8, 2.8, K), (0.8, 8.5, K), (-9.1, 8.5, K)], 4.66, role="glazing")
+    if L >= 1: p.touch(P_, "roof-shade", "house", "cool", [(-5.6, -9.55), (-3.45, -9.55, K), (-3.45, 2.75, K), (0.75, 2.85, K), (0.75, 7.0), (0.1, 4.4), (-1.5, 3.7), (-3.9, 3.5), (-4.3, -2.0), (-4.7, -7.0)], 4.68)
+    if L == 3: p.form(P_, "roof-light", "house", "rim", [(-8.5, 5.6), (-7.2, 7.9), (-4.0, 8.0), (-5.1, 6.2), (-7.2, 5.3)], 4.7, role="glazing")
+    p.lay(P_, "tip", "cantilever", "rim", 4.5, 2.4, 9.5, 8.9, 4.3)
+    p.form(P_, "terrace", "cantilever", "terrace", [(1.2, 8.5, K), (1.2, 4.2), (1.65, 3.2), (2.6, 2.8), (7.7, 2.8), (8.65, 3.2), (9.1, 4.2), (9.1, 8.5, K)], 4.69, role="glazing")
+    if L >= 1: p.touch(P_, "terrace-shade", "cantilever", "cool", [(6.1, 2.95), (8.2, 3.1), (9.0, 4.2), (9.05, 7.2), (8.5, 5.2), (7.5, 3.9)], 4.7)
+    p.lay(P_, "roof-stair", "house", "stone", -3.6, 8.9, 2.38, 9.92, 4.15)
+    if L >= 2: p.lay(P_, "canopy", "house", "stone", -5.7, 8.9, -3.62, 10.3, 3.6)
+    for i, x in enumerate((-3.0, -2.4, -1.8, -1.2, -0.6, 0.0, 0.6, 1.2) if L == 3 else (-2.6, -1.3, 0.0, 1.3) if L == 2 else ()): p.line(P_, f"stair-tread-{i + 1}", "house", [(x, 8.95), (x + 0.006, 9.4), (x, 9.85)], 5.16)
+    r = (0.12, 0.1, 0.09, 0.085)[L]
+    p.pipe("pipe", "cantilever", "pipe", bent([(9.3, 0.0, 10.1), (9.3, 5.15, 10.1), (9.3, 5.15, 2.6), (1.0, 5.15, 2.6), (1.0, 5.15, 8.5)], 1.6, r, (4, 6, 8, 10)[L]))
 
-def s100(): fine(100)
+    p.cube("soil", "site", "soil", (-17, 17), (-1.3, -0.15), (-16, 16), role="ground")
+    p.cube("lawn", "site", "lawn", (-17, 17), (-0.15, 0), (-16, 16), role="ground", r=0.03)
+    if L >= 1: p.cube("path", "site", "paving", (-5.6, -3.6), (-0.1, 0.02), (11.8, 15.95), role="ground", r=0.01)
+    outline = [(-9.5, -10.0), (-3.0, -10.0), (-3.0, 2.4), (4.5, 2.4), (4.5, 8.9), (-9.5, 8.9)]
+    p.push("foot", "house", "stone", "plan", outline, -0.8, 0.49, soft_=0.05)
+    t = 0.05 if L >= 2 else 0.0  # the skin plates of 1:50 and 1:100 stand on a core in the second pigment
+    core, over = ("mark", 0.0) if L >= 2 else ("skin", 0.05)
+    p.shell("walls", "house", core, [(-9.5 + t, -10.0 + t), (-3.0 - t, -10.0 + t), (-3.0 - t, 2.4 + t), (4.5, 2.4 + t), (4.5, 8.9 - t), (-9.5 + t, 8.9 - t)], (0.49, 4.35 if L >= 2 else 4.28), tops={2: 4.28}, open=(3,), room=(0.45, 4.22), deep=[1.2, 1.2, 1.2, 0.0, 1.2, 1.2], floor=1.0 if L >= 2 else None)
+    p.push("parapet", "house", "rim" if t else "skin", "plan", [(-9.5 + t, -10.0 + t), (-3.0 - t, -10.0 + t), (-3.0 - t, 2.4 + t), (0.8, 2.4 + t), (0.8, 8.9 - t), (-9.5 + t, 8.9 - t)], 4.35 if L >= 2 else 4.28, 4.65, holes=([(-9.1, -9.6), (-3.4, -9.6), (-3.4, 2.8), (0.4, 2.8), (0.4, 8.5), (-9.1, 8.5)],))
+    p.push("roof", "house", "roof", "plan", [(-9.12, -9.62), (-3.38, -9.62), (-3.38, 2.78), (0.42, 2.78), (0.42, 8.52), (-9.12, 8.52)], 4.3, 4.4, role="texture")
+    p.shell("tip", "cantilever", core, box2(4.5, 2.4 + t, 9.5 - t, 8.9 - t), (0.49, 4.28), thick=0.4 - t, open=(1, 3))
+    if L < 3: p.cube("tip-slabs", "cantilever", core, (4.5, 9.5 - t), (0.49, 1.0), (2.78, 8.52), r=0.0, again=(2, (0, 3.21, 0)))
+    else:
+        for name, y0, y1 in (("floor", 0.49, 1.0), ("ceiling", 3.7, 4.28)): p.cube("tip-slab-" + name, "cantilever", core, (4.5, 9.5 - t), (y0, y1), (2.78, 8.52), r=0.0)
+    end = (7.0, 7.2, 7.3, 7.3)[L]
+    p.push("tip-room", "cantilever", "room", "plan", [(4.5, 3.15), (end, 3.15), (end, 4.62), (7.5, 4.62), (7.5, 4.76), (end, 4.76), (end, 8.15), (4.5, 8.15)], 0.98, 3.72, role="detail")
+    if L: p.cube("tip-floor", "cantilever", "floor", (4.5, 7.9), (0.94, 1.02), (2.78, 8.52), role="texture", r=0.0)
+    if L >= 2: p.push("loggia-frame", "cantilever", "skin", "front", [(2.4 + t, 0.49), (8.9 - t, 0.49), (8.9 - t, 4.28), (2.4 + t, 4.28)], 9.45, 9.5, holes=(box2(2.8, 1.0, 8.5, 3.7),))
+    p.cube("kerb", "cantilever", "rim" if t else "skin", (0.8, 9.5), (4.2, 4.3), (2.4 + t, 8.9 - t), r=0.0)
+    p.push("terrace", "cantilever", "terrace", "plan", [(1.2, 8.5), (1.2, 4.2), (1.65, 3.2), (2.6, 2.8), (7.7, 2.8), (8.65, 3.2), (9.1, 4.2), (9.1, 8.5)], 4.25, 4.34, role="texture", soft_=0.1)
+    p.cube("guard-north", "cantilever", "skin", (2.37, 9.5), (4.25, 5.3), (8.5, 8.9))
+    if L >= 1:
+        p.cube("guard-post", "house", "skin", (0.8, 1.31), (4.25, 5.3), (8.5, 8.9))
+        p.push("rail-plate", "cantilever", "plate", "plan", band(bent([(9.3, 0, 8.5), (9.3, 0, 2.6), (1.0, 0, 2.6), (1.0, 0, 8.5)], 1.6, 0.03, 6), 0.03), 4.3, 5.07, role="glazing")
+        p.cube("railing", "cantilever", "plate", (9.27, 9.33), (0.98, 2.1), (2.8, 8.5), role="glazing", r=0.01)
+    front = 7.95
+    for name, bone, z0 in (("a", "cantilever", 2.8), ("b", "loggia-slider", 4.7), ("c", "cantilever", 6.6))[:3 if L == 3 else 2]: p.window("front-glass-" + name, bone, "e", z0 + 0.02, z0 + 1.88, 1.0, 3.7, front, draw=False, back=name != "b", glint=L == 3 and name == "c", again=(2, (0, 0, 3.8)) if name == "a" and L < 3 else None)
+    p.window("door", "house", "n", -5.3, -4.2, 1.0, 3.4, 8.9, ink="larch-d", solid="body")
+    p.window("chair-window", "cantilever", "n", 6.95, 7.55, 1.6, 2.2, 8.9, ink="glint", least=least)
+    if L >= 1:
+        p.window("study-window", "house", "n", -8.2, -6.8, 1.8, 3.4, 8.9)
+        for i, o in enumerate(WEST): 
+            if L == 3 or L == 2 and i not in (1, 4) or i in (2, 3, 5): p.window(f"west-window-{i + 1}", "house", "w", *(o if L != 2 or i != 2 else (-4.2, -1.6, 2.2, 3.4)), -9.5, again=(2, (0, 0, 6.5)) if i == 3 and L < 3 else None, model=L == 3 or i != 5)
+    if L >= 2:
+        p.window("door-light", "house", "n", -4.2, -3.7, 1.0, 3.4, 8.9)
+        p.facade("skin-north", "house", "skin", "n", 8.9, [(-9.5, 0.49), (4.5, 0.49), (4.5, 4.3), (0.8, 4.3), (0.8, 4.65), (-9.5, 4.65)], (), rhombi(-9.45, 4.45, 1.0, 4.25, NORTH + [(-3.7, 2.5, 0.0, 5.0), (-5.7, -3.5, 3.3, 3.7)], L))
+        p.facade("skin-tip-north", "cantilever", "skin", "n", 8.9, box2(4.5, 0.49, 9.5, 4.3), (), rhombi(4.55, 9.45, 0.5, 4.3, NORTH, L))
+        p.facade("skin-west", "house", "skin", "w", -9.5, box2(-9.95, 0.49, 8.85, 4.65), (), rhombi(-9.95, 8.85, 0.55, 4.6, WEST, L))
+        p.cube("canopy", "house", "stone", (-5.7, -3.5), (3.46, 3.6), (8.88, 10.3), r=0.02)
+        p.cube("heat-pump", "site", "steel", (-10.05, -9.6), (0.0, 1.05), (3.15, 4.25))
+        p.cube("pipe-foot", "site", "stone", (8.95, 9.65), (0.0, 0.05), (9.75, 10.45), r=0.01)
+    p.push("deck", "site", "larch", "plan", [(-3.0, 2.42), (4.5, 2.42), (4.5, -0.6), (0.0, -0.6), (0.0, -10.0), (-3.0, -10.0)], 0.0, 0.98, soft_=0.04)
+    if L >= 1:
+        p.push("tier", "site", "larch-d", "plan", [(-3.0, -9.9), (-3.0, -10.9), (0.9, -10.9), (0.9, -1.5), (5.4, -1.5), (5.4, 2.4), (4.4, 2.4), (4.4, -0.5), (-0.1, -0.5), (-0.1, -9.9)], 0.0, 0.49, soft_=0.04)
+        treads = [(4.45, 0.0), (6.0, 0.0), (6.0, 0.165), (5.7, 0.165), (5.7, 0.33), (5.4, 0.33), (5.4, 0.495), (5.1, 0.495), (5.1, 0.655), (4.8, 0.655), (4.8, 0.82), (4.45, 0.82)]
+        p.push("steps-east", "site", "larch", "side", treads, 0.0, 1.8)
+        p.push("steps-south", "site", "larch", "front", [(-5.5 - x, y) for x, y in treads], -2.4, -0.6)
+    else:
+        p.push("steps", "site", "larch-d", "plan", [(-3.0, -9.9), (-3.0, -11.5), (0.9, -11.5), (0.9, -1.5), (6.0, -1.5), (6.0, 2.4), (4.4, 2.4), (4.4, -0.5), (-0.1, -0.5), (-0.1, -9.9)], 0.0, 0.49, soft_=0.1)
+    n = (0, 3, 5, 5)[L]
+    p.push("podium", "site", "stone", "front", [(8.88, 0.0), (11.8, 0.0)] + ([(z, y) for k in range(n) for z, y in ((11.8 - 1.5 * k / n, 0.98 * (k + 1) / (n + 1)), (11.8 - 1.5 * (k + 1) / n, 0.98 * (k + 1) / (n + 1)))] if L else []) + [(10.3, 0.98), (8.88, 0.98)], -5.6, -3.6)
+    p.push("roof-stair", "house", "stone", "side", [(-3.6, 0.0), (-3.3, 0.98), (1.5, 4.12), (2.36, 4.15), (2.36, 3.75), (1.6, 3.75), (-3.1, 0.6), (-3.1, 0.0)], 8.88, 9.9)
+    p.push("stair-guard", "house", "plate", "side", [(-3.6, 0.98), (-3.3, 0.98), (1.55, 4.03), (2.38, 4.03), (2.38, 5.15), (1.16, 5.15), (-3.6, 2.16)], 9.88, 9.94 if L else 9.98, role="glazing")
+
+    if L == 2: p.leave({"model": "*-glint canopy heat-pump pipe-foot guard-post door-light path stair-guard", E_: "soil-drop mullion cool-under guard-post bar-glass-glint steps-south-1", F_: "canopy wing-glass-b-glint wing-door steps-south-1 steps-east-1 stair-guard loggia-cool"})
+    if L == 1: p.leave({"model": "*-glint path railing wing-door stair-guard", E_: "soil-drop steps-east-1 *-glint wing-shade", F_: "stair-guard wing-door steps-south-1 front-glass-c-glint loggia-cool roof-stair"})
+    if L == 0: p.leave({"model": "stair-guard door chair-window wing-glass-a terrace", F_: "entrance-steps roof-stair bar-foot wing-glass-a"})
+    p.tell(
+        (("A reed green house in watercolour: the walls are one pale sap green wash inside a wavering pencil line, and on them the ornament stands as rows of rhombi, each one touch of the loaded brush, thinning out where the light falls; the bar runs out over the lawn on a cool blue shadow, with one low and one wide little window in full ultramarine; the veranda is burnt sienna in two tones for its two levels, the pipe one yellow ochre stroke that rises beside the tip and runs round the terrace.", "Ein schilfgrünes Haus in Aquarell: Die Wände sind eine helle saftgrüne Lavierung in einer schwankenden Bleistiftlinie, darauf steht das Ornament in Reihen von Rhomben, jeder ein Tupfer des vollen Pinsels, die sich im Licht lichten; der Riegel läuft auf einem kühlen blauen Schatten über den Rasen hinaus, mit einem tiefen und einem breiten kleinen Fenster in vollem Ultramarin; die Veranda ist gebrannte Siena in zwei Tönen für ihre zwei Stufen, das Rohr ein Strich gelber Ocker, der neben der Spitze aufsteigt und um die Terrasse läuft."),
+         ("The same house with a wetter brush: one green wash per wall with a few large rhombi, the panes with one reflection where they are large, the two chosen windows of the bridge wall, the veranda in two tones, the yellow stroke.", "Dasselbe Haus mit nasserem Pinsel: eine grüne Lavierung je Wand mit wenigen grossen Rhomben, die Scheiben mit einer Spiegelung, wo sie gross sind, die zwei gewählten Fenster der Brückenwand, die Veranda in zwei Tönen, der gelbe Strich."),
+         ("One pale green wash per mass: wing, bar and bridge, the large panes, two blue touches in the bridge wall, the sienna angle of the veranda, one shade under the tip, the yellow stroke.", "Eine hellgrüne Lavierung je Masse: Flügel, Riegel und Brücke, die grossen Scheiben, zwei blaue Tupfer in der Brückenwand, der Sienawinkel der Veranda, ein Schatten unter der Spitze, der gelbe Strich."),
+         ("A pale green blot of an L that runs out over the lawn, its glass in a few blue touches, the sienna veranda in its corner and one yellow stroke round the roof terrace.", "Ein hellgrüner Fleck in L-Form, der über den Rasen hinausläuft, sein Glas in wenigen blauen Tupfern, die Veranda in Siena in seiner Ecke und ein gelber Strich um die Dachterrasse.")),
+        (("Soft green blocks for wing and bar with their parapets, the cantilever a room block that ends in an open loggia frame with the glass front set back in it; one thin body of rhombi per wall; the veranda in two larch levels; the pipe one smooth body with three equal bends.", "Weiche grüne Blöcke für Flügel und Riegel mit ihren Attiken, die Auskragung ein Raumblock, der in einem offenen Loggiarahmen mit zurückgesetzter Glasfront endet; ein dünner Körper aus Rhomben je Wand; die Veranda in zwei Lärchenstufen; das Rohr ein glatter Körper mit drei gleichen Bögen."),
+         ("The same blocks with fewer and larger rhombi, the open loggia frame, both veranda levels and the smooth pipe.", "Dieselben Blöcke mit weniger und grösseren Rhomben, dem offenen Loggiarahmen, beiden Verandastufen und dem glatten Rohr."),
+         ("Smooth green blocks, the open loggia frame, the large panes, the veranda and the pipe.", "Glatte grüne Blöcke, der offene Loggiarahmen, die grossen Scheiben, die Veranda und das Rohr."),
+         ("The green L with its open tip, the large panes, one stepped veranda body and the pipe.", "Das grüne L mit seiner offenen Spitze, die grossen Scheiben, ein gestufter Verandakörper und das Rohr.")),
+        (f"Site block 34 x 32 m; floor at 1.0 m, walls to 4.65 m, bar 19 m long with 5 m of cantilever, parapet of the terrace at 4.3 m; loggia opening 5.7 x 2.7 m; pipe painted {2 * r:.2f} m thick with bends of 1.6 m radius; edges sway by 1 to 2 % of the form.", f"Geländeblock 34 x 32 m; Boden auf 1,0 m, Wände bis 4,65 m, Riegel 19 m lang mit 5 m Auskragung, Rand der Terrasse auf 4,3 m; Loggiaöffnung 5,7 x 2,7 m; Rohr {f'{2 * r:.2f}'.replace('.', ',')} m dick gemalt mit Bögen von 1,6 m Radius; Kanten schwanken um 1 bis 2 % der Form."),
+        (("Furniture and interior, window frames, joists of the veranda, gravel strip, handrail of the roof stair, base plate and saddle of the pipe in the drawing.", "Möbel und Innenausbau, Fensterrahmen, Balken der Veranda, Kiesstreifen, Handlauf der Dachtreppe, Fussplatte und Sattel des Rohrs in der Zeichnung."),
+         ("As 1:50, and the heat pump of the drawing, the paper light of the roof, the coping lines, most boards and treads.", "Wie 1:50, dazu die Wärmepumpe der Zeichnung, das Papierlicht des Dachs, die Linien der Abdeckung, die meisten Dielen und Stufen."),
+         ("As 1:100, and the rhombi, the canopy, the small west windows, all boards and treads.", "Wie 1:100, dazu die Rhomben, das Vordach, die kleinen Westfenster, alle Dielen und Stufen."),
+         ("As 1:200, and the glass plates of the railings, the west windows, the path, the door of the corridor, the reflections.", "Wie 1:200, dazu die Glasplatten der Brüstungen, die Westfenster, der Weg, die Tür des Flurs, die Spiegelungen.")),
+        NOTES, marks=("The rhombus ornament is laid as " + ("offset rows of touches 0.42 x 0.74 m" if L == 3 else "a few touches 0.56 x 0.94 m") + ", whole figures only, none on an opening.", "Das Rhombenornament liegt als " + ("versetzte Reihen von Tupfern 0,42 x 0,74 m" if L == 3 else "wenige Tupfer 0,56 x 0,94 m") + ", nur ganze Figuren, keine auf einer Öffnung."))
 
 
 if __name__ == "__main__":
-    wanted = sys.argv[1:] or ["50", "100", "200", "500"]
-    for scale in wanted: globals()["s" + scale]()
+    for scale in sys.argv[1:] or ["50", "100", "200", "500"]:
+        paint(int(scale))

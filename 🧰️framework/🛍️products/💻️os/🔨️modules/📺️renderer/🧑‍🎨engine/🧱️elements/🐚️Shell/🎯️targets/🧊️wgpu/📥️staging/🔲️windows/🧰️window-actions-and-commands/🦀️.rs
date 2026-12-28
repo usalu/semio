@@ -48,24 +48,19 @@ impl WindowState {
         self.set_active_utility(window_id, next, chrome, docs);
     }
 
-    /// 🎯️ Applies each window's committed utility request once per revision; a window's first sight only records its revision.
-    pub fn apply_requested_utilities(&mut self, chrome: &mut ChromeState, docs: &mut DocumentState) {
-        let mut due = Vec::new();
-        for (window_id, engagement) in &self.window_engagements {
-            let request = engagement.requested_utility.as_ref();
-            let revision = request.map_or(0, |request| request.revision);
-            let seen = self.utility_request_revisions.get(window_id).copied();
-            if seen.is_none_or(|seen| revision > seen) {
-                self.utility_request_revisions.insert(window_id.clone(), revision);
-            }
-            if let (Some(seen), Some(request)) = (seen, request) {
-                if revision > seen {
-                    due.push((window_id.clone(), request.utility.clone()));
-                }
-            }
+    /// 📄 Decode only the page number, preserving arbitrary window names.
+    pub fn utility_page_target(id: &str) -> Option<(&str, usize)> {
+        let (page, window) = id.strip_prefix("framework.utility.page.")?.split_once('.')?;
+        if window.is_empty() || !page.as_bytes().iter().all(u8::is_ascii_digit) {
+            return None;
         }
-        for (window_id, utility) in due {
-            self.set_active_utility(&window_id, (!utility.is_empty()).then_some(utility.as_str()), chrome, docs);
+        Some((window, page.parse().ok()?))
+    }
+
+    /// ⌨️ Keep focus inside the activated page while leaving other windows alone.
+    pub fn focus_utility_page(focus: &mut Option<String>, window: &str, start: usize, first: &str) {
+        if focus.as_deref().and_then(Self::utility_page_target) == Some((window, start)) {
+            *focus = Some(first.to_owned());
         }
     }
 
@@ -82,9 +77,30 @@ impl WindowState {
         view_state.active_utility_id = view_state.window_id.as_deref().and_then(|id| self.active_utility_for_window(id)).map(str::to_owned);
     }
 
+    /// 🔢 Only a changed assignment invalidates a previously rendered utility press.
+    pub fn utility_generation(&self, window: &str) -> u64 {
+        self.utility_generations.get(window).copied().unwrap_or_default()
+    }
+
+    /// 📸 Restore tutorial state without issuing user actions or rolling back input generations.
+    pub fn restore_utility_assignments(&mut self, next: &HashMap<String, String>) {
+        for (window, current) in &self.active_utility_by_window {
+            if next.get(window) != Some(current) {
+                *self.utility_generations.entry(window.clone()).or_default() += 1;
+            }
+        }
+        for window in next.keys() {
+            if !self.active_utility_by_window.contains_key(window) {
+                *self.utility_generations.entry(window.clone()).or_default() += 1;
+            }
+        }
+        self.active_utility_by_window.clone_from(next);
+    }
+
     /// 🎯️ An explicit guest arm is idempotent and only a changed activation advances its tutorial.
     pub fn set_active_utility(&mut self, window_id: &str, utility_id: Option<&str>, chrome: &mut ChromeState, docs: &mut DocumentState) {
         if self.active_utility_for_window(window_id) == utility_id { return; }
+        *self.utility_generations.entry(window_id.to_owned()).or_default() += 1;
         if let Some(utility_id) = utility_id { semio_renderer_wgpu_shell_chrome_state::announce_shell(semio_renderer_wgpu_shell_chrome_state::ShellAnnouncement::Utility(utility_id.to_string())); }
         match utility_id {
             Some(utility_id) => {

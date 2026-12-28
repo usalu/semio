@@ -16,8 +16,9 @@
  * @see ../✂️section/🟦️.ts — the cut-line marker
  * @see ../../../🧪️tests/🏠️house-drawings/🥒️.feature — the scenarios
  */
-import type { ArchitecturalDrawing, Asset, Bone, DrawingText, AuthoredRepresentation, DrawingKind, PlanarViewpoint, Rig, ScaleDenominator, Shape, Slug, Text, ViewSection } from "../../../🧬️schema/🟦️.ts";
-import type { EvaluatedShape, EvaluatedState } from "../../🔗️contracts/🟦️.ts";
+import type { ArchitecturalDrawing, Asset, Bone, DrawingText, AuthoredRepresentation, DrawingKind, PlanarViewpoint, PrintProfile, Rig, ScaleDenominator, Shape, Slug, Text, ViewSection } from "../../../🧬️schema/🟦️.ts";
+import type { EvaluatedShape, EvaluatedState, RepresentationResolution } from "../../🔗️contracts/🟦️.ts";
+import { resolveRepresentation } from "../../🖨️representation/🟦️.ts";
 import { RepresentationError, pickRepresentation } from "../../🖨️representation/🧭️pick/🟦️.ts";
 import { LABEL_TEXT_MM } from "../../📐️units/🟦️.ts";
 import type { Canvas, Ctx } from "../🧱️canvas/🟦️.ts";
@@ -129,6 +130,9 @@ export function planOf(asset: Asset, denominator: number, id: Slug): DrawingPlan
   kept.set(key, plan);
   return plan;
 }
+
+/** 🖨️ How the scale of a drawing resolves under a print profile, the one measurement the depiction, the check and the validator share: the twin of its {@link DrawingPlan} in the rest pose, since a drawing is drawn in no other. */
+export const resolveDrawing = (plan: DrawingPlan, denominator: number, profile: PrintProfile): RepresentationResolution => resolveRepresentation(plan.asset, { denominator }, profile, [plan.asset.presentation.defaultPose]);
 
 /** 🪞️ The state with paper x of the drawing's viewpoint mirrored (`x ↦ −x`, the rings keep their orientation) when the drawing faces `reverse`, else the state itself. The extent of the side elevation is mirrored with it; every other part of the state is the state's own. */
 export function mirroredState(state: EvaluatedState, plan: DrawingPlan): EvaluatedState {

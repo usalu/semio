@@ -1,0 +1,7 @@
+# Browser support consumer custody
+
+`localSiteBrowserSupportRequestsV1(workspace)` projects the two ordinary release support requests as DATA. `withLocalSiteBrowserGroupV1` optionally accepts a final `withSupport(group, body)` callback outside its accepted group task while its existing mixed-group reader and leases remain held. It passes the genuine opaque reader to an issued collector, which can inspect only its declared support subset and then run the body without reacquiring shared leases. Default behavior is unchanged.
+
+`withLocalSiteSupportGroupV1` is a separate DATA narrowing helper for an already-observed group. It verifies the two exact requested owners and paths, nonempty distinct files, complete digest/length inventories including the artifact manifest, and brackets its body with the supplied group recheck. This helper does not itself issue custody or authenticate expected producer receipts.
+
+The neutral mixed-group test exercises exact subset selection, missing or duplicate members, owner mismatch, incomplete or extra digests, and recheck mutation, with SQLite as an independent owner count. The extracted browser group test checks the optional scope wraps the normal held group task and consumer before lease release, alongside existing default, model mismatch and cancellation cases. Focused runs passed 32 assertions total. They model custody and are not a real managed-store integration. No release gate or receipt collector was connected.

@@ -25,15 +25,25 @@ export async function verifyRasterContrast(page: Page): Promise<void> {
   assert.equal(await contrast.getAttribute("max"), "100", "Contrast must use the signed percentage control");
   await contrast.focus();
   await page.waitForTimeout(300);
-  const before = await canvas.screenshot();
+  const imageRegion = async () => {
+    const screenshot = await canvas.screenshot();
+    const { width, height } = await sharp(screenshot).metadata();
+    if (!width || !height) throw new Error("Canvas screenshot has no extent");
+    return sharp(screenshot).extract({ left: Math.floor(width / 4), top: Math.floor(height / 4), width: Math.floor(width / 2), height: Math.floor(height / 2) }).png().toBuffer();
+  };
+  const before = await imageRegion();
   await contrast.fill("25");
   await page.waitForFunction(() => Number((document.querySelector('input[id$=".contrast.input"]:not([hidden])') as HTMLInputElement | null)?.value) === 25);
   let preview = before;
   for (let attempt = 0; attempt < 30 && preview.equals(before); attempt++) {
     await page.waitForTimeout(100);
-    preview = await canvas.screenshot();
+    preview = await imageRegion();
   }
   assert(!preview.equals(before), "Contrast edit should visibly preview before leaving the field");
+  const projected = await page.locator('[data-surface-id$=":raster-composite"]').first().getAttribute("data-layers-json");
+  const adjustments = JSON.parse(projected ?? "[]") as { kind?: string; adjustmentKind?: string; params?: { contrast?: number } }[];
+  assert.ok(adjustments.some(layer => layer.kind === "adjustment" && layer.adjustmentKind === "brightnessContrast" && layer.params?.contrast === 0.25), "The painting surface must show the exact live contrast");
+  assert.ok(await contrast.evaluate(input => document.activeElement === input), "The contrast field must still own focus during the preview");
   await contrast.press("Tab");
   const adjusted = await png();
   assert.deepEqual(adjusted.info, original.info);

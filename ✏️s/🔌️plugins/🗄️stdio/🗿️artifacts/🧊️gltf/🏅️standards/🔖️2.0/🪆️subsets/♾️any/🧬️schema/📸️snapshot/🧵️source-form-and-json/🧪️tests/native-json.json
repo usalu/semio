@@ -1,0 +1,6 @@
+{
+  "wire": "{\"z\":null,\"a\":[true,1.25,\"é\",{\"second\":false,\"first\":0}]}",
+  "orderedKeys": [["z", "a"], ["second", "first"]],
+  "scalar": 1.25,
+  "text": "é"
+}

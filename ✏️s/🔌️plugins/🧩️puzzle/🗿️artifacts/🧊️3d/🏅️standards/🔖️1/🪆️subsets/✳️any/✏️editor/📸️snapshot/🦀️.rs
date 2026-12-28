@@ -51,7 +51,7 @@ pub use catalog_rows_mesh_index_and_labels::{
     puzzle3d_catalog_entries, puzzle3d_entity_label, puzzle3d_fault_notices,
     puzzle3d_flag_value_command, puzzle3d_flag_value_argument, puzzle3d_kind_catalog_label,
     puzzle3d_kind_ids, puzzle3d_next_object_label, puzzle3d_object_display_label,
-    puzzle3d_upsert_catalog_rows, puzzle3d_vortices_from_kind_template, resolve_object_mesh_url,
+    puzzle3d_vortices_from_kind_template, resolve_object_mesh_url,
     resolve_vortex_world_position, target_volume_scale_json, world_vortex_position,
     Puzzle3dKindMeshIndex,
 };

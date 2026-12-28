@@ -341,7 +341,7 @@ pub fn create_raster_app() -> AppDefinition {
                     ActionArgOption::new("demo", LocalizedLabel::native("Demo", "Demo")),
                     ActionArgOption::new("emblem-study", LocalizedLabel::native("Emblem Study", "Emblemstudie")),
                     ActionArgOption::new("sunset", LocalizedLabel::native("Sunset", "Sonnenuntergang")),
-                ]),
+                ]).required(),
             ])
             .command_args("addLayer", vec![
                 ActionArgDef::select("kind", LocalizedLabel::native("Layer Kind", "Ebenenart"), vec![

@@ -147,8 +147,9 @@ export type StatComputer = (ctx: StatComputeContext) => Promise<Record<string, n
 const statComputers = ephemeralMap<string, StatComputer>("s.spatial-kernel.geometry.statComputers");
 
 /** 📊️ Registers a TypeScript computer for one stat definition id. */
-export function registerStatComputer(statId: string, computer: StatComputer): void {
+export function registerStatComputer(statId: string, computer: StatComputer): () => void {
   statComputers.set(statId, computer);
+  return () => { if (statComputers.get(statId) === computer) statComputers.delete(statId); };
 }
 
 function zeroStatOutputs(defn: StatDefinitionSpec): Record<string, number> {

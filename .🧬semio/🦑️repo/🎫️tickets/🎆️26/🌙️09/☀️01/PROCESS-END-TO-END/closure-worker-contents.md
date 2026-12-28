@@ -1,0 +1,7 @@
+# Closure worker contents
+
+The captured Node loader requires the content-store directory in `SEMIO_CONTENTS_DIRECTORY`. The closure-read session passed only the manifest and omitted both that environment projection and publication of its captured bytes. The session now publishes the exact captured closure to the source root's content store, retains its lease across all worker cohorts, passes the directory explicitly to each owned channel, and releases it on success or failure. The captured manifest digest and readiness comparison remain unchanged.
+
+The protocol schema lookup also used `./🧬️schema/🔣️.json` while the worker declares `../🧬️schema/🔣️.json`; the lookup now follows the declared captured edge. The ordinary received Original enters the implementation pin, so the stale comparison's unpinned branch is not evidence from the production retry.
+
+A language-independent fixture covers success and launch refusal, and the extracted actual controller passed both cases in `closure-projection-smoke.ts`. The canonical `repo test-file` run was cancelled after its sealed-entry promotion waited over 166 seconds for memory; it had captured an earlier snapshot. An attempted real-worker smoke through `repo tools exec --light` correctly refused because that invocation did not carry an Original; it did not test worker readiness. The real admitted worker tests were updated to publish and release the captured source and forward its environment. A fresh canonical test or release run is still required.

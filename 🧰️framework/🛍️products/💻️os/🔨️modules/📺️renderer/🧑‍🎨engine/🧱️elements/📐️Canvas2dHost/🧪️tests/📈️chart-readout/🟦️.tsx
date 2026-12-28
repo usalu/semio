@@ -37,6 +37,17 @@ describe("chart readout", () => {
     expect(seen).toEqual(cursors);
   });
 
+  it("dismisses a hover when new chart records replace the plot", () => {
+    const surface = document.createElement("div");
+    surface.getBoundingClientRect = () => ({ left: 0, top: 0, width: 640, height: 320, right: 640, bottom: 320, x: 0, y: 0, toJSON: () => ({}) });
+    const props = { camera: { current: { x: 320, y: 160, zoom: 1 } }, surface: { current: surface }, viewportWidth: 640, viewportHeight: 320 };
+    const { rerender } = render(createElement(CanvasChartReadoutV1, { ...props, layersJson: JSON.stringify(fixture.charts[0]!.records) }));
+    fireEvent.pointerMove(surface, { clientX: 160, clientY: 250, buttons: 0 });
+    expect(document.querySelector("[data-chart-readout-tip]")?.textContent).toBe(fixture.pointer[0]!.sentence);
+    rerender(createElement(CanvasChartReadoutV1, { ...props, layersJson: JSON.stringify(fixture.charts[1]!.records) }));
+    expect(document.querySelector("[data-chart-readout-tip]")).toBeNull();
+  });
+
   it("is a slider that speaks the point under the keyboard", () => {
     const records = fixture.charts[0]!.records;
     const shown = chartReadoutV1(records)!;

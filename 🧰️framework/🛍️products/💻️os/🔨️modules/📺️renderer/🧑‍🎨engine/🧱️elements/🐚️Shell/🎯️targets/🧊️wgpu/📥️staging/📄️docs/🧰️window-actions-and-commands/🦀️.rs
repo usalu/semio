@@ -4,6 +4,10 @@
 
 use super::*;
 
+fn catalogue_tool_ids(engagement: &semio_ui_declaration::layout::WindowEngagement) -> std::collections::HashSet<&str> {
+    engagement.possible_engagements.iter().flatten().map(|row| row.id.as_str()).collect()
+}
+
 //#region ActionPanelAndUtilities
 /// ⌨️ The platform every `PlatformKeybinding.platform` filter is answered against — ONE door, the same
 /// `⌨️HostPlatform` region (`🧊️renderer/🦀️.rs`) `format_keybinding_shortcut` reads through
@@ -218,6 +222,34 @@ impl DocumentState {
         })
     }
 
+    /// 📚️ Resolve idle command rows against the application that owns the input line.
+    pub fn idle_window_search_commands(&self, window: &str, engagement: &semio_ui_declaration::layout::WindowEngagement, chrome: &ChromeState, plugins: &PluginState, prefs: &PrefsState) -> Option<Vec<semio_ui_declaration::layout::WindowEngagementPossible>> {
+        if engagement.session_active == Some(true) || engagement.input.is_none() { return None; }
+        let owner = self.input_session(Some(window), plugins)?;
+        let mode = owner.view_state.active_mode_id.as_deref().unwrap_or(&owner.app.default_mode_id);
+        let catalogue = owner.app.scopes.window_catalogue.then(|| catalogue_tool_ids(engagement));
+        let entries = self.resolved_commands(Some(window), chrome, plugins);
+        Some(entries.into_iter().filter(|entry| entry.definition.in_palette).filter_map(|entry| {
+            let key = command_address_stable_key(&entry.address);
+            let staged = semio_framework::args_require_staged_form(&entry.definition.args);
+            let mut label = entry.definition.label.resolve(prefs.active_terminology(), prefs.active_locale()).to_string();
+            if catalogue.as_ref().is_some_and(|tools| tools.contains(entry.definition.id.as_str())) { return None; }
+            if staged { label.push('…'); }
+            Some(semio_ui_declaration::layout::WindowEngagementPossible {
+                id: format!("command.{}", key.replace(':', ".")), label, shortcut: None,
+                detail: entry.definition.semantics.description.as_ref().map(|text| text.resolve(prefs.active_terminology(), prefs.active_locale()).to_owned()),
+                action: Some(ActionDescriptor {
+                    controller_id: "framework".into(),
+                    action: if staged { "setCommandExpanded" } else { "executeResolvedCommand" }.into(),
+                    args: semio_renderer_wgpu_host_base::action_args_json!({
+                        "value": key, "searchWindow": window, "plugin": owner.plugin_id,
+                        "app": owner.app.id, "instance": owner.instance_id, "mode": mode
+                    }),
+                }),
+            })
+        }).collect())
+    }
+
     /// 🔍️ Flattens `resolved_commands()` into quick-search-palette entries — EVERY in-palette command,
     /// whatever its owner, exactly as React's `searchItems` memo lists every `resolvedCommands` entry.
     ///
@@ -275,36 +307,6 @@ impl DocumentState {
             });
         }
         items
-    }
-
-    /// 🔎️ Projects idle declared commands for a window whose Actions pane owns its catalogue.
-    pub fn idle_catalogue_search_options(&self, window_id: &str, engagement: &semio_ui_declaration::layout::WindowEngagement, chrome: &ChromeState, plugins: &PluginState, prefs: &PrefsState) -> Option<Vec<semio_ui_declaration::layout::WindowEngagementPossible>> {
-        let session = self.input_session(Some(window_id), plugins)?;
-        if !session.app.scopes.window_catalogue || engagement.session_active == Some(true) {
-            return None;
-        }
-        let name = |label: &str| label.trim_end_matches('…').to_lowercase();
-        let tools: std::collections::HashSet<_> = engagement.possible_engagements.iter().flatten().map(|tool| name(&tool.label)).collect();
-        let rows = self.resolved_commands(Some(window_id), chrome, plugins).into_iter().filter_map(|entry| {
-            let definition = entry.definition;
-            if !definition.in_palette { return None; }
-            let label = definition.label.resolve(prefs.active_terminology(), prefs.active_locale());
-            if tools.contains(&name(label)) { return None; }
-            let key = command_address_stable_key(&entry.address);
-            let staged = semio_framework::args_require_staged_form(&definition.args);
-            Some(semio_ui_declaration::layout::WindowEngagementPossible {
-                id: format!("command.{}", key.replace(':', ".")),
-                label: if staged { format!("{label}…") } else { label.to_owned() },
-                detail: definition.semantics.description.as_ref().map(|text| text.resolve(prefs.active_terminology(), prefs.active_locale()).to_owned()),
-                shortcut: None,
-                action: Some(ActionDescriptor {
-                    controller_id: "framework".into(),
-                    action: if staged { "setCommandExpanded" } else { "executeResolvedCommand" }.into(),
-                    args: semio_renderer_wgpu_host_base::action_args_json!({ "searchWindow": window_id, "value": key }),
-                }),
-            })
-        }).collect();
-        Some(rows)
     }
 
     /// 🚀️ Executes an os-level command by id (the wgpu mirror of `os-shell.tsx`'s `dispatchOsCommand`):

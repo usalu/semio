@@ -1,0 +1,7 @@
+# Scoped byte-read kernel
+
+`🧰️framework/🔨️modules/🫙️blob-port/🔐️scoped-byte-read.rs` adds one-root, ordered byte-tree traversal using the real `ByteReference`, `byte_link`, and `byte_links`. Construction checks membership in the provided snapshot root list and the exact instance, operation, generation, and revision; every next/accept rechecks a supplied current scope. Incorrect hash or length does not advance the frontier; stale scope and cancellation retire it. Leaf bytes are lent rather than collected, with explicit extent and frontier limits.
+
+The root list and current scope must come from a trusted owner that has validated the original SnapshotRead on every turn. They are plain input values, not signed capabilities, and the module is not mounted into native or browser host effects; it cannot protect an untrusted guest if those inputs are fabricated. No host routing, request correlation, automatic cancellation, or reservation integration is claimed.
+
+The Rust unit test uses the shared language-agnostic byte-tree fixture. `repo tools exec --light python3 -- 🧪️scoped-byte-read.py` passed using the actual new module and real extracted byte-tree writer/reader with cached hash rlib; it covers fixture root/output, unauthorized root, corrupt input, bounded frontier, changed instance/operation/generation/revision and cancellation. This is not a full crate test or mounted integration.

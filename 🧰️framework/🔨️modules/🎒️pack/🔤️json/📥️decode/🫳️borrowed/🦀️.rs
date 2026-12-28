@@ -2,6 +2,10 @@
 use super::JsonError;
 use semio_framework_value::ValueError;
 
+#[cfg(test)]
+#[path = "📄️ascii-scan/🦀️.rs"]
+mod ascii_scan;
+
 #[path = "📄️string-token/🦀️.rs"]
 mod string_token;
 pub use string_token::{JsonStringTokenCursor, JsonStringTokenStep};
@@ -70,6 +74,13 @@ impl<const N:usize> JsonReadSource for semio_framework_value_persistent::list::P
     fn byte_work_demand(&self, index: usize) -> Result<u64, ValueError> {
         if index >= self.len() { return Ok(1); }
         self.get_source_work_demand(index).map_err(ValueError::from)
+    }
+    fn byte_span_at(&self, index: usize) -> Option<&[u8]> {
+        self.byte_span_source_step(index, usize::MAX, u64::MAX).result.ok().flatten()
+    }
+    fn byte_span_work_demand(&self, index: usize) -> Result<Option<u64>, ValueError> {
+        if index >= self.len() { return Ok(None); }
+        self.byte_span_source_work_demand(index, usize::MAX).map(Some).map_err(ValueError::from)
     }
 }
 pub(super) fn starts_with<S:JsonReadSource+?Sized>(source:&S,position:usize,text:&str)->bool{

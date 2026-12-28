@@ -124,7 +124,7 @@ pub mod sqlite {
                         pub mod deserializers {
                             #[path = "."]
                             pub mod artifacts {
-                                pub use semio_s_artifact_note_note_mutations::standards::v1::subsets::any::io::import::deserializers::artifacts::svg;
+                                pub use semio_s_artifact_note_note_v1::standards::v1::subsets::any::io::import::deserializers::artifacts::svg;
                                 pub use semio_s_artifact_note_note_mut_family_4::standards::v1::subsets::any::io::import::deserializers::artifacts::pdf;
                                 pub use semio_s_artifact_note_note_mut_family_4::standards::v1::subsets::any::io::import::deserializers::artifacts::png;
                                 pub use semio_s_artifact_note_note_insert_table_row::standards::v1::subsets::any::io::import::deserializers::artifacts::json;

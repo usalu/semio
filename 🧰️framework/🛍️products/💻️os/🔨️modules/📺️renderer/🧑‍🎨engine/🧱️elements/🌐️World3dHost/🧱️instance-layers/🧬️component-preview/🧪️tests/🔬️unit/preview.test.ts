@@ -1,5 +1,5 @@
-import { presentComponentSample } from "../../../../🧪️tests/🧩️component/present-component-sample.ts";
 /** 🧪️ Checks selected draw buffers against a Three.js transform of the neutral document vertices. */
+import { presentComponentSample } from "../../../../🧪️tests/🧩️component/present-component-sample.ts";
 import { expect, test } from "bun:test";
 import { BufferGeometry, Float32BufferAttribute, Group, Mesh, Quaternion, Triangle, Vector3 } from "three";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
@@ -8,7 +8,10 @@ import { geometryFromMesh } from "../../../../🎨️mesh-render/🔺️mesh-geo
 import { applyGumballLivePreviewDeltaToPose, world3dGumballSelectionArgsV1, worldGumballStep, WORLD_GUMBALL_IDLE } from "../../../../🧮️gumball-math/🟦️.ts";
 import { mergeWorldSelectionWithLeftoverV1, worldCommandSelectionV1 } from "../../../../🔗️instance-selection/🟦️.ts";
 import fixture from "./case.json";
+import nested from "./nested-placement.json";
 import upload from "./gpu-ranges.json";
+import selections from "./selections.json";
+import { componentPreviewTargetsV1, createComponentPreviewGroupV1 } from "../../../🤝️component-preview-group/🟦️.ts";
 
 const { positions, vertexIds, selectedIds, edges, placement } = fixture;
 
@@ -53,8 +56,8 @@ test("positions, duplicated corners, edges, shared instances, cancel and absolut
       expect(wide.geometry.boundingBox!.containsPoint(actual)).toBe(true);
       expect(wide.geometry.boundingSphere!.containsPoint(actual)).toBe(true);
     }
-    expect(root.position.toArray()).toEqual(placement.position);
-    expect(root.scale.toArray()).toEqual(placement.scale);
+    expect([...root.position.toArray()]).toEqual(placement.position);
+    expect([...root.scale.toArray()]).toEqual(placement.scale);
   };
 
   const [dx, dy, dz] = fixture.translation as [number, number, number];
@@ -142,7 +145,7 @@ test("an object-only overlay cannot erase acknowledged component command targets
     expect(covered).toEqual(plain);
     const cleared = mergeWorldSelectionWithLeftoverV1(confirmed, { ids: [], hoveredId: null, gumballActive: false, gumballAnchorId: null, selectionCleared: true });
     expect(world3dGumballSelectionArgsV1(cleared).ids).toEqual([]);
-    const started = worldGumballStep(WORLD_GUMBALL_IDLE, { kind: "start", handle: "moveY", pose: before, targets: covered, live: false, transformMode: "move" });
+    const started = worldGumballStep(WORLD_GUMBALL_IDLE, { kind: "start", handle: "moveY", pose: before, targets: covered, live: false, cumulative: false, transformMode: "move" });
     const commit = worldGumballStep(started.gesture, { kind: "release", handle: "moveY", before, after, targets: covered });
     expect(commit.dispatch).toEqual({ action: "translateSelection", args: { mode, ids: [target], dx: 0, dy: 1, dz: 0 } });
   }
@@ -204,4 +207,76 @@ test("component previews bound position uploads and update shared line endpoint 
   };
   check(upload.sparse, upload.sparseRanges);
   check(Array.from({ length: upload.fragmentedCount }, (_, at) => at * upload.fragmentedStep), upload.fragmentedRanges);
+});
+
+for (const row of selections) test(row.name + " selection presents one complete preview and restores the original mesh", () => {
+  const targets = componentPreviewTargetsV1(row.selection);
+  expect(targets?.map(target => target.instanceId)).toEqual(row.ids);
+  if (!targets?.length) return;
+  const source = new BufferGeometry();
+  source.setAttribute("position", new Float32BufferAttribute(positions, 3));
+  bindWorldComponentVertices(source, vertexIds);
+  const members = targets.map(target => {
+    const mesh = new Mesh(source);
+    const root = new Group().add(mesh);
+    const draw = createWorldComponentPreview(target.vertexIds);
+    return { mesh, target, ...draw, stage: (dx: number) => draw.stage(root, { kind: "translate", dx, dy: 0, dz: 0 }, [0, 0, 0]) };
+  });
+  let frames = 0;
+  const group = createComponentPreviewGroupV1(members, () => true, () => { frames++; });
+  group.submit(2);
+  while (group.step(1)) {
+    expect(frames).toBe(0);
+    for (const member of members) expect(member.mesh.geometry).toBe(source);
+  }
+  expect(frames).toBe(1);
+  for (const { mesh, target } of members) {
+    vertexIds.forEach((id, index) => {
+      const expected = new Vector3().fromArray(positions, 3 * index);
+      if (target.vertexIds.includes(id)) expected.add(new Vector3(2, 0, 0));
+      expect(new Vector3().fromBufferAttribute(mesh.geometry.getAttribute("position"), index)).toEqual(expected);
+    });
+  }
+  group.dispose();
+  for (const member of members) expect(member.mesh.geometry).toBe(source);
+});
+
+test("uses each bound draw's placement and refuses a staged sample after its placement changes", () => {
+  const mesh = new BufferGeometry().setAttribute("position", new Float32BufferAttribute(nested.positions, 3));
+  bindWorldComponentVertices(mesh, nested.vertexIds);
+  const draw = new Mesh(mesh);
+  draw.position.fromArray(nested.meshPosition);
+  const parent = new Group().add(draw);
+  parent.position.fromArray(nested.parentPosition);
+  parent.quaternion.setFromAxisAngle(new Vector3().fromArray(nested.parentAxis), nested.parentAngle);
+  const root = new Group().add(parent);
+  root.position.fromArray(nested.rootPosition);
+  root.scale.fromArray(nested.rootScale);
+  const [dx, dy, dz] = nested.delta;
+  const delta = { kind: "translate", dx, dy, dz } as const;
+  const preview = createWorldComponentPreview([nested.selectedId]);
+  try {
+    const wanted = (index: number) => {
+      const point = new Vector3().fromArray(nested.positions, index * 3);
+      return nested.vertexIds[index] === nested.selectedId
+        ? draw.worldToLocal(draw.localToWorld(point).add(new Vector3().fromArray(nested.delta)))
+        : point;
+    };
+    presentComponentSample(preview, root, delta, [0, 0, 0]);
+    for (const [index] of nested.vertexIds.entries()) {
+      const actual = new Vector3().fromBufferAttribute(draw.geometry.getAttribute("position"), index);
+      expect(actual.distanceTo(wanted(index))).toBeLessThan(1e-5);
+    }
+    const visible = draw.geometry;
+    const staged = preview.stage(root, delta, [0, 0, 0]);
+    let step = staged.next();
+    while (!step.done) step = staged.next();
+    expect(step.value).toBe(true);
+    parent.position.x = nested.newParentX;
+    expect(preview.canPresent()).toBe(false);
+    preview.present();
+    expect(draw.geometry).toBe(visible);
+  } finally { preview.dispose(); }
+  expect(draw.geometry).toBe(mesh);
+  expect([...mesh.getAttribute("position").array]).toEqual(nested.positions);
 });

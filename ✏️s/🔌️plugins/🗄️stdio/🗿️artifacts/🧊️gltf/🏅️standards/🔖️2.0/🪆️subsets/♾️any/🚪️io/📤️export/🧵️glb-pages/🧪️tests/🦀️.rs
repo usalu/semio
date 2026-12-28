@@ -1,0 +1,17 @@
+//! 🧪️ Bounded GLB framing over the neutral vectors.
+use super::*;
+#[test]
+fn arbitrary_pages_match_neutral_glb_frames(){let fixture:serde_json::Value=serde_json::from_str(include_str!("cases.json")).unwrap();for case in fixture["cases"].as_array().unwrap(){let json=case["json"].as_str().unwrap().as_bytes();let bin=case["bin"].as_array().map(|a|a.iter().map(|n|n.as_u64().unwrap() as u8).collect::<Vec<_>>());let expected:Vec<u8>=case["expected"].as_array().unwrap().iter().map(|n|n.as_u64().unwrap() as u8).collect();for page in fixture["pages"].as_array().unwrap(){for budget in [2,usize::MAX]{let mut cursor=GlbPages::new(json,bin.as_deref()).unwrap();let mut result=Vec::new();let mut chunk=vec![0;page.as_u64().unwrap() as usize];assert_eq!(cursor.advance(json,bin.as_deref(),&mut chunk,0).unwrap(),0);while !cursor.finished(){let n=cursor.advance(json,bin.as_deref(),&mut chunk,budget).unwrap();assert!(n<=budget);result.extend_from_slice(&chunk[..n]);}assert_eq!(result,expected,"{}",case["name"]);}}}}
+#[test]
+fn changed_original_is_refused_before_any_output(){let a=b"{}";let b=b"[]";let mut c=GlbPages::new(a,None).unwrap();let mut out=[99;4];assert_eq!(c.advance(b,None,&mut out,4),Err(GlbPageError::SourceChanged));assert_eq!(out,[99;4]);}
+
+#[test]
+fn framing_rejects_length_overflow_without_allocating(){assert_eq!(layout(usize::MAX,None),Err(GlbPageError::TooLarge));assert_eq!(layout(0,Some(usize::MAX)),Err(GlbPageError::TooLarge));assert_eq!(layout(u32::MAX as usize,None),Err(GlbPageError::TooLarge));}
+
+#[test]
+fn measured_json_stream_frames_without_a_whole_json_owner(){let fixture:serde_json::Value=serde_json::from_str(include_str!("cases.json")).unwrap();for case in fixture["cases"].as_array().unwrap(){let json=case["json"].as_str().unwrap().as_bytes();let bin=case["bin"].as_array().map(|a|a.iter().map(|n|n.as_u64().unwrap() as u8).collect::<Vec<_>>());let expected:Vec<u8>=case["expected"].as_array().unwrap().iter().map(|n|n.as_u64().unwrap() as u8).collect();for page in [1,2,7,64]{let mut cursor=GlbStream::new(json.len(),bin.as_deref()).unwrap();let mut offset=0;let mut result=Vec::new();let mut output=vec![0;page];for _ in 0..10000{if cursor.finished(){break}let end=(offset+3).min(json.len());let step=cursor.advance(&json[offset..end],end==json.len(),bin.as_deref(),&mut output,page).unwrap();offset+=step.json_consumed;result.extend_from_slice(&output[..step.written]);}assert!(cursor.finished());assert_eq!(offset,json.len());assert_eq!(result,expected,"{}",case["name"]);}}}
+#[test]
+fn json_stream_rejects_bad_extent_before_writing(){let mut cursor=GlbStream::new(4,None).unwrap();let mut output=[42;8];assert_eq!(cursor.advance(b"abc",true,None,&mut output,8),Err(GlbPageError::JsonLength));assert_eq!(output,[42;8]);assert_eq!(cursor.advance(b"abcde",false,None,&mut output,8),Err(GlbPageError::JsonLength));assert_eq!(output,[42;8]);}
+
+#[test]
+fn measured_extent_is_not_complete_until_json_end_is_confirmed(){let mut cursor=GlbStream::new(4,None).unwrap();let mut output=[0;64];let step=cursor.advance(b"true",false,None,&mut output,64).unwrap();assert_eq!(step.json_consumed,4);assert!(!cursor.finished());let waiting=cursor.advance(b"",false,None,&mut output,64).unwrap();assert_eq!(waiting.work,0);assert!(!cursor.finished());cursor.advance(b"",true,None,&mut output,0).unwrap();assert!(!cursor.finished());let step=cursor.advance(b"",true,None,&mut output,64).unwrap();assert_eq!(step.written,0);assert!(cursor.finished());}

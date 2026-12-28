@@ -3,5 +3,11 @@
   "otherWindowId": "pane-perspective",
   "utilityId": "pane.brush",
   "controlId": "framework.utility.toggle.8:pane-toppane.brush",
-  "action": "setActiveUtility"
+  "action": "setActiveUtility",
+  "presses": [
+    { "rendered": 0, "generation": 1, "active": "pane.brush" },
+    { "rendered": 0, "generation": 1, "active": "pane.brush" },
+    { "rendered": 1, "generation": 2, "active": null },
+    { "rendered": 0, "generation": 2, "active": null }
+  ]
 }

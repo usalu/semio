@@ -31,7 +31,7 @@ for (const rest of spacings.split(",").map(Number)) for (const [place, of] of Ob
 for (const [name, start, clicks, grows] of [["circle", "Shift+C", [[120, 388], [190, 396]], 1], ["line", "Shift+L", [[90, 386], [220, 398]], 1], ["wall", "wall", [[90, 386], [220, 398], [260, 390]], 1]]) await check(url, `${name} on the strip`, async s => {
   await s.open();
   const count = await s.count();
-  if (start.startsWith("Shift")) await s.page.keyboard.press(start); else await s.search(start);
+  if (start.startsWith("Shift")) await s.page.keyboard.press(start); else await s.interaction(start);
   await sleep(800);
   for (const at of clicks) await click(s, at, 600);
   if (name === "wall") await s.page.keyboard.press("Enter");
@@ -41,7 +41,7 @@ await check(url, "fillet on the strip", async s => {
   await s.open();
   await s.box(95, 340); await s.settle();
   const before = await s.snap();
-  await s.search("fillet"); await s.click(95, 320); await s.page.keyboard.press("Enter"); await sleep(900);
+  await s.interaction("fillet"); await s.click(95, 320); await s.page.keyboard.press("Enter"); await sleep(900);
   await click(s, [150, 392], 600); await sleep(600);
   if (await s.step() !== "-") await s.page.keyboard.press("Enter");
   return await s.until(state => JSON.stringify(state) !== JSON.stringify(before), 15000) ? "ok (the click on the strip's place set the radius)" : `FAILS: no change; ${await s.step()}; ${(await s.said()).slice(-160)}`;

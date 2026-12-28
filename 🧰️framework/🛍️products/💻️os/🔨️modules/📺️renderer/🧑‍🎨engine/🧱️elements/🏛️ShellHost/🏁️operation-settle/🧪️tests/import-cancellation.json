@@ -1,0 +1,5 @@
+[
+  { "name": "already aborted", "abort": "before-registration" },
+  { "name": "aborted before admission", "abort": "before-admission" },
+  { "name": "aborted after admission", "abort": "after-admission" }
+]

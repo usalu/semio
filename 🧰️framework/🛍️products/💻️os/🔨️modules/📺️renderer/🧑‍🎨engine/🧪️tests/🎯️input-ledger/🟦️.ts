@@ -736,13 +736,15 @@ describe("key commands share the gesture lane's order", () => {
     firstBegin.resolve();
     await turn();
     const beforeLastRelease = events.slice();
+    const independentShell: string[] = [];
+    await runAfterGestureLanesV1({}, async () => { independentShell.push("shortcut"); });
     secondBegin.resolve();
     await turn();
     const whileShortcutRuns = events.slice();
     finishShortcut.resolve();
     await shortcut;
     await turn();
-    expect({ beforeLastRelease, whileShortcutRuns, afterShortcut: events }).toEqual(gestureBarrier);
+    expect({ independentShell, beforeLastRelease, whileShortcutRuns, afterShortcut: events }).toEqual(gestureBarrier);
   });
 
 
@@ -858,18 +860,43 @@ it("keeps app tools and exact-window utilities independent", () => {
     if (utility) utilities.set(id, utility);
     return createVersionedRegisterV1(utility).write(utility, null);
   });
-  const writeToolRegister = vi.fn<ToolEffectInput["writeToolRegister"]>();
+  const toolCell = createVersionedRegisterV1<string | null>(activeToolId);
+  const writeToolRegister = vi.fn<ToolEffectInput["writeToolRegister"]>((id, generation, target) => (target ?? toolCell).write(id, generation));
   const view: UtilityEffectInput["nextViewState"] = { locale: "en", terminology: "native", activeToolId };
+  const windows = [windowId, otherWindowId].map(id => ({ id, windowKindId: id, bodyKey: id }));
+  const app = {
+    windowKinds: [
+      { id: windowId, utilities: [utilityId] },
+      { id: otherWindowId, utilities: [otherUtilityId] },
+    ],
+    utilities: [{ id: utilityId }, { id: otherUtilityId }],
+    tools: [{ id: activeToolId }, { id: nextToolId }],
+  };
+  const program: UtilityEffectInput["program"] = {
+    session: { app, viewState: view } as UtilityEffectInput["program"]["session"],
+    spawnedId: null, windows, hostId: id => id, extraInstances: [], toolCell,
+  };
   const afterUtility = applySetActiveUtilityEffect({
-    writeUtilityRegister, activeWindowIdRef: { current: windowId },
+    program, writeUtilityRegister, activeWindowIdRef: { current: windowId },
     effect: { setActiveUtility: { windowId, utilityId } }, nextViewState: view, answeredSeq: null,
   });
   const afterTool = applySetActiveToolEffect({
-    writeToolRegister, effect: { setActiveTool: { toolId: nextToolId } }, nextViewState: afterUtility,
+    program, writeToolRegister, effect: { setActiveTool: { toolId: nextToolId } }, nextViewState: afterUtility,
   });
-  expect(afterUtility).toEqual({ ...view, activeUtilityId: utilityId });
-  expect(afterTool).toEqual({ ...afterUtility, activeToolId: nextToolId });
+  expect(afterUtility).toEqual({ ...view, activeUtilityId: utilityId, activeUtilityByWindowId: { [windowId]: utilityId } });
+  expect(afterTool).toEqual({ viewState: { ...afterUtility, activeToolId: nextToolId }, changed: true });
   expect(writeUtilityRegister.mock.calls).toEqual([[windowId, utilityId, null]]);
-  expect(writeToolRegister.mock.calls).toEqual([[nextToolId, null]]);
+  expect(writeToolRegister.mock.calls).toEqual([[nextToolId, null, toolCell]]);
+  expect(toolCell.read().value).toBe(nextToolId);
   expect(Object.fromEntries(utilities)).toEqual({ [windowId]: utilityId, [otherWindowId]: otherUtilityId });
+  let current = afterTool.viewState;
+  for (const { requested, active, changed } of controlScope.toolRequests) {
+    const result = applySetActiveToolEffect({
+      program, writeToolRegister, effect: { setActiveTool: { toolId: requested } }, nextViewState: current,
+    });
+    expect(result.changed).toBe(changed);
+    expect(result.viewState.activeToolId ?? null).toBe(active);
+    expect(toolCell.read().value).toBe(active);
+    current = result.viewState;
+  }
 });

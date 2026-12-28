@@ -7,7 +7,7 @@ import { AppChannelClient, faultDisplayMessage } from "@semio-tech/framework/app
 import { type AppFrameValue, decodeDocumentArchiveBytes, encodeDocumentArchiveBytes } from "@semio-tech/framework/wire-contracts";
 import { decodePackValue, decodePackWire, encodePackValue } from "@semio-tech/framework/packs";
 import { decodeCausalEnvelopeBatch } from "@semio-tech/framework-replication";
-import { operationCompletionPublication, performInvocation, stashOperationPublication, takeOperationPublications, wgpuEphemeralSnapshot, type WgpuPluginHandle } from "../../🧾️typed-operations-and-handle/🟦️.ts";
+import { operationCompletionPublication, performInvocation, stashOperationPublication, takeOperationPublications, takeWgpuSettlements, wgpuEphemeralSnapshot, type WgpuPluginHandle } from "../../🧾️typed-operations-and-handle/🟦️.ts";
 import { declareWgpuBootSubphase, jsonEffects } from "../../🎛️contributions-and-effects/🟦️.ts";
 import { submitActorWork } from "../../🧵️shard-and-actor-calls/🟦️.ts";
 import { retireWgpuOwnedUiInstanceLifecycle, settleInstanceLifecycle, WgpuOwnedUiInstanceRoute } from "../../🍽️ui-intake-and-route/🟦️.ts";
@@ -121,6 +121,7 @@ export function buildPluginHandle({ pluginId, manifest, packageId, componentSha2
       }, () => {
         registry.cancel(actorId);
         releaseInstance(instanceId, actorId);
+        takeWgpuSettlements(instanceId);
       }));
       retiringInstances.set(instanceId, retirement);
       const forget = (): void => { if (retiringInstances.get(instanceId) === retirement) retiringInstances.delete(instanceId); };
@@ -181,6 +182,7 @@ export function buildPluginHandle({ pluginId, manifest, packageId, componentSha2
     },
     ephemeralSnapshot: (instanceId) => wgpuEphemeralSnapshot(channelByInstance.get(instanceId)?.ephemeral() ?? null),
     takeOperationPublications,
+    takeOperationSettlements: instanceId => actorIdByInstance.has(instanceId) ? takeWgpuSettlements(instanceId) : { receipts: [], overflow: false },
     codec: async (request) => {
       const actorId = codecActorId();
       const answer = await submitActorWork(actorId, () => shardClient.codec(actorId, request));

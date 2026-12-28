@@ -39,7 +39,7 @@ fn patch(value:&serde_json::Value)->Puzzle2dMetaPatch{
     let value=expand(value);let mut patch=Puzzle2dMetaPatch::default();
     if let Some(id)=value.get("manifestId"){patch.manifest_id=Some(id.as_str().map(|text|text.to_string().into()));}
     if let Some(catalogs)=value.get("kindCatalogs"){patch.kind_catalogs=Some(if catalogs.is_null(){None}else{Some(serde_json::from_value(catalogs.clone()).unwrap())});}
-    if let Some(pair)=value.get("kindCompatibilityRemove"){patch.kind_compatibility=Some(Puzzle2dKindCompatibilityDelta::removal_by_id(Puzzle2dKindCompatibilityKey{source:pair[0].as_str().unwrap().to_string().into(),target:pair[1].as_str().unwrap().to_string().into()},0));}
+    if let Some(pair)=value.get("kindCompatibilityRemove"){patch.kind_compatibility=Some(Puzzle2dKindCompatibilityDelta::removal_by_id(Puzzle2dKindCompatibilityKey{source:pair[0].as_str().unwrap().to_string().into(),target:pair[1].as_str().unwrap().to_string().into(),..Default::default()},0));}
     patch
 }
 fn cold(base:&Puzzle2dMeta,patch:&Puzzle2dMetaPatch)->Puzzle2dMeta{
@@ -243,9 +243,30 @@ fn funded_kind_compatibility_patch_equals_the_cold_apply_and_the_json_oracle_und
         let id=case["id"].as_str().unwrap();
         let base=row!(Puzzle2dKindCompatibility,&case["base"]);let patch=compatibility_patch(&case["patch"]);let expected=row!(Puzzle2dKindCompatibility,&case["expected"]);
         let mut snapshot=Puzzle2dSnapshot::default();snapshot.meta.kind_compatibility.push(base.clone());
-        let cold=cold_row(&Puzzle2dDiff{meta:Some(Puzzle2dMetaPatch{kind_compatibility:Some(Puzzle2dKindCompatibilityDelta::modification(Puzzle2dKindCompatibilityKey{source:base.source.clone(),target:base.target.clone()},patch.clone())),..Default::default()}),..Default::default()},snapshot,|post|post.meta.kind_compatibility[0].clone());
+        let cold=cold_row(&Puzzle2dDiff{meta:Some(Puzzle2dMetaPatch{kind_compatibility:Some(Puzzle2dKindCompatibilityDelta::modification(Puzzle2dKindCompatibilityKey{source:base.source.clone(),target:base.target.clone(),..Default::default()},patch.clone())),..Default::default()}),..Default::default()},snapshot,|post|post.meta.kind_compatibility[0].clone());
         funded_law(id,&base,&patch,&expected,Some(&cold));
     }
+}
+
+#[test]
+fn funded_kind_compatibility_patch_replaces_and_reorders_only_the_owned_catalog() {
+    let source = corpus();
+    let fixture = &source["ownedCompatibility"];
+    let rows = |key: &str| fixture[key].as_array().unwrap().iter().map(|value| row!(Puzzle2dKindCompatibility, value)).collect();
+    let mut before = Puzzle2dSnapshot::default();
+    before.meta.kind_compatibility = rows("before");
+    let mut expected = before.clone();
+    expected.meta.kind_compatibility = rows("after");
+    let old = &before.meta.kind_compatibility[1];
+    let key = Puzzle2dKindCompatibilityKey {
+        source: old.source.clone(), target: old.target.clone(),
+        catalog_id: old.catalog_id.clone(), rule_id: old.id.clone(),
+    };
+    let mut delta = Puzzle2dKindCompatibilityDelta::removal_by_id(key, 1);
+    delta.absorb(Puzzle2dKindCompatibilityDelta::insertion(0, expected.meta.kind_compatibility[0].clone()));
+    let diff = Puzzle2dDiff {meta: Some(Puzzle2dMetaPatch {kind_compatibility: Some(delta), ..Default::default()}), ..Default::default()};
+    let cold = cold_row(&diff, before.clone(), Clone::clone);
+    funded_law("replace authored compatibility by its catalog identity", &before, &diff, &expected, Some(&cold));
 }
 
 fn is_retained_clone<T:RetainedClone+RetireOwned>(){}
@@ -320,7 +341,7 @@ fn a_populated_puzzle2d_diff_clones_under_exact_grants_and_retires_within_the_tu
     let edges=Puzzle2dEdgesDelta{inserted:vec![Puzzle2dEdgeInsertion{index:0,row:snapshot.edges[0].clone()}],modified:vec![Puzzle2dEdgeModification{id:"e".to_string().into(),patch:Puzzle2dEdgePatch{gap:Some(2.0),source_tip:Some(None),..Default::default()}}],..Default::default()};
     let regions=Puzzle2dTargetRegionsDelta{inserted:vec![Puzzle2dTargetRegionInsertion{index:0,row:Puzzle2dTargetRegion::default()}],modified:vec![Puzzle2dTargetRegionModification{id:"r".to_string().into(),patch:Puzzle2dTargetRegionPatch{hidden:Some(true),..Default::default()}}],..Default::default()};
     let mut meta_patch=patch(&corpus()["meta"][6]["patch"]);
-    meta_patch.kind_compatibility=Some(Puzzle2dKindCompatibilityDelta::removal_by_id(Puzzle2dKindCompatibilityKey{source:"a".to_string().into(),target:"b".to_string().into()},0));
+    meta_patch.kind_compatibility=Some(Puzzle2dKindCompatibilityDelta::removal_by_id(Puzzle2dKindCompatibilityKey{source:"a".to_string().into(),target:"b".to_string().into(),..Default::default()},0));
     let diff=Puzzle2dDiff{artifact:Some(Box::new(Puzzle2dArtifact::from_snapshot(snapshot.clone()))),schema:Some("schema".to_string().into()),camera:Some(snapshot.camera.clone()),nodes:Some(nodes),edges:Some(edges),target_regions:Some(regions),meta:Some(meta_patch)};
     clone_round_trip(diff);
     clone_round_trip(Puzzle2dDiff::default());
@@ -330,7 +351,7 @@ fn text(value:&serde_json::Value)->String{value.as_str().unwrap().to_string()}
 fn indices(value:&serde_json::Value)->Vec<usize>{value.as_array().unwrap().iter().map(|v|v.as_u64().unwrap() as usize).collect()}
 fn region(id:&str)->Puzzle2dTargetRegion{Puzzle2dTargetRegion{id:id.to_string().into(),..Default::default()}}
 fn pair(id:&str)->Puzzle2dKindCompatibility{serde_json::from_value(serde_json::json!({"source":id,"target":id,"specificity":"general"})).unwrap()}
-fn key(id:&str)->Puzzle2dKindCompatibilityKey{Puzzle2dKindCompatibilityKey{source:id.to_string().into(),target:id.to_string().into()}}
+fn key(id:&str)->Puzzle2dKindCompatibilityKey{Puzzle2dKindCompatibilityKey{source:id.to_string().into(),target:id.to_string().into(),..Default::default()}}
 fn region_id(row:&Puzzle2dTargetRegion)->String{serde_json::to_value(&row.id).unwrap().as_str().unwrap().to_string()}
 fn pair_id(row:&Puzzle2dKindCompatibility)->String{serde_json::to_value(&row.source).unwrap().as_str().unwrap().to_string()}
 

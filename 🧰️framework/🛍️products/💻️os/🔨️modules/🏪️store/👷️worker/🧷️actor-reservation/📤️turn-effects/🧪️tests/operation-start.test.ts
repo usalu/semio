@@ -3,6 +3,7 @@ import { encodeAppFrame, encodePackValue } from "../../../../../../🟦️";
 import type { BrowserActorActionPublication } from "../../../🧩️actor-wire-helpers/🟦️.ts";
 import { ReservationTurnEffects } from "../🟦️.ts";
 import { OperationCompletionRegistry } from "../operation-completions.ts";
+import { ActorMutationBarrierV1 } from "../../🛑️mutation-barrier/🟦️.ts";
 import { TYPED_OPERATION_LANE_FAULT, TYPED_OPERATION_LANE_TERMINAL } from "@semio-tech/framework-actor/wire-turn/turn-result";
 
 const started = { operationId: "18446744073709551615", generation: "2" };
@@ -66,4 +67,27 @@ test("later fault preserves the guest bytes for the opted-in operation", async (
   expect(result.refusals).toEqual([]);
   registry.confirm(child, result.acknowledgements[0] as object);
   expect(registry.markPosted(child, { ...owner, kind: "browser-actor-action-result", outcome: "guest-applied", started } as never)).toEqual({ ...owner, kind: "browser-actor-operation-completion", started, fault: raw });
+});
+
+
+test("real turn effects transfer admitted accounting to an observed started operation",async()=>{
+ const child={},registry=new OperationCompletionRegistry(),barrier=new ActorMutationBarrierV1(8),root=barrier.admit()!;
+ const effects=new ReservationTurnEffects({session:{child,operationCompletions:registry,localEffectTail:Promise.resolve(),localEffectFailure:null}} as never);
+ const owner={scope:{spaceId:"s",documentId:"d"},verifiedSurfaceId:"v",appChannelVersion:1,activationGeneration:"2",instanceId:0,surfaceRevision:3,actionSequence:7} as const;
+ const header=Buffer.alloc(30);header.writeBigUInt64LE(BigInt(started.operationId),4);header.writeBigUInt64LE(BigInt(started.generation),12);header.writeUInt32LE(8,20);header[24]=1;header[25]=TYPED_OPERATION_LANE_TERMINAL;
+ const terminal=Buffer.concat([Buffer.from("semio.typed-operation-page.v1\0"),header]);
+ const result=await effects.routeTurnEffects(turn(frame(7,started,`operation:${started.operationId}:${started.generation}`),terminal),{...publication(),owner:owner as never,accounting:root},undefined,{child:child as never,assertCurrent:()=>{}});
+ root.finish(true);const pause=barrier.pause()!,wait=pause.wait(new AbortController().signal);let ready=false;void wait.then(v=>{ready=v});registry.confirm(child,result.acknowledgements[0] as object);await Promise.resolve();expect(ready).toBe(false);registry.markPosted(child,{...owner,kind:"browser-actor-action-result",outcome:"guest-applied",started} as never);expect(await wait).toBe(true);pause.release();
+});
+test("an unobserved real operation never grants the incomplete barrier readiness",async()=>{
+ const child={},barrier=new ActorMutationBarrierV1(8),root=barrier.admit()!,effects=new ReservationTurnEffects({session:{child,localEffectTail:Promise.resolve(),localEffectFailure:null}} as never);
+ await effects.routeTurnEffects(turn(frame(7,started,`operation:${started.operationId}:${started.generation}`)),{...publication(),accounting:root},undefined,{child:child as never,assertCurrent:()=>{}});root.finish(true);const pause=barrier.pause()!;expect(await pause.wait(new AbortController().signal)).toBe(false);pause.release();expect(barrier.admit()).not.toBeNull();barrier.close();
+});
+
+test("unobserved UI intent tracks terminal internally without changing guest fault routing",async()=>{
+ const child={},registry=new OperationCompletionRegistry(),barrier=new ActorMutationBarrierV1(8),root=barrier.admit()!,effects=new ReservationTurnEffects({session:{child,operationCompletions:registry,localEffectTail:Promise.resolve(),localEffectFailure:null}} as never);
+ const owner={scope:{spaceId:"s",documentId:"d"},verifiedSurfaceId:"v",appChannelVersion:28,activationGeneration:"2",instanceId:0,surfaceRevision:3,actionSequence:7} as const;
+ const body=Buffer.from('{"code":"draw-fault","message":"bad stroke"}'),header=Buffer.alloc(30);header.writeBigUInt64LE(BigInt(started.operationId),4);header.writeBigUInt64LE(BigInt(started.generation),12);header.writeUInt32LE(5,20);header[24]=1;header[25]=TYPED_OPERATION_LANE_FAULT;header.writeUInt32LE(body.length,26);
+ const page=Buffer.concat([Buffer.from("semio.typed-operation-page.v1\0"),header,body]);const mode={...publication(),kind:"ui-intent" as const,accounting:root,accountingOwner:owner as never};const result=await effects.routeTurnEffects(turn(frame(7,started,`operation:${started.operationId}:${started.generation}`),page),mode,undefined,{child:child as never,assertCurrent:()=>{}});
+ expect(result.refusals).toHaveLength(1);root.finish(true);const pause=barrier.pause()!,wait=pause.wait(new AbortController().signal);let ready=false;void wait.then(v=>{ready=v});expect(registry.confirm(child,result.acknowledgements[0] as object)).toBeUndefined();await Promise.resolve();expect(ready).toBe(false);expect(registry.markPosted(child,{...owner,kind:"browser-actor-action-result",outcome:"guest-applied",started} as never)).toBeUndefined();expect(await wait).toBe(true);pause.release();
 });

@@ -149,17 +149,64 @@ async fn a_block_becomes_a_catalog_and_returns_unchanged() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn block_roundtrip_retains_unused_kinds_and_reports_unrepresentable_identifiers() {
+async fn block_roundtrip_retains_unused_kinds_and_authored_rule_identifiers() {
     let mut source = Block3dSnapshot::default();
     source.object_kind.id = "kind".into();
     set_vortex_kinds(&mut source, &[Block3dVortexKind { id: "unused".into(), name: "Internal name".into(), label: "Display label".into(), color: "#123456".into(), default_cable_kind: String::new() }]);
     source.compatibility.push(BlockCompatibilityRule { id: "stable-id".into(), source: "unused".into(), target: "other".into(), bidirectional: true });
     let (puzzle, diagnostics): (Snapshot, _) = run(BLOCK, NATIVE, &source).await;
-    assert!(diagnostics.contains(&"puzzle3d.block3d.detail-dropped".to_string()));
+    assert!(diagnostics.is_empty());
     let (back, _): (Block3dSnapshot, _) = run(NATIVE, BLOCK, &puzzle).await;
     let kinds = vortex_kinds_of(&back);
     assert_eq!(kinds.len(), 1);
     assert_eq!(kinds[0].id, "unused");
     assert_eq!(kinds[0].label, "Display label");
-    assert_eq!((back.compatibility[0].source.as_str(), back.compatibility[0].target.as_str(), back.compatibility[0].bidirectional), ("unused", "other", true));
+    assert_eq!(kinds[0].name, "Internal name");
+    assert_eq!(back.compatibility, source.compatibility);
+}
+
+#[test]
+fn block_export_reserves_authored_ids_before_naming_native_rules() {
+    use semio_s_artifact_puzzle_3d_model::Puzzle3dKindCompatibility;
+    let mut source = Block3dSnapshot::default();
+    source.object_kind.id = "kind".into();
+    source.compatibility.push(BlockCompatibilityRule {
+        id: "compatibility-0".into(), source: "hinge".into(), target: "door".into(), bidirectional: false,
+    });
+    let (mut puzzle, _) = from_block(&source);
+    puzzle.meta.kind_compatibility.insert(0, Puzzle3dKindCompatibility {
+        id: None, source: "door".into(), target: "frame".into(), bidirectional: true, important: false, specificity: Default::default(),
+    });
+    let (restored, _) = block(&puzzle).unwrap();
+    assert_eq!(restored.compatibility[0].id, "compatibility-0-1");
+    assert_eq!(restored.compatibility[1], source.compatibility[0]);
+}
+
+
+#[test]
+fn block_catalog_metadata_and_first_playable_representation_survive_hub_conversion() {
+    let identity = "capsule";
+    let mesh = "https://assets.example.test/model.glb";
+    let mut source = Block3dSnapshot::default();
+    source.object_kind.id = identity.into();
+    source.representations = [("notes", None), ("mesh", Some(mesh))].into_iter().map(|(id, url)| BlockRepresentation {
+        id: id.into(), name: id.into(), mesh_url: url.map(str::to_string), tags: Vec::new(), lod: None,
+        description: String::new(), attributes: Vec::new(),
+    }).collect();
+    source.object_kind.variant = Some("Slotted façade".into());
+    source.representations[1].attributes = vec![BlockAttribute { key: "finish".into(), value: "brushed".into(), definition: Some("finish-kind".into()) }];
+    source.attributes = vec![BlockAttribute { key: "role".into(), value: "assembly".into(), definition: None }];
+    source.authors = vec![BlockAuthor { id: "editor".into(), name: "Editor".into(), email: Some("editor@example.test".into()) }, BlockAuthor { id: "reviewer".into(), name: "Reviewer".into(), email: None }];
+    let (mut puzzle, diagnostics) = from_block(&source);
+    assert!(diagnostics.is_empty());
+    let (restored, _) = block(&puzzle).unwrap();
+    assert_eq!(restored.object_kind.variant, source.object_kind.variant);
+    assert_eq!(restored.attributes, source.attributes);
+    assert_eq!(restored.authors, source.authors);
+    assert_eq!(restored.representations, source.representations);
+    puzzle.objects.push(Puzzle3dObject {
+        id: "object".into(), object_kind: Some(identity.into()), label: None, anchor: Puzzle3dObjectAnchor::Fixed,
+        origin: [0.0; 3], orientation: None, scale: None, mesh_url: None, vortices: Vec::new(), hidden: false, locked: false,
+    });
+    assert_eq!(representation_url(&puzzle, &puzzle.objects[0]), mesh);
 }

@@ -1,9 +1,11 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { validateJsonSchemaSubset } from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
-import { fontNoticeV1, licenceVerdictV1, packageNoticeV1, rustCratesV1, wasmTargetV1 } from "../🟦️.ts";
+import { cargoRegistrySourcesV1, cargoRegistryHomesV1, fontNoticeV1, licenceVerdictV1, packageNoticeV1, rustCratesV1, wasmTargetV1 } from "../🟦️.ts";
+import { repositoryCachePartitionRootDataV1 } from "../../../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📂️paths/🟦️.ts";
+import { withReleaseNoticeRegistryV1 } from "../🚪️collect/🟦️.ts";
 import policy from "../🔣️.json" with { type: "json" };
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import corpus from "./🔣️.json" with { type: "json" };
@@ -48,4 +50,35 @@ test("a font tells its copyright line", () => {
   const text = [..."(c) Ada"].flatMap(letter => [0, letter.charCodeAt(0)]);
   const bytes = new Uint8Array([...long(0x00010000), ...word(1), 0, 0, 0, 0, 0, 0, ...[..."name"].map(letter => letter.charCodeAt(0)), ...long(0), ...long(28), ...long(18 + text.length), ...word(0), ...word(1), ...word(18), ...word(3), ...word(1), ...word(0x409), ...word(0), ...word(text.length), ...word(0), ...text]);
   expect(fontNoticeV1(bytes)).toEqual({ copyright: "(c) Ada", licence: "" });
+});
+
+test("managed Cargo home and an explicit home are both searched", () => scratch(async folder => {
+  const managed = join(folder, "managed"), explicit = join(folder, "explicit");
+  write(folder, { "managed/registry/src/index/managed-1.0.0/Cargo.toml": "", "explicit/registry/src/index/explicit-1.0.0/Cargo.toml": "" });
+  const homes = cargoRegistryHomesV1(folder, { CARGO_HOME: explicit });
+  expect(homes).toContain(join(repositoryCachePartitionRootDataV1(folder, "rust"), "cargo", "home"));
+  const sources = await cargoRegistrySourcesV1([...homes, managed]);
+  expect(sources.get("managed-1.0.0")).toBe(join(managed, "registry/src/index/managed-1.0.0"));
+  expect(sources.get("explicit-1.0.0")).toBe(join(explicit, "registry/src/index/explicit-1.0.0"));
+}));
+
+test("release notices consume the registry inside its held reader", async () => {
+  const events: string[] = [], workspace = resolve("fixture-workspace");
+  const answer = await withReleaseNoticeRegistryV1(workspace, {} as never, ["component/Cargo.toml"], async home => { events.push("collect:" + home); return "rows"; }, {
+    control: () => ({} as never), environment: () => ({}), authority: () => ({ network: { offline: false } } as never),
+    store: async (_root, _mode, _control, _environment, body) => { events.push("open"); const result = await body({ environment: { CARGO_HOME: "/owned" }, storage: { recheck: async () => { events.push("recheck"); } } } as never, {} as never); events.push("close"); return result; },
+    registry: async (options, _custody, _fetch, body) => { expect(options.home).toBe("/owned"); expect(options.requests[0]!.manifest).toBe(join(workspace, "component/Cargo.toml")); events.push("reader"); const value = await body(); events.push("reader-close"); return value; },
+  });
+  expect(answer).toBe("rows");
+  expect(events).toEqual(["open", "recheck", "reader", "collect:/owned", "reader-close", "recheck", "close"]);
+});
+
+test("release refuses to collect when registry readiness is unavailable", async () => {
+  let collected = false;
+  await expect(withReleaseNoticeRegistryV1(resolve("fixture-workspace"), {} as never, ["component/Cargo.toml"], async () => { collected = true; }, {
+    control: () => ({} as never), environment: () => ({}), authority: () => ({ network: { offline: false } } as never),
+    store: async (_root, _mode, _control, _environment, body) => body({ environment: { CARGO_HOME: "/owned" }, storage: { recheck: async () => {} } } as never, {} as never),
+    registry: async (_options, custody) => { await custody(async () => {}); throw new Error("unreachable"); },
+  })).rejects.toThrow("Release Cargo registry readiness is unavailable");
+  expect(collected).toBe(false);
 });

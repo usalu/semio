@@ -6,7 +6,7 @@ use semio_s_artifact_raster_raster_editor_session::RASTER_EMPTY_GROUP_ROW_SUFFIX
 use semio_framework_value_derive::{FromValue, ToValue};
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
 use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
-use semio_s_artifact_raster_raster_model::{create_layer_of_kind, find_layer, layer_blend_mode, layer_node_id, layer_visible, require_layer_edit, RasterBlendMode, RasterLayerNode};
+use semio_s_artifact_raster_raster_model::{create_group_layer, find_layer, layer_blend_mode, layer_node_id, layer_visible, require_layer_edit, RasterBlendMode, RasterLayerNode};
 use semio_s_artifact_raster_raster_mutations::RasterMutation;
 use semio_s_artifact_raster_raster_mutations_layers::create_layer::CreateLayer;
 use semio_s_artifact_raster_raster_mutations_layers::reorder_layers::ReorderLayers;
@@ -157,7 +157,7 @@ pub fn arrange(document: &RasterSnapshot, selection: &[String], arrangement: &Ar
     match arrangement {
         Arrangement::Group { name } => {
             let (parent, index) = tree.place(ids.last().ok_or_else(missing)?)?;
-            let mut group = create_layer_of_kind("group").map_err(|error| Fault::from(error.to_string()))?;
+            let mut group = create_group_layer();
             if let (Some(name), RasterLayerNode::Group { name: title, .. }) = (name.as_deref().filter(|name| !name.trim().is_empty()), &mut group) { *title = name.into(); }
             let group_id = layer_node_id(&group).to_owned();
             children_mut(&mut tree.roots, parent.as_deref()).ok_or_else(missing)?.insert(index + 1, Node { id: group_id.clone(), group: true, children: Vec::new() });

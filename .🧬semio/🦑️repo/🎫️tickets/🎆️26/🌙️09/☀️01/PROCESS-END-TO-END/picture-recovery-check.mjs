@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import ts from 'typescript';
+const source = path => readFileSync(path,'utf8').replace(/^import .*;\n/gm,'');
+const compile=(text,jsx=false)=>ts.transpileModule(text,{compilerOptions:{target:ts.ScriptTarget.ES2022,jsx:jsx?ts.JsxEmit.React:undefined}}).outputText.replace(/^export /gm,'');
+const React={createElement:(type,props,...children)=>({type,props,children})};
+const hook=(_subscribe,read)=>read();
+const pending=Function('React','Button','useSyncExternalStore','localizedLabelTextV1',compile(source("/Users/ueli/Documents/semio/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🫥️pending-picture/🟦️.tsx"),true)+'; return {showPendingImportV1,PendingPictureV1}') (React,'button',hook,labels=>labels.en);
+const shell={}, owner={plugin:'process',app:'editor',instance:1,window:'main'};let cancelled=0,live=true;
+const first=pending.showPendingImportV1({shell,owner,name:'one',preview:'data:image/png;base64,abc',current:()=>live,cancel:()=>cancelled++});
+first.sent(.4);let view=pending.PendingPictureV1({shell,owner,locale:'en'});assert.equal(view.children[1].props['aria-valuenow'],40);
+const second=pending.showPendingImportV1({shell,owner,name:'two',preview:'data:image/png;base64,def',current:()=>live,cancel:()=>cancelled++});first.drop();view=pending.PendingPictureV1({shell,owner,locale:'en'});assert.equal(view.children[1].props['aria-label'],'two');view.children[2].props.onClick();assert.equal(cancelled,1);assert.equal(pending.PendingPictureV1({shell,owner,locale:'en'}),null);second.drop();
+const calls=[];let sourceOwner=5;
+const handle={loadAppDocumentArchive:async(id,archive)=>calls.push(['load',id,archive]),readAppDocumentIdentity:async id=>({app_instance_id:id,parent_document_id:sourceOwner,base_revision:9}),createApp:async()=>2,destroyApp:async id=>calls.push(['destroy',id])};
+const saved=Function('decodeDocumentArchiveBytes','receiveMediaExportBytes','THUMBNAIL_POLICY_V1',compile(source("/Users/ueli/Documents/semio/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🖼️thumbnail/🌐️browser/saved-picture.ts"))+'; return savedPictureV1') (bytes=>bytes,async(options,port)=>{assert.equal(options.instanceId,2);assert.equal(options.parentDocumentId,5);port.begin(null,3);port.page(new Uint8Array([7,8,9]),3,3);return true},{maximumSourceBytes:4});
+const result=await saved({handle,appId:'editor',instanceId:1,picture:{port:'out',mediaType:'image/png'},saved:new Uint8Array([1]),signal:new AbortController().signal});assert.deepEqual([...result],[7,8,9]);assert.deepEqual(calls.map(x=>x[0]),['load','destroy']);
+console.log('pending transfer ownership and saved-picture lifecycle passed');

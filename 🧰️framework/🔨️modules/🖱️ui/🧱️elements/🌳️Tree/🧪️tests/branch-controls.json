@@ -1,0 +1,16 @@
+{
+  "labels": [
+    { "locale": "en", "previous": "Previous branch", "next": "Next branch" },
+    { "locale": "de", "previous": "Vorheriger Zweig", "next": "Nächster Zweig" }
+  ],
+  "layouts": [
+    { "property": false, "sortable": false },
+    { "property": true, "sortable": false },
+    { "property": false, "sortable": true },
+    { "property": true, "sortable": true }
+  ],
+  "branches": 3,
+  "index": 1,
+  "moves": [0, 2],
+  "buttonTypes": ["button", "submit", "reset"]
+}

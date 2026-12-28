@@ -25,6 +25,20 @@ impl<'a> Node<'a>{
 }
 fn locate<'a>(value:&'a OriginalReceivingPrimary,path:&[usize])->Result<Node<'a>,ValueError>{if value.receipt_completion_pending(){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"original construction completion remains sealed"))}if value.native_allocation.is_some(){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"native allocation outcome lacks its canonical projection"))}if value.allocation_failure.as_ref().is_some_and(|failure|!failure.progress.request_is_complete()){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"native allocation request is incomplete"))}let mut node=Node::Receiving(value);for &index in path{node=node.child(index)?}Ok(node)}
 impl FieldProjectionSource for OriginalReceivingPrimary{
+ fn projection_work_demand(&self,path:&[usize])->Result<u64,ValueError>{super::ordinal_projection_work_bound(path.len(),16)}
+ fn projection_key_work_demand(&self,path:&[usize],_index:usize)->Result<u64,ValueError>{super::ordinal_projection_work_bound(path.len(),16)}
+ fn projection_view_funded<'a>(&'a self,path:&[usize],effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<Option<V<'a>>,ValueError>{
+  let work=self.projection_work_demand(path)?;
+  if !semio_framework_value::retained_clone::retained_clone_grant_admits(effect.grant(),semio_framework_value::RetirementDemand{depth:1,..Default::default()})||effect.remaining_work_units()?<work{return Ok(None)}
+  if !effect.performed(work)?{return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit,"receiving projection exceeded its Work grant"))}
+  self.projection_view(path).map(Some)
+ }
+ fn projection_key_view_funded<'a>(&'a self,path:&[usize],index:usize,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<Option<super::TextReadView<'a>>,ValueError>{
+  let work=self.projection_key_work_demand(path,index)?;
+  if !semio_framework_value::retained_clone::retained_clone_grant_admits(effect.grant(),semio_framework_value::RetirementDemand{depth:1,..Default::default()})||effect.remaining_work_units()?<work{return Ok(None)}
+  if !effect.performed(work)?{return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit,"receiving key projection exceeded its Work grant"))}
+  self.projection_key_view(path,index).map(Some)
+ }
  fn projection_view(&self,path:&[usize])->Result<V<'_>,ValueError>{Ok(locate(self,path)?.view())}
  fn projection_key(&self,path:&[usize],index:usize)->Result<&str,ValueError>{locate(self,path)?.key(index)}
 }
@@ -32,3 +46,32 @@ impl FieldProjectionSource for OriginalReceivingPrimary{
 #[cfg(test)]
 #[path="🧪️tests/🦀️.rs"]
 mod tests;
+
+#[cfg(test)]
+mod projection_work_tests {
+ use super::*;
+ #[test]
+ fn receiving_paid_ports_refuse_short_grants_before_traversal_and_charge_ready(){
+  use semio_framework_value::{AuthoringWallet,RetainedCloneGrant};
+  let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:0,maximum_capacity_bytes:0,maximum_release_bytes:0,maximum_depth:1};
+  let mut wallet=AuthoringWallet::new(grant,1024);
+  let source=OriginalReceivingPrimary::from_fields(None,None,None,None,None,None,None,None,None,RetainedCloneProgress::default());
+  let invalid=OriginalReceivingPrimary::from_fields(None,None,None,None,None,None,Some(semio_framework_value_native_owned::NativeAllocationFailure{progress:semio_framework_value_native_owned::NativeAllocationProgress{prior_admitted_bytes:Some(1),..Default::default()},..Default::default()}),None,None,RetainedCloneProgress::default());
+  for key in [false,true]{
+   let denied=wallet.run(grant,15,|effect|if key{invalid.projection_key_view_funded(&[],0,effect).map(|view|view.is_some())}else{invalid.projection_view_funded(&[],effect).map(|view|view.is_some())}).unwrap().unwrap();
+   assert!(!denied.output.unwrap());assert_eq!(denied.performed,0);
+   let ready=wallet.run(grant,16,|effect|if key{source.projection_key_view_funded(&[],0,effect).map(|view|view.is_some())}else{source.projection_view_funded(&[],effect).map(|view|view.is_some())}).unwrap().unwrap();
+   assert!(ready.output.unwrap());assert_eq!(ready.performed,16);
+   let refused=wallet.run(grant,16,|effect|if key{invalid.projection_key_view_funded(&[],0,effect).map(|view|view.is_some())}else{invalid.projection_view_funded(&[],effect).map(|view|view.is_some())}).unwrap().unwrap();
+   assert_eq!(refused.output.unwrap_err().kind,semio_framework_value::ValueRefusalKind::InvariantViolated);assert_eq!(refused.performed,16);
+  }
+ }
+ #[test]
+ fn receiving_quotes_fixed_shape_without_inspecting_cause(){
+  let source=OriginalReceivingPrimary::from_fields(None,None,None,None,None,None,None,None,None,RetainedCloneProgress::default());
+  assert_eq!(source.projection_work_demand(&[]).unwrap(),16);
+  assert_eq!(source.projection_work_demand(&[0,2]).unwrap(),48);
+  assert_eq!(source.projection_key_work_demand(&[0,2],usize::MAX).unwrap(),48);
+  assert!(source.projection_view(&[usize::MAX]).is_err());
+ }
+}

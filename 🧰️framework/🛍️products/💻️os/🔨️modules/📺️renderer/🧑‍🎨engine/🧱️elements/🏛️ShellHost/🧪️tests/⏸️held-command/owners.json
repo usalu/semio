@@ -1,0 +1,7 @@
+[
+  {"name":"same window","target":{},"steps":["first:step:1","second:step:2","second:commit"]},
+  {"name":"different window","target":{"windowId":"b"},"steps":["first:step:1","first:step:1","first:commit","second:step:1","second:commit"]},
+  {"name":"different app","target":{"appId":"read"},"steps":["first:step:1","first:step:1","first:commit","second:step:1","second:commit"]},
+  {"name":"different instance","target":{"instanceId":2},"steps":["first:step:1","first:step:1","first:commit","second:step:1","second:commit"]},
+  {"name":"different shell","target":{"shell":{}},"steps":["first:step:1","first:step:1","first:commit","second:step:1","second:commit"]}
+]

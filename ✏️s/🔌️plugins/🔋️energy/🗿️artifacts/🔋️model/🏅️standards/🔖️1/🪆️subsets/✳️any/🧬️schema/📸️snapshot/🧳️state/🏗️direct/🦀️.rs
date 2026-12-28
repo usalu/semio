@@ -67,6 +67,7 @@ pub trait Direct:Sized{fn direct(value:&DslValue,desk:&mut Desk)->Result<Self,Va
 
 macro_rules! plain{($($kind:ty),*$(,)?)=>{$(impl Direct for $kind{fn direct(value:&DslValue,_:&mut Desk)->Result<Self,ValueError>{<$kind as FromValue>::from_value(value.clone())}})*};}
 plain!(bool,u8,u32,f64,String,EntityId,ScheduleId,SurfaceClass,OutsideBoundary,SurfaceRoughness,GasKind,ZoneEquipmentType,SizingType,SetpointManagerKind,RoomAirModelType,PlantLoopType,PhotovoltaicMounting,OutputReportFrequency,FaultType,DesignDayType,crate::schedule::ScheduleInterpolation,crate::schedule::ScheduleLimits,crate::air_exchange::InfiltrationMethod,crate::calendar::RunPeriod,[f64;12],[f64;24],[ScheduleId;7]);
+plain!(AirHeatingCoilDesign,AirCoolingCoilDesign,AirEconomizerDesign);
 impl<T:FromValue> Direct for Vec<T>{fn direct(value:&DslValue,_:&mut Desk)->Result<Self,ValueError>{Self::from_value(value.clone())}}
 impl<T:Direct> Direct for Option<T>{fn direct(value:&DslValue,desk:&mut Desk)->Result<Self,ValueError>{if matches!(value,DslValue::Null){Ok(None)}else{T::direct(value,desk).map(Some)}}}
 impl<T:Direct+RetireOwned+Send+Sync+'static> Direct for SealedShared<T>{fn direct(value:&DslValue,desk:&mut Desk)->Result<Self,ValueError>{let value=T::direct(value,desk)?;desk.seal(value)}}

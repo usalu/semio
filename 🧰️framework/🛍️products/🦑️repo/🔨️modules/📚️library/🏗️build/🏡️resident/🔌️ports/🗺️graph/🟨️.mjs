@@ -12,15 +12,21 @@ function outputPath(raw,project){
  return text;
 }
 
+function qualifiedDependency(entry){
+ const pattern=typeof entry==="string"?entry:entry?.target;
+ if(typeof pattern!=="string")return undefined;
+ const operation=pattern.replace(/^\^/u,"");return operation.includes(":")?operation:undefined;
+}
+
 function dependsOnIds(entry,project,dependencies,graph){
  const exists=(owner,target)=>Object.hasOwn(graph.projects,owner)&&Object.hasOwn(graph.projects[owner].targets??{},target);
  const own=target=>exists(project.name,target)?[project.name+":"+target]:[];
  const deps=target=>dependencies.filter(dep=>exists(dep,target)).map(dep=>dep+":"+target);
+ const qualified=qualifiedDependency(entry);
+ if(qualified!==undefined){const[owner,target]=qualified.split(":");return exists(owner,target)?[owner+":"+target]:[];}
  if(typeof entry==="string"){
   if(entry.startsWith("^"))return deps(entry.slice(1));
-  const separator=entry.lastIndexOf(":");
-  if(separator<0)return own(entry);
-  return exists(entry.slice(0,separator),entry.slice(separator+1))?[entry]:[];
+  return own(entry);
  }
  if(entry&&typeof entry==="object"&&typeof entry.target==="string"){
   const out=[];
@@ -43,13 +49,18 @@ export function stateConfigurationFromBuildGraphV1(graph,{environmentPaths=[],en
   if(!dependencies.has(edge.source))dependencies.set(edge.source,new Set());
   dependencies.get(edge.source).add(edge.target);
  }
+ const unavailable=new Map((graph.unavailable??[]).filter(row=>typeof row?.project==="string").map(row=>[row.project,row.reason]));
  const owners=[];
  for(const name of Object.keys(graph.projects).sort()){
   const project=graph.projects[name],direct=[...(dependencies.get(name)??[])].sort(),tasks=[];
   for(const target of Object.keys(project.targets??{}).sort()){
-   const definition=project.targets[target],ids=new Set();
-   for(const entry of definition.dependsOn??[])for(const id of dependsOnIds(entry,project,direct,graph))if(id!==name+":"+target)ids.add(id);
-   tasks.push({name:target,command:[canonicalJsonV1({execution:definition.execution,configurations:definition.configurations??null})],dependsOn:[...ids].sort(),outputs:(definition.outputs??[]).map(raw=>outputPath(raw,project)).filter(Boolean).sort(),cacheable:definition.cache!==false&&definition.continuous!==true});
+   const definition=project.targets[target],ids=new Set(),missingQualified=[];
+   for(const entry of definition.dependsOn??[]){
+    for(const id of dependsOnIds(entry,project,direct,graph))if(id!==name+":"+target)ids.add(id);
+    const qualified=qualifiedDependency(entry);
+    if(qualified!==undefined){const[owner,wanted]=qualified.split(":"),projectMissing=!Object.hasOwn(graph.projects,owner);if(projectMissing||!Object.hasOwn(graph.projects[owner].targets??{},wanted)){const reason=unavailable.get(owner);missingQualified.push({dependency:qualified,projectMissing,...typeof reason==="string"?{reason}:{}});}}
+   }
+   tasks.push({name:target,...missingQualified.length?{missingQualified:missingQualified.sort((a,b)=>a.dependency<b.dependency?-1:a.dependency>b.dependency?1:0)}:{},command:[canonicalJsonV1({execution:definition.execution,configurations:definition.configurations??null})],dependsOn:[...ids].sort(),outputs:(definition.outputs??[]).map(raw=>outputPath(raw,project)).filter(Boolean).sort(),cacheable:definition.cache!==false&&definition.continuous!==true});
   }
   owners.push({name,root:project.root==="."?"":project.root.replace(/\/+$/u,""),deps:direct,tasks});
  }

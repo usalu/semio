@@ -1,0 +1,41 @@
+[
+  {
+    "selected": true,
+    "edges": [
+      "canvas:stage:release"
+    ],
+    "producer": "canvas:stage:release",
+    "expected": true
+  },
+  {
+    "selected": true,
+    "edges": [],
+    "producer": "canvas:stage:release",
+    "expected": false
+  },
+  {
+    "selected": false,
+    "edges": [
+      "canvas:stage:release"
+    ],
+    "producer": "canvas:stage:release",
+    "expected": false
+  },
+  {
+    "selected": true,
+    "edges": [
+      "other:build:release"
+    ],
+    "producer": "canvas:stage:release",
+    "expected": false
+  },
+  {
+    "selected": true,
+    "edges": [
+      "canvas:stage:release",
+      "canvas:stage:release"
+    ],
+    "producer": "canvas:stage:release",
+    "expected": false
+  }
+]

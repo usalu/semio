@@ -1,0 +1,23 @@
+[
+  "Line",
+  "Arc",
+  "Circle",
+  "Control Point Curve",
+  "Ellipse",
+  "Helix",
+  "Polyline",
+  "Rectangle",
+  "Regular Polygon",
+  "Box",
+  "Cone",
+  "Cylinder",
+  "Prism",
+  "Pyramid",
+  "Sphere",
+  "Torus",
+  "Tube",
+  "Plane from Three Points",
+  "Note",
+  "Linear Dimension",
+  "Angle Dimension"
+]

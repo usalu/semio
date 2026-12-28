@@ -1,0 +1,20 @@
+[
+  {
+    "locale": "en",
+    "locked": false,
+    "label": "Language",
+    "other": "de"
+  },
+  {
+    "locale": "de",
+    "locked": false,
+    "label": "Sprache",
+    "other": "en"
+  },
+  {
+    "locale": "de",
+    "locked": true,
+    "label": "Sprache",
+    "other": "en"
+  }
+]

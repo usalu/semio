@@ -156,6 +156,12 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
 
     /// 🎯️ The declared original producer and authentic catalog lease prepare one exact typed command across retries.
     pub async fn prepare_original_typed_action(&mut self,action:&str,args:&mut Option<DslValue>,fault:&mut Option<Fault>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+        let prepared=self.advance_original_typed_action(action,args,fault,cx).await;
+        if prepared.is_err(){self.original_typed_command.abandon();}
+        prepared
+    }
+
+    async fn advance_original_typed_action(&mut self,action:&str,args:&mut Option<DslValue>,fault:&mut Option<Fault>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
         if !self.original_typed_command.admit(cx)?{cx.note_silent_gate("typed-action#admit-pending",None);return Ok(false)}
         if !self.original_typed_command.command_ready(){let factory=A::original_action_command_producer().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"application has no declared original native action command producer"))?;if !self.original_typed_command.produce_action(factory,action,args,fault,cx)?{cx.note_silent_gate("typed-action#produce-pending",None);return Ok(false)}}
         self.prepare_original_typed_admission(cx).await
@@ -191,6 +197,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         let Some(slot)=self.ingress.stage_action_source(action, source_args, original_fault, cx)?else{cx.note_silent_gate("action-route#stage-source-pending",None);return Ok(None)};
         let Some(mut source)=self.ingress.action_ingress_sources.get_mut(slot).unwrap().loan_source(cx)?else{cx.note_silent_gate("action-route#loan-source-pending",None);return Ok(None)};
         let result=match self.original_typed_command.refused_turn(cx){Some(turn)=>turn,None=>{let outcome=Box::pin(self.dispatch_action_received(action,&mut source,commit_witness,window_selection,picker_custody,mounted_origin,meta,identity,cx)).await;self.original_typed_command.settle_refusal(outcome)}};
+        if result.is_err(){self.original_typed_command.abandon();}
         let terminal=!matches!(&result,Ok(None));
         self.ingress.action_ingress_sources.get_mut(slot).unwrap().return_source(std::mem::ManuallyDrop::into_inner(source),terminal);
         if terminal{self.ingress.pending_action_ingress_identity=None;}
@@ -229,6 +236,8 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         }
         if self.original_typing.pending(){if self.original_typing.control_pass(){if self.prepare_action_tool_dispatch(action,source,source_meta,identity,cx).await?.is_none(){cx.note_silent_gate("action-received#control-pass-tool-dispatch-pending",None);return Ok(None)}}else if !self.prepare_action_typing_before(action,source,source_meta,identity,cx).await?{cx.note_silent_gate("action-received#typing-before-pending",None);return Ok(None)}if source.original_tool_dispatch==Some(true){self.original_emission.admit_empty(action,source_meta,cx)?;cx.note_silent_gate("action-received#typing-tool-dispatch-settled",None);return Ok(None)}}
         if self.original_emission.input.is_some()||self.tools.original_emission_admission.is_some()||self.tools.original_emission_receipt.is_some(){return self.drive_original_emission(cx).await}
+        if self.original_typed_command.held_by_intent()&&self.original_typed_command.pending(){cx.note_silent_gate("action-received#intent-in-admission",None);return Ok(None)}
+        if self.original_typed_command.abandoned(){self.original_typed_command.admit(cx)?;return Ok(None)}
         if self.original_typed_command.input_ready()||self.original_typed_command.receipt.is_some()||self.original_typed_command.metadata.is_some(){return self.drive_original_typed_command(&mut source.original_tool_tag,source_meta,commit_witness,window_selection,picker_custody,mounted_origin,identity,cx).await}
         if self.original_typed_command.production_pending(){if !self.prepare_original_action_source(action,source,cx).await?{cx.note_silent_gate("action-received#production-source-pending",None);return Ok(None)}return self.drive_original_typed_command(&mut source.original_tool_tag,source_meta,commit_witness,window_selection,picker_custody,mounted_origin,identity,cx).await}
         let meta=source_meta.as_ref().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original action metadata source is absent"))?;
@@ -357,6 +366,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         }
         if self.original_typing.pending(){if self.original_typing.control_pass(){if self.prepare_action_tool_dispatch(command_id,&mut source,source_meta,identity,cx).await?.is_none(){cx.note_silent_gate("command-route#control-pass-tool-dispatch-pending",None);return Ok(None)}}else if !self.prepare_action_typing_before(command_id,&mut source,source_meta,identity,cx).await?{cx.note_silent_gate("command-route#typing-before-pending",None);return Ok(None)}if source.original_tool_dispatch==Some(true){self.original_emission.admit_empty(command_id,source_meta,cx)?;cx.note_silent_gate("command-route#typing-tool-dispatch-settled",None);return Ok(None)}}
         if self.original_emission.input.is_some()||self.tools.original_emission_admission.is_some()||self.tools.original_emission_receipt.is_some(){return self.drive_original_emission(cx).await}
+        if self.original_typed_command.abandoned(){self.original_typed_command.admit(cx)?;return Ok(None)}
         if self.original_typed_command.input_ready()||self.original_typed_command.receipt.is_some()||self.original_typed_command.metadata.is_some(){return self.drive_original_typed_command(&mut source.original_tool_tag,source_meta,commit_witness,false,false,None,identity,cx).await}
         if self.original_typed_command.production_pending(){if !self.prepare_original_action_source(command_id,&mut source,cx).await?{cx.note_silent_gate("command-route#production-source-pending",None);return Ok(None)}return self.drive_original_typed_command(&mut source.original_tool_tag,source_meta,commit_witness,false,false,None,identity,cx).await}
         if source_meta.is_none() { return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "original command metadata source is absent").into()); }
@@ -419,6 +429,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         self.host_events.invocation_kind=previous_kind;
         result
         }.await;self.original_typed_command.settle_refusal(outcome)}};
+        if result.is_err(){self.original_typed_command.abandon();}
         let terminal=!matches!(&result,Ok(None));
         self.ingress.action_ingress_sources.get_mut(slot).unwrap().return_source(std::mem::ManuallyDrop::into_inner(source),terminal);
         if terminal{self.ingress.pending_action_ingress_identity=None;}

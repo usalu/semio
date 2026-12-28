@@ -23,3 +23,100 @@ fn a_selected_material_has_focus_and_light_kinds_are_german() {
     assert_eq!(focus(&["node-0".to_string()]), "node-0");
     assert_eq!(light_kind("spot", Locale::De), "Spotlicht");
 }
+
+#[test]
+fn document_actions_preserve_export_formats_in_both_languages() {
+    for (locale, captions) in [
+        (Locale::En, ["Save as .glb", "Save as .gltf"]),
+        (Locale::De, ["Als .glb speichern", "Als .gltf speichern"]),
+    ] {
+        let rows = document_rows(locale);
+        for ((key, caption), format) in ["glb", "gltf"].into_iter().zip(captions).zip(["glb", "gltf"]) {
+            assert!(rows.iter().any(|row| matches!(row, Row::Button {
+                key: id, caption: label, action: "gltfExportFile", args
+            } if id == key && label == caption && args == &[("format", format.to_string())])));
+        }
+    }
+}
+
+#[test]
+fn perspective_camera_only_offers_automatic_aspect_ratio_in_both_languages() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🎮️commands/🧫️fixtures/🎥️.json")).expect("fixture");
+    let snapshot = parse_gltf_document(fixture["document"].to_string().as_bytes()).expect("opens");
+    for (locale, expected) in [(Locale::En, "Aspect ratio (blank for automatic)"), (Locale::De, "Seitenverhältnis (leer für automatisch)")] {
+        let fields = |index| camera_rows(&snapshot.document, index, locale).into_iter().filter_map(|row| match row {
+            Row::Input { caption, value, action: "gltfSetProperty", args, .. } if args.iter().any(|(key, value)| *key == "field" && value == "aspectRatio") => Some((caption, value)),
+            _ => None,
+        }).collect::<Vec<_>>();
+        assert_eq!(fields(0), [(expected.to_string(), "1.5".to_string())]);
+        assert!(fields(1).is_empty());
+    }
+}
+
+#[test]
+fn scene_inspector_offers_localized_default_action_for_each_other_scene() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🎮️commands/🧫️fixtures/🎬️.json")).unwrap();
+    let snapshot = parse_gltf_document(fixture["switch"]["document"].to_string().as_bytes()).unwrap();
+    for (locale, caption) in [(Locale::En, "Set as default scene"), (Locale::De, "Als Standardszene festlegen")] {
+        let other = rows(&snapshot, "scene-1", locale);
+        assert!(other.iter().any(|row| matches!(row, Row::Button { key, caption: label, action: "gltfSetDefaultScene", args } if key == "scene-1.default" && label == caption && args == &[("id", "scene-1".to_string())])));
+        assert!(!rows(&snapshot, "scene-0", locale).iter().any(|row| matches!(row, Row::Button { action: "gltfSetDefaultScene", .. })));
+    }
+}
+
+#[test]
+fn embedded_images_with_generic_uri_keep_picture_and_localized_caption() {
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("generic-image.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let snapshot=parse_gltf_document(case["document"].to_string().as_bytes()).unwrap();
+        for (locale,caption) in [(Locale::En,"Image 0"),(Locale::De,"Bild 0")] {
+            let expected=case["thumbnail"].as_str().unwrap();
+            assert!(matches!(picture(&snapshot,"image",0,locale),Some(Row::Picture{caption:label,source,..}) if label==caption && source==expected));
+            assert!(slot_rows(&snapshot,"material-0",locale,"baseColor","Base colour texture","Grundfarbtextur",Some(0)).into_iter().any(|row|matches!(row,Row::Picture{source,..} if source==expected)));
+        }
+    }
+}
+
+#[test]
+fn webp_texture_preview_uses_scene_selection_and_available_fallback() {
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("webp-preview.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let mut images=Vec::new();
+        for image in case["images"].as_array().unwrap() {
+            let mut bytes=vec![0u8;image["length"].as_u64().unwrap() as usize];
+            let header=semio_framework_io_base64::base64_standard_decode(image["header"].as_str().unwrap()).unwrap();bytes[..header.len()].copy_from_slice(&header);
+            images.push(serde_json::json!({"uri":format!("data:{};base64,{}",image["mime"].as_str().unwrap(),semio_framework_io_base64::base64_standard_encode(&bytes))}));
+        }
+        let mut texture=serde_json::json!({"extensions":{"EXT_texture_webp":{"source":case["extension"]}}});
+        if !case["core"].is_null(){texture["source"]=case["core"].clone();}
+        let document=serde_json::json!({"asset":{"version":"2.0"},"images":images,"textures":[texture]});
+        let snapshot=parse_gltf_document(document.to_string().as_bytes()).unwrap();
+        let selected=semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::scene_assembly::texture_image_data(&snapshot,0).map(|(index,_,_)|index as u64);
+        assert_eq!(selected,case["scene"].as_u64(),"{}",case["name"]);
+        for locale in [Locale::En,Locale::De] {
+            let expected=case["preview"].as_str();
+            let picture_source=|row|if let Row::Picture{source,..}=row{Some(source)}else{None};
+            assert_eq!(texture_rows(&snapshot,"texture-0",0,locale).into_iter().find_map(picture_source).as_deref(),expected,"{}",case["name"]);
+            assert_eq!(slot_rows(&snapshot,"material-0",locale,"baseColor","Base colour","Grundfarbe",Some(0)).into_iter().find_map(picture_source).as_deref(),expected,"{}",case["name"]);
+        }
+    }
+}
+
+#[test]
+fn required_basisu_is_visible_in_inspector_without_promoting_optional_fallback() {
+    use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::scene_assembly::{self, GltfSeverity};
+
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("basisu-required.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let snapshot = parse_gltf_document(case["document"].to_string().as_bytes()).unwrap();
+        let notice = |locale| required_extension_notices(&snapshot.document, locale);
+        assert_eq!(notice(Locale::En), case["noticesEn"].as_array().unwrap().iter().map(|value| value.as_str().unwrap().to_string()).collect::<Vec<_>>(), "{}", case["name"]);
+        assert_eq!(notice(Locale::De), case["noticesDe"].as_array().unwrap().iter().map(|value| value.as_str().unwrap().to_string()).collect::<Vec<_>>(), "{}", case["name"]);
+        let assembly = scene_assembly::assemble(&snapshot, None);
+        let finding = assembly.findings.iter().find(|finding| finding.code == case["finding"].as_str().unwrap()).expect("extension finding");
+        let severity = if finding.severity == GltfSeverity::Error { "error" } else if finding.severity == GltfSeverity::Info { "info" } else { "warning" };
+        assert_eq!(severity, case["severity"].as_str().unwrap());
+        let selected = scene_assembly::texture_image_data(&snapshot, 0).map(|(index, _, _)| index as u64);
+        assert_eq!(selected, case["selectedCore"].as_u64(), "{}", case["name"]);
+    }
+}

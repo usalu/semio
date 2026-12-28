@@ -3,7 +3,7 @@
 extern crate semio_s_plugin_energy_engine_props as props;
 extern crate semio_s_plugin_energy_engine_units as units;
 
-use crate::props::moist_air_enthalpy_j_per_kg;
+use crate::props::{moist_air_enthalpy_j_per_kg, sensible_air_exchange_w};
 use crate::units::{CP_DRY_AIR, H_FG_0C};
 use semio_framework_value_derive::{FromValue as FromValueDerive, ToValue as ToValueDerive};
 use serde::{Deserialize, Serialize};
@@ -116,7 +116,7 @@ pub fn heat_recovery_exchange_w(unit: &HeatRecoveryUnit, supply_in: &HxAirstream
         eff_l *= 0.3;
     }
 
-    let q_sensible_adj = eff_s * c_min * t_diff;
+    let q_sensible_adj = sensible_air_exchange_w(eff_s, c_min, t_diff);
     let q_latent_adj = eff_l * m_sup.min(m_exh) * w_diff * H_FG_0C;
 
     let supply_t = supply_in.temperature_c + q_sensible_adj / c_sup;

@@ -1,0 +1,64 @@
+[
+  {
+    "ordinal": 0,
+    "buffer": {
+      "byteLength": 3
+    },
+    "input": "bin"
+  },
+  {
+    "ordinal": 1,
+    "buffer": {
+      "byteLength": 3
+    },
+    "input": "unresolved"
+  },
+  {
+    "ordinal": 0,
+    "buffer": {
+      "byteLength": 3,
+      "uri": "data:application/octet-stream;base64,AQID"
+    },
+    "input": "data"
+  },
+  {
+    "ordinal": 3,
+    "buffer": {
+      "byteLength": 3,
+      "uri": "data:application/octet-stream,%01%02%03"
+    },
+    "input": "data"
+  },
+  {
+    "ordinal": 0,
+    "buffer": {
+      "byteLength": 3,
+      "uri": "sidecar.bin"
+    },
+    "input": "external"
+  },
+  {
+    "ordinal": 4,
+    "buffer": {
+      "byteLength": 3,
+      "uri": "textures/../sidecar%20name.bin"
+    },
+    "input": "external"
+  },
+  {
+    "ordinal": 1,
+    "buffer": {
+      "byteLength": 3,
+      "uri": "https://assets.example/mesh.bin"
+    },
+    "input": "external"
+  },
+  {
+    "ordinal": 2,
+    "buffer": {
+      "byteLength": 3,
+      "uri": ""
+    },
+    "input": "external"
+  }
+]

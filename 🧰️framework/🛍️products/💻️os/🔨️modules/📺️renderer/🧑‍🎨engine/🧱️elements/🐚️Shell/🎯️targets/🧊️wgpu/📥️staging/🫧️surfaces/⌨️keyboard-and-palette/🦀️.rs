@@ -25,15 +25,33 @@ impl SurfaceState {
         })
     }
 
-    pub fn sync_world3d_catalogue_drop_preview(&mut self, x: f32, y: f32, drag_data: &HashMap<String, String>) {
+    fn world3d_drop_host<'a>(&self, target: Option<&'a semio_renderer_wgpu_contracts::ScenePointerTarget>, x: f32, y: f32) -> Option<&'a str> {
+        let target = target?;
+        let state = self.world3d_states.get(&target.host_id)?;
+        (target.kind == semio_ui_declaration::ui::SurfaceKind::World3d
+            && self.world3d_window_ids.get(&target.host_id) == Some(&target.window_id)
+            && state.session.surface_id == target.surface_id
+            && state.session.bounds.contains(x, y)).then_some(target.host_id.as_str())
+    }
+
+    pub fn graph_drop_surface<'a>(&'a self, target: Option<&'a semio_renderer_wgpu_contracts::ScenePointerTarget>, x: f32, y: f32) -> Option<(&'a str, Rect, &'a str)> {
+        let target = target?;
+        let surface = self.node_graph_states.get(&target.host_id)?;
+        (target.kind == semio_ui_declaration::ui::SurfaceKind::NodeGraph
+            && surface.window_id == target.window_id
+            && surface.surface_id == target.surface_id
+            && surface.bounds.contains(x, y)).then_some((target.host_id.as_str(), surface.bounds, surface.controller_id.as_str()))
+    }
+
+    pub fn sync_world3d_catalogue_drop_preview(&mut self, target: Option<&semio_renderer_wgpu_contracts::ScenePointerTarget>, x: f32, y: f32, drag_data: &HashMap<String, String>) {
         let Some((object_kind, mesh_url)) = semio_renderer_wgpu_engine_graph::node_graph::puzzle3d_catalogue_drag_payload(drag_data) else {
             self.clear_world3d_catalogue_drop_previews();
             return;
         };
-        let mesh_url_ref = mesh_url.as_deref();
-        for state in self.world3d_states.values_mut() {
-            if state.session.bounds.contains(x, y) {
-                world3d_update_catalogue_drop_preview(&mut state.session, &mut state.camera, &mut state.gumball, &mut state.scene, x, y, &object_kind, mesh_url_ref);
+        let owner = self.world3d_drop_host(target, x, y);
+        for (host, state) in self.world3d_states.iter_mut() {
+            if Some(host.as_str()) == owner {
+                world3d_update_catalogue_drop_preview(&mut state.session, &mut state.camera, &mut state.gumball, &mut state.scene, x, y, &object_kind, mesh_url.as_deref());
             } else {
                 world3d_clear_catalogue_drop_preview(&mut state.gumball);
             }
@@ -46,18 +64,19 @@ impl SurfaceState {
         }
     }
 
-    pub fn world3d_catalogue_drop_action(&self, x: f32, y: f32, drag_data: &HashMap<String, String>) -> Option<ActionDescriptor> {
-        let (object_kind, _mesh_url) = semio_renderer_wgpu_engine_graph::node_graph::puzzle3d_catalogue_drag_payload(drag_data)?;
-        for state in self.world3d_states.values() {
-            if !state.session.bounds.contains(x, y) {
-                continue;
-            }
-            let Some(origin) = world3d_catalogue_drop_origin(&state.session, &state.camera, &state.scene, x, y) else {
-                return None;
-            };
-            return Some(ActionDescriptor { controller_id: state.session.controller_id.clone(), action: "addObjectKind".into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "objectKind": object_kind, "origin": origin }) });
-        }
-        None
+    pub fn world3d_catalogue_drop_action(&self, target: Option<&semio_renderer_wgpu_contracts::ScenePointerTarget>, x: f32, y: f32, drag_data: &HashMap<String, String>) -> Option<ActionDescriptor> {
+        let target = target?;
+        let host = self.world3d_drop_host(Some(target), x, y)?;
+        let state = self.world3d_states.get(host)?;
+        let (object_kind, _) = semio_renderer_wgpu_engine_graph::node_graph::puzzle3d_catalogue_drag_payload(drag_data)?;
+        let origin = world3d_catalogue_drop_origin(&state.session, &state.camera, &state.scene, x, y)?;
+        Some(ActionDescriptor {
+            controller_id: state.session.controller_id.clone(),
+            action: "addObjectKind".into(),
+            args: semio_renderer_wgpu_host_base::action_args_json!({
+                "objectKind": object_kind, "origin": origin, "windowId": target.window_id.as_str(), "surfaceId": target.surface_id.as_str()
+            }),
+        })
     }
 }
 

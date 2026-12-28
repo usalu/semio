@@ -9,5 +9,5 @@ test("device smoke describes distinct positive touch viewports and expectations"
     expect(row.deviceScaleFactor).toBeGreaterThan(0);
   }
   expect(fixture.timeoutMs).toBeGreaterThan(0);
-  expect([fixture.editorRole, fixture.exampleControl, fixture.emptyExample, fixture.emptyLayer].every(Boolean)).toBe(true);
+  expect([fixture.editorRole, fixture.addLayer, fixture.layerKind].every(Boolean)).toBe(true);
 });

@@ -6,16 +6,17 @@
 // #endregion 🧲️Header
 
 import * as React from "react";
+import { revealScrollFocus } from "../📜️Scrollable/focus.ts";
 import { reactHostPort } from "../🔌️Ports/⚛️react/🟦️.ts";
 import type { UiLabel } from "../🎗️UiLabel/🟦️.tsx";
 import type { IconSource } from "../🔣️Icons/🟦️.tsx";
 import { useLabel } from "../🏷️Label/🟦️.tsx";
 import { useShellFloatingSurfaceHost } from "../🐚️ShellScope/🟦️.tsx";
 import { useFlow } from "../../🔨️modules/🧭️flow-direction-context/🟦️.tsx";
-import { ContextMenuChrome, ContextMenuWingFrame } from "./🥣️chrome/🟦️.tsx";
-import { createDOMEventBinding } from "../../🔨️modules/👂️dom-event-binding/🟦️.ts";
+import { ContextMenuChrome, ContextMenuWingFrame, MenuSurfaceContext } from "./🥣️chrome/🟦️.tsx";
+import { createDOMEventBinding, isControlActivationClick, isPlainActivationKey } from "../../🔨️modules/👂️dom-event-binding/🟦️.ts";
 import { type ContextMenuItem, renderPortalInto } from "./🎨️item-render/🟦️.tsx";
-import { contextMenuHoverEndItem, contextMenuHoverItem, contextMenuItemAtPath, contextMenuNavigationFromKey, contextMenuOpenSubmenuPath, contextMenuPathForOrdinal, contextMenuPathKey, findContextMenuCheckedPath, isContextMenuEditableKeyTarget, moveContextMenuActivePath } from "./🧭️navigation/🟦️.tsx";
+import { contextMenuHoverEndItem, contextMenuHoverItem, contextMenuItemAtPath, contextMenuNavigationFromKey, contextMenuOpenSubmenuPath, contextMenuPathForOrdinal, contextMenuPathKey, contextMenuPathsEqual, refreshContextMenuPath, findContextMenuCheckedPath, isContextMenuEditableKeyTarget, moveContextMenuActivePath } from "./🧭️navigation/🟦️.tsx";
 import { CONTEXT_MENU_NO_WINGS, type ContextMenuWingPlacement, type FixedContextMenuRenderOptions, contextMenuSubmenuPlacement, contextMenuWingPlacementsEqual, contextMenuOpenWings, renderFixedContextMenuItems } from "./🪜️submenu/🟦️.tsx";
 import { buildTextSelectionContextMenuItems, copyDomTextSelection, cutDomTextSelection, isDomTextEditableTarget, isPointerEventOnDomTextSelection, pasteDomTextSelection, readDomTextSelection, selectAllDomText } from "./📝️text-selection/🟦️.ts";
 
@@ -112,29 +113,39 @@ export const ContextMenuController: React.FC<ContextMenuControllerProps> = ({ op
   const [wingPlacements, setWingPlacements] = reactHostPort.useState<ReadonlyMap<string, ContextMenuWingPlacement>>(() => new Map());
   const itemsRef = reactHostPort.useRef(items);
   itemsRef.current = items;
-  const [activePath, setActivePath] = reactHostPort.useState<number[]>([]);
-  const [submenuCollapsedAt, setSubmenuCollapsedAt] = reactHostPort.useState<readonly number[] | null>(null);
+  const visible = open && !!position && items.length > 0;
+  const [selection, setSelection] = reactHostPort.useState(() => ({ items, visible, path: visible ? findContextMenuCheckedPath(items) ?? [] : [], collapsed: false }));
+  if (selection.items !== items || selection.visible !== visible) {
+    const path = !visible ? [] : !selection.visible ? findContextMenuCheckedPath(items) ?? [] : refreshContextMenuPath(selection.items, items, selection.path);
+    setSelection({ items, visible, path: contextMenuPathsEqual(path, selection.path) ? selection.path : path, collapsed: selection.collapsed && visible });
+  }
+  const activePath = selection.path;
+  const submenuCollapsedAt = selection.collapsed ? activePath : null;
+  const keyboardFocus = reactHostPort.useRef(false);
+  const focusRequested = reactHostPort.useRef(true);
   const activePathRef = reactHostPort.useRef(activePath);
   activePathRef.current = activePath;
   const previousHoverItemRef = reactHostPort.useRef<ContextMenuItem | undefined>(undefined);
-  const rowNodesRef = reactHostPort.useRef<Map<string, HTMLButtonElement>>(new Map());
-  const registerRow = reactHostPort.useCallback((pathKey: string, node: HTMLButtonElement | null): void => {
+  const rowNodesRef = reactHostPort.useRef<Map<string, HTMLElement>>(new Map());
+  const registerRow = reactHostPort.useCallback((pathKey: string, node: HTMLElement | null): void => {
     if (node) {
       rowNodesRef.current.set(pathKey, node);
       return;
     }
     rowNodesRef.current.delete(pathKey);
   }, []);
+  const surface = reactHostPort.useContext(MenuSurfaceContext);
+  const menuOwner = reactHostPort.useCallback(() => focusOwnerRef?.current?.closest<HTMLElement>("[data-window-focus-boundary]") ?? surface?.ref.current ?? null, [focusOwnerRef, surface]);
   const portalRef = reactHostPort.useRef<HTMLDivElement | null>(null);
   const portalOwner = reactHostPort.useCallback((node: HTMLDivElement | null) => {
     portalRef.current = node;
     if (!node) return;
-    const pane = focusOwnerRef?.current?.closest<HTMLElement>("[data-window-focus-boundary]");
+    const pane = menuOwner();
     if (!pane) return;
     const owner = pane.dataset.windowFocusOwner ?? `menu-owner-${++nextWindowFocusOwner}`;
     pane.dataset.windowFocusOwner = owner;
     node.dataset.windowFocusOwner = owner;
-  }, [focusOwnerRef]);
+  }, [menuOwner]);
   reactHostPort.useLayoutEffect(() => {
     if (!open) {
       return undefined;
@@ -148,55 +159,62 @@ export const ContextMenuController: React.FC<ContextMenuControllerProps> = ({ op
     };
   }, [open]);
   reactHostPort.useLayoutEffect(() => {
-    if (!open) {
+    if (!visible) {
+      keyboardFocus.current = false;
+      focusRequested.current = true;
       return;
     }
+    const portal = portalRef.current;
+    const doc = portal?.ownerDocument;
+    if (!focusRequested.current && portal && doc && doc.activeElement !== doc.body && !portal.contains(doc.activeElement)) return;
+    focusRequested.current = false;
     const node = activePath.length ? rowNodesRef.current.get(contextMenuPathKey(activePath)) : undefined;
     (node ?? menuRef.current)?.focus({ preventScroll: true });
-    const scroller = node?.closest<HTMLElement>("[data-context-menu-scroll]");
-    if (!node || !scroller) return;
-    const row = node.getBoundingClientRect();
-    const viewport = scroller.getBoundingClientRect();
-    if (row.top < viewport.top) scroller.scrollTop += row.top - viewport.top;
-    else if (row.bottom > viewport.bottom) scroller.scrollTop += row.bottom - viewport.bottom;
-    if (row.left < viewport.left) scroller.scrollLeft += row.left - viewport.left;
-    else if (row.right > viewport.right) scroller.scrollLeft += row.right - viewport.right;
-  }, [open, activePath]);
-  const seededRef = reactHostPort.useRef(false);
-  reactHostPort.useEffect(() => {
-    if (!open) {
-      if (seededRef.current) {
-        setActivePath([]);
-        setSubmenuCollapsedAt(null);
-      }
-      seededRef.current = false;
-      previousHoverItemRef.current = undefined;
-      return;
+    if (!node) return;
+    const levels = activePath.flatMap((_, index) => {
+      const row = rowNodesRef.current.get(contextMenuPathKey(activePath.slice(0, index + 1)));
+      const view = row?.closest<HTMLElement>("[data-context-menu-scroll]");
+      return row && view ? [{ row, view }] : [];
+    });
+    const reveal = () => {
+      if (node.ownerDocument.activeElement !== node) return;
+      for (const { row, view } of levels) revealScrollFocus(view, row);
+    };
+    reveal();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(reveal);
+    for (const { row, view } of levels) {
+      observer.observe(view);
+      observer.observe(row);
     }
-    const current = activePathRef.current;
-    const currentItem = current.length ? contextMenuItemAtPath(items, current) : undefined;
-    if (seededRef.current && (current.length === 0 || currentItem?.id === previousHoverItemRef.current?.id)) {
-      previousHoverItemRef.current = currentItem;
-      return;
+    return () => observer.disconnect();
+  }, [visible, activePath]);
+  const preview = reactHostPort.useCallback((item?: ContextMenuItem) => {
+    const previous = previousHoverItemRef.current;
+    if (previous !== item) {
+      previousHoverItemRef.current = item;
+      contextMenuHoverEndItem(previous);
+      contextMenuHoverItem(item);
     }
-    seededRef.current = true;
-    const initial = findContextMenuCheckedPath(items) ?? [];
-    setActivePath(initial);
-    setSubmenuCollapsedAt(null);
-    previousHoverItemRef.current = initial.length ? contextMenuItemAtPath(items, initial) : undefined;
-  }, [open, items]);
+    return () => previousHoverItemRef.current === item;
+  }, []);
+  const endPreview = reactHostPort.useCallback((item: ContextMenuItem) => {
+    if (previousHoverItemRef.current === item) preview();
+  }, [preview]);
+  reactHostPort.useLayoutEffect(() => () => { preview(); }, [visible, preview]);
+  reactHostPort.useLayoutEffect(() => {
+    const current = previousHoverItemRef.current;
+    if (!current) return;
+    const active = contextMenuItemAtPath(items, activePath);
+    if (current.id === active?.id) previousHoverItemRef.current = active;
+    else preview();
+  }, [items, activePath, preview]);
   const applyActivePath = reactHostPort.useCallback((nextPath: number[], collapseSubmenuAt: readonly number[] | null = null) => {
     const root = itemsRef.current;
-    const previous = previousHoverItemRef.current;
-    const nextItem = nextPath.length ? contextMenuItemAtPath(root, nextPath) : undefined;
-    if (previous !== nextItem) {
-      contextMenuHoverEndItem(previous);
-      contextMenuHoverItem(nextItem);
-      previousHoverItemRef.current = nextItem;
-    }
-    setSubmenuCollapsedAt(collapseSubmenuAt);
-    setActivePath(nextPath);
-  }, []);
+    preview(contextMenuItemAtPath(root, nextPath));
+    focusRequested.current = true;
+    setSelection({ items: root, visible: true, path: nextPath, collapsed: collapseSubmenuAt !== null });
+  }, [preview]);
   reactHostPort.useEffect(() => {
     if (!open || !items.length || !position) {
       return undefined;
@@ -212,13 +230,18 @@ export const ContextMenuController: React.FC<ContextMenuControllerProps> = ({ op
     };
     const handleKeyDown = (event: KeyboardEvent): void => {
       const portal = portalRef.current;
-      if (!portal || event.defaultPrevented || event.isComposing) return;
+      if (!portal || event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey || (event.shiftKey && (event.key === "ArrowLeft" || event.key === "ArrowRight"))) return;
+      if (event.shiftKey && event.key !== "Tab") return;
       const doc = portal.ownerDocument;
       const origin = event.target instanceof Element && event.target !== doc.body && event.target !== doc.documentElement ? event.target : doc.activeElement;
       if (!origin || !portal.contains(origin) || isContextMenuEditableKeyTarget(origin)) return;
       const root = itemsRef.current;
       const row = origin.closest("[data-context-menu-path]")?.getAttribute("data-context-menu-path");
       const path = row && rowNodesRef.current.get(row)?.contains(origin) ? row.split(".").map(Number) : activePathRef.current;
+      const focusRow = (next: number[]) => {
+        keyboardFocus.current = true;
+        applyActivePath(next, next);
+      };
       const direction = contextMenuNavigationFromKey(event.key);
       if (event.key === "Tab") {
         event.preventDefault();
@@ -230,7 +253,7 @@ export const ContextMenuController: React.FC<ContextMenuControllerProps> = ({ op
         event.preventDefault();
         event.stopPropagation();
         if (path.length > 1) {
-          applyActivePath(path.slice(0, -1), path.slice(0, -1));
+          focusRow(path.slice(0, -1));
           return;
         }
         onOpenChange(false);
@@ -245,7 +268,7 @@ export const ContextMenuController: React.FC<ContextMenuControllerProps> = ({ op
         }
         event.preventDefault();
         event.stopPropagation();
-        applyActivePath(nextPath);
+        focusRow(nextPath);
         return;
       }
       if (!direction) {
@@ -253,20 +276,20 @@ export const ContextMenuController: React.FC<ContextMenuControllerProps> = ({ op
       }
       event.preventDefault();
       event.stopPropagation();
-      if (direction === "up" || direction === "down") {
-        applyActivePath(moveContextMenuActivePath(root, path, direction));
+      if (direction === "up" || direction === "down" || direction === "home" || direction === "end") {
+        focusRow(moveContextMenuActivePath(root, path, direction));
         return;
       }
       if (direction === "left") {
         if (path.length > 1) {
-          applyActivePath(path.slice(0, -1), path.slice(0, -1));
+          focusRow(path.slice(0, -1));
         }
         return;
       }
       if (direction === "right") {
         const opened = contextMenuOpenSubmenuPath(root, path);
         if (opened) {
-          applyActivePath(opened);
+          focusRow(opened);
         }
         return;
       }
@@ -278,7 +301,7 @@ export const ContextMenuController: React.FC<ContextMenuControllerProps> = ({ op
         if (activeItem.children?.length) {
           const opened = contextMenuOpenSubmenuPath(root, path);
           if (opened) {
-            applyActivePath(opened);
+            focusRow(opened);
           }
           return;
         }
@@ -302,7 +325,7 @@ export const ContextMenuController: React.FC<ContextMenuControllerProps> = ({ op
     if (!open || !position || !chrome) return;
     const frames = wings.map((wing) => {
       const key = contextMenuPathKey(wing.parentPath);
-      return { key, node: document.querySelector<HTMLElement>(`[data-context-menu-submenu-of="${key}"]`) };
+      return { key, node: portalRef.current?.querySelector<HTMLElement>(`[data-context-menu-submenu-of="${key}"]`) };
     });
     const measure = (): void => {
       chrome.style.left = `${position.x}px`;
@@ -354,14 +377,34 @@ export const ContextMenuController: React.FC<ContextMenuControllerProps> = ({ op
   const scrollClass = "w-full min-w-0 overflow-auto overscroll-contain";
   const renderOptions: FixedContextMenuRenderOptions = {
     rootItems: items,
+    menuOwner,
+    keyboardFocus,
     activePath,
     submenuCollapsedAt,
     setActivePath: applyActivePath,
+    preview,
+    endPreview,
     onClose: closeOnSelect ? close : () => undefined,
     registerRow,
   };
   return renderPortalInto(
-    <div ref={portalOwner} style={{ display: "contents" }} onPointerDown={(event) => event.stopPropagation()} onPointerMove={(event) => event.stopPropagation()} onPointerUp={(event) => event.stopPropagation()} onPointerCancel={(event) => event.stopPropagation()}>
+    <div
+      ref={portalOwner}
+      data-window-focus-owner={surface?.id}
+      style={{ display: "contents" }}
+      onPointerDown={(event) => event.stopPropagation()}
+      onPointerMove={(event) => event.stopPropagation()}
+      onPointerUp={(event) => event.stopPropagation()}
+      onPointerCancel={(event) => event.stopPropagation()}
+      onKeyUp={(event) => {
+        if (event.key === " " && isPlainActivationKey(event) && event.target instanceof Element && event.target.closest("[data-context-menu-path]")) event.preventDefault();
+      }}
+      onClickCapture={(event) => {
+        if (isControlActivationClick(event)) return;
+        event.preventDefault();
+        event.stopPropagation();
+      }}
+    >
       <ContextMenuChrome ref={chromeRef} style={{ left: position.x, position: "fixed", top: top(position.y) }} title={under ? undefined : title} icon={titleIcon}>
         <div
           aria-label={title}

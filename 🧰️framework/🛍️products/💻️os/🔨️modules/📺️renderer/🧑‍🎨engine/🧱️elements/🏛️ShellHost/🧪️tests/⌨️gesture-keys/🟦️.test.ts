@@ -1,9 +1,47 @@
 /** ⌨️ The gesture key table, checked against a decision table SQLite evaluates on its own. */
 import { Database } from "bun:sqlite";
 import { expect, test } from "bun:test";
-import { cycleWindowV1, canvasKeepsEscapeV1, drawingSurfaceWindowV1, gestureInputWindowV1, windowGestureRunningV1, registerGestureProbeV1, resolveGestureKeyV1 } from "../../⌨️gesture-keys/🟦️.ts";
+import { createGestureTapV1, cycleWindowV1, canvasKeepsEscapeV1, drawingSurfaceWindowV1, gestureInputWindowV1, windowGestureRunningV1, registerGestureProbeV1, resolveGestureKeyV1 } from "../../⌨️gesture-keys/🟦️.ts";
 import rows from "../🧫️fixtures/⌨️gesture-keys/🔣️.json";
 import inputs from "../🧫️fixtures/⌨️gesture-keys/input-window.json";
+
+import owners from "../🧫️fixtures/⌨️gesture-keys/owners.json";
+
+test("duplicate window names keep running gestures and cycle targets in their own shell", () => {
+  const shells = new Map(owners.map(row => [row.shell, {}]));
+  const remove = owners.map(row => registerGestureProbeV1(row.window, () => row, shells.get(row.shell)!));
+  const query = new Database(":memory:").query("SELECT value FROM json_each(?1) WHERE json_extract(value,'$.shell')=?2 AND json_extract(value,'$.window')=?3");
+  try {
+    for (const { shell, window } of owners) {
+      const root = shells.get(shell)!;
+      const { value } = query.get(JSON.stringify(owners), shell, window) as { value: string };
+      expect({ shell, window, running: windowGestureRunningV1(window, root), cycle: cycleWindowV1(window, root) }).toEqual(JSON.parse(value));
+    }
+    remove[0]!();
+    expect(windowGestureRunningV1("plan", shells.get("left")!)).toBe(false);
+    expect(cycleWindowV1("plan", shells.get("right")!)).toBe(true);
+    expect(cycleWindowV1("plan", {})).toBe(false);
+  } finally {
+    remove.forEach(dispose => dispose());
+  }
+});
+
+test("Space releases once in the original mounted shell and window", () => {
+  const tap = createGestureTapV1();
+  let calls = 0;
+  const [first] = owners;
+  for (const owner of owners) {
+    tap.hold(first!.window, "drawing", () => { calls++; });
+    expect(tap.release(owner.shell === first!.shell, owner.window, "drawing")).toBe(owner === first);
+    expect(tap.release(true, first!.window, "drawing")).toBe(false);
+  }
+  tap.hold(first!.window, "drawing", () => { calls++; });
+  expect(tap.release(true, first!.window, "table")).toBe(false);
+  tap.hold(first!.window, "drawing", () => { calls++; });
+  tap.cancel();
+  expect(tap.release(true, first!.window, "drawing")).toBe(false);
+  expect(calls).toBe(1);
+});
 
 const vote = new Database(":memory:").query(`
   WITH s AS (SELECT
@@ -37,19 +75,20 @@ for (const row of rows) test(row.name, () => {
 });
 
 test("each window answers for its own canvas", () => {
+  const shell = {};
   let held = { running: false, cycle: false };
-  const remove = registerGestureProbeV1("plan", () => held);
-  expect(windowGestureRunningV1("plan")).toBe(false);
+  const remove = registerGestureProbeV1("plan", () => held, shell);
+  expect(windowGestureRunningV1("plan", shell)).toBe(false);
   held = { running: true, cycle: false };
-  expect(windowGestureRunningV1("world")).toBe(false);
-  expect(windowGestureRunningV1(null)).toBe(false);
-  expect(windowGestureRunningV1("plan")).toBe(true);
-  expect(cycleWindowV1("plan")).toBe(false);
+  expect(windowGestureRunningV1("world", shell)).toBe(false);
+  expect(windowGestureRunningV1(null, shell)).toBe(false);
+  expect(windowGestureRunningV1("plan", shell)).toBe(true);
+  expect(cycleWindowV1("plan", shell)).toBe(false);
   held = { running: false, cycle: true };
-  expect(cycleWindowV1("plan")).toBe(true);
-  expect(cycleWindowV1("world")).toBe(false);
+  expect(cycleWindowV1("plan", shell)).toBe(true);
+  expect(cycleWindowV1("world", shell)).toBe(false);
   remove();
-  expect(cycleWindowV1("plan")).toBe(false);
+  expect(cycleWindowV1("plan", shell)).toBe(false);
   expect(drawingSurfaceWindowV1(null)).toBeNull();
 });
 

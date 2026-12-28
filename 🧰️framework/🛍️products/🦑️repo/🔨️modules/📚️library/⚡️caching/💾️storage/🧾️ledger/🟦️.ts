@@ -1,6 +1,6 @@
 import {lstatSync,statSync} from "node:fs";
 import {homedir} from "node:os";
-import {isAbsolute,join,resolve} from "node:path";
+import {isAbsolute,join,relative,resolve} from "node:path";
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import native from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🧬️schema/🔣️json/🟦️.ts";
 import {nativeDirectoryProtocolV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🟦️.ts";
@@ -185,8 +185,20 @@ export function cacheAreaHomeV1(workspace:string,id:string,ledger:CacheLedgerV1=
  return Object.freeze({directory,budgetBytes:cacheAreaBudgetBytesV1(ledger,area,partitions)});
 }
 
-/** 🗂️ Resolves a loose root to its absolute directory. */
-export function cacheRootDirectoryV1(workspace:string,ledger:CacheLedgerV1,root:CacheRootIdV1):string{const parts=segments(ledger.roots[root].directory);return parts[0]==="~"?join(homedir(),...parts.slice(1)):join(workspace,...parts);}
+/** 🪆️ The home folder `~` stands for. A test process (`SEMIO_TEST_ARTIFACT_DIR`, set by the test preload and the suite runner, or `NODE_ENV=test`, set by `bun test`) never gets the home of the machine: it keeps its home when that lies in its artifact directory, else it gets the folder `home` of that directory, and without one the resolution is refused. Every other process gets `home` unchanged.
+ * @see ./🧪️tests/🪆️test-home/🟦️.ts */
+export function cacheHomeDirectoryV1(environment:Readonly<Record<string,string|undefined>>=process.env,home:string=homedir()):string{
+ const own=environment.SEMIO_TEST_ARTIFACT_DIR;
+ if(!own){
+  if(own===undefined&&environment.NODE_ENV!=="test")return home;
+  throw Error("A test process has no folder of its own (SEMIO_TEST_ARTIFACT_DIR), so `~` is refused: it would be the home of this machine. / Ein Testprozess hat keinen eigenen Ordner (SEMIO_TEST_ARTIFACT_DIR), daher wird `~` verweigert: es wäre das Home dieses Rechners.");
+ }
+ const local=relative(resolve(own),resolve(home));
+ return local===".."||local.startsWith("../")||local.startsWith("..\\")||isAbsolute(local)?join(resolve(own),"home"):home;
+}
+
+/** 🗂️ Resolves a loose root to its absolute directory; a root below `~` lies in `cacheHomeDirectoryV1`. */
+export function cacheRootDirectoryV1(workspace:string,ledger:CacheLedgerV1,root:CacheRootIdV1,environment:Readonly<Record<string,string|undefined>>=process.env):string{const parts=segments(ledger.roots[root].directory);return parts[0]==="~"?join(cacheHomeDirectoryV1(environment),...parts.slice(1)):join(workspace,...parts);}
 
 /** 🚧️ Refuses a cache path whose first segments name no declared home of `root` (the repository cache root by default, `native` for `.cache`); the one runtime door every TypeScript writer of the repository root passes and the test of the native law. */
 export function requireDeclaredCacheSegmentsV1(path:readonly string[],ledger:CacheLedgerV1=cacheLedgerV1(),root:CacheRootIdV1="repository"):void{

@@ -114,6 +114,7 @@ fn the_grid_metrics_are_the_ones_the_fixture_was_pinned_against() {
     let metrics = TreeRowMetrics::from_theme(&theme);
     assert!(close(metrics.row_height, number(pinned, "rowHeightPx")));
     assert!(close(metrics.gap, number(pinned, "gapPx")));
+    assert!(close(table_actions_width(1, &metrics), number(pinned, "actionPitchPx")));
     assert!(close(metrics.drag_handle_extent, number(pinned, "actionIconPx")));
     assert!(close(metrics.action_gap, number(pinned, "actionGapPx")));
     assert!(close(theme.control_height_small, number(pinned, "controlHeightSmallPx")));
@@ -276,7 +277,7 @@ fn every_row_action_is_an_announced_button_that_fires_its_own_binding() {
     let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let law = law();
     let (mut tree, _) = mounted(&law);
-    let projection = accessibility_projection(&tree);
+    let projection = accessibility_projection(&tree, None);
     for expected in law["expected"]["accessibility"].as_array().expect("accessibility") {
         let key = expected["key"].as_str().expect("key");
         let node = projection.iter().find(|node| node.key == key).unwrap_or_else(|| panic!("{key} is projected"));
@@ -352,7 +353,7 @@ fn a_tree_row_and_a_table_row_with_one_target_dispatch_identically() {
     let table_row = dispatched(&mut tree, 5);
     assert_eq!(tree_row, table_row, "one target dispatches identically from a tree row and a table row");
     assert_eq!(Value::from(tree_row), fixture["dispatch"], "the activation and every row action fire the fixture's bindings, a disabled one nothing");
-    let projection = accessibility_projection(&tree);
+    let projection = accessibility_projection(&tree, None);
     let disabled = fixture["rowActions"].as_array().expect("fixture row actions").iter().position(|action| action["disabled"] == true).expect("the fixture's disabled row action");
     let button = projection.iter().find(|node| node.key == format!("table-row::row-action::{disabled}")).expect("the disabled action is announced");
     assert!(button.disabled && !button.actionable && !button.focusable, "a disabled row action is announced disabled and unreachable: {button:?}");
@@ -372,7 +373,7 @@ fn disabled_row_action_focus_matches_its_explanation_corpus() {
         let stack = serde_json::json!({ "kind": "stack", "axis": "vertical", "gap": "none", "padding": { "all": "none" }, "align": "stretch", "justify": "start", "wrap": false, "grow": false });
         let document = serde_json::json!({ "document": { "surface": "row.focus", "revision": 1, "root": 0, "layoutEpoch": 0, "controller": "s.space.home@1/*#editor", "nodes": [{ "id": 0, "key": "table", "component": { "type": "table", "label": case["label"], "columns": [case["label"]], "actionsLabel": case["label"] }, "children": [1], "layout": stack, "style": {}, "activity": "idle", "accessibility": {} }, { "id": 1, "key": "row", "component": component, "children": [], "layout": ui_contract::LayoutSpec::default(), "style": {}, "activity": "idle", "accessibility": {} }] }, "viewport": { "width": 800.0, "height": 600.0 } });
         let (mut tree, _) = mounted(&document);
-        let projection = accessibility_projection(&tree);
+        let projection = accessibility_projection(&tree, None);
         let button = projection.iter().find(|node| node.key == "row::row-action::0").expect("projected action");
         assert_eq!((button.disabled, button.focusable, button.tabbable, button.actionable, button.description.as_deref()), (case["disabled"].as_bool().unwrap(), case["focusable"].as_bool().unwrap(), case["focusable"].as_bool().unwrap(), case["actionable"].as_bool().unwrap(), case["description"].as_str()), "{}", case["id"]);
         let node = tree.document_node(UiNodeId(1)).expect("row mounted");
@@ -543,10 +544,22 @@ fn authored_headers_are_projected_as_row_headers() {
         }
     }
     let (tree, root) = mounted(&law);
-    let projection = accessibility_projection(&tree);
+    let theme = Theme::default();
+    let projection = accessibility_projection(&tree, Some((ui_contract::UiFlow::default(), TreeRowMetrics::from_theme(&theme))));
+    let row_headings: Vec<_> = projection.iter().filter(|node| node.role == "rowheader").collect();
+    let gutter = number(&headers, "gutterPx");
+    for (heading, expected) in row_headings.iter().zip(law["expected"]["rows"].as_array().unwrap()) {
+        let [x, y, width, height] = heading.rect.expect("a painted row heading has platform bounds");
+        assert!(close(x, 0.0) && close(width, gutter));
+        assert!(close(y, number(expected, "y")) && close(height, number(expected, "height")));
+    }
+    let column = projection.iter().find(|node| node.key.ends_with("::column-header::0")).unwrap();
+    let [x, y, width, height] = column.rect.expect("a painted column heading has platform bounds");
+    assert!(close(x, gutter) && close(y, 0.0));
+    assert!(close(width, semio_ui_wgpu_layout::table::TABLE_COLUMN_WIDTH_PX));
+    assert!(close(height, TreeRowMetrics::from_theme(&theme).header_height));
     let actual: Vec<_> = projection.iter().filter(|node| node.role == "rowheader").filter_map(|node| node.label.as_deref()).collect();
     assert_eq!(actual, vec!["1", "3"]);
-    let theme = Theme::default();
     let mut atlas = FontAtlas::builtin();
     let layout = tree.accepted_layout(root).expect("table layout");
     let absolute = tree.absolute_rect(root).expect("table bounds");

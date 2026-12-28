@@ -8,10 +8,9 @@ import { calibrateGumball } from "./gumball-calibration";
 import { startLowpolyStatic } from "./lowpoly-static.ts";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { createRequire } from "node:module";
+import { launchChromium } from "../../../../../../../🧰️framework/🔨️modules/🖱️ui/🧪️tests/🌐️chromium-launch/🟦️.ts";
 import { join, resolve } from "node:path";
-import type { Browser, Locator, Page } from "playwright";
+import type { Browser, Locator, Page, Request } from "playwright";
 
 type Lang = "en" | "de";
 type Vector = [number, number, number];
@@ -51,9 +50,7 @@ const generated = join(ticket, "🗑️generated", "journeys", runId ?? "");
 const osDev = join(root, "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev");
 const matrix = await import(join(osDev, "🧪️tests/🧮️program-matrix/🟦️.ts"));
 const { repoPlaywrightBrowsersPath } = await import(join(root, "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🌿️environment/🟦️.ts"));
-const hasChromium = (path: string) => existsSync(path) && readdirSync(path).some(entry => entry.startsWith("chromium"));
-process.env.PLAYWRIGHT_BROWSERS_PATH ??= [repoPlaywrightBrowsersPath(root), join(homedir(), ".l/3f08/xlsx-work/browsers")].find(hasChromium);
-const { chromium } = createRequire(join(osDev, "📦️packages/🟦️typescript/package.json"))("playwright") as typeof import("playwright");
+process.env.PLAYWRIGHT_BROWSERS_PATH ??= repoPlaywrightBrowsersPath(root);
 
 const APP = "s.lowpoly.lowpoly@1/*#editor";
 const MODEL = '[data-surface-id="window:lowpoly-main"]';
@@ -570,8 +567,16 @@ export type { Camera, Instance, Journey, Labelled, Lang, Mesh, Scene, Seat, Sele
 
 const journeys: Record<string, Journey> = {
   boot: async seat => {
-    await seat.page.addInitScript(() => performance.setResourceTimingBufferSize(2_000));
-    seat.latencies.push({ name: "boot to first drawn canvas", ms: await boot(seat) });
+    const context = seat.page.context();
+    const completed: Request[] = [];
+    const record = (request: Request) => { completed.push(request); };
+    context.on("requestfinished", record);
+    try {
+      await seat.page.addInitScript(() => performance.setResourceTimingBufferSize(2_000));
+      seat.latencies.push({ name: "boot to first drawn canvas", ms: await boot(seat) });
+    } finally {
+      context.off("requestfinished", record);
+    }
     const network = await seat.page.evaluate(() => {
       const resources = performance.getEntriesByType("resource") as PerformanceResourceTiming[];
       const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
@@ -588,7 +593,19 @@ const journeys: Record<string, Journey> = {
         largestTransfers: largest.map(entry => ({ path: new URL(entry.name).pathname, bytes: entry.transferSize })),
       };
     });
-    writeFileSync(join(seat.out, "boot-network.json"), JSON.stringify(network, null, 2) + "\n");
+    const origin = new URL(seat.page.url()).origin;
+    const served = await Promise.all(completed.filter(request => new URL(request.url()).origin === origin).map(async request => {
+      const sizes = await request.sizes().catch(() => undefined);
+      return { path: decodeURIComponent(new URL(request.url()).pathname), bodyBytes: sizes?.responseBodySize ?? null };
+    }));
+    const largestContextResponses = [...served].sort((a, b) => (b.bodyBytes ?? 0) - (a.bodyBytes ?? 0)).slice(0, 10);
+    const browserContext = {
+      completedLocalRequests: served.length,
+      unmeasuredResponses: served.filter(entry => entry.bodyBytes === null).length,
+      completedResponseBodyBytes: served.reduce((total, entry) => total + (entry.bodyBytes ?? 0), 0),
+      largestResponses: largestContextResponses,
+    };
+    writeFileSync(join(seat.out, "boot-network.json"), JSON.stringify({ ...network, browserContext }, null, 2) + "\n");
     await shot(seat, "boot");
   },
   ...Object.fromEntries(Object.keys(PRIMITIVES).map(kind => [`add-${kind}`, addPrimitive(kind)])),
@@ -615,9 +632,15 @@ let shared: Browser | undefined;
 
 /** 🌐️ The run's one browser, launched again when the previous one is gone. */
 async function browse(): Promise<Browser> {
-  if (!shared?.isConnected()) shared = await chromium.launch({ headless: true, args: ["--js-flags=--experimental-wasm-jspi", "--use-angle=swiftshader", "--in-process-gpu"] });
+  if (!shared?.isConnected()) shared = await launchChromium({ args: ["--js-flags=--experimental-wasm-jspi", "--use-angle=swiftshader", "--in-process-gpu"] });
   return shared;
 }
+
+const touchViewports = new Map([
+  ["phone-touch", { width: 375, height: 812 }],
+  ["tablet-touch", { width: 820, height: 1180 }],
+  ["touch-drag-vertex", { width: 1200, height: 900 }],
+]);
 
 /** 🧪️ One journey in fresh browser contexts; any console error, page error, failed request or HTTP status from 400 fails it. */
 async function run(name: string, lang: Lang, out: string): Promise<Result> {
@@ -630,7 +653,12 @@ async function run(name: string, lang: Lang, out: string): Promise<Result> {
     await Promise.race([
       (async () => {
         const browser = await browse();
-        const context = await browser.newContext({ viewport: { width: 1600, height: 1000 }, acceptDownloads: true, locale: lang === "de" ? "de-DE" : "en-US" });
+        const viewport = touchViewports.get(name);
+        const context = await browser.newContext({
+          acceptDownloads: true,
+          locale: lang === "de" ? "de-DE" : "en-US",
+          ...(viewport ? { viewport, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 1600, height: 1000 } }),
+        });
         const scratch = await (await browser.newContext()).newPage();
         const page = await context.newPage();
         const live: Seat = (seat = { page, lang, out, scratch, latencies: result.latencies, notes: result.notes, picker: null, expected: [], fatal: null });

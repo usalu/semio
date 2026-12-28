@@ -28,7 +28,7 @@ export const nowMs=():number=>Date.now();
 export const checksum=(event:Omit<StoreEvent,"checksum">):string=>sha256(`${event.schema}\0${event.sequence}\0${event.id}\0${event.kind}\0${event.data}`);
 
 /** 🧩️ The raw text of every member of a JSON object line, so a record's `data` keeps the exact bytes its writer checksummed. */
-function members(line:string):Map<string,string>{
+function members(line:string,strict=false):Map<string,string>{
  const found=new Map<string,string>();let at=line.indexOf("{")+1;
  const skip=():void=>{while(/\s/u.test(line[at]??""))at++;};
  const value=():string=>{
@@ -45,13 +45,13 @@ function members(line:string):Map<string,string>{
  };
  for(;;){
   skip();if(line[at]==="}"||at>=line.length)return found;
-  const key=JSON.parse(value()) as string;skip();at++;found.set(key,value());skip();if(line[at]===",")at++;
+  const key=JSON.parse(value()) as string;skip();at++;if(strict&&found.has(key))throw new Error("duplicate event member");found.set(key,value());skip();if(line[at]===",")at++;
  }
 }
 
-function decodeLine(line:string,expected:number):StoreEvent{
+function decodeLine(line:string,expected:number,strict=false):StoreEvent{
  let parsed:Record<string,unknown>,raw:Map<string,string>;
- try{parsed=JSON.parse(line);raw=members(line);}catch(error){throw new StoreError("corrupt",`at sequence ${expected}: ${(error as Error).message}`);}
+ try{parsed=JSON.parse(line);raw=members(line,strict);}catch(error){throw new StoreError("corrupt",`at sequence ${expected}: ${(error as Error).message}`);}
  const {schema,sequence,id,kind}=parsed,data=raw.get("data"),sum=parsed.checksum;
  if(typeof schema!=="string"||typeof sequence!=="number"||typeof id!=="string"||typeof kind!=="string"||data===undefined||typeof sum!=="string")throw new StoreError("corrupt",`at sequence ${expected}`);
  const event={schema,sequence,id,kind,data,checksum:sum};
@@ -84,7 +84,7 @@ export class Store{
   try{store.recover(interrupt);return readOrUndefined(store.path)===undefined?undefined:store.replayLocked(interrupt);}finally{ownership.release();}
  }
 
- private replayLocked(interrupt?:Interrupt):StoreEvent[]{
+ private replayLocked(interrupt?:Interrupt,strict=false):StoreEvent[]{
   const content=readOrUndefined(this.path);
   if(content===undefined)throw new StoreError("io",`ENOENT: ${this.path}`);
   const text=content.toString("utf8"),events:StoreEvent[]=[],seen=new Set<string>();
@@ -95,7 +95,7 @@ export class Store{
    if(end<0)throw new StoreError("corrupt",`incomplete event at sequence ${events.length+1}`);
    const line=text.slice(start,end);
    if(Buffer.byteLength(line)>MAX_EVENT_SIZE*2)throw new StoreError("corrupt","encoded event too large");
-   const event=decodeLine(line,events.length+1);
+   const event=decodeLine(line,events.length+1,strict);
    if(seen.has(event.id))throw new StoreError("duplicate",event.id);
    seen.add(event.id);events.push(event);start=end+1;
   }
@@ -140,20 +140,28 @@ export class Store{
  }
 
  private recover(interrupt?:Interrupt):void{
-  removeQuietly(this.nextPath);
   const data=readOrUndefined(this.stagePath);
-  if(data===undefined)return;
+  if(data===undefined){removeQuietly(this.nextPath);return;}
   let staged:Stage;
   try{staged=JSON.parse(data.toString("utf8"));}catch{throw new StoreError("corrupt","invalid append stage");}
-  if(staged.schema!==STAGE_SCHEMA||!(staged.batchSize>0))throw new StoreError("corrupt","invalid append stage");
+  if(staged===null||typeof staged!=="object"||staged.schema!==STAGE_SCHEMA||typeof staged.priorExists!=="boolean"||typeof staged.priorChecksum!=="string"||typeof staged.batchChecksum!=="string"||!(staged.batchSize>0))throw new StoreError("corrupt","invalid append stage");
   const content=readOrUndefined(this.path);
   if(content===undefined){
    if(!staged.priorExists){removeQuietly(this.stagePath);return;}
    throw new StoreError("corrupt","staged log missing");
   }
   const size=content.length;
-  if(size<staged.priorSize||size>staged.priorSize+staged.batchSize)throw new StoreError("corrupt","staged append size");
+  if(!Number.isSafeInteger(staged.priorSize)||staged.priorSize<0||!Number.isSafeInteger(staged.batchSize)||staged.batchSize<=0||!Number.isSafeInteger(staged.priorSize+staged.batchSize))throw new StoreError("corrupt","invalid append stage");
+  const end=staged.priorSize+staged.batchSize;
+  if(size<staged.priorSize)throw new StoreError("corrupt","staged append size");
   if(sha256(content.subarray(0,staged.priorSize))!==staged.priorChecksum)throw new StoreError("corrupt","staged append prefix");
+  if(size>end){
+   if((!staged.priorExists&&staged.priorSize!==0)||(staged.priorSize>0&&content[staged.priorSize-1]!==10)||content[end-1]!==10||sha256(content.subarray(staged.priorSize,end))!==staged.batchChecksum)throw new StoreError("corrupt","staged append successor");
+   try{new TextDecoder("utf-8",{fatal:true}).decode(content);}catch{throw new StoreError("corrupt","staged append successor");}
+   try{this.replayLocked(interrupt,true);}catch(error){if(error instanceof StoreError&&error.code==="duplicate")throw new StoreError("corrupt","staged append successor");throw error;}
+   checkInterrupt(interrupt);removeQuietly(this.stagePath);return;
+  }
+  removeQuietly(this.nextPath);
   const committed=size===staged.priorSize+staged.batchSize&&sha256(content.subarray(staged.priorSize))===staged.batchChecksum;
   checkInterrupt(interrupt);
   if(!committed&&size!==staged.priorSize){truncateSync(this.path,staged.priorSize);const file=openSync(this.path,"r+");try{fsyncSync(file);}finally{closeSync(file);}}

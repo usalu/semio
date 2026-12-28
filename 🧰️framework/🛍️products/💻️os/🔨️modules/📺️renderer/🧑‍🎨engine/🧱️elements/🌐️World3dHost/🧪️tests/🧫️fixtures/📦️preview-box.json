@@ -3,5 +3,10 @@
     { "name": "flat base before a height", "cornerA": [1, 2, 0], "cornerB": [4, 4, 0], "low": [1, 2, 0], "high": [4, 4, 0.05] },
     { "name": "raised box dragged backwards", "cornerA": [3, 3, 1], "cornerB": [1, 0, 1], "height": 2, "low": [1, 0, 1], "high": [3, 3, 3] },
     { "name": "quarter turn about its low corner", "cornerA": [0, 0, 0], "cornerB": [2, 1, 0], "height": 1, "yaw": 1.5707963267948966, "low": [-1, 0, 0], "high": [0, 2, 1] }
+  ],
+  "segments": [
+    { "name": "diagonal", "from": [1, 2, 3], "to": [2, 4, 6] },
+    { "name": "reversed horizontal", "from": [3, 5, 6], "to": [1, 5, 6] },
+    { "name": "coincident endpoints", "from": [-1, 0, 0], "to": [-1, 0, 0] }
   ]
 }

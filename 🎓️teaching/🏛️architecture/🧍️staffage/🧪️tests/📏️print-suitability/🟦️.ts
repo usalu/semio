@@ -7,8 +7,12 @@
 import { strict as assert } from "node:assert";
 import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
 import { fixture } from "../🧰️support/🧰️.ts";
-import type { AuthoredRepresentation, Shape } from "../../🧬️schema/🟦️.ts";
+import type { ArchitecturalDrawing, Asset, AuthoredRepresentation, Shape } from "../../🧬️schema/🟦️.ts";
 import { DEFAULT_PRINT_PROFILE, measureSuitability } from "../../🔨️modules/🖨️representation/🟦️.ts";
+import type { DrawingOptions } from "../../🔨️modules/🎨️depiction/🟦️.ts";
+import { defaultDepictionOptions, depictDrawing } from "../../🔨️modules/🎨️depiction/🟦️.ts";
+import { planOf } from "../../🔨️modules/🎨️depiction/🏛️drawing/🟦️.ts";
+import { validateDrawings } from "../../🔨️modules/🗂️catalog/🟦️.ts";
 import type { Violation } from "../../🔨️modules/🔗️contracts/🟦️.ts";
 import { defaultShapes, rolesAssetWith } from "../../🧫️fixtures/🧱️synthetic-figure/🟦️.ts";
 
@@ -20,6 +24,14 @@ const measure = (denominator: number, shapes: readonly Shape[], change: (rep: Au
 const printed = (denominator: number, shapes: readonly Shape[]) => {
   const asset = rolesAssetWith((d) => (d === 50 ? shapes : defaultShapes()));
   return measureSuitability(asset, asset.representations[50] as AuthoredRepresentation, denominator, DEFAULT_PRINT_PROFILE);
+};
+type PaneDrawings = { denominator: 100; penMm: number; openDxM: number; drawings: { id: string; rects: { id: string; bone: string; z: number; x: number; y: number; w: number; h: number }[] }[] };
+const paneAsset = (vectors: PaneDrawings): Asset => {
+  const drawings = vectors.drawings.map((drawing): ArchitecturalDrawing => ({ id: drawing.id, kind: "floor-plan", title: { en: drawing.id, de: drawing.id }, viewpoint: "plan", facing: "forward", geometry: drawing.rects.map((r) => rect(r.id, r.x, r.w, r.h, "body", { bone: r.bone, z: r.z, y: r.y, penMm: vectors.penMm })) }));
+  const asset = rolesAssetWith(() => defaultShapes(), (rep) => (rep.denominator === vectors.denominator ? { ...rep, drawings } : rep));
+  const leaf = { id: "leaf", parent: "ground", title: { en: "Leaf", de: "Flügel" }, x: 0, y: 0, angleDeg: 0, lengthM: 0, joint: { type: "prismatic" as const, axisDeg: 0 } };
+  const open = { ...asset.poses[0]!, id: "open", bones: { leaf: { dx: vectors.openDxM } } };
+  return { ...asset, rig: { ...asset.rig, bones: [...asset.rig.bones, leaf] }, poses: [...asset.poses, open] };
 };
 const round = (value: number, digits = 4): number => Number(value.toFixed(digits));
 const ofCheck = (violations: readonly Violation[], check: Violation["check"]): Violation[] => violations.filter((violation) => violation.check === check);
@@ -103,6 +115,22 @@ export default defineTestAdapter({
         const result = measure(500, [rect("sliver", 0, 0.05, 1), rect("hatched", 1, 0.5, 0.5, "body", { hatch: "h" })], (rep) => ({ ...rep, pens: { ...rep.pens, body: 0.05 }, hatches: [{ id: "h", title: { en: "h", de: "h" }, pattern: "lines", angleDeg: 45, spacingMm: 0.2, penMm: 0.1 }] }));
         const first = (check: Violation["check"]) => result.violations.find((v) => v.check === check)!;
         return { projection: { checks: [...new Set(result.violations.map((v) => v.check))].sort(), featureMm: round(first("feature").measuredMm, 3), hatchMm: first("hatch").measuredMm, minStrokeMm: result.minStrokeMm } };
+      },
+    },
+    "drawing-measured-at-rest": {
+      subject: () => {
+        const vectors = fixture<PaneDrawings>("🏛️drawing-print");
+        const asset = paneAsset(vectors);
+        const options = defaultDepictionOptions("realistic", "dark-line", "en", vectors.denominator) as DrawingOptions;
+        const drawn = vectors.drawings.map(({ id }) => {
+          try { depictDrawing(asset, vectors.denominator, id, options); return true; } catch { return false; }
+        });
+        const findings = validateDrawings(asset, DEFAULT_PRINT_PROFILE).map((issue) => ({ code: issue.code, drawing: issue.data!["drawing"], shapes: issue.data!["shapes"] }));
+        const allPoses = vectors.drawings.map(({ id }) => {
+          const twin = planOf(asset, vectors.denominator, id).asset;
+          return names(ofCheck(measureSuitability(twin, twin.representations[vectors.denominator] as AuthoredRepresentation, vectors.denominator, DEFAULT_PRINT_PROFILE).violations, "feature"));
+        });
+        return { projection: { findings, drawn, allPoses } };
       },
     },
     "stripped-geometry-is-refused": {

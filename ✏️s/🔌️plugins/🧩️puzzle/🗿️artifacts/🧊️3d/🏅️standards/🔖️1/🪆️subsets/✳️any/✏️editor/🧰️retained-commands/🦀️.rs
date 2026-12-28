@@ -70,7 +70,9 @@ pub const PUZZLE3D_RETAINED_TOOL_IDS: &[&str] = &[
 ];
 
 /// 📏️ Raw wire bytes ONE retained 3d command may carry — one whole `importSnapshot` file, escaped, plus its envelope.
-pub(super) const PUZZLE3D_IMPORT_RAW_BYTES: usize = semio_s_plugin_puzzle_retained::PUZZLE_IMPORT_RAW_BYTES;
+const CATALOG_ARCHIVE_WIRE_BYTES: usize = semio_s_artifact_puzzle_3d_commands_document::import_snapshot::CATALOG_ARCHIVE_BYTES.div_ceil(3) * 4;
+pub(super) const PUZZLE3D_IMPORT_RAW_BYTES: usize = CATALOG_ARCHIVE_WIRE_BYTES + semio_s_plugin_puzzle_retained::PUZZLE_COMMAND_RAW_BYTES;
+const PUZZLE3D_RETAINED_OUTPUT_BYTES: usize = PUZZLE3D_IMPORT_RAW_BYTES + semio_s_artifact_puzzle_3d_commands_document::import_snapshot::CATALOG_MANIFEST_BYTES;
 const PUZZLE3D_IMPORT_DECODED_ITEMS: usize = 16_384;
 
 pub struct Puzzle3dRetainedCommandJobFactory {
@@ -82,7 +84,7 @@ impl Puzzle3dRetainedCommandJobFactory {
     pub fn new(controller_id: &str) -> Self {
         Self {
             keys: PUZZLE3D_RETAINED_TOOL_IDS.iter().map(|tool_id| ToolFactoryKey::new(controller_id, *tool_id)).collect(),
-            contract: semio_framework::ToolExecutionContract::resumable(PUZZLE3D_IMPORT_RAW_BYTES, PUZZLE3D_IMPORT_DECODED_ITEMS, 1, semio_s_plugin_puzzle_retained::PUZZLE_COMMAND_OUTPUT_BYTES, semio_s_plugin_puzzle_retained::PUZZLE_COMMAND_STEP_MICROS, 1, 1),
+            contract: semio_framework::ToolExecutionContract::resumable(PUZZLE3D_IMPORT_RAW_BYTES, PUZZLE3D_IMPORT_DECODED_ITEMS, 1, PUZZLE3D_RETAINED_OUTPUT_BYTES, semio_s_plugin_puzzle_retained::PUZZLE_COMMAND_STEP_MICROS, 1, 1),
         }
     }
 }
@@ -202,7 +204,7 @@ impl Puzzle3dRetainedCommandProofs {
         artifact_schema: "puzzle.3d",
         factory: "Puzzle3dRetainedCommandJobFactory",
         factory_type: Puzzle3dRetainedCommandJobFactory,
-        contract: semio_framework::ToolExecutionContract::resumable(PUZZLE3D_IMPORT_RAW_BYTES, PUZZLE3D_IMPORT_DECODED_ITEMS, 1, semio_s_plugin_puzzle_retained::PUZZLE_COMMAND_OUTPUT_BYTES, semio_s_plugin_puzzle_retained::PUZZLE_COMMAND_STEP_MICROS, 1, 1),
+        contract: semio_framework::ToolExecutionContract::resumable(PUZZLE3D_IMPORT_RAW_BYTES, PUZZLE3D_IMPORT_DECODED_ITEMS, 1, PUZZLE3D_RETAINED_OUTPUT_BYTES, semio_s_plugin_puzzle_retained::PUZZLE_COMMAND_STEP_MICROS, 1, 1),
         tools: [
             "openAddObjectDialog", "worldPointerDown", "setActiveExample", "setFillCount",
             "addTargetVolume",

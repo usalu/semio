@@ -32,7 +32,7 @@
     "puzzle5_representation_tag": 2,
     "puzzle5_grip_template": 1,
     "puzzle5_attribute": 1,
-    "puzzle5_author": 1,
+    "puzzle5_author": 2,
     "puzzle5_grip_kind": 1,
     "puzzle5_grip_kind_compatible": 2,
     "puzzle5_fastener_kind": 1,
@@ -49,7 +49,20 @@
     "puzzle5_target_volume": 1,
     "puzzle5_target_scale": 1,
     "puzzle5_kind_presentation_2d": 1,
-    "puzzle5_kind_presentation_3d": 1
+    "puzzle5_kind_presentation_3d": 1,
+    "puzzle5_kind_block_source": 1,
+    "puzzle5_representation_attribute": 1,
+    "puzzle5_kind_block_rule": 2
+  },
+  "blockSource": {
+    "camera2d": ["8000000000000000", "4057600000000000", "4000000000000000"],
+    "camera3d": ["403e000000000000", "c03e000000000000", "4034000000000000", "401c000000000000", "0000000000000000", "4008000000000000", "4008000000000000"],
+    "description": "Preview étagère",
+    "variant": "édition 🧊",
+    "compatibility": [
+      {"id":"adapter-forward","source":"k1","target":"k2","bidirectional":false},
+      {"id":"adapter-pair","source":"k3","target":"k2","bidirectional":true}
+    ]
   },
   "persistedFields": [
     "schema",

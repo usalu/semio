@@ -1,23 +1,24 @@
 //! 🧩️ The receive slot is one field slot of the record machine.
-use super::{NativeReceive,OwnedFrame,SharedFrame,native_close_settle};
+use super::{OwnedFrame,SharedFrame,native_close_settle};
+use crate::retirement::RetireOwned;
 use super::tree::{NativeValueSource,invalid};
 use crate::native_decoding::NativeReceivingFailure;
 use crate::retained_clone::RetainedCloneRef;
 use crate::{NativeDecodeControl,OriginalReceivingPrimary,OriginalRetirementCloseLoan,OriginalRetirementPoll,OriginalSourceTurnWitness,RetainedAllocationEffect,RetainedCloneGrant,RetainedWorkOutcome,RetainedWorkPoll,RetirementDemand,ValueError};
 use semio_framework_value_native_record_machine::machine::{RecordSlot,RecordSlotView,Source,Frame,Step,Close,progress,close_plan_of};
-use super::tree::NativeReceiveSlot;
-fn reset_shared<T:NativeReceive<dyn NativeValueSource>>(slot:&mut NativeReceiveSlot<dyn NativeValueSource,T,SharedFrame>,frame:*mut Frame){if slot.terminal_is_empty(){*slot=Default::default();slot.anchor_frame(frame)}}
-fn reset_owned<T:NativeReceive<dyn NativeValueSource>>(_:&mut NativeReceiveSlot<dyn NativeValueSource,T,OwnedFrame>,_:*mut Frame){}
+use super::tree::{NativeReceiveSlot,NativeReceiveFactory};
+fn reset_shared<T:RetireOwned,A:NativeReceiveFactory<dyn NativeValueSource,T>>(slot:&mut NativeReceiveSlot<dyn NativeValueSource,T,SharedFrame,A>,frame:*mut Frame){if slot.terminal_is_empty(){*slot=Default::default();slot.anchor_frame(frame)}}
+fn reset_owned<T:RetireOwned,A:NativeReceiveFactory<dyn NativeValueSource,T>>(_:&mut NativeReceiveSlot<dyn NativeValueSource,T,OwnedFrame,A>,_:*mut Frame){}
 macro_rules! slot_impls{($frame:ty,$reset:path)=>{
 
-impl<T:NativeReceive<dyn NativeValueSource>> RecordSlotView for NativeReceiveSlot<dyn NativeValueSource,T,$frame>{
+impl<T:RetireOwned,A:NativeReceiveFactory<dyn NativeValueSource,T>> RecordSlotView for NativeReceiveSlot<dyn NativeValueSource,T,$frame,A>{
  fn view_empty(&self)->bool{self.terminal_is_empty()}
  fn view_birth(&self)->bool{self.requires_original_birth()}
  fn view_control(&self)->bool{self.requires_original_control()}
  fn view_pending(&self)->bool{self.advance_pending()}
  fn view_birth_step(&mut self,original:&mut OriginalRetirementCloseLoan<'_>,grant:RetainedCloneGrant)->OriginalRetirementPoll{self.close_original_birth_step(original,grant)}
 }
-impl<T:NativeReceive<dyn NativeValueSource>> RecordSlot<T> for NativeReceiveSlot<dyn NativeValueSource,T,$frame>{
+impl<T:RetireOwned,A:NativeReceiveFactory<dyn NativeValueSource,T>> RecordSlot<T> for NativeReceiveSlot<dyn NativeValueSource,T,$frame,A>{
  fn slot_work(&self,source:Option<RetainedCloneRef<'_,dyn NativeValueSource>>,body:usize)->Result<u64,ValueError>{self.advance_work_demand(source.ok_or_else(invalid)?,body)}
  fn slot_nests(&self)->bool{!self.ready()&&!self.advance_pending()}
  fn slot_nested(&mut self,source:Option<RetainedCloneRef<'_,dyn NativeValueSource>>,control:&mut NativeDecodeControl<'_>,witness:OriginalSourceTurnWitness<'_>,body:usize,maximum:u64,grant:RetainedCloneGrant)->RetainedWorkPoll<Step,NativeReceivingFailure>{

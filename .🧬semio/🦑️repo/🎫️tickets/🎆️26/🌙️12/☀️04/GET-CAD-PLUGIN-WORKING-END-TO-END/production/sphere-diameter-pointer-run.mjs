@@ -20,7 +20,7 @@ try {
   await s.open();
   if (!process.argv.includes("--reuse-example")) await s.newDocument();
   assert(await s.page.evaluate(() => matchMedia("(pointer: fine)").matches), "a fine pointer must exercise the desktop tool band");
-  await s.search("sphere");
+  await s.interaction("sphere");
   const before = await s.snap();
   const startStep = await s.step();
   assert.match(startStep, /cent(?:er|re)/iu, "sphere must begin at its center step");

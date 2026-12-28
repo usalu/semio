@@ -1,7 +1,9 @@
 [
   {
     "change": "none",
-    "expected": true
+    "expected": true,
+    "partIndex": 0,
+    "partOrdinal": 2
   },
   {
     "change": "wrongWorkbook",

@@ -1,0 +1,31 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "captured",
+      "live",
+      "publication"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "captured": {
+        "type": "string",
+        "pattern": "^(0|[1-9][0-9]{0,19})$"
+      },
+      "live": {
+        "type": "string",
+        "pattern": "^(0|[1-9][0-9]{0,19})$"
+      },
+      "publication": {
+        "type": "boolean"
+      }
+    }
+  },
+  "minItems": 1
+}

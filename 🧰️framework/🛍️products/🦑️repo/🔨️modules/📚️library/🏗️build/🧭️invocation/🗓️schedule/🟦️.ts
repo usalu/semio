@@ -186,7 +186,7 @@ export function breakRetryV1(policy:Pick<SchedulerPolicyV1,"breakRetries">,state
 }
 
 /** 🔁️ Runs a plan through the scheduler and, when the run fails (the error of the work is rethrown as it is) because inputs changed meanwhile, waits `policy.breakDelayMs` (cancellable) and runs the freshly planned work again, at most `policy.breakRetries` times, instead of failing through another agent's in-flight break; a cancelled run or a failure with unchanged inputs ends at once. */
-export async function runThroughBreaksV1<Plan>(options:Readonly<{policy:Pick<SchedulerPolicyV1,"breakRetries"|"breakDelayMs">;first:Plan;fingerprintOf:(plan:Plan)=>string;replan:()=>Promise<Plan>;run:(plan:Plan)=>Promise<Readonly<{exit:string;shared:boolean}>>;language:SchedulerLanguageV1;write:(line:string)=>void;signal?:AbortSignal;sleep?:(milliseconds:number)=>Promise<void>}>):Promise<Readonly<{exit:string;shared:boolean;plan:Plan;attempts:number}>>{
+export async function runThroughBreaksV1<Plan>(options:Readonly<{policy:Pick<SchedulerPolicyV1,"breakRetries"|"breakDelayMs">;first:Plan;fingerprintOf:(plan:Plan)=>string;replan:()=>Promise<Plan>;run:(plan:Plan)=>Promise<Readonly<{exit:string;shared:boolean}>>;language:SchedulerLanguageV1;write:(line:string)=>void;signal?:AbortSignal;checkRetryAdmission?:()=>void;sleep?:(milliseconds:number)=>Promise<void>}>):Promise<Readonly<{exit:string;shared:boolean;plan:Plan;attempts:number}>>{
  const sleep=options.sleep??((milliseconds:number)=>new Promise<void>(resolve=>setTimeout(resolve,milliseconds)));
  let plan=options.first,attempt=0;const cancelled=():boolean=>options.signal?.aborted===true;
  for(;;){
@@ -196,11 +196,14 @@ export async function runThroughBreaksV1<Plan>(options:Readonly<{policy:Pick<Sch
   if(outcome.exit==="ok"||outcome.exit==="cancelled"||cancelled()||attempt>=options.policy.breakRetries)return settle();
   const stale=failure===undefined?undefined:staleImplementationOfV1(failure.error);
   if(stale?.origin==="load"||stale?.dependencyReadmission===true)return settle();
+  options.checkRetryAdmission?.();
   const next=await options.replan().catch(()=>undefined);
+  options.checkRetryAdmission?.();
   if(next===undefined||breakRetryV1(options.policy,{attempt,failed:options.fingerprintOf(plan),current:options.fingerprintOf(next)})==="fail")return settle();
   attempt++;options.write(schedulerTextV1(options.language,"breakRetry",{seconds:Math.round(options.policy.breakDelayMs/1000),attempt,max:options.policy.breakRetries}));
   await sleep(options.policy.breakDelayMs);
   if(cancelled())return settle();
+  options.checkRetryAdmission?.();
   plan=next;
  }
 }

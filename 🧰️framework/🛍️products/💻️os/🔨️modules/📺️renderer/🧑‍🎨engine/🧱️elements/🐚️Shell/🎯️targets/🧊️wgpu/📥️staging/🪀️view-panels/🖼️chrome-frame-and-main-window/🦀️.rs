@@ -185,6 +185,12 @@ impl ShellChromeFramePhase {
 }
 
 impl<'ctx> PanelsViewCtx<'ctx> {
+    /// 🪟 All retained pane passes share the status clearance captured for this window.
+    fn window_chrome_at(&self, cursor: &ShellChromeChildCursor) -> Option<(String, Rect)> {
+        let (window, _) = self.dock.dock_window_plan.get(cursor.item)?;
+        Some((window.clone(), cursor.window_chrome_body?))
+    }
+
     /// 🎭️ Advances one retained chrome child per worker opportunity.
     ///
     /// 🩺️ `FrameBuildPhase::Chrome` holds the whole frame until this walk completes, so a phase
@@ -726,6 +732,14 @@ impl<'ctx> PanelsViewCtx<'ctx> {
                     return false;
                 };
                 cursor.window = Some(window);
+                let owner = self.docs.input_session(Some(&window_id), &self.plugins);
+                let traveling = self.history.history_time_travel.is_some() && owner.is_some_and(|session| self.docs.is_primary_session(session));
+                let unsaved = owner.zip(self.sync.sync_channel.as_ref()).is_some_and(|(session, channel)| channel.owns_program(&session.plugin_id, &session.app.id, session.instance_id))
+                    && matches!(self.sync.saved_state(), semio_renderer_wgpu_shell_sync::ShellSavedState::Unsaved { .. });
+                let (body, clock, marker) = semio_renderer_wgpu_shell_view_paint::window_status_layout(theme, window_rect, traveling, unsaved);
+                cursor.window_chrome_body = Some(body);
+                cursor.window_history_cell = clock;
+                cursor.window_unsaved_cell = marker;
                 cursor.scalar = 0;
                 input.register_hit(HitTarget { rect: window_rect, event: None, control_id: Some(window_id.as_str().into()), kind: HitKind::ScrollRegion, drag_axis: None, drag_data: None });
                 draw.push_solid([window_rect.x, window_rect.y, window_rect.w, window_rect.h], theme.canvas_clear);
@@ -782,7 +796,7 @@ impl<'ctx> PanelsViewCtx<'ctx> {
                 cursor.phase = 8;
             }
             8 => {
-                let Some((window_id, window_rect)) = self.dock.dock_window_plan.get(cursor.item).cloned() else {
+                let Some((window_id, window_rect)) = self.window_chrome_at(cursor) else {
                     cursor.phase = 5;
                     return false;
                 };
@@ -798,7 +812,7 @@ impl<'ctx> PanelsViewCtx<'ctx> {
                 cursor.phase = 9;
             }
             9 => {
-                let Some((window_id, window_rect)) = self.dock.dock_window_plan.get(cursor.item).cloned() else {
+                let Some((window_id, window_rect)) = self.window_chrome_at(cursor) else {
                     cursor.phase = 5;
                     return false;
                 };
@@ -815,7 +829,7 @@ impl<'ctx> PanelsViewCtx<'ctx> {
                 cursor.phase = 10;
             }
             10 => {
-                let Some((window_id, window_rect)) = self.dock.dock_window_plan.get(cursor.item).cloned() else {
+                let Some((window_id, window_rect)) = self.window_chrome_at(cursor) else {
                     cursor.phase = 5;
                     return false;
                 };
@@ -832,7 +846,7 @@ impl<'ctx> PanelsViewCtx<'ctx> {
                 cursor.phase = 11;
             }
             11 => {
-                let Some((window_id, window_rect)) = self.dock.dock_window_plan.get(cursor.item).cloned() else {
+                let Some((window_id, window_rect)) = self.window_chrome_at(cursor) else {
                     cursor.phase = 5;
                     return false;
                 };
@@ -849,7 +863,7 @@ impl<'ctx> PanelsViewCtx<'ctx> {
                 cursor.phase = 12;
             }
             12 => {
-                let Some((window_id, window_rect)) = self.dock.dock_window_plan.get(cursor.item).cloned() else {
+                let Some((window_id, window_rect)) = self.window_chrome_at(cursor) else {
                     cursor.phase = 5;
                     return false;
                 };
@@ -862,7 +876,7 @@ impl<'ctx> PanelsViewCtx<'ctx> {
                 cursor.phase = 13;
             }
             13 => {
-                let Some((window_id, window_rect)) = self.dock.dock_window_plan.get(cursor.item).cloned() else {
+                let Some((window_id, window_rect)) = self.window_chrome_at(cursor) else {
                     cursor.phase = 5;
                     return false;
                 };

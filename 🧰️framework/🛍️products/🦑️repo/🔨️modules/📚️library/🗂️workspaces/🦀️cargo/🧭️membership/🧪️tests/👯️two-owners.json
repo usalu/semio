@@ -1,0 +1,407 @@
+[
+ {
+  "name": "the nearest workspace above wins over the invoked one",
+  "files": {
+   "Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\n    \"a\",\n    \"fw/x\",\n]\n\n[workspace.metadata.semio.repository]\nschema-version = 1\nowner-manifests = [\"fw/Cargo.toml\"]\nmember-manifests = [\"**/Cargo.toml\"]\nexclude-patterns = []\n",
+   "a/Cargo.toml": "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+   "fw/Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\n    \"x\",\n    \"y\",\n]\n\n[workspace.metadata.semio.repository]\nschema-version = 1\nmember-manifests = [\"**/Cargo.toml\"]\nexclude-patterns = []\n",
+   "fw/x/Cargo.toml": "[package]\nname = \"x\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+   "fw/y/Cargo.toml": "[package]\nname = \"y\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+  },
+  "pairs": [
+   {
+    "manifest": "fw/x/Cargo.toml",
+    "name": "x",
+    "listings": [
+     {
+      "workspace": ".",
+      "entry": "fw/x"
+     },
+     {
+      "workspace": "fw",
+      "entry": "x"
+     }
+    ],
+    "owner": "fw"
+   }
+  ],
+  "refused": false,
+  "members": {
+   "Cargo.toml": [
+    "a"
+   ],
+   "fw/Cargo.toml": [
+    "x",
+    "y"
+   ]
+  },
+  "untouched": [
+   "fw/Cargo.toml"
+  ]
+ },
+ {
+  "name": "the package's own workspace key wins and only the wrong line leaves a list the heal does not regenerate",
+  "files": {
+   "Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\n    \"a\",\n    \"fw/x\",\n]\nexclude = [\"fw\"]\n\n[workspace.metadata.semio.repository]\nschema-version = 1\nowner-manifests = [\"fw/Cargo.toml\"]\nmember-manifests = [\"**/Cargo.toml\"]\nexclude-patterns = []\n",
+   "a/Cargo.toml": "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+   "fw/Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\"y\", \"x\"] # inline\n\n[workspace.metadata.semio.repository]\nschema-version = 1\nmember-manifests = [\"**/Cargo.toml\"]\nexclude-patterns = []\n",
+   "fw/x/Cargo.toml": "[package]\nname = \"x\"\nversion = \"0.1.0\"\nedition = \"2021\"\nworkspace = \"../..\"\n",
+   "fw/y/Cargo.toml": "[package]\nname = \"y\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+  },
+  "pairs": [
+   {
+    "manifest": "fw/x/Cargo.toml",
+    "name": "x",
+    "listings": [
+     {
+      "workspace": ".",
+      "entry": "fw/x"
+     },
+     {
+      "workspace": "fw",
+      "entry": "x"
+     }
+    ],
+    "owner": "."
+   }
+  ],
+  "refused": false,
+  "members": {
+   "Cargo.toml": [
+    "a",
+    "fw/x"
+   ],
+   "fw/Cargo.toml": [
+    "y"
+   ]
+  },
+  "texts": {
+   "fw/Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\"y\", ] # inline\n\n[workspace.metadata.semio.repository]\nschema-version = 1\nmember-manifests = [\"**/Cargo.toml\"]\nexclude-patterns = []\n"
+  },
+  "untouched": [
+   "Cargo.toml"
+  ]
+ },
+ {
+  "name": "a pattern in the invoked list and an exact line in the owner",
+  "files": {
+   "Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\n    \"a\",\n    \"fw/*\",\n]\n\n[workspace.metadata.semio.repository]\nschema-version = 1\nowner-manifests = [\"fw/Cargo.toml\"]\nmember-manifests = [\"**/Cargo.toml\"]\nexclude-patterns = []\n",
+   "a/Cargo.toml": "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+   "fw/Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\n    \"x\",\n    \"y\",\n]\n\n[workspace.metadata.semio.repository]\nschema-version = 1\nmember-manifests = [\"**/Cargo.toml\"]\nexclude-patterns = []\n",
+   "fw/x/Cargo.toml": "[package]\nname = \"x\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+   "fw/y/Cargo.toml": "[package]\nname = \"y\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+  },
+  "pairs": [
+   {
+    "manifest": "fw/x/Cargo.toml",
+    "name": "x",
+    "listings": [
+     {
+      "workspace": ".",
+      "entry": "fw/*"
+     },
+     {
+      "workspace": "fw",
+      "entry": "x"
+     }
+    ],
+    "owner": "fw"
+   },
+   {
+    "manifest": "fw/y/Cargo.toml",
+    "name": "y",
+    "listings": [
+     {
+      "workspace": ".",
+      "entry": "fw/*"
+     },
+     {
+      "workspace": "fw",
+      "entry": "y"
+     }
+    ],
+    "owner": "fw"
+   }
+  ],
+  "refused": false,
+  "members": {
+   "Cargo.toml": [
+    "a"
+   ],
+   "fw/Cargo.toml": [
+    "x",
+    "y"
+   ]
+  },
+  "untouched": [
+   "fw/Cargo.toml"
+  ]
+ },
+ {
+  "name": "a pattern in a list the heal does not regenerate is named and left",
+  "files": {
+   "Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\n    \"a\",\n    \"fw/x\",\n]\nexclude = [\"fw\"]\n\n[workspace.metadata.semio.repository]\nschema-version = 1\nowner-manifests = [\"fw/Cargo.toml\"]\nmember-manifests = [\"**/Cargo.toml\"]\nexclude-patterns = []\n",
+   "a/Cargo.toml": "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+   "fw/Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\"*\"]\n\n[workspace.metadata.semio.repository]\nschema-version = 1\nmember-manifests = [\"**/Cargo.toml\"]\nexclude-patterns = []\n",
+   "fw/x/Cargo.toml": "[package]\nname = \"x\"\nversion = \"0.1.0\"\nedition = \"2021\"\nworkspace = \"../..\"\n",
+   "fw/y/Cargo.toml": "[package]\nname = \"y\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+  },
+  "pairs": [
+   {
+    "manifest": "fw/x/Cargo.toml",
+    "name": "x",
+    "listings": [
+     {
+      "workspace": ".",
+      "entry": "fw/x"
+     },
+     {
+      "workspace": "fw",
+      "entry": "*"
+     }
+    ],
+    "owner": "."
+   }
+  ],
+  "refused": false,
+  "members": {
+   "Cargo.toml": [
+    "a",
+    "fw/x"
+   ],
+   "fw/Cargo.toml": [
+    "*"
+   ]
+  },
+  "left": [
+   "fw/x/Cargo.toml"
+  ],
+  "untouched": [
+   "Cargo.toml",
+   "fw/Cargo.toml"
+  ]
+ },
+ {
+  "name": "three workspaces list one package and the two wrong lines leave",
+  "files": {
+   "Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\n    \"a\",\n    \"fw/sub/z\",\n]\nexclude = [\"fw\"]\n\n[workspace.metadata.semio.repository]\nschema-version = 1\nowner-manifests = [\"fw/Cargo.toml\", \"fw/sub/Cargo.toml\"]\nmember-manifests = [\"**/Cargo.toml\"]\nexclude-patterns = []\n",
+   "a/Cargo.toml": "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+   "fw/Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\n    \"x\",\n    \"y\",\n    \"sub/z\",\n]\nexclude = [\"sub\"]\n\n[workspace.metadata.semio.repository]\nschema-version = 1\nmember-manifests = [\"**/Cargo.toml\"]\nexclude-patterns = []\n",
+   "fw/x/Cargo.toml": "[package]\nname = \"x\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+   "fw/y/Cargo.toml": "[package]\nname = \"y\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+   "fw/sub/Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\n    \"z\",\n]\n\n[workspace.metadata.semio.repository]\nschema-version = 1\nmember-manifests = [\"**/Cargo.toml\"]\nexclude-patterns = []\n",
+   "fw/sub/z/Cargo.toml": "[package]\nname = \"z\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+  },
+  "pairs": [
+   {
+    "manifest": "fw/sub/z/Cargo.toml",
+    "name": "z",
+    "listings": [
+     {
+      "workspace": ".",
+      "entry": "fw/sub/z"
+     },
+     {
+      "workspace": "fw",
+      "entry": "sub/z"
+     },
+     {
+      "workspace": "fw/sub",
+      "entry": "z"
+     }
+    ],
+    "owner": "fw/sub"
+   }
+  ],
+  "refused": false,
+  "members": {
+   "Cargo.toml": [
+    "a"
+   ],
+   "fw/Cargo.toml": [
+    "x",
+    "y"
+   ],
+   "fw/sub/Cargo.toml": [
+    "z"
+   ]
+  },
+  "untouched": [
+   "fw/sub/Cargo.toml"
+  ]
+ },
+ {
+  "name": "a workspace key that names no workspace leaves the owner undecided and nothing is written",
+  "files": {
+   "Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\n    \"a\",\n    \"fw/x\",\n]\n\n[workspace.metadata.semio.repository]\nschema-version = 1\nowner-manifests = [\"fw/Cargo.toml\"]\nmember-manifests = [\"**/Cargo.toml\"]\nexclude-patterns = []\n",
+   "a/Cargo.toml": "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+   "fw/Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\n    \"x\",\n    \"y\",\n]\n\n[workspace.metadata.semio.repository]\nschema-version = 1\nmember-manifests = [\"**/Cargo.toml\"]\nexclude-patterns = []\n",
+   "fw/x/Cargo.toml": "[package]\nname = \"x\"\nversion = \"0.1.0\"\nedition = \"2021\"\nworkspace = \"../../a\"\n",
+   "fw/y/Cargo.toml": "[package]\nname = \"y\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+  },
+  "pairs": [
+   {
+    "manifest": "fw/x/Cargo.toml",
+    "name": "x",
+    "listings": [
+     {
+      "workspace": ".",
+      "entry": "fw/x"
+     },
+     {
+      "workspace": "fw",
+      "entry": "x"
+     }
+    ],
+    "owner": null
+   }
+  ],
+  "refused": true,
+  "members": {
+   "Cargo.toml": [
+    "a",
+    "fw/x"
+   ],
+   "fw/Cargo.toml": [
+    "x",
+    "y"
+   ]
+  },
+  "untouched": [
+   "Cargo.toml",
+   "fw/Cargo.toml"
+  ]
+ },
+ {
+  "name": "a pattern an exclusion switches off is no listing",
+  "files": {
+   "Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\n    \"a\",\n    \"fw/*\",\n]\nexclude = [\"fw\"]\n\n[workspace.metadata.semio.repository]\nschema-version = 1\nowner-manifests = [\"fw/Cargo.toml\"]\nmember-manifests = [\"**/Cargo.toml\"]\nexclude-patterns = []\n",
+   "a/Cargo.toml": "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+   "fw/Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\n    \"x\",\n    \"y\",\n]\n\n[workspace.metadata.semio.repository]\nschema-version = 1\nmember-manifests = [\"**/Cargo.toml\"]\nexclude-patterns = []\n",
+   "fw/x/Cargo.toml": "[package]\nname = \"x\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+   "fw/y/Cargo.toml": "[package]\nname = \"y\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+  },
+  "pairs": [],
+  "refused": false,
+  "members": {
+   "Cargo.toml": [
+    "a",
+    "fw/*"
+   ],
+   "fw/Cargo.toml": [
+    "x",
+    "y"
+   ]
+  },
+  "untouched": [
+   "fw/Cargo.toml"
+  ]
+ },
+ {
+  "name": "shared with the Rust reference gaps: the nearest workspace above lists its package",
+  "files": {
+   "Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\"a\"]\n\n[workspace.metadata.semio.repository]\nschema-version = 1\nowner-manifests = [\"n/Cargo.toml\"]\nmember-manifests = [\"**/Cargo.toml\"]\nexclude-patterns = []\n",
+   "a/Cargo.toml": "[package]\nname = \"a\"\nversion = \"0.0.0\"\nedition = \"2021\"\n",
+   "a/src/lib.rs": "",
+   "n/Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\"b\"]\n\n[workspace.metadata.semio.repository]\nschema-version = 1\nmember-manifests = [\"**/Cargo.toml\"]\nexclude-patterns = []\n",
+   "n/b/Cargo.toml": "[package]\nname = \"b\"\nversion = \"0.0.0\"\nedition = \"2021\"\n",
+   "n/b/src/lib.rs": "pub struct B;\n"
+  },
+  "pairs": [],
+  "refused": false,
+  "members": {
+   "Cargo.toml": [
+    "a"
+   ],
+   "n/Cargo.toml": [
+    "b"
+   ]
+  },
+  "untouched": [
+   "n/Cargo.toml"
+  ]
+ },
+ {
+  "name": "shared with the Rust reference gaps: a package is taken out of the list its manifest names",
+  "files": {
+   "Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\"a\"]\n\n[workspace.metadata.semio.repository]\nschema-version = 1\nowner-manifests = [\"w/Cargo.toml\"]\nmember-manifests = [\"**/Cargo.toml\"]\nexclude-patterns = []\n",
+   "a/Cargo.toml": "[package]\nname = \"a\"\nversion = \"0.0.0\"\nedition = \"2021\"\n",
+   "a/src/lib.rs": "",
+   "w/Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\"q\"]\n\n[workspace.metadata.semio.repository]\nschema-version = 1\nmember-manifests = [\"**/Cargo.toml\"]\nexclude-patterns = []\n",
+   "p/Cargo.toml": "[package]\nname = \"p\"\nversion = \"0.0.0\"\nedition = \"2021\"\nworkspace = \"../w\"\n",
+   "p/src/lib.rs": "",
+   "w/q/Cargo.toml": "[package]\nname = \"q\"\nversion = \"0.0.0\"\nedition = \"2021\"\n",
+   "w/q/src/lib.rs": ""
+  },
+  "pairs": [],
+  "refused": false,
+  "members": {
+   "Cargo.toml": [
+    "a"
+   ],
+   "w/Cargo.toml": [
+    "q"
+   ]
+  },
+  "untouched": []
+ },
+ {
+  "name": "shared with the Rust reference gaps: a second workspace lists a package of a nearer one",
+  "files": {
+   "Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\"a\", \"n/b\"]\n\n[workspace.metadata.semio.repository]\nschema-version = 1\nowner-manifests = [\"n/Cargo.toml\"]\nmember-manifests = [\"**/Cargo.toml\"]\nexclude-patterns = []\n",
+   "a/Cargo.toml": "[package]\nname = \"a\"\nversion = \"0.0.0\"\nedition = \"2021\"\n",
+   "a/src/lib.rs": "",
+   "n/Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\"b\"]\n\n[workspace.metadata.semio.repository]\nschema-version = 1\nmember-manifests = [\"**/Cargo.toml\"]\nexclude-patterns = []\n",
+   "n/b/Cargo.toml": "[package]\nname = \"b\"\nversion = \"0.0.0\"\nedition = \"2021\"\n",
+   "n/b/src/lib.rs": ""
+  },
+  "pairs": [
+   {
+    "manifest": "n/b/Cargo.toml",
+    "name": "b",
+    "listings": [
+     {
+      "workspace": ".",
+      "entry": "n/b"
+     },
+     {
+      "workspace": "n",
+      "entry": "b"
+     }
+    ],
+    "owner": "n"
+   }
+  ],
+  "refused": false,
+  "members": {
+   "Cargo.toml": [
+    "a"
+   ],
+   "n/Cargo.toml": [
+    "b"
+   ]
+  },
+  "untouched": [
+   "n/Cargo.toml"
+  ]
+ },
+ {
+  "name": "shared with the Rust reference gaps: a path dependency below the root is a member without a line",
+  "files": {
+   "Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\"a\"]\n\n[workspace.metadata.semio.repository]\nschema-version = 1\nmember-manifests = [\"**/Cargo.toml\"]\nexclude-patterns = []\n",
+   "a/Cargo.toml": "[package]\nname = \"a\"\nversion = \"0.0.0\"\nedition = \"2021\"\n[dependencies]\nb = { path = \"../b\" }\n",
+   "a/src/lib.rs": "",
+   "b/Cargo.toml": "[package]\nname = \"b\"\nversion = \"0.0.0\"\nedition = \"2021\"\nworkspace = \"..\"\ndescription = \"b\"\n",
+   "b/src/lib.rs": ""
+  },
+  "pairs": [],
+  "refused": false,
+  "members": {
+   "Cargo.toml": [
+    "a",
+    "b"
+   ]
+  },
+  "untouched": []
+ }
+]

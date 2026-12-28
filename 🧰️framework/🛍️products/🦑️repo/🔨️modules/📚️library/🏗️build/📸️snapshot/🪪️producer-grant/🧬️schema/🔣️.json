@@ -1,0 +1,121 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "holder",
+    "sourceHolder",
+    "target",
+    "producer",
+    "issuer",
+    "binding",
+    "lock"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "holder": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$"
+    },
+    "sourceHolder": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$"
+    },
+    "target": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "producer": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "issuer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pid",
+        "startMs"
+      ],
+      "properties": {
+        "pid": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "startMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "graphPath",
+        "graphDigest",
+        "sourceRoot",
+        "sourceDigest",
+        "sourceHolder",
+        "taskId",
+        "leaseDirectory"
+      ],
+      "properties": {
+        "graphPath": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "graphDigest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "sourceRoot": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "sourceDigest": {
+          "type": "string",
+          "pattern": "^sha256:[a-f0-9]{64}$"
+        },
+        "sourceHolder": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "taskId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "leaseDirectory": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      }
+    },
+    "lock": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "string",
+        "pattern": "^[0-9]{1,20}$"
+      }
+    }
+  },
+  "definitions": {
+    "policy": {
+      "const": {
+        "holderBytes": 16,
+        "prefix": "producer-grant-",
+        "suffix": ".json",
+        "maximumBytes": 8192
+      }
+    }
+  }
+}

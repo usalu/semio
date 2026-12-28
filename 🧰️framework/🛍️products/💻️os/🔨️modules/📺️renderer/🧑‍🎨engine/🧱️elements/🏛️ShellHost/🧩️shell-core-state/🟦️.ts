@@ -47,6 +47,7 @@ import {
   sealedInstanceDropV1
 } from "../🔀️surface-switch/🟦️.ts";
 import { SpawnedWorkspaceStoreV1 } from "../🪟️spawned-program/🗂️workspace/🟦️.ts";
+import { interactionTargetV1 } from "../🪟️spawned-program/interaction-target.ts";
 import { programHistoryKeyV1, programHistoryProjectionsAfterPatchV1, createProgramHistoryStoreV1, spawnedIdOfWindowInstanceV1, spawnedPanelBodyKeyV1, createSpawnedRefreshLedgerV1 } from "../🪟️spawned-program/🟦️.ts";
 import { type InputOutcomeV1, type ShellInputActionV1 } from "../🎯️input-ledger/🟦️.ts";
 import type { LocalDocument, UiPreferencesConfigMutation } from "@semio-tech/framework/config/mutations";
@@ -78,7 +79,7 @@ import { type ExtraWindowInstance, ownedByReplacedInstanceV1, windowKeyRetiredV1
 import { useExclusivePanelDispatchV1 } from "../🪟️panel-exclusivity/🟦️.ts";
 import { createLocalInteractionStoreV1, initialShellState, shellReducer } from "../../🐚️Shell/🕹️shell-store/🟦️.ts";
 import type { ViewModel } from "../../🔌️PluginRuntime/🧷️handle-contract/🟦️.ts";
-import { leftoverOverlayCarryingSelectionV1, leftoverOverlayCarryingUtilityV1, leftoverWorldArmedWindowOverlayV1, leftoverWorldSelectionOverlayV1, leftoverWorldWindowOverlayV1, publishLeftoverWorldSelectionV1 } from "../../🌐️World3dHost/🔗️instance-selection/🟦️.ts";
+import { leftoverOverlayCarryingSelectionV1, leftoverOverlayCarryingUtilityV1, leftoverWorldArmedWindowOverlayV1, leftoverWorldSelectionOverlayV1, leftoverWorldWindowOverlayV1, publishLeftoverWorldSelectionV1, retireWorldOverlaysV1 } from "../../🌐️World3dHost/🔗️instance-selection/🟦️.ts";
 import { clearPendingWorldProjections, World3dWindowViewRegistryV1 } from "../../🌐️World3dHost/🪟️window-view-store/🟦️.tsx";
 import { type CommittedExampleV1, navbarExampleIdFromHistoryUpserts } from "../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
 import { ClipboardActionQueue } from "../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
@@ -121,6 +122,8 @@ import { type AppSurfaceSessionFactory } from "@semio-tech/framework/canvas/reac
 
 import type { BrowserActorActionResultV1, BrowserActorMountedDownloadRequestV1, BrowserActorMountedDownloadReceiptV1, SignedOriginalMediaInput, BrowserActorNaturalSourceStepV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
 
+import type { CurrentByteReferenceQuery } from "../../🔌️PluginRuntime/🛰️runtime-singletons/current-byte-files.ts";
+
 export type ShellEffectOwnerForward = {
   presentation: ShellDialogOriginV1 | null;
   source: ShellDialogOriginV1 | null;
@@ -134,7 +137,8 @@ export type ShellEffectOwnerForward = {
   documentLoad?: DocumentLoadEndV1;
   browserActor?: {
     readonly current: () => boolean;
-    readonly refresh: (session: ActiveSession) => void;
+    readonly queryCurrentByteReference?: CurrentByteReferenceQuery;
+    readonly refresh: (session: ActiveSession) => boolean;
     readonly takeSegmentedDownloadChunk: (operationId: bigint) => Promise<Uint8Array | undefined>;
     readonly mountedDownloadStep?: (input: BrowserActorMountedDownloadRequestV1) => Promise<BrowserActorMountedDownloadReceiptV1>;
     readonly crossOriginalMedia?: (input: SignedOriginalMediaInput) => Promise<BrowserActorActionResultV1>;
@@ -161,13 +165,13 @@ export type ShellForwardSlots = {
     exportDocumentArchive: () => Promise<SupersedeSaveV1>;
     importDocumentArchive: () => Promise<void>;
     saveNaturalFile: () => Promise<void>;
-    newDocument: () => Promise<void>;
+    newDocument: () => Promise<boolean>;
     saveDocument: () => Promise<string | null>;
     showDocuments: () => void;
     renameCurrentDocument: () => Promise<void>;
     exportMediaFile: (target: ActiveSession, current: () => boolean, actionId: import("../../../🎬️media/📤️file/🟦️.ts").MediaFileExportActionIdV1) => Promise<void>;
     openNaturalFile: (dropped?: File, bind?: import("../📥️open-and-bind/🟦️.ts").NaturalBindV1 | null) => Promise<void>;
-    openKeptFile: (document: LocalDocument, signal: AbortSignal, show?: boolean) => Promise<void>;
+    openKeptFile: (document: LocalDocument, signal: AbortSignal, show?: boolean) => Promise<boolean>;
     returnToProgram: (program: ActiveSession | null) => void;
     trackDocumentTransfer: (file: string, pluginId: string) => { readonly signal: AbortSignal; readonly cancel: () => void; readonly progress: (completed: number, total: number | null) => void; readonly finish: () => void };
     whenTransfersEnd: (ended: () => void) => (() => void) | undefined;
@@ -320,8 +324,14 @@ export function useShellCoreState({
   const leftoverInspectionHasSelectionRef = useRef(false);
   const leftoverInspectionSelectedKeyRef = useRef("");
   const leftoverInspectionIdsRef = useRef<readonly string[]>([]);
+  useLayoutEffect(() => () => {
+    retireWorldOverlaysV1(scope.rootRef, null);
+    leftoverInspectionIdsRef.current = [];
+    leftoverInspectionSelectedKeyRef.current = "";
+    leftoverInspectionHasSelectionRef.current = false;
+  }, [scope.rootRef, session?.pluginId, session?.app.id, session?.instanceId]);
   const leftoverReplaceRefreshBodiesV1 = (): boolean => {
-    const leftover = leftoverWorldArmedWindowOverlayV1();
+    const leftover = leftoverWorldArmedWindowOverlayV1(scope.rootRef);
     const leftoverIds = leftoverInspectionIdsRef.current.length > 0 ? leftoverInspectionIdsRef.current : leftover?.ids ?? [];
     return leftoverInspectionPanelHash(leftoverIds, "cached") === undefined;
   };
@@ -335,11 +345,13 @@ export function useShellCoreState({
     }
     storeCache.flushPendingReloads();
   };
-  const applyLeftoverInteractionView = useCallback((output: unknown, addressedWindowId?: string) => {
+  const applyLeftoverInteractionView = useCallback((output: unknown, addressedWindowId: string | undefined, source: ActiveSession) => {
     const published = interactionViewFromLeftoverOutput(output);
-    const windowId = addressedWindowId ?? published?.windowId ?? undefined;
     if (!published) return;
-    const priorLeftover = windowId ? leftoverWorldWindowOverlayV1(windowId) : leftoverWorldSelectionOverlayV1();
+    const address = interactionTargetV1(sessionRef.current, core.spawnedAppsRef.current, source, addressedWindowId, published.windowId ?? undefined);
+    if (!address) return;
+    const { windowId, program } = address;
+    const priorLeftover = windowId ? leftoverWorldWindowOverlayV1(windowId, scope.rootRef) : leftoverWorldSelectionOverlayV1(scope.rootRef, program);
     const overlay = leftoverOverlayCarryingSelectionV1(
       leftoverOverlayCarryingUtilityV1(
         {
@@ -356,8 +368,9 @@ export function useShellCoreState({
       priorLeftover,
       published.selectionCleared === true,
     );
-    publishLeftoverWorldSelectionV1(overlay, windowId ? { kind: "window", windowId } : { kind: "document" });
+    publishLeftoverWorldSelectionV1(overlay, windowId ? { kind: "window", windowId } : { kind: "document", program }, scope.rootRef);
     localInteraction.observe(leftoverInteractionStateV1({ ...published, selectedIds: overlay.selectionCleared ? [] : overlay.ids }));
+    if (program !== null) return;
     leftoverInspectionHasSelectionRef.current = overlay.selectionCleared ? false : overlay.ids.length > 0;
     const selectedKey = overlay.selectionCleared ? "" : overlay.ids.join("\0");
     if (overlay.selectionCleared || (overlay.ids.length === 0 && leftoverInspectionIdsRef.current.length > 0)) {
@@ -441,7 +454,7 @@ export function useShellCoreState({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [applyHistoryPatch, session?.pluginId, session?.instanceId]);
   const { windowUiByWindowId, windowEngagementsByWindowId, windowMeasuresByWindowId, toolMeasuresByToolId, panelBodyStoreByKey, appLabelsOverlay, appCatalogue } = shellState.windowUi;
-  const { spawnedWindowActivityByWindowId, spawnedWindowFault, spawnedWindowEngagements, spawnedWindowMeasures } = shellState.spawnedWindow;
+  const { spawnedWindowActivityByWindowId, spawnedWindowFaults, spawnedWindowEngagements, spawnedWindowMeasures } = shellState.spawnedWindow;
   const { foldedByWindowId: actionPaneFoldedByWindowId, expandedByWindowId: actionPaneExpandedByWindowId, stagedArgsByKey: typedActionPaneArgsByKey, activeUtilityByWindowId, activeToolId } = shellState.actionPane;
   const { expandedCommandId, stagedArgsByCommandId: typedCommandArgsByCommandId } = shellState.commandPanel;
   const presentValueSource = useMemo(() => {
@@ -718,7 +731,7 @@ export function useShellCoreState({
     refreshHistorySnapshot, hostPlugin, hostApp, landingApp, landingAppId, hostAppId, hostControllerId,
     hostCatalogueTabId, spacePrograms, windowUiByWindowId, windowEngagementsByWindowId, windowMeasuresByWindowId,
     toolMeasuresByToolId, panelBodyStoreByKey, appLabelsOverlay, appCatalogue, spawnedWindowActivityByWindowId,
-    spawnedWindowFault, spawnedWindowEngagements, spawnedWindowMeasures, actionPaneFoldedByWindowId,
+    spawnedWindowFaults, spawnedWindowEngagements, spawnedWindowMeasures, actionPaneFoldedByWindowId,
     actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, activeUtilityByWindowId, activeToolId, expandedCommandId,
     commandStagedArgsByCommandId, panels, dockOverride, panelPathMemory, treeOpenStates, activeWindowId, shellLayout,
     activeExampleId, mobilePanelPath, mobilePanelVisible, extraWindowInstances, windowTitlesById, windowIconsById,

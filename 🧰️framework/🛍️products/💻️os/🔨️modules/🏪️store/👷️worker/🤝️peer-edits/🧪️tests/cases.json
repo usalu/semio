@@ -1,0 +1,27 @@
+[
+  {
+    "name": "a following tab keeps its edit until the writing tab stored it",
+    "edits": [
+      "edit-a",
+      "edit-b"
+    ],
+    "stored": [
+      "edit-a",
+      "edit-b"
+    ],
+    "pending": []
+  },
+  {
+    "name": "an edit the stored archive does not cover stays pending",
+    "edits": [
+      "edit-a",
+      "edit-b"
+    ],
+    "stored": [
+      "edit-a"
+    ],
+    "pending": [
+      "edit-b"
+    ]
+  }
+]

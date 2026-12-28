@@ -1,0 +1,16 @@
+{
+  "window": "child::detail",
+  "policy": [
+    { "owner": "child::detail", "utility": "draw", "allowed": ["undo"] },
+    { "owner": "child::detail", "utility": "inspect", "allowed": ["start", "undo"] },
+    { "owner": "other::detail", "utility": "draw", "allowed": ["start", "undo"] }
+  ],
+  "hosts": [[164, 120], [240, 216], [320, 384]],
+  "panels": [
+    { "kind": "commands", "anchor": "bottom-middle", "width": 960, "height": 420 },
+    { "kind": "tools", "anchor": "top-left", "width": 820, "height": 340 },
+    { "kind": "mobile", "width": 360, "height": 480 },
+    { "kind": "scroll", "width": 640, "height": 220 }
+  ],
+  "rows": 34
+}

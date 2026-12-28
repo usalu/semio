@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import Ajv from "ajv";
 import { readFileSync } from "node:fs";
+import fields from "./fields.json" with { type: "json" };
 import vectors from "./🔣️.json" with { type: "json" };
 import vectorSchema from "./🔣️.schema.json" with { type: "json" };
 import { renderUiContractSchemaV1, renderUiContractTypegenV1, validateUiContractSchemaV1, type UiContractSchemaTableV1 } from "../../../../🧬️schema/🟦️projection/🖨️render/🟦️.ts";
@@ -35,10 +36,10 @@ test("rendering joins the header and rows exactly", () => {
   }
 });
 
-test("InputProps projects the nullable idle presentation text", () => {
+for (const spec of fields) test(spec.name + " preserves the optional wire fields in its published declaration", () => {
   const table = JSON.parse(readFileSync(schemaTable, "utf8")) as UiContractSchemaTableV1;
-  const input = table.types.find(row => row.name === "InputProps")!;
-  expect(input.version).toBe(6);
-  expect(input.typescript).toContain("presentation?: string | null");
-  expect(renderUiContractTypegenV1()).toBe(readFileSync(mirror, "utf8"));
+  const row = table.types.find(entry => entry.name === spec.name)!;
+  expect(row.version).toBe(spec.version);
+  for (const field of spec.fields) expect(row.typescript).toContain(field);
+  expect(readFileSync(mirror, "utf8")).toContain(row.typescript);
 });

@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
+import { EventEmitter } from "node:events";
 import fixture from "./candidate-components.json" with { type: "json" };
-import { admitCandidateComponents, candidateModuleUrl } from "./candidate-components.ts";
+import { admitCandidateComponents, candidateModuleUrl, watchCandidateNoteRequestsV1 } from "./candidate-components.ts";
 
 test("component admission stays in the pinned release and refuses missing or mismatched identities", async () => {
   const origin = new URL("https://pages.example/");
@@ -59,4 +60,28 @@ test("real descriptor admission uses only receipt-pinned release files", async (
     const noteBridge = names.find((path) => path.includes("🗒️note/") && path.endsWith("🌉️bridge.js"))!;
     await expect(run(noteBridge)).rejects.toThrow("candidate component bridge missing: note");
   } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test("Note traffic keeps started, encoded, worker and failed observations scoped to the pinned release", async () => {
+  const origin = new URL("https://pages.example/");
+  const release = "fixture-release";
+  const note = fixture.components.find((component) => component.pluginId === "note")!;
+  const bridge = new URL(candidateModuleUrl(origin, release, note));
+  const observer = new EventEmitter();
+  const snapshot = watchCandidateNoteRequestsV1(observer as unknown as Parameters<typeof watchCandidateNoteRequestsV1>[0], origin, release);
+  const simulate = (path: string, method: string, encoded: number, fromWorker: boolean) => ({
+    url: () => new URL(path, bridge).href,
+    method: () => method,
+    serviceWorker: () => fromWorker ? {} : null,
+    sizes: async () => ({ responseBodySize: encoded }),
+    response: async () => ({ fromServiceWorker: () => false, status: () => 200 }),
+  });
+  const requests = fixture.noteTraffic.map(({ path, method, encodedBodyBytes, fromWorker }) => simulate(path, method, encodedBodyBytes ?? 0, fromWorker));
+  for (const request of requests) observer.emit("request", request);
+  expect((await snapshot()).length).toBe(fixture.noteTraffic.filter((row) => row.recorded).length);
+  expect((await snapshot()).every((row) => row.state === "pending")).toBe(true);
+  for (const [index, row] of fixture.noteTraffic.entries()) observer.emit(row.failure ? "requestfailed" : "requestfinished", requests[index]);
+  const observed = await snapshot();
+  expect(observed.map(({ state, encodedBodyBytes, fromWorker }) => ({ state, encodedBodyBytes, fromWorker }))).toEqual(fixture.noteTraffic.filter((row) => row.recorded).map((row) => ({ state: row.failure ? "failed" : "finished", encodedBodyBytes: row.encodedBodyBytes, fromWorker: row.fromWorker })));
+  expect(observed[0]?.asset).toContain(".core.wasm.gz.000");
 });

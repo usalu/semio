@@ -2,12 +2,12 @@ import {realHostScheduleV1} from "../⏱️schedule/🟦️.ts";
 import type {HostScheduleV1} from "../📋️contract/🟦️.ts";
 import {concurrentEditV1,retryOnConcurrentEditSyncV1,type ChurnOptionsV1} from "../../../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import {withResidentGrantTreesV1} from "../🫙️resident/🟦️.ts";
-import {ownProcessIdentityV1,processIdentityForPidV1,processRecordAliveV1,readBootSessionV1,processIdentityVerdictV1} from "../../../../🔖️identity/🟦️.ts";
+import {processPidExistsV1,ownProcessIdentityV1,processIdentityForPidV1,processRecordAliveV1,readBootSessionV1,processIdentityVerdictV1} from "../../../../🔖️identity/🟦️.ts";
 import {spawnSync} from "node:child_process";
 import {randomBytes} from "node:crypto";
 import {readDarwinBootTimeV1,readProcessStartV1} from "../../../../🔖️identity/🟦️.ts";
 import {closeSync,mkdirSync,openSync,readdirSync,readFileSync,renameSync,statSync,unlinkSync,writeFileSync} from "node:fs";
-import {homedir,uptime} from "node:os";
+import {homedir,totalmem,uptime} from "node:os";
 import {isAbsolute,join} from "node:path";
 import {mergeHostGrantLadderV1,type HostGrantLadderV1} from "../../🧗️ladder/🟦️.ts";
 import {leaseFileBusyV1} from "../../../../🔒️leases/🪟️windows/🟦️.ts";
@@ -50,6 +50,9 @@ export function hostGrantBootAtV1(directory:string,nowMs:number):number{return r
 export function hostGrantBootFactsV1(grant:Readonly<{pid:number;startMs:number;bootAtMs:number}>,bootAtMs:number,read:typeof readProcessStartV1=readProcessStartV1):Readonly<{bootAtMs:number;startSeen:boolean}>{
  return {bootAtMs,startSeen:Math.abs(grant.bootAtMs-bootAtMs)>protocol.bootToleranceMilliseconds&&grant.startMs>0&&processIdentityVerdictV1(grant,read(grant.pid))==="same"};
 }
+
+/** 🪦️ Whether a row that carries no complete owner still names a process that has ended: its `pid` (and `startMs`, when readable) is enough to release it at once. */
+const ownerEndedV1=(row:unknown):boolean=>{const{pid,startMs}=(row??{}) as {pid?:unknown;startMs?:unknown};return Number.isSafeInteger(pid)&&(pid as number)>0&&!(processPidExistsV1(pid as number)&&alive(pid as number,startMs as number|undefined));};
 
 /** 🫀️ Whether the holder of a grant, waiter or lock lives: pid and, for records that carry it (every grant and waiter), creation time. */
 export const alive=(pid:number,startMs?:number):boolean=>processRecordAliveV1(pid,startMs);
@@ -169,8 +172,8 @@ export function readGrants(directory:string,now:number,policy:HostCapacityPolicy
   if(lifted!==undefined){row=lifted;format=protocol.grantFormat;}
   if(!isCurrentFormatHostGrantV1(row,format)){
    const owner=isHostCapacityV1("GrantOwner",value)?value as Owner:undefined;
-   const live=owner===undefined?heartbeatAgeMs<=policy.wait.staleMilliseconds:(Math.abs(owner.bootAtMs-boot)<=protocol.bootToleranceMilliseconds||hostGrantBootFactsV1(owner,boot).startSeen)&&currentOwner(owner);
-   if(live)rows.push(foreignHostGrantV1({id,value,format,modifiedAtMs}));
+   const live=owner===undefined?heartbeatAgeMs<=policy.wait.staleMilliseconds&&!ownerEndedV1(value):(Math.abs(owner.bootAtMs-boot)<=protocol.bootToleranceMilliseconds||hostGrantBootFactsV1(owner,boot).startSeen)&&currentOwner(owner);
+   if(live)rows.push(foreignHostGrantV1({id,value,format,modifiedAtMs,machineMegabytes:Math.floor(totalmem()/1048576),stats:readJson(join(directory,"grants",`${id}.stats`))}));
    else if(reclaim)reclaimStale(path,modifiedAtMs);
    continue;
   }

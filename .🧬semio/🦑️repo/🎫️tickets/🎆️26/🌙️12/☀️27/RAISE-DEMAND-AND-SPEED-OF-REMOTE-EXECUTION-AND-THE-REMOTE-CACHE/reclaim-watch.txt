@@ -5,3 +5,9 @@
 16:19:09 watching; free 35.22 GB; stamp None
 16:19:29 above the reserve free 35.37 GB
 16:19:49 log: 2026-12-27T15:19:44.105Z Build cache reclaim failed: The operation was aborted / Rückgewinnung der Build-Caches fehlgeschlagen: The operation was aborted
+03:35:52 below the reserve free 29.04 GB
+03:37:32 above the reserve free 30.56 GB
+03:38:12 below the reserve free 29.71 GB
+03:40:32 above the reserve free 29.86 GB
+03:41:12 log: 2026-12-28T02:40:56.559Z Build cache reclaim started: 22.61 GiB free, reserve 27.79 GiB, asking cache gc for 10.18 GiB / Rückgewinnung der Build-Caches gestartet: 22.61 GiB frei, Reserve 27.79 GiB, cache gc soll 10.18 GiB liefern
+03:41:12 stamp None -> 1798425656558 free 35.61 GB

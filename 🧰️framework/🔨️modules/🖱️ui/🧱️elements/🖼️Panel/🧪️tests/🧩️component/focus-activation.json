@@ -1,0 +1,14 @@
+{
+  "cases": [
+    {
+      "id": "keyboard",
+      "detail": 0,
+      "expected": true
+    },
+    {
+      "id": "pointer",
+      "detail": 1,
+      "expected": false
+    }
+  ]
+}

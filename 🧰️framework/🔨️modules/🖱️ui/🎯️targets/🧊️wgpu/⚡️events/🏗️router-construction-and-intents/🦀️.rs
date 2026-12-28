@@ -26,9 +26,9 @@ impl EventRouter {
             tree_drag_driver: UiDriverDrag::Handle,
             tree_drag_metrics: TreeRowMetrics::from_theme(&semio_ui_theme::Theme::default()),
             control_border: semio_ui_theme::Theme::default().stroke_hairline,
-            control_gap: semio_ui_theme::Theme::default().gap_standard,
             tree_drag_handle_press: None,
             row_action_sweep: None,
+            table_drag: None,
             drag_payloads: BTreeMap::new(),
             drop_accept: BTreeMap::new(),
             retiring_payload: None,
@@ -41,7 +41,6 @@ impl EventRouter {
             select_typeahead: None,
             stepper_repeat: None,
             click_chain: None,
-            table_drag: None,
             text_drag: None,
             text_pending: None,
             caret: None,
@@ -57,14 +56,17 @@ impl EventRouter {
     pub fn transfer_interaction_from(&mut self, presented: &EventRouter, presented_tree: &UiTree, candidate_tree: &UiTree) {
         let remap = |source: NodeId| candidate_tree.interaction_successor_from(presented_tree, source);
         self.capture.target = presented.capture.target.and_then(|(pointer, node, kind)| remap(node).map(|node| (pointer, node, kind)));
-        self.table_drag = None;
         self.focus.focused = presented.focus.focused.and_then(remap);
         self.focus.tab_order.clear();
         self.focus.tab_order.extend(presented.focus.tab_order.iter().filter_map(|node| remap(*node)));
         self.focus.tree_roving = presented.focus.tree_roving.iter().filter_map(|(owner, key)| Some((remap(*owner)?, key.clone()))).collect();
         self.focus.tree_anchor = presented.focus.tree_anchor.iter().filter_map(|(owner, key)| Some((remap(*owner)?, key.clone()))).collect();
-        self.focus.table_anchor = presented.focus.table_anchor.iter().filter_map(|(owner, position)| Some((remap(*owner)?, *position))).collect();
-        self.click_chain = if presented.table_drag.is_some_and(|drag| drag.moved) { None } else { presented.click_chain };
+        self.focus.table_anchor = presented.focus.table_anchor.iter().filter_map(|(table, cell)| Some((remap(*table)?, *cell))).collect();
+        self.table_drag = presented.table_drag.and_then(|drag| {
+            let mapped = super::table_pointer_route::TablePointerDrag { table: remap(drag.table)?, origin: remap(drag.origin)?, ..drag };
+            self.table_pointer_drag_valid(candidate_tree, mapped).then_some(mapped)
+        });
+        self.click_chain = presented.click_chain;
         self.hovered = presented.hovered.and_then(remap);
         self.hover_pointer = self.hovered.and(presented.hover_pointer);
         self.hover_chain.clear();
@@ -86,7 +88,6 @@ impl EventRouter {
         self.tree_drag_driver = presented.tree_drag_driver;
         self.tree_drag_metrics = presented.tree_drag_metrics;
         self.control_border = presented.control_border;
-        self.control_gap = presented.control_gap;
         self.tree_drag_handle_press = presented.tree_drag_handle_press.and_then(remap);
         self.row_action_sweep = presented.row_action_sweep.as_ref().and_then(|sweep| sweep.remapped(|node| remap(node)));
         self.thumb_start = presented.thumb_start;
@@ -111,6 +112,7 @@ impl EventRouter {
             || self.hover_pointer.take().is_some()
             || self.press_origin.take().is_some()
             || self.tree_drag_handle_press.take().is_some()
+            || self.table_drag.take().is_some()
             || self.row_action_sweep.take().is_some()
             || self.thumb_start.take().is_some()
             || self.hover_since.take().is_some()
@@ -166,7 +168,7 @@ impl EventRouter {
             self.retiring_payload = Some(RetiringDragPayload::new(payload));
             return false;
         }
-        if self.drop_accept.pop_first().is_some() {
+        if self.drop_accept.pop_first().is_some() || self.focus.table_anchor.pop_first().is_some() || self.focus.tree_anchor.pop_first().is_some() {
             return false;
         }
         if let Some((query, _)) = self.select_typeahead.as_mut() {
@@ -232,10 +234,6 @@ impl EventRouter {
 
     pub fn set_control_border(&mut self, border: f32) {
         self.control_border = border.max(0.0);
-    }
-
-    pub fn set_control_gap(&mut self, gap: f32) {
-        self.control_gap = gap.max(0.0);
     }
 
     pub fn set_tree_drag_policy(&mut self, tree: &mut UiTree, driver: UiDriverDrag, metrics: TreeRowMetrics) -> Vec<UiCommand> {

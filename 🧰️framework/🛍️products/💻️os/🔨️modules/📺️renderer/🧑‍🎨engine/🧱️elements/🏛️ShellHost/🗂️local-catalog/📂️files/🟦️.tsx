@@ -15,7 +15,7 @@ export function LocalFilesV1(props: Readonly<{
   locale: string;
   activeDocumentId: string | null;
   persisted: ReadonlySet<string>;
-  onOpen: (document: LocalDocument, signal: AbortSignal) => Promise<void>;
+  onOpen: (document: LocalDocument, signal: AbortSignal) => Promise<unknown>;
 }>): React.ReactElement | null {
   const [pending, setPending] = React.useState<LocalDocument | null>(null);
   const [failure, setFailure] = React.useState<string | null>(null);

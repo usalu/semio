@@ -288,6 +288,48 @@ fn retained_request_receipt_law(law: &serde_json::Value, document_original: bool
 }
 
 #[test]
+fn retained_document_original_direct_receipt_obeys_frame_cap_and_custody() {
+    use semio_framework_job::{OriginalJobFixtureCaller, OperationId, Generation, RetainedCloneGrant};
+    let law: serde_json::Value = serde_json::from_str(include_str!("retained.json")).unwrap();
+    let cap = semio_framework::kernel::document_original::DOCUMENT_ORIGINAL_PAGE_BYTES + law["receiptFrameOverhead"].as_u64().unwrap() as usize;
+    let grant = RetainedCloneGrant { maximum_items: 100000, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 128 };
+    for excess in [0, 1] {
+        let registry = RequestRegistry::new();
+        let host = crate::Host::new(registry.for_instance(73)).retained_original_host();
+        let mut receiver = host.original_open_retained("document".into(), "link".into(), [1; 32], futures_test_waker().clone()).unwrap();
+        let mut donor = Some(Ok(vec![42; cap + excess]));
+        let pointer = donor.as_ref().unwrap().as_ref().unwrap().as_ptr();
+        assert!(registry.resolve_document_original(RequestId(1), &mut donor));
+        registry.release_document_original(RequestId(1));
+        let mut caller = OriginalJobFixtureCaller::admit(OperationId(774), Generation(1), grant, semio_framework_job::logical_now_us, u64::MAX, 100000);
+        let result = caller.retirement_turn(grant, |cx| receiver.take_original_for_retirement(cx)).unwrap().unwrap();
+        if excess == 0 {
+            assert!(donor.is_none());
+            let bytes = result.unwrap();
+            assert_eq!(bytes.as_ptr(), pointer);
+            assert_eq!(bytes.len(), cap);
+        } else {
+            assert_eq!(donor.as_ref().unwrap().as_ref().unwrap().as_ptr(), pointer);
+            assert!(result.is_err());
+        }
+        for _ in 0..law["maximumCloseTurns"].as_u64().unwrap() {
+            if receiver.terminal_is_empty() { break; }
+            caller.turn(grant, |cx| {
+                let demand = receiver.close_demands(cx.retained_grant().maximum_copy_bytes)?;
+                semio_framework_job::close_original_source_effect_step(cx, demand, |effect| {
+                    let result = receiver.close_step(effect);
+                    semio_framework_value::RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome { result, work: effect.performed_work() })
+                })?;
+                Ok(())
+            }).unwrap();
+        }
+        assert!(receiver.terminal_is_empty());
+        drop(receiver);
+        caller.retire(grant);
+    }
+}
+
+#[test]
 fn retained_upload_requests_use_the_same_instance_epoch_and_keep_page_bytes() {
     let law: serde_json::Value = serde_json::from_str(include_str!("upload.json")).unwrap();
     let registry = RequestRegistry::new();

@@ -10,7 +10,7 @@ import{processIdentityForPidV1}from"../../../../../../../../🔨️modules/🏃�
 import{leaseCasTransientV1,pinCasV1}from"../../../🗄️cas/📌️pins/🟦️.ts";
 import{CAS_POLICY_V1}from"../../../🗄️cas/🧬️schema/🟦️.ts";
 import{FleetCollectCasBusyV1,createFleetCollectRequestV1,fleetCollectTextV1,runFleetCollectRequestV1,type FleetCollectWorkerPortsV1}from"../../🟦️.ts";
-import{realFleetCollectorsV1}from"../../🔌️real/🟦️.ts";
+import{casStoreOutcomeV1,realFleetCollectorsV1}from"../../🔌️real/🟦️.ts";
 import vector from"./🔣️.json"with{type:"json"};
 
 async function store(){
@@ -57,4 +57,15 @@ test("the content store rows fit the signed result record and have both texts",a
   expect(result.classes[0]!.state).toBe("dry-run");expect(result.classes[0]!.kept.length).toBeGreaterThan(1);
   for(const reason of vector.reasons)for(const language of ["en","de"] as const)expect(fleetCollectTextV1(language,`reason.${reason}`).length).toBeGreaterThan(0);
  }finally{rmSync(home,{recursive:true,force:true});}
+});
+
+
+test("unit-cache custody is distinguished from a live process",()=>{
+ const row=vector.holderReason,db=new Database(":memory:");
+ try{
+  const oracle=db.query("select case when ?1='held' then 'unit-cache-held' else ?1 end as reason").get(row.source) as {reason:string};
+  const result=casStoreOutcomeV1("/store",{status:"idle",dryRun:true,freedBytes:0,classes:{[row.source]:{objects:1,bytes:4}}} as never);
+  expect(oracle.reason).toBe(row.expected);expect(result.kept![1]!.reason).toBe(oracle.reason);
+  for(const language of ["en","de"] as const){expect(fleetCollectTextV1(language,`reason.${row.expected}`)).toBe(row[language]);expect(fleetCollectTextV1(language,`reason.${row.expected}`)).not.toBe(fleetCollectTextV1(language,`reason.${row.live}`));}
+ }finally{db.close();}
 });

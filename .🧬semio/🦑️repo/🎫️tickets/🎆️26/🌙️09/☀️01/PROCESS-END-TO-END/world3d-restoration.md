@@ -1,0 +1,3 @@
+# World3dHost source restoration
+
+Restored 13 missing production modules using g1-m21 payloads after byte agreement with g1-m20, checking SHA-256 and length before exclusive creation. All 13 reported created. Then checked view-environment TS and TSX across g1-m20 and g1-m02 and five additional rig/raycast modules across g1-m21 and g1-m20; all seven byte pairs agreed. Their exact paths, hashes, byte lengths and peer authorities are recorded in world3d-authorities.json; restore-verified-renderer-source.py exclusively created all seven (run 20261227T075913385Z-98870-oqb0xd). No existing file was overwritten. No build or functional test was run; further import closure and semantic compatibility remain to verify.

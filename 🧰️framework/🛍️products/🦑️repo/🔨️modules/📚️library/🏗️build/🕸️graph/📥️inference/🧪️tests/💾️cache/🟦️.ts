@@ -131,6 +131,8 @@ test("every synthesized playground target carries the decision its row names and
     for (const template of row.localSite.targets) expected.set(template.name, template);
     expect((targets["local-site-session-alpha"] as any).dependsOn).toContain("a:component");
     expect((targets["build-local-site-alpha-react-release"] as any).dependsOn).toContain("local-site-session-alpha");
+    expect((targets["build-local-site-alpha-react-release"] as any).inputs).toContainEqual({env:"SEMIO_LOCAL_SITE_SOURCE_SNAPSHOT"});
+    expect((targets["build-local-bundle-alpha-react-release"] as any).inputs).not.toContainEqual({env:"SEMIO_LOCAL_SITE_SOURCE_SNAPSHOT"});
     expect((targets["build-local-site-alpha-react-release"] as any).dependsOn).not.toContain("@semio-tech/plugin-registry:session-alpha");
     expect((targets["build-local-bundle-alpha-react-release"] as any).dependsOn).toContain("local-site-session-alpha");
     expect((targets["build-local-bundle-alpha-react-release"] as any).options.command).toContain("build-local-bundle alpha react release");

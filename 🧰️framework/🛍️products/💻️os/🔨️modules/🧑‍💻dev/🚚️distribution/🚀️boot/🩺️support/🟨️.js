@@ -17,3 +17,11 @@ export function programStartedV1(page) {
   if (page.querySelector("[data-surface-role] canvas, [data-plugin-start-failed]")) return true;
   return !!page.querySelector("#root > *") && !page.querySelector('[aria-busy="true"]');
 }
+/** 📱️ Keeps the preview controls touch-sized and clear of the active mobile panel. */
+export const PREVIEW_CHROME_STYLE_V1 = `
+body:has([data-panel="mobilePanel"][data-panel-visible="true"]) [data-semio-preview] { visibility: hidden !important; }
+@media (max-width: 699px) {
+  [data-semio-preview] button { min-width: 44px; min-height: 44px; }
+}
+`;
+

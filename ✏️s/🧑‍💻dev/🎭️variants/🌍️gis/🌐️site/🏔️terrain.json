@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "title": {
+    "en": "GIS editors · semio",
+    "de": "GIS-Editoren · semio"
+  },
+  "purpose": {
+    "en": "Explore and edit geographic information in your browser.",
+    "de": "Geografische Informationen im Browser erkunden und bearbeiten."
+  },
+  "icon": "gis.svg",
+  "budgetBytes": 300000000,
+  "staticLocalStorage": true,
+  "engines": [
+    "surface",
+    "graph"
+  ],
+  "editors": [
+    {
+      "variant": "gis3d",
+      "name": {
+        "en": "Terrain",
+        "de": "Gelände"
+      },
+      "purpose": {
+        "en": "Explore geographic information in a terrain view.",
+        "de": "Geografische Informationen in einer Geländeansicht erkunden."
+      },
+      "picture": "gis.svg"
+    }
+  ]
+}

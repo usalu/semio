@@ -1,0 +1,13 @@
+import {closeSync,constants,fstatSync,lstatSync,openSync,readSync,realpathSync,type BigIntStats} from "node:fs";
+import {basename,dirname,join,resolve} from "node:path";
+import snapshotPolicy from "../../../../📸️snapshot/🔣️.json" with {type:"json"};
+/** 🧬️ The finite filesystem identity used for scoped receipt checks. */
+export const siteRecordIdentityV1=(s:BigIntStats):string[]=>[String(s.dev),String(s.ino)];
+/** 📏️ The complete fingerprint checked around a receipt read. */
+export const siteRecordFactsV1=(s:BigIntStats):string[]=>[...siteRecordIdentityV1(s),String(s.size),String(s.mtimeNs),String(s.ctimeNs),String(s.nlink)];
+/** ⚖️ Compares ordered identity data without granting custody. */
+export const sameSiteRecordFactsV1=(a:readonly string[],b:readonly string[]):boolean=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+/** 📂️ Derives a bounded name in an existing canonical snapshot lock; it is not authority. */
+export function siteRecordLocationV1(root:string,holder:string,prefix:string,suffix:string){const physical=realpathSync(root),base=dirname(physical),lock=join(base,basename(physical)+snapshotPolicy.storage.lockSuffix);if(physical!==resolve(root)||basename(base)!==snapshotPolicy.storage.directory||realpathSync(lock)!==lock||!/^[a-f0-9]{32}$/u.test(holder))throw Error("Exact site receipt lane required");const path=join(lock,prefix+holder+suffix);if(path.length>256)throw Error("Bounded site receipt path required");return {lock,path}}
+/** 📥️ Reads finite exact bytes and verifies the open file and named inode around the read. */
+export function readSiteRecordV1(path:string,maximum:number){const before=lstatSync(path,{bigint:true,throwIfNoEntry:false});if(!before?.isFile()||before.nlink!==1n||before.size<1n||before.size>BigInt(maximum))throw Error("Live bounded site receipt required");const fd=openSync(path,constants.O_RDONLY|(constants.O_NOFOLLOW??0)|(constants.O_NONBLOCK??0));try{if(!sameSiteRecordFactsV1(siteRecordFactsV1(before),siteRecordFactsV1(fstatSync(fd,{bigint:true}))))throw Error("Site receipt changed");const bytes=Buffer.alloc(Number(before.size));for(let offset=0;offset<bytes.length;){const count=readSync(fd,bytes,offset,bytes.length-offset,offset);if(!count)throw Error("Site receipt shortened");offset+=count}const after=lstatSync(path,{bigint:true,throwIfNoEntry:false});if(!after||!sameSiteRecordFactsV1(siteRecordFactsV1(before),siteRecordFactsV1(after))||!sameSiteRecordFactsV1(siteRecordFactsV1(before),siteRecordFactsV1(fstatSync(fd,{bigint:true}))))throw Error("Site receipt changed");return {bytes,stat:before}}finally{closeSync(fd)}}

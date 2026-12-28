@@ -1,14 +1,14 @@
 /** 🖌️ Mesh style palette: the style kinds, the CSS-expression paint table, the live palette resolution, the style and selection-preview resolution and the semantic colors. */
-import { useCallback, useState } from "../../../⚛️react-port/🟦️.ts";
+import { createContext, useCallback, useState } from "../../../⚛️react-port/🟦️.ts";
 import {
   clearColorResolveCache,
-  resolveColorHex,
+  resolveColorHexes,
   semanticVar,
   themeColorVar,
   tokenVar
 } from "@semio-tech/ui-styling";
 import { useCanvasAppearanceSync, useShellScopeOptional } from "@semio-tech/ui-react";
-import { TOOL_RUN_PROVISIONAL_PAINT } from "../../⏯️tool-run-trace/🟦️.tsx";
+import { TOOL_RUN_PROVISIONAL_PAINT } from "../../../⏯️tool-run-trace/🟦️.tsx";
 import { type WorldInstanceRecord } from "../../🔭️scene-schema/🟦️.ts";
 
 //#region 🔖️World3dHost
@@ -40,28 +40,46 @@ const MESH_STYLE_PAINT: Readonly<Record<MeshStyleKind, { readonly fill: string; 
 };
 
 /** 🎨️ Resolves the full {@link MeshStylePalette} from live CSS custom properties (theme/dark-mode aware). */
-function resolveMeshStylePalette(): MeshStylePalette {
+function resolveWorldSurfacePaints(root?: HTMLElement) {
   const resolved = {} as Record<MeshStyleKind, MeshStyleColors>;
-  for (const kind of Object.keys(MESH_STYLE_PAINT) as MeshStyleKind[]) {
+  const kinds = Object.keys(MESH_STYLE_PAINT) as MeshStyleKind[];
+  const refs = kinds.flatMap(kind => [MESH_STYLE_PAINT[kind].fill, MESH_STYLE_PAINT[kind].line]);
+  refs.push(tokenVar("tertiary"), themeColorVar("foreground"), ...["success", "warning", "danger", "info"].map(tokenVar));
+  const colors = resolveColorHexes(refs, "gray", root);
+  const cache = new Map(refs.map((ref, index) => [ref, colors[index]!]));
+  const resolve = (ref: string) => {
+    let value = cache.get(ref);
+    if (!value) {
+      value = resolveColorHexes([ref], "gray", root)[0]!;
+      cache.set(ref, value);
+    }
+    return value;
+  };
+  for (const [index, kind] of kinds.entries()) {
     const spec = MESH_STYLE_PAINT[kind];
     resolved[kind] = {
-      meshColor: resolveColorHex(spec.fill),
-      lineColor: resolveColorHex(spec.line),
+      meshColor: colors[index * 2]!,
+      lineColor: colors[index * 2 + 1]!,
       emissiveIntensity: spec.emissiveIntensity,
       opacity: spec.opacity,
     };
   }
-  return resolved;
+  const brand = [resolved.selected.meshColor, resolved.highlighted.meshColor, resolve(tokenVar("tertiary"))] as const;
+  return { mesh: resolved, brand, resolve };
 }
 
-export function useMeshStylePalette(): MeshStylePalette {
-  const [palette, setPalette] = useState(resolveMeshStylePalette);
+export type WorldBrand = readonly [string, string, string];
+export const WorldBrandContext = createContext<WorldBrand | undefined>(undefined);
+
+export function useWorldSurfacePaints() {
   const shellScope = useShellScopeOptional();
+  const [palette, setPalette] = useState(() => resolveWorldSurfacePaints(shellScope?.rootRef.current ?? undefined));
   useCanvasAppearanceSync(
     useCallback(() => {
-      clearColorResolveCache();
-      setPalette(resolveMeshStylePalette());
-    }, []),
+      const root = shellScope?.rootRef.current ?? undefined;
+      if (!root) clearColorResolveCache();
+      setPalette(resolveWorldSurfacePaints(root));
+    }, [shellScope]),
     true,
     shellScope?.rootRef.current ?? undefined,
   );

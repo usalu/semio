@@ -3,7 +3,7 @@ import { act as reactAct, createElement } from "react";
 import { artifactsFlowParameterFixture as graphParameterFixture, artifactsFlowParameterSchema as flowParameterSchema, wasmBrowserRuntimeFixture as flowBrowserRuntimeFixture } from "../../../../../🌊️flow/🧪️tests/🧫️fixtures/🟦️.ts";
 import * as flowSessionLoader from "../../../🧱️elements/🪪️WasmSessionLoader/🟦️.tsx";
 import * as infiniteCanvasRenderer from "@semio-tech/canvas-react-renderer";
-import { createFlowBrowserRuntime } from "@semio-tech/flow-core/🌐️flow-browser.js";
+import { createFlowBrowserRuntime } from "../../../../../🌊️flow/🕸️wasm/🌐️browser/🏃️runtime/🟨️.js";
 import { MockFlowBridge } from "../../../../../🌊️flow/🕸️wasm/🧪️tests/🎭️mock-flow-bridge/🟦️.ts";
 import { cleanup, fireEvent, render, waitFor } from "@semio-tech/ui-react/test";
 import { expect, it, vi } from "vitest";

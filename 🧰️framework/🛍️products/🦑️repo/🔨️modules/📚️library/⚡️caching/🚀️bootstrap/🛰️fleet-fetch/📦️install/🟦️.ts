@@ -37,6 +37,15 @@ const signedText=(manifest:Omit<FleetInstallManifestV1,"publisher">,origin:strin
 
 /** 🧬️ What a restored tree must equal: the counts and digest the installer's own scan reports. */
 export type FleetInstallShapeV1=Readonly<{entries:number;directories:number;files:number;links:number;sha256:string}>;
+/** 🔎️ Identifies the first portable fingerprint or publisher scan mismatch with bounded diagnostic values. */
+export function fleetInstallRestoreDifferenceV1(expectedFingerprint:string,fingerprint:string,expected?:FleetInstallShapeV1,shape?:FleetInstallShapeV1,sameStore:boolean=false):Readonly<{field:string;expected:string|number;actual:string|number}>|undefined{
+ const bounded=(value:unknown):string|number=>typeof value==="number"&&Number.isSafeInteger(value)&&value>=0||typeof value==="string"&&/^[a-f0-9]{64}$/u.test(value)?value as string|number:"invalid";
+ if(fingerprint!==expectedFingerprint)return {field:"fingerprint",expected:expectedFingerprint,actual:bounded(fingerprint)};
+ if(expected===undefined||shape===undefined)return undefined;
+ for(const field of schema.definitions.InstallShapeSignedFields.const){if(field==="sha256"&&!sameStore)continue;const key=field as keyof FleetInstallShapeV1;if(shape[key]!==expected[key])return {field,expected:expected[key],actual:bounded(shape[key])};}
+ return undefined;
+}
+
 /** 🏷️ The runtime an install is a function of, next to the lock projection. */
 export type FleetInstallRuntimeV1=Readonly<{bun:string;platform:"darwin"|"linux"|"win32"|"posix"|"any";arch:string;recipeSha256:string}>;
 /** 🖥️ The facts of a machine that decide its class; the libc of Linux is told by the musl loader's presence in `/lib`. */
@@ -54,7 +63,7 @@ export type FleetInstallManifestV1=Readonly<{version:1;key:string;projectionSha2
 
 /** 📣️ A progress or outcome event; the caller turns it into its own report. `wait` is emitted once and then every `installWaitNoticeMilliseconds` with the elapsed `milliseconds`; `fallback` says why the acquisition stopped waiting for the fleet and lets the caller build locally (`detail` is `stored-unrestorable` or `wait-exceeded`). */
 export type FleetInstallEventV1=Readonly<{stage:"restore"|"publish"|"pack"|"wait"|"claim"|"skip"|"fallback";detail:string;bytes?:number;milliseconds?:number;units?:number;unitsTotal?:number}>;
-/** 📶️ One byte-level progress step of a pack publish: `bytes` packed so far, `units` finished of `unitsTotal`. A host that watches for stalls treats every step as a heartbeat; the step may await, so a cancelled host stops the publish. */
+/** 📶️ A paced progress step of a pack publish: `bytes` packed so far, `units` finished of `unitsTotal`. The terminal step is flushed after all units; a host may await the step to observe cancellation. */
 export type FleetInstallProgressV1=Readonly<{bytes:number;units:number;unitsTotal:number}>;
 
 /** 🌳️ Everything one install state needs from its host. */
@@ -293,6 +302,17 @@ export const poolV1=async<T>(items:readonly T[],width:number,work:(item:T)=>Prom
  if(failure!==undefined)throw failure;
 };
 
+/** ⏱️ Coalesces concurrent pack updates into one paced publication and flushes the terminal row. */
+export function fleetInstallProgressGateV1(interval:number,publish:(row:FleetInstallProgressV1)=>void|Promise<void>,now:()=>number=()=>performance.now()):Readonly<{advance:(row:FleetInstallProgressV1)=>Promise<void>;finish:(row:FleetInstallProgressV1)=>Promise<void>}>{
+ let next=-Infinity,pending:Promise<void>|undefined,last:FleetInstallProgressV1|undefined,failure:unknown,failed=false;
+ const turn=async(row:FleetInstallProgressV1)=>{
+  const started=now();
+  pending=Promise.resolve().then(()=>publish(row)).then(()=>{last=row;},error=>{failed=true;failure=error;}).finally(()=>{next=now()+Math.max(interval,now()-started);pending=undefined;});
+  await pending;if(failed)throw failure;
+ };
+ return {advance:async row=>{if(failed)throw failure;if(pending||now()<next)return;await turn(row);},finish:async row=>{if(pending)await pending;if(failed)throw failure;if(!last||last.bytes!==row.bytes||last.units!==row.units||last.unitsTotal!==row.unitsTotal)await turn(row);}};
+}
+
 /** 📤️ Packs the roots of a complete installed generation into content-addressed unit blobs in the group store (one gzip tar per package, named by its own SHA-256, so a package that several generations share is stored once), then an index blob, then the signed manifest. Blobs are renamed into place before the index and the index before the manifest, so a reader that sees the manifest sees every blob. Units whose stat signature a previous publish of this machine packed are reused without reading them. Refuses a tree with a link that cannot move to another worktree or past the size bound; `false` leaves nothing referenced behind. */
 export async function fleetInstallPublishV1(request:FleetInstallRequestV1,replace:boolean=false):Promise<boolean>{
  request={...request,context:await fleetFetchSettleV1(request.context)};
@@ -315,7 +335,8 @@ export async function fleetInstallPublishV1(request:FleetInstallRequestV1,replac
   if(plan.links.length!==metadata.links.size||plan.links.some(link=>metadata.links.get(link.path)!==link.target))throw refuseCachingV1("failed","bootstrap.pack-links-changed-after-ownership-verification");
   const proof=await linking.prove(),cache=await readUnitCache(context.root),packed:Array<FleetInstallIndexV1["units"][number]>=[];
   let total=0,streamed=0,reported=0,finished=0;
-  const advance=async(delta:number,done:boolean)=>{streamed+=delta;if(done)finished++;request.check();const row={bytes:streamed,units:finished,unitsTotal:plan.units.length};if(streamed-reported>=policy.installProgressBytes){reported=streamed;request.event?.({stage:"pack",detail:key,...row});}await request.progress?.(row);};
+  const progress=request.progress?fleetInstallProgressGateV1(policy.installProgressIntervalMilliseconds,request.progress):undefined;
+  const advance=async(delta:number,done:boolean)=>{streamed+=delta;if(done)finished++;request.check();const row={bytes:streamed,units:finished,unitsTotal:plan.units.length};if(streamed-reported>=policy.installProgressBytes){reported=streamed;request.event?.({stage:"pack",detail:key,...row});}await progress?.advance(row);};
   await poolV1(plan.units,policy.installPackConcurrency,async unit=>{
    const targets=unit.entries.flatMap(path=>{const target=proof.targets.get(path);return target?[[path,target.sha256]]:[];});
    const signature=targets.length?createHash("sha256").update(JSON.stringify([unit.signature,targets])).digest("hex"):unit.signature;
@@ -324,7 +345,7 @@ export async function fleetInstallPublishV1(request:FleetInstallRequestV1,replac
    packed.push({path:unit.path,...blob,maximumPathUnits});total+=blob.bytes;
    if(total>policy.installMaximumBytes)throw refuseCachingV1("failed","bootstrap.install-pack-past-its-bound");
   });
-  request.check();
+  request.check();await progress?.finish({bytes:streamed,units:finished,unitsTotal:plan.units.length});request.check();
   packed.sort((left,right)=>left.path<right.path?-1:left.path>right.path?1:0);
   const plannedPaths=function*(){yield* plan.directories;for(const row of plan.links)yield row.path;for(const row of proof.rows)yield row.path;for(const unit of plan.units)yield* unit.entries;};
   const inodeUpperBound=fleetInstallPlannedInodeUpperBoundV1(plannedPaths(),request.check);
@@ -396,11 +417,10 @@ export async function pruneFleetInstallsV1(directory:string,now:number,keep:numb
  for(const folder of await readdir(base).catch(()=>[] as string[])){
   const inside=join(base,folder);
   if(folder.startsWith(".")){const facts=await stat(inside).catch(()=>undefined);if(facts&&now-facts.mtimeMs>3600000){await rm(inside,{force:true});removed++;}continue;}
-  for(const name of await readdir(inside).catch(()=>[] as string[])){
-   if(referenced.has(name))continue;
+  await poolV1((await readdir(inside).catch(()=>[] as string[])).filter(name=>!referenced.has(name)),policy.installPackConcurrency,async name=>{
    const facts=await stat(join(inside,name)).catch(()=>undefined);
    if(facts&&now-facts.mtimeMs>3600000){await rm(join(inside,name),{force:true});removed++;}
-  }
+  });
  }
  return removed;
 }
@@ -504,10 +524,11 @@ export async function fleetInstallRestoreV1(request:FleetInstallRequestV1,manife
    }
    await symlink(link.target,path,type);
   }
-  if(await fleetInstallFingerprintV1(request.directory,found.roots,request.storeRoot,request.check)!==found.fingerprint)throw refuseCachingV1("invalid","bootstrap.restored-tree-differs-from-its-publisher");
-  const shape=await request.scan(),expected=found.shape;
-  if(found.storeRoot===request.storeRoot&&(shape.entries!==expected.entries||shape.directories!==expected.directories||shape.files!==expected.files||shape.links!==expected.links||shape.sha256!==expected.sha256))throw refuseCachingV1("invalid","bootstrap.restored-tree-differs-from-its-publisher");
-  if(found.storeRoot!==request.storeRoot&&(shape.entries!==expected.entries||shape.directories!==expected.directories||shape.files!==expected.files||shape.links!==expected.links))throw refuseCachingV1("invalid","bootstrap.restored-tree-differs-from-its-publisher");
+  const fingerprint=await fleetInstallFingerprintV1(request.directory,found.roots,request.storeRoot,request.check);
+  const fingerprintDifference=fleetInstallRestoreDifferenceV1(found.fingerprint,fingerprint);
+  if(fingerprintDifference)throw refuseCachingV1("invalid","bootstrap.restored-tree-differs-from-its-publisher",fingerprintDifference);
+  const shape=await request.scan(),difference=fleetInstallRestoreDifferenceV1(found.fingerprint,fingerprint,found.shape,shape,found.storeRoot===request.storeRoot);
+  if(difference)throw refuseCachingV1("invalid","bootstrap.restored-tree-differs-from-its-publisher",difference);
   request.event?.({stage:"restore",detail:key});
   return true;
  }catch(error){

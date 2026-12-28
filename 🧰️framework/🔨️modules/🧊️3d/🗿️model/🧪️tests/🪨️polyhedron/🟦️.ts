@@ -1,6 +1,7 @@
 /** 🪨️ Authored polyhedra preserve indexed topology, signed volume and area-weighted normals. */
 import { readFileSync } from "node:fs";
 import { BufferGeometry, Euler, Float32BufferAttribute, Matrix4, Vector3 } from "three";
+import { toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
 import { describe, expect, it } from "vitest";
 import { meshIntegrity, polyhedronExtents, polyhedronFault, tessellateSolid, type PolyhedronSolid } from "../../🟦️.ts";
 import { signedVolume } from "../🧰️support/🟦️.ts";
@@ -20,6 +21,22 @@ describe("indexed polyhedra", () => {
     expect(signedVolume(reference)).toBeCloseTo(data.signedVolume, 10);
     reference.computeVertexNormals();
     Array.from(reference.getAttribute("normal").array).forEach((n, i) => expect(mesh.normals[i]).toBeCloseTo(n, 6));
+  });
+  it("keeps the edges of a cube sharp with a crease angle and agrees with Three.js toCreasedNormals", () => {
+    const vertices = Array.from({ length: 8 }, (_, i) => [i & 1, (i >> 1) & 1, (i >> 2) & 1] as [number, number, number]);
+    const triangles = [[0, 2, 3], [0, 3, 1], [4, 5, 7], [4, 7, 6], [0, 1, 5], [0, 5, 4], [2, 6, 7], [2, 7, 3], [0, 4, 6], [0, 6, 2], [1, 3, 7], [1, 7, 5]] as [number, number, number][];
+    const cube: PolyhedronSolid = { ...solid, vertices, triangles, creaseDeg: 30 };
+    expect(polyhedronFault(vertices, triangles)).toBeNull();
+    const mesh = tessellateSolid(cube, { chordM: .1, minSegments: 4, maxSegments: 8 });
+    expect(mesh.positions.length / 3).toBe(24);
+    expect(meshIntegrity(mesh.positions, mesh.indices).signedVolume).toBeCloseTo(1, 10);
+    const source = new BufferGeometry();
+    source.setAttribute("position", new Float32BufferAttribute(vertices.flat(), 3));
+    source.setIndex(triangles.flat());
+    const reference = toCreasedNormals(source, Math.PI / 6).getAttribute("normal");
+    mesh.indices.forEach((v, i) => [reference.getX(i), reference.getY(i), reference.getZ(i)].forEach((n, k) => expect(mesh.normals[v * 3 + k]).toBeCloseTo(n, 6)));
+    const smooth = tessellateSolid({ ...cube, creaseDeg: 180 }, { chordM: .1, minSegments: 4, maxSegments: 8 });
+    expect(smooth.positions.length / 3).toBe(8);
   });
   it("retains outward winding when the bone frame mirrors and repeats an indexed solid", () => {
     const pair = data.mirroredPair;

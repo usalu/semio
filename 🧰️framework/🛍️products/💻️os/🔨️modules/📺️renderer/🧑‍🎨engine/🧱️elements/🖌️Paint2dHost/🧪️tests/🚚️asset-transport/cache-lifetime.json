@@ -1,0 +1,62 @@
+{
+  "largeCharacters": 4194305,
+  "smallData": "abc",
+  "key": "image",
+  "handoff": {
+    "width": 2,
+    "height": 1,
+    "visible": [
+      17,
+      42,
+      99,
+      255,
+      194,
+      71,
+      10,
+      255
+    ],
+    "requested": "requested",
+    "reference": "request-ref",
+    "steps": [
+      {
+        "available": [
+          "old"
+        ],
+        "fallback": "old",
+        "digest": "old",
+        "named": "requested",
+        "hasContent": true,
+        "hasPixels": true
+      },
+      {
+        "available": [
+          "old",
+          "requested"
+        ],
+        "fallback": "old",
+        "digest": "requested",
+        "named": null,
+        "hasContent": false,
+        "hasPixels": true
+      },
+      {
+        "available": [
+          "alternate"
+        ],
+        "fallback": "alternate",
+        "digest": "alternate",
+        "named": "requested",
+        "hasContent": true,
+        "hasPixels": true
+      },
+      {
+        "available": [],
+        "fallback": "alternate",
+        "digest": "requested",
+        "named": null,
+        "hasContent": true,
+        "hasPixels": false
+      }
+    ]
+  }
+}

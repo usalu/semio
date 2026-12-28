@@ -11,3 +11,16 @@ Read-only, 27 December 2026, 19:05 to 19:20 CET. No restart, nothing changed on 
 # 🧩️ The segments files of g1-m15
 
 A fresh read at 19:12: all three files on m15 are the new ones (`2e8bd5de`, `bd254251`, `ef47b68f`), the same as live, written 17:27. The old ones lie in m15's set-aside folder, with the event times of the publication at 15:53:57 to 15:53:59. So there is nothing to put back. `restart.json` and `restart.schema.json` are neither on m15's disk nor among the 59 set-aside entries since 10:00.
+
+## 28 December: the reason is known, g1-m03 locks itself
+
+- `promotion-failure.json` (first at 01:25): "command met a capacity ledger row of the newer format 11 (this repo executable reads 10)".
+- At 03:53 four reservations are unreadable for live: the worker-status service (since 24 December), an interactive-service, a `run` and a `graph-plan` (about 30 minutes old). They come from g1-m03's own sealed tools (loader `baeee11c…`).
+- Concluded: the tools were sealed while the schema on g1-m03 said format 11; the file was set back to live's 10 on 27 December, 18:21. The old tools write 11, the live code refuses it, so they are never replaced.
+- Not helpful: closing one process (my first advice, taken back), installing `repo` again.
+- Cure: `capacity-newer-row-stage` (lean-builds). Before it: ask who worked on format 11; the only copy may be in `.🧬semio/🦑️repo/⚡️cache/implementation` on g1-m03, which our verbs do not open.
+
+### Checked at about 04:00
+
+- No sent version of any file below `host-capacity` ever had format 11 (3,116 versions since 5 December; 11 only in test data). The file on g1-m03 was not set back on 27 December, 18:21: that was live's version of 14:55 arriving. So where the 11 comes from is open, and there is no direct sign of lost work.
+- Old sealed states: the current one and the two before it are kept per entry (`keepPrevious: 2`), no limit in days.

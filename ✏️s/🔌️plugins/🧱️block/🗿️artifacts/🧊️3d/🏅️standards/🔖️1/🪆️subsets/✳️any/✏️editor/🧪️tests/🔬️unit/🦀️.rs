@@ -8,7 +8,7 @@ pub(crate) mod context {
     /// `ArtifactApp` — `EditorApp<Block3dPlayApp>` (SDK adapter, contract §2.1) is the real
     /// `ArtifactApp` implementor `VcsArtifactApp` wraps, exactly the way
     /// `PluginBuilder::editor::<Block3dPlayApp>` builds it.
-    pub type Block3dApp = VcsArtifactApp<EditorApp<Block3dPlayApp>>;
+    pub type Block3dApp = VcsArtifactApp<EditorApp<Block3dPlayApp>, <Block3dPlayApp as semio_plugin::ArtifactEditor>::Members>;
     
     /// 🧹️ A live app fixture that CLOSES itself: the document store's `Drop` asserts its exact
     /// terminal-empty witness, so a plainly dropped app panics with "artifact store reached Drop
@@ -201,6 +201,9 @@ fn every_command() -> Vec<Block3dCommand> {
         Block3dCommand::ExportSnapshot(export_snapshot::ExportSnapshot { format: "glb".into() }),
         Block3dCommand::OpenImportSnapshot(open_import_snapshot::OpenImportSnapshot {}),
         Block3dCommand::ImportSnapshot(import_snapshot::ImportSnapshot { name: "part.glb".into(), payload: "data:model/gltf-binary;base64,Z2xURg==".into() }),
+        Block3dCommand::OpenImportBrep(open_import_brep::OpenImportBrep {}),
+        Block3dCommand::ExportBrepSource(export_brep_source::ExportBrepSource {}),
+        Block3dCommand::ExportPuzzleCatalog(export_puzzle_catalog::ExportPuzzleCatalog { retained_zip_transport: None }),
     ]
 }
 
@@ -233,31 +236,26 @@ async fn leave_surface_text_and_binary_match_the_command_oracle() {
     assert_eq!(hex(&Block3dCommand::LeaveSurface(leave_surface::LeaveSurface {})), fixture["leaveSurface"]["binaryHex"].as_str().unwrap());
 }
 
-/// ⚖️ LAW: every one of the 25 declared `Block3dCommand` rows is retained-owned by
-/// `Block3dRetainedCommandJobFactory`, classified `Migrated` in the manifest, and carries an exact,
-/// nonempty publication-lane contract. `AppActionRegistry::tool_job_registration` enforces the same
-/// set equality at app construction (`interactive-job.catalog-incomplete`), and
-/// `validate_ui_dispatch_classification` rejects anything not `Migrated` at the very first gate of
-/// `handle_action` — this test pins both so a future command row that forgets its retained-tool-id,
-/// its classification, or its lane contract fails here instead of going silently dispatch-dead.
-/// Mirrors block5d's own retained-route discipline and generation3d's
-/// `retained_route_dispositions_are_exact_and_exhaustive`.
+/// ⚖️ Every declared Block 3D command has a migrated route and a nonempty publication contract.
 #[semio_framework_async_macros::async_test]
 async fn retained_route_dispositions_are_exact_and_exhaustive() {
     use semio_framework::ToolExecutionShape;
-    assert_eq!(BLOCK3D_RETAINED_TOOL_IDS.len(), 25);
-    assert_eq!(<Block3dPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 25);
-    assert_eq!(BLOCK3D_PUBLICATION_CONTRACTS.len(), 25);
+    let tools = BLOCK3D_RETAINED_TOOL_IDS.iter().chain(Block3dBrepPickerJobFactory::TOOL_IDS);
+    let publication = BLOCK3D_PUBLICATION_CONTRACTS.iter().chain(Block3dBrepPickerJobFactory::PUBLICATION_CONTRACTS);
+    let commands = every_command();
+    assert_eq!(tools.clone().count(), commands.len());
+    assert_eq!(publication.clone().count(), commands.len());
+    assert_eq!(<Block3dPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), commands.len());
     assert_eq!(block3d_retained_contract().shape, ToolExecutionShape::Resumable);
-    let mut sorted_ids = BLOCK3D_RETAINED_TOOL_IDS.to_vec();
+    let mut sorted_ids: Vec<_> = tools.clone().copied().collect();
     sorted_ids.sort_unstable();
     sorted_ids.dedup();
-    assert_eq!(sorted_ids.len(), BLOCK3D_RETAINED_TOOL_IDS.len(), "duplicate retained tool ids in {BLOCK3D_RETAINED_TOOL_IDS:?}");
+    assert_eq!(sorted_ids.len(), commands.len(), "duplicate retained tool ids");
     assert_eq!(Block3dRetainedCommandJobFactory::TOOL_IDS, BLOCK3D_RETAINED_TOOL_IDS);
-    for command in every_command() {
+    for command in commands {
         let tool_id = command.command_id();
-        assert!(BLOCK3D_RETAINED_TOOL_IDS.contains(&tool_id), "command {tool_id} is not owned by Block3dRetainedCommandJobFactory");
-        let contract = BLOCK3D_PUBLICATION_CONTRACTS.iter().find(|contract| contract.tool_id == tool_id).unwrap_or_else(|| panic!("tool {tool_id} declares a publication contract"));
+        assert!(tools.clone().any(|id| *id == tool_id), "command {tool_id} has a retained owner");
+        let contract = publication.clone().find(|contract| contract.tool_id == tool_id).unwrap_or_else(|| panic!("tool {tool_id} declares a publication contract"));
         assert!(!contract.lanes.is_empty(), "tool {tool_id} declares a nonempty publication lane set");
     }
     let definition = create_block3d_app();
@@ -265,7 +263,7 @@ async fn retained_route_dispositions_are_exact_and_exhaustive() {
     assert_eq!(serde_json::to_value(&definition.breadcrumb).unwrap(), fixture["document"]);
     let world_window = definition.window_kinds.iter().find(|window| window.id == world::BLOCK3D_WINDOW_WORLD).expect("world window declared");
     let world_actions = semio_framework::window_kind_actions(&definition, world_window);
-    for tool_id in BLOCK3D_RETAINED_TOOL_IDS {
+    for tool_id in tools {
         let interactive_job = world_actions.iter().find(|action| action.id == *tool_id).map(|action| action.semantics.execution.interactive_job).or_else(|| definition.commands.iter().find(|command| command.id == *tool_id).map(|command| command.semantics.execution.interactive_job)).unwrap_or_else(|| panic!("verb {tool_id} is dispatchable from the world window or as a command"));
         assert_eq!(interactive_job, InteractiveJobClassification::Migrated, "verb {tool_id} must be UI-dispatchable");
     }
@@ -567,14 +565,38 @@ async fn export_media_catalog_out_wraps_the_puzzle3d_fragment() {
     let media = ::semio_framework_async::poll::resolve_ready(semio_plugin::artifact_app_laws::export_fixture_media(&mut app.0, "catalog:out", app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close)).expect("export catalog");
     assert_eq!(media.media_type, MediaType { class: MediaClass::Kit, form: MediaForm::Type });
     match media.payload {
-        MediaPayload::Structured { schema, json } => {
+        MediaPayload::Intrinsic { schema, value: semio_framework_value::DslValue::String(json) } => {
             assert_eq!(schema, "kit.catalog");
             let value: serde_json::Value = serde_json::from_str(&json).expect("valid json");
             assert_eq!(value["objectKinds"][0]["name"], "Capsule J");
-            assert_eq!(value["objectKinds"][0]["id"].as_str(), Some(app.snapshot().expect("snapshot").object_kind.id.as_str()));
+            let snapshot = app.snapshot().expect("snapshot");
+            assert_eq!(value["objectKinds"][0]["id"].as_str(), Some(snapshot.object_kind.id.as_str()));
+            assert_eq!(value["objectKinds"][0]["representations"].as_array().unwrap().len(), snapshot.representations.len());
+            assert_eq!(value["objectKinds"][0]["vortices"].as_array().unwrap().len(), snapshot.vortices.len());
         }
-        other => panic!("expected Structured payload, got {other:?}"),
+        other => panic!("expected intrinsic JSON string payload, got {other:?}"),
     }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn puzzle3d_catalog_file_download_matches_catalog_port_and_is_read_only() {
+    let mut app = new_app().await;
+    crate::unit_tests::context::load_example(&mut app, set_active_example::BLOCK3D_EXAMPLE_CAPSULE).await;
+    let before = app.edit_transactions().len();
+    let media = ::semio_framework_async::poll::resolve_ready(semio_plugin::artifact_app_laws::export_fixture_media(&mut app.0, "catalog:out", app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close)).unwrap();
+    let MediaPayload::Intrinsic { value: semio_framework_value::DslValue::String(wire), .. } = media.payload else {
+        panic!("string catalog port");
+    };
+    let result = crate::unit_tests::context::dispatch(&mut app, Block3dCommand::ExportPuzzleCatalog(export_puzzle_catalog::ExportPuzzleCatalog { retained_zip_transport: None })).await;
+    let (filename, mime, data, encoding) = result.requested_effects.iter().find_map(|effect| match effect {
+        semio_framework::kernel::Effect::DownloadMediaExport { filename, mime_type, data, encoding } => Some((filename, mime_type, data, encoding)),
+        _ => None,
+    }).expect("download catalog");
+    assert!(filename.ends_with(".puzzle-catalog.json"));
+    assert_eq!(mime, "application/json");
+    assert_eq!(encoding.as_deref(), Some("utf-8"));
+    assert_eq!(data, &wire);
+    assert_eq!(app.edit_transactions().len(), before);
 }
 
 #[semio_framework_async_macros::async_test]
@@ -694,6 +716,95 @@ async fn representation_control_values_round_trip_without_reserved_collisions() 
     }
 }
 
+
+/// 📂️ A standalone authored JSON file restores its required catalog from the parent alone.
+#[semio_framework_async_macros::async_test]
+async fn block3d_authored_file_restores_catalog_on_pack_and_history_load() {
+    use semio_framework::kernel::Effect;
+    use semio_s_plugin_block_exchange::Refusal;
+    let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/catalog-closure.json")).unwrap();
+    let cases = law["fileReplacement"]["cases"].as_array().unwrap();
+    let raw: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🧬️mutations/📃️change-object-kind-description/🧪️rewrites/🔣️.before.json")).unwrap();
+    let before = Block3dSnapshot::default();
+    for case in cases {
+        let mut candidate = raw.clone();
+        if let Some(path) = case["path"].as_str() {
+            *candidate.pointer_mut(path).expect("fixture target pointer") = case["value"].clone();
+        }
+        let payload = import_snapshot::ImportSnapshot { name: "authored.block3d.json".into(), payload: candidate.to_string() };
+        let outcome = import_snapshot::import_emit(&payload, &before);
+        if case["accepted"].as_bool() == Some(true) {
+            assert!(matches!(outcome.expect("valid standalone document").effects.as_slice(), [Effect::LoadDocument { .. }]));
+        } else {
+            assert_eq!(outcome.err(), Some(Refusal::InvalidCatalogReference), "{}", case["id"]);
+        }
+    }
+
+    let mut app = context::new_app().await;
+    let before = app.snapshot().expect("boot snapshot");
+    let id = law["fileReplacement"]["catalogId"].as_str().unwrap();
+    assert_ne!(before.catalog.child_id, id);
+    let command = Block3dCommand::ImportSnapshot(import_snapshot::ImportSnapshot { name: "authored.block3d.json".into(), payload: raw.to_string() });
+    let result = context::dispatch(&mut app, command).await;
+    assert!(result.mutations.is_empty());
+    let mut identity = semio_plugin::artifact_app_laws::fixture_identity();
+    let loaded = semio_plugin::artifact_app_laws::load_published_documents(&mut app.0, &result.requested_effects, &mut identity, app.1.cx()).await.unwrap();
+    assert_eq!(loaded, 1);
+    let after = app.snapshot().expect("loaded snapshot");
+    assert_eq!(after.catalog.child_id, id);
+    assert_eq!(after.vortices[0].position, [0.0, -1.6, 1.2]);
+    assert!(app.child_store("catalog", id).await.is_some());
+    let archive = semio_plugin::PluginApp::document_archive(&app.0).await.unwrap();
+    assert_eq!(archive.members.len(), 1);
+    assert_eq!(archive.members[0].reference.artifact_id, id);
+}
+
+/// 📦️ A picked ZIP goes through the retained import action and publishes a complete native document.
+#[semio_framework_async_macros::async_test]
+async fn block3d_authored_zip_routes_through_retained_file_read() {
+    use semio_framework::kernel::Effect;
+    use semio_s_plugin_block_exchange::Publication;
+    let mut app = context::new_app().await;
+    let mut intended = app.snapshot().expect("boot snapshot");
+    intended.camera3d.position[0] = 0.0;
+    intended.object_kind.description = "Retained Block ZIP round trip".into();
+    let Publication::Inline(effects) = export_snapshot::export_publication(&intended, "zip", "en").unwrap() else {
+        panic!("small native Block must produce an inline ZIP");
+    };
+    let [Effect::DownloadMediaExport { filename, mime_type, data, encoding: Some(encoding) }] = effects.as_slice() else {
+        panic!("native Block ZIP export must contain one download");
+    };
+    assert_eq!(encoding, "base64");
+    let payload = format!("data:{mime_type};base64,{data}");
+    let command = Block3dCommand::ImportSnapshot(import_snapshot::ImportSnapshot { name: filename.clone(), payload });
+    let result = context::dispatch(&mut app, command).await;
+    assert!(result.mutations.is_empty());
+    assert!(matches!(result.requested_effects.as_slice(), [Effect::LoadDocument { .. }]));
+    let mut identity = semio_plugin::artifact_app_laws::fixture_identity();
+    let loaded = semio_plugin::artifact_app_laws::load_published_documents(&mut app.0, &result.requested_effects, &mut identity, app.1.cx()).await.unwrap();
+    assert_eq!(loaded, 1);
+    let restored = app.snapshot().unwrap();
+    assert_eq!(restored.object_kind.description, intended.object_kind.description);
+    assert_eq!(restored.catalog.child_id, intended.catalog.child_id);
+    assert!(app.child_store("catalog", &restored.catalog.child_id).await.is_some());
+
+    let mut signed = restored;
+    signed.camera3d.position[0] = -0.0;
+    let Publication::Inline(effects) = export_snapshot::export_publication(&signed, "zip", "en").unwrap() else {
+        panic!("same-size document must produce an inline ZIP");
+    };
+    let [Effect::DownloadMediaExport { filename, mime_type, data, encoding: Some(_) }] = effects.as_slice() else {
+        panic!("signed-zero Block ZIP export must contain one download");
+    };
+    let import = import_snapshot::ImportSnapshot { name: filename.clone(), payload: format!("data:{mime_type};base64,{data}") };
+    let result = context::dispatch(&mut app, Block3dCommand::ImportSnapshot(import.clone())).await;
+    assert!(matches!(result.requested_effects.as_slice(), [Effect::LoadDocument { .. }]));
+    let loaded = semio_plugin::artifact_app_laws::load_published_documents(&mut app.0, &result.requested_effects, &mut identity, app.1.cx()).await.unwrap();
+    assert_eq!(loaded, 1);
+    assert_eq!(app.snapshot().unwrap().camera3d.position[0].to_bits(), (-0.0_f64).to_bits());
+    let repeat = context::dispatch(&mut app, Block3dCommand::ImportSnapshot(import)).await;
+    assert!(repeat.requested_effects.is_empty());
+}
 
 /// 🪆️ A mounted Block3D archive owns the current, content-addressed kit across edits and reload.
 #[semio_framework_async_macros::async_test]

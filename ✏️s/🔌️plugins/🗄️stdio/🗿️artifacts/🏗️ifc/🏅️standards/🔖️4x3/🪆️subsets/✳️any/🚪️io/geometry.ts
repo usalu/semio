@@ -215,7 +215,7 @@ export async function extractIfc4x3Triangles(snapshot: IfcSnapshot,control: IfcG
   const publish=async(mesh:IfcTriangleMesh,frame:IfcMatrix,winding:'represented'|'outward')=>{const values=mesh.positions.length*3+mesh.indices.length+(mesh.normals?.length??0)*3+(mesh.normalIndices?.length??0)+(mesh.faceRgba?.length??0)*4;if(!Number.isSafeInteger(values)||values>remainingValues)throw new IfcStepError('geometry.limit','Geometry coordinates and indices exceed the original value grant');const sign=ifcMatrixOrientation(frame);if(!sign)throw new IfcStepError('geometry.placement','Finite nonsingular geometry frame required');if(sign<0&&winding==='represented'){function* reverse():IfcIoSteps<void>{for(let at=0;at<mesh.indices.length;at+=3){yield;[mesh.indices[at+1],mesh.indices[at+2]]=[mesh.indices[at+2]!,mesh.indices[at+1]!];if(mesh.normalIndices)[mesh.normalIndices[at+1],mesh.normalIndices[at+2]]=[mesh.normalIndices[at+2]!,mesh.normalIndices[at+1]!];}}await runIfcIoSteps(reverse(),control,'mesh-orientation');}remainingValues-=values;meshes.push(currentStyle?{...mesh,rgba:currentStyle}:mesh);};
   let scale:number;
   try {scale=await graph.lengthScaleAsync(control);} catch(error) {scope.rethrowCallerFailure();if(error instanceof IfcStepError&&error.code==="io.cancelled")throw error;return {fidelity:"unsupported",diagnostics:[{code:"exchange.units",severity:"error",message:String(error),entityIds:[]}]};}
-  const visitedItems=new Set<bigint>();
+  const visitedItems=new Set<bigint>(),validatedTriangulatedSources=new Set<bigint>();
   const relations=new Map<bigint,IfcEntity[]>(),openingRelations=new Map<bigint,IfcEntity[]>(),successfulRelations=new Set<bigint>(),cutHosts=new Set<bigint>(),openingFailures=new Map<bigint,string>();
   for(let i=0;i<snapshot.entities.length;i++){
     if(i%(control.batchSize!)===0)await ifcCheckpoint(control,"opening-index",i,snapshot.entities.length);
@@ -303,6 +303,7 @@ export async function extractIfc4x3Triangles(snapshot: IfcSnapshot,control: IfcG
           if(item.name==="IFCEXTRUDEDAREASOLID"){const profile=graph.ref(item.args[0]),steps=profile.name==="IFCISHAPEPROFILEDEF"?ifcIProfileExtrusionSteps(graph,item,frame,scale,captured.curveSampling,remainingValues):profile.name==="IFCRECTANGLEPROFILEDEF"?ifcRectangleExtrusionSteps(graph,item,frame,scale,remainingValues):profile.name==="IFCCIRCLEPROFILEDEF"?ifcCircleExtrusionSteps(graph,item,frame,scale,captured.curveSampling,remainingValues):profile.name==="IFCROUNDEDRECTANGLEPROFILEDEF"?ifcRoundedRectangleExtrusionSteps(graph,item,frame,scale,captured.curveSampling,remainingValues):ifcPolylineExtrusionSteps(graph,item,frame,scale,captured.curveSampling,remainingValues),mesh=await runIfcIoSteps(steps,control,"extrusions");await publish({...mesh,entityId:item.id,productId:product.id,name:ifcText(product.args[2])},frame,'represented');continue;}
           if(item.name!=="IFCTRIANGULATEDFACESET") {diagnostics.push({code:"geometry.unsupported-item",severity:"warning",message:`${item.name} requires an explicit evaluator`,entityIds:[product.id,item.id]});continue;}
           const work=await runIfcIoSteps(IfcTriangulatedFaceWork.captureSteps(graph,item,frame,scale,remainingValues),control,'triangulation-source');
+          const requireSolid = !validatedTriangulatedSources.has(item.id);
           let mesh:Pick<IfcTriangleMesh,'positions'|'indices'|'normals'|'normalIndices'>;
           if(work.directWriterEligible()){
             const writer=work.writerSession(ifcArrayMeshWriterFactory(remainingValues));
@@ -311,7 +312,7 @@ export async function extractIfc4x3Triangles(snapshot: IfcSnapshot,control: IfcG
               await runIfcIoSteps(writer.normals(),control,'triangulation-normals');
               await runIfcIoSteps(writer.pn(),control,'pn-indices');
               await runIfcIoSteps(writer.triangles(),control,'triangles');
-              await runIfcIoSteps(writer.validation(),control,'triangulation-validation');
+              await runIfcIoSteps(writer.validation(requireSolid),control,'triangulation-validation');
               mesh=writer.finish();
             }finally{writer.close();}
           }else{
@@ -319,9 +320,10 @@ export async function extractIfc4x3Triangles(snapshot: IfcSnapshot,control: IfcG
             await runIfcIoSteps(work.normalsSteps(),control,'triangulation-normals');
             await runIfcIoSteps(work.pnSteps(),control,'pn-indices');
             await runIfcIoSteps(work.trianglesSteps(),control,'triangles');
-            await runIfcIoSteps(work.validationSteps(),control,'triangulation-validation');
+            await runIfcIoSteps(work.validationSteps(requireSolid),control,'triangulation-validation');
             mesh=work.mesh();
           }
+          validatedTriangulatedSources.add(item.id);
           const color=await runIfcIoSteps(ifcIndexedFaceColoursSteps(graph,item,mesh.indices.length/3,remainingValues-(mesh.positions.length*3+mesh.indices.length+(mesh.normals?.length??0)*3+(mesh.normalIndices?.length??0)),!disallowed&&direct.kind==="none"&&topStyle.kind==="none"),control,"indexed-colours");
           if(color.kind==="unsupported")diagnostics.push({code:"geometry.indexed-colour-unsupported",severity:"warning",message:"Indexed face colors are ambiguous, unsupported, invalid or exceed the value grant",entityIds:[product.id,item.id]});
           await publish({...mesh,...color.kind==="colors"?{faceRgba:color.faceRgba}:{},entityId:item.id,productId:product.id,name:ifcText(product.args[2])},frame,'represented');}

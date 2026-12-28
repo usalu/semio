@@ -7,12 +7,12 @@ import type { BuildMode } from "../../../../🏃️process/📦️packages/🟦�
 import { runtimeAssetStageTrees } from "../🟦️.ts";
 
 /** 🌳️ Carries the authored trees and the caller's exact invocation to the staging provider. */
-export function canvasRuntimeAssetRequestV1(workspace: string, invocation: ScriptInvocation, phase: ResourceLeaseControl, mode: BuildMode): ArtifactStageRequestV1 {
-  return { workspace, invocation, phase, mode, trees: productsRoot => runtimeAssetStageTrees(productsRoot, mode) };
+export function canvasRuntimeAssetRequestV1(workspace: string, invocation: ScriptInvocation, phase: ResourceLeaseControl, mode: BuildMode, onPublished?: ArtifactStageRequestV1["onPublished"]): ArtifactStageRequestV1 {
+  return { workspace, invocation, phase, mode, trees: productsRoot => runtimeAssetStageTrees(productsRoot, mode), ...(onPublished ? { onPublished } : {}) };
 }
 
 /** 🚚️ Stages every declared tree under the original operation's resource authority. */
-export async function publishCanvasRuntimeAssetsV1(workspace: string, invocation: ScriptInvocation, mode: BuildMode): Promise<void> {
-  const phase = scriptCompilerAdmissionControlV1(invocation, "canvas:runtime-assets", 0);
-  await stageAdmittedArtifactTreesV1(canvasRuntimeAssetRequestV1(workspace, invocation, phase, mode));
+export async function publishCanvasRuntimeAssetsV1(workspace: string, invocation: ScriptInvocation, mode: BuildMode, onPublished?: ArtifactStageRequestV1["onPublished"], control?:ResourceLeaseControl): Promise<void> {
+  const phase = control ?? scriptCompilerAdmissionControlV1(invocation, "canvas:runtime-assets", 0);
+  await stageAdmittedArtifactTreesV1(canvasRuntimeAssetRequestV1(workspace, invocation, phase, mode, onPublished));
 }

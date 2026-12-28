@@ -72,3 +72,11 @@ Feature: Print suitability is measured on the inked paper geometry
     Given a representation that authors only the side elevation
     When it is measured
     Then the measurement is refused instead of measuring only the side elevation
+
+  @id-drawing-measured-at-rest
+  @level-quick
+  @mode-differential
+  Scenario: A drawing of the architectural set is measured in the rest pose it is drawn in
+    Given two plan drawings at 1:100, a sliding leaf that leaves a sliver of a pane only when open and a pane that is a sliver at rest
+    When the validator measures the drawings and the product depicts them
+    Then only the sliver at rest is a finding and refuses its drawing, though all poses together would also flag the covered pane

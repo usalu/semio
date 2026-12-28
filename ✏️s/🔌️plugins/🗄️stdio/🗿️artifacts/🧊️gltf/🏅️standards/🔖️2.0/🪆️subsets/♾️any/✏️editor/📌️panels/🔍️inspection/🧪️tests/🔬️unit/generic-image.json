@@ -1,0 +1,42 @@
+{
+  "cases": [
+    {
+      "document": {
+        "asset": {
+          "version": "2.0"
+        },
+        "images": [
+          {
+            "mimeType": "image/png",
+            "uri": "data:application/octet-stream;base64,iVBORw0KGgo="
+          }
+        ],
+        "textures": [
+          {
+            "source": 0
+          }
+        ]
+      },
+      "thumbnail": "data:image/png;base64,iVBORw0KGgo="
+    },
+    {
+      "document": {
+        "asset": {
+          "version": "2.0"
+        },
+        "images": [
+          {
+            "mimeType": "image/png",
+            "uri": "data:application/octet-stream,%89%50%4e%47%0d%0a%1a%0a"
+          }
+        ],
+        "textures": [
+          {
+            "source": 0
+          }
+        ]
+      },
+      "thumbnail": "data:image/png;base64,iVBORw0KGgo="
+    }
+  ]
+}

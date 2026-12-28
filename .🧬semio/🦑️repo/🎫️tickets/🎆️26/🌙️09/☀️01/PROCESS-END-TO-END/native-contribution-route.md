@@ -1,0 +1,5 @@
+# Native contribution route
+
+Current native owner 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🧲️plugins/📨️command-dispatch/🦀️.rs:30-78 scopes contributions, clones entries, serializes the whole array with semio_framework_pack_json::to_json_string, and emits CommandInvocation arguments json/page/pageCount for setContributions. The native session injection and app ownership check are in the sibling 🪝️window-actions/🧩️session-and-topology/🦀️.rs:36-68.
+
+The native Wasmtime guest transport supports staging a command page: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🎭️guest-runtime/🗂️wasmtime-guest-runtime-and-codec-dispatch/🦀️.rs:247-253 converts kernel turn inputs and calls stage-command-page. This proves a transport endpoint, not a fully identified native producer or authority for a 2 MiB named-list; do not infer that the present contiguous invocation automatically uses it. A safe implementation must trace and reuse the owner-bound page producer and formatter, preserving paid grants, backpressure, terminal receipt and cancellation. No runnable native 2 MiB path was established in this audit.

@@ -1,13 +1,16 @@
 /** ⌨️ Keys and button clicks behind an unsettled command are delivered after it, in the order they came, together with viewport presses. */
 // @vitest-environment jsdom
+import controlOwners from "./control-owners.json";
 import heldCases from "./held-controls.json";
 import { act, cleanup, render } from "@testing-library/react";
 import { useEffect, useRef, useState } from "react";
-import { ContextMenuController } from "@semio-tech/ui-react";
+import menuShortcuts from "./menu-shortcuts.json";
+import menuOwners from "./menu-owners.json";
+import { ChromeAwareWindowScrollSurface, ContextMenuController, uiDataLabel } from "@semio-tech/ui-react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createInputBarrierV1, type InputBarrierV1 } from "../../../🚦️input-order/🟦️.ts";
 import { activatesButtonV1, useShellHeldControlsV1 } from "../../../🏛️ShellHost/🚦️held-controls/🟦️.ts";
-import { useWorld3dHeldInputV1 } from "../../🚦️held-input/🟦️.ts";
+import { useHeldViewportInputV1 } from "../../../🚦️input-order/🖱️viewport/🟦️.ts";
 
 const deferred = () => {
   let resolve!: (value: unknown) => void;
@@ -20,7 +23,7 @@ function Shell({ barrier, seen, raise }: { readonly barrier: InputBarrierV1; rea
   const host = useRef<HTMLDivElement>(null);
   const camera = useRef<{ clone(): any } | null>(null);
   useShellHeldControlsV1(root, "en", raise, barrier);
-  useWorld3dHeldInputV1(host, camera, "en", barrier);
+  useHeldViewportInputV1(host, camera, "en", barrier);
   return (
     <div ref={root} tabIndex={0} onKeyDown={(event) => seen.push(`key ${event.key}`)}>
       <button type="button" onClick={() => seen.push("button")}>Undo</button>
@@ -48,6 +51,28 @@ describe("keys and buttons behind a command", () => {
     const press = () => view.container.querySelector(".semio-world-3d-host")!.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
     return { barrier, seen, raise, view, undo: undo!, cancel: cancel!, root, key, press };
   };
+
+  it.each(controlOwners)("drops a held $input after a control changes its $change", async ({ change, input }) => {
+    const { barrier, root, undo, seen, key } = mounted();
+    const command = deferred();
+    barrier.track("startTool", "user", command.promise);
+    const pane = root.appendChild(document.createElement("section"));
+    if (change === "panel") pane.dataset.slot = "panel";
+    if (change === "dialog") pane.setAttribute("role", "dialog");
+    if (change === "enabled") undo.setAttribute("aria-disabled", "true");
+    const attribute = change === "action" ? "data-menu-action" : "data-" + change;
+    const named = ["action", "gesture-command", "semio-focus", "semio-action"].includes(change);
+    if (named) undo.setAttribute(attribute, "a");
+    if (input === "click") undo.click();
+    else key(input, undo);
+    if (change === "panel" || change === "dialog") pane.appendChild(undo);
+    if (change === "disabled") undo.setAttribute("aria-disabled", "true");
+    if (change === "enabled") undo.removeAttribute("aria-disabled");
+    if (named) undo.setAttribute(attribute, "b");
+    await act(async () => { command.resolve({ kind: "applied" }); await command.promise; });
+    await act(async () => void (await new Promise(done => setTimeout(done, 10))));
+    expect(seen).toEqual([]);
+  });
 
   it.each(heldCases)("keeps queued input at its origin through $change", async (row) => {
     const { barrier, root, key } = mounted();
@@ -129,7 +154,7 @@ describe("keys and buttons behind a command", () => {
     const heard: string[] = [];
     function Child() {
       const host = useRef<HTMLDivElement>(null);
-      useWorld3dHeldInputV1(host, useRef<{ clone(): any } | null>(null), "en", barrier);
+      useHeldViewportInputV1(host, useRef<{ clone(): any } | null>(null), "en", barrier);
       return <div ref={host} />;
     }
     function Parent() {
@@ -217,7 +242,7 @@ describe("keys and buttons behind a command", () => {
   });
 
   it("replays synthetic button Enter without adding native activation", async () => {
-    for (const mode of ["normal", "cancel", "disabled", "aria-disabled", "removed", "modified", "handler-click"] as const) {
+    for (const mode of ["normal", "cancel", "disabled", "aria-disabled", "removed", "modified", "modified-disabled", "handler-click"] as const) {
       const { barrier, seen, undo, key, press } = mounted();
       undo.focus();
       if (mode === "cancel") undo.addEventListener("keydown", (event) => event.preventDefault());
@@ -225,14 +250,14 @@ describe("keys and buttons behind a command", () => {
       const command = deferred();
       barrier.track("startTool", "user", command.promise);
       press();
-      undo.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true, ctrlKey: mode === "modified" }));
+      undo.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true, ctrlKey: mode.startsWith("modified") }));
       press();
       if (mode === "disabled") undo.disabled = true;
       if (mode === "removed") undo.remove();
-      if (mode === "aria-disabled") undo.setAttribute("aria-disabled", "true");
+      if (mode === "aria-disabled" || mode === "modified-disabled") undo.setAttribute("aria-disabled", "true");
       await act(async () => { command.resolve({ kind: "applied" }); await command.promise; });
       await act(async () => void (await new Promise((done) => setTimeout(done, 5))));
-      expect(seen).toEqual(mode === "handler-click" ? ["viewport", "button", "key Enter", "viewport"] : mode === "removed" ? ["viewport", "viewport"] : ["viewport", "key Enter", "viewport"]);
+      expect(seen).toEqual(mode === "handler-click" ? ["viewport", "button", "key Enter", "viewport"] : ["removed", "disabled", "aria-disabled"].includes(mode) ? ["viewport", "viewport"] : ["viewport", "key Enter", "viewport"]);
       cleanup();
     }
   });
@@ -347,7 +372,7 @@ function Menued({ barrier, seen }: { readonly barrier: InputBarrierV1; readonly 
   useShellHeldControlsV1(root, "en", () => seen.push("notice"), barrier);
   return (
     <div ref={root}>
-      <ContextMenuController open={open} position={{ x: 0, y: 0 }} items={[{ id: "undo", label: "Undo", onSelect: () => seen.push("undo") }]} onOpenChange={setOpen} title="Edit" />
+      <ContextMenuController open={open} position={{ x: 0, y: 0 }} items={[{ id: "undo", label: uiDataLabel("Undo"), onSelect: () => seen.push("undo") }]} onOpenChange={setOpen} title={uiDataLabel("Edit")} />
     </div>
   );
 }
@@ -357,6 +382,93 @@ describe("a menu command behind a command", () => {
   afterEach(() => {
     cleanup();
     delete document.body.dataset.shellId;
+  });
+
+  it.each(menuShortcuts)("leaves $modifier with $key for app shortcuts during and after a command", async ({ key, modifier }) => {
+    const barrier = createInputBarrierV1();
+    const seen: string[] = [];
+    const view = render(<Menued barrier={barrier} seen={seen} />);
+    const row = view.getByRole("menuitem");
+    row.focus();
+    const receive = (event: KeyboardEvent) => { if (!event.defaultPrevented) seen.push("shortcut"); };
+    window.addEventListener("keydown", receive);
+    const press = () => row.dispatchEvent(new KeyboardEvent("keydown", { key, [modifier]: true, bubbles: true, cancelable: true }));
+    try {
+      const command = deferred();
+      barrier.track("startTool", "user", command.promise);
+      await act(async () => { press(); });
+      expect(seen).toEqual([]);
+      await act(async () => { command.resolve({ kind: "applied" }); await command.promise; });
+      await act(async () => void (await new Promise(done => setTimeout(done, 10))));
+      expect(seen).toEqual(["shortcut"]);
+      await act(async () => { press(); });
+      expect(seen).toEqual(["shortcut", "shortcut"]);
+      expect(row.isConnected).toBe(true);
+    } finally {
+      window.removeEventListener("keydown", receive);
+    }
+  });
+
+  it("does not queue a browser-generated shortcut click while an app command is running", async () => {
+    const barrier = createInputBarrierV1();
+    const seen: string[] = [];
+    const view = render(<Menued barrier={barrier} seen={seen} />);
+    const row = view.getByRole("menuitem");
+    const command = deferred();
+    barrier.track("startTool", "user", command.promise);
+    await act(async () => {
+      row.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 0, shiftKey: true }));
+    });
+    expect.soft(row.isConnected).toBe(true);
+    await act(async () => { command.resolve({ kind: "applied" }); await command.promise; });
+    await act(async () => void (await new Promise(done => setTimeout(done, 10))));
+    expect(seen).toEqual([]);
+  });
+
+  it.each(menuOwners)("checks the captured pane after $change using $input", async ({ change, input, delivered }) => {
+    const barrier = createInputBarrierV1();
+    const seen: string[] = [];
+    const raise = vi.fn();
+    function Windows({ revision }: { revision: number }) {
+      const root = useRef<HTMLDivElement>(null);
+      const [open, setOpen] = useState(true);
+      useShellHeldControlsV1(root, "en", raise, barrier);
+      const identity = Object.fromEntries(["window", "session-instance", "document", "space", "app"].map(field =>
+        ["data-surface-" + field + "-id", field === change ? String(revision) : "0"]));
+      return (
+        <div ref={root}>
+          <ChromeAwareWindowScrollSurface key={change === "replace" ? revision : 0} data-window-focus-boundary="" {...identity}>
+            <ContextMenuController open={open} position={{ x: 0, y: 0 }} title={uiDataLabel("Edit")} onOpenChange={setOpen}
+              items={[{ id: "apply", label: uiDataLabel("Apply"), onSelect: () => { seen.push("apply"); } }]} />
+          </ChromeAwareWindowScrollSurface>
+          <button type="button">Other pane</button>
+        </div>
+      );
+    }
+    const view = render(<Windows revision={0} />);
+    const command = deferred();
+    barrier.track("startTool", "user", command.promise);
+    const row = view.getByRole("menuitem");
+    const pane = view.container.querySelector<HTMLElement>("[data-window-focus-boundary]")!;
+    expect.soft(row.closest("[data-window-focus-owner]")?.getAttribute("data-window-focus-owner")).toEqual(expect.any(String));
+    expect.soft(row.closest("[data-window-focus-owner]")?.getAttribute("data-window-focus-owner")).toBe(pane.dataset.windowFocusOwner);
+    await act(async () => {
+      if (input === "click") row.click();
+      else {
+        row.focus();
+        row.dispatchEvent(new KeyboardEvent("keydown", { key: input, bubbles: true, cancelable: true }));
+      }
+    });
+    expect(view.queryByRole("menuitem")).toBeNull();
+    view.getByRole("button").focus();
+    view.rerender(<Windows revision={1} />);
+    await act(async () => {
+      command.resolve({ kind: "applied" });
+      await command.promise;
+    });
+    await act(async () => void (await new Promise(done => setTimeout(done, 10))));
+    expect(seen).toEqual(delivered ? ["apply"] : []);
+    expect(raise.mock.calls.length).toBe(delivered ? 0 : 1);
   });
 
   it("closes its menu at once and still runs in its turn after the menu is gone", async () => {

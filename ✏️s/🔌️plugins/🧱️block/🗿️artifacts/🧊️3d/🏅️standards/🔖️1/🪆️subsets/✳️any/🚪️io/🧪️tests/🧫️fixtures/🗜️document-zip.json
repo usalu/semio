@@ -1,0 +1,286 @@
+{
+  "entryNames": {
+    "semio": "snapshot.block3d.semio",
+    "json": "snapshot.json"
+  },
+  "archiveCases": [
+    {
+      "id": "paired",
+      "members": [
+        "semio",
+        "json"
+      ],
+      "accepted": true
+    },
+    {
+      "id": "reverse-order",
+      "members": [
+        "json",
+        "semio"
+      ],
+      "accepted": true
+    },
+    {
+      "id": "semio-only",
+      "members": [
+        "semio"
+      ],
+      "accepted": true
+    },
+    {
+      "id": "json-only",
+      "members": [
+        "json"
+      ],
+      "accepted": true
+    },
+    {
+      "id": "different-object",
+      "members": [
+        "semio",
+        "changed-json"
+      ],
+      "accepted": false
+    },
+    {
+      "id": "different-binary64-word",
+      "members": [
+        "semio",
+        "negative-zero-json"
+      ],
+      "accepted": false
+    },
+    {
+      "id": "duplicate-document",
+      "members": [
+        "semio",
+        "semio"
+      ],
+      "accepted": false
+    },
+    {
+      "id": "no-document",
+      "members": [
+        "other"
+      ],
+      "accepted": false
+    }
+  ],
+  "expandedBudget": {
+    "members": [
+      [
+        "note.txt",
+        "Semio"
+      ],
+      [
+        "editor.txt",
+        "Block"
+      ]
+    ],
+    "expandedBytes": 10,
+    "entryCount": 2,
+    "selected": "note.txt"
+  },
+  "inflate": [
+    {
+      "id": "stored",
+      "mode": "stored",
+      "text": "Block3D · fixture.\n",
+      "repeat": 1
+    },
+    {
+      "id": "fixed",
+      "mode": "fixed",
+      "text": "Block3D ABCDEFG CDEFG AAAAA\n",
+      "repeat": 18
+    },
+    {
+      "id": "dynamic",
+      "mode": "dynamic",
+      "text": "Block3D BRep 0123456789 forest part · vortex assembly! abcdefzzzzzzzzZZ\n",
+      "repeat": 128
+    },
+    {
+      "id": "empty",
+      "mode": "stored",
+      "text": "",
+      "repeat": 1
+    },
+    {
+      "id": "cancellable",
+      "mode": "dynamic",
+      "text": "Block3D BRep 0123456789 forest part · vortex assembly! abcdefzzzzzzzzZZ\n",
+      "repeat": 2048,
+      "cancelAt": 32768
+    }
+  ],
+  "jsonDocumentCases": [
+    {
+      "id": "exact-round-trip",
+      "prefix": "",
+      "extraDepth": 0,
+      "suffix": "",
+      "accepted": true
+    },
+    {
+      "id": "escaped-duplicate-schema",
+      "prefix": "\"sch\\u0065ma\":\"shadow\",",
+      "extraDepth": 0,
+      "suffix": "",
+      "accepted": false
+    },
+    {
+      "id": "excessive-nesting",
+      "prefix": "",
+      "extraDepth": 256,
+      "suffix": "",
+      "accepted": false
+    },
+    {
+      "id": "trailing-value",
+      "prefix": "",
+      "extraDepth": 0,
+      "suffix": " null",
+      "accepted": false
+    }
+  ],
+  "exactSnapshotCases": [
+    {
+      "id": "same-zero",
+      "word": "0000000000000000",
+      "other": "0000000000000000",
+      "equal": true
+    },
+    {
+      "id": "signed-zero",
+      "word": "0000000000000000",
+      "other": "8000000000000000",
+      "equal": false
+    },
+    {
+      "id": "same-nan",
+      "word": "7ff8000000000001",
+      "other": "7ff8000000000001",
+      "equal": true
+    },
+    {
+      "id": "different-nan",
+      "word": "7ff8000000000001",
+      "other": "7ff8000000000002",
+      "equal": false
+    },
+    {
+      "id": "neighboring-subnormals",
+      "word": "0000000000000001",
+      "other": "0000000000000002",
+      "equal": false
+    }
+  ],
+  "jsonReading": {
+    "utf8Repeat": 9000,
+    "projectionRows": 4600,
+    "geometryWord": "8000000000000000"
+  },
+  "nativeReading": {
+    "utf8Repeat": 9000,
+    "stopAtBytes": 4096
+  },
+  "mountedArchiveReading": {
+    "descriptionRepeat": 3500,
+    "descriptionSample": "Block3D archive preview and catalog. ",
+    "cancelAfterBytes": 8192
+  },
+  "catalogSharedMesh": {
+    "id": "catalog-shared-asset-witness",
+    "name": "Shared asset witness",
+    "meshUrl": "/mesh/🧊️hexagonal-cut-concrete-forest-left.glb",
+    "primitives": 57,
+    "triangles": 958
+  },
+  "portableCatalog": {
+    "manifestLimit": 262144,
+    "archiveLimit": 3145728,
+    "meshLimit": 750000,
+    "ordinals": [
+      1,
+      3
+    ],
+    "portableUrl": "/mesh/🧊️hexagonal-cut-concrete-forest-left.glb",
+    "cases": [
+      {
+        "name": "ordered",
+        "manifestOrdinals": [
+          1,
+          3
+        ],
+        "members": [
+          1,
+          3
+        ],
+        "accepted": true
+      },
+      {
+        "name": "swapped",
+        "manifestOrdinals": [
+          3,
+          1
+        ],
+        "members": [
+          1,
+          3
+        ],
+        "accepted": false
+      },
+      {
+        "name": "missing",
+        "manifestOrdinals": [
+          1,
+          3
+        ],
+        "members": [
+          1
+        ],
+        "accepted": false
+      },
+      {
+        "name": "duplicate-reference",
+        "manifestOrdinals": [
+          1,
+          1
+        ],
+        "members": [
+          1,
+          3
+        ],
+        "accepted": false
+      },
+      {
+        "name": "unbound",
+        "manifestOrdinals": [
+          1,
+          3
+        ],
+        "members": [
+          1,
+          3,
+          7
+        ],
+        "accepted": false
+      }
+    ],
+    "mesh": {
+      "vertices": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      "paddingBytes": 198144
+    }
+  }
+}

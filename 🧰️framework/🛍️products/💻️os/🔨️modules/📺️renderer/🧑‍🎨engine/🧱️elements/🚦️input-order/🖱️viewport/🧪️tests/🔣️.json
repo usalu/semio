@@ -1,0 +1,33 @@
+[
+  {
+    "name": "unwritten",
+    "surface": "pane",
+    "owner": "pane",
+    "scene": "pencil",
+    "expected": "pencil"
+  },
+  {
+    "name": "foreign",
+    "surface": "pane",
+    "owner": "other",
+    "utility": "brush",
+    "scene": "pencil",
+    "expected": "pencil"
+  },
+  {
+    "name": "chosen",
+    "surface": "pane",
+    "owner": "pane",
+    "utility": "brush",
+    "scene": "pencil",
+    "expected": "brush"
+  },
+  {
+    "name": "cleared",
+    "surface": "pane",
+    "owner": "pane",
+    "utility": null,
+    "scene": "pencil",
+    "expected": "select"
+  }
+]

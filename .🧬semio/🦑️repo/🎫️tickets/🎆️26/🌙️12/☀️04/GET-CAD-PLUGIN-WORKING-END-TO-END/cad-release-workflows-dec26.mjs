@@ -118,8 +118,8 @@ async function browserSmoke() {
     const world = page.locator("#cad-play-shape");
     const drawing = page.locator(`${shape}[data-instances-json]`);
     const documents = page.locator('[data-semio-browser-documents]:visible').first();
+    const catalogue = page.locator('[data-semio-documents][role="dialog"]');
     const action = (name, parent = documents) => parent.locator(`[data-semio-browser-document-action="${name}"]`);
-    const current = documents.locator('[data-semio-browser-document][aria-current="true"]');
     const saved = () => documents.and(page.locator('[data-semio-browser-documents="saved"]')).waitFor({ timeout: 17500 });
     const snapshot = () => page.evaluate(selector => {
       const { dataset } = document.querySelector(selector) ?? {};
@@ -134,9 +134,27 @@ async function browserSmoke() {
       return poll("Shape shows its document", snapshot, objects => objects.length > 0);
     };
     const showList = async () => {
+      if (await catalogue.isVisible()) return catalogue;
       const toggle = action("list");
       if (await toggle.getAttribute("aria-expanded") !== "true") await toggle.click();
-      await toggle.and(page.locator('[aria-expanded="true"]')).waitFor();
+      await toggle.and(page.locator('[aria-expanded="true"]')).or(catalogue).first().waitFor();
+      return await catalogue.isVisible() ? catalogue : documents;
+    };
+    const activeDocumentId = async () => {
+      const id = await poll("The saved document is active", async () => {
+        await showList();
+        return page.evaluate(() => {
+          const modal = document.querySelector('[data-semio-documents] [data-document-open][aria-current="true"]');
+          const inline = document.querySelector('[data-semio-browser-documents] [data-semio-browser-document][aria-current="true"]');
+          if (modal?.getClientRects().length) return modal.getAttribute("data-document-open");
+          return inline?.getClientRects().length ? inline.getAttribute("data-semio-browser-document") : null;
+        });
+      }, value => Boolean(value));
+      if (await catalogue.isVisible()) {
+        await catalogue.getByRole("button", {name: "Close", exact: true}).click();
+        await catalogue.waitFor({state: "hidden"});
+      }
+      return id;
     };
     const navigate = async click => {
       navigating = true;
@@ -185,11 +203,7 @@ async function browserSmoke() {
       stableSceneMs: elapsed(performance.now()), firstContentfulPaintMs: firstPaint === null ? null : Math.round(firstPaint) });
 
     const drawLine = async (before, startPositions, endPositions) => {
-      const search = world.locator('[data-slot="window-search-overlay"] button[data-slot="window-pane-chrome-toggle"]');
-      if (await search.getAttribute("aria-expanded") !== "true") await search.click();
-      const query = world.locator('[data-slot="window-search-body"] [data-slot="search"] input');
-      await query.fill("l");
-      await query.press("Enter");
+      await test.interaction("Line");
       const step = world.locator('[data-slot="window-tool-step-text"]');
       await poll("Line start prompt", () => step.textContent({ timeout: 2000 }).catch(() => ""), value => /start point/iu.test(value));
       const start = await pick(startPositions);
@@ -206,24 +220,25 @@ async function browserSmoke() {
 
     phase = "commit and save a Line";
     const { committed, line, start, end } = await drawLine(seed, [[0.52, 0.65], [0.63, 0.68], [0.45, 0.70]], [[0.71, 0.64], [0.66, 0.51], [0.66, 0.72]]);
-    await showList();
-    const documentId = await current.getAttribute("data-semio-browser-document");
+    const documentId = await activeDocumentId();
     assert.ok(documentId, "The saved document is not the active list row");
     results.phases.push({ phase, documentId, line, start, end, objectCount: committed.length });
 
     phase = "open a clean document";
-    await navigate(() => action("new").click());
-    const fresh = await snapshot();
-    assert.ok(fresh.every(object => object.id !== line.id), "New document still contains the saved Line");
-    results.phases.push({ phase, objectCount: fresh.length });
+    await action("new").click();
+    const emptyNew = process.env.CAD_REQUIRE_EMPTY_NEW === "1";
+    const fresh = await poll("New CAD scene", async () => await drawing.isVisible() ? await snapshot() : null,
+      objects => objects !== null && (emptyNew ? objects.length === 0 : objects.every(object => object.id !== line.id)));
+    const freshId = await activeDocumentId();
+    assert.ok(freshId && freshId !== documentId, "New must activate a distinct local document");
+    results.phases.push({ phase, documentId: freshId, objectCount: fresh.length });
     phase = "reopen the saved document";
-    await showList();
-    const savedRow = documents.locator(`[data-semio-browser-document=${JSON.stringify(documentId)}]`);
-    await navigate(() => action("open", savedRow).click());
+    const list = await showList();
+    if (list === catalogue) await catalogue.locator(`[data-document-open=${JSON.stringify(documentId)}]`).click();
+    else await action("open", documents.locator(`[data-semio-browser-document=${JSON.stringify(documentId)}]`)).click();
     const waitForExactScene = expected => poll("Saved CAD object IDs and geometry", snapshot, objects => JSON.stringify(objects) === JSON.stringify(expected));
     await waitForExactScene(committed);
-    await showList();
-    assert.equal(await current.getAttribute("data-semio-browser-document"), documentId);
+    assert.equal(await activeDocumentId(), documentId);
     results.phases.push({ phase, documentId, objectCount: committed.length });
 
     const offlineEdit = flags.includes("--offline-edit");
@@ -239,8 +254,7 @@ async function browserSmoke() {
       if (offlineEdit) await context.setOffline(false);
     }
     assert.notEqual(second.line.id, line.id);
-    await showList();
-    assert.equal(await current.getAttribute("data-semio-browser-document"), documentId);
+    assert.equal(await activeDocumentId(), documentId);
     results.phases.push({ phase, documentId, line: second.line, start: second.start, end: second.end, objectCount: second.committed.length });
 
     let savedCamera;
@@ -338,8 +352,7 @@ async function browserSmoke() {
       results.phases.push({ phase, documentId, camera: restored, objectCount: second.committed.length });
       phase = "reload and verify the same saved document";
     }
-    await showList();
-    assert.equal(await current.getAttribute("data-semio-browser-document"), documentId);
+    assert.equal(await activeDocumentId(), documentId);
     assert.equal(await test.stopped(), null);
     results.phases.push({ phase, documentId, objectCount: second.committed.length });
     phase = "verify network and actor lifecycle";
@@ -348,6 +361,20 @@ async function browserSmoke() {
   } catch (error) {
     results.status = "failed";
     results.failure = { phase, message: error.message };
+    if (test?.page && /document|disconnected/u.test(phase)) {
+      results.failure.documentView = await test.page.evaluate(() => {
+        const visible = node => node.getClientRects().length > 0;
+        const selectors = '[data-semio-browser-documents], [data-semio-browser-document], [role="dialog"], [data-slot*="document"], #cad-play-shape [data-slot="window-engagement-overlay"], #cad-play-shape [data-slot="window-action-pane"]';
+        const hosts = [...document.querySelectorAll('#cad-play-shape [data-instances-json]')].filter(visible);
+        return {
+          scenes: hosts.map(host => JSON.parse(host.getAttribute("data-instances-json") ?? "[]").map(object => object.id)),
+          controls: [...document.querySelectorAll(selectors)].filter(visible).slice(0,20).map(node => ({
+            attributes: [...node.attributes].filter(attribute => /^(?:data-|aria-|role$|id$)/u.test(attribute.name)).map(attribute => [attribute.name,attribute.value.slice(0,100)]),
+            text: node.textContent?.trim().slice(0,220),
+          })),
+        };
+      }).catch(() => undefined);
+    }
     process.exitCode = 1;
   } finally {
     clearTimeout(deadline);

@@ -1379,3 +1379,23 @@ fn paste_refuses_hidden_destination_cells() {
     assert!(paste(&snapshot, &text_fragment("9\t8"), &at(0,1,0), PREFIX, None).is_err());
     assert!(paste(&snapshot, &text_fragment("9"), &at(2,3,0), PREFIX, None).is_ok());
 }
+
+#[test]
+fn clipboard_owner_preserves_placement_refusal() {
+    use semio_plugin::{ArtifactView, ConfigView, HistoryView, NoConfig};
+    use semio_plugin::app::editor_clipboard_emit;
+    use serde_json::json;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/placement-refusal.json")).unwrap();
+    let snapshot = base();
+    let history = HistoryView::empty();
+    let config = NoConfig::default();
+    let document = ArtifactView::new(&snapshot, &history);
+    let config = ConfigView { snapshot: &config, window: None };
+    let id = fixture["selection"].as_str().unwrap().to_string();
+    let selection = protocol::DomainSelection { anchor_id: Some(id.clone()), granularity: CELL_GRANULARITY.into(), ids: vec![id] };
+    let state = protocol::InteractionState { selection: [(CELLS_DOMAIN.into(), selection)].into_iter().collect(), ..Default::default() };
+    let fragment = text_fragment(fixture["text"].as_str().unwrap());
+    let args = semio_framework_value::DslValue::from(&json!({"fragment":fragment,"anchor":"original"}));
+    let result = editor_clipboard_emit::<XlsxEditor>("paste", Some(&args), &document, &config, &state, None);
+    assert!(matches!(result, Err(fault) if fault.code.as_str() == fixture["fault"].as_str().unwrap()));
+}

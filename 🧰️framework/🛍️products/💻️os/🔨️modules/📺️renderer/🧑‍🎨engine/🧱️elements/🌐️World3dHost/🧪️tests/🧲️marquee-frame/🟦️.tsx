@@ -4,6 +4,7 @@
 // #endregion 🧲️Header
 
 // #region 🔌️Adapters
+import "../🧊️scene-refs/🟦️.ts";
 import { act, cleanup, render } from "@semio-tech/ui-react/test";
 import { createElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -17,7 +18,7 @@ vi.mock("@react-three/fiber", async (importOriginal) => {
   camera.position.set(10, -10, 10);
   camera.lookAt(0, 0, 0);
   camera.updateMatrixWorld(true);
-  const state = { camera, gl: { domElement: { clientWidth: 800, clientHeight: 800 } }, scene: new three.Scene(), size: { width: 800, height: 800 }, raycaster: new three.Raycaster(), invalidate: () => {}, clock: { elapsedTime: 0 } };
+  const state = { events: { connected: document.createElement("canvas") }, camera, gl: { domElement: { clientWidth: 800, clientHeight: 800 } }, scene: new three.Scene(), size: { width: 800, height: 800 }, raycaster: new three.Raycaster(), invalidate: () => {}, clock: { elapsedTime: 0 } };
   return { ...actual, useFrame: () => {}, useThree: (selector?: (value: typeof state) => unknown) => (selector ? selector(state) : state), useLoader: () => null };
 });
 

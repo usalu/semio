@@ -1,0 +1,13 @@
+{
+  "rows": [
+    { "id": "tool.line", "label": "Line" },
+    { "id": "tool.lineArc", "label": "Line Arc" },
+    { "id": "tool.linePath", "label": "Line Path" }
+  ],
+  "arrows": [
+    { "key": "ArrowDown", "selected": "tool.lineArc" },
+    { "key": "ArrowUp", "selected": "tool.linePath" }
+  ],
+  "draft": "Li",
+  "typed": "Line 10"
+}

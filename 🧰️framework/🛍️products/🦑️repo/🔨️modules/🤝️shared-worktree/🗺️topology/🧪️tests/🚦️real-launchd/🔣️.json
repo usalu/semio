@@ -1,0 +1,14 @@
+{
+ "uid": 501,
+ "own": 700,
+ "living": [700, 800],
+ "listing": ["PID\tStatus\tLabel", "812\t0\ttech.semio.e27probe.900.good", "-\t0\ttech.semio.e27probe.900.good.reload", "813\t0\ttech.semio.e27probe.800.bad", "814\t0\ttech.semio.e27probe.700.good", "815\t0\ttech.semio.e27probe.x.good", "816\t0\ttech.semio.fleet.replica", "817\t0\tcom.apple.Finder"],
+ "leftovers": ["tech.semio.e27probe.900.good", "tech.semio.e27probe.900.good.reload"],
+ "cases": [
+  {"name": "no switch", "platform": "darwin", "value": null, "ready": false, "calls": [], "said": true},
+  {"name": "switched off", "platform": "darwin", "value": "0", "ready": false, "calls": [], "said": true},
+  {"name": "another value", "platform": "darwin", "value": "true", "ready": false, "calls": [], "said": true},
+  {"name": "switched on", "platform": "darwin", "value": "1", "ready": true, "calls": ["print gui/501", "list", "bootout gui/501/tech.semio.e27probe.900.good", "bootout gui/501/tech.semio.e27probe.900.good.reload"], "said": false},
+  {"name": "another system", "platform": "linux", "value": "1", "ready": false, "calls": [], "said": false}
+ ]
+}

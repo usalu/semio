@@ -13,10 +13,12 @@
    "clips": [
     [
      "wind-sway",
+     30,
      30
     ],
     [
      "gust",
+     151,
      151
     ]
    ]
@@ -33,14 +35,17 @@
    "clips": [
     [
      "breeze-sway",
+     73,
      73
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -57,14 +62,17 @@
    "clips": [
     [
      "wind-sway",
+     103,
      103
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -82,10 +90,12 @@
    "clips": [
     [
      "wind-sway",
+     88,
      88
     ],
     [
      "gust",
+     196,
      196
     ]
    ]
@@ -102,14 +112,17 @@
    "clips": [
     [
      "wind-sway",
+     73,
      73
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -126,14 +139,17 @@
    "clips": [
     [
      "swivel-turn",
+     181,
      181
     ],
     [
      "sit-and-turn",
+     151,
      151
     ],
     [
      "stand-up",
+     91,
      91
     ]
    ]
@@ -149,14 +165,17 @@
    "clips": [
     [
      "latte-art-pour",
+     181,
      181
     ],
     [
      "idle-breathing",
+     151,
      151
     ],
     [
      "serve-to-guest",
+     139,
      139
     ]
    ]
@@ -173,11 +192,13 @@
    "clips": [
     [
      "dribble",
-     16
+     16,
+     12
     ],
     [
      "idle-breathing",
-     121
+     121,
+     65
     ]
    ]
   },
@@ -193,23 +214,28 @@
    "clips": [
     [
      "spin-topspin",
+     31,
      31
     ],
     [
      "spin-float",
-     73
+     73,
+     60
     ],
     [
      "squash-contact",
+     21,
      21
     ],
     [
      "bounce",
+     57,
      57
     ],
     [
      "wind-drift",
-     61
+     61,
+     50
     ]
    ]
   },
@@ -226,10 +252,12 @@
    "clips": [
     [
      "wind-ripple",
-     451
+     451,
+     345
     ],
     [
      "sand-settle",
+     481,
      481
     ]
    ]
@@ -265,138 +293,172 @@
    "clips": [
     [
      "ready-stance",
-     37
+     37,
+     24
     ],
     [
      "walk",
+     31,
      31
     ],
     [
      "jog",
+     23,
      23
     ],
     [
      "run",
+     19,
      19
     ],
     [
      "backpedal",
+     25,
      25
     ],
     [
      "shuffle-left",
+     13,
      13
     ],
     [
      "shuffle-right",
+     13,
      13
     ],
     [
      "crossover-left",
+     15,
      15
     ],
     [
      "crossover-right",
+     15,
      15
     ],
     [
      "approach-spike",
+     75,
      75
     ],
     [
      "tip",
+     75,
      75
     ],
     [
      "cut-shot",
+     75,
      75
     ],
     [
      "roll-shot",
+     75,
      75
     ],
     [
      "pokey",
+     75,
      75
     ],
     [
      "block-jump",
+     53,
      53
     ],
     [
      "float-serve",
+     49,
      49
     ],
     [
      "topspin-serve",
+     58,
      58
     ],
     [
      "jump-serve",
+     78,
      78
     ],
     [
      "jump-float-serve",
+     64,
      64
     ],
     [
      "sky-ball-serve",
+     46,
      46
     ],
     [
      "overhand-set",
+     37,
      37
     ],
     [
      "back-set",
+     39,
      39
     ],
     [
      "bump-set",
+     37,
      37
     ],
     [
      "forearm-pass",
+     33,
      33
     ],
     [
      "dig",
+     33,
      33
     ],
     [
      "sprawl",
+     63,
      63
     ],
     [
      "sand-dive",
+     73,
      73
     ],
     [
      "hand-signal",
+     151,
      151
     ],
     [
      "celebrate",
+     73,
      73
     ],
     [
      "side-switch-walk",
+     34,
      34
     ],
     [
      "underhand-serve",
+     55,
      55
     ],
     [
      "pancake",
+     67,
      67
     ],
     [
      "swing-block-close",
+     28,
      28
     ],
     [
      "swing-block-jump",
+     53,
      53
     ]
    ]
@@ -413,11 +475,13 @@
    "clips": [
     [
      "bike-parked",
+     121,
      121
     ],
     [
      "sun-and-shade",
-     145
+     145,
+     10
     ]
    ]
   },
@@ -434,14 +498,17 @@
    "clips": [
     [
      "wind-sway",
+     127,
      127
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -458,14 +525,17 @@
    "clips": [
     [
      "wind-sway",
+     115,
      115
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -481,14 +551,17 @@
    "clips": [
     [
      "load-the-shelves",
+     151,
      151
     ],
     [
      "re-pin-shelf",
+     121,
      121
     ],
     [
      "unload-shelves",
+     91,
      91
     ]
    ]
@@ -505,14 +578,17 @@
    "clips": [
     [
      "wind-sway",
+     25,
      25
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -529,10 +605,12 @@
    "clips": [
     [
      "pull-out-and-sit",
+     85,
      85
     ],
     [
      "tip-back",
+     91,
      91
     ]
    ]
@@ -548,14 +626,17 @@
    "clips": [
     [
      "loading-ramp",
+     181,
      181
     ],
     [
      "moving-point-load",
+     181,
      181
     ],
     [
      "sun-and-shade",
+     241,
      241
     ]
    ]
@@ -572,10 +653,12 @@
    "clips": [
     [
      "roll-by",
+     181,
      181
     ],
     [
      "load-box",
+     301,
      301
     ]
    ]
@@ -591,11 +674,13 @@
    "clips": [
     [
      "switch-on",
-     301
+     301,
+     10
     ],
     [
      "modulate",
-     901
+     901,
+     14
     ]
    ]
   },
@@ -610,10 +695,12 @@
    "clips": [
     [
      "slide-leaf",
+     271,
      271
     ],
     [
      "sun-on-board",
+     601,
      601
     ]
    ]
@@ -631,15 +718,18 @@
    "clips": [
     [
      "light-and-close",
+     1801,
      1801
     ],
     [
      "lid-lift-cycle",
+     241,
      241
     ],
     [
      "tilt-on-wheels",
-     73
+     73,
+     55
     ]
    ]
   },
@@ -655,14 +745,17 @@
    "clips": [
     [
      "wind-sway",
+     73,
      73
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -678,10 +771,12 @@
    "clips": [
     [
      "kick-and-glide",
+     67,
      67
     ],
     [
      "glide-and-brake",
+     121,
      121
     ]
    ]
@@ -697,14 +792,17 @@
    "clips": [
     [
      "run-high",
+     31,
      31
     ],
     [
      "run-low",
+     61,
      61
     ],
     [
      "start-and-throttle",
+     241,
      241
     ]
    ]
@@ -721,10 +819,12 @@
    "clips": [
     [
      "ride-loop",
+     33,
      33
     ],
     [
      "brake-and-park",
+     151,
      151
     ]
    ]
@@ -741,14 +841,17 @@
    "clips": [
     [
      "arrive-kneel-doors",
+     421,
      421
     ],
     [
      "depart",
+     331,
      331
     ],
     [
      "layover-shutdown",
+     181,
      181
     ]
    ]
@@ -766,10 +869,12 @@
    "clips": [
     [
      "drive-by",
+     145,
      145
     ],
     [
      "park-and-open-hatch",
+     271,
      271
     ]
    ]
@@ -788,14 +893,17 @@
    "clips": [
     [
      "wind-sway",
+     127,
      127
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -812,14 +920,17 @@
    "clips": [
     [
      "wind-sway",
+     43,
      43
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -836,14 +947,17 @@
    "clips": [
     [
      "wind-sway",
+     55,
      55
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -860,10 +974,12 @@
    "clips": [
     [
      "agitate-at-rest",
+     301,
      301
     ],
     [
      "discharge-sequence",
+     481,
      481
     ]
    ]
@@ -880,10 +996,12 @@
    "clips": [
     [
      "dig-cycle",
+     109,
      109
     ],
     [
      "idle-breathing",
+     121,
      121
     ]
    ]
@@ -899,10 +1017,12 @@
    "clips": [
     [
      "heat-to-boil",
+     380,
      380
     ],
     [
      "boil",
+     24,
      24
     ]
    ]
@@ -921,18 +1041,22 @@
    "clips": [
     [
      "sun-and-shade",
+     361,
      361
     ],
     [
      "swing",
+     92,
      92
     ],
     [
      "doors-open",
+     151,
      151
     ],
     [
      "load-ramp",
+     181,
      181
     ]
    ]
@@ -949,16 +1073,18 @@
    "clips": [
     [
      "push-walk",
+     37,
      37
     ],
     [
      "tilt-and-settle",
+     151,
      151
     ]
    ]
   },
   "courtyard-pool-house": {
-   "bones": 8,
+   "bones": 13,
    "defaultPose": "self-weight",
    "poses": [
     "self-weight",
@@ -970,14 +1096,17 @@
    "clips": [
     [
      "sun-and-shade",
+     361,
      361
     ],
     [
      "doors-open",
+     241,
      241
     ],
     [
      "load-ramp",
+     181,
      181
     ]
    ]
@@ -994,14 +1123,17 @@
    "clips": [
     [
      "wind-sway",
+     73,
      73
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -1019,18 +1151,22 @@
    "clips": [
     [
      "cradle-pass",
+     241,
      241
     ],
     [
      "shadow-rise",
+     361,
      361
     ],
     [
      "seismic-pulse",
+     181,
      181
     ],
     [
      "wind-suction-gust",
+     181,
      181
     ]
    ]
@@ -1047,14 +1183,17 @@
    "clips": [
     [
      "pedal-cycle",
+     121,
      121
     ],
     [
      "brake-and-stop",
+     49,
      49
     ],
     [
      "dismount",
+     73,
      73
     ]
    ]
@@ -1071,18 +1210,22 @@
    "clips": [
     [
      "walk-cycle",
+     38,
      38
     ],
     [
      "cud-chewing",
+     151,
      151
     ],
     [
      "lie-down",
+     331,
      331
     ],
     [
      "graze-and-chew",
+     361,
      361
     ]
    ]
@@ -1100,14 +1243,17 @@
    "clips": [
     [
      "pirouette",
+     85,
      85
     ],
     [
      "plies-and-rises",
+     121,
      121
     ],
     [
      "idle-breathing",
+     151,
      151
     ]
    ]
@@ -1123,14 +1269,17 @@
    "clips": [
     [
      "wind-sway",
+     133,
      133
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -1147,14 +1296,17 @@
    "clips": [
     [
      "wind-sway",
+     100,
      100
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -1170,10 +1322,12 @@
    "clips": [
     [
      "pendulum-cycle",
+     6301,
      6301
     ],
     [
      "reverse-spin",
+     121,
      121
     ]
    ]
@@ -1191,10 +1345,12 @@
    "clips": [
     [
      "drive-loop",
+     32,
      32
     ],
     [
      "stop-and-unload",
+     361,
      361
     ]
    ]
@@ -1210,11 +1366,13 @@
    "clips": [
     [
      "power-on-warm-up",
-     601
+     601,
+     8
     ],
     [
      "standby-cool-down",
-     601
+     601,
+     8
     ]
    ]
   },
@@ -1230,10 +1388,12 @@
    "clips": [
     [
      "load-cycle",
+     361,
      361
     ],
     [
      "start-run-stop",
+     781,
      781
     ]
    ]
@@ -1250,14 +1410,17 @@
    "clips": [
     [
      "extend-table",
+     121,
      121
     ],
     [
      "retract-table",
+     121,
      121
     ],
     [
      "lay-the-table",
+     181,
      181
     ]
    ]
@@ -1273,14 +1436,17 @@
    "clips": [
     [
      "read-and-note",
+     241,
      241
     ],
     [
      "idle-breathing",
+     121,
      121
     ],
     [
      "look-up-and-talk",
+     151,
      151
     ]
    ]
@@ -1298,14 +1464,17 @@
    "clips": [
     [
      "walk-cycle",
+     21,
      21
     ],
     [
      "stalk-cycle",
+     73,
      73
     ],
     [
      "stretch",
+     241,
      241
     ]
    ]
@@ -1321,11 +1490,13 @@
    "clips": [
     [
      "press-and-drink",
+     337,
      337
     ],
     [
      "shade-to-sun",
-     73
+     73,
+     4
     ]
    ]
   },
@@ -1340,10 +1511,12 @@
    "clips": [
     [
      "spin",
+     91,
      91
     ],
     [
      "speed-steps",
+     361,
      361
     ]
    ]
@@ -1360,14 +1533,17 @@
    "clips": [
     [
      "ride-cruise",
+     89,
      89
     ],
     [
      "kick-start",
+     97,
      97
     ],
     [
      "idle-breathing",
+     140,
      140
     ]
    ]
@@ -1385,18 +1561,22 @@
    "clips": [
     [
      "knit-stitches",
+     73,
      73
     ],
     [
      "idle-breathing",
+     114,
      114
     ],
     [
      "stand-up",
+     166,
      166
     ],
     [
      "check-and-fetch-yarn",
+     211,
      211
     ]
    ]
@@ -1414,10 +1594,12 @@
    "clips": [
     [
      "cane-gait",
+     52,
      52
     ],
     [
      "rest-on-cane",
+     181,
      181
     ]
    ]
@@ -1433,14 +1615,17 @@
    "clips": [
     [
      "warm-up",
-     13501
+     13501,
+     13456
     ],
     [
      "step-down-and-off",
-     27001
+     27001,
+     9033
     ],
     [
      "fan-spin",
+     91,
      91
     ]
    ]
@@ -1457,10 +1642,12 @@
    "clips": [
     [
      "boil",
+     3001,
      3001
     ],
     [
      "rattle",
+     19,
      19
     ]
    ]
@@ -1477,10 +1664,12 @@
    "clips": [
     [
      "ride-loop",
+     23,
      23
     ],
     [
      "fold-and-charge",
+     151,
      151
     ]
    ]
@@ -1496,10 +1685,12 @@
    "clips": [
     [
      "run",
+     91,
      91
     ],
     [
      "daily-load",
+     5401,
      5401
     ]
    ]
@@ -1516,14 +1707,17 @@
    "clips": [
     [
      "wind-sway",
+     121,
      121
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -1540,14 +1734,17 @@
    "clips": [
     [
      "wind-sway",
+     52,
      52
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -1563,10 +1760,12 @@
    "clips": [
     [
      "sunrise",
+     241,
      241
     ],
     [
      "cloud-shadow",
+     241,
      241
     ]
    ]
@@ -1582,10 +1781,12 @@
    "clips": [
     [
      "sunrise",
+     241,
      241
     ],
     [
      "cloud-shadow",
+     241,
      241
     ]
    ]
@@ -1604,14 +1805,17 @@
    "clips": [
     [
      "wind-sway",
+     157,
      157
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -1628,14 +1832,17 @@
    "clips": [
     [
      "wind-sway",
+     118,
      118
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -1651,11 +1858,13 @@
    "clips": [
     [
      "drip",
+     19,
      19
     ],
     [
      "start-wetting",
-     4501
+     4501,
+     202
     ]
    ]
   },
@@ -1670,14 +1879,17 @@
    "clips": [
     [
      "dig-cycle",
+     271,
      271
     ],
     [
      "dump-and-stow",
+     271,
      271
     ],
     [
      "start-and-idle",
+     241,
      241
     ]
    ]
@@ -1693,10 +1905,12 @@
    "clips": [
     [
      "modulate",
+     46,
      46
     ],
     [
      "open-up",
+     121,
      121
     ]
    ]
@@ -1714,14 +1928,17 @@
    "clips": [
     [
      "raise-lower",
+     661,
      661
     ],
     [
      "tilt-sweep",
+     661,
      661
     ],
     [
      "sun-and-shade",
+     301,
      301
     ]
    ]
@@ -1738,14 +1955,17 @@
    "clips": [
     [
      "wind-sway",
+     61,
      61
     ],
     [
      "gust",
+     181,
      181
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -1763,14 +1983,17 @@
    "clips": [
     [
      "wind-sway",
+     67,
      67
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -1787,14 +2010,17 @@
    "clips": [
     [
      "wind-sway",
+     55,
      55
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -1810,11 +2036,13 @@
    "clips": [
     [
      "reverse",
+     121,
      121
     ],
     [
      "warm-up",
-     121
+     121,
+     4
     ]
    ]
   },
@@ -1830,14 +2058,17 @@
    "clips": [
     [
      "fold-chair",
+     121,
      121
     ],
     [
      "unfold-chair",
+     121,
      121
     ],
     [
      "sit-and-recline",
+     121,
      121
     ]
    ]
@@ -1853,10 +2084,12 @@
    "clips": [
     [
      "lift-pallet",
+     301,
      301
     ],
     [
      "drive-with-load",
+     226,
      226
     ]
    ]
@@ -1874,14 +2107,17 @@
    "clips": [
     [
      "sun-and-shade",
+     361,
      361
     ],
     [
      "doors-open",
+     181,
      181
     ],
     [
      "load-ramp",
+     181,
      181
     ]
    ]
@@ -1897,14 +2133,17 @@
    "clips": [
     [
      "heating-cycle",
-     13501
+     13501,
+     38
     ],
     [
      "hot-water-priority",
-     7201
+     7201,
+     50
     ],
     [
      "steady-burn",
+     61,
      61
     ]
    ]
@@ -1920,11 +2159,13 @@
    "clips": [
     [
      "flicker",
+     31,
      31
     ],
     [
      "light-and-burn",
-     301
+     301,
+     18
     ]
    ]
   },
@@ -1939,10 +2180,12 @@
    "clips": [
     [
      "run",
+     61,
      61
     ],
     [
      "day-profile",
+     5401,
      5401
     ]
    ]
@@ -1959,14 +2202,17 @@
    "clips": [
     [
      "wind-sway",
+     103,
      103
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -1983,10 +2229,12 @@
    "clips": [
     [
      "handrail-push",
+     91,
      91
     ],
     [
      "impact-pulse",
+     61,
      61
     ]
    ]
@@ -2002,10 +2250,12 @@
    "clips": [
     [
      "moving-point-load",
+     181,
      181
     ],
     [
      "loading-ramp",
+     151,
      151
     ]
    ]
@@ -2021,10 +2271,12 @@
    "clips": [
     [
      "walk-cycle",
+     34,
      34
     ],
     [
      "browse-rear",
+     211,
      211
     ]
    ]
@@ -2041,14 +2293,17 @@
    "clips": [
     [
      "wind-sway",
+     79,
      79
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -2067,14 +2322,17 @@
    "clips": [
     [
      "wind-sway",
+     52,
      52
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -2092,10 +2350,12 @@
    "clips": [
     [
      "heating-modulation",
+     601,
      601
     ],
     [
      "defrost-sequence",
+     901,
      901
     ]
    ]
@@ -2111,10 +2371,12 @@
    "clips": [
     [
      "forage-walk",
+     22,
      22
     ],
     [
      "roll-up",
+     73,
      73
     ]
    ]
@@ -2130,14 +2392,17 @@
    "clips": [
     [
      "raise-and-lower",
+     901,
      901
     ],
     [
      "load-on-surface",
+     121,
      121
     ],
     [
      "adjust-screen-tilt",
+     97,
      97
     ]
    ]
@@ -2153,10 +2418,12 @@
    "clips": [
     [
      "soar",
+     121,
      121
     ],
     [
      "landing",
+     97,
      97
     ]
    ]
@@ -2172,16 +2439,18 @@
    "clips": [
     [
      "uphill-walk",
+     43,
      43
     ],
     [
      "idle-breathing",
+     139,
      139
     ]
    ]
   },
   "hillside-badminton-house": {
-   "bones": 7,
+   "bones": 6,
    "defaultPose": "self-weight",
    "poses": [
     "self-weight",
@@ -2193,14 +2462,17 @@
    "clips": [
     [
      "sun-and-shade",
+     721,
      721
     ],
     [
      "doors-open",
+     241,
      241
     ],
     [
      "load-ramp",
+     181,
      181
     ]
    ]
@@ -2217,14 +2489,17 @@
    "clips": [
     [
      "wind-sway",
+     109,
      109
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -2241,14 +2516,17 @@
    "clips": [
     [
      "wind-sway",
+     49,
      49
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -2264,10 +2542,12 @@
    "clips": [
     [
      "walk-cycle",
+     25,
      25
     ],
     [
      "graze-and-swish",
+     193,
      193
     ]
    ]
@@ -2286,18 +2566,22 @@
    "clips": [
     [
      "wind-sway",
+     139,
      139
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ],
     [
      "candle-emergence",
+     151,
      151
     ]
    ]
@@ -2314,10 +2598,12 @@
    "clips": [
     [
      "wind-flutter",
+     37,
      37
     ],
     [
      "gust",
+     181,
      181
     ]
    ]
@@ -2333,10 +2619,12 @@
    "clips": [
     [
      "charge-up",
+     901,
      901
     ],
     [
      "draw-off",
+     601,
      601
     ]
    ]
@@ -2353,14 +2641,17 @@
    "clips": [
     [
      "wind-sway",
+     28,
      28
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -2377,14 +2668,17 @@
    "clips": [
     [
      "wind-sway",
+     73,
      73
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -2402,10 +2696,12 @@
    "clips": [
     [
      "wind-sway",
+     49,
      49
     ],
     [
      "gust",
+     211,
      211
     ]
    ]
@@ -2422,14 +2718,17 @@
    "clips": [
     [
      "wind-sway",
+     79,
      79
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -2447,14 +2746,17 @@
    "clips": [
     [
      "breeze-sway",
+     55,
      55
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -2473,10 +2775,12 @@
    "clips": [
     [
      "run-cycle",
+     24,
      24
     ],
     [
      "stretch",
+     361,
      361
     ]
    ]
@@ -2493,14 +2797,17 @@
    "clips": [
     [
      "switch-on-warm-up",
-     9001
+     9001,
+     8937
     ],
     [
      "step-down-and-off",
-     4501
+     4501,
+     2731
     ],
     [
      "blower-inspection",
+     49,
      49
     ]
    ]
@@ -2516,11 +2823,13 @@
    "clips": [
     [
      "dig-cycle",
-     49
+     49,
+     47
     ],
     [
      "reach-to-trug",
-     121
+     121,
+     118
     ]
    ]
   },
@@ -2535,18 +2844,22 @@
    "clips": [
     [
      "walk-cycle",
+     22,
      22
     ],
     [
      "trot-cycle",
+     15,
      15
     ],
     [
      "sniff-ground",
+     121,
      121
     ],
     [
      "sit-and-pant",
+     181,
      181
     ]
    ]
@@ -2562,11 +2875,13 @@
    "clips": [
     [
      "open-lid",
+     37,
      37
     ],
     [
      "work-and-sleep",
-     9001
+     9001,
+     37
     ]
    ]
   },
@@ -2582,14 +2897,17 @@
    "clips": [
     [
      "wind-sway",
+     37,
      37
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -2607,10 +2925,12 @@
    "clips": [
     [
      "phone-call-idle",
+     181,
      181
     ],
     [
      "push-off",
+     106,
      106
     ]
    ]
@@ -2626,14 +2946,17 @@
    "clips": [
     [
      "wind-sway",
+     97,
      97
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -2651,14 +2974,17 @@
    "clips": [
     [
      "breeze-sway",
+     91,
      91
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -2675,14 +3001,17 @@
    "clips": [
     [
      "wind-sway",
+     61,
      61
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -2700,14 +3029,17 @@
    "clips": [
     [
      "waddle",
+     25,
      25
     ],
     [
      "paddle",
+     22,
      22
     ],
     [
      "dabble",
+     121,
      121
     ]
    ]
@@ -2723,10 +3055,12 @@
    "clips": [
     [
      "wind-flap",
+     181,
      181
     ],
     [
      "sun-tilt",
+     241,
      241
     ]
    ]
@@ -2743,14 +3077,17 @@
    "clips": [
     [
      "load-build-up",
+     181,
      181
     ],
     [
      "beam-sweep",
+     241,
      241
     ],
     [
      "sun-and-shade",
+     361,
      361
     ]
    ]
@@ -2767,14 +3104,17 @@
    "clips": [
     [
      "wind-sway",
+     67,
      67
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -2791,18 +3131,22 @@
    "clips": [
     [
      "drive-cruise",
+     73,
      73
     ],
     [
      "idle-breathing",
+     121,
      121
     ],
     [
      "stop-and-wave",
+     151,
      151
     ],
     [
      "reach-into-basket",
+     181,
      181
     ]
    ]
@@ -2820,10 +3164,12 @@
    "clips": [
     [
      "ride-loop",
+     22,
      22
     ],
     [
      "stop-and-shut-down",
+     211,
      211
     ]
    ]
@@ -2840,14 +3186,17 @@
    "clips": [
     [
      "wind-sway",
+     85,
      85
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -2863,14 +3212,17 @@
    "clips": [
     [
      "boost-spin",
+     91,
      91
     ],
     [
      "normal-spin",
+     46,
      46
     ],
     [
      "day-cycle",
+     54001,
      54001
     ]
    ]
@@ -2888,14 +3240,17 @@
    "clips": [
     [
      "wind-sway",
+     97,
      97
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -2912,14 +3267,17 @@
    "clips": [
     [
      "wind-sway",
+     127,
      127
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -2935,10 +3293,12 @@
    "clips": [
     [
      "brisk-walk",
+     31,
      31
     ],
     [
      "idle-breathing",
+     121,
      121
     ]
    ]
@@ -2957,10 +3317,12 @@
    "clips": [
     [
      "swivel-rotation",
+     121,
      121
     ],
     [
      "height-adjust",
+     181,
      181
     ]
    ]
@@ -2976,10 +3338,12 @@
    "clips": [
     [
      "walk-cycle",
+     37,
      37
     ],
     [
      "idle-breathing",
+     121,
      121
     ]
    ]
@@ -2995,10 +3359,12 @@
    "clips": [
     [
      "pump-cycle",
+     91,
      91
     ],
     [
      "start-up",
+     241,
      241
     ]
    ]
@@ -3015,14 +3381,17 @@
    "clips": [
     [
      "wind-sway",
+     73,
      73
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -3038,10 +3407,12 @@
    "clips": [
     [
      "switch-on-warm-up",
-     601
+     601,
+     8
     ],
     [
      "tilt-table",
+     301,
      301
     ]
    ]
@@ -3057,10 +3428,12 @@
    "clips": [
     [
      "painting-strokes",
+     61,
      61
     ],
     [
      "idle-breathing",
+     151,
      151
     ]
    ]
@@ -3077,14 +3450,17 @@
    "clips": [
     [
      "wind-sway",
+     79,
      79
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -3102,10 +3478,12 @@
    "clips": [
     [
      "heat-up",
+     1801,
      1801
     ],
     [
      "thermostat-cycle",
+     1201,
      1201
     ]
    ]
@@ -3121,10 +3499,12 @@
    "clips": [
     [
      "walk-carrying",
+     31,
      31
     ],
     [
      "shift-toddler",
+     91,
      91
     ]
    ]
@@ -3140,10 +3520,12 @@
    "clips": [
     [
      "walk-with-child-on-shoulders",
+     31,
      31
     ],
     [
      "wave-to-the-parade",
+     61,
      61
     ]
    ]
@@ -3161,14 +3543,17 @@
    "clips": [
     [
      "push-walk",
+     28,
      28
     ],
     [
      "stop-and-check-child",
+     241,
      241
     ],
     [
      "kerb-tilt-up",
+     91,
      91
     ]
    ]
@@ -3184,10 +3569,12 @@
    "clips": [
     [
      "occupant-sit-down",
+     61,
      61
     ],
     [
      "sun-exposure-cycle",
+     1801,
      1801
     ]
    ]
@@ -3203,10 +3590,12 @@
    "clips": [
     [
      "slow-walk",
+     52,
      52
     ],
     [
      "idle-breathing",
+     121,
      121
     ]
    ]
@@ -3224,14 +3613,17 @@
    "clips": [
     [
      "ignite-and-warm-up",
-     13501
+     13501,
+     24
     ],
     [
      "turn-down-and-shut-off",
-     27001
+     27001,
+     32
     ],
     [
      "open-for-bottle-change",
+     121,
      121
     ]
    ]
@@ -3248,15 +3640,18 @@
    "clips": [
     [
      "switch-on-warm-up",
-     301
+     301,
+     8
     ],
     [
      "switch-off-cool-down",
-     301
+     301,
+     8
     ],
     [
      "pendulum-swing",
-     43
+     43,
+     26
     ]
    ]
   },
@@ -3271,10 +3666,12 @@
    "clips": [
     [
      "carry-walk",
+     34,
      34
     ],
     [
      "tip-and-settle",
+     103,
      103
     ]
    ]
@@ -3290,10 +3687,12 @@
    "clips": [
     [
      "walk-cycle",
+     37,
      37
     ],
     [
      "idle-breathing",
+     121,
      121
     ]
    ]
@@ -3310,14 +3709,17 @@
    "clips": [
     [
      "impatient-tapping",
+     73,
      73
     ],
     [
      "glance-at-watch",
+     121,
      121
     ],
     [
      "idle-breathing",
+     151,
      151
     ]
    ]
@@ -3333,10 +3735,12 @@
    "clips": [
     [
      "stirring",
+     61,
      61
     ],
     [
      "stir-and-taste",
+     121,
      121
     ]
    ]
@@ -3353,10 +3757,12 @@
    "clips": [
     [
      "sip-cycle",
+     301,
      301
     ],
     [
      "idle-breathing",
+     151,
      151
     ]
    ]
@@ -3372,10 +3778,12 @@
    "clips": [
     [
      "bite-and-chew",
+     301,
      301
     ],
     [
      "idle-breathing",
+     151,
      151
     ]
    ]
@@ -3391,10 +3799,12 @@
    "clips": [
     [
      "hang-shirt",
+     211,
      211
     ],
     [
      "idle-breathing",
+     151,
      151
     ]
    ]
@@ -3411,10 +3821,12 @@
    "clips": [
     [
      "walk-in-rain",
+     37,
      37
     ],
     [
      "idle-breathing",
+     133,
      133
     ]
    ]
@@ -3432,14 +3844,17 @@
    "clips": [
     [
      "walk-hands-in-pockets",
+     37,
      37
     ],
     [
      "idle-breathing",
+     127,
      127
     ],
     [
      "stamp-feet",
+     73,
      73
     ]
    ]
@@ -3455,10 +3870,12 @@
    "clips": [
     [
      "three-point-gait",
+     55,
      55
     ],
     [
      "rest-on-crutches",
+     181,
      181
     ]
    ]
@@ -3480,14 +3897,17 @@
    "clips": [
     [
      "push-walk",
+     59,
      59
     ],
     [
      "park-on-stand",
+     121,
      121
     ],
     [
      "idle-breathing",
+     121,
      121
     ]
    ]
@@ -3505,10 +3925,12 @@
    "clips": [
     [
      "weight-shift",
+     241,
      241
     ],
     [
      "idle-breathing",
+     151,
      151
     ]
    ]
@@ -3526,10 +3948,12 @@
    "clips": [
     [
      "signing-phrase",
+     169,
      169
     ],
     [
      "idle-breathing",
+     151,
      151
     ]
    ]
@@ -3547,10 +3971,12 @@
    "clips": [
     [
      "stretch-routine",
+     571,
      571
     ],
     [
      "idle-breathing",
+     151,
      151
     ]
    ]
@@ -3568,10 +3994,12 @@
    "clips": [
     [
      "sweep-stroke",
+     49,
      49
     ],
     [
      "idle-breathing",
+     151,
      151
     ]
    ]
@@ -3588,14 +4016,17 @@
    "clips": [
     [
      "selfie-posing",
+     91,
      91
     ],
     [
      "take-and-check",
+     151,
      151
     ],
     [
      "idle-breathing",
+     151,
      151
     ]
    ]
@@ -3612,14 +4043,17 @@
    "clips": [
     [
      "walk-cycle",
+     37,
      37
     ],
     [
      "glance-at-watch",
+     121,
      121
     ],
     [
      "idle-breathing",
+     121,
      121
     ]
    ]
@@ -3635,10 +4069,12 @@
    "clips": [
     [
      "guided-walk",
+     37,
      37
     ],
     [
      "kerb-stop-and-sit",
+     151,
      151
     ]
    ]
@@ -3655,10 +4091,12 @@
    "clips": [
     [
      "rollator-walk",
+     40,
      40
     ],
     [
      "rest-at-the-grips",
+     181,
      181
     ]
    ]
@@ -3674,10 +4112,12 @@
    "clips": [
     [
      "rain-gust-sway",
+     241,
      241
     ],
     [
      "close-umbrella",
+     121,
      121
     ]
    ]
@@ -3694,10 +4134,12 @@
    "clips": [
     [
      "constant-contact-walk",
+     34,
      34
     ],
     [
      "listen-and-scan",
+     181,
      181
     ]
    ]
@@ -3714,14 +4156,17 @@
    "clips": [
     [
      "shutter-burst",
+     73,
      73
     ],
     [
      "crouch-and-shoot",
+     181,
      181
     ],
     [
      "idle-breathing",
+     151,
      151
     ]
    ]
@@ -3738,14 +4183,17 @@
    "clips": [
     [
      "fold-benches",
+     91,
      91
     ],
     [
      "deploy-benches",
+     91,
      91
     ],
     [
      "sit-down-together",
+     151,
      151
     ]
    ]
@@ -3761,10 +4209,12 @@
    "clips": [
     [
      "eating-an-apple",
+     271,
      271
     ],
     [
      "idle-breathing",
+     151,
      151
     ]
    ]
@@ -3780,11 +4230,13 @@
    "clips": [
     [
      "walk-cycle",
+     27,
      27
     ],
     [
      "root-cycle",
-     121
+     121,
+     115
     ]
    ]
   },
@@ -3803,14 +4255,17 @@
    "clips": [
     [
      "walk-cycle",
+     16,
      16
     ],
     [
      "peck-cycle",
+     61,
      61
     ],
     [
      "take-off",
+     23,
      23
     ]
    ]
@@ -3826,11 +4281,13 @@
    "clips": [
     [
      "bypass",
+     61,
      61
     ],
     [
      "warm-up",
-     301
+     301,
+     13
     ]
    ]
   },
@@ -3845,10 +4302,12 @@
    "clips": [
     [
      "pendulum-swing",
+     84,
      84
     ],
     [
      "occupant-push",
+     121,
      121
     ]
    ]
@@ -3866,14 +4325,17 @@
    "clips": [
     [
      "delivery-walk",
+     37,
      37
     ],
     [
      "hand-over-letter",
+     151,
      151
     ],
     [
      "idle-breathing",
+     121,
      121
     ]
    ]
@@ -3890,14 +4352,17 @@
    "clips": [
     [
      "wind-sway",
+     73,
      73
     ],
     [
      "gust",
+     181,
      181
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -3914,10 +4379,12 @@
    "clips": [
     [
      "waddle-walk",
+     40,
      40
     ],
     [
      "rest-and-breathe",
+     181,
      181
     ]
    ]
@@ -3933,14 +4400,17 @@
    "clips": [
     [
      "explaining",
+     181,
      181
     ],
     [
      "writing-stroke",
+     91,
      91
     ],
     [
      "idle-breathing",
+     151,
      151
     ]
    ]
@@ -3958,14 +4428,17 @@
    "clips": [
     [
      "wind-sway",
+     25,
      25
     ],
     [
      "gust",
+     151,
      151
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -3982,15 +4455,70 @@
    "clips": [
     [
      "wind-sway",
+     43,
      43
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
+    ]
+   ]
+  },
+  "reclaimed-balcony-railing": {
+   "bones": 10,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-rail-load"
+   ],
+   "clips": [
+    [
+     "lift",
+     151,
+     151
+    ],
+    [
+     "lean-on-rail",
+     151,
+     151
+    ]
+   ]
+  },
+  "reclaimed-box-window": {
+   "bones": 13,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-inner-open",
+    "reinstalled-open",
+    "reinstalled-wind-pressure",
+    "reinstalled-wind-suction"
+   ],
+   "clips": [
+    [
+     "lift",
+     201,
+     201
+    ],
+    [
+     "airing",
+     401,
+     401
+    ],
+    [
+     "wind-gust",
+     151,
+     151
     ]
    ]
   },
@@ -4006,11 +4534,41 @@
    "clips": [
     [
      "lift",
+     151,
      151
     ],
     [
      "wind-gust",
+     201,
      201
+    ]
+   ]
+  },
+  "reclaimed-cast-iron-bathtub": {
+   "bones": 19,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "filled",
+    "bathing"
+   ],
+   "clips": [
+    [
+     "lift",
+     91,
+     91
+    ],
+    [
+     "set-up",
+     271,
+     271
+    ],
+    [
+     "bath",
+     401,
+     401
     ]
    ]
   },
@@ -4026,15 +4584,62 @@
    "clips": [
     [
      "lift",
+     121,
      121
     ],
     [
      "loading",
+     151,
      151
     ],
     [
      "eccentricity-sweep",
+     181,
      181
+    ]
+   ]
+  },
+  "reclaimed-cast-iron-radiator": {
+   "bones": 11,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-operating"
+   ],
+   "clips": [
+    [
+     "lift",
+     201,
+     201
+    ],
+    [
+     "heat-up",
+     1801,
+     1801
+    ]
+   ]
+  },
+  "reclaimed-cast-iron-stove": {
+   "bones": 21,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-cold"
+   ],
+   "clips": [
+    [
+     "lift",
+     181,
+     181
+    ],
+    [
+     "heat-up",
+     1801,
+     1801
     ]
    ]
   },
@@ -4049,10 +4654,12 @@
    "clips": [
     [
      "lift",
+     151,
      151
     ],
     [
      "wheel-crossing",
+     151,
      151
     ]
    ]
@@ -4070,15 +4677,68 @@
    "clips": [
     [
      "lift",
+     251,
      251
     ],
     [
      "wind-gust",
+     151,
      151
     ],
     [
      "sun-passing",
+     301,
      301
+    ]
+   ]
+  },
+  "reclaimed-facade-element": {
+   "bones": 7,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-wind-pressure",
+    "reinstalled-wind-suction"
+   ],
+   "clips": [
+    [
+     "lift",
+     251,
+     251
+    ],
+    [
+     "wind-gust",
+     151,
+     151
+    ],
+    [
+     "sun-passing",
+     301,
+     301
+    ]
+   ]
+  },
+  "reclaimed-fire-door": {
+   "bones": 12,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-open"
+   ],
+   "clips": [
+    [
+     "lift",
+     176,
+     176
+    ],
+    [
+     "swing-and-self-close",
+     226,
+     226
     ]
    ]
   },
@@ -4094,11 +4754,41 @@
    "clips": [
     [
      "lift",
+     241,
      241
     ],
     [
      "walking-load",
+     181,
      181
+    ]
+   ]
+  },
+  "reclaimed-glazing-rack": {
+   "bones": 10,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-wind-pressure",
+    "reinstalled-wind-suction"
+   ],
+   "clips": [
+    [
+     "lift",
+     251,
+     251
+    ],
+    [
+     "wind-gust",
+     151,
+     151
+    ],
+    [
+     "sun-passing",
+     301,
+     301
     ]
    ]
   },
@@ -4114,14 +4804,17 @@
    "clips": [
     [
      "lift",
+     181,
      181
     ],
     [
      "moving-maintenance-load",
+     241,
      241
     ],
     [
      "snowfall",
+     181,
      181
     ]
    ]
@@ -4138,10 +4831,12 @@
    "clips": [
     [
      "lift",
+     151,
      151
     ],
     [
      "wheel-overrun",
+     181,
      181
     ]
    ]
@@ -4159,14 +4854,17 @@
    "clips": [
     [
      "lift",
-     151
+     151,
+     140
     ],
     [
      "moving-point-load",
+     181,
      181
     ],
     [
      "loading-ramp",
+     151,
      151
     ]
    ]
@@ -4183,10 +4881,12 @@
    "clips": [
     [
      "lift",
+     241,
      241
     ],
     [
      "snow-load",
+     181,
      181
     ]
    ]
@@ -4203,11 +4903,35 @@
    "clips": [
     [
      "lift",
+     181,
      181
     ],
     [
      "moving-point-load",
+     181,
      181
+    ]
+   ]
+  },
+  "reclaimed-panel-door": {
+   "bones": 8,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-open"
+   ],
+   "clips": [
+    [
+     "lift",
+     201,
+     201
+    ],
+    [
+     "swing-open-and-shut",
+     201,
+     201
     ]
    ]
   },
@@ -4223,10 +4947,12 @@
    "clips": [
     [
      "lift",
+     201,
      201
     ],
     [
      "walking-load",
+     126,
      126
     ]
    ]
@@ -4243,10 +4969,12 @@
    "clips": [
     [
      "lift",
-     121
+     121,
+     109
     ],
     [
      "wheel-crossing",
+     151,
      151
     ]
    ]
@@ -4264,15 +4992,41 @@
    "clips": [
     [
      "lift",
+     211,
      211
     ],
     [
      "set-in-place",
+     181,
      181
     ],
     [
      "moving-point-load",
+     241,
      241
+    ]
+   ]
+  },
+  "reclaimed-pv-module-pallet": {
+   "bones": 12,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-snow",
+    "reinstalled-wind"
+   ],
+   "clips": [
+    [
+     "lift",
+     121,
+     109
+    ],
+    [
+     "sun-pass",
+     361,
+     361
     ]
    ]
   },
@@ -4289,10 +5043,34 @@
    "clips": [
     [
      "lift",
-     121
+     121,
+     110
     ],
     [
      "roofer-walk",
+     181,
+     181
+    ]
+   ]
+  },
+  "reclaimed-raised-floor-panels": {
+   "bones": 25,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-point-load"
+   ],
+   "clips": [
+    [
+     "lift",
+     121,
+     109
+    ],
+    [
+     "load-crossing",
+     181,
      181
     ]
    ]
@@ -4309,11 +5087,40 @@
    "clips": [
     [
      "lift",
-     121
+     121,
+     109
     ],
     [
      "maintenance-walk",
+     181,
      181
+    ]
+   ]
+  },
+  "reclaimed-roof-window": {
+   "bones": 7,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-open"
+   ],
+   "clips": [
+    [
+     "lift",
+     201,
+     201
+    ],
+    [
+     "open-close",
+     201,
+     201
+    ],
+    [
+     "wind-gust",
+     151,
+     151
     ]
    ]
   },
@@ -4328,11 +5135,36 @@
    "clips": [
     [
      "lift",
+     251,
      251
     ],
     [
      "wall-built-up",
+     301,
      301
+    ]
+   ]
+  },
+  "reclaimed-slate-crate": {
+   "bones": 50,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-wind",
+    "reinstalled-maintenance"
+   ],
+   "clips": [
+    [
+     "lift",
+     121,
+     109
+    ],
+    [
+     "maintenance-walk",
+     181,
+     181
     ]
    ]
   },
@@ -4347,10 +5179,12 @@
    "clips": [
     [
      "lift",
+     241,
      241
     ],
     [
      "service-load",
+     241,
      241
     ]
    ]
@@ -4367,10 +5201,12 @@
    "clips": [
     [
      "lift",
+     241,
      241
     ],
     [
      "moving-load",
+     181,
      181
     ]
    ]
@@ -4388,11 +5224,70 @@
    "clips": [
     [
      "lift",
-     251
+     251,
+     210
     ],
     [
      "walk-up",
+     201,
      201
+    ]
+   ]
+  },
+  "reclaimed-steel-window": {
+   "bones": 9,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-vent-open",
+    "reinstalled-wind-pressure",
+    "reinstalled-wind-suction"
+   ],
+   "clips": [
+    [
+     "lift",
+     201,
+     201
+    ],
+    [
+     "vent-cycle",
+     251,
+     251
+    ],
+    [
+     "wind-gust",
+     151,
+     151
+    ]
+   ]
+  },
+  "reclaimed-stone-cladding-slabs": {
+   "bones": 7,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-wind-suction",
+    "reinstalled-wind-pressure"
+   ],
+   "clips": [
+    [
+     "lift",
+     201,
+     201
+    ],
+    [
+     "wind-gust",
+     151,
+     151
+    ],
+    [
+     "sun-passing",
+     301,
+     301
     ]
    ]
   },
@@ -4408,10 +5303,12 @@
    "clips": [
     [
      "lift",
+     151,
      151
     ],
     [
      "climb",
+     193,
      193
     ]
    ]
@@ -4429,14 +5326,17 @@
    "clips": [
     [
      "lift",
-     151
+     151,
+     140
     ],
     [
      "set-down",
+     181,
      181
     ],
     [
      "snow-accumulation",
+     241,
      241
     ]
    ]
@@ -4454,11 +5354,79 @@
    "clips": [
     [
      "lift",
+     181,
      181
     ],
     [
      "snow-loading",
+     181,
      181
+    ]
+   ]
+  },
+  "reclaimed-washbasin": {
+   "bones": 8,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-cold"
+   ],
+   "clips": [
+    [
+     "lift",
+     201,
+     201
+    ],
+    [
+     "run-hot-water",
+     601,
+     601
+    ]
+   ]
+  },
+  "reclaimed-window-shutters": {
+   "bones": 14,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-closed"
+   ],
+   "clips": [
+    [
+     "lift",
+     121,
+     121
+    ],
+    [
+     "closing",
+     241,
+     241
+    ]
+   ]
+  },
+  "reclaimed-zinc-gutter-bundle": {
+   "bones": 11,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-rain"
+   ],
+   "clips": [
+    [
+     "lift",
+     121,
+     80
+    ],
+    [
+     "cloudburst",
+     301,
+     301
     ]
    ]
   },
@@ -4473,10 +5441,12 @@
    "clips": [
     [
      "trot-cycle",
+     16,
      16
     ],
     [
      "mousing-pounce",
+     91,
      91
     ]
    ]
@@ -4493,14 +5463,17 @@
    "clips": [
     [
      "wind-sway",
+     136,
      136
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -4516,14 +5489,17 @@
    "clips": [
     [
      "nibble",
+     61,
      61
     ],
     [
      "bound",
+     23,
      23
     ],
     [
      "climb",
+     73,
      73
     ]
    ]
@@ -4540,10 +5516,12 @@
    "clips": [
     [
      "raise-and-lower",
+     361,
      361
     ],
     [
      "nudge-test",
+     121,
      121
     ]
    ]
@@ -4560,14 +5538,17 @@
    "clips": [
     [
      "wind-sway",
+     37,
      37
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -4585,14 +5566,17 @@
    "clips": [
     [
      "walk-cycle",
+     26,
      26
     ],
     [
      "bound-cycle",
+     28,
      28
     ],
     [
      "alarm-freeze",
+     211,
      211
     ]
    ]
@@ -4608,11 +5592,13 @@
    "clips": [
     [
      "turn-up",
+     91,
      91
     ],
     [
      "heating-cycle",
-     301
+     301,
+     9
     ]
    ]
   },
@@ -4628,14 +5614,17 @@
    "clips": [
     [
      "wind-sway",
+     31,
      31
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -4653,14 +5642,17 @@
    "clips": [
     [
      "wind-sway",
+     79,
      79
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -4679,10 +5671,12 @@
    "clips": [
     [
      "run-cycle",
+     22,
      22
     ],
     [
      "recover-breathing",
+     151,
      151
     ]
    ]
@@ -4711,10 +5705,12 @@
    "clips": [
     [
      "sprint-cycle",
+     17,
      17
     ],
     [
      "standing-jump",
+     64,
      64
     ]
    ]
@@ -4732,14 +5728,17 @@
    "clips": [
     [
      "wind-sway",
+     58,
      58
     ],
     [
      "gust",
+     181,
      181
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -4756,14 +5755,17 @@
    "clips": [
     [
      "wind-sway",
+     67,
      67
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -4780,14 +5782,17 @@
    "clips": [
     [
      "walk-to-school",
+     27,
      27
     ],
     [
      "hitch-backpack",
+     73,
      73
     ],
     [
      "idle-breathing",
+     91,
      91
     ]
    ]
@@ -4803,10 +5808,12 @@
    "clips": [
     [
      "raise-cycle",
+     1726,
      1726
     ],
     [
      "start-lift-stop",
+     1666,
      1666
     ]
    ]
@@ -4823,14 +5830,17 @@
    "clips": [
     [
      "wind-sway",
+     109,
      109
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -4846,10 +5856,12 @@
    "clips": [
     [
      "spin",
+     46,
      46
     ],
     [
      "start-up",
+     301,
      301
     ]
    ]
@@ -4865,14 +5877,17 @@
    "clips": [
     [
      "strum-loop",
+     31,
      31
     ],
     [
      "chord-change",
+     121,
      121
     ],
     [
      "tune-up",
+     106,
      106
     ]
    ]
@@ -4888,10 +5903,12 @@
    "clips": [
     [
      "typing",
+     145,
      145
     ],
     [
      "settle-back",
+     211,
      211
     ]
    ]
@@ -4908,14 +5925,17 @@
    "clips": [
     [
      "page-turn",
+     109,
      109
     ],
     [
      "stand-up",
+     121,
      121
     ],
     [
      "lean-back",
+     151,
      151
     ]
    ]
@@ -4932,14 +5952,17 @@
    "clips": [
     [
      "open-close",
+     961,
      961
     ],
     [
      "wind-gust",
+     241,
      241
     ],
     [
      "sun-and-shade",
+     361,
      361
     ]
    ]
@@ -4956,14 +5979,17 @@
    "clips": [
     [
      "load-ramp",
+     901,
      901
     ],
     [
      "power-up",
+     4501,
      4501
     ],
     [
      "service-access",
+     97,
      97
     ]
    ]
@@ -4979,15 +6005,18 @@
    "clips": [
     [
      "walk-cycle",
+     31,
      31
     ],
     [
      "graze-cycle",
+     121,
      121
     ],
     [
      "ruminate-lying",
-     121
+     121,
+     114
     ]
    ]
   },
@@ -5002,10 +6031,12 @@
    "clips": [
     [
      "load-groceries",
+     161,
      161
     ],
     [
      "nesting-swing",
+     145,
      145
     ]
    ]
@@ -5021,11 +6052,13 @@
    "clips": [
     [
      "turn-on-and-run",
-     4501
+     4501,
+     23
     ],
     [
      "eco-and-off",
-     6301
+     6301,
+     31
     ]
    ]
   },
@@ -5041,14 +6074,17 @@
    "clips": [
     [
      "wind-sway",
+     49,
      49
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -5065,14 +6101,17 @@
    "clips": [
     [
      "raise-head-section",
+     181,
      181
     ],
     [
      "get-into-bed",
+     121,
      121
     ],
     [
      "sit-up-to-read",
+     181,
      181
     ]
    ]
@@ -5089,15 +6128,18 @@
    "clips": [
     [
      "push-cycle",
+     61,
      61
     ],
     [
      "ollie",
+     52,
      52
     ],
     [
      "pump-cruise",
-     49
+     49,
+     29
     ]
    ]
   },
@@ -5112,10 +6154,12 @@
    "clips": [
     [
      "breathing",
+     145,
      145
     ],
     [
      "turn-over",
+     241,
      241
     ]
    ]
@@ -5131,14 +6175,17 @@
    "clips": [
     [
      "slide-open-close",
+     241,
      241
     ],
     [
      "slide-open",
+     121,
      121
     ],
     [
      "sun-and-shade",
+     241,
      241
     ]
    ]
@@ -5157,18 +6204,22 @@
    "clips": [
     [
      "sun-and-shade",
+     361,
      361
     ],
     [
      "swing",
-     96
+     95,
+     95
     ],
     [
      "doors-open",
+     181,
      181
     ],
     [
      "load-ramp",
+     181,
      181
     ]
    ]
@@ -5187,14 +6238,17 @@
    "clips": [
     [
      "breeze-sway",
+     121,
      121
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -5212,14 +6266,17 @@
    "clips": [
     [
      "wind-sway",
+     49,
      49
     ],
     [
      "gust",
+     181,
      181
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -5235,15 +6292,18 @@
    "clips": [
     [
      "stagnation",
+     301,
      301
     ],
     [
      "start-up",
-     301
+     301,
+     223
     ],
     [
      "operating",
-     301
+     301,
+     204
     ]
    ]
   },
@@ -5258,10 +6318,12 @@
    "clips": [
     [
      "sunrise",
+     241,
      241
     ],
     [
      "cloud-shadow",
+     241,
      241
     ]
    ]
@@ -5277,10 +6339,12 @@
    "clips": [
     [
      "spin",
+     301,
      301
     ],
     [
      "start-and-run",
+     301,
      301
     ]
    ]
@@ -5297,14 +6361,17 @@
    "clips": [
     [
      "climb",
+     421,
      421
     ],
     [
      "live-load-ramp",
+     181,
      181
     ],
     [
      "sun-and-shade",
+     241,
      241
     ]
    ]
@@ -5320,10 +6387,12 @@
    "clips": [
     [
      "start-cooling",
+     601,
      601
     ],
     [
      "vane-swing",
+     73,
      73
     ]
    ]
@@ -5341,14 +6410,17 @@
    "clips": [
     [
      "sun-and-shade",
+     361,
      361
     ],
     [
      "doors-open",
+     241,
      241
     ],
     [
      "load-ramp",
+     181,
      181
     ]
    ]
@@ -5364,10 +6436,12 @@
    "clips": [
     [
      "loading-ramp",
+     151,
      151
     ],
     [
      "moving-point-load",
+     181,
      181
     ]
    ]
@@ -5384,14 +6458,17 @@
    "clips": [
     [
      "idle-breathing",
+     151,
      151
     ],
     [
      "shiver",
+     37,
      37
     ],
     [
      "fanning",
+     61,
      61
     ]
    ]
@@ -5407,10 +6484,12 @@
    "clips": [
     [
      "typing",
+     121,
      121
     ],
     [
      "idle-breathing",
+     151,
      151
     ]
    ]
@@ -5426,10 +6505,12 @@
    "clips": [
     [
      "scroll-and-sway",
+     181,
      181
     ],
     [
      "answer-call",
+     121,
      121
     ]
    ]
@@ -5446,10 +6527,12 @@
    "clips": [
     [
      "bowing",
+     73,
      73
     ],
     [
      "idle-breathing",
+     151,
      151
     ]
    ]
@@ -5465,10 +6548,12 @@
    "clips": [
     [
      "loading-ramp",
+     151,
      151
     ],
     [
      "eccentric-load-sweep",
+     181,
      181
     ]
    ]
@@ -5485,14 +6570,17 @@
    "clips": [
     [
      "climb-and-work",
+     121,
      121
     ],
     [
      "rated-load-ramp",
+     201,
      201
     ],
     [
      "fold-up",
+     76,
      76
     ]
    ]
@@ -5509,14 +6597,17 @@
    "clips": [
     [
      "wind-sway",
+     109,
      109
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -5532,10 +6623,12 @@
    "clips": [
     [
      "unload-stack",
+     211,
      211
     ],
     [
      "load-stack",
+     211,
      211
     ]
    ]
@@ -5553,14 +6646,17 @@
    "clips": [
     [
      "sun-and-shade",
+     361,
      361
     ],
     [
      "doors-open",
+     241,
      241
     ],
     [
      "load-ramp",
+     181,
      181
     ]
    ]
@@ -5578,10 +6674,12 @@
    "clips": [
     [
      "ignition-at-dusk",
-     1801
+     1801,
+     8
     ],
     [
      "pole-sway-in-gust",
+     241,
      241
     ]
    ]
@@ -5597,10 +6695,12 @@
    "clips": [
     [
      "idle-breathing",
+     163,
      163
     ],
     [
      "fanning-face",
+     61,
      61
     ]
    ]
@@ -5618,18 +6718,22 @@
    "clips": [
     [
      "wind-sway",
+     61,
      61
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ],
     [
      "heliotropic-tracking",
+     241,
      241
     ]
    ]
@@ -5645,10 +6749,12 @@
    "clips": [
     [
      "measuring-cycle",
+     241,
      241
     ],
     [
      "idle-breathing",
+     151,
      151
     ]
    ]
@@ -5666,14 +6772,17 @@
    "clips": [
     [
      "wind-sway",
+     127,
      127
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -5691,14 +6800,17 @@
    "clips": [
     [
      "wind-sway",
+     118,
      118
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -5714,11 +6826,13 @@
    "clips": [
     [
      "flicker",
+     31,
      31
     ],
     [
      "light-and-burn",
-     301
+     301,
+     18
     ]
    ]
   },
@@ -5733,14 +6847,17 @@
    "clips": [
     [
      "nod-to-the-beat",
+     61,
      61
     ],
     [
      "idle-scrolling",
+     91,
      91
     ],
     [
      "glance-up",
+     91,
      91
     ]
    ]
@@ -5758,11 +6875,13 @@
    "clips": [
     [
      "forehand-swing",
+     73,
      73
     ],
     [
      "idle-breathing",
-     114
+     114,
+     62
     ]
    ]
   },
@@ -5777,10 +6896,12 @@
    "clips": [
     [
      "close-down",
+     121,
      121
     ],
     [
      "open-up",
+     121,
      121
     ]
    ]
@@ -5798,14 +6919,17 @@
    "clips": [
     [
      "sit-down-and-settle",
+     76,
      76
     ],
     [
      "stand-up-and-recover",
+     121,
      121
     ],
     [
      "lie-down-on-sofa",
+     151,
      151
     ]
    ]
@@ -5821,10 +6945,12 @@
    "clips": [
     [
      "loading-ramp",
+     121,
      121
     ],
     [
      "wind-gust",
+     181,
      181
     ]
    ]
@@ -5840,14 +6966,17 @@
    "clips": [
     [
      "tilt-open-close",
+     181,
      181
     ],
     [
      "wind-pressure-pulse",
+     121,
      121
     ],
     [
      "sun-and-shade",
+     241,
      241
     ]
    ]
@@ -5863,11 +6992,13 @@
    "clips": [
     [
      "toast-cycle",
-     4501
+     4501,
+     24
     ],
     [
      "cool-down",
-     9001
+     9001,
+     16
     ]
    ]
   },
@@ -5883,10 +7014,12 @@
    "clips": [
     [
      "gesture-point",
+     241,
      241
     ],
     [
      "turn-and-wave",
+     181,
      181
     ]
    ]
@@ -5903,10 +7036,12 @@
    "clips": [
     [
      "lift-and-traverse",
+     661,
      661
     ],
     [
      "unload",
+     481,
      481
     ]
    ]
@@ -5924,10 +7059,12 @@
    "clips": [
     [
      "power-up",
-     4501
+     4501,
+     4436
     ],
     [
      "load-surge",
+     121,
      121
     ]
    ]
@@ -5944,14 +7081,17 @@
    "clips": [
     [
      "run-loop",
+     42,
      42
     ],
     [
      "stop-and-open-doors",
+     421,
      421
     ],
     [
      "pantograph-cycle",
+     361,
      361
     ]
    ]
@@ -5968,14 +7108,17 @@
    "clips": [
     [
      "pull-walk",
+     37,
      37
     ],
     [
      "tilt-and-go",
+     91,
      91
     ],
     [
      "idle-breathing",
+     121,
      121
     ]
    ]
@@ -5992,14 +7135,17 @@
    "clips": [
     [
      "wind-sway",
+     61,
      61
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -6016,14 +7162,17 @@
    "clips": [
     [
      "wind-sway",
+     151,
      151
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -6042,18 +7191,22 @@
    "clips": [
     [
      "sun-and-shade",
+     721,
      721
     ],
     [
      "swing",
-     94
+     89,
+     89
     ],
     [
      "doors-open",
+     241,
      241
     ],
     [
      "load-ramp",
+     181,
      181
     ]
    ]
@@ -6070,11 +7223,92 @@
    "clips": [
     [
      "carry",
+     46,
      46
     ],
     [
      "bellows-cycle",
+     91,
      91
+    ]
+   ]
+  },
+  "used-active-chilled-beam": {
+   "bones": 10,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "stored-closed",
+    "lifted",
+    "reinstalled",
+    "reinstalled-off",
+    "serviced"
+   ],
+   "clips": [
+    [
+     "lift",
+     301,
+     301
+    ],
+    [
+     "open-for-cleaning",
+     151,
+     151
+    ],
+    [
+     "cooling-start",
+     601,
+     601
+    ]
+   ]
+  },
+  "used-air-cooled-chiller": {
+   "bones": 8,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-off"
+   ],
+   "clips": [
+    [
+     "lift",
+     241,
+     241
+    ],
+    [
+     "staging",
+     361,
+     361
+    ]
+   ]
+  },
+  "used-air-handling-unit": {
+   "bones": 10,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "doors-open",
+    "lifted",
+    "reinstalled",
+    "reinstalled-off"
+   ],
+   "clips": [
+    [
+     "lift",
+     226,
+     226
+    ],
+    [
+     "open-doors",
+     251,
+     251
+    ],
+    [
+     "fan-start",
+     601,
+     601
     ]
    ]
   },
@@ -6091,11 +7325,40 @@
    "clips": [
     [
      "lift",
+     241,
      241
     ],
     [
      "heating-defrost",
+     1801,
      1801
+    ]
+   ]
+  },
+  "used-alphorn": {
+   "bones": 15,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "laid-down",
+    "carried",
+    "played"
+   ],
+   "clips": [
+    [
+     "carry",
+     181,
+     181
+    ],
+    [
+     "assemble",
+     193,
+     193
+    ],
+    [
+     "play",
+     241,
+     241
     ]
    ]
   },
@@ -6112,10 +7375,12 @@
    "clips": [
     [
      "carry",
-     91
+     91,
+     48
     ],
     [
      "lower-base",
+     271,
      271
     ]
    ]
@@ -6133,14 +7398,17 @@
    "clips": [
     [
      "carry",
+     61,
      61
     ],
     [
      "lid-opening",
+     91,
      91
     ],
     [
      "sustain-pedal",
+     61,
      61
     ]
    ]
@@ -6156,15 +7424,66 @@
    "clips": [
     [
      "sitting-down",
+     251,
      251
     ],
     [
      "maintenance",
+     351,
      351
     ],
     [
      "summer-day",
+     601,
      601
+    ]
+   ]
+  },
+  "used-bagpipes": {
+   "bones": 15,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "played"
+   ],
+   "clips": [
+    [
+     "carry",
+     97,
+     97
+    ],
+    [
+     "inflate",
+     181,
+     181
+    ]
+   ]
+  },
+  "used-balcony-furniture-set": {
+   "bones": 16,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "set-up",
+    "in-use"
+   ],
+   "clips": [
+    [
+     "carry",
+     91,
+     91
+    ],
+    [
+     "unfold",
+     421,
+     421
+    ],
+    [
+     "breakfast",
+     241,
+     241
     ]
    ]
   },
@@ -6180,11 +7499,40 @@
    "clips": [
     [
      "lowering",
-     401
+     401,
+     256
     ],
     [
      "dunk",
+     61,
      61
+    ]
+   ]
+  },
+  "used-bassoon": {
+   "bones": 22,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "closed",
+    "carried",
+    "played"
+   ],
+   "clips": [
+    [
+     "carry",
+     166,
+     166
+    ],
+    [
+     "assemble",
+     181,
+     181
+    ],
+    [
+     "play",
+     121,
+     121
     ]
    ]
   },
@@ -6200,14 +7548,17 @@
    "clips": [
     [
      "carry",
+     109,
      109
     ],
     [
      "bath",
+     301,
      301
     ],
     [
      "set-down",
+     91,
      91
     ]
    ]
@@ -6224,14 +7575,17 @@
    "clips": [
     [
      "carry",
+     73,
      73
     ],
     [
      "drawer-pull",
+     91,
      91
     ],
     [
      "set-down",
+     91,
      91
     ]
    ]
@@ -6248,14 +7602,17 @@
    "clips": [
     [
      "unfold",
+     386,
      386
     ],
     [
      "maintenance",
+     176,
      176
     ],
     [
      "guests-sit-down",
+     151,
      151
     ]
    ]
@@ -6271,10 +7628,12 @@
    "clips": [
     [
      "carry",
+     116,
      116
     ],
     [
      "pull-out-and-sit",
+     76,
      76
     ]
    ]
@@ -6290,10 +7649,12 @@
    "clips": [
     [
      "sheet-slide-out",
+     301,
      301
     ],
     [
      "parking-afternoon",
+     501,
      501
     ]
    ]
@@ -6312,11 +7673,13 @@
    "clips": [
     [
      "maintenance-lift",
+     101,
      101
     ],
     [
      "dusk-switching",
-     1801
+     1801,
+     8
     ]
    ]
   },
@@ -6332,10 +7695,12 @@
    "clips": [
     [
      "lift",
+     151,
      151
     ],
     [
      "start-up",
+     901,
      901
     ]
    ]
@@ -6352,10 +7717,12 @@
    "clips": [
     [
      "maintenance",
+     401,
      401
     ],
     [
      "start-up",
+     281,
      281
     ]
    ]
@@ -6372,10 +7739,12 @@
    "clips": [
     [
      "lift",
+     181,
      181
     ],
     [
      "charge",
+     1801,
      1801
     ]
    ]
@@ -6392,10 +7761,12 @@
    "clips": [
     [
      "carry",
+     121,
      121
     ],
     [
      "bedtime-climb",
+     241,
      241
     ]
    ]
@@ -6412,11 +7783,41 @@
    "clips": [
     [
      "lift",
+     251,
      251
     ],
     [
      "heat-up",
+     1801,
      1801
+    ]
+   ]
+  },
+  "used-ceiling-cassette-fan-coil": {
+   "bones": 18,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-off",
+    "filter-service"
+   ],
+   "clips": [
+    [
+     "lift",
+     251,
+     251
+    ],
+    [
+     "louvre-swing",
+     145,
+     145
+    ],
+    [
+     "start-cooling",
+     601,
+     601
     ]
    ]
   },
@@ -6431,15 +7832,39 @@
    "clips": [
     [
      "carry",
+     61,
      61
     ],
     [
      "endpin-extend",
+     64,
      64
     ],
     [
      "bowing",
+     101,
      101
+    ]
+   ]
+  },
+  "used-chain-post-fence": {
+   "bones": 47,
+   "defaultPose": "in-service",
+   "poses": [
+    "in-service",
+    "in-use",
+    "maintenance"
+   ],
+   "clips": [
+    [
+     "maintenance",
+     145,
+     145
+    ],
+    [
+     "chain-swinging",
+     175,
+     175
     ]
    ]
   },
@@ -6454,10 +7879,12 @@
    "clips": [
     [
      "relevel",
+     271,
      271
     ],
     [
      "players-sit-down",
+     181,
      181
     ]
    ]
@@ -6474,11 +7901,41 @@
    "clips": [
     [
      "carry",
+     251,
      251
     ],
     [
      "pull-drawers",
-     201
+     201,
+     190
+    ]
+   ]
+  },
+  "used-clarinet": {
+   "bones": 21,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "closed",
+    "carried",
+    "assembled",
+    "played"
+   ],
+   "clips": [
+    [
+     "carry",
+     121,
+     121
+    ],
+    [
+     "assemble",
+     277,
+     277
+    ],
+    [
+     "throat-notes",
+     121,
+     121
     ]
    ]
   },
@@ -6493,10 +7950,12 @@
    "clips": [
     [
      "carry",
+     106,
      106
     ],
     [
      "play",
+     41,
      41
     ]
    ]
@@ -6512,11 +7971,41 @@
    "clips": [
     [
      "maintenance",
+     241,
      241
     ],
     [
      "climbing-step",
+     73,
      73
+    ]
+   ]
+  },
+  "used-clothes-airer": {
+   "bones": 20,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "set-up",
+    "in-use",
+    "full-load"
+   ],
+   "clips": [
+    [
+     "carry",
+     121,
+     121
+    ],
+    [
+     "set-up",
+     241,
+     241
+    ],
+    [
+     "drying",
+     901,
+     901
     ]
    ]
   },
@@ -6533,10 +8022,12 @@
    "clips": [
     [
      "carry",
+     121,
      121
     ],
     [
      "hang-coats",
+     301,
      301
     ]
    ]
@@ -6553,15 +8044,39 @@
    "clips": [
     [
      "carry",
+     181,
      181
     ],
     [
      "set-down",
-     91
+     91,
+     85
     ],
     [
      "evening-use",
+     241,
      241
+    ]
+   ]
+  },
+  "used-compost-bins": {
+   "bones": 29,
+   "defaultPose": "in-service",
+   "poses": [
+    "in-service",
+    "maintenance",
+    "in-use"
+   ],
+   "clips": [
+    [
+     "opening-bay-2",
+     381,
+     381
+    ],
+    [
+     "steaming-morning",
+     601,
+     601
     ]
    ]
   },
@@ -6577,14 +8092,17 @@
    "clips": [
     [
      "carry",
+     201,
      201
     ],
     [
      "tilt-to-shoulder",
+     101,
      101
     ],
     [
      "pedal-change",
+     101,
      101
     ]
    ]
@@ -6601,14 +8119,17 @@
    "clips": [
     [
      "crane-lift",
+     301,
      301
     ],
     [
      "sitting-in-sun",
+     1801,
      1801
     ],
     [
      "skate-grind",
+     46,
      46
     ]
    ]
@@ -6624,15 +8145,68 @@
    "clips": [
     [
      "crane-lift",
+     401,
      401
     ],
     [
      "rally",
+     301,
      301
     ],
     [
      "summer-afternoon",
+     217,
      217
+    ]
+   ]
+  },
+  "used-control-cabinet": {
+   "bones": 6,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-open",
+    "reinstalled-off"
+   ],
+   "clips": [
+    [
+     "lift",
+     151,
+     151
+    ],
+    [
+     "open-door",
+     201,
+     201
+    ]
+   ]
+  },
+  "used-cooling-tower": {
+   "bones": 11,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-off"
+   ],
+   "clips": [
+    [
+     "lift",
+     181,
+     181
+    ],
+    [
+     "start-up",
+     601,
+     601
+    ],
+    [
+     "run",
+     121,
+     121
     ]
    ]
   },
@@ -6648,10 +8222,12 @@
    "clips": [
     [
      "carry",
+     76,
      76
     ],
     [
      "sit-down-three",
+     91,
      91
     ]
    ]
@@ -6668,14 +8244,41 @@
    "clips": [
     [
      "carry",
+     181,
      181
     ],
     [
      "set-down",
-     91
+     91,
+     83
     ],
     [
      "switch-on-warm-up",
+     901,
+     8
+    ]
+   ]
+  },
+  "used-dhw-cylinder": {
+   "bones": 17,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "unstrapped",
+    "tipped",
+    "lifted",
+    "reinstalled",
+    "reinstalled-cold"
+   ],
+   "clips": [
+    [
+     "lift",
+     421,
+     421
+    ],
+    [
+     "charge",
+     901,
      901
     ]
    ]
@@ -6693,18 +8296,22 @@
    "clips": [
     [
      "carry",
-     151
+     151,
+     108
     ],
     [
      "load-cycle",
+     251,
      251
     ],
     [
      "wash-spray",
+     101,
      101
     ],
     [
      "drying-open",
+     601,
      601
     ]
    ]
@@ -6721,10 +8328,12 @@
    "clips": [
     [
      "lift",
-     61
+     61,
+     54
     ],
     [
      "commissioning",
+     1801,
      1801
     ]
    ]
@@ -6740,10 +8349,12 @@
    "clips": [
     [
      "carry",
+     91,
      91
     ],
     [
      "play",
+     61,
      61
     ]
    ]
@@ -6760,10 +8371,12 @@
    "clips": [
     [
      "restocking",
+     211,
      211
     ],
     [
      "bag-pull-and-drop",
+     151,
      151
     ]
    ]
@@ -6780,11 +8393,13 @@
    "clips": [
     [
      "carry",
-     176
+     176,
+     119
     ],
     [
      "bowing",
-     101
+     101,
+     83
     ]
    ]
   },
@@ -6800,10 +8415,12 @@
    "clips": [
     [
      "carry",
+     101,
      101
     ],
     [
      "get-into-bed",
+     151,
      151
     ]
    ]
@@ -6819,10 +8436,12 @@
    "clips": [
     [
      "maintenance",
+     181,
      181
     ],
     [
      "swinging",
+     80,
      80
     ]
    ]
@@ -6838,11 +8457,35 @@
    "clips": [
     [
      "carry",
+     61,
      61
     ],
     [
      "groove",
+     51,
      51
+    ]
+   ]
+  },
+  "used-dry-cooler": {
+   "bones": 14,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-idle"
+   ],
+   "clips": [
+    [
+     "lift",
+     241,
+     241
+    ],
+    [
+     "fan-start",
+     421,
+     421
     ]
    ]
   },
@@ -6858,11 +8501,36 @@
    "clips": [
     [
      "lift",
+     251,
      251
     ],
     [
      "run-up",
+     1801,
      1801
+    ]
+   ]
+  },
+  "used-ebike-charging-pillar": {
+   "bones": 7,
+   "defaultPose": "in-service",
+   "poses": [
+    "in-service",
+    "maintenance",
+    "in-use",
+    "charging",
+    "night-standby"
+   ],
+   "clips": [
+    [
+     "maintenance",
+     73,
+     73
+    ],
+    [
+     "charging",
+     481,
+     481
     ]
    ]
   },
@@ -6877,10 +8545,12 @@
    "clips": [
     [
      "carry",
+     101,
      101
     ],
     [
      "groove",
+     61,
      61
     ]
    ]
@@ -6897,14 +8567,17 @@
    "clips": [
     [
      "carry",
+     111,
      111
     ],
     [
      "oven-heating",
-     901
+     901,
+     16
     ],
     [
      "open-door",
+     151,
      151
     ]
    ]
@@ -6921,14 +8594,17 @@
    "clips": [
     [
      "carry",
+     101,
      101
     ],
     [
      "valves-warm-up",
-     241
+     241,
+     143
     ],
     [
      "strum",
+     16,
      16
     ]
    ]
@@ -6944,14 +8620,17 @@
    "clips": [
     [
      "carry",
-     201
+     201,
+     85
     ],
     [
      "kick-stroke",
+     31,
      31
     ],
     [
      "set-up",
+     141,
      141
     ]
    ]
@@ -6968,14 +8647,17 @@
    "clips": [
     [
      "carry",
+     201,
      201
     ],
     [
      "open-and-warm-up",
-     301
+     301,
+     23
     ],
     [
      "phrase",
+     51,
      51
     ]
    ]
@@ -6992,10 +8674,12 @@
    "clips": [
     [
      "lift",
-     181
+     181,
+     126
     ],
     [
      "heat-up",
+     1801,
      1801
     ]
    ]
@@ -7012,15 +8696,40 @@
    "clips": [
     [
      "carry",
+     97,
      97
     ],
     [
      "extend",
+     157,
      157
     ],
     [
      "lay-the-table",
+     181,
      181
+    ]
+   ]
+  },
+  "used-fire-dampers": {
+   "bones": 14,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-closed"
+   ],
+   "clips": [
+    [
+     "lift",
+     201,
+     201
+    ],
+    [
+     "blade-closing",
+     601,
+     601
     ]
    ]
   },
@@ -7038,11 +8747,39 @@
    "clips": [
     [
      "carry",
+     121,
      121
     ],
     [
      "switch-and-dim",
+     241,
      241
+    ]
+   ]
+  },
+  "used-flute-and-piccolo": {
+   "bones": 19,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "played"
+   ],
+   "clips": [
+    [
+     "carry",
+     151,
+     151
+    ],
+    [
+     "assemble",
+     226,
+     226
+    ],
+    [
+     "play",
+     121,
+     121
     ]
    ]
   },
@@ -7059,10 +8796,12 @@
    "clips": [
     [
      "carry",
+     101,
      101
     ],
     [
      "unfold",
+     151,
      151
     ]
    ]
@@ -7080,14 +8819,17 @@
    "clips": [
     [
      "lift-out",
+     1201,
      1201
     ],
     [
      "shot-on-crossbar",
+     97,
      97
     ],
     [
      "tipping-check",
+     361,
      361
     ]
    ]
@@ -7104,11 +8846,35 @@
    "clips": [
     [
      "lift",
+     126,
      126
     ],
     [
      "firing-cycle",
+     361,
      361
+    ]
+   ]
+  },
+  "used-french-horn": {
+   "bones": 29,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "closed",
+    "carried",
+    "played"
+   ],
+   "clips": [
+    [
+     "carry",
+     121,
+     121
+    ],
+    [
+     "valves",
+     121,
+     102
     ]
    ]
   },
@@ -7124,15 +8890,90 @@
    "clips": [
     [
      "carry",
+     211,
      211
     ],
     [
      "set-down",
+     181,
      181
     ],
     [
      "door-cycle",
+     241,
      241
+    ]
+   ]
+  },
+  "used-gasketed-plate-exchanger": {
+   "bones": 10,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "opened",
+    "lifted",
+    "reinstalled",
+    "reinstalled-cold"
+   ],
+   "clips": [
+    [
+     "lift",
+     181,
+     181
+    ],
+    [
+     "open-pack",
+     241,
+     241
+    ],
+    [
+     "warm-up",
+     901,
+     901
+    ]
+   ]
+  },
+  "used-hall-unit-heater": {
+   "bones": 11,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-off"
+   ],
+   "clips": [
+    [
+     "lift",
+     241,
+     241
+    ],
+    [
+     "louvre-sweep",
+     361,
+     361
+    ]
+   ]
+  },
+  "used-hammered-dulcimer": {
+   "bones": 13,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "played",
+    "carried",
+    "packed"
+   ],
+   "clips": [
+    [
+     "carry",
+     151,
+     151
+    ],
+    [
+     "strike",
+     26,
+     26
     ]
    ]
   },
@@ -7148,14 +8989,17 @@
    "clips": [
     [
      "carry",
+     151,
      151
     ],
     [
      "pumping",
+     31,
      31
     ],
     [
      "open-for-playing",
+     101,
      101
     ]
    ]
@@ -7172,14 +9016,17 @@
    "clips": [
     [
      "carry",
+     121,
      121
     ],
     [
      "set-up",
+     121,
      121
     ],
     [
      "mealtime",
+     241,
      241
     ]
    ]
@@ -7196,11 +9043,62 @@
    "clips": [
     [
      "carry",
-     151
+     151,
+     108
     ],
     [
      "door-cycle",
+     201,
      201
+    ]
+   ]
+  },
+  "used-insect-hotel": {
+   "bones": 13,
+   "defaultPose": "in-service",
+   "poses": [
+    "in-service",
+    "maintenance",
+    "in-use"
+   ],
+   "clips": [
+    [
+     "opening-for-refill",
+     193,
+     193
+    ],
+    [
+     "sunny-morning",
+     501,
+     501
+    ]
+   ]
+  },
+  "used-instrument-flight-cases": {
+   "bones": 6,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "rolled",
+    "rolled-far",
+    "played"
+   ],
+   "clips": [
+    [
+     "carry",
+     76,
+     76
+    ],
+    [
+     "roll",
+     76,
+     76
+    ],
+    [
+     "lid-open",
+     76,
+     76
     ]
    ]
   },
@@ -7216,11 +9114,69 @@
    "clips": [
     [
      "lift",
+     181,
      181
     ],
     [
      "start-up",
+     601,
      601
+    ]
+   ]
+  },
+  "used-ironing-board": {
+   "bones": 6,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "set-up",
+    "in-use",
+    "iron-parked",
+    "lowered"
+   ],
+   "clips": [
+    [
+     "carry",
+     106,
+     106
+    ],
+    [
+     "unfold",
+     181,
+     181
+    ],
+    [
+     "ironing",
+     181,
+     181
+    ]
+   ]
+  },
+  "used-kids-bicycle": {
+   "bones": 11,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "pushed",
+    "in-use"
+   ],
+   "clips": [
+    [
+     "carry",
+     121,
+     121
+    ],
+    [
+     "push",
+     43,
+     43
+    ],
+    [
+     "ride",
+     34,
+     34
     ]
    ]
   },
@@ -7236,11 +9192,34 @@
    "clips": [
     [
      "carry",
+     121,
      121
     ],
     [
      "use-doors-and-drawer",
+     301,
      301
+    ]
+   ]
+  },
+  "used-leaf-collection-cart": {
+   "bones": 8,
+   "defaultPose": "in-service",
+   "poses": [
+    "in-service",
+    "maintenance",
+    "in-use"
+   ],
+   "clips": [
+    [
+     "maintenance",
+     301,
+     301
+    ],
+    [
+     "pushing",
+     36,
+     36
     ]
    ]
   },
@@ -7255,10 +9234,12 @@
    "clips": [
     [
      "maintenance",
+     211,
      211
     ],
     [
      "filling",
+     121,
      121
     ]
    ]
@@ -7274,15 +9255,40 @@
    "clips": [
     [
      "carry",
+     51,
      51
     ],
     [
      "march",
+     26,
      26
     ],
     [
      "snares-on",
+     13,
      13
+    ]
+   ]
+  },
+  "used-metronome-and-tuner-kit": {
+   "bones": 23,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "folded",
+    "carried",
+    "played"
+   ],
+   "clips": [
+    [
+     "carry",
+     176,
+     176
+    ],
+    [
+     "tick",
+     39,
+     39
     ]
    ]
   },
@@ -7298,11 +9304,63 @@
    "clips": [
     [
      "carry",
-     151
+     151,
+     108
     ],
     [
      "reheat",
+     401,
      401
+    ]
+   ]
+  },
+  "used-mixing-console": {
+   "bones": 5,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "closed",
+    "carried",
+    "played"
+   ],
+   "clips": [
+    [
+     "carry",
+     176,
+     176
+    ],
+    [
+     "case-opening",
+     126,
+     126
+    ],
+    [
+     "mixing",
+     601,
+     601
+    ]
+   ]
+  },
+  "used-motorised-valve-crate": {
+   "bones": 14,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-closed",
+    "reinstalled-open"
+   ],
+   "clips": [
+    [
+     "lift",
+     151,
+     151
+    ],
+    [
+     "stem-stroke",
+     361,
+     361
     ]
    ]
   },
@@ -7318,15 +9376,61 @@
    "clips": [
     [
      "carry",
+     91,
      91
     ],
     [
      "close-lid",
+     121,
      121
     ],
     [
      "set-down",
+     61,
      61
+    ]
+   ]
+  },
+  "used-music-stands-and-chairs": {
+   "bones": 60,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "played"
+   ],
+   "clips": [
+    [
+     "carry",
+     76,
+     76
+    ],
+    [
+     "unfold",
+     164,
+     164
+    ]
+   ]
+  },
+  "used-mvhr-wall-unit": {
+   "bones": 7,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-off"
+   ],
+   "clips": [
+    [
+     "lift",
+     101,
+     101
+    ],
+    [
+     "filter-change",
+     241,
+     180
     ]
    ]
   },
@@ -7342,11 +9446,13 @@
    "clips": [
     [
      "carry",
+     151,
      151
     ],
     [
      "heat-up",
-     1201
+     1201,
+     14
     ]
    ]
   },
@@ -7361,11 +9467,40 @@
    "clips": [
     [
      "bar-change",
+     361,
      361
     ],
     [
      "pull-up-set",
+     181,
      181
+    ]
+   ]
+  },
+  "used-pa-system": {
+   "bones": 10,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "extended",
+    "played"
+   ],
+   "clips": [
+    [
+     "carry",
+     101,
+     101
+    ],
+    [
+     "stands-extend",
+     201,
+     201
+    ],
+    [
+     "running",
+     601,
+     251
     ]
    ]
   },
@@ -7381,10 +9516,12 @@
    "clips": [
     [
      "lift",
+     201,
      201
     ],
     [
      "heat-up",
+     1201,
      1201
     ]
    ]
@@ -7401,10 +9538,12 @@
    "clips": [
     [
      "maintenance",
+     101,
      101
     ],
     [
      "drag-and-recline",
+     251,
      251
     ]
    ]
@@ -7422,11 +9561,13 @@
    "clips": [
     [
      "dusk-switching",
-     1801
+     1801,
+     608
     ],
     [
      "maintenance",
-     601
+     601,
+     486
     ]
    ]
   },
@@ -7442,11 +9583,35 @@
    "clips": [
     [
      "maintenance",
+     301,
      301
     ],
     [
      "reading",
+     361,
      361
+    ]
+   ]
+  },
+  "used-park-pavilion": {
+   "bones": 49,
+   "defaultPose": "in-service",
+   "poses": [
+    "in-service",
+    "maintenance",
+    "in-use",
+    "winter-snow"
+   ],
+   "clips": [
+    [
+     "roof-inspection",
+     721,
+     721
+    ],
+    [
+     "shower-shelter",
+     901,
+     901
     ]
    ]
   },
@@ -7462,11 +9627,57 @@
    "clips": [
     [
      "lift",
+     141,
      141
     ],
     [
      "cold-start",
+     1501,
      1501
+    ]
+   ]
+  },
+  "used-pergola": {
+   "bones": 21,
+   "defaultPose": "in-service",
+   "poses": [
+    "in-service",
+    "maintenance",
+    "in-use",
+    "winter-snow"
+   ],
+   "clips": [
+    [
+     "rafter-lift-out",
+     301,
+     301
+    ],
+    [
+     "shade-afternoon",
+     601,
+     601
+    ]
+   ]
+  },
+  "used-picket-playground-fence": {
+   "bones": 16,
+   "defaultPose": "in-service",
+   "poses": [
+    "in-service",
+    "maintenance",
+    "in-use",
+    "design-rail-load"
+   ],
+   "clips": [
+    [
+     "maintenance",
+     301,
+     301
+    ],
+    [
+     "gate-swing",
+     301,
+     301
     ]
    ]
   },
@@ -7481,11 +9692,40 @@
    "clips": [
     [
      "maintenance",
+     251,
      251
     ],
     [
      "spinning",
+     61,
      61
+    ]
+   ]
+  },
+  "used-pram-gate-barrier": {
+   "bones": 14,
+   "defaultPose": "in-service",
+   "poses": [
+    "in-service",
+    "maintenance",
+    "in-use",
+    "rail-load"
+   ],
+   "clips": [
+    [
+     "lift-out",
+     781,
+     781
+    ],
+    [
+     "cyclist-passing",
+     121,
+     121
+    ],
+    [
+     "rail-load-check",
+     301,
+     301
     ]
    ]
   },
@@ -7500,10 +9740,12 @@
    "clips": [
     [
      "maintenance",
+     241,
      241
     ],
     [
      "pumping",
+     181,
      181
     ]
    ]
@@ -7520,10 +9762,34 @@
    "clips": [
     [
      "lift",
+     251,
      251
     ],
     [
      "heat-up",
+     1201,
+     1201
+    ]
+   ]
+  },
+  "used-raised-garden-bed": {
+   "bones": 5,
+   "defaultPose": "in-service",
+   "poses": [
+    "in-service",
+    "maintenance",
+    "in-use",
+    "sitting-on-rim"
+   ],
+   "clips": [
+    [
+     "maintenance",
+     361,
+     361
+    ],
+    [
+     "watering",
+     1201,
      1201
     ]
    ]
@@ -7541,11 +9807,61 @@
    "clips": [
     [
      "carry",
+     121,
      121
     ],
     [
      "recline",
+     121,
      121
+    ]
+   ]
+  },
+  "used-recorder-set": {
+   "bones": 21,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "played"
+   ],
+   "clips": [
+    [
+     "carry",
+     121,
+     121
+    ],
+    [
+     "take-up",
+     121,
+     121
+    ],
+    [
+     "play",
+     121,
+     121
+    ]
+   ]
+  },
+  "used-rectangular-duct-stack": {
+   "bones": 12,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-off"
+   ],
+   "clips": [
+    [
+     "lift",
+     251,
+     251
+    ],
+    [
+     "fan-start",
+     601,
+     601
     ]
    ]
   },
@@ -7560,11 +9876,91 @@
    "clips": [
     [
      "emptying",
+     271,
      271
     ],
     [
      "dropping-litter",
+     121,
      121
+    ]
+   ]
+  },
+  "used-refrigerant-cylinders": {
+   "bones": 19,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "carried",
+    "connected",
+    "reinstalled"
+   ],
+   "clips": [
+    [
+     "lift",
+     181,
+     181
+    ],
+    [
+     "carry-to-scale",
+     541,
+     541
+    ],
+    [
+     "recovery",
+     901,
+     901
+    ]
+   ]
+  },
+  "used-rocking-horse": {
+   "bones": 20,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "in-use",
+    "rocked-back",
+    "rocked-forward"
+   ],
+   "clips": [
+    [
+     "carry",
+     121,
+     121
+    ],
+    [
+     "mount",
+     121,
+     121
+    ],
+    [
+     "rocking",
+     55,
+     55
+    ]
+   ]
+  },
+  "used-roof-exhaust-fan": {
+   "bones": 14,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-off"
+   ],
+   "clips": [
+    [
+     "lift",
+     251,
+     251
+    ],
+    [
+     "impeller-spin",
+     251,
+     251
     ]
    ]
   },
@@ -7579,11 +9975,35 @@
    "clips": [
     [
      "digging",
+     151,
      151
     ],
     [
      "maintenance-lift",
+     201,
      201
+    ]
+   ]
+  },
+  "used-saxophone": {
+   "bones": 23,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "packed",
+    "carried",
+    "played"
+   ],
+   "clips": [
+    [
+     "carry",
+     211,
+     211
+    ],
+    [
+     "keys",
+     121,
+     121
     ]
    ]
   },
@@ -7599,10 +10019,12 @@
    "clips": [
     [
      "see-saw",
+     79,
      79
     ],
     [
      "maintenance",
+     301,
      301
     ]
    ]
@@ -7619,10 +10041,12 @@
    "clips": [
     [
      "carry",
+     301,
      301
     ],
     [
      "stitching",
+     73,
      73
     ]
    ]
@@ -7640,10 +10064,12 @@
    "clips": [
     [
      "carry",
+     109,
      109
     ],
     [
      "tip-out-flap",
+     91,
      91
     ]
    ]
@@ -7659,11 +10085,134 @@
    "clips": [
     [
      "child-sliding",
+     81,
      81
     ],
     [
      "dismantle-roof",
+     401,
      401
+    ]
+   ]
+  },
+  "used-solar-collector-pallet": {
+   "bones": 9,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-dawn"
+   ],
+   "clips": [
+    [
+     "lift",
+     251,
+     251
+    ],
+    [
+     "sun-up",
+     3601,
+     3601
+    ]
+   ]
+  },
+  "used-sousaphone": {
+   "bones": 13,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "bell-off",
+    "carried",
+    "played"
+   ],
+   "clips": [
+    [
+     "carry",
+     121,
+     121
+    ],
+    [
+     "march",
+     61,
+     61
+    ]
+   ]
+  },
+  "used-spiral-duct-bundle": {
+   "bones": 9,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-off"
+   ],
+   "clips": [
+    [
+     "lift",
+     151,
+     110
+    ],
+    [
+     "fan-start",
+     601,
+     601
+    ]
+   ]
+  },
+  "used-split-outdoor-unit": {
+   "bones": 10,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-off"
+   ],
+   "clips": [
+    [
+     "lift",
+     181,
+     181
+    ],
+    [
+     "fan",
+     121,
+     121
+    ],
+    [
+     "start-up",
+     361,
+     361
+    ]
+   ]
+  },
+  "used-splitter-silencer": {
+   "bones": 7,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "splitter-pulled",
+    "lifted",
+    "reinstalled",
+    "reinstalled-off"
+   ],
+   "clips": [
+    [
+     "lift",
+     251,
+     251
+    ],
+    [
+     "pull-splitter",
+     201,
+     201
+    ],
+    [
+     "fan-start",
+     601,
+     601
     ]
    ]
   },
@@ -7679,10 +10228,12 @@
    "clips": [
     [
      "maintenance",
+     181,
      181
     ],
     [
      "rocking",
+     24,
      24
     ]
    ]
@@ -7698,15 +10249,45 @@
    "clips": [
     [
      "carry",
+     61,
      61
     ],
     [
      "unfold-stand",
+     46,
      46
     ],
     [
      "sustain-pedal",
+     51,
      51
+    ]
+   ]
+  },
+  "used-stainless-flue-sections": {
+   "bones": 33,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-cold"
+   ],
+   "clips": [
+    [
+     "lift",
+     151,
+     151
+    ],
+    [
+     "install",
+     691,
+     691
+    ],
+    [
+     "firing",
+     1801,
+     1801
     ]
    ]
   },
@@ -7722,10 +10303,12 @@
    "clips": [
     [
      "lift",
+     181,
      181
     ],
     [
      "filling",
+     601,
      601
     ]
    ]
@@ -7743,10 +10326,12 @@
    "clips": [
     [
      "lift",
+     201,
      201
     ],
     [
      "heat-up",
+     1201,
      1201
     ]
    ]
@@ -7763,14 +10348,17 @@
    "clips": [
     [
      "carry",
+     81,
      81
     ],
     [
      "case-opening",
+     101,
      101
     ],
     [
      "strumming",
+     51,
      51
     ]
    ]
@@ -7786,15 +10374,46 @@
    "clips": [
     [
      "maintenance",
-     241
+     241,
+     169
     ],
     [
      "sunbather-lies-down",
+     121,
      121
     ],
     [
      "tree-shade-passes",
+     1801,
      1801
+    ]
+   ]
+  },
+  "used-swirl-diffuser-crate": {
+   "bones": 9,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "taken-out",
+    "lifted",
+    "reinstalled",
+    "reinstalled-off"
+   ],
+   "clips": [
+    [
+     "lift",
+     251,
+     251
+    ],
+    [
+     "take-out",
+     176,
+     176
+    ],
+    [
+     "supply-start",
+     601,
+     601
     ]
    ]
   },
@@ -7809,14 +10428,17 @@
    "clips": [
     [
      "carry",
+     49,
      49
     ],
     [
      "strike",
+     61,
      61
     ],
     [
      "pedal-tuning",
+     76,
      76
     ]
    ]
@@ -7834,10 +10456,12 @@
    "clips": [
     [
      "lift",
+     251,
      251
     ],
     [
      "heat-up",
+     901,
      901
     ]
    ]
@@ -7853,14 +10477,17 @@
    "clips": [
     [
      "segment-lift-out",
+     181,
      181
     ],
     [
      "visitors-sit-down",
+     241,
      241
     ],
     [
      "canopy-shade-cycle",
+     1801,
      1801
     ]
    ]
@@ -7877,11 +10504,35 @@
    "clips": [
     [
      "lift",
+     201,
      201
     ],
     [
      "heat-up",
+     601,
      601
+    ]
+   ]
+  },
+  "used-trombone": {
+   "bones": 19,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "case-open",
+    "carried",
+    "played"
+   ],
+   "clips": [
+    [
+     "carry",
+     121,
+     121
+    ],
+    [
+     "slide",
+     121,
+     121
     ]
    ]
   },
@@ -7897,11 +10548,35 @@
    "clips": [
     [
      "carry",
+     121,
      121
     ],
     [
      "valves",
-     121
+     121,
+     85
+    ]
+   ]
+  },
+  "used-tuba": {
+   "bones": 29,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "closed",
+    "carried",
+    "played"
+   ],
+   "clips": [
+    [
+     "carry",
+     133,
+     133
+    ],
+    [
+     "valves",
+     121,
+     110
     ]
    ]
   },
@@ -7918,19 +10593,45 @@
    "clips": [
     [
      "carry",
+     151,
      151
     ],
     [
      "drying-cycle",
+     144001,
      144001
     ],
     [
      "empty-tank",
+     201,
      201
     ],
     [
      "clean-filter",
+     251,
      251
+    ]
+   ]
+  },
+  "used-turntable-dj-setup": {
+   "bones": 14,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "closed",
+    "carried",
+    "played"
+   ],
+   "clips": [
+    [
+     "carry",
+     351,
+     351
+    ],
+    [
+     "platter-spin",
+     91,
+     91
     ]
    ]
   },
@@ -7947,11 +10648,13 @@
    "clips": [
     [
      "carry",
+     91,
      91
     ],
     [
      "flap-and-drawer",
-     241
+     241,
+     164
     ]
    ]
   },
@@ -7967,10 +10670,12 @@
    "clips": [
     [
      "lift",
+     151,
      151
     ],
     [
      "heat-up",
+     901,
      901
     ]
    ]
@@ -7987,15 +10692,18 @@
    "clips": [
     [
      "carry",
+     111,
      111
     ],
     [
      "pedal",
+     101,
      101
     ],
     [
      "open-lid",
-     126
+     126,
+     121
     ]
    ]
   },
@@ -8011,10 +10719,12 @@
    "clips": [
     [
      "bowing",
+     101,
      101
     ],
     [
      "carry",
+     61,
      61
     ]
    ]
@@ -8032,15 +10742,18 @@
    "clips": [
     [
      "open-case",
-     61
+     61,
+     55
     ],
     [
      "bowing",
+     101,
      101
     ],
     [
      "carry",
-     151
+     151,
+     110
     ]
    ]
   },
@@ -8056,11 +10769,13 @@
    "clips": [
     [
      "lift",
+     141,
      141
     ],
     [
      "firing",
-     201
+     201,
+     27
     ]
    ]
   },
@@ -8077,14 +10792,17 @@
    "clips": [
     [
      "carry",
+     101,
      101
     ],
     [
      "open-bar-flap",
+     126,
      126
     ],
     [
      "pull-drawer",
+     76,
      76
     ]
    ]
@@ -8103,14 +10821,17 @@
    "clips": [
     [
      "carry",
+     91,
      91
     ],
     [
      "wash-hands",
+     201,
      201
     ],
     [
      "drawer-pull",
+     91,
      91
     ]
    ]
@@ -8127,10 +10848,12 @@
    "clips": [
     [
      "carry",
+     241,
      241
     ],
     [
      "wash-60",
+     1801,
      1801
     ]
    ]
@@ -8147,10 +10870,12 @@
    "clips": [
     [
      "maintenance",
+     301,
      301
     ],
     [
      "water-play",
+     241,
      241
     ]
    ]
@@ -8166,10 +10891,12 @@
    "clips": [
     [
      "maintenance",
+     181,
      181
     ],
     [
      "rotating",
+     151,
      151
     ]
    ]
@@ -8187,11 +10914,35 @@
    "clips": [
     [
      "carry",
+     73,
      73
     ],
     [
      "flush",
+     241,
      241
+    ]
+   ]
+  },
+  "used-wheelbarrow": {
+   "bones": 4,
+   "defaultPose": "in-service",
+   "poses": [
+    "in-service",
+    "maintenance",
+    "in-use",
+    "emptying"
+   ],
+   "clips": [
+    [
+     "maintenance",
+     181,
+     181
+    ],
+    [
+     "push-and-empty",
+     361,
+     361
     ]
    ]
   },
@@ -8208,10 +10959,12 @@
    "clips": [
     [
      "carry",
+     97,
      97
     ],
     [
      "sit-down-to-read",
+     121,
      121
     ]
    ]
@@ -8228,10 +10981,12 @@
    "clips": [
     [
      "carry",
+     121,
      121
     ],
     [
      "drawers",
+     241,
      241
     ]
    ]
@@ -8248,10 +11003,34 @@
    "clips": [
     [
      "carry",
+     66,
      66
     ],
     [
      "mallet-strokes",
+     31,
+     31
+    ]
+   ]
+  },
+  "used-zither": {
+   "bones": 12,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "case-closed",
+    "carried",
+    "played"
+   ],
+   "clips": [
+    [
+     "carry",
+     151,
+     151
+    ],
+    [
+     "pluck",
+     31,
      31
     ]
    ]
@@ -8267,11 +11046,13 @@
    "clips": [
     [
      "floor-stroke",
+     61,
      61
     ],
     [
      "run-and-park",
-     22501
+     22501,
+     135
     ]
    ]
   },
@@ -8286,10 +11067,12 @@
    "clips": [
     [
      "drive-by",
+     145,
      145
     ],
     [
      "arrive-and-park",
+     241,
      241
     ]
    ]
@@ -8306,18 +11089,22 @@
    "clips": [
     [
      "spin-topspin",
+     25,
      25
     ],
     [
      "spin-float",
-     73
+     73,
+     60
     ],
     [
      "squash-contact",
+     21,
      21
     ],
     [
      "bounce",
+     97,
      97
     ]
    ]
@@ -8334,10 +11121,12 @@
    "clips": [
     [
      "spike-and-block",
+     201,
      201
     ],
     [
      "mop-drying",
+     181,
      181
     ]
    ]
@@ -8354,14 +11143,17 @@
    "clips": [
     [
      "ball-into-net",
+     73,
      73
     ],
     [
      "wind-ripple",
+     73,
      73
     ],
     [
      "lower-to-women",
+     241,
      241
     ]
    ]
@@ -8382,118 +11174,147 @@
    "clips": [
     [
      "ready-stance",
-     73
+     73,
+     71
     ],
     [
      "walk",
+     33,
      33
     ],
     [
      "jog",
+     23,
      23
     ],
     [
      "run",
+     16,
      16
     ],
     [
      "backpedal",
+     18,
      18
     ],
     [
      "shuffle-left",
+     15,
      15
     ],
     [
      "shuffle-right",
+     15,
      15
     ],
     [
      "crossover-left",
+     19,
      19
     ],
     [
      "crossover-right",
+     19,
      19
     ],
     [
      "transition-to-approach",
+     52,
      52
     ],
     [
      "approach-spike",
+     76,
      76
     ],
     [
      "block-jump",
+     55,
      55
     ],
     [
      "float-serve",
+     67,
      67
     ],
     [
      "topspin-serve",
+     76,
      76
     ],
     [
      "jump-serve",
+     97,
      97
     ],
     [
      "jump-float-serve",
+     79,
      79
     ],
     [
      "overhand-set",
+     40,
      40
     ],
     [
      "back-set",
+     40,
      40
     ],
     [
      "bump-set",
+     43,
      43
     ],
     [
      "forearm-pass",
+     43,
      43
     ],
     [
      "dig",
+     46,
      46
     ],
     [
      "sprawl",
+     67,
      67
     ],
     [
      "tip",
+     61,
      61
     ],
     [
      "celebrate",
+     49,
      49
     ],
     [
      "underhand-serve",
+     55,
      55
     ],
     [
      "pokey",
+     61,
      61
     ],
     [
      "pancake",
+     67,
      67
     ],
     [
      "swing-block-close",
+     37,
      37
     ],
     [
      "swing-block-jump",
+     55,
      55
     ]
    ]
@@ -8510,14 +11331,17 @@
    "clips": [
     [
      "walk-with-tray",
+     37,
      37
     ],
     [
      "idle-breathing",
+     151,
      151
     ],
     [
      "serve-at-table",
+     103,
      103
     ]
    ]
@@ -8534,14 +11358,17 @@
    "clips": [
     [
      "walk-cycle",
+     37,
      37
     ],
     [
      "glance-at-watch",
+     121,
      121
     ],
     [
      "idle-breathing",
+     121,
      121
     ]
    ]
@@ -8558,14 +11385,17 @@
    "clips": [
     [
      "toddle",
+     23,
      23
     ],
     [
      "squat-and-stand",
+     97,
      97
     ],
     [
      "idle-breathing",
+     70,
      70
     ]
    ]
@@ -8581,10 +11411,12 @@
    "clips": [
     [
      "lid-open-close",
+     91,
      91
     ],
     [
      "waste-fill",
+     181,
      181
     ]
    ]
@@ -8601,14 +11433,17 @@
    "clips": [
     [
      "wave",
+     37,
      37
     ],
     [
      "hail-and-wave",
+     109,
      109
     ],
     [
      "idle-breathing",
+     151,
      151
     ]
    ]
@@ -8624,14 +11459,17 @@
    "clips": [
     [
      "wind-sway",
+     157,
      157
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -8648,10 +11486,12 @@
    "clips": [
     [
      "load-cycle",
+     361,
      361
     ],
     [
      "start-and-lift",
+     301,
      301
     ]
    ]
@@ -8668,14 +11508,17 @@
    "clips": [
     [
      "wheelchair-ascent",
+     301,
      301
     ],
     [
      "live-load-ramp",
+     181,
      181
     ],
     [
      "sun-and-shade",
+     241,
      241
     ]
    ]
@@ -8692,15 +11535,18 @@
    "clips": [
     [
      "push-cycle",
+     91,
      91
     ],
     [
      "ramp-roll",
+     114,
      114
     ],
     [
      "rest-in-chair",
-     151
+     151,
+     111
     ]
    ]
   },
@@ -8716,14 +11562,17 @@
    "clips": [
     [
      "wind-sway",
+     97,
      97
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -8740,14 +11589,17 @@
    "clips": [
     [
      "wind-sway",
+     73,
      73
     ],
     [
      "gust",
+     241,
      241
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]
@@ -8765,14 +11617,17 @@
    "clips": [
     [
      "squat-lift",
+     97,
      97
     ],
     [
      "carry-walk",
+     34,
      34
     ],
     [
      "set-down",
+     91,
      91
     ]
    ]
@@ -8789,14 +11644,17 @@
    "clips": [
     [
      "hammering",
+     37,
      37
     ],
     [
      "break-and-rock",
+     121,
      121
     ],
     [
      "idle-breathing",
+     151,
      151
     ]
    ]
@@ -8812,10 +11670,12 @@
    "clips": [
     [
      "pull-walk",
+     37,
      37
     ],
     [
      "pump-lift",
+     133,
      133
     ]
    ]
@@ -8833,14 +11693,17 @@
    "clips": [
     [
      "wind-sway",
+     37,
      37
     ],
     [
      "gust",
+     166,
      166
     ],
     [
      "diurnal-transpiration",
+     241,
      241
     ]
    ]

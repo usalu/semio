@@ -1,6 +1,8 @@
 """🧪 Exercises the Pages assembler against temporary checkouts."""
 from pathlib import Path
 import runpy
+import os
+import shutil
 import sys
 import tempfile
 import unittest
@@ -83,6 +85,78 @@ class AssemblyTests(unittest.TestCase):
         self.assertEqual((self.pages / "custom.txt").read_text(), "Keep this")
         self.assertTrue((self.pages / ".git").is_dir())
         self.assertIn("semio · Map", (self.pages / "map/index.html").read_text(encoding="utf-8"))
+
+    def test_publish_failure_rolls_back_changed_and_created_files(self):
+        (self.map / "a.js").write_text("new")
+        (self.pages / "a.js").write_text("old")
+        os.chmod(self.pages / "a.js", 0o640)
+        os.utime(self.pages / "a.js", ns=(1600000000000000000, 1600000000000000000))
+        before = (self.pages / "a.js").stat()
+        (self.map / "b.js").write_text("created")
+        original = Path.replace
+        def fail_on_entry(source, target):
+            if Path(target) == self.pages / "index.html":
+                raise OSError("injected publication failure")
+            return original(source, target)
+        with patch.object(Path, "replace", fail_on_entry), self.assertRaises(OSError):
+            self.assemble()
+        self.assertEqual((self.pages / "a.js").read_text(), "old")
+        after = (self.pages / "a.js").stat()
+        self.assertEqual((after.st_mtime_ns, after.st_mode), (before.st_mtime_ns, before.st_mode))
+        self.assertFalse((self.pages / "b.js").exists())
+        self.assertEqual((self.pages / "index.html").read_text(), "Published")
+        self.assertEqual((self.pages / "custom.txt").read_text(), "Keep this")
+        self.assertTrue((self.pages / ".git").is_dir())
+
+    def test_rollback_preserves_foreign_edit(self):
+        (self.map / "a.js").write_text("new")
+        (self.pages / "a.js").write_text("old")
+        original = Path.replace
+        def intervene(source, target):
+            if Path(target) == self.pages / "index.html":
+                (self.pages / "a.js").write_text("foreign")
+                raise OSError("injected publication failure")
+            return original(source, target)
+        with patch.object(Path, "replace", intervene), self.assertRaises(ExceptionGroup) as failure:
+            self.assemble()
+        self.assertIn("rollback was incomplete", str(failure.exception))
+        recovery = next(x for x in failure.exception.exceptions if isinstance(x, OSError) and str(x).startswith("Recovery backups: "))
+        backup = Path(str(recovery).removeprefix("Recovery backups: "))
+        self.addCleanup(shutil.rmtree, backup, ignore_errors=True)
+        self.assertEqual((backup / "a.js").read_text(), "old")
+        self.assertEqual((self.pages / "a.js").read_text(), "foreign")
+        self.assertEqual((self.pages / "index.html").read_text(), "Published")
+
+    def test_absent_target_is_rechecked_before_install(self):
+        source = self.map / "a.js"
+        source.write_text("new")
+        original = shutil.copy2
+        def intervene(source_path, target_path, *args, **kwargs):
+            result = original(source_path, target_path, *args, **kwargs)
+            if Path(source_path).name == "a.js" and Path(target_path).parent == self.pages:
+                (self.pages / "a.js").write_text("foreign")
+            return result
+        with patch.object(shutil, "copy2", intervene), self.assertRaisesRegex(OSError, "Publication target changed"):
+            self.assemble()
+        self.assertEqual((self.pages / "a.js").read_text(), "foreign")
+        self.assertEqual((self.pages / "index.html").read_text(), "Published")
+
+    def test_stale_removal_failure_restores_prior_release(self):
+        for name in ("a-old.js", "b-old.js"):
+            (self.map / name).write_text(name)
+        self.assemble()
+        for name in ("a-old.js", "b-old.js"):
+            (self.map / name).unlink()
+        original = Path.unlink
+        def fail_second(path, *args, **kwargs):
+            if path == self.pages / "b-old.js":
+                raise OSError("injected stale failure")
+            return original(path, *args, **kwargs)
+        with patch.object(Path, "unlink", fail_second), self.assertRaises(OSError):
+            self.assemble()
+        self.assertEqual((self.pages / "a-old.js").read_text(), "a-old.js")
+        self.assertEqual((self.pages / "b-old.js").read_text(), "b-old.js")
+        self.assertIn("/a-old.js", (self.pages / "offline.js").read_text())
 
     def test_editors_have_bilingual_navigation_when_scripts_are_disabled(self):
         self.assemble()

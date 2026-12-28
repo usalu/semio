@@ -20,8 +20,9 @@ for p in F:
         for s in re.findall(r'''(?:^|[\n;])\s*(?:import|export)\b[^"'`;]*?["'](\.{1,2}/[^"'\n]+)["']''',open(S+'tree/'+p,encoding='utf8',errors='replace').read()):
             q=os.path.normpath(os.path.join(os.path.dirname(p),s.split('?')[0]))
             if q in D or not any(x in F or os.path.exists(x) for x in (q,q+'.ts',q+'.tsx',q+'/index.ts')):gone.append((p[-60:],s))
-tale=[g for g in gone if g[0].endswith('.ts') and '🧪️tests' in g[0]] if '--test-texts-read' in sys.argv else [];gone=[g for g in gone if g not in tale]
-if tale:print('in tests, read by hand as mere text:',tale)
+read=[a.split('=',1)[1] for a in sys.argv if a.startswith('--text-read=')]
+tale=[g for g in gone if g[0].endswith('.ts') and '🧪️tests' in g[0]] if '--test-texts-read' in sys.argv else [];tale+=[g for g in gone if g[1] in read and g not in tale];gone=[g for g in gone if g not in tale]
+if tale:print('read by hand as mere text or a path joined elsewhere:',tale)
 print('imports that lead nowhere',gone[:8]);print(len(F),'files to write,',len(D),'to delete; moved',bad,'; missing in tree',lost,'; deleted but still used',use[:8])
 if bad or lost or use or gone:print('STOP');sys.exit(1)
 if '--write' not in sys.argv:print('dry run, nothing written');sys.exit(0)
@@ -63,3 +64,6 @@ for p in D:
         os.unlink(p);d=os.path.dirname(p)
         while d and not os.listdir(d):os.rmdir(d);d=os.path.dirname(d)
 print(time.strftime('%T'),'LIVE',all(h(p)==h(S+'tree/'+p) for p in F) and not any(os.path.exists(p) for p in D),'rollback',K)
+import subprocess
+N='/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FAST-LANDINGS-AND-TESTS/landing-notice.py'
+if os.path.exists(N):subprocess.run([sys.executable,'-I',N,'write',S.rstrip('/')],check=False,capture_output=True,timeout=20)

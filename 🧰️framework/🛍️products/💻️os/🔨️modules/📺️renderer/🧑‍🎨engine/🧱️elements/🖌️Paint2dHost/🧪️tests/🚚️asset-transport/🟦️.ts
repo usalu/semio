@@ -2,7 +2,8 @@
 import { createHash } from "node:crypto";
 import sharp from "sharp";
 import { expect, test } from "vitest";
-import { Paint2dImageLedger, parsePaint2dAssets, type Paint2dAssetRecord, type Paint2dImageSink } from "../../🖼️images/🟦️.ts";
+import lifetime from "./lifetime.json";
+import { retainPaint2dAssetCacheV1, Paint2dImageLedger, parsePaint2dAssets, type Paint2dAssetRecord, type Paint2dImageSink } from "../../🖼️images/🟦️.ts";
 import fixture from "../../../../../../../../../🔨️modules/🗺️surface/🎨️paint/🧪️tests/🧫️fixtures/🚚️asset-transport/🔣️.json";
 
 type ImageName = keyof typeof fixture.images;
@@ -78,4 +79,18 @@ test("every reader of one assets string shares one parse, and a broken string re
   expect(parsePaint2dAssets(json)).toEqual(JSON.parse(json));
   expect(parsePaint2dAssets(json)).toBe(parsePaint2dAssets(json));
   for (const broken of [undefined, "", "[1]", "{"]) expect(parsePaint2dAssets(broken)).toEqual({});
+});
+
+test("the final paint reader releases decoded scene descriptions exactly once", async () => {
+  const json = JSON.stringify({ layer: await record("red") });
+  const first = parsePaint2dAssets(json);
+  const releases = new Map<string, () => void>();
+  for (const [action, id, shared] of lifetime) {
+    if (action === "open") releases.set(String(id), retainPaint2dAssetCacheV1());
+    else releases.get(String(id))!();
+    await Promise.resolve();
+    const current = parsePaint2dAssets(json);
+    expect(current === first).toBe(shared);
+    expect(current).toEqual(first);
+  }
 });

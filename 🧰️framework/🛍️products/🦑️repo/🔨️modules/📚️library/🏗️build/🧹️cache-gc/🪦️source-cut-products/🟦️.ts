@@ -7,11 +7,11 @@ import type {ScriptInvocation} from "../../../../../../../🔨️modules/🏃️
 import {nativeStorageBackendsV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🧭️selection/🟦️.ts";
 import {repositoryPartitionBaseDirectoryV1,repositoryPartitionBornV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts";
 import {requireNativeStoragePathV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
-import {withRepositoryCacheStoreMaintenanceV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts";
+import {withRepositoryCacheStoreMaintenanceV1,type RepositoryCacheMaintenanceV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts";
 import {formatCacheBytesV1,type CacheLanguageV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
-const declared=schema.properties.policy.properties,policy={directory:declared.directory.const,digestPattern:new RegExp(declared.digestPattern.const,"u"),minimumAgeMilliseconds:declared.minimumAgeMilliseconds.const,maximumRetiredPerRun:declared.maximumRetiredPerRun.const,collectingAreas:declared.collectingAreas.const as readonly string[],removeRetries:declared.removeRetries.const,messages:declared.messages.properties},idPattern=new RegExp("^[0-9a-f]{"+checkoutSnapshotIdV1("0".repeat(64)).length+"}$","u");
+const declared=schema.properties.policy.properties,policy={directory:declared.directory.const,digestPattern:new RegExp(declared.digestPattern.const,"u"),minimumAgeMilliseconds:declared.minimumAgeMilliseconds.const,maximumRetiredPerRun:declared.maximumRetiredPerRun.const,collectingOperation:declared.collectingOperation.const,collectingAreas:declared.collectingAreas.const as readonly string[],removeRetries:declared.removeRetries.const,messages:declared.messages.properties},idPattern=new RegExp("^[0-9a-f]{"+checkoutSnapshotIdV1("0".repeat(64)).length+"}$","u");
 export type SourceCutProductsReasonV1="foreign"|"live"|"live-unknown"|"young"|"deferred";
 export type SourceCutProductsVerdictV1=Readonly<{retire:readonly string[];keep:Readonly<Record<string,SourceCutProductsReasonV1>>}>;
 
@@ -54,6 +54,9 @@ const text=(language:CacheLanguageV1,id:keyof typeof policy.messages,values:Read
 export type SourceCutProductsOutcomeV1=Readonly<{status:"retired"|"wouldRetire"|"none"|"unknown"|"busy"|"failed"|"unreceipted";count:number;bytes:number;reason?:string}>;
 export type SourceCutProductsScopeV1="launch"|"admission";
 const outcome=(status:SourceCutProductsOutcomeV1["status"],count=0,bytes=0,reason?:string):SourceCutProductsOutcomeV1=>Object.freeze({status,count,bytes,...reason===undefined?{}:{reason}});
+
+/** 🚦️ Reports a held image as busy and unwraps a completed maintenance outcome. */
+export function sourceCutMaintenanceOutcomeV1(result:RepositoryCacheMaintenanceV1<SourceCutProductsOutcomeV1>):SourceCutProductsOutcomeV1{return result.acquired?result.value:outcome("busy");}
 
 /** 🧾️ The line of one outcome in one language, empty when nothing was or would be reclaimed (a dry run and an empty directory are silent). Pure.
  * @see ./🧬️schema/🔣️.json */
@@ -101,11 +104,11 @@ export async function reclaimDeadSourceCutProductsV1(root:string,dryRun:boolean,
  if(unreceipted!==undefined)return outcome("unreceipted",0,0,unreceipted);
  const live=new Set([...found,...protect.map(checkoutSnapshotIdV1)]);
  try{
-  return await withRepositoryCacheStoreMaintenanceV1(root,"products",invocation,phaseControl,async(store,control)=>{
+  return sourceCutMaintenanceOutcomeV1(await withRepositoryCacheStoreMaintenanceV1(root,"products",invocation,phaseControl,async(store,control)=>{
    const base=requireNativeStoragePathV1(store.root,join(store.root,policy.directory)),result=await retireSourceCutProductsInDirectoryV1(base,live,dryRun,control,Date.now(),path=>requireNativeStoragePathV1(store.root,path));
    if(result.status==="retired")await store.verify();
    return result;
-  });
+  }));
  }catch(error){
   if(phaseControl.signal.aborted)throw error;
   if(/busy|in use|quiescent|admission/iu.test(String((error as Error).message)))return outcome("busy");
@@ -143,11 +146,18 @@ export async function reclaimSourceCutProductsV1(root:string,dryRun:boolean,lang
 
 /** 🧺️ The step of `repo cache gc` that retires dead-cut products: a whole collection does, a selected one when it names one of the declared areas; reported in the named language, else in both, and a failure is a line of the collection, never its end.
  * @see ./🧬️schema/🔣️.json */
-export async function collectSourceCutProductsForGcV1(command:Readonly<{operation:string;dryRun:boolean;only?:ReadonlySet<string>;except?:ReadonlySet<string>;language?:string}>,reclaim:(language:CacheLanguageV1,dryRun:boolean)=>Promise<string>,write:(line:string)=>void):Promise<void>{
- if(command.operation!=="gc"||!(command.only?policy.collectingAreas.some(area=>command.only!.has(area)):!command.except?.has("products")))return;
+type SourceCutCommandV1=Readonly<{operation:string;dryRun:boolean;only?:ReadonlySet<string>;except?:ReadonlySet<string>;language?:string}>;
+export async function collectSourceCutProductsForGcV1(command:SourceCutCommandV1,reclaim:(language:CacheLanguageV1,dryRun:boolean)=>Promise<string>,write:(line:string)=>void):Promise<void>{
+ if(command.operation!==policy.collectingOperation||!(command.only?policy.collectingAreas.some(area=>command.only!.has(area)):!command.except?.has("products")))return;
  const languages:readonly CacheLanguageV1[]=command.language==="en"||command.language==="de"?[command.language]:["en","de"];
  for(const language of languages){
   try{write(await reclaim(language,command.dryRun));}
   catch(error){write(text(language,"failed",{reason:String((error as Error)?.message??error).split("\n")[0]!}));}
  }
+}
+
+/** 🚦️ Parses only the command that owns the source-cut collection postphase. */
+export async function collectSourceCutProductsForArgsV1(args:readonly string[],parse:(args:readonly string[])=>SourceCutCommandV1,reclaim:(language:CacheLanguageV1,dryRun:boolean)=>Promise<string>,write:(line:string)=>void):Promise<void>{
+ if(args[0]!==policy.collectingOperation)return;
+ await collectSourceCutProductsForGcV1(parse(args),reclaim,write);
 }

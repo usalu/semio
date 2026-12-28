@@ -1,0 +1,37 @@
+{
+  "cases": [
+    {
+      "admitted": false,
+      "targets": null,
+      "expected": null
+    },
+    {
+      "admitted": true,
+      "targets": [
+        "build-alpha-react-release"
+      ],
+      "expected": [
+        "build-alpha-react-release"
+      ]
+    },
+    {
+      "admitted": true,
+      "targets": [
+        "build-all-playground-cdn-sites"
+      ],
+      "expected": [
+        "build-all-playground-cdn-sites"
+      ]
+    },
+    {
+      "admitted": true,
+      "targets": [],
+      "expected": []
+    },
+    {
+      "admitted": true,
+      "targets": null,
+      "expected": []
+    }
+  ]
+}

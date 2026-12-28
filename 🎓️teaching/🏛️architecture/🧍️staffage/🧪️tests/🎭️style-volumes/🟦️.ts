@@ -422,6 +422,44 @@ describe("🎭️ the styled body in the axonometric drawing", () => {
   });
 });
 
+describe("🎭️ the styled body is drawn with the pens of its style", () => {
+  group("styled-roles");
+  const role = "detail";
+  const unpenned = volume.body.filter((solid) => solid.role === role);
+  const without = <T extends object>(pens: T): T => ({ ...pens, [role]: null });
+  const bare: Asset = { ...asset, representations: { ...asset.representations, "50": { ...asset.representations["50"], pens: without((asset.representations["50"] as { pens: object }).pens) } } as Asset["representations"] };
+  const penless: FileStyle = { ...LIT, pens: { ...LIT.pens, "50": without(LIT.pens["50"]!) } };
+
+  it("keeps every solid when the realistic scale, or the style itself, has no pen for its role", () => {
+    expect(unpenned.length).toBeGreaterThan(0);
+    const all = volume.body.map((solid) => solid.id).sort();
+    expect(filledIds(bare, LIT)).toEqual(all);
+    expect(filledIds(asset, penless)).toEqual(all);
+  });
+
+  it("outlines a role with the pen of the style whatever the realistic pens say, and leaves only the outline away without a style pen", () => {
+    const edged = (of: Asset, style: FileStyle): boolean[] => {
+      const ids = new Set(styledScenes(of, style).flatMap((scene) => scene.layers.flatMap((layer) => layer.items.map((item) => item.id))));
+      return [unpenned.some((solid) => ids.has(`edge:${solid.id}`)), volume.body.some((solid) => solid.role !== role && ids.has(`edge:${solid.id}`))];
+    };
+    expect(edged(bare, LIT)).toEqual([true, true]);
+    expect(edged(asset, penless)).toEqual([false, true]);
+  });
+
+  it("paints the swatches of a role without a pen in the raster of MuPDF", { timeout: 120_000 }, () => {
+    const file = join(temporary(), "styled-roles.svg");
+    const scene = styledScenes(asset, { ...UNLIT, pens: penless.pens })[0]!;
+    writeFileSync(file, writeSvg(scene));
+    const image = renderSvg(file, 8);
+    const seen = new Set<string>();
+    for (let at = 0; at < image.width * image.height; at += 1) seen.add(`#${[0, 1, 2].map((c) => image.data[at * 3 + c]!.toString(16).padStart(2, "0")).join("")}`);
+    const filled = new Set(scene.layers.flatMap((layer) => layer.items.map((item) => item.id.split(":")[1])));
+    const shown = unpenned.filter((solid) => filled.has(solid.id));
+    expect(shown.map((solid) => solid.id)).toEqual(expect.arrayContaining(["nose", "buttons"]));
+    for (const solid of shown) expect(seen.has(UNLIT.swatches[solid.swatch]!.light), solid.id).toBe(true);
+  });
+});
+
 describe("🎭️ the schema of the styled body, judged by two independent validators", () => {
   group("schema-verdicts");
   const styleSchema = JSON.parse(readFileSync(join(STAFFAGE_ROOT, "🧬️schema/🎭️style/🔣️.json"), "utf8"));
@@ -455,6 +493,11 @@ describe("🎭️ the schema of the styled body, judged by two independent valid
 const round5 = (values: readonly number[]): number[] => values.map((v) => Math.round(v * 1e5) / 1e5);
 const sorted = <T extends { id: string }>(rows: readonly T[]): T[] => [...rows].sort((a, b) => (a.id < b.id ? -1 : 1));
 const lightOf = (document: ModelDocument, view: View, solid: string): number[] => round5(materialOfSolid(document, view, solid).baseColor.slice(0, 3));
+
+const styledScenes = (of: Asset, style: FileStyle): DrawingScene[] =>
+  [-35, 35, -145, 145].map((azimuthDeg) => depict(evaluate(of, { kind: "pose", pose: "stand" }, selector, stylingOf(style)), { ...defaultDepictionOptions(style.id, "light-solid", "en", 50, "axonometric"), axonometric: { kind: "free", azimuthDeg, elevationDeg: 20 } }));
+const filledIds = (of: Asset, style: FileStyle): string[] =>
+  [...new Set(styledScenes(of, style).flatMap((scene) => scene.layers.flatMap((layer) => layer.items.flatMap((item) => (item.kind === "path" && item.fill !== undefined && item.id.startsWith("shape:") ? [item.id.split(":")[1]!] : [])))))].sort();
 
 export default defineTestAdapter({
   implementation: "typescript",
@@ -554,6 +597,13 @@ export default defineTestAdapter({
         const edges = scene.layers.flatMap((l) => l.items).flatMap((i) => (i.kind === "path" && i.id.startsWith("edge:") ? [i] : []));
         const lines = depict(evaluate(asset, { kind: "pose", pose: "stand" }, selector, stylingOf(UNLIT)), { ...defaultDepictionOptions("goofy", "light-line", "en", 50, "axonometric"), axonometric: { kind: "free", azimuthDeg: -35, elevationDeg: 20 } });
         return { projection: { edgeInk: [...new Set(edges.map((edge) => edge.stroke!.color))], edgeWidthMm: [...new Set(edges.map((edge) => edge.stroke!.widthMm))], paper: lines.background } };
+      },
+    },
+    "styled-roles": {
+      subject: async () => {
+        await run("styled-roles");
+        const bare: Asset = { ...asset, representations: { ...asset.representations, "50": { ...asset.representations["50"], pens: { ...(asset.representations["50"] as { pens: object }).pens, detail: null } } } as Asset["representations"] };
+        return { projection: { withoutRealisticPen: filledIds(bare, LIT), withoutStylePen: filledIds(asset, { ...LIT, pens: { ...LIT.pens, "50": { ...LIT.pens["50"]!, detail: null } } }) } };
       },
     },
     "schema-verdicts": {

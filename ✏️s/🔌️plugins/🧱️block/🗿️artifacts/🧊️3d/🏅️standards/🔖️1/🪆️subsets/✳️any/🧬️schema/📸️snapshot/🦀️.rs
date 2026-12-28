@@ -62,6 +62,36 @@ pub struct Block3dSnapshot {
 }
 //#endregion 🔖️Snapshot
 
+impl Block3dSnapshot {
+    /// 🔬️ Compares document identity including every authored binary64 word.
+    pub fn same_document(&self, other: &Self) -> bool {
+        let Self {
+            schema, object_kind, representations, catalog, vortex_kind_extra, vortices,
+            compatibility, attributes, authors, camera3d, meta,
+        } = self;
+        schema == &other.schema
+            && object_kind == &other.object_kind
+            && representations == &other.representations
+            && catalog == &other.catalog
+            && vortex_kind_extra == &other.vortex_kind_extra
+            && compatibility == &other.compatibility
+            && attributes == &other.attributes
+            && authors == &other.authors
+            && meta == &other.meta
+            && camera3d.position.map(f64::to_bits) == other.camera3d.position.map(f64::to_bits)
+            && camera3d.target.map(f64::to_bits) == other.camera3d.target.map(f64::to_bits)
+            && camera3d.zoom.to_bits() == other.camera3d.zoom.to_bits()
+            && vortices.len() == other.vortices.len()
+            && vortices.iter().zip(&other.vortices).all(|(left, right)| {
+                let Block3dVortexTemplate { id, vortex_kind, position, direction, radius, label } = left;
+                id == &right.id && vortex_kind == &right.vortex_kind && label == &right.label
+                    && position.map(f64::to_bits) == right.position.map(f64::to_bits)
+                    && direction.map(f64::to_bits) == right.direction.map(f64::to_bits)
+                    && radius.to_bits() == right.radius.to_bits()
+            })
+    }
+}
+
 impl Default for Block3dSnapshot {
     fn default() -> Self {
         Self {
@@ -164,26 +194,35 @@ pub fn vortex_kind_extra_list_from_vortex_kinds(kinds: &[Block3dVortexKind]) -> 
     kinds.iter().map(vortex_kind_extra_from_vortex_kind).collect()
 }
 
-/// 🪪️ Content-addressed child handle for a vortex-kinds list's shared catalog half — hashes the
-/// deterministic JSON of the derived `SemioKitType` list so peers replaying the same vortex-kinds
-/// converge on the same `child_id` (never a random/incrementing id), mirroring `sourcing`'s
-/// `catalog_child_handle`.
+fn catalog_reference(catalog: &SemioKitSnapshot) -> semio_framework_artifact_reference::ArtifactRef {
+    let canonical = semio_framework_pack_json::to_json_string(&catalog.types);
+    let artifact_id = store::content_id("catalog", canonical.as_bytes());
+    let dialect = semio_framework_artifact_reference::ArtifactDialect { artifact_kind: "s.stdio.semio".into(), standard: "v1".into(), subset: "kit".into() };
+    semio_framework_artifact_reference::ArtifactRef { artifact_id, dialect }
+}
+
+/// 🪪️ Builds a content-addressed handle for the declared vortex kinds and their composed catalog.
 pub fn catalog_child_handle(kinds: &[Block3dVortexKind]) -> store::os_store::artifact_child::ArtifactChild<SemioKitSnapshot> {
     let catalog = catalog_snapshot_from_vortex_kinds(kinds);
-    let canonical = semio_framework_pack_json::to_json_string(&catalog.types);
-    let child_id = store::content_id("catalog", canonical.as_bytes());
-    let dialect = semio_framework_artifact_reference::ArtifactDialect { artifact_kind: "s.stdio.semio".into(), standard: "v1".into(), subset: "kit".into() };
-    let target = semio_framework_artifact_reference::ArtifactRef { artifact_id: child_id.clone(), dialect };
-    store::os_store::artifact_child::ArtifactChild::new(child_id, target).with_local_owner(std::sync::Arc::new(catalog))
+    let target = catalog_reference(&catalog);
+    store::os_store::artifact_child::ArtifactChild::new(target.artifact_id.clone(), target).with_local_owner(std::sync::Arc::new(catalog))
+}
+
+fn matches_catalog_reference(snapshot: &Block3dSnapshot, catalog: &SemioKitSnapshot) -> bool {
+    let expected = catalog_reference(catalog);
+    snapshot.catalog.child_id == expected.artifact_id && snapshot.catalog.target == expected
+}
+
+/// 📄️ Verifies that a standalone Block3D document carries a reconstructible catalog reference.
+pub fn has_derived_catalog_reference(snapshot: &Block3dSnapshot) -> bool {
+    matches_catalog_reference(snapshot, &catalog_snapshot_from_vortex_kinds(&vortex_kinds_of(snapshot)))
 }
 
 /// 🌱️ Derives only the catalog whose complete content and target match this snapshot.
 pub fn genesis_catalog_pack(snapshot: &Block3dSnapshot, slot: &str, child_id: &str) -> Option<Vec<u8>> {
     if slot != "catalog" || child_id != snapshot.catalog.child_id { return None; }
-    let kinds = vortex_kinds_of(snapshot);
-    let derived = catalog_child_handle(&kinds);
-    if derived.child_id != child_id || derived.target != snapshot.catalog.target { return None; }
-    Some(<SemioKitSnapshot as pack::snapshot::ArtifactPack>::encode_pack(&catalog_snapshot_from_vortex_kinds(&kinds)))
+    let catalog = catalog_snapshot_from_vortex_kinds(&vortex_kinds_of(snapshot));
+    matches_catalog_reference(snapshot, &catalog).then(|| <SemioKitSnapshot as pack::snapshot::ArtifactPack>::encode_pack(&catalog))
 }
 
 /// 👁️ The one accessor every render/export/inference/mutation-diff call site funnels through to read

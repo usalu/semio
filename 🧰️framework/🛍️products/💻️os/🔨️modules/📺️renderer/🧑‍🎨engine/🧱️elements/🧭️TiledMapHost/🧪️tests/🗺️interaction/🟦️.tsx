@@ -301,13 +301,13 @@ describe("feature keys", () => {
 
 describe("per frame work", () => {
   it("hit tests hover once per animation frame, at the latest pointer position", async () => {
-    const { session, settle } = await mount(sceneNode());
+    const { canvas, session, settle } = await mount(sceneNode());
     const reference = vi.fn();
     const points = new Subject<number>();
     const subscription = points.pipe(auditTime(0, animationFrameScheduler)).subscribe(reference);
     session.hitTestFeatureJson.mockClear();
     for (let x = 1; x <= 5; x++) {
-      fireEvent.pointerMove(window, { pointerId: 1, pointerType: "mouse", clientX: x, clientY: 7 });
+      fireEvent.pointerMove(canvas, { pointerId: 1, pointerType: "mouse", clientX: x, clientY: 7 });
       points.next(x);
     }
     expect(session.hitTestFeatureJson).not.toHaveBeenCalled();
@@ -315,6 +315,23 @@ describe("per frame work", () => {
     subscription.unsubscribe();
     expect(reference).toHaveBeenCalledExactlyOnceWith(5);
     expect(session.hitTestFeatureJson).toHaveBeenCalledExactlyOnceWith(5, 7);
+  });
+
+  it("keeps a feature label in a shared frame only while the map can locate it", async () => {
+    const { canvas, session, settle, view } = await mount(sceneNode({ hoverJson: '{"kind":"position","id":"position-1"}' }));
+    Object.assign(session, { wheelScreen: vi.fn() });
+    const pane = view.container.querySelector<HTMLElement>("[data-pane-overlay]");
+    expect(pane?.querySelector("[data-shared-border-frame]")).toBeTruthy();
+    expect(pane!.style.getPropertyValue("--pane-anchor-x")).toBe("10px");
+    expect(pane!.style.getPropertyValue("--pane-anchor-y")).toBe("20px");
+    for (const [index, point] of ["null", '{"x":-1,"y":12}', '{"x":3,"y":7}'].entries()) {
+      session.featureScreenJson.mockReturnValue(point);
+      session.cameraJson.mockReturnValue(JSON.stringify({ x: index + 1, y: 0, zoom: 2 }));
+      fireEvent.wheel(canvas, { deltaY: -120 });
+      await settle(200);
+      expect(pane!.style.visibility).toBe(index === 2 ? "visible" : "hidden");
+    }
+    expect(pane!.style.getPropertyValue("--pane-anchor-x")).toBe("3px");
   });
 
   it("places the popup only when a painted frame changed the camera, without polling in between", async () => {

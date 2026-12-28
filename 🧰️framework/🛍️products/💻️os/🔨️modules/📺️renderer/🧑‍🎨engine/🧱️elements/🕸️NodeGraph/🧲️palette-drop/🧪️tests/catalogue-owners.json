@@ -1,0 +1,5 @@
+[
+  { "name": "owner releases over its graph", "target": "right", "pointer": 7, "drops": [0, 1] },
+  { "name": "owner releases over another editor", "target": "left", "pointer": 7, "drops": [0, 0] },
+  { "name": "second pointer over original graph", "target": "right", "pointer": 8, "drops": [0, 0] }
+]

@@ -15,17 +15,15 @@ fn only_an_armed_transform_tool_publishes_the_gizmo() {
 }
 
 #[test]
-fn edits_keep_the_stamp_and_the_first_framing() {
-    let mut snapshot = parse_gltf_document(br#"{"asset":{"version":"2.0"},"nodes":[{}],"accessors":[{"componentType":5126,"type":"VEC3","count":3}]}"#).expect("opens");
-    let stamp = document_stamp(&snapshot);
-    snapshot.document.nodes[0].translation = Some([5.0, 0.0, 0.0]);
-    snapshot.document.asset.generator = Some("edited".into());
-    assert_eq!(document_stamp(&snapshot), stamp);
+fn first_frame_follows_open_document_identity() {
     let first = ([0.0; 3], [1.0; 3]);
-    assert_eq!(framed(901, stamp, Some(first)), Some(first));
-    assert_eq!(framed(901, stamp, Some(([0.0; 3], [9.0; 3]))), Some(first));
-    snapshot.document.accessors[0].count = 4;
-    assert_ne!(document_stamp(&snapshot), stamp);
+    let second = ([3.0; 3], [9.0; 3]);
+    assert_eq!(framed(901, "document-a", 0, Some(first)), Some(first));
+    assert_eq!(framed(901, "document-a", 0, Some(second)), Some(first));
+    assert_eq!(framed(901, "document-b", 0, Some(second)), Some(second));
+    assert_ne!(document_stamp("document-a", 0), document_stamp("document-b", 0));
+    assert_eq!(framed(901, "document-a", 1, Some(second)), Some(second));
+    assert_ne!(document_stamp("document-a", 0), document_stamp("document-a", 1));
 }
 
 #[test]

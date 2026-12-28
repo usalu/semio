@@ -1,0 +1,56 @@
+[
+  {
+    "module": "aec-building-energy",
+    "id": "energy.demand",
+    "label": {
+      "en": "Energy Demand",
+      "de": "Energiebedarf"
+    },
+    "probe": "specificDemand",
+    "contribution": {
+      "pluginId": "cad-extension-aec-building-energy",
+      "topicContribution": {
+        "topic": "cad.computer",
+        "payload": {
+          "appId": "cad-play",
+          "moduleId": "aec-building-energy",
+          "computersJson": "{\"modelDefinitionIds\":[\"aec.building.energy\"],\"statComputers\":[\"energy.demand\"]}"
+        }
+      }
+    },
+    "forest": {
+      "selection": "object-hexagonal-cut-concrete-forest-left-energy-1",
+      "output": "envelopeArea",
+      "modelValue": 37.879999247942955,
+      "selectionValue": 37.879999247942955,
+      "formatted": "37.880 m²"
+    }
+  },
+  {
+    "module": "aec-building-structure",
+    "id": "structure.stability",
+    "label": {
+      "en": "Structural Stability",
+      "de": "Tragwerksstabilität"
+    },
+    "probe": "stabilityIndex",
+    "contribution": {
+      "pluginId": "cad-extension-aec-building-structure",
+      "topicContribution": {
+        "topic": "cad.computer",
+        "payload": {
+          "appId": "cad-play",
+          "moduleId": "aec-building-structure",
+          "computersJson": "{\"modelDefinitionIds\":[\"aec.building.structure\",\"aec.building.structure.classic\"],\"statComputers\":[\"structure.stability\"]}"
+        }
+      }
+    },
+    "forest": {
+      "selection": "object-hexagonal-cut-concrete-forest-left-classic-structure-1",
+      "output": "stabilityIndex",
+      "modelValue": 0.3968770389179086,
+      "selectionValue": 0.43176513116919635,
+      "formatted": "39.7 %"
+    }
+  }
+]

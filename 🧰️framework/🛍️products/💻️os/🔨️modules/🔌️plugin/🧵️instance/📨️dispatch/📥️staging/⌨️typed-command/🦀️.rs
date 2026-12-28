@@ -3,7 +3,7 @@
 //! ⌨️ Typed command admission and start: roots capture, wire admission, import media and configuration commands.
 use semio_plugin_ownership::bounded_ownership::ARTIFACT_LIVE_OUTPUT_SLOTS;
 use semio_plugin_decl_emission::{ActionMeta, Emit};
-use semio_plugin_command::command_admission::{AdmittedToolCommand, PendingBoundedEmission, PendingLatestWinsCommand};
+use semio_plugin_command::command_admission::{AdmittedToolCommand, CapturedDocumentIncarnation, PendingBoundedEmission, PendingLatestWinsCommand};
 use semio_framework::{AppRole, Fault, FaultCode, FaultFrom, FaultOrigin, Media};
 #[cfg(any(test, feature = "artifact-app-testing"))]
 use std::sync::Arc;
@@ -81,12 +81,13 @@ impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'sta
         }
         let operation=source.operation.unwrap();let id=operation.operation.0;
         if !self.tools.latest_wins_commands.can_insert(id)||self.tools.typed_operation_reservations[id as usize%ARTIFACT_LIVE_OUTPUT_SLOTS]!=Some(id){return Err(plugin_sdk_fault("typed pending source lost its original fixed registry reservation").into())}
+        let document_incarnation=self.child_composition.document_incarnation;
         let revision=self.stores.store.content_revision_now();let generation=self.stores.store.generation_now();let base=u64::from_be_bytes(revision[..8].try_into().unwrap());let operation=if operation.generation.0==generation&&operation.base_revision.0==base{operation}else{let recaptured=semio_framework_job::Operation::new(operation.operation,semio_framework_job::RevisionId(base),semio_framework_job::Generation(generation),id);source.operation=Some(recaptured);recaptured};
         let receipt=semio_plugin_job::original_emission::OriginalEmissionReceipt::capture(operation,cx)?;
         let body=source.original_body()?;let decoder=source.original_decoder()?;let binding=source.original_binding()?;
         let mut pending=None;
         if source.handoff(cx,&mut pending,&mut *self.tool_machines,tool_tag,|source|PendingLatestWinsCommand{
-            mounted_origin:source.mounted_origin.flatten(),command:ManuallyDrop::new(source.command.take()),command_retirement:Default::default(),admission:source.admission.take(),meta:ManuallyDrop::new(source.metadata.take()),original_caller:ManuallyDrop::new(source.caller.take()),original_body:body,original_decoder:decoder,metadata_retirement:Default::default(),context_view:ManuallyDrop::new(None),context_ready:false,operation,admission_generation:operation.generation.0,retain_composed_result:false,commit_witness,window_selection:source.window_selection.unwrap_or(false),picker_custody:source.picker_custody.unwrap_or(false),source_identity:binding,revision,lease:None,cancellation_retirement:None,key_copy:None,key:None,lookup_started:false,accepted:ordinary,restarting:false,closing:false,receipt:None,fault:ManuallyDrop::new(None),refusal:None,fault_retirement:None,children:ManuallyDrop::new(None),children_generation:0,children_retirement:None,original_read_wake:ManuallyDrop::new(None),original_read_authority:ManuallyDrop::new(None),original_context:ManuallyDrop::new(None),sealed_context:ManuallyDrop::new(None),context_frontier:None,cancel_requested:false,bounded:ManuallyDrop::new(None),construction:Default::default(),
+            mounted_origin:source.mounted_origin.flatten(),command:ManuallyDrop::new(source.command.take()),command_retirement:Default::default(),admission:source.admission.take(),meta:ManuallyDrop::new(source.metadata.take()),original_caller:ManuallyDrop::new(source.caller.take()),original_body:body,original_decoder:decoder,metadata_retirement:Default::default(),context_view:ManuallyDrop::new(None),context_ready:false,operation,admission_generation:operation.generation.0,document_incarnation:CapturedDocumentIncarnation::capture(document_incarnation),retain_composed_result:false,commit_witness,window_selection:source.window_selection.unwrap_or(false),picker_custody:source.picker_custody.unwrap_or(false),source_identity:binding,revision,lease:None,cancellation_retirement:None,key_copy:None,key:None,lookup_started:false,accepted:ordinary,restarting:false,closing:false,receipt:None,fault:ManuallyDrop::new(None),refusal:None,fault_retirement:None,children:ManuallyDrop::new(None),children_generation:0,children_retirement:None,original_read_wake:ManuallyDrop::new(None),original_read_authority:ManuallyDrop::new(None),original_context:ManuallyDrop::new(None),sealed_context:ManuallyDrop::new(None),context_frontier:None,cancel_requested:false,bounded:ManuallyDrop::new(None),construction:Default::default(),
         })?{let pending=pending.unwrap();let resumable=pending.admission.as_ref().is_some_and(|admission|matches!(admission.proof.contract().shape,semio_framework::ToolExecutionShape::Resumable));self.tools.latest_wins_commands.insert_admitted(id,pending);self.tools.operation_progress_retired|=resumable;self.tools.latest_wins_order.push(id).expect("original typed FIFO reservation");source.receipt=Some(receipt);}else{cx.note_silent_gate("typed-dispatch#handoff-pending",None);}
         Ok(None)
     }
@@ -396,7 +397,7 @@ impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'sta
                 mounted_origin:pending.mounted_origin,
                 source_identity:semio_framework_job::OriginalSourceBinding::borrow(cx),
                 original_emission_caller:original_caller.take(),original_emission_decoder:Some(original_decoder),original_emission_body:Some(original_body),
-                canonical_revision: canonical_base_revision,
+                document_incarnation: Some(pending.document_incarnation), genesis_committed_incarnation: None, archive_committed_incarnation: None, canonical_revision: canonical_base_revision,
                 artifact_generation: generation.0,
                 config_generation,
                 draft_generation,

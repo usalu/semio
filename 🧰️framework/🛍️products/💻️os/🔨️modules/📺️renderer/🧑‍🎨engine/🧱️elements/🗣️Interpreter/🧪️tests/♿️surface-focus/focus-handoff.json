@@ -1,0 +1,5 @@
+[
+  {"name": "2D canvas passes focus to the replacement 3D view", "from": "canvas-2d", "to": "world-3d", "focus": "surface"},
+  {"name": "3D view passes focus to the replacement board", "from": "world-3d", "to": "board-2d", "focus": "surface"},
+  {"name": "Replacing a 2D canvas leaves an outside button focused", "from": "canvas-2d", "to": "world-3d", "focus": "outside"}
+]

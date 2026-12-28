@@ -721,6 +721,11 @@ pub enum KernelRequest {
         instance: u32,
         event: QueuedKernelEvent,
     },
+    /// 📨 Reserves ordered publication custody before dispatching one native query event.
+    ExchangePublished {
+        instance: u32,
+        event: QueuedKernelEvent,
+    },
     AdvanceRetained {
         instance: u32,
         surface: SurfaceId,
@@ -763,7 +768,7 @@ pub enum KernelRequest {
 /// whole requests).
 pub fn kernel_request_interleavable(request: &KernelRequest, busy: u32) -> bool {
     match request {
-        KernelRequest::Exchange { instance, .. } | KernelRequest::AdvanceRetained { instance, .. } | KernelRequest::AdvanceProductReplay { instance } | KernelRequest::ExchangeCommands { instance, .. } => *instance != busy,
+        KernelRequest::Exchange { instance, .. } | KernelRequest::ExchangePublished { instance, .. } | KernelRequest::AdvanceRetained { instance, .. } | KernelRequest::AdvanceProductReplay { instance } | KernelRequest::ExchangeCommands { instance, .. } => *instance != busy,
         KernelRequest::MountProductReplay { owner } | KernelRequest::RetireProductReplay { owner } => owner.instance != busy,
         KernelRequest::CreateApp { .. } | KernelRequest::PreflightComponent { .. } | KernelRequest::ActivateExtension { .. } | KernelRequest::AcknowledgeJobProgress { .. } => true,
         KernelRequest::DestroyApp { .. } | KernelRequest::CloseRealm { .. } | KernelRequest::RetireProductReplayRefusal { .. } | KernelRequest::CloseRejectedCommandBuild { .. } | KernelRequest::CloseRejectedEvents { .. } => false,
@@ -781,7 +786,7 @@ impl KernelRequest {
                 ActorInstanceOpenPurpose::NaturalSource { declaration, .. } =>
                     queued_original_media::natural_declaration_bytes(declaration),
             }),
-            Self::Exchange { event, .. } => event.credits(),
+            Self::Exchange { event, .. } | Self::ExchangePublished { event, .. } => event.credits(),
             Self::AdvanceRetained { .. }
             | Self::MountProductReplay { .. }
             | Self::RetireProductReplay { .. }

@@ -27,7 +27,8 @@ import { contributingProgramsV1, contributionsGenerationV1, extensionDependencyR
 import { type ActiveSession, type LoadedProgramState, localProgramsV1, programPluginIdV1, sessionProgramsV1 } from "../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import { type ExtraWindowInstance } from "../../🐚️Shell/🗃️state-shapes/🟦️.ts";
 import type { ViewModel } from "../../🔌️PluginRuntime/🧷️handle-contract/🟦️.ts";
-import { toolRunTraceCursorViewState } from "../../🌐️World3dHost/⏯️tool-run-trace/🟦️.tsx";
+import { useShellScope } from "@semio-tech/ui-react";
+import { toolRunTraceCursorViewState } from "../../⏯️tool-run-trace/🟦️.tsx";
 import {
   applyFrameworkLayoutSeed,
   flattenPanelTabLeaves,
@@ -55,6 +56,7 @@ import {
 // #endregion 🔌️Adapters
 import { retireSkippedWindowBodies } from "../🪟️mounted-window-refresh/🟦️.ts";
 import { createContributionsPublisher, type ContributionsPublishOutcome, type ContributionsSessionKey } from "../../🛠️ShellHelpers/🧩️contributions/🟦️.ts";
+import { publishProgramContributionsInstalledV1 } from "@semio-tech/framework";
 import { contributionFailureNoticeV1 } from "../../🛠️ShellHelpers/🧩️contributions/notice.ts";
 import { guestIngressGenerationV1, isPluginInstanceRetiredV1, pluginInstanceWasRetiredV1 } from "../../🔌️PluginRuntime/🟦️.tsx";
 import { hopTrace } from "@semio-tech/framework-trace";
@@ -65,8 +67,7 @@ import { traceCommitToNextFrame } from "../🔌️extension-runtime/🟦️.ts";
 import { logUnlessRetiredV1, publishPanelBodiesV1, publishWindowBodiesV1, windowUiBodiesV1, withLocalizedWindowKindLabels } from "../🧱️built-node-stores/🟦️.ts";
 import { guestLayoutReseedsV1 } from "../🚑️guest-recovery/🟦️.ts";
 import type { ShellCoreAfterFocusAndInput } from "../🎮️focus-and-input/🟦️.tsx";
-import { applyRequestedUtilitiesV1, type RequestedUtilityLedgerV1 } from "../🎯️requested-utility/🟦️.ts";
-import type { WindowEngagement } from "@semio-tech/framework";
+import { applyProgramUtilitiesV1 } from "../🎯️requested-utility/🟦️.ts";
 
 //#region FrameworkOsShell
 /** 🧩️ What one contributions push is computed against — captured per publish, never read off a
@@ -116,6 +117,7 @@ export type ShellCoreAfterContributionsAndRefresh = ShellCoreAfterFocusAndInput 
  * the live UI stores hold rendered text of their own.
  */
 export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
+  const traceRoot = useShellScope().rootRef;
   const {
     hostMode, dispatch, session, uiLocale, uiTerminology, forceReloadLiveUiStoresV1, appLabelsOverlay,
     refreshGenerationRef, replaceBodiesGenerationRef, contributorInstancesRef,
@@ -125,7 +127,6 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
     browserActorForSessionV1, publishUiRefreshSectionsV1, loadedPluginsRef, registry, extensionLedgerRef, spawnedIdsRef,
     activeUtilityByWindowIdRef, activeWindowIdRef, shellStateRef, toolRegisters, resolvedTargetViewState, writeUtilityRegister
   } = core;
-  const requestedUtilityLedgerRef = useRef<RequestedUtilityLedgerV1>(new Map());
   
   /**
    * 🧩️ The host→guest contributions push, owned OUTSIDE `refreshUi`'s generation race.
@@ -182,6 +183,12 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
           }
         }
         if (deliveryFailure !== undefined) throw deliveryFailure;
+      },
+      onInstalled: (session, json) => {
+        if (typeof window !== "undefined") publishProgramContributionsInstalledV1(window, { receiver: { pluginId: session.pluginId, appId: session.appId, instanceId: session.instanceId }, json });
+      },
+      onRetired: (receiver) => {
+        if (typeof window !== "undefined") publishProgramContributionsInstalledV1(window, { receiver, json: "[]" });
       },
     });
   }
@@ -310,7 +317,7 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
         windowId: addressedWindow?.id,
         activeWindowKindId: addressedWindow?.windowKindId,
         ...programInputsV1({ pluginId: nextSession.pluginId, appId: nextSession.app.id, instanceId: nextSession.instanceId, spawnedId: null }, fetchWindowInstances, toolRegisters, activeUtilityByWindowIdRef.current, addressedWindow?.id),
-        toolRunTraceCursorByWindowId: toolRunTraceCursorViewState(fetchWindowInstances.map((instance) => instance.id)),
+        toolRunTraceCursorByWindowId: toolRunTraceCursorViewState(traceRoot, fetchWindowInstances.map((instance) => instance.id)),
         focusedWindowId: mountedFocusWindowId(fetchWindowInstances, activeWindowIdRef.current),
         ...treeWindowViewFieldsOfProgramV1(treeWindowSchedulerRef.current!.viewStateFields(), null, spawnedIdsRef.current ?? [], () => undefined),
       };
@@ -397,7 +404,7 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
       const closeApplySpan = hopTrace.open("refresh.apply", { instanceId: nextSession.instanceId, scope: scope.kind });
       if (!bodiesPublished) publishBodies();
       publishUiRefreshSectionsV1(cache, browserActorForSessionV1(nextSession));
-      applyRequestedUtilitiesV1(requestedUtilityLedgerRef.current, (cache.get("engagements")?.value as Readonly<Record<string, WindowEngagement>> | undefined) ?? {}, writeUtilityRegister, isSessionSwitch);
+      applyProgramUtilitiesV1(cache, nextSession.app, fetchWindowInstances, null, writeUtilityRegister);
       const freshAppLabelsOverlay = normalizeAppLabelsOverlay(cache.get("labels")?.value as Partial<PluginAppLabelsOverlay> | undefined);
       dispatch({ type: "SET_APP_LABELS_OVERLAY", value: (current) => preserveJsonIdentity(current, freshAppLabelsOverlay) });
       closeApplySpan();

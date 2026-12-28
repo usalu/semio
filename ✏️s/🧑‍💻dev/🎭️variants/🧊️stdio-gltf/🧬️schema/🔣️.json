@@ -2,6 +2,7 @@
   "ownerRoot": "✏️s/🧑‍💻dev/🎭️variants/🧊️stdio-gltf",
   "viteConfig": "✏️s/🧑‍💻dev/🎭️variants/🧊️stdio-gltf/🏗️builder/🌐️vite/🟦️.ts",
   "browserEntry": "✏️s/🧑‍💻dev/🎭️variants/🧊️stdio-gltf/🚀️entry/🟦️.ts",
+  "site": "✏️s/🧑‍💻dev/🎭️variants/🧊️stdio-gltf/🌐️site/🔣️.json",
   "components": {
     "version": 1,
     "variants": [

@@ -1,0 +1,8 @@
+{
+  "stages": [
+    { "className": "navbarIconLabelsClassName", "compactBelowPx": 1280 },
+    { "className": "navbarIconButtonsClassName", "compactBelowPx": 1280 },
+    { "className": "navbarLogoTitleClassName", "compactBelowPx": 1024 },
+    { "className": "navbarNarrowSelectClassName", "compactBelowPx": 1024 }
+  ]
+}

@@ -1,0 +1,5 @@
+shared	first	key-a	key-a	1
+shared	second	key-b	key-a	0
+refused	denied	-	-	1
+refused	still-denied	key-c	-	0
+separate	other	key-d	key-d	1

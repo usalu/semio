@@ -1,0 +1,7 @@
+[
+  {"graph": false, "prepared": false, "native": true},
+  {"graph": true, "prepared": false, "native": true},
+  {"graph": false, "prepared": true, "native": true},
+  {"graph": true, "prepared": false, "native": false},
+  {"graph": false, "prepared": true, "native": false}
+]

@@ -47,6 +47,21 @@ impl Inflater {
         }
     }
 
+    /// 📐️ Quotes the next retained-history allocation and its original Work.
+    pub fn retained_history_funding_demand(&self) -> Option<(semio_framework_value::RetirementDemand, u64)> {
+        if self.retained_close_phase != RetainedInflateClosePhase::Open { return None; }
+        self.next_retained_allocation_bytes().map(|capacity_bytes| (semio_framework_value::RetirementDemand { copy_bytes: 2 * std::mem::size_of::<Vec<u8>>(), capacity_bytes, depth: 1, ..Default::default() }, 1))
+    }
+
+    /// 🎟️ Reserves retained history through the caller's original allocation marker and Work receipt.
+    pub fn reserve_retained_history_funded(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::RetainedWorkOutcome<semio_framework_value::RetainedCloneProgress, RetainedInflateFundedError> {
+        if self.retained_close_phase != RetainedInflateClosePhase::Open { return semio_framework_value::RetainedWorkOutcome { result: Err(RetainedInflateFundedError::Work(semio_framework_value::ValueError::invariant("retained inflate is closing"))), work: 0 }; }
+        match &mut self.history {
+            InflateHistory::Cold(_) => semio_framework_value::RetainedWorkOutcome { result: Ok(Default::default()), work: 0 },
+            InflateHistory::Retained(history) => history.reserve_funded(effect),
+        }
+    }
+
     pub fn retained_allocated_bytes(&self) -> usize {
         match &self.history {
             InflateHistory::Cold(_) => 0,

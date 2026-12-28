@@ -3,6 +3,7 @@ enum XlsxMutationTag {
   REMOVE_SHEET
   RENAME_SHEET
   MOVE_SHEET
+  SET_WORKSHEET_PANE
   SET_CELL
   INSERT_CELL
   REMOVE_CELL
@@ -15,7 +16,7 @@ enum XlsxMutationTag {
   REMOVE_CONTENT_TYPE
   SET_CALCULATION_PROPERTIES
 }
-enum XlsxCellValueKind { NUMBER SHARED_STRING INLINE_STRING BOOLEAN ERROR FORMULA EMPTY }
+enum XlsxCellValueKind { NUMBER SHARED_STRING INLINE_STRING ISO_DATE BOOLEAN ERROR FORMULA EMPTY }
 input XlsxCellValueInput {
   kind: XlsxCellValueKind!
   number: Float
@@ -44,6 +45,7 @@ input XlsxWorksheetAddressInput {
 input XlsxCellPlacementInput { index: Int!, unanchorNext: Boolean! }
 input XlsxCellVacancyAddressInput { worksheet: XlsxWorksheetAddressInput!, row: Int!, column: Int!, placement: XlsxCellPlacementInput }
 scalar XlsxMutationValue
+input XlsxPaneUndoInput { revision: String!, document: XlsxMutationValue! }
 input XlsxMutationInput {
   mutation: XlsxMutationTag!
   sheet: XlsxSheetInput
@@ -51,6 +53,11 @@ input XlsxMutationInput {
   newName: String
   address: XlsxCellAddressInput
   vacancy: XlsxCellVacancyAddressInput
+  worksheet: XlsxWorksheetAddressInput
+  workbookViewId: Int
+  revision: String
+  freeze: Boolean
+  restore: XlsxPaneUndoInput
   value: XlsxMutationValue
   index: Int
   keepRow: Boolean

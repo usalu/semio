@@ -1,0 +1,30 @@
+{
+  "host": "gltf.semio-tech.com",
+  "panes": [
+    "stdio-gltf"
+  ],
+  "languages": [
+    "en",
+    "de"
+  ],
+  "required": [
+    "index.html",
+    "🔌️plugin-modules/🗄️stdio/🌉️bridge.js",
+    "🔌️plugin-modules/🗄️stdio/semio_hub_stdio_component.js",
+    "🔌️plugin-modules/🗄️stdio/🧾️receipt.json",
+    "🔌️plugin-modules/🔺️stdio-mesh/🌉️bridge.js",
+    "🔌️plugin-modules/🔺️stdio-mesh/🔣️.json",
+    "🔌️plugin-modules/🔺️stdio-mesh/semio_hub_stdio_mesh_component.js",
+    "🔌️plugin-modules/🔺️stdio-mesh/🧾️receipt.json",
+    [
+      "🔌️plugin-modules/🗄️stdio/semio_hub_stdio_component.core.wasm",
+      "🔌️plugin-modules/🗄️stdio/semio_hub_stdio_component.core.wasm.gz.bin"
+    ],
+    [
+      "🔌️plugin-modules/🔺️stdio-mesh/semio_hub_stdio_mesh_component.core.wasm",
+      "🔌️plugin-modules/🔺️stdio-mesh/semio_hub_stdio_mesh_component.core.wasm.gz.bin"
+    ]
+  ],
+  "descriptor": "🔌️plugin-modules/🔺️stdio-mesh/🔣️.json",
+  "app": "s.stdio.gltf@2.0/*#editor"
+}

@@ -1,0 +1,10 @@
+{
+  "program": "Parts $& {seconds}",
+  "seconds": 1234,
+  "messages": [
+    { "locale": "en", "expected": "“an interaction” is still pending in Parts $& {seconds} after 1,234 s. Later actions wait." },
+    { "locale": "de_DE", "expected": "„eine Interaktion“ ist in Parts $& {seconds} nach 1.234 s noch offen. Weitere Aktionen warten." }
+  ],
+  "pages": { "phase": "pages", "done": 775, "total": 1550 },
+  "progress": "Reading pages: 775 of 1,550 | Seiten werden gelesen: 775 von 1.550"
+}

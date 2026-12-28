@@ -1,0 +1,25 @@
+{
+  "cases": [
+    {
+      "name": "valid head",
+      "head": "valid",
+      "expected": "newest",
+      "recovered": false,
+      "checkpointLists": 0
+    },
+    {
+      "name": "corrupt head",
+      "head": "corrupt",
+      "expected": "good",
+      "recovered": true,
+      "checkpointLists": 1
+    },
+    {
+      "name": "missing checkpoint",
+      "head": "missing",
+      "expected": "good",
+      "recovered": true,
+      "checkpointLists": 1
+    }
+  ]
+}

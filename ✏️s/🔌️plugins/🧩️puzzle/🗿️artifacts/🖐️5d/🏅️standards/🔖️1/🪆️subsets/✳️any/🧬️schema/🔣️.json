@@ -673,7 +673,7 @@
           "type": "string"
         },
         "email": {
-          "type": "string"
+          "type": ["string", "null"]
         },
         "role": {
           "anyOf": [
@@ -704,6 +704,7 @@
       "additionalProperties": false,
       "required": [],
       "properties": {
+        "attributes": { "type": "array", "items": { "$ref": "#/$defs/Puzzle5dAttribute" } },
         "id": {
           "type": "string"
         },
@@ -835,6 +836,36 @@
         "scale": { "anyOf": [{ "$ref": "#/$defs/Vector3" }, { "type": "null" }] }
       }
     },
+    "Puzzle5dBlockSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["camera2d", "camera3d", "description", "variant"],
+      "properties": {
+        "compatibility": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "source", "target", "bidirectional"],
+            "properties": {
+              "id": { "type": "string" },
+              "source": { "type": "string" },
+              "target": { "type": "string" },
+              "bidirectional": { "type": "boolean" }
+            }
+          }
+        },
+        "camera2d": { "$ref": "#/$defs/Vector3" },
+        "camera3d": {
+          "type": "array",
+          "minItems": 7,
+          "maxItems": 7,
+          "items": { "$ref": "#/$defs/Binary64" }
+        },
+        "description": { "type": "string" },
+        "variant": { "type": ["string", "null"] }
+      }
+    },
     "Puzzle5dCatalogPartKind": {
       "type": "object",
       "additionalProperties": false,
@@ -874,6 +905,7 @@
         },
         "presentation2d": { "anyOf": [{ "$ref": "#/$defs/Puzzle5dKindPresentation2d" }, { "type": "null" }] },
         "presentation3d": { "anyOf": [{ "$ref": "#/$defs/Puzzle5dKindPresentation3d" }, { "type": "null" }] },
+        "blockSource": { "anyOf": [{ "$ref": "#/$defs/Puzzle5dBlockSource" }, { "type": "null" }] },
         "representations": {
           "type": "array",
           "items": {

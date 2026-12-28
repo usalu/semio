@@ -1,0 +1,9 @@
+{
+  "owner": ["block", 7],
+  "otherOwner": ["other", 7],
+  "action": "openImportBrep",
+  "first": {"operation": 41, "generation": 3, "path": "first.sbrep"},
+  "second": {"operation": 42, "generation": 4, "path": "second.sbrep"},
+  "failed": {"operation": 43, "generation": 5, "path": "failed.sbrep"},
+  "capacity": 1024
+}

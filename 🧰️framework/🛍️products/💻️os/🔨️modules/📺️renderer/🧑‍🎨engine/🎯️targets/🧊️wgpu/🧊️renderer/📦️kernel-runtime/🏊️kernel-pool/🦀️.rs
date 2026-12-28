@@ -18,9 +18,13 @@ mod exchange_and_turn_settling;
 #[path = "🎛️runtime-observation/🦀️.rs"]
 mod runtime_observation;
 
+#[path = "🛰️background-settle/🔒️publication-barrier.rs"]
+mod publication_barrier;
+pub use publication_barrier::PublicationLease;
+
 #[path = "🛰️background-settle/🦀️.rs"]
 mod background_settle;
-pub use background_settle::{serve_guest_blob, take_background_publication, BackgroundPublication, BackgroundSettle, INLINE_SETTLE_SLICE};
+pub use background_settle::{serve_guest_blob, take_background_publication, take_query_publication, BackgroundPublication, BackgroundSettle, INLINE_SETTLE_SLICE};
 use background_settle::{hands_over, publish_completions};
 
 #[path = "🚀️turn-dispatch-and-pool-runner/🦀️.rs"]

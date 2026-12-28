@@ -9,7 +9,7 @@ import { PointPlot, type PointPlotProps } from "@semio-tech/ui/elements/PointPlo
 import { parsePointPlotProps, POINT_PLOT_EXTENSION_ID, type PlotPoint } from "@semio-tech/ui/elements/PointPlot/geometry";
 import { Slider, sliderValuesMatch, resolveSliderDraftClear, clampSliderValuesToReady, normalizeSliderRange, normalizeSliderValues, type SliderDirection, type SliderOrientation, type SliderProps, type SliderRange, type SliderValue } from "@semio-tech/ui/elements/Slider";
 import { Stepper } from "@semio-tech/ui/elements/Stepper";
-import { SharedBorderRow, SharedBorderRowCell, SharedBorderRowField, SharedBorderRowLabel, useSharedBorderFrameRef, useSharedBorderBox, sharedBorderlessBoxProps, type SharedBorderRowCellProps, type SharedBorderRowEdge, type SharedBorderRowElement, type SharedBorderRowFieldProps, type SharedBorderRowLabelProps, type SharedBorderRowOrientation, type SharedBorderRowProps, type SharedBorderRowTone } from "@semio-tech/ui/elements/SharedBorderRow";
+import { SharedBorderPrompt, SharedBorderRow, SharedBorderRowCell, SharedBorderRowField, SharedBorderRowLabel, useSharedBorderFrameRef, useSharedBorderBox, sharedBorderlessBoxProps, type SharedBorderRowCellProps, type SharedBorderRowEdge, type SharedBorderRowElement, type SharedBorderRowFieldProps, type SharedBorderRowLabelProps, type SharedBorderRowOrientation, type SharedBorderRowProps, type SharedBorderRowTone } from "@semio-tech/ui/elements/SharedBorderRow";
 import { Textarea } from "@semio-tech/ui/elements/Textarea";
 import { Progress, type ProgressProps } from "@semio-tech/ui/elements/Progress";
 import { StatCell, type StatCellProps } from "@semio-tech/ui/elements/StatCell";
@@ -27,7 +27,7 @@ import { Navbar, type NavbarItem, type NavbarProps, type NavbarSpanV1, type Navb
 import { NavbarExampleSelect, type NavbarExampleOption, type NavbarExampleSelectProps } from "@semio-tech/ui/elements/NavbarExampleSelect";
 import { Tabs, TabsContent, TabsList, TabsTrigger, type TabsProps, type TabsListProps, type TabsTriggerProps, type TabsContentProps, type TabsOrientation, type TabsDirection, type TabsActivationMode } from "@semio-tech/ui/elements/Tabs";
 import { IconSelector, type IconSelectorProps } from "@semio-tech/ui/elements/IconSelector";
-import { CATALOGUE_DRAG_MIME, catalogueTreeDragController, treeRowAcceptsDrop, getActiveCatalogueDragPayload, getActiveCataloguePointerDragData, isTreeReorderDragEvent, resolveTreeDropPosition, treeReorderDragController, useTreeReorder, type TreeDragAndDropController, type TreeDropPosition, type TreePointerPaletteDragController, type TreeReorderControllerOptions, type TreeReorderMove, type UseTreeReorderResult } from "@semio-tech/ui/elements/Tree/drag-drop";
+import { CATALOGUE_DRAG_MIME, catalogueTreeDragController, treeRowAcceptsDrop, catalogueDragFor, useCatalogueDrag, isTreeReorderDragEvent, resolveTreeDropPosition, treeReorderDragController, useTreeReorder, type TreeDragAndDropController, type TreeDropPosition, type TreePointerPaletteDragController, type TreeReorderControllerOptions, type TreeReorderMove, type UseTreeReorderResult } from "@semio-tech/ui/elements/Tree/drag-drop";
 import { Catalogue, type CatalogueItem, type CatalogueProps } from "@semio-tech/ui/elements/Tree/catalogue";
 import { ControlTree, buildControlTree, defaultControlRenderer, type ControlDef, type ControlTreeClassNames, type ControlTreeFolderSettings, type ControlTreeProps } from "@semio-tech/ui/elements/Tree/control-tree";
 import { FileTree, Tree, uiSpacingLen, type FileTreeNode, type TreeWindowRowExtent } from "@semio-tech/ui/elements/Tree";
@@ -85,7 +85,7 @@ export {
 };
 export { Slider, sliderValuesMatch, resolveSliderDraftClear, clampSliderValuesToReady, normalizeSliderRange, normalizeSliderValues, type SliderDirection, type SliderOrientation, type SliderProps, type SliderRange, type SliderValue };
 export { Stepper };
-export { SharedBorderRow, SharedBorderRowCell, SharedBorderRowField, SharedBorderRowLabel, useSharedBorderFrameRef, useSharedBorderBox, sharedBorderlessBoxProps, type SharedBorderRowCellProps, type SharedBorderRowEdge, type SharedBorderRowElement, type SharedBorderRowFieldProps, type SharedBorderRowLabelProps, type SharedBorderRowOrientation, type SharedBorderRowProps, type SharedBorderRowTone };
+export { SharedBorderPrompt, SharedBorderRow, SharedBorderRowCell, SharedBorderRowField, SharedBorderRowLabel, useSharedBorderFrameRef, useSharedBorderBox, sharedBorderlessBoxProps, type SharedBorderRowCellProps, type SharedBorderRowEdge, type SharedBorderRowElement, type SharedBorderRowFieldProps, type SharedBorderRowLabelProps, type SharedBorderRowOrientation, type SharedBorderRowProps, type SharedBorderRowTone };
 export { Textarea };
 export { Toggle, type ToggleStateWord };
 export { Progress, type ProgressProps, StatCell, type StatCellProps, Divider, type DividerProps };
@@ -180,8 +180,8 @@ export {
   detailPanelPropertyInlineGapPx,
   detailPanelPropertyRowClassName,
   detailPanelPropertyStackedToInlineHysteresisPx,
-  getActiveCatalogueDragPayload,
-  getActiveCataloguePointerDragData,
+  catalogueDragFor,
+  useCatalogueDrag,
   getTreeItemOrderedIds,
   getTreeNextSelectionState,
   getTreeSiblingGapPx,

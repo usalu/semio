@@ -25,20 +25,33 @@ type LaneKey = (Revision, BTreeSet<usize>);
 
 static LANES: Mutex<Vec<(LaneKey, Arc<Lanes>)>> = Mutex::new(Vec::new());
 
-/// ♻️ The lanes of `revision` with `hidden` left out, built by `build` once.
+fn get_or_try_build<K, V, E>(
+    cache: &Mutex<Vec<(K, Arc<V>)>>,
+    same_key: impl Fn(&K) -> bool,
+    new_key: impl FnOnce() -> K,
+    build: impl FnOnce() -> Result<V, E>,
+) -> Result<Arc<V>, E> {
+    let hit = |kept: &[(K, Arc<V>)]| kept.iter().find(|(key, _)| same_key(key)).map(|(_, value)| Arc::clone(value));
+    if let Some(value) = hit(&cache.lock().unwrap_or_else(std::sync::PoisonError::into_inner)) {
+        return Ok(value);
+    }
+    let built = Arc::new(build()?);
+    let key = new_key();
+    let mut kept = cache.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some(value) = hit(&kept) {
+        return Ok(value);
+    }
+    let retired = (kept.len() == KEPT).then(|| kept.remove(0));
+    kept.push((key, Arc::clone(&built)));
+    drop(kept);
+    drop(retired);
+    Ok(built)
+}
+
+/// ♻️ The published lanes of `revision` with `hidden` left out.
 pub fn lanes<E>(revision: Option<Revision>, hidden: &BTreeSet<usize>, build: impl FnOnce() -> Result<Lanes, E>) -> Result<Arc<Lanes>, E> {
     let Some(revision) = revision else { return build().map(Arc::new) };
-    let key = (revision, hidden.clone());
-    let mut kept = LANES.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    if let Some((_, lanes)) = kept.iter().find(|(at, _)| *at == key) {
-        return Ok(lanes.clone());
-    }
-    let lanes = Arc::new(build()?);
-    if kept.len() == KEPT {
-        kept.remove(0);
-    }
-    kept.push((key, lanes.clone()));
-    Ok(lanes)
+    get_or_try_build(&LANES, |(key, mask)| *key == revision && mask == hidden, || (revision, hidden.clone()), build)
 }
 
 /// 🔖️ The revision of the rendered document, `None` when it has no identity to cache under.
@@ -46,17 +59,12 @@ pub fn revision(doc: &semio_plugin::ArtifactView<'_, GltfSnapshot>) -> Option<Re
     doc.committed_render_operation().filter(|operation| operation.canonical_base_revision != [0; 32]).map(|operation| (operation.app_instance_id, operation.canonical_base_revision, doc.provisional_generation()))
 }
 
-/// ♻️ The assembly of `revision`, built once and then shared.
+/// 🧱️ The published assembly of `revision`.
 pub fn assembly(snapshot: &GltfSnapshot, revision: Option<Revision>) -> Arc<GltfAssembly> {
     let Some(revision) = revision else { return Arc::new(scene_assembly::assemble(snapshot, None)) };
-    let mut kept = ASSEMBLIES.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    if let Some((_, assembly)) = kept.iter().find(|(key, _)| *key == revision) {
-        return assembly.clone();
-    }
-    let assembly = Arc::new(scene_assembly::assemble(snapshot, None));
-    if kept.len() == KEPT {
-        kept.remove(0);
-    }
-    kept.push((revision, assembly.clone()));
-    assembly
+    get_or_try_build(&ASSEMBLIES, |key| *key == revision, || revision, || Ok::<_, std::convert::Infallible>(scene_assembly::assemble(snapshot, None))).unwrap()
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

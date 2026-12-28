@@ -242,7 +242,7 @@ pub struct PdfCidFont {
 }
 
 impl PdfCidFont {
-    fn default_width() -> f64 {
+    const fn default_width() -> f64 {
         1000.0
     }
 }

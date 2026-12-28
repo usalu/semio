@@ -474,6 +474,9 @@ pub struct Puzzle3dKindCompatibility {
     #[cfg_attr(any(test, feature = "testing"), serde(default))]
     #[value(default)]
     pub specificity: Puzzle3dCompatSpecificity,
+    #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
 }
 
 /// 🏷️ One freeform attribute on a catalog object-kind (compose `Attribute` analogue).
@@ -549,6 +552,9 @@ pub struct Puzzle3dRepresentation {
     #[cfg_attr(any(test, feature = "testing"), serde(default))]
     #[value(default)]
     pub description: String,
+    #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Vec::is_empty"))]
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    pub attributes: Vec<Puzzle3dAttribute>,
 }
 
 /// 🌱️ One rim-vortex template on a `Puzzle3dCatalogObjectKind` — compose connector analogue with
@@ -652,6 +658,9 @@ pub struct Puzzle3dCatalogObjectKind {
     #[cfg_attr(any(test, feature = "testing"), serde(default))]
     #[value(default)]
     pub authors: Vec<Puzzle3dAuthor>,
+    #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub variant: Option<String>,
 }
 
 /// 🔘️ One vortex-kind catalog row — port-like (compose `Port` analogue).
@@ -688,6 +697,9 @@ pub struct Puzzle3dCatalogVortexKind {
     #[value(default)]
     #[dsl(refs = "cable_kind")]
     pub default_cable_kind: String,
+    #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
 }
 
 /// 🧵️ One cable-kind catalog row (mirrors `CableKindCatalog`).

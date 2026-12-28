@@ -2,8 +2,8 @@
 /** 🚀️ `@semio-tech/cad-js/runtime` — CAD composition root: assets glob + module registration. */
 // #endregion 🧭️Header
 
-import { ephemeralBox } from "@semio-tech/framework";
-import type { ProgramContributionEntry } from "@semio-tech/framework";
+import { ephemeralBox, ephemeralMap, subscribeProgramContributionsInstalledV1 } from "@semio-tech/framework";
+import type { ProgramContributionEntry, ProgramContributionsInstalledV1 } from "@semio-tech/framework";
 import { registerModelDefinitionAssets, type ModelDefinitionAssetModules } from "@semio-tech/s-spatial-kernel-ts/geometry/definition-catalog";
 import * as spatialShape from "@semio-tech/cad-js-module-spatial-shape";
 import * as aecBuilding from "@semio-tech/cad-js-module-aec-building";
@@ -12,6 +12,8 @@ import * as aecBuildingStructure from "@semio-tech/cad-js-module-aec-building-st
 
 // #region 🧩️Contributions
 export const CAD_PLAY_APP_ID = "cad-play";
+export const CAD_PLUGIN_ID = "cad";
+export const CAD_EDITOR_RECEIVER_APP_ID = "s.cad.cad@1/*#editor";
 
 /** 📋️ Declarative computer/import metadata carried in the `cadComputer` `TopicContribution` payload's
  * `computersJson` field (ex `Contribution::CadComputer.computersJson`, pre open-contribution-mechanism migration). */
@@ -30,14 +32,15 @@ export type CadComputersManifest = {
   transformationAppliers: string[];
 };
 
-const CAD_MODULE_REGISTRARS: Readonly<Record<string, () => void>> = {
+const CAD_MODULE_REGISTRARS: Readonly<Record<string, () => () => void>> = {
   "spatial-shape": () => spatialShape.register(),
   "aec-building": () => aecBuilding.register(),
   "aec-building-energy": () => aecBuildingEnergy.register(),
   "aec-building-structure": () => aecBuildingStructure.register(),
 };
 
-const cadComputerModulesSynced = ephemeralBox<Set<string>>("s.plugins.cad.modules.runtime.component.ts.cadComputerModulesSynced", new Set());
+const cadContributionModulesByReceiver = ephemeralMap<string, Set<string>>("s.plugins.cad.modules.runtime.component.ts.cadContributionModulesByReceiver");
+const cadContributionModuleReferences = ephemeralMap<string, { count: number; dispose: () => void }>("s.plugins.cad.modules.runtime.component.ts.cadContributionModuleReferences");
 
 /** 🗂️ `cad.computer` open-`TopicContribution` payload shape — mirrors Rust `CadComputerTopicPayload` (`💡️inferences/🦀️.rs`). */
 const CAD_COMPUTER_TOPIC = "cad.computer";
@@ -124,24 +127,59 @@ export function shippedCadComputerContributionsJson(): string {
 }
 
 /** 🧩️ Applies `cad.computer` contributions by `moduleId` via existing cad-js `register()` hooks. */
-export function syncCadComputerContributions(contributionsJson: string): void {
+export function syncCadComputerContributions(contributionsJson: string, receiver = { pluginId: CAD_PLUGIN_ID, appId: "cad-runtime-bootstrap", instanceId: 0 }): boolean {
   let entries: ProgramContributionEntry[];
   try {
     entries = JSON.parse(contributionsJson) as ProgramContributionEntry[];
   } catch {
-    return;
+    return false;
   }
-  const synced = cadComputerModulesSynced.current;
-  for (const { topicContribution } of entries) {
+  if (!Array.isArray(entries)) return false;
+  const desired = new Set<string>();
+  for (const entry of entries) {
+    if (!entry || typeof entry !== "object") continue;
+    const { pluginId, topicContribution } = entry;
     if (topicContribution?.topic !== CAD_COMPUTER_TOPIC) continue;
     const payload = topicContribution.payload as Partial<CadComputerTopicPayload> | null;
     if (!payload || payload.appId !== CAD_PLAY_APP_ID || typeof payload.moduleId !== "string") continue;
-    if (synced.has(payload.moduleId)) continue;
-    const register = CAD_MODULE_REGISTRARS[payload.moduleId];
-    if (!register) continue;
-    register();
-    synced.add(payload.moduleId);
+    const expectedPluginId = `cad-extension-${payload.moduleId}`;
+    if (pluginId !== expectedPluginId || !Object.hasOwn(CAD_MODULE_REGISTRARS, payload.moduleId)) continue;
+    desired.add(payload.moduleId);
   }
+  const key = JSON.stringify([receiver.pluginId, receiver.appId, receiver.instanceId]);
+  const previous = cadContributionModulesByReceiver.get(key) ?? new Set<string>();
+  for (const moduleId of previous) {
+    if (desired.has(moduleId)) continue;
+    const active = cadContributionModuleReferences.get(moduleId);
+    if (!active) continue;
+    active.count -= 1;
+    if (active.count === 0) {
+      active.dispose();
+      cadContributionModuleReferences.delete(moduleId);
+    }
+  }
+  for (const moduleId of desired) {
+    if (previous.has(moduleId)) continue;
+    const active = cadContributionModuleReferences.get(moduleId);
+    if (active) active.count += 1;
+    else cadContributionModuleReferences.set(moduleId, { count: 1, dispose: CAD_MODULE_REGISTRARS[moduleId]!() });
+  }
+  if (desired.size) cadContributionModulesByReceiver.set(key, desired);
+  else cadContributionModulesByReceiver.delete(key);
+  return true;
+}
+
+export function applyCadContributionsInstalledV1(detail: ProgramContributionsInstalledV1): boolean {
+  if (detail.receiver.pluginId !== CAD_PLUGIN_ID || detail.receiver.appId !== CAD_EDITOR_RECEIVER_APP_ID) return false;
+  return syncCadComputerContributions(detail.json, detail.receiver);
+}
+
+const cadContributionReceiverTargets = new WeakSet<EventTarget>();
+
+export function installCadContributionsReceiverV1(target: EventTarget): void {
+  if (cadContributionReceiverTargets.has(target)) return;
+  cadContributionReceiverTargets.add(target);
+  subscribeProgramContributionsInstalledV1(target, applyCadContributionsInstalledV1);
 }
 // #endregion 🧩️Contributions
 

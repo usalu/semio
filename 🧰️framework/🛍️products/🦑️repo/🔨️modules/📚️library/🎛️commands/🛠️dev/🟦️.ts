@@ -43,6 +43,20 @@ export class DevScript extends Script {
   }
 
   async run(segments: string[]): Promise<void> {
+    if (segments[0] === "browser-pack") {
+      const { issueRepositoryScriptProvidersV1 } = await import("../../🏃️process/🔌️providers/🟦️.ts");
+      issueRepositoryScriptProvidersV1(process.env);
+      const { runNativeBrowserPackV1 } = await import("./🌐️browser-pack/🟦️.ts");
+      return runNativeBrowserPackV1(this.repoRoot, this.invocation, segments.slice(1));
+    }
+    if (segments[0] === "browser-site") {
+      const original=(this.invocation.capabilities as {arguments?:readonly string[]}).arguments;
+      if(JSON.stringify(original)!==JSON.stringify(["repo","dev",...segments]))throw Error("Exact native site command required");
+      const {runNativeBrowserSiteV1}=await import("./🌐️browser-site/🟦️.ts");
+      const destination=await runNativeBrowserSiteV1(this.implementationRoot,this.repoRoot,this.invocation);
+      if(destination)console.log(`Local site ${segments[1]}: ${destination}`);
+      return;
+    }
     if (segments[0] === "browser-assets") {
       const { issueRepositoryScriptProvidersV1 } = await import("../../🏃️process/🔌️providers/🟦️.ts");
       issueRepositoryScriptProvidersV1(process.env);

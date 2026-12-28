@@ -1,0 +1,42 @@
+[
+  {
+    "id": "plain empty torn cache envelope permits a polite attempt",
+    "fault": "none",
+    "command": true
+  },
+  {
+    "id": "a receipt prevents orphan recovery",
+    "fault": "receipt",
+    "command": false
+  },
+  {
+    "id": "a nonempty mount directory prevents orphan recovery",
+    "fault": "data",
+    "command": false
+  },
+  {
+    "id": "a foreign member prevents orphan recovery",
+    "fault": "member",
+    "command": false
+  },
+  {
+    "id": "a symbolic mount placeholder prevents orphan recovery",
+    "fault": "link",
+    "command": false
+  },
+  {
+    "id": "an externally linked backing prevents orphan recovery",
+    "fault": "hardlink",
+    "command": false
+  },
+  {
+    "id": "a changed backing invalidates the sampled custody",
+    "fault": "backing-change",
+    "command": false
+  },
+  {
+    "id": "a revoked writer invalidates the sampled custody",
+    "fault": "proof-change",
+    "command": false
+  }
+]

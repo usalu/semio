@@ -32,29 +32,54 @@ export function followUpUnitsV1(carried: boolean, elapsedMs: number, sliceMs: nu
 
 /** 🏭️ One register of commits whose follow-up is still running. */
 export function createCommitOrderV1(ports: CommitOrderPortsV1): CommitOrderV1 {
-  const owed = new Map<number, Promise<void>>();
-  const follow = async (instanceId: number): Promise<void> => {
-    const since = ports.polls(instanceId);
-    for (let calm = 0; calm < COMMIT_CALM_TURNS_V1 && ports.polls(instanceId) - since < COMMIT_FOLLOW_UP_POLLS_V1;) {
-      if (ports.busy(instanceId)) {
-        calm = 0;
-        await ports.changed();
-      } else {
-        calm++;
-        await ports.turn();
+  type FollowUpV1 = { since: number; generation: number; pending: Promise<void> };
+  const owed = new Map<number, FollowUpV1>();
+  const follow = async (instanceId: number, entry: FollowUpV1): Promise<void> => {
+    let generation = entry.generation;
+    let calm = 0;
+    try {
+      for (;;) {
+        if (generation !== entry.generation) {
+          generation = entry.generation;
+          calm = 0;
+        }
+        if (calm >= COMMIT_CALM_TURNS_V1 || ports.polls(instanceId) - entry.since >= COMMIT_FOLLOW_UP_POLLS_V1) return;
+        if (ports.busy(instanceId)) {
+          calm = 0;
+          await ports.changed();
+        } else {
+          calm += 1;
+          await ports.turn();
+        }
       }
+    } finally {
+      if (owed.get(instanceId) === entry) owed.delete(instanceId);
     }
   };
   const held = new Map<number, Promise<void>>();
   const committed = (instanceId: number): void => {
-    const wait: Promise<void> = follow(instanceId).finally(() => { if (owed.get(instanceId) === wait) owed.delete(instanceId); });
-    owed.set(instanceId, wait);
-    void wait.catch(() => {});
+    const since = ports.polls(instanceId);
+    const previous = owed.get(instanceId);
+    if (previous) {
+      previous.since = since;
+      previous.generation += 1;
+      return;
+    }
+    const { promise: pending, resolve, reject } = Promise.withResolvers<void>();
+    const entry: FollowUpV1 = { since, generation: 0, pending };
+    owed.set(instanceId, entry);
+    void follow(instanceId, entry).then(resolve, reject);
+    void pending.catch(() => {});
   };
   const settled = async (instanceId: number): Promise<void> => {
-    for (let wait = owed.get(instanceId); wait; wait = owed.get(instanceId)) await wait;
+    for (let entry = owed.get(instanceId); entry; entry = owed.get(instanceId)) await entry.pending;
   };
-  const turn = (instanceId: number) => (held.get(instanceId) ?? Promise.resolve()).then(() => settled(instanceId));
+  const turn = async (instanceId: number): Promise<void> => {
+    const requested = owed.get(instanceId)?.pending;
+    await held.get(instanceId);
+    await requested;
+    await settled(instanceId);
+  };
   return Object.freeze({
     committed,
     settled,

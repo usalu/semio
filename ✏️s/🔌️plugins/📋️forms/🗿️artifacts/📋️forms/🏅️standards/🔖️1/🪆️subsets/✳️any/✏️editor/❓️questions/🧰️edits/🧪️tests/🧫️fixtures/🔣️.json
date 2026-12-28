@@ -54,6 +54,264 @@
   ],
   "cases": [
     {
+      "name": "duplicate remaps rules and inserted answers throughout a multi-page selection",
+      "op": "duplicate",
+      "steps": [
+        {
+          "id": "first",
+          "title": "First",
+          "blocks": [
+            {
+              "id": "earlier",
+              "label": "Earlier",
+              "kind": "text"
+            },
+            {
+              "id": "source",
+              "label": "Source",
+              "kind": "text",
+              "condition": {
+                "kind": "truthy",
+                "expr": {
+                  "kind": "var",
+                  "name": "later"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "second",
+          "title": "From {{ source }}",
+          "condition": {
+            "kind": "truthy",
+            "expr": {
+              "kind": "var",
+              "name": "source"
+            }
+          },
+          "blocks": [
+            {
+              "id": "later",
+              "label": "Later",
+              "kind": "text",
+              "description": "Answers {{ source }} and {{earlier}}",
+              "condition": {
+                "kind": "truthy",
+                "expr": {
+                  "kind": "var",
+                  "name": "source"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "selected": [
+        "source",
+        "later"
+      ],
+      "events": [
+        {
+          "mutation": "createBlock",
+          "stepId": "first",
+          "index": 2,
+          "block": {
+            "id": "n1",
+            "label": "Source",
+            "kind": "text",
+            "condition": {
+              "kind": "truthy",
+              "expr": {
+                "kind": "var",
+                "name": "n2"
+              }
+            }
+          }
+        },
+        {
+          "mutation": "createBlock",
+          "stepId": "second",
+          "index": 1,
+          "block": {
+            "id": "n2",
+            "label": "Later",
+            "kind": "text",
+            "description": "Answers {{n1}} and {{earlier}}",
+            "condition": {
+              "kind": "truthy",
+              "expr": {
+                "kind": "var",
+                "name": "n1"
+              }
+            }
+          }
+        }
+      ],
+      "order": {
+        "first": [
+          "earlier",
+          "source",
+          "n1"
+        ],
+        "second": [
+          "later",
+          "n2"
+        ]
+      }
+    },
+    {
+      "name": "paste remaps links across every copied page and loose question",
+      "op": "paste",
+      "steps": [],
+      "clipboard": {
+        "steps": [
+          {
+            "id": "first",
+            "title": "First",
+            "blocks": [
+              {
+                "id": "earlier",
+                "label": "Earlier",
+                "kind": "text"
+              },
+              {
+                "id": "source",
+                "label": "Source",
+                "kind": "text",
+                "condition": {
+                  "kind": "truthy",
+                  "expr": {
+                    "kind": "var",
+                    "name": "later"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "id": "second",
+            "title": "From {{ source }}",
+            "condition": {
+              "kind": "truthy",
+              "expr": {
+                "kind": "var",
+                "name": "source"
+              }
+            },
+            "blocks": [
+              {
+                "id": "later",
+                "label": "Later",
+                "kind": "text",
+                "description": "Answers {{ source }} and {{earlier}}",
+                "condition": {
+                  "kind": "truthy",
+                  "expr": {
+                    "kind": "var",
+                    "name": "source"
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "questions": [
+          {
+            "id": "extra",
+            "label": "Use {{later}} now",
+            "kind": "text"
+          }
+        ]
+      },
+      "events": [
+        {
+          "mutation": "createStep",
+          "index": null,
+          "step": {
+            "id": "n1",
+            "title": "First",
+            "blocks": [
+              {
+                "id": "n2",
+                "label": "Earlier",
+                "kind": "text"
+              },
+              {
+                "id": "n3",
+                "label": "Source",
+                "kind": "text",
+                "condition": {
+                  "kind": "truthy",
+                  "expr": {
+                    "kind": "var",
+                    "name": "n5"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "mutation": "createStep",
+          "index": null,
+          "step": {
+            "id": "n4",
+            "title": "From {{n3}}",
+            "condition": {
+              "kind": "truthy",
+              "expr": {
+                "kind": "var",
+                "name": "n3"
+              }
+            },
+            "blocks": [
+              {
+                "id": "n5",
+                "label": "Later",
+                "kind": "text",
+                "description": "Answers {{n3}} and {{n2}}",
+                "condition": {
+                  "kind": "truthy",
+                  "expr": {
+                    "kind": "var",
+                    "name": "n3"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "mutation": "createStep",
+          "index": null,
+          "step": {
+            "id": "n7",
+            "title": "",
+            "blocks": [
+              {
+                "id": "n6",
+                "label": "Use {{n5}} now",
+                "kind": "text"
+              }
+            ]
+          }
+        }
+      ],
+      "order": {
+        "n1": [
+          "n2",
+          "n3"
+        ],
+        "n4": [
+          "n5"
+        ],
+        "n7": [
+          "n6"
+        ]
+      }
+    },
+    {
       "name": "remove several questions",
       "op": "remove",
       "selected": [
@@ -593,6 +851,7 @@
       }
     }
   ],
+  "placementScale": {"stepCount":40,"questionsPerStep":40,"target":"page-0","stepId":"page-0","index":40,"stepIndex":40,"idReadLimit":3200},
   "insertion": [
     {
       "name": "behind the selected question",

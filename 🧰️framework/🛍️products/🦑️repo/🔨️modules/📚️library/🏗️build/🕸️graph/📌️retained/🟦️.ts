@@ -14,13 +14,16 @@ import {lstat,open,readFile} from "node:fs/promises";
 import {dirname,isAbsolute,join} from "node:path";
 import {createHash,randomBytes} from "node:crypto";
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
+import {withGraphReadProjectionV1,type GraphProjectionBindingV1,type GraphReadProjectionV1} from "./🎫️projection/🟦️.ts";
 
 type GraphProjectionV1<T> = (pin:Readonly<{store:string;digest:string}>,control:ResourceLeaseControl)=>Promise<T|undefined>;
+/** 🎟️ Projects this exact retained graph lease only for the duration of a bound child. */
+export type RetainedGraphChildProjectionV1=<T>(binding:GraphProjectionBindingV1,verifySource:()=>Promise<void>,body:(reference:GraphReadProjectionV1)=>Promise<T>)=>Promise<T>;
 
 /** 📌️ Reads immutable snapshot bytes while the original Graph store and exact content reader lease remain held. */
 async function withRetainedGraphSnapshotV1<T>(workspace:string,store:RepositoryCacheStoreV1,path:string,control:ResourceLeaseControl,
- digest:string,run:(source:Buffer)=>Promise<T>,project?:GraphProjectionV1<T>):Promise<T>{
- const policy=graphSnapshotPolicyV1,lease=await acquireQueuedResourceLease({directory:machinePathV1(workspace,".cache/b/l/m/data"),resource:"build-graph:"+path,mode:"shared",owner:randomBytes(16).toString("base64url"),control,signal:control.signal});
+ digest:string,run:(source:Buffer,child:RetainedGraphChildProjectionV1)=>Promise<T>,project?:GraphProjectionV1<T>):Promise<T>{
+ const policy=graphSnapshotPolicyV1,leaseDirectory=machinePathV1(workspace,".cache/b/l/m/data"),lease=await acquireQueuedResourceLease({directory:leaseDirectory,resource:"build-graph:"+path,mode:"shared",owner:randomBytes(16).toString("base64url"),control,signal:control.signal});
  let failed=false;
  try{
   await store.recheck();checkResourceLeaseControl(control);
@@ -52,7 +55,8 @@ async function withRetainedGraphSnapshotV1<T>(workspace:string,store:RepositoryC
     }
     if((await file.read(Buffer.alloc(1),0,1,bytes.length)).bytesRead)throw refuseBuildV1("failed","graph.retained-graph-snapshot-grew");
     await verify();
-    const value=await run(bytes);
+     const child:RetainedGraphChildProjectionV1=(binding,verifySource,body)=>{if(binding.graphPath!==path||binding.graphDigest!==digest)throw Error("Exact retained graph projection required");return withGraphReadProjectionV1(lease,leaseDirectory,binding,control,verify,verifySource,body)};
+     const value=await run(bytes,child);
     await verify();
     return value;
    }finally{bytes.fill(0);}
@@ -63,14 +67,14 @@ async function withRetainedGraphSnapshotV1<T>(workspace:string,store:RepositoryC
 
 /** 🏪️ Delivers the pinned reusable graph through its original Store consumer and retained exact content descriptor. */
 export function withRepositoryBuildGraphPublicationV1<T>(root:string,control:ResourceLeaseControl,
- body:(graph:BuildGraphV1,digest:string,actual:ResourceLeaseControl)=>Promise<T>,project?:GraphProjectionV1<T>):Promise<T>{
+ body:(graph:BuildGraphV1,digest:string,actual:ResourceLeaseControl,child:RetainedGraphChildProjectionV1)=>Promise<T>,project?:GraphProjectionV1<T>):Promise<T>{
  const pin={path:process.env.SEMIO_BUILD_GRAPH_PATH,digest:process.env.SEMIO_BUILD_GRAPH_DIGEST};
  if(validateJsonSchemaSubset(graphPinSchemaV1,pin).length||!isAbsolute(pin.path!))throw refuseBuildV1("invalid","graph.original-immutable-build-graph-path-and-digest");
  return withRepositoryBuildGraphConsumerV1(root,control,async(store,actual)=>{
   await store.recheck();checkResourceLeaseControl(actual);
   const expected=requireNativeStoragePathV1(store.root,join(store.root,"snapshots",pin.digest+".json"));
   if(pin.path!==expected)throw refuseBuildV1("invalid","graph.original-retained-graph-snapshot-identity-required");
-  return withRetainedGraphSnapshotV1(root,store,expected,actual,pin.digest!,async source=>{
+  return withRetainedGraphSnapshotV1(root,store,expected,actual,pin.digest!,async(source,child)=>{
    if(createHash("sha256").update(source).digest("hex")!==pin.digest)throw refuseBuildV1("invalid","graph.pinned-build-graph-digest-differs-from-original");
    let reads=0;
    const records=dirname(expected),graph=await decodeGraphRecordsV1(source,async digest=>{
@@ -81,7 +85,7 @@ export function withRepositoryBuildGraphPublicationV1<T>(root:string,control:Res
     return readFile(path);
    },{policy:graphSnapshotPolicyV1.records as never}) as BuildGraphV1;
    checkResourceLeaseControl(actual);
-   const value=await body(graph,pin.digest!,actual);
+   const value=await body(graph,pin.digest!,actual,child);
    await store.recheck();checkResourceLeaseControl(actual);
    return value;
   },project);

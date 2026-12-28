@@ -2,6 +2,10 @@
 
 use super::*;
 
+fn plan(tool: &str, args: &DslValue, snapshot: &GltfSnapshot, config: &GltfViewConfig, selected: &[String]) -> Option<Result<Vec<GltfViewConfigMutation>, Fault>> {
+    super::plan(tool, args, snapshot, config, selected, "test-document")
+}
+
 #[test]
 fn hidden_sets_follow_the_node_count_of_the_fixture() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🔣️.json")).expect("fixture");
@@ -10,10 +14,10 @@ fn hidden_sets_follow_the_node_count_of_the_fixture() {
         let count = step["count"].as_u64().expect("count") as usize;
         if let Some(hide) = step.get("hide") {
             let hide: Vec<u32> = serde_json::from_value(hide.clone()).expect("indices");
-            config.hidden = remember(&config.hidden, count, &hide);
+            config.hidden = remember(&config.hidden, "test-document", count, &hide);
         }
         let expected: Vec<u32> = serde_json::from_value(step["expect"].clone()).expect("indices");
-        assert_eq!(hidden_of(&config, count), expected, "{step}");
+        assert_eq!(hidden_of(&config, "test-document", count), expected, "{step}");
     }
 }
 
@@ -59,6 +63,52 @@ fn palette_choices_and_slider_gestures_reach_the_view_options() {
 #[test]
 fn normalized_positions_frame_in_model_units() {
     let snapshot = semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::import::parse_gltf_document(br#"{"asset":{"version":"2.0"},"nodes":[{"mesh":0}],"meshes":[{"primitives":[{"attributes":{"POSITION":0}}]}],"accessors":[{"componentType":5123,"type":"VEC3","count":3,"normalized":true,"min":[0,0,0],"max":[65535,65535,65535]}]}"#).expect("opens");
-    let (lower, upper) = selection_bounds(&snapshot, &["node-0".to_string()]).expect("bounds");
+    let (lower, upper) = selection_bounds(&snapshot, &["node-0".to_string()], &BTreeSet::new()).expect("bounds");
     assert!((0..3).all(|axis| upper[axis] - lower[axis] <= 1.0 + 1e-9), "{lower:?} {upper:?}");
+}
+
+#[test]
+fn framing_decodes_missing_position_bounds_and_excludes_hidden_descendants() {
+    let mut snapshot = semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::import::parse_gltf_document(br#"{"asset":{"version":"2.0"},"nodes":[{"children":[1,2]},{"mesh":0},{"mesh":0,"translation":[100,0,0]}],"meshes":[{"primitives":[{"attributes":{"POSITION":0}}]}],"buffers":[{"byteLength":24}],"bufferViews":[{"buffer":0,"byteLength":24}],"accessors":[{"bufferView":0,"componentType":5126,"type":"VEC3","count":2}]}"#).expect("opens");
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/📦️.json")).expect("fixture");
+    snapshot.buffers = vec![fixture["positions"].as_array().expect("positions").iter().flat_map(|value| (value.as_f64().expect("number") as f32).to_le_bytes()).collect()];
+    let hidden = BTreeSet::from([2]);
+    let bounds = selection_bounds(&snapshot, &["node-0".into()], &hidden).expect("bounds");
+    assert_eq!(bounds.0, serde_json::from_value::<[f64; 3]>(fixture["minimum"].clone()).expect("minimum"));
+    assert_eq!(bounds.1, serde_json::from_value::<[f64; 3]>(fixture["maximum"].clone()).expect("maximum"));
+}
+
+#[test]
+fn equal_node_counts_do_not_share_visibility_or_folding_between_documents() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🪪️.json")).expect("fixture");
+    let first = fixture["first"].as_str().expect("first");
+    let second = fixture["second"].as_str().expect("second");
+    let count = fixture["count"].as_u64().expect("count") as usize;
+    let hidden: Vec<u32> = serde_json::from_value(fixture["hidden"].clone()).expect("hidden");
+    let folded: Vec<u32> = serde_json::from_value(fixture["folded"].clone()).expect("folded");
+    let mut config = GltfViewConfig::default();
+    config.hidden = remember(&config.hidden, first, count, &hidden);
+    config.collapsed = remember(&config.collapsed, first, count, &folded);
+    assert_eq!(hidden_of(&config, first, count), hidden);
+    assert_eq!(folded_of(&config, first, count), folded);
+    assert!(hidden_of(&config, second, count).is_empty());
+    assert!(folded_of(&config, second, count).is_empty());
+    config.hidden = remember(&config.hidden, second, count, &[0]);
+    let snapshot = semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::import::parse_gltf_document(br#"{"asset":{"version":"2.0"},"nodes":[{},{}]}"#).expect("opens");
+    let Some(Ok(changes)) = super::plan("gltfShowAll", &DslValue::Null, &snapshot, &config, &[], second) else { panic!("show all") };
+    let GltfViewConfigMutation::Hidden(entries) = &changes[0] else { panic!("hidden") };
+    config.hidden = entries.clone();
+    assert_eq!(hidden_of(&config, first, count), hidden);
+    assert!(hidden_of(&config, second, count).is_empty());
+}
+
+#[test]
+fn forgetting_one_document_keeps_other_documents_and_all_their_counts() {
+    let mut entries = remember(&[], "first:doc", 2, &[1]);
+    entries = remember(&entries, "first:doc", 3, &[2]);
+    entries = remember(&entries, "second", 2, &[0]);
+    let kept = forget_document(&entries, "first:doc");
+    assert!(entry_of(&kept, "first:doc", 2).is_empty());
+    assert!(entry_of(&kept, "first:doc", 3).is_empty());
+    assert_eq!(entry_of(&kept, "second", 2), vec![0]);
 }

@@ -1,5 +1,5 @@
 //! 🧩️ Actual Puzzle5d capability and native scalar baselines precede owner mounting.
-use crate::standards::v1::subsets::any::schema::document_records::{Puzzle5dAttribute, Puzzle5dAuthor, Puzzle5dCompatSpecificity, Puzzle5dFastener, Puzzle5dGrip, Puzzle5dGrip2d, Puzzle5dGrip3d, Puzzle5dGripTemplate, Puzzle5dKindCompatibility, Puzzle5dMeta, Puzzle5dPart, Puzzle5dPart2d, Puzzle5dPart3d, Puzzle5dPartAnchor, Puzzle5dRepresentation, Puzzle5dScale, Puzzle5dTargetVolume};
+use crate::standards::v1::subsets::any::schema::document_records::{Puzzle5dAttribute, Puzzle5dAuthor, Puzzle5dBlockRule, Puzzle5dBlockSource, Puzzle5dCompatSpecificity, Puzzle5dFastener, Puzzle5dGrip, Puzzle5dGrip2d, Puzzle5dGrip3d, Puzzle5dGripTemplate, Puzzle5dKindCompatibility, Puzzle5dMeta, Puzzle5dPart, Puzzle5dPart2d, Puzzle5dPart3d, Puzzle5dPartAnchor, Puzzle5dRepresentation, Puzzle5dScale, Puzzle5dTargetVolume};
 use crate::standards::v1::subsets::any::schema::kind_catalogs::{Puzzle5dCatalogFastenerKindExtra, Puzzle5dCatalogGripKindExtra, Puzzle5dCatalogPartKindExtra, Puzzle5dCatalogRopeKindExtra, Puzzle5dKindCatalogsExtra};
 use semio_framework_test_fixtures::fixture_text;
 use store::sqlite_snapshot::{SqliteDatabase, SqliteValue, SqliteSnapshotControl, SqliteSnapshotPhase, SnapshotEncoding};
@@ -17,6 +17,22 @@ fn turn<T,E,F>(operation:impl FnOnce(&mut Option<Result<T,E>>)->semio_framework_
 
 fn laws()->serde_json::Value{serde_json::from_str(fixture_text!("../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json")).unwrap()}
 
+fn block_source_fixture(source: &serde_json::Value) -> Puzzle5dBlockSource {
+ let word = |field: &str, axis: usize| {
+  f64::from_bits(u64::from_str_radix(source[field][axis].as_str().unwrap(), 16).unwrap())
+ };
+ Puzzle5dBlockSource {
+  camera2d: std::array::from_fn(|axis| word("camera2d", axis)),
+  camera3d: std::array::from_fn(|axis| word("camera3d", axis)),
+  description: source["description"].as_str().unwrap().into(),
+  variant: source["variant"].as_str().map(str::to_owned),
+  compatibility: source["compatibility"].as_array().unwrap().iter().map(|rule| Puzzle5dBlockRule {
+   id: rule["id"].as_str().unwrap().into(), source: rule["source"].as_str().unwrap().into(),
+   target: rule["target"].as_str().unwrap().into(), bidirectional: rule["bidirectional"].as_bool().unwrap(),
+  }).collect(),
+ }
+}
+
 fn complete(word:u64)->Puzzle5dSnapshot{
  use crate::PUZZLE_5D_SCHEMA;
 use crate::standards::v1::subsets::any::schema::document_records::{Puzzle5dAttribute, Puzzle5dAuthor, Puzzle5dCompatSpecificity, Puzzle5dFastener, Puzzle5dGrip, Puzzle5dGrip2d, Puzzle5dGrip3d, Puzzle5dGripTemplate, Puzzle5dKindCompatibility, Puzzle5dMeta, Puzzle5dPart, Puzzle5dPart2d, Puzzle5dPart3d, Puzzle5dPartAnchor, Puzzle5dRepresentation, Puzzle5dScale, Puzzle5dTargetVolume};
@@ -24,7 +40,9 @@ use crate::standards::v1::subsets::any::schema::kind_catalogs::{Puzzle5dCatalogF
  let value=f64::from_bits(word);let f=laws();let presentation_fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../🧬️schema/🧪️tests/🔣️presentation.json")).unwrap();let grip_fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../🧬️schema/🧪️tests/🔣️grip-name.json")).unwrap();let child=&f["kindCatalogChild"];let target=&child["target"];let dialect=&target["dialect"];
  Puzzle5dSnapshot{schema:String::new(),domain:String::new(),label:Some(String::new()),meta:Puzzle5dMeta{description:"literal\0😀".into()},kind_catalogs:Some(store::os_store::artifact_child::ArtifactChild::new(child["childId"].as_str().unwrap().into(),semio_framework_artifact_reference::ArtifactRef{artifact_id:target["artifactId"].as_str().unwrap().into(),dialect:semio_framework_artifact_reference::ArtifactDialect{artifact_kind:dialect["artifactKind"].as_str().unwrap().into(),standard:dialect["standard"].as_str().unwrap().into(),subset:dialect["subset"].as_str().unwrap().into()}})),
   kind_catalogs_extra:Some(Puzzle5dKindCatalogsExtra{
-   parts:vec![Puzzle5dCatalogPartKindExtra{id:String::new(),name:String::new(),label:String::new(),description:String::new(),icon:String::new(),image:String::new(),unit:String::new(),is_abstract:false,base_kinds:vec![String::new(),String::new()],representations:vec![Puzzle5dRepresentation{id:String::new(),name:String::new(),url:String::new(),mime:String::new(),tags:vec![String::new(),String::new()],lod:None,description:String::new()}],grips:vec![Puzzle5dGripTemplate{id:String::new(),name:String::new(),label:String::new(),description:String::new(),icon:String::new(),grip_kind:None,point:[value;3],direction:[value;3],t:Some(value),angle_2d:None,radius_2d:None,mandatory:Some(false),radius:None}],attributes:vec![Puzzle5dAttribute{id:String::new(),key:String::new(),value:String::new(),definition:None}],authors:vec![Puzzle5dAuthor{id:String::new(),name:String::new(),email:String::new(),role:None,rank:Some(i32::MIN)}],presentation_2d:Some(semio_framework_pack_json::from_json_str(&presentation_fixture["part"]["presentation2d"].to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap()),presentation_3d:Some(semio_framework_pack_json::from_json_str(&presentation_fixture["part"]["presentation3d"].to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap())}],
+   parts:vec![Puzzle5dCatalogPartKindExtra{id:String::new(),name:String::new(),label:String::new(),description:String::new(),icon:String::new(),image:String::new(),unit:String::new(),is_abstract:false,base_kinds:vec![String::new(),String::new()],representations:vec![Puzzle5dRepresentation{id:String::new(),name:String::new(),url:String::new(),mime:String::new(),tags:vec![String::new(),String::new()],lod:None,description:String::new(),attributes:vec![Puzzle5dAttribute {
+        id:"attribute-1".into(),key:"finish".into(),value:"émaillé".into(),definition:Some("surface".into())
+   }]}],grips:vec![Puzzle5dGripTemplate{id:String::new(),name:String::new(),label:String::new(),description:String::new(),icon:String::new(),grip_kind:None,point:[value;3],direction:[value;3],t:Some(value),angle_2d:None,radius_2d:None,mandatory:Some(false),radius:None}],attributes:vec![Puzzle5dAttribute{id:String::new(),key:String::new(),value:String::new(),definition:None}],authors:vec![Puzzle5dAuthor{id:String::new(),name:String::new(),email:Some(String::new()),role:None,rank:Some(i32::MIN)},Puzzle5dAuthor{id:"without-email".into(),..Default::default()}],presentation_2d:Some(semio_framework_pack_json::from_json_str(&presentation_fixture["part"]["presentation2d"].to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap()),presentation_3d:Some(semio_framework_pack_json::from_json_str(&presentation_fixture["part"]["presentation3d"].to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap()),block_source:Some(block_source_fixture(&f["blockSource"]))}],
    grips:vec![Puzzle5dCatalogGripKindExtra{id:String::new(),name:grip_fixture["expectedName"].as_str().unwrap().into(),code:Some(grip_fixture["kind"]["code"].as_str().unwrap().into()),label:Some(grip_fixture["kind"]["label"].as_str().unwrap().into()),order:Some(i32::MAX),compatible_with:vec![String::new(),String::new()],description:String::new(),icon:String::new(),color:String::new(),default_rope_kind:String::new()}],fasteners:vec![Puzzle5dCatalogFastenerKindExtra{id:String::new(),name:String::new(),label:None}],ropes:vec![Puzzle5dCatalogRopeKindExtra{id:String::new(),name:String::new(),label:String::new(),default_fastener_kind:String::new()}]}),
   kind_compatibility:vec![Puzzle5dKindCompatibility{source:"unresolved".into(),target:String::new(),bidirectional:false,important:true,specificity:Puzzle5dCompatSpecificity::Rope}],
   parts:vec![Puzzle5dPart{id:String::new(),part_kind:None,anchor:Puzzle5dPartAnchor::Derived,part_2d:Puzzle5dPart2d{x:value,y:value,shape:Some(String::new()),radius:Some(value),width:None,height:Some(value),text:None,icon_kind:Some(String::new()),hidden:None,locked:Some(false)},part_3d:Puzzle5dPart3d{origin:[value;3],mesh_url:Some(String::new()),orientation:Some([value;4]),scale:Some(Puzzle5dScale::Uniform(value)),label:None},grips:vec![Puzzle5dGrip{id:String::new(),grip_kind:Some("unresolved".into()),grip_2d:Puzzle5dGrip2d{angle:value,grip_kind:None,radius:Some(value)},grip_3d:Puzzle5dGrip3d{position:[value;3],direction:Some([value;3]),radius:None,label:Some(String::new())}}]}].into(),
@@ -58,6 +76,16 @@ fn sqlite_snapshot_puzzle5d_declared_json_preserves_complete_entities_and_every_
    let independent:serde_json::Value=serde_json::from_slice(&bytes).expect("independent JSON parse");
    let expected=serde_json::json!({"bits":format!("{word:016x}")});
    assert_eq!(independent["parts"][0]["2d"]["x"],expected);
+   let block_source = &independent["kindCatalogsExtra"]["parts"][0]["blockSource"];
+   for lane in ["camera2d", "camera3d"] {
+    for (saved, reference) in block_source[lane].as_array().unwrap().iter().zip(fixture["blockSource"][lane].as_array().unwrap()) {
+     assert_eq!(saved["bits"], *reference);
+    }
+   }
+   assert_eq!(block_source["description"], fixture["blockSource"]["description"]);
+   assert_eq!(block_source["variant"], fixture["blockSource"]["variant"]);
+   assert_eq!(independent["kindCatalogsExtra"]["parts"][0]["authors"][0]["email"], "");
+   assert!(independent["kindCatalogsExtra"]["parts"][0]["authors"][1]["email"].is_null());
    if present{for pointer in pointers{assert_eq!(independent.pointer(pointer.as_str().unwrap()),Some(&expected),"owned optional float {pointer}");}}
    assert_registered_json_route(source.get(),&independent);
    let restored=JsonSnapshotOwner(Some(input::deserialize_bytes(&serde_json::to_vec(&independent).unwrap()).expect("independently encoded declared JSON import")));
@@ -83,7 +111,7 @@ fn sqlite_snapshot_puzzle5d_independent_sqlite_queries_edits_and_surrogate_renum
      expected.parts.push(Puzzle5dPart{id:format!("part-{index}"),..first_part.clone()});
  }
  let source=project(&expected);
- let script=r#"import{Database}from'bun:sqlite';const d=Database.deserialize(new Uint8Array(await Bun.stdin.arrayBuffer()),{safeIntegers:true});if(d.query('PRAGMA integrity_check').get().integrity_check!=='ok'||d.query('PRAGMA foreign_key_check').all().length)throw Error('integrity');const t=d.query('SELECT name FROM sqlite_schema WHERE type=\'table\'').all();if(t.length!==27)throw Error('tablecount');const g=d.query('SELECT angle_2d,radius_2d,radius FROM puzzle5_grip_template').get();if(g.angle_2d!==0.25||g.radius_2d!==4||g.radius!==0.75)throw Error('grip geometry');for(const{name}of t)if(d.query('SELECT COUNT(*) AS n FROM '+name).get().n<1n)throw Error('empty table');d.exec('UPDATE puzzle5_part_board SET x=2,x_ieee754_bits=4611686018427387904,x_numeric_class=\'finite\'');d.query('UPDATE puzzle5_representation SET description=?').run('edited 日本\u0000');for(const{name}of t){d.exec('UPDATE '+name+' SET id=id+1000');for(const fk of d.query('PRAGMA foreign_key_list('+name+')').all())d.exec('UPDATE '+name+' SET '+fk.from+'='+fk.from+'+1000')}if(d.query('PRAGMA foreign_key_check').all().length)throw Error('renumbered foreignkeys');await Bun.write(Bun.stdout,d.serialize());d.close();"#;
+ let script=r#"import{Database}from'bun:sqlite';const d=Database.deserialize(new Uint8Array(await Bun.stdin.arrayBuffer()),{safeIntegers:true});if(d.query('PRAGMA integrity_check').get().integrity_check!=='ok'||d.query('PRAGMA foreign_key_check').all().length)throw Error('integrity');const t=d.query('SELECT name FROM sqlite_schema WHERE type=\'table\'').all();if(t.length!==30)throw Error('tablecount');const source=d.query('SELECT planar_x_ieee754_bits,description,variant FROM puzzle5_kind_block_source').get();if(source.planar_x_ieee754_bits!==-(1n<<63n)||source.description!=='Preview étagère'||source.variant!=='édition 🧊')throw Error('Block source context');const g=d.query('SELECT angle_2d,radius_2d,radius FROM puzzle5_grip_template').get();if(g.angle_2d!==0.25||g.radius_2d!==4||g.radius!==0.75)throw Error('grip geometry');for(const{name}of t)if(d.query('SELECT COUNT(*) AS n FROM '+name).get().n<1n)throw Error('empty table');d.exec('UPDATE puzzle5_part_board SET x=2,x_ieee754_bits=4611686018427387904,x_numeric_class=\'finite\'');d.query('UPDATE puzzle5_representation SET description=?').run('edited 日本\u0000');d.query('UPDATE puzzle5_kind_block_source SET variant=?').run('version 2');d.query('UPDATE puzzle5_representation_attribute SET value_text=?').run('satiné');for(const{name}of t){d.exec('UPDATE '+name+' SET id=id+1000');for(const fk of d.query('PRAGMA foreign_key_list('+name+')').all())d.exec('UPDATE '+name+' SET '+fk.from+'='+fk.from+'+1000')}if(d.query('PRAGMA foreign_key_check').all().length)throw Error('renumbered foreignkeys');await Bun.write(Bun.stdout,d.serialize());d.close();"#;
  let mut child = Command::new("bun").args(["-e", script])
      .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
  child.stdin.take().unwrap()
@@ -97,6 +125,8 @@ fn sqlite_snapshot_puzzle5d_independent_sqlite_queries_edits_and_surrogate_renum
      part.part_2d.x = 2.;
  }
  expected.kind_catalogs_extra.as_mut().unwrap().parts[0].representations[0].description = "edited 日本\0".into();
+ expected.kind_catalogs_extra.as_mut().unwrap().parts[0].block_source.as_mut().unwrap().variant = Some("version 2".into());
+ expected.kind_catalogs_extra.as_mut().unwrap().parts[0].representations[0].attributes[0].value = "satiné".into();
  assert_eq!(project(&actual), project(&expected));
 }
 
@@ -241,4 +271,34 @@ fn sqlite_unplaced_presentation_preserves_presence_and_negative_zero() {
  source.kind_catalogs_extra.as_mut().unwrap().parts[0].presentation_3d=Some(Default::default());
  let restored=restore(&project(&source)).unwrap();let actual=restored.kind_catalogs_extra.as_ref().unwrap();
  assert!(actual.parts[0].presentation_2d.is_none());assert_eq!(actual.parts[0].presentation_3d,Some(Default::default()));
+}
+
+#[test]
+fn sqlite_block_source_preserves_words_and_optional_rows() {
+ let mut snapshot = complete(0);
+ let expected = block_source_fixture(&laws()["blockSource"]);
+ for variant in [expected.variant.clone(), Some(String::new()), None] {
+  snapshot.kind_catalogs_extra.as_mut().unwrap().parts[0].block_source.as_mut().unwrap().variant = variant.clone();
+  let projected = project(&snapshot);
+  let bytes = export_sqlite_database(&projected, SqliteDatabaseLimits::default(), &mut |_| true).unwrap();
+  let database = import_sqlite_database(&bytes, SqliteDatabaseLimits::default(), &mut |_| true).unwrap();
+  let restored = restore(&database).unwrap();
+  let source = restored.kind_catalogs_extra.as_ref().unwrap().parts[0].block_source.as_ref().unwrap();
+  assert_eq!(source.camera2d.map(f64::to_bits), expected.camera2d.map(f64::to_bits));
+  assert_eq!(source.camera3d.map(f64::to_bits), expected.camera3d.map(f64::to_bits));
+  assert_eq!(source.description, expected.description);
+  assert_eq!(source.variant, variant);
+  assert_eq!(source.compatibility, expected.compatibility);
+ }
+ let mut duplicate = project(&snapshot);
+ let table = duplicate.table_mut("puzzle5_kind_block_source").unwrap();
+ let mut repeated = table.rows[0].clone();
+ repeated.rowid += 1;
+ repeated.values[0] = SqliteValue::Integer(repeated.rowid);
+ table.rows.push(repeated);
+ assert!(restore(&duplicate).is_err());
+ snapshot.kind_catalogs_extra.as_mut().unwrap().parts[0].block_source = None;
+ let projected = project(&snapshot);
+ assert!(projected.table("puzzle5_kind_block_source").unwrap().rows.is_empty());
+ assert!(restore(&projected).unwrap().kind_catalogs_extra.as_ref().unwrap().parts[0].block_source.is_none());
 }

@@ -14,7 +14,8 @@ export type { PackageComponentDeclaration, PackageComponents } from "../../🧩�
 export { createTurnOutcomeBroadcast } from "../../📡️turn-outcome-broadcast/🟦️.ts";
 export type { TurnOutcome } from "../../📡️turn-outcome-broadcast/🟦️.ts";
 export type { PluginDispatchHintV1, PluginWasmHandle } from "../../🪝️plugin-wasm-handle/🟦️.ts";
-export { buildContributionsJson, consumedTopicsForApp, resolveLayoutForMode, scopeContributionsJson } from "../../🧾️contributions-json/🟦️.ts";
+export { buildContributionsJson, consumedTopicsForApp, publishProgramContributionsInstalledV1, resolveLayoutForMode, scopeContributionsJson } from "../../🧾️contributions-json/🟦️.ts";
+export type { ProgramContributionsInstalledV1 } from "../../🧾️contributions-json/🟦️.ts";
 export { expandPluginRegistry, isActivatedOnDemand, onDemandActivationClosure, onDemandPluginEntries, requiredDependencies } from "../../🗂️plugin-registry/🟦️.ts";
 export type { PluginDependency, PluginDependencyActivation, PluginRegistryEntry, VersionPin } from "../../🗂️plugin-registry/🟦️.ts";
 export { admitOnDemandRequest, createOnDemandActivator, ON_DEMAND_STATUS_LABELS, onDemandStatusAnnouncement, onDemandStatusLabel, resolveOnDemandOwners } from "../../⏳️on-demand-activation/🟦️.ts";
@@ -89,6 +90,10 @@ export type {
   VideoRenderJobRow
 } from "../../🧵️video-render-job/🟦️.ts";
 export {
+  BEGIN_IMPORT_PICK_ACTION_ID,
+  FINISH_IMPORT_PICK_ACTION_ID,
+  IMPORT_ARGUMENT_PICK_SEQUENCE,
+  PickLifecycle,
   IMPORT_ARGUMENT_CHUNK,
   IMPORT_ARGUMENT_CHUNK_COUNT,
   IMPORT_ARGUMENT_INDEX,

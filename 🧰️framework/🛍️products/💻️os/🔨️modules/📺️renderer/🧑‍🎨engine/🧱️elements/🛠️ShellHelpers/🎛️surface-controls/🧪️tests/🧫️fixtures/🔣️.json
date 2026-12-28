@@ -1,0 +1,36 @@
+{
+  "events": [
+    [
+      "pointerdown",
+      "onPointerDown"
+    ],
+    [
+      "pointermove",
+      "onPointerMove"
+    ],
+    [
+      "pointerup",
+      "onPointerUp"
+    ],
+    [
+      "pointercancel",
+      "onPointerCancel"
+    ],
+    [
+      "click",
+      "onClick"
+    ],
+    [
+      "dblclick",
+      "onDoubleClick"
+    ],
+    [
+      "wheel",
+      "onWheel"
+    ],
+    [
+      "contextmenu",
+      "onContextMenu"
+    ]
+  ]
+}

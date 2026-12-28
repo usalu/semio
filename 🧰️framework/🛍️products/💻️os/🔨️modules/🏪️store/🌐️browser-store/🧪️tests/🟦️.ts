@@ -1,10 +1,12 @@
 import {expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
 import Ajv from "ajv";
 import {createHash} from "node:crypto";
 import {BROWSER_STORE_POLICY_V1,browserStoreTextV1,createBrowserStoreV1,holdUpdateUntil,memoryRecordStoreV1,requestBrowserPersistenceV1} from "../🟦️.ts";
 import {expectedBrowserStoreScenarioV1,runBrowserStoreScenarioV1} from "./🎬️scenario/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import corpus from "./🧫️fixtures/🔣️.json" with {type:"json"};
+import headRead from "./🧫️fixtures/head-read.json" with {type:"json"};
 
 const bytes=(text:string)=>new TextEncoder().encode(text);
 const text=(found:{bytes:Uint8Array}|null)=>found&&new TextDecoder().decode(found.bytes);
@@ -35,6 +37,30 @@ test("a failed commit keeps the confirmed revision and says why",async()=>{
  expect(text(await store.read("a"))).toBe("confirmed");
  broken=false;
  expect(await store.write("a",bytes("again"),1)).toEqual({ok:true,revision:2});
+});
+
+test("head reads avoid materializing older checkpoints while preserving recovery",async()=>{
+ for(const row of headRead.cases){
+  const records=memoryRecordStoreV1(),writer=await createBrowserStoreV1(records);
+  await writer.write("a",bytes("good"),null);await writer.write("a",bytes("newest"),1);
+  const key=JSON.stringify(["checkpoints","a",2]);
+  if(row.head==="missing")records.data.delete(key);
+  if(row.head==="corrupt")records.data.set(key,{...records.data.get(key) as object,bytes:bytes("newesT")});
+  const db=new Database(":memory:");
+  try{
+   db.run("CREATE TABLE checkpoint (revision INTEGER, value TEXT, valid INTEGER)");
+   db.run("INSERT INTO checkpoint VALUES (1, ?, 1)",["good"]);
+   if(row.head!=="missing")db.run("INSERT INTO checkpoint VALUES (2, ?, ?)",["newest",Number(row.head==="valid")]);
+   const oracle=db.query("SELECT value, revision FROM checkpoint WHERE revision <= 2 AND valid = 1 ORDER BY revision DESC LIMIT 1").get() as {value:string;revision:number};
+   let lists=0,gets=0;
+   const port={...records,transaction:<T>(mode:"read"|"write",body:(transaction:Parameters<Parameters<typeof records.transaction>[1]>[0])=>Promise<T>)=>records.transaction(mode,transaction=>body({...transaction,get:(set,key)=>{if(set==="checkpoints")gets++;return transaction.get(set,key);},list:(set,prefix)=>{if(set==="checkpoints")lists++;return transaction.list(set,prefix);}}))};
+   const reader=await createBrowserStoreV1(port);lists=0;gets=0;
+   const found=await reader.read("a");
+   expect([text(found),found?.recovered,found?.revision],row.name).toEqual([oracle.value,oracle.revision!==2,2]);
+   expect([text(found),found?.recovered,lists],row.name).toEqual([row.expected,row.recovered,row.checkpointLists]);
+   expect(gets,row.name).toBe(1);
+  }finally{db.close()}
+ }
 });
 
 test("a damaged newest checkpoint falls back to the one before and says so",async()=>{

@@ -1,0 +1,7 @@
+{
+  "initialDuration": 2,
+  "initialTime": 0.5,
+  "nextDuration": 0,
+  "advanceSeconds": 0.1,
+  "expected": { "duration": 0, "time": 0, "playing": false, "posed": true }
+}

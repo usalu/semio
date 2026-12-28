@@ -119,18 +119,20 @@ fn text_page(text:&str,copied:usize,body:usize,maximum:u64)->Result<usize,ValueE
 }
 
 /// 🔤️ Quotes one step of a text leaf: the page copy and, on the first step, the exact byte buffer reservation.
-fn plan_text_stage<I:NativeValueSource+?Sized>(spec:&RecordSpec,input:RetainedCloneRef<'_,I>,index:usize,body:usize,maximum:u64,copied:Option<usize>)->Result<(RetirementDemand,u64,u8),ValueError>{
- let child=input.try_project::<dyn NativeValueSource,ValueError,_>(index,|original|if spec.tuple{original.sequence_child(index)}else{original.record_child(index)})?;
- let text=child.get().text()?;let count=text_page(text,copied.unwrap_or(0),body,maximum)?;
+fn plan_text_stage(text:&str,body:usize,maximum:u64,copied:Option<usize>)->Result<(RetirementDemand,u64,u8),ValueError>{
+ let count=text_page(text,copied.unwrap_or(0),body,maximum)?;
  let copy_bytes=count.checked_add(size_of::<Option<String>>()).ok_or_else(invalid)?;
  Ok((RetirementDemand{copy_bytes,capacity_bytes:if copied.is_none(){text.len()}else{0},depth:1,..Default::default()},u64::try_from(count).map_err(|_|invalid())?.checked_add(1).ok_or_else(invalid)?,27))
 }
 
 /// 🔤️ Copies one quoted page of a text leaf into its pending string; the first page reserves the whole buffer once under the allocation marker.
-pub fn field_text<I:NativeValueSource+?Sized,N,const C:usize>(c:&mut NativeRecordCore<I,N,C>,spec:&RecordSpec,i:usize,input:RetainedCloneRef<'_,I>,pending:&mut ManuallyDrop<Option<String>>,effect:&mut RetainedAllocationEffect<'_>,demand:RetirementDemand,work:&mut u128)->Result<(),OriginalReceivingPrimary>{
- let index=c.positions[i].ok_or_else(invalid)?;
- let child=input.try_project::<dyn NativeValueSource,ValueError,_>(index,|original|if spec.tuple{original.sequence_child(index)}else{original.record_child(index)})?;
- let text=child.get().text()?;let count=demand.copy_bytes.checked_sub(size_of::<Option<String>>()).ok_or_else(invalid)?;
+pub fn field_text<I:NativeValueSource+?Sized,N,const C:usize>(c:&mut NativeRecordCore<I,N,C>,spec:&RecordSpec,i:usize,input:RetainedCloneRef<'_,I>,pending:&mut ManuallyDrop<Option<String>>,effect:&mut RetainedAllocationEffect<'_>,demand:RetirementDemand,work:&mut u128,fallback:Option<&'static str>)->Result<(),OriginalReceivingPrimary>{
+ let child;
+ let text=if let Some(index)=c.positions[i]{
+  child=input.try_project::<dyn NativeValueSource,ValueError,_>(index,|original|if spec.tuple{original.sequence_child(index)}else{original.record_child(index)})?;
+  child.get().text()?
+ }else{fallback.ok_or_else(invalid)?};
+ let count=demand.copy_bytes.checked_sub(size_of::<Option<String>>()).ok_or_else(invalid)?;
  if pending.is_none(){
   if !text.is_empty()&&effect.actual().is_some(){return Err(ValueError::invariant("string allocation marker occupied").into())}
   let mut buffer=String::new();if !text.is_empty(){*effect.actual()=Some(0)}
@@ -151,11 +153,17 @@ fn project<'a,I:NativeValueSource+?Sized>(input:RetainedCloneRef<'a,I>,spec:&Rec
 }
 
 /// 📐️ Plans one field stage of a record.
-pub fn field_plan<I:NativeValueSource+?Sized,N,T,const C:usize>(c:&NativeRecordCore<I,N,C>,spec:&RecordSpec,shape:FieldShape,i:usize,input:RetainedCloneRef<'_,I>,body:usize,maximum:u64,slot:Option<&dyn NativeFieldPlanSlot>,default:Option<&dyn NativeFieldPlanSlot>,text_copied:Option<usize>)->Result<(RetirementDemand,u64,u8),ValueError>{
+pub fn field_plan<I:NativeValueSource+?Sized,N,T,const C:usize>(c:&NativeRecordCore<I,N,C>,spec:&RecordSpec,shape:FieldShape,i:usize,input:RetainedCloneRef<'_,I>,body:usize,maximum:u64,slot:Option<&dyn NativeFieldPlanSlot>,default:Option<&dyn NativeFieldPlanSlot>,text_copied:Option<usize>,fallback:Option<&'static str>)->Result<(RetirementDemand,u64,u8),ValueError>{
  let option_bytes=size_of::<Option<T>>();let demand=NativeRecordStorage::<N>::field_demand::<T>;
  let stage=|slot:Option<&dyn NativeFieldPlanSlot>,present:bool,child:Option<RetainedCloneRef<'_,dyn NativeValueSource>>|plan_field_stage(c.stage,present,slot.ok_or_else(invalid)?,&c.source,child,&c.projection,body,maximum,option_bytes,demand);
+ if shape.text&&c.stage==0{
+  if let Some(index)=c.positions[i]{
+   let child=input.try_project::<dyn NativeValueSource,ValueError,_>(index,|original|if spec.tuple{original.sequence_child(index)}else{original.record_child(index)})?;
+   return plan_text_stage(child.get().text()?,body,maximum,text_copied)
+  }
+  if let Some(text)=fallback{return plan_text_stage(text,body,maximum,text_copied)}
+ }
  let Some(index)=c.positions[i]else{return if spec.required[i]{Err(invalid())}else{if shape.pure_default&&c.stage==0{Ok((fixed(size_of::<Option<T>>()+size_of::<u8>()),1,13))}else{stage(default,false,None)}}};
- if shape.text&&c.stage==0{return plan_text_stage(spec,input,index,body,maximum,text_copied)}
  if shape.leaf{return plan_leaf_stage(c.stage,option_bytes,demand)}
  if c.stage==0{return Ok((fixed(size_of::<u8>()),1,13))}
  let child=if c.stage==1{Some(project(input,spec,shape,i,index,true)?)}else{None};

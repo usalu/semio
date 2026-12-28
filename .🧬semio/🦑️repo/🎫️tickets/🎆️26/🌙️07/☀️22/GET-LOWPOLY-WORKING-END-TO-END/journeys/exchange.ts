@@ -1,4 +1,4 @@
-/** 🔀️ Browser journeys of model exchange: GLB, OBJ, PLY and STL import and export checked with independent readers, round trips, history, reload and a 100,000-face import with timings.
+/** 🔀️ Browser journeys of model exchange with independent geometry checks, CAD round trips, history, reload and a timed 100,000-face import.
  * @see ./exchange.md */
 import assert from "node:assert/strict";
 import { assertSuccessfulImport } from "../import-notices.ts";
@@ -16,6 +16,7 @@ type Triangle = [Point, Point, Point];
 type Part = { name: string; at: Point; positions: Point[]; faces: number[][] };
 type Surface = { points: string[]; triangles: number; area: number; volume: number };
 type Format = "glb" | "obj" | "ply" | "stl";
+type CadFormat = "dwg" | "dxf";
 type File = { name: string; bytes: Buffer };
 
 const MOD = process.platform === "darwin" ? "Meta" : "Control";
@@ -258,8 +259,9 @@ export default (kit: Kit): Record<string, Journey> => {
     await importFile(seat, file, "replace", `import ${format}${binary ? " binary" : ""}`, () => shows(seat, `the imported ${format}`, surface));
   }
 
-  async function exportFile(seat: Seat, format: Format | "json", variant: string): Promise<File> {
-    await stage(seat, "exportMesh", { format: variant });
+  async function exportFile(seat: Seat, format: Format | CadFormat | "json", variant: string): Promise<File> {
+    const labels = format === "dwg" || format === "dxf" ? [format.toUpperCase()] : [];
+    await stage(seat, "exportMesh", { format: variant }, labels);
     const waiting = seat.page.waitForEvent("download", { timeout: 90_000 });
     waiting.catch(() => undefined);
     const download = await timed(seat, `export ${variant}`, () => submit(seat, "exportMesh"), () => waiting);
@@ -368,6 +370,19 @@ export default (kit: Kit): Record<string, Journey> => {
       await importFile(seat, file, "replace", `reimport ${variant}`, () => shows(seat, `the reimported ${variant}`, expected));
       if (format === "glb" || format === "obj") assert.deepEqual(await labels(seat), ["box", "tetra"], "object names after the round trip");
     }
+    await shot(seat, `io-roundtrip-${format}`);
+  };
+
+  const cadRoundTrip = (format: CadFormat): Journey => async seat => {
+    await boot(seat);
+    await importReference(seat, "obj");
+    const expected = surfaceOf(soup(reference()));
+    const file = await exportFile(seat, format, format);
+    if (format === "dwg") assert.equal(file.bytes.subarray(0, 6).toString("ascii"), "AC1024");
+    else assert.match(file.bytes.subarray(0, 512).toString("ascii"), /(?:^|\r?\n)\s*0\r?\nSECTION\r?\n/u);
+    await importReference(seat, "obj", false, 9);
+    await importFile(seat, file, "replace", `reimport ${format}`, () => shows(seat, `the reimported ${format}`, expected));
+    await kit.rendered(seat, MODEL, 200);
     await shot(seat, `io-roundtrip-${format}`);
   };
 
@@ -491,6 +506,8 @@ export default (kit: Kit): Record<string, Journey> => {
   return {
     "io-export-visibility": exportVisibility,
     ...Object.fromEntries(formats.flatMap(format => [[`io-import-${format}`, importJourney(format)], [`io-export-${format}`, exportJourney(format)], [`io-roundtrip-${format}`, roundTrip(format)]])),
+    "io-roundtrip-dwg": cadRoundTrip("dwg"),
+    "io-roundtrip-dxf": cadRoundTrip("dxf"),
     "io-import-staged-obj": stagedImport,
     "io-import-undo-redo": undoRedo,
     "io-import-reload": reloadAfterImport,

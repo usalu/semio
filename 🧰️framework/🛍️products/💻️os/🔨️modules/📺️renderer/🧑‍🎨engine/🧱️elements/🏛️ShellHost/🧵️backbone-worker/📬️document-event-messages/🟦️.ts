@@ -1,8 +1,9 @@
+import { retireSavedByteFilesV1 } from "../../../🛠️ShellHelpers/🗂️byte-file-import/🟦️.ts";
 /** 📬️ The local catalog, identity and document event messages of the backbone worker.
  *
  * 🧱️ Child module of {@link ../🟦️.ts | useBackboneWorker}: each function is one message arm of the backbone worker `onmessage` ladder, moved verbatim. */
 import { coveredLoadV1, quietAfterLoadV1 } from "../../🔀️document-switch/🟦️.ts";
-import { confirmOpenedV1, reportCancelledOpenV1, reportFailedOpenV1 } from "../../⚡️host-effects/🛟️document-recovery/🟦️.ts";
+import { confirmOpenedV1, reportCancelledOpenV1, reportFailedOpenV1, recoveryFolderV1 } from "../../⚡️host-effects/🛟️document-recovery/🟦️.ts";
 import { staticSiteV1 } from "../../../🛠️ShellHelpers/🧊️static-site/🟦️.ts";
 import { noteDocumentActivityV1 } from "../../🫀️document-activity/🟦️.ts";
 import { guestEditReplaysV1 } from "../../🚑️guest-recovery/🟦️.ts";
@@ -189,8 +190,9 @@ async function tellUnreadableStoredDocumentV1(core: ShellCoreAfterIdentityAndDoc
 }
 
 /** 📨️ Routes a document event to its open session: status, presence, backbone, archive, command outcome and conflict. */
-export function handleDocumentEventMessage({ openDocumentSessionsRef, dispatch, receiveDocumentBackbone, uiTerminologyRef, uiLocaleRef, showTransientNoticeRef, closeDocumentRef, documentArchivePorts, failDocumentBackbone, historyStore, sessionRef, message, setPresencePeersByRuntimeKey, core, rebootstrapDiscardedSessionsRef, setBootstrapUiByDocument }: Pick<ShellCoreAfterIdentityAndDocumentPorts, "openDocumentSessionsRef" | "dispatch" | "receiveDocumentBackbone" | "uiTerminologyRef" | "uiLocaleRef" | "showTransientNoticeRef" | "closeDocumentRef" | "documentArchivePorts" | "failDocumentBackbone" | "historyStore" | "sessionRef"> & {
+export function handleDocumentEventMessage({ openDocumentSessionsRef, dispatch, receiveDocumentBackbone, uiTerminologyRef, uiLocaleRef, showTransientNoticeRef, closeDocumentRef, documentArchivePorts, failDocumentBackbone, historyStore, sessionRef, message, setPresencePeersByRuntimeKey, core, rebootstrapDiscardedSessionsRef, setBootstrapUiByDocument, archiveApplicationReceipt }: Pick<ShellCoreAfterIdentityAndDocumentPorts, "openDocumentSessionsRef" | "dispatch" | "receiveDocumentBackbone" | "uiTerminologyRef" | "uiLocaleRef" | "showTransientNoticeRef" | "closeDocumentRef" | "documentArchivePorts" | "failDocumentBackbone" | "historyStore" | "sessionRef"> & {
   readonly message: BackboneWorkerResponse;
+  readonly archiveApplicationReceipt?: (status: "applied" | "unavailable") => void;
   readonly setPresencePeersByRuntimeKey: Dispatch<SetStateAction<Readonly<Record<string, readonly ScopedPresencePeerV1[]>>>>;
   readonly core: ShellCoreAfterIdentityAndDocumentPorts;
   readonly rebootstrapDiscardedSessionsRef: RefObject<Map<string, ActiveSession>>;
@@ -198,9 +200,9 @@ export function handleDocumentEventMessage({ openDocumentSessionsRef, dispatch, 
 }) {
   if (message.kind !== "event") return;
   const runtimeKey = message.scope === undefined ? message.documentId : scopeRuntimeKey(message);
-  if (runtimeKey === null) return;
+  if (runtimeKey === null) { archiveApplicationReceipt?.("unavailable"); return; }
   const entry = openDocumentSessionsRef.current.get(runtimeKey);
-  if (!entry || entry.clientInstanceId !== message.clientInstanceId) return;
+  if (!entry || entry.clientInstanceId !== message.clientInstanceId) { archiveApplicationReceipt?.("unavailable"); return; }
   const { event } = message;
   if (event.kind === "documentArchiveHeld" || event.kind === "documentArchiveReplaced") entry.heldArchive = event.archive;
   if (event.kind === "status") {
@@ -208,7 +210,16 @@ export function handleDocumentEventMessage({ openDocumentSessionsRef, dispatch, 
     entry.unwritten?.status(event.pendingMutations);
   }
   const replayUnwritten = (): void => guestEditReplaysV1.deliver(runtimeKey, (edit) => receiveDocumentBackbone(runtimeKey, entry, edit));
-  if (event.kind === "documentArchiveHeld") return guestEditReplaysV1.written(runtimeKey);
+  if (event.kind === "documentArchiveHeld") {
+    const browser = entry.scope === undefined ? entry.persistenceBindings.find(binding => binding.kind === "browser") : undefined;
+    if (browser?.epoch !== undefined) {
+      const current = () => openDocumentSessionsRef.current.get(runtimeKey) === entry &&
+        entry.persistenceBindings.includes(browser) && !core.documents.browserWriteGoneV1(browser);
+      void retireSavedByteFilesV1(entry, () => core.documents.savedBrowserBlobHashesV1(browser.key ?? entry.documentId), current)
+        .catch(error => console.warn("[os-shell] a saved byte file could not be retired", error));
+    }
+    return guestEditReplaysV1.written(runtimeKey);
+  }
   if (event.kind === "status") {
     const status = event;
     notePendingEdits(runtimeKey, status.pendingMutations, status.remote.kind !== "detached");
@@ -227,6 +238,7 @@ export function handleDocumentEventMessage({ openDocumentSessionsRef, dispatch, 
   } else if (event.kind === "documentBackbone") {
     receiveDocumentBackbone(runtimeKey, entry, event.message);
   } else if (event.kind === "documentArchiveReplaced") {
+    const capturedPlugin = entry.plugin, capturedSession = entry.session;
     const sourceWork = beginDocumentSourceWorkV1({
       owners: core.localDocumentOwnerRegistry, sources: core.localSourceRevisions,
       refresh: (plugin, instanceId) => core.localSourceRefreshRef.current(plugin, instanceId),
@@ -235,6 +247,7 @@ export function handleDocumentEventMessage({ openDocumentSessionsRef, dispatch, 
     const file = resolveManifestLabel(entry.session.app.label, uiTerminologyRef.current, uiLocaleRef.current) || entry.session.app.id;
     const tellUnsaved = (cancelled: boolean): void => tellUnloadedDocumentV1(core, openDocumentSessionsRef, runtimeKey, entry, file, cancelled);
     void (async () => {
+      let applied = false;
       try {
         const archive = decodeDocumentArchiveBytes(archiveBytes);
         const held = () => openDocumentSessionsRef.current.get(runtimeKey) === entry;
@@ -256,7 +269,7 @@ export function handleDocumentEventMessage({ openDocumentSessionsRef, dispatch, 
             release();
           }
         };
-        const folder = staticSiteV1() ? entry.persistenceBindings.find((binding) => binding.kind === "folder") : undefined;
+        const folder = staticSiteV1() ? recoveryFolderV1(entry.persistenceBindings) : undefined;
         const detach = async (failure: Readonly<{ error: unknown }> | null): Promise<void> => {
           if (!held()) return;
           if (failure === null && folder !== undefined) await reportCancelledOpenV1({ fetch: (input, init) => fetch(input, init) }, folder.path, message.documentId);
@@ -279,23 +292,33 @@ export function handleDocumentEventMessage({ openDocumentSessionsRef, dispatch, 
             dispatch({ type: "SET_SYNC_CARD_KIND", value: null });
           }
         };
-        const ports = documentArchivePorts(entry.plugin, entry.session, held, entry.cancel?.signal, (completed, total) => documentOpeningV1.counted(entry.documentId, completed, total));
+        const ports = documentArchivePorts(entry.plugin, entry.session, held, entry.cancel?.signal, (completed, total) => { if (held()) documentOpeningV1.counted(entry.documentId, completed, total); });
         /** 🚪️ A folder document counts as open only when the program holds all of it; a load that fails is refused like any other, under the recovery panel. */
         const load = async (value: DocumentArchivePack): Promise<boolean> => {
-          documentOpeningV1.loading(entry.documentId, { original: archiveBytes, steps: documentStepsV1(globalThis.localStorage, entry.documentId) });
+          if (!held()) throw new DOMException("document.replaced", "AbortError");
+          const cancellation = entry.cancel, cancel = cancellation === undefined ? undefined : () => { if (held()) cancellation.abort(); };
+          documentOpeningV1.loading(entry.documentId, { original: archiveBytes, steps: documentStepsV1(globalThis.localStorage, entry.documentId), ...(cancel === undefined ? {} : { cancel }) });
           const loaded = await ports.load(value);
+          cancellation?.signal.throwIfAborted();
           if (loaded && entry.plugin.readAppDocumentArchive && !documentLoadedWholeV1(value, await entry.plugin.readAppDocumentArchive(entry.session.instanceId))) throw new Error("document-backbone.archive-incomplete");
+          cancellation?.signal.throwIfAborted();
           if (loaded) await keptWindowConfigsV1.restore(entry.plugin, entry.session.instanceId, runtimeKey);
+          cancellation?.signal.throwIfAborted();
+          if (cancel !== undefined && held()) documentOpeningV1.disarm(entry.documentId, cancel);
           return loaded;
         };
         const shownWhole = async (): Promise<void> => {
+          if (!held()) return;
           documentOpeningV1.drawing(entry.documentId);
           await ports.refresh();
-          documentOpeningV1.opened(entry.documentId);
+          if (held()) documentOpeningV1.opened(entry.documentId);
         };
         const refuse = async (failure: Readonly<{ error: unknown }> | null): Promise<void> => {
-          if (failure !== null) documentOpeningV1.failed(entry.documentId, archiveBytes);
-          if (held()) tellUnsaved(failure === null);
+          if (held()) {
+            if (failure !== null) documentOpeningV1.failed(entry.documentId, archiveBytes);
+            else documentOpeningV1.opened(entry.documentId);
+            tellUnsaved(failure === null);
+          }
           await detach(failure);
         };
         const { plugin, session } = entry;
@@ -310,7 +333,7 @@ export function handleDocumentEventMessage({ openDocumentSessionsRef, dispatch, 
         });
         const outcome = await entry.readBack.archive(archive, held, { ...ports, load, refresh: shownWhole, merge, cancelled: documentLoadCancelledV1, detach: refuse, recover });
         sourceWork?.admit(undefined);
-        documentOpeningV1.opened(entry.documentId);
+        if (held()) documentOpeningV1.opened(entry.documentId);
         if (outcome === "superseded" && held() && !entry.persistence.writable && !entry.readBack.pending) return tellUnsaved(true);
         if (outcome !== "held") return;
         if (folder !== undefined) {
@@ -327,6 +350,7 @@ export function handleDocumentEventMessage({ openDocumentSessionsRef, dispatch, 
           dispatch({ type: "SET_SESSION", value: (current) => current ?? discarded });
         }
         setBootstrapUiByDocument((current) => reduceBootstrapUiState(current, { kind: "snapshot-replaced", documentId: message.documentId, ...(message.scope === undefined ? {} : { scope: message.scope }) }));
+        applied = guestEditReplaysV1.edits(runtimeKey).length === 0;
       } catch (replacementError) {
         if (openDocumentSessionsRef.current.get(runtimeKey)?.clientInstanceId !== message.clientInstanceId) return;
         console.error("[os-shell] a folder read-back could not be restored", message.documentId, replacementError instanceof Error ? replacementError.message : String(replacementError));
@@ -348,6 +372,7 @@ export function handleDocumentEventMessage({ openDocumentSessionsRef, dispatch, 
         }));
       } finally {
         sourceWork?.finish();
+        archiveApplicationReceipt?.(applied && openDocumentSessionsRef.current.get(runtimeKey) === entry && entry.plugin === capturedPlugin && entry.session === capturedSession ? "applied" : "unavailable");
       }
     })();
   } else if (event.kind === "documentArchiveAbsent") {

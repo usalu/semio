@@ -57,7 +57,7 @@ export class RemoteExecutionLoadTableV1{
 export type PlacementCooldownV1=Readonly<{untilMs:number;peakMegabytes:number}>;
 
 /** 👷️ A registered worker as the placement sees it; `committedMegabytes` is what its running actions still cost beyond the machine's reported free memory (`placementChargeMegabytesV1`). */
-export type PlacementWorkerV1=Readonly<{id:string;name:string;origin:string;properties:readonly RemoteExecutionPropertyV1[];concurrency:number;running:number;waiting:boolean;draining:boolean;refusedUntilMs:number;cooldowns?:readonly PlacementCooldownV1[];committedMegabytes?:number}>;
+export type PlacementWorkerV1=Readonly<{id:string;name:string;origin:string;properties:readonly RemoteExecutionPropertyV1[];concurrency:number;running:number;waiting:boolean;draining:boolean;drained?:Readonly<{untilMs:number;reason:string}>;refusedUntilMs:number;cooldowns?:readonly PlacementCooldownV1[];committedMegabytes?:number}>;
 
 /** 🎬️ A queued action as the placement sees it: the properties it requires, the workers (by origin, else name) that already failed it, who asked for it and the megabytes it needs at its peak (0 when it declares none) and its gate class when it is a gate action. */
 export type PlacementOperationV1=Readonly<{id:string;platform:readonly RemoteExecutionPropertyV1[];tried:ReadonlySet<string>;requester:string|undefined;peakMegabytes?:number;needClass?:RemoteExecutionNeedClassV1}>;

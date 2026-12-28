@@ -11,7 +11,8 @@
     "rejectedFilenames",
     "deliveryCases",
     "snapshot",
-    "drainBounds"
+    "drainBounds",
+    "interruptedDelivery"
   ],
   "properties": {
     "$schema": {
@@ -259,8 +260,8 @@
     },
     "drainBounds": {
       "type": "array",
-      "minItems": 3,
-      "maxItems": 3,
+      "minItems": 4,
+      "maxItems": 4,
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -282,7 +283,7 @@
           "dataPages": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 8193
+            "maximum": 196609
           },
           "pageBytes": {
             "type": "integer",
@@ -298,12 +299,12 @@
           "expectedPages": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 8193
+            "maximum": 196608
           },
           "expectedTakes": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 8193
+            "maximum": 196609
           },
           "expectedCancel": {
             "type": "integer",
@@ -315,6 +316,41 @@
               "null",
               "string"
             ]
+          }
+        }
+      }
+    },
+    "interruptedDelivery": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "stage",
+          "producerCancels",
+          "takes",
+          "writes"
+        ],
+        "properties": {
+          "stage": {
+            "enum": [
+              "open",
+              "write",
+              "prepare"
+            ]
+          },
+          "producerCancels": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "takes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "writes": {
+            "type": "integer",
+            "minimum": 0
           }
         }
       }

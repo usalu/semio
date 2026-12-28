@@ -4,7 +4,7 @@ use super::*;
 
 //#region 🦑️DissolvedEngineCodec
 //#region DeflateCodec
-fn inflate_block_stored(br: &mut BitReader<'_>, out: &mut Vec<u8>) -> Result<(), String> {
+fn inflate_block_stored(br: &mut BitReader<'_>, out: &mut Vec<u8>, limit: usize) -> Result<(), String> {
     br.align_byte();
     if br.pos + 4 > br.data.len() {
         return Err("truncated stored block".into());
@@ -19,15 +19,28 @@ fn inflate_block_stored(br: &mut BitReader<'_>, out: &mut Vec<u8>) -> Result<(),
     if end > br.data.len() {
         return Err("truncated stored payload".into());
     }
+    admit_output(out, len as usize, limit)?;
     out.extend_from_slice(&br.data[br.pos..end]);
     br.pos = end;
     Ok(())
 }
 
-fn inflate_codes(br: &mut BitReader<'_>, out: &mut Vec<u8>, lit: &HuffDecoder, dist: &HuffDecoder) -> Result<(), String> {
+fn inflate_codes(
+    br: &mut BitReader<'_>, out: &mut Vec<u8>, lit: &HuffDecoder,
+    dist: &HuffDecoder, limit: usize, checkpoint: &mut dyn FnMut(usize) -> bool,
+) -> Result<(), String> {
+    let mut until_checkpoint = 4096;
+    let mut next_bytes = out.len().saturating_add(64 * 1024);
     loop {
+        if until_checkpoint == 0 || out.len() >= next_bytes {
+            check_inflate_progress(out.len(), checkpoint)?;
+            until_checkpoint = 4096;
+            next_bytes = out.len().saturating_add(64 * 1024);
+        }
+        until_checkpoint -= 1;
         let sym = lit.decode(br)? as usize;
         if sym < 256 {
+            admit_output(out, 1, limit)?;
             out.push(sym as u8);
         } else if sym == 256 {
             break;
@@ -53,6 +66,7 @@ fn inflate_codes(br: &mut BitReader<'_>, out: &mut Vec<u8>, lit: &HuffDecoder, d
             if distance == 0 || distance > out.len() {
                 return Err("invalid backreference".into());
             }
+            admit_output(out, length, limit)?;
             for _ in 0..length {
                 let b = out[out.len() - distance];
                 out.push(b);
@@ -103,32 +117,63 @@ fn dynamic_decoders(br: &mut BitReader<'_>) -> Result<(HuffDecoder, HuffDecoder)
     Ok((lit, dist))
 }
 
-fn inflate_dynamic(br: &mut BitReader<'_>, out: &mut Vec<u8>) -> Result<(), String> {
+fn inflate_dynamic(
+    br: &mut BitReader<'_>, out: &mut Vec<u8>, limit: usize, checkpoint: &mut dyn FnMut(usize) -> bool,
+) -> Result<(), String> {
     let (lit, dist) = dynamic_decoders(br)?;
-    inflate_codes(br, out, &lit, &dist)
+    inflate_codes(br, out, &lit, &dist, limit, checkpoint)
 }
 
 /// 🗜️ Raw DEFLATE inflate (stored + fixed + dynamic).
 pub fn inflate_raw(data: &[u8]) -> Result<Vec<u8>, String> {
+    inflate_raw_bounded(data, usize::MAX)
+}
+
+fn admit_output(out: &mut Vec<u8>, count: usize, limit: usize) -> Result<(), String> {
+    let needed = out.len().checked_add(count).filter(|needed| *needed <= limit)
+        .ok_or("DEFLATE output exceeds its byte limit")?;
+    if needed > out.capacity() {
+        let capacity = out.capacity().max(512).saturating_mul(2).max(needed).min(limit);
+        out.try_reserve_exact(capacity - out.len()).map_err(|error| error.to_string())?;
+    }
+    Ok(())
+}
+
+/// 📏️ Stops inflation before a stored block, literal, or backreference exceeds the caller's output bound.
+pub fn inflate_raw_bounded(data: &[u8], limit: usize) -> Result<Vec<u8>, String> {
+    inflate_raw_checked(data, limit, &mut |_| true)
+}
+
+fn check_inflate_progress(output_bytes: usize, checkpoint: &mut dyn FnMut(usize) -> bool) -> Result<(), String> {
+    if checkpoint(output_bytes) { Ok(()) } else { Err("DEFLATE decoding cancelled".into()) }
+}
+
+/// 🛑️ Reports expanded bytes between blocks and bounded batches of symbols, and honours cancellation.
+pub fn inflate_raw_checked(data: &[u8], limit: usize, checkpoint: &mut dyn FnMut(usize) -> bool) -> Result<Vec<u8>, String> {
     let mut br = BitReader::new(data);
     let mut out = Vec::new();
     loop {
+        check_inflate_progress(out.len(), checkpoint)?;
         let bfinal = br.read_bits(1)?;
         let btype = br.read_bits(2)?;
         match btype {
-            0 => inflate_block_stored(&mut br, &mut out)?,
+            0 => inflate_block_stored(&mut br, &mut out, limit)?,
             1 => {
                 let lit = HuffDecoder::from_lengths(&fixed_lit_lengths())?;
                 let dist = HuffDecoder::from_lengths(&fixed_dist_lengths())?;
-                inflate_codes(&mut br, &mut out, &lit, &dist)?;
+                inflate_codes(&mut br, &mut out, &lit, &dist, limit, checkpoint)?;
             }
-            2 => inflate_dynamic(&mut br, &mut out)?,
+            2 => inflate_dynamic(&mut br, &mut out, limit, checkpoint)?,
             _ => return Err("reserved BTYPE".into()),
         }
         if bfinal == 1 {
             break;
         }
     }
+    if br.pos != data.len() {
+        return Err("trailing bytes after final DEFLATE block".into());
+    }
+    check_inflate_progress(out.len(), checkpoint)?;
     Ok(out)
 }
 

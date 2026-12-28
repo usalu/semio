@@ -1,0 +1,7 @@
+[
+  { "name": "no store frame at all", "frames": [], "live": [], "runs": true },
+  { "name": "inside the diagnostics reader of a command", "frames": ["diagnostics"], "live": [], "runs": false },
+  { "name": "inside its own reader", "frames": ["dependencies"], "live": [], "runs": false },
+  { "name": "inside its own reader with another one on top", "frames": ["dependencies", "diagnostics"], "live": [], "runs": false },
+  { "name": "while the caller still holds its store", "frames": [], "live": ["dependencies"], "runs": false }
+]

@@ -1,7 +1,7 @@
 {
  "budgetSeconds": 30,
  "stages": ["excluded", "refused"],
- "predicates": ["open", "requester", "tried", "platform", "not-serving", "draining", "slots", "cooling", "need", "silent", "pressure", "headroom", "memory", "reserved", "generation", "physical", "absent", "swap", "swap-activity", "pressure-critical", "pressure-warn", "files", "load", "queue-order", "ramp", "quiet-limit", "occupied", "disk", "not-ready", "warden-cancelled", "replica-behind", "implementation-behind", "input-differs"],
+ "predicates": ["open", "requester", "tried", "platform", "not-serving", "drained", "draining", "slots", "cooling", "need", "silent", "pressure", "headroom", "memory", "reserved", "generation", "physical", "absent", "swap", "swap-activity", "pressure-critical", "pressure-warn", "files", "load", "queue-order", "ramp", "quiet-limit", "occupied", "disk", "not-ready", "warden-cancelled", "replica-behind", "implementation-behind", "input-differs"],
  "stated": [true, false],
  "partners": ["alike", "momentary"],
  "partner": {"stage": "refused", "predicate": "replica-behind", "momentary": true},

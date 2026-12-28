@@ -79,16 +79,8 @@ where
     P: semio_os_spr::StoreState,
     Mutation: semio_os_spr::StoreMutationFor<P>,
 {
-    /// 🪦️ Exact terminal-empty shallow-shell witness, strict on the ordinary path — the store must
-    /// have been retired down to an empty shell before it may be dropped.
-    ///
-    /// 🪲️ `|| std::thread::panicking()` is not a weakening of that witness: a `Drop` that panics
-    /// while an earlier panic is already unwinding is a double panic, which Rust escalates to
-    /// `panic in a destructor during cleanup` / `thread caused non-unwinding panic. aborting.` —
-    /// killing the whole test process and erasing libtest's summary for every other test in the
-    /// binary. Without this guard ANY failing assertion that still holds a live `ArtifactStore`
-    /// reports as a `SIGABRT` with no counts instead of as one ordinary test failure. See
-    /// `📓️fable-mcp-artifact-quick-recursion.md` §"the amplifier".
+    /// 🪦️ Verifies terminal emptiness before drop. During unwinding, preserve the original panic
+    /// instead of aborting the process with a second panic in the destructor.
     fn drop(&mut self) {
         let terminal = self.log.envelope_detached
             && self.live.current_detached
@@ -157,13 +149,9 @@ where
         self.merge_persisted_history(pack, history).await
     }
 
-    /// 🪭️ Merges the event log of a persisted pair — the genesis `pack` and its decoded `history`, another writer's copy of
-    /// THIS document — into this live store. Every operation and history transition the store lacks is ingested exactly like
-    /// a remote event ([`Self::ingest_remote`]): this replica keeps its head, its own edits and whatever replay is in flight,
-    /// and the pair's viewer head is never read — only a cold load ([`parse_document_pack`]) stands where a pair says. A pair
-    /// of another document (id, schema or genesis) is refused before anything is parsed: replacing a document is a load, not
-    /// a merge. An ingest refusal stops the merge; what was taken before it stays, as with any remote batch (every ingest is
-    /// atomic).
+    /// 🪭️ Ingests missing events from a persisted pair with the same document, schema and genesis.
+    /// The live head, local edits and in-flight replay are retained. The foreign viewer head is ignored.
+    /// An ingest refusal stops the merge after any already accepted events.
     pub async fn merge_persisted_history(&mut self, pack: &[u8], history: semio_os_spr::HistoryLog) -> Result<PairMerge, VcsError> where P: Clone, Mutation: Clone + ColdMutation<P> {
         self.ensure_durable_group_idle()?;
         let other = if history.doc_id != self.log.envelope.id {

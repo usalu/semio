@@ -1,0 +1,284 @@
+{
+  "cases": [
+    {
+      "kind": "jpeg",
+      "length": 49151,
+      "invalid": false,
+      "prefix": "/9j/MTExMTExMTEx",
+      "preflight": false
+    },
+    {
+      "kind": "jpeg",
+      "length": 49151,
+      "invalid": true,
+      "prefix": "/9j/MTExMTExMTEx",
+      "preflight": false
+    },
+    {
+      "kind": "jpeg",
+      "length": 49152,
+      "invalid": false,
+      "prefix": "/9j/MTExMTExMTEx",
+      "preflight": false
+    },
+    {
+      "kind": "jpeg",
+      "length": 49152,
+      "invalid": true,
+      "prefix": "/9j/MTExMTExMTEx",
+      "preflight": false
+    },
+    {
+      "kind": "jpeg",
+      "length": 49153,
+      "invalid": false,
+      "prefix": "/9j/MTExMTExMTEx",
+      "preflight": true
+    },
+    {
+      "kind": "jpeg",
+      "length": 49153,
+      "invalid": true,
+      "prefix": "/9j/MTExMTExMTEx",
+      "preflight": true
+    },
+    {
+      "kind": "jpeg",
+      "length": 49154,
+      "invalid": false,
+      "prefix": "/9j/MTExMTExMTEx",
+      "preflight": true
+    },
+    {
+      "kind": "jpeg",
+      "length": 49154,
+      "invalid": true,
+      "prefix": "/9j/MTExMTExMTEx",
+      "preflight": true
+    },
+    {
+      "kind": "jpeg",
+      "length": 49155,
+      "invalid": false,
+      "prefix": "/9j/MTExMTExMTEx",
+      "preflight": true
+    },
+    {
+      "kind": "jpeg",
+      "length": 49155,
+      "invalid": true,
+      "prefix": "/9j/MTExMTExMTEx",
+      "preflight": true
+    },
+    {
+      "kind": "webp",
+      "length": 49151,
+      "invalid": false,
+      "prefix": "UklGRjExMTFXRUJQ",
+      "preflight": false
+    },
+    {
+      "kind": "webp",
+      "length": 49151,
+      "invalid": true,
+      "prefix": "UklGRjExMTFXRUJQ",
+      "preflight": false
+    },
+    {
+      "kind": "webp",
+      "length": 49152,
+      "invalid": false,
+      "prefix": "UklGRjExMTFXRUJQ",
+      "preflight": false
+    },
+    {
+      "kind": "webp",
+      "length": 49152,
+      "invalid": true,
+      "prefix": "UklGRjExMTFXRUJQ",
+      "preflight": false
+    },
+    {
+      "kind": "webp",
+      "length": 49153,
+      "invalid": false,
+      "prefix": "UklGRjExMTFXRUJQ",
+      "preflight": true
+    },
+    {
+      "kind": "webp",
+      "length": 49153,
+      "invalid": true,
+      "prefix": "UklGRjExMTFXRUJQ",
+      "preflight": true
+    },
+    {
+      "kind": "webp",
+      "length": 49154,
+      "invalid": false,
+      "prefix": "UklGRjExMTFXRUJQ",
+      "preflight": true
+    },
+    {
+      "kind": "webp",
+      "length": 49154,
+      "invalid": true,
+      "prefix": "UklGRjExMTFXRUJQ",
+      "preflight": true
+    },
+    {
+      "kind": "webp",
+      "length": 49155,
+      "invalid": false,
+      "prefix": "UklGRjExMTFXRUJQ",
+      "preflight": true
+    },
+    {
+      "kind": "webp",
+      "length": 49155,
+      "invalid": true,
+      "prefix": "UklGRjExMTFXRUJQ",
+      "preflight": true
+    },
+    {
+      "kind": "png",
+      "length": 49151,
+      "invalid": false,
+      "prefix": "iVBORzExMTExMTEx",
+      "preflight": false
+    },
+    {
+      "kind": "png",
+      "length": 49151,
+      "invalid": true,
+      "prefix": "iVBORzExMTExMTEx",
+      "preflight": false
+    },
+    {
+      "kind": "png",
+      "length": 49152,
+      "invalid": false,
+      "prefix": "iVBORzExMTExMTEx",
+      "preflight": false
+    },
+    {
+      "kind": "png",
+      "length": 49152,
+      "invalid": true,
+      "prefix": "iVBORzExMTExMTEx",
+      "preflight": false
+    },
+    {
+      "kind": "png",
+      "length": 49153,
+      "invalid": false,
+      "prefix": "iVBORzExMTExMTEx",
+      "preflight": false
+    },
+    {
+      "kind": "png",
+      "length": 49153,
+      "invalid": true,
+      "prefix": "iVBORzExMTExMTEx",
+      "preflight": false
+    },
+    {
+      "kind": "png",
+      "length": 49154,
+      "invalid": false,
+      "prefix": "iVBORzExMTExMTEx",
+      "preflight": false
+    },
+    {
+      "kind": "png",
+      "length": 49154,
+      "invalid": true,
+      "prefix": "iVBORzExMTExMTEx",
+      "preflight": false
+    },
+    {
+      "kind": "png",
+      "length": 49155,
+      "invalid": false,
+      "prefix": "iVBORzExMTExMTEx",
+      "preflight": false
+    },
+    {
+      "kind": "png",
+      "length": 49155,
+      "invalid": true,
+      "prefix": "iVBORzExMTExMTEx",
+      "preflight": false
+    },
+    {
+      "kind": "unknown",
+      "length": 49151,
+      "invalid": false,
+      "prefix": "MTExMTExMTExMTEx",
+      "preflight": false
+    },
+    {
+      "kind": "unknown",
+      "length": 49151,
+      "invalid": true,
+      "prefix": "MTExMTExMTExMTEx",
+      "preflight": false
+    },
+    {
+      "kind": "unknown",
+      "length": 49152,
+      "invalid": false,
+      "prefix": "MTExMTExMTExMTEx",
+      "preflight": false
+    },
+    {
+      "kind": "unknown",
+      "length": 49152,
+      "invalid": true,
+      "prefix": "MTExMTExMTExMTEx",
+      "preflight": false
+    },
+    {
+      "kind": "unknown",
+      "length": 49153,
+      "invalid": false,
+      "prefix": "MTExMTExMTExMTEx",
+      "preflight": false
+    },
+    {
+      "kind": "unknown",
+      "length": 49153,
+      "invalid": true,
+      "prefix": "MTExMTExMTExMTEx",
+      "preflight": false
+    },
+    {
+      "kind": "unknown",
+      "length": 49154,
+      "invalid": false,
+      "prefix": "MTExMTExMTExMTEx",
+      "preflight": false
+    },
+    {
+      "kind": "unknown",
+      "length": 49154,
+      "invalid": true,
+      "prefix": "MTExMTExMTExMTEx",
+      "preflight": false
+    },
+    {
+      "kind": "unknown",
+      "length": 49155,
+      "invalid": false,
+      "prefix": "MTExMTExMTExMTEx",
+      "preflight": false
+    },
+    {
+      "kind": "unknown",
+      "length": 49155,
+      "invalid": true,
+      "prefix": "MTExMTExMTExMTEx",
+      "preflight": false
+    }
+  ]
+}

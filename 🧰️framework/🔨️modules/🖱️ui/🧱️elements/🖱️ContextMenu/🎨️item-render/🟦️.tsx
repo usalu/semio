@@ -28,6 +28,7 @@ export interface ContextMenuItem {
   icon?: ControlIcon;
   color?: string;
   shortcut?: string;
+  keyshortcuts?: string;
   /** 🚫️ A disabled row stays focusable (`aria-disabled`, WAI-ARIA focusable-when-disabled) and never runs. */
   disabled?: boolean;
   /** 💬️ Why a disabled row cannot run: shown beside its label and named by `aria-describedby`. */

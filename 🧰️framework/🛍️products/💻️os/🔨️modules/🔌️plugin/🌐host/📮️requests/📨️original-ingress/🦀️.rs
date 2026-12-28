@@ -117,11 +117,11 @@ impl OriginalRegistry {
             let mut inbox = self.inbox.lock();
             let slot = inbox.slots.iter_mut().find(|slot| slot.request == req)?;
             let receiver = slot.sender.as_ref()?;
-            wake = if slot.overflowed {
+            if !slot.overflowed && !slot.partial.is_empty() { return None; }
+            wake = if slot.overflowed || donor.as_ref().is_some_and(|result| result.as_ref().is_ok_and(|bytes| bytes.len() > ORIGINAL_RECEIPT_BYTES)) {
                 let mut fault = Some(Err(Fault::new(FaultOrigin::Plugin, FaultCode::new("plugin.document-original.receipt-capacity"), "document original receipt exceeds its bounded frame")));
                 receiver.receive_deferred(&mut fault)?
             } else {
-                if !slot.partial.is_empty() { return None; }
                 receiver.receive_deferred(donor)?
             };
             sender = slot.sender.take();

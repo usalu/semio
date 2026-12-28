@@ -85,3 +85,20 @@ fn exported_surface_files_can_be_imported_as_representations() {
         assert!(again.losses.is_empty());
     }
 }
+
+
+#[test]
+fn browser_file_base64_uses_the_same_strict_bytes_for_open_and_raw_read() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️upload.json")).unwrap();
+    for row in fixture["base64Transport"].as_array().unwrap() {
+        let payload = row["payload"].as_str().unwrap();
+        if let Some(expected) = row["decoded"].as_array() {
+            let bytes: Vec<u8> = expected.iter().map(|value| u8::try_from(value.as_u64().unwrap()).unwrap()).collect();
+            assert_eq!(raw_bytes(payload).unwrap(), bytes, "{}", row["id"]);
+            assert_eq!(opened("picked.glb", payload), Ok(Upload::Part(bytes)), "{}", row["id"]);
+        } else if row["plain"].as_bool() != Some(true) {
+            assert_eq!(raw_bytes(payload), Err(Refusal::Unreadable), "{}", row["id"]);
+            assert_eq!(opened("picked.zip", payload), Err(Refusal::Unreadable), "{}", row["id"]);
+        }
+    }
+}

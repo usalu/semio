@@ -802,9 +802,10 @@ fn takes_footprint_point(session: &CadEngagementScratch) -> bool {
     OUTLINE.contains(&session.interaction_id.as_str()) && !HEIGHT.contains(&session.state.as_str())
 }
 
-/// 🚫️ Why the last click or value of this session was refused.
+/// 🚫️ Why this step could not admit the last input or build the current preview.
 pub fn step_refusal(session: &CadEngagementScratch) -> Option<CommitRefusal> {
     session.context.0.get(STEP_REFUSAL).and_then(DslValue::as_str).and_then(CommitRefusal::parse)
+        .or_else(|| session.result.refusal().cloned())
 }
 
 /// 🕳️ What makes the step an event just took empty: nothing could ever be built from the values the session holds now.
@@ -1518,6 +1519,12 @@ pub fn preview_viewport(session: &CadEngagementScratch, terminology: Terminology
 /// ⏳️ The words that say how far the live result is, while it is computed.
 pub fn computing_text(session: &CadEngagementScratch, locale: Locale) -> Option<String> {
     let record = session.result.record().filter(|record| record.get("status").and_then(DslValue::as_str) == Some("computing"))?;
+    if let Some((done, total)) = record.get("solidsLoaded").and_then(DslValue::as_u64).zip(record.get("solidCount").and_then(DslValue::as_u64)) {
+        return Some(match locale {
+            Locale::En => format!("Loading solids … {done} of {total}"),
+            Locale::De => format!("Volumenkörper werden geladen … {done} von {total}"),
+        });
+    }
     let percent = (record.get("progress").and_then(DslValue::as_f64).unwrap_or(0.0) * 100.0).round();
     Some(match locale {
         Locale::En => format!("Computing … {percent} %"),

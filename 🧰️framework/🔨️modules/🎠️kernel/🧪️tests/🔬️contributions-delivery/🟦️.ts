@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { publishProgramContributionsInstalledV1 as exportedPublish, subscribeProgramContributionsInstalledV1 as exportedSubscribe } from "../../📦️packages/🟦️typescript/🟦️.ts";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { appCommandTakesUnitRun, CONTRIBUTIONS_COMMAND_RAW_WIRE_BYTES, contributionRefusalNotice, splitContributionsPack } from "../../🧾️contributions-json/🟦️.ts";
+import { appCommandTakesUnitRun, CONTRIBUTIONS_COMMAND_RAW_WIRE_BYTES, contributionRefusalNotice, publishProgramContributionsInstalledV1, splitContributionsPack, subscribeProgramContributionsInstalledV1, type ProgramContributionsInstalledV1 } from "../../🧾️contributions-json/🟦️.ts";
 
 type Case = { readonly name: string; readonly cap: number; readonly entries: readonly [string, string, string, number][]; readonly units: readonly number[][]; readonly refused: readonly string[] };
 const here = dirname(fileURLToPath(import.meta.url));
@@ -11,6 +12,10 @@ const entryText = ([pluginId, topic, fill, count]: Case["entries"][number]) => J
 const commandWire = (json: string) => Buffer.byteLength(JSON.stringify(["setContributions", { json, unit: 99999, unitCount: 99999 }]));
 
 describe("contribution delivery units", () => {
+  it("exports the real installed-contributions event from the kernel package", () => {
+    expect(exportedPublish).toBe(publishProgramContributionsInstalledV1);
+    expect(exportedSubscribe).toBe(subscribeProgramContributionsInstalledV1);
+  });
   it("prices the command frame like the fixture and the Rust twin", () => expect(commandWire("") ).toBe(fixture.frameBytes));
   it("keeps the TS and Rust wire cap equal", () => {
     const rust = readFileSync(join(here, "../../../../🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🦀️.rs"), "utf8");
@@ -37,5 +42,17 @@ describe("contribution delivery units", () => {
   it("opts an app in through its own unitCount argument", () => {
     expect(appCommandTakesUnitRun({ commands: [{ id: "setContributions", args: [{ id: "json" }, { id: "unitCount" }] }] }, "setContributions")).toBe(true);
     expect(appCommandTakesUnitRun({ commands: [{ id: "setContributions", args: [{ id: "json" }, { id: "pageCount" }] }] }, "setContributions")).toBe(false);
+  });
+  it("delivers the exact installed receiver and roster, including an empty disable roster", () => {
+    const target = new EventTarget();
+    const received: ProgramContributionsInstalledV1[] = [];
+    const unsubscribe = subscribeProgramContributionsInstalledV1(target, (detail) => received.push(detail));
+    const receiver = { pluginId: "cad", appId: "s.cad.cad@1/*#editor", instanceId: 7 };
+    const enabled = JSON.stringify([{ pluginId: "cad-extension-spatial-shape", topicContribution: { topic: "cad.computer", payload: { appId: "cad-play", moduleId: "spatial-shape" } } }]);
+    publishProgramContributionsInstalledV1(target, { receiver, json: enabled });
+    publishProgramContributionsInstalledV1(target, { receiver, json: "[]" });
+    unsubscribe();
+    publishProgramContributionsInstalledV1(target, { receiver, json: "stale" });
+    expect(received).toEqual([{ receiver, json: enabled }, { receiver, json: "[]" }]);
   });
 });

@@ -1,0 +1,169 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.staffage.route/v1",
+  "title": "Staffage placement route",
+  "description": "A playground actor travels through ordered waypoints with manual or authored automatic timing.",
+  "type": "object",
+  "required": [
+    "xM",
+    "zM",
+    "startS",
+    "durationS"
+  ],
+  "properties": {
+    "xM": {
+      "$ref": "#/$defs/Ahead"
+    },
+    "zM": {
+      "$ref": "#/$defs/Lateral"
+    },
+    "startS": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 3600
+    },
+    "durationS": {
+      "description": "The travel window in seconds. Null means the end of the timeline.",
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 3600
+        }
+      ]
+    },
+    "path": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Waypoint"
+      }
+    },
+    "autoTiming": {
+      "type": "boolean",
+      "description": "When enabled, route duration is derived from its length and travel speed."
+    },
+    "speedMS": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 100,
+      "description": "Travel speed in metres per second."
+    },
+    "holdRouteS": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 3600,
+      "description": "Absolute scene time selecting the route phase and position while its clip is held."
+    },
+    "phases": {
+      "type": "array",
+      "description": "Ordered clip changes at fractions of route distance.",
+      "items": {
+        "$ref": "#/$defs/ClipPhase"
+      }
+    },
+    "dwells": {
+      "type": "array",
+      "description": "Ordered stationary clip actions at fractions of route distance.",
+      "items": {
+        "$ref": "#/$defs/Dwell"
+      }
+    },
+    "facing": {
+      "$ref": "#/$defs/Facing"
+    }
+  },
+  "$defs": {
+    "Ahead": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000
+    },
+    "Lateral": {
+      "type": "number",
+      "minimum": -500,
+      "maximum": 500
+    },
+    "Waypoint": {
+      "type": "object",
+      "required": [
+        "xM",
+        "zM"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "xM": {
+          "$ref": "#/$defs/Ahead"
+        },
+        "zM": {
+          "$ref": "#/$defs/Lateral"
+        }
+      }
+    },
+    "ClipPhase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "at",
+        "clip"
+      ],
+      "properties": {
+        "at": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "clip": {
+          "type": "string",
+          "minLength": 1
+        },
+        "facing": {
+          "$ref": "#/$defs/Facing"
+        }
+      }
+    },
+    "Dwell": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "at",
+        "clip",
+        "durationS"
+      ],
+      "properties": {
+        "at": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "clip": {
+          "type": "string",
+          "minLength": 1
+        },
+        "durationS": {
+          "description": "Null uses one authored clip duration; otherwise truncate or hold the final pose to fill the interval.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 3600
+            }
+          ]
+        }
+      }
+    },
+    "Facing": {
+      "enum": [
+        "automatic",
+        "forward",
+        "backward"
+      ],
+      "description": "Automatic uses unambiguous signed forward clip motion; explicit choices orient relative to ordered path travel."
+    }
+  }
+}

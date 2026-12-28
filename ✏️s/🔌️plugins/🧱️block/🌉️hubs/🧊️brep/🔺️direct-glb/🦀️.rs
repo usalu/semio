@@ -58,18 +58,42 @@ impl TriangleWork{
  pub fn detach_retirement(self)->semio_framework_value::retirement::controlled::ControlledRetirement<Self>{semio_framework_value::retirement::controlled::ControlledRetirement::new(self).unwrap_or_else(|_|panic!("triangle retirement"))}
 }
 impl TrianglePlan{fn matches(&self,s:&SemioBrepSnapshot,r:u64)->bool{self.labels.matches(s,r)&&self.ring.matches(s,r)}}
-struct SnapshotGlbSource<'a>(&'a TrianglePlan, &'a [u8]);
-impl GlbSource for SnapshotGlbSource<'_>{
- fn attachment(&self) -> Option<GlbAttachment<'_>> { Some(GlbAttachment { name: "SEMIO_brep", bytes: self.1 }) }
- fn read_work(&self)->u64{64}fn valid_layout(&self)->bool{true}fn vertices(&self)->usize{12}fn indices(&self)->usize{12}fn has_normals(&self)->bool{true}
- fn position(&self,i:usize)->(Option<[f32;3]>,u64){(self.0.positions.get(i/3).and_then(|x|x.get(i%3)).copied(),64)}
- fn normal(&self,i:usize)->(Option<[f32;3]>,u64){(self.0.normals.get(i/3).copied(),64)}
- fn index(&self,i:usize)->(Option<u32>,u64){((i<12).then_some(i as u32),64)}
+/// 📐️ A validated mesh view bound to the exact typed source used to derive it.
+pub(super) trait PreviewGeometry {
+    fn matches(&self, source: &SemioBrepSnapshot, revision: u64) -> bool;
+    fn vertices(&self) -> usize;
+    fn indices(&self) -> usize;
+    fn position(&self, index: usize) -> Option<[f32; 3]>;
+    fn normal(&self, index: usize) -> Option<[f32; 3]>;
+    fn index(&self, index: usize) -> Option<u32>;
+}
+
+impl PreviewGeometry for TrianglePlan {
+    fn matches(&self, source: &SemioBrepSnapshot, revision: u64) -> bool { TrianglePlan::matches(self, source, revision) }
+    fn vertices(&self) -> usize { 12 }
+    fn indices(&self) -> usize { 12 }
+    fn position(&self, index: usize) -> Option<[f32; 3]> { self.positions.get(index / 3)?.get(index % 3).copied() }
+    fn normal(&self, index: usize) -> Option<[f32; 3]> { self.normals.get(index / 3).copied() }
+    fn index(&self, index: usize) -> Option<u32> { (index < 12).then_some(index as u32) }
+}
+
+struct SnapshotGlbSource<'a, Plan>(&'a Plan, &'a [u8]);
+
+impl<Plan: PreviewGeometry> GlbSource for SnapshotGlbSource<'_, Plan> {
+    fn attachment(&self) -> Option<GlbAttachment<'_>> { Some(GlbAttachment { name: super::SOURCE_GLB_EXTENSION, bytes: self.1 }) }
+    fn read_work(&self) -> u64 { 64 }
+    fn valid_layout(&self) -> bool { true }
+    fn vertices(&self) -> usize { self.0.vertices() }
+    fn indices(&self) -> usize { self.0.indices() }
+    fn has_normals(&self) -> bool { true }
+    fn position(&self, index: usize) -> (Option<[f32; 3]>, u64) { (self.0.position(index), 64) }
+    fn normal(&self, index: usize) -> (Option<[f32; 3]>, u64) { (self.0.normal(index), 64) }
+    fn index(&self, index: usize) -> (Option<u32>, u64) { (self.0.index(index), 64) }
 }
 /// 🧵️ Retains the validated triangle plan and funds the GLB with its exact original carrier.
 #[derive(semio_framework_value::RetireOwned)]
-pub struct DirectGlb {
-    plan: Option<TrianglePlan>,
+pub struct DirectGlb<Plan: semio_framework_value::RetireOwned = TrianglePlan> {
+    plan: Option<Plan>,
     cursor: GlbCursor,
     carrier_address: usize,
     carrier_extent: usize,
@@ -80,21 +104,21 @@ pub struct DirectGlb {
     taken: bool,
 }
 
-impl DirectGlb {
+impl<Plan: PreviewGeometry + semio_framework_value::RetireOwned> DirectGlb<Plan> {
     /// 🎟️ Binds the funded cursor to its source geometries and original carrier allocation.
     pub fn start(
-        source: &SemioBrepSnapshot, revision: u64, carrier: &[u8], plan: &mut Option<TrianglePlan>,
+        source: &SemioBrepSnapshot, revision: u64, carrier: &[u8], plan: &mut Option<Plan>,
         effect: &mut RetainedAllocationEffect<'_>,
     ) -> Result<(Option<Self>, RetainedCloneProgress), ValueError> {
         let input = plan.as_ref().filter(|input| input.matches(source, revision)).ok_or_else(invalid)?;
-        let copy_bytes = std::mem::size_of::<Self>() + std::mem::size_of::<Option<TrianglePlan>>();
+        let copy_bytes = std::mem::size_of::<Self>() + std::mem::size_of::<Option<Plan>>();
         let demand = RetirementDemand { copy_bytes, depth: 1, ..Default::default() };
         if !effect.funds(demand, 1)? || effect.remaining_work_units()? < GLB_FRAME_WORK
             || !effect.performed(GLB_FRAME_WORK)?
         {
             return Ok((None, Default::default()));
         }
-        let cursor = GlbCursor::new(&SnapshotGlbSource(input, carrier)).map_err(|_| invalid())?;
+        let cursor = GlbCursor::new_compact(&SnapshotGlbSource(input, carrier)).map_err(|_| invalid())?;
         let owner = Self {
             plan: plan.take(), cursor, carrier_address: carrier.as_ptr() as usize, carrier_extent: carrier.len(),
             bytes: Some(Vec::new()), reserved: false, complete: false, cancelled: false, taken: false,
@@ -104,7 +128,7 @@ impl DirectGlb {
 
     fn input<'a>(
         &'a self, source: &SemioBrepSnapshot, revision: u64, carrier: &'a [u8],
-    ) -> Result<SnapshotGlbSource<'a>, ValueError> {
+    ) -> Result<SnapshotGlbSource<'a, Plan>, ValueError> {
         let plan = self.plan.as_ref().filter(|plan| plan.matches(source, revision)).ok_or_else(invalid)?;
         if self.carrier_address != carrier.as_ptr() as usize || self.carrier_extent != carrier.len() {
             return Err(ValueError::invariant("BRep preview changed its original carrier"));
@@ -116,9 +140,9 @@ impl DirectGlb {
     pub fn demand(&self, source: &SemioBrepSnapshot, revision: u64, carrier: &[u8]) -> Result<(RetirementDemand, u64), ValueError> {
         let input = self.input(source, revision, carrier)?;
         if self.complete || self.cancelled { return Ok((Default::default(), 0)); }
-        if !self.reserved {
+        if let Some(extent) = self.cursor.total_bytes().filter(|_| !self.reserved) {
             let copy_bytes = std::mem::size_of::<Vec<u8>>() + 1;
-            return Ok((RetirementDemand { copy_bytes, capacity_bytes: GLB_CAP, depth: 1, ..Default::default() }, 1));
+            return Ok((RetirementDemand { copy_bytes, capacity_bytes: extent, depth: 1, ..Default::default() }, 1));
         }
         let copy_bytes = self.cursor.next_copy_demand() + Self::APPEND_METADATA + 1;
         Ok((RetirementDemand { copy_bytes, depth: 1, ..Default::default() }, self.cursor.next_work_demand(&input)))
@@ -133,11 +157,32 @@ impl DirectGlb {
         if self.complete || !effect.funds(demand, 1)? || effect.remaining_work_units()? < minimum_work {
             return Ok(Default::default());
         }
+        let grant = effect.grant();
+        let fuel = effect.remaining_work_units()?.min(GLB_FRAME_WORK);
+        let input = SnapshotGlbSource(self.plan.as_ref().ok_or_else(invalid)?, carrier);
+        let Some(extent) = self.cursor.total_bytes() else {
+            let quote = grant.maximum_copy_bytes - Self::APPEND_METADATA;
+            let turn = match self.cursor.prepare(&input, &mut [], 1, quote, grant.maximum_depth, fuel) {
+                Ok(turn) => turn,
+                Err(error) => {
+                    if !effect.performed(error.work)? { return Err(invalid()); }
+                    self.cancelled = true;
+                    return Err(invalid().with_retained_progress(RetainedCloneProgress { copied_items: 1, copied_bytes: quote, ..Default::default() }));
+                }
+            };
+            if !effect.performed(turn.work)? { return Err(invalid()); }
+            let receipt = RetainedCloneProgress { copied_items: 1, copied_bytes: turn.copied_bytes + Self::APPEND_METADATA, ..Default::default() };
+            if self.cursor.total_bytes().is_some_and(|extent| extent > GLB_CAP) {
+                self.cancelled = true;
+                return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit, "BRep preview exceeds its GLB byte limit").with_retained_progress(receipt));
+            }
+            return Ok(receipt);
+        };
         let bytes = self.bytes.as_mut().ok_or_else(invalid)?;
         if !self.reserved {
             if !effect.performed(1)? { return Err(invalid()); }
             *effect.actual() = Some(0);
-            bytes.try_reserve_exact(GLB_CAP).map_err(|_| ValueError::literal(ValueRefusalKind::AllocationFailed, "GLB buffer reservation failed"))?;
+            bytes.try_reserve_exact(extent).map_err(|_| ValueError::literal(ValueRefusalKind::AllocationFailed, "GLB buffer reservation failed"))?;
             let actual = bytes.capacity();
             *effect.actual() = Some(actual);
             self.reserved = true;
@@ -150,13 +195,10 @@ impl DirectGlb {
         }
         const FRAGMENT: usize = 256;
         let mut fragment = [0; FRAGMENT];
-        let grant = effect.grant();
         let cursor_quote = self.cursor.next_copy_demand();
         let available = grant.maximum_copy_bytes - Self::APPEND_METADATA;
         let length = FRAGMENT.min(1 + (available - cursor_quote - 1) / 2);
         let cursor_grant = available - length;
-        let fuel = effect.remaining_work_units()?.min(GLB_FRAME_WORK);
-        let input = SnapshotGlbSource(self.plan.as_ref().ok_or_else(invalid)?, carrier);
         let turn = match self.cursor.advance(&input, &mut [], &mut fragment[..length], 1, cursor_grant, grant.maximum_depth, fuel) {
             Ok(turn) => turn,
             Err(error) => {
@@ -166,9 +208,7 @@ impl DirectGlb {
             }
         };
         if !effect.performed(turn.work)? { return Err(invalid()); }
-        if self.cursor.total_bytes().is_some_and(|extent| extent > GLB_CAP)
-            || turn.written > GLB_CAP.saturating_sub(bytes.len()) || bytes.capacity() < GLB_CAP
-        {
+        if turn.written > extent.saturating_sub(bytes.len()) || bytes.capacity() < extent {
             self.cancelled = true;
             return Err(invalid().with_retained_progress(RetainedCloneProgress { copied_items: 1, copied_bytes: turn.copied_bytes + 1, ..Default::default() }));
         }

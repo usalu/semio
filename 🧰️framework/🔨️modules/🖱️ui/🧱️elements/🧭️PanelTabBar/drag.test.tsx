@@ -4,6 +4,9 @@ import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { PanelTabBar, singleTreeLeaf, type PanelTabNode } from "./🟦️.tsx";
 import { PanelDockContext, type PanelDockContextValue } from "../../🔨️modules/🧲️panel-dock/🟦️.tsx";
 
+import owners from "../👻️PanelGhost/drag-owners.json";
+import { beginPanelTreeUnitDrag, endPanelTreeUnitDrag } from "../../🔨️modules/🧲️panel-dock/🟦️.tsx";
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
@@ -91,17 +94,28 @@ describe("🫳️ a tab drag in a panel tab bar", () => {
 });
 
 describe("🫳️ a tree unit drag over the tabs of a panel", () => {
+  it.each(owners)("offers destinations only in the source dock when $name", ({ source, active }) => {
+    const docks = active.map(() => dock({}));
+    const views = docks.map(owner => mount(flat, owner));
+    try {
+      act(() => { beginPanelTreeUnitDrag({ tabId: "tab-a", unitId: "tab-a.tree", label: "Unit" }, docks[source]!); });
+      expect(views.map(view => view.container.querySelector('[data-tab-id="tab-b"]')!.hasAttribute("data-drop-place"))).toEqual(active);
+    } finally {
+      act(() => endPanelTreeUnitDrag(docks[source]!));
+    }
+  });
+
   it("offers a leaf tab as a place and tints it more strongly while the pointer is over it", async () => {
-    const { beginPanelTreeUnitDrag, endPanelTreeUnitDrag } = await import("../../🔨️modules/🧲️panel-dock/🟦️.tsx");
-    const view = mount(flat, dock({}));
-    act(() => beginPanelTreeUnitDrag({ tabId: "tab-a", unitId: "tab-a.tree", label: "Unit" }));
+    const owner = dock({});
+    const view = mount(flat, owner);
+    act(() => { beginPanelTreeUnitDrag({ tabId: "tab-a", unitId: "tab-a.tree", label: "Unit" }, owner); });
     const tab = view.container.querySelector<HTMLElement>('[data-tab-id="tab-b"]')!;
     expect([tab.hasAttribute("data-drop-place"), tab.hasAttribute("data-drop-active")]).toEqual([true, false]);
     act(() => void fireEvent.dragEnter(tab));
     expect(tab.hasAttribute("data-drop-active")).toBe(true);
     act(() => void fireEvent.dragLeave(tab));
     expect(tab.hasAttribute("data-drop-active")).toBe(false);
-    act(() => endPanelTreeUnitDrag());
+    act(() => endPanelTreeUnitDrag(owner));
     expect(tab.hasAttribute("data-drop-place")).toBe(false);
   });
 });

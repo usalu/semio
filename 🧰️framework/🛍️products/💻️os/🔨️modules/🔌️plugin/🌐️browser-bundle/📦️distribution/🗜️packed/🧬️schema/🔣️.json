@@ -5,36 +5,185 @@
   "$ref": "#/$defs/PackedManifestV1",
   "$defs": {
     "PackedSitePolicyV1": {
-      "const": { "manifestFile": "🧾️packed.json", "manifestSchema": "semio.web.packed-files/v1", "channel": "semio.packed-load.v1", "cachePrefix": "semio-packed/", "partBytes": 8388608, "parallelParts": 3, "attempts": 5, "retryDelayMs": 500, "stallMs": 30000,
-        "cacheReadMs": 100, "minimumPackedBytes": 1048576, "hostFileBytes": 100000000, "hostSiteBytes": 1000000000 }
+      "const": {
+        "manifestFile": "🧾️packed.json",
+        "manifestSchema": "semio.web.packed-files/v1",
+        "channel": "semio.packed-load.v1",
+        "cachePrefix": "semio-packed/",
+        "partBytes": 8388608,
+        "parallelParts": 3,
+        "attempts": 5,
+        "retryDelayMs": 500,
+        "stallMs": 30000,
+        "cacheReadMs": 100,
+        "minimumPackedBytes": 1048576,
+        "hostFileBytes": 100000000,
+        "hostSiteBytes": 1000000000
+      }
     },
-    "Sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "Sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
     "PackedPartV1": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["path", "bytes", "sha256"],
-      "properties": { "path": { "type": "string", "minLength": 1 }, "bytes": { "type": "integer", "minimum": 1 }, "sha256": { "$ref": "#/$defs/Sha256" } }
+      "required": [
+        "path",
+        "bytes",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sha256": {
+          "$ref": "#/$defs/Sha256"
+        }
+      }
     },
     "PackedFileV1": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["path", "bytes", "sha256", "encoding", "encodedBytes", "parts"],
+      "required": [
+        "path",
+        "bytes",
+        "sha256",
+        "encoding",
+        "encodedBytes",
+        "parts"
+      ],
       "properties": {
-        "path": { "type": "string", "minLength": 1 },
-        "bytes": { "type": "integer", "minimum": 1 },
-        "sha256": { "$ref": "#/$defs/Sha256" },
-        "encoding": { "const": "gzip" },
-        "encodedBytes": { "type": "integer", "minimum": 1 },
-        "parts": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/PackedPartV1" } }
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sha256": {
+          "$ref": "#/$defs/Sha256"
+        },
+        "encoding": {
+          "const": "gzip"
+        },
+        "encodedBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "parts": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/PackedPartV1"
+          }
+        }
       }
     },
     "PackedManifestV1": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["schema", "files"],
-      "properties": { "schema": { "const": "semio.web.packed-files/v1" }, "files": { "type": "array", "items": { "$ref": "#/$defs/PackedFileV1" } } }
+      "required": [
+        "schema",
+        "files"
+      ],
+      "properties": {
+        "schema": {
+          "const": "semio.web.packed-files/v1"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PackedFileV1"
+          }
+        }
+      }
     },
-    "PackedLoadStage": { "enum": ["loading", "unpacking", "preparing", "ready", "failed", "cancelled"] },
-    "PackedLoadCode": { "enum": ["missing", "corrupt", "incomplete", "network", "insecure", "compile", "cancelled"] }
+    "PackedLoadStage": {
+      "enum": [
+        "loading",
+        "unpacking",
+        "preparing",
+        "ready",
+        "failed",
+        "cancelled"
+      ]
+    },
+    "PackedLoadCode": {
+      "enum": [
+        "missing",
+        "corrupt",
+        "incomplete",
+        "network",
+        "insecure",
+        "compile",
+        "cancelled"
+      ]
+    },
+    "PackedLoadEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "file",
+        "stage",
+        "loadedBytes",
+        "totalBytes",
+        "unpackedBytes",
+        "sizeBytes"
+      ],
+      "properties": {
+        "kind": {
+          "const": "load"
+        },
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stage": {
+          "$ref": "#/$defs/PackedLoadStage"
+        },
+        "loadedBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "totalBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unpackedBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "code": {
+          "$ref": "#/$defs/PackedLoadCode"
+        },
+        "part": {
+          "type": "string"
+        }
+      }
+    },
+    "PackedLoadCommand": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "const": "cancel"
+        }
+      }
+    }
   }
 }

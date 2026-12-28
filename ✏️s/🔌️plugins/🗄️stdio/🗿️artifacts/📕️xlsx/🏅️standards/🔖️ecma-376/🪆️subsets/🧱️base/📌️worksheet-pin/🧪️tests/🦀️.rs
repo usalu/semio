@@ -173,9 +173,18 @@ fn viewer_choices_preserve_visible_physical_workbook_indexes() {
     use crate::{protocol, viewer_displayed_index, viewer_worksheets, WorksheetPin, SHEETS_DOMAIN};
     use semio_plugin::app::{InteractionHoverState, InteractionView, PeerPresenceRoot};
     use semio_s_artifact_stdio_xlsx_base_io::standards::v_ecma_376::subsets::base::io::import::deserializers::decode_xlsx;
-    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_worksheet_index;
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_worksheet_catalogue;
     let document = decode_xlsx(include_bytes!("🧫️fixtures/active-tab.xlsx")).unwrap();
-    let index = project_worksheet_index(&document).unwrap();
+    let catalogue = project_worksheet_catalogue(&document).unwrap();
+    assert_eq!(catalogue.visible, [true, true, false]);
+    assert_eq!(catalogue.initial, Some(1));
+    let prepared = catalogue.prepare("rId2").unwrap();
+    let direct = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::prepare_selected_worksheet(&document, "rId2").unwrap();
+    assert_eq!(prepared.name, "Active");
+    assert_eq!(prepared.used_extent(), direct.used_extent());
+    assert_eq!(prepared.source().0, direct.source().0);
+    assert!(std::ptr::eq(prepared.source().1, direct.source().1));
+    assert!(catalogue.prepare("missing").is_err());
     let visible = viewer_worksheets(&document).unwrap();
     assert_eq!(visible.iter().map(|(_, name)| name.as_str()).collect::<Vec<_>>(), ["First", "Active"]);
     let (hover, peers, references) = (InteractionHoverState::default(), PeerPresenceRoot::EMPTY, std::collections::BTreeMap::new());
@@ -183,12 +192,12 @@ fn viewer_choices_preserve_visible_physical_workbook_indexes() {
     state.selection.insert(SHEETS_DOMAIN.into(), protocol::DomainSelection { anchor_id: Some("rId1".into()), granularity: "worksheet".into(), ids: vec!["rId1".into()] });
     let interaction = InteractionView::new(&state, &hover, &peers, &references);
     let hidden = WorksheetPin { relationship_id: Some("rId3".into()) };
-    assert_eq!(viewer_displayed_index(&document, &index, Some(&hidden), &interaction), Some(0));
+    assert_eq!(viewer_displayed_index(&catalogue, Some(&hidden), &interaction), Some(0));
     let active = WorksheetPin { relationship_id: Some("rId2".into()) };
-    assert_eq!(viewer_displayed_index(&document, &index, Some(&active), &interaction), Some(1));
+    assert_eq!(viewer_displayed_index(&catalogue, Some(&active), &interaction), Some(1));
     let empty = protocol::InteractionState::default();
     let follow = InteractionView::new(&empty, &hover, &peers, &references);
-    assert_eq!(viewer_displayed_index(&document, &index, Some(&hidden), &follow), Some(1));
+    assert_eq!(viewer_displayed_index(&catalogue, Some(&hidden), &follow), Some(1));
 }
 
 #[test]

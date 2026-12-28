@@ -1,7 +1,7 @@
 //! 🔀️ puzzle5d to and from the hub dialects and block5d. Part space is right-handed and Z-up and passed through verbatim; board coordinates are y-down like a `drawing` page.
 use super::{Snapshot, NATIVE};
 use crate::standards::v1::subsets::any::io::{assembly::part_mesh_url, puzzle5d_board_drawing};
-use semio_s_artifact_puzzle_5d_document_records::standards::v1::subsets::any::schema::document_records::{Puzzle5dCatalogGripKind, Puzzle5dCatalogPartKind, Puzzle5dFastener, Puzzle5dGrip, Puzzle5dGrip2d, Puzzle5dGrip3d, Puzzle5dGripTemplate, Puzzle5dKindCatalogs, Puzzle5dKindCompatibility, Puzzle5dKindPresentation2d, Puzzle5dKindPresentation3d, Puzzle5dPart, Puzzle5dPart2d, Puzzle5dPart3d, Puzzle5dPartAnchor, Puzzle5dRepresentation, Puzzle5dScale};
+use semio_s_artifact_puzzle_5d_document_records::standards::v1::subsets::any::schema::document_records::{Puzzle5dAttribute, Puzzle5dAuthor, Puzzle5dBlockRule, Puzzle5dBlockSource, Puzzle5dCatalogGripKind, Puzzle5dCatalogPartKind, Puzzle5dFastener, Puzzle5dGrip, Puzzle5dGrip2d, Puzzle5dGrip3d, Puzzle5dGripTemplate, Puzzle5dKindCatalogs, Puzzle5dKindCompatibility, Puzzle5dKindPresentation2d, Puzzle5dKindPresentation3d, Puzzle5dPart, Puzzle5dPart2d, Puzzle5dPart3d, Puzzle5dPartAnchor, Puzzle5dRepresentation, Puzzle5dScale};
 use semio_s_artifact_puzzle_5d_kind_catalogs::standards::v1::subsets::any::schema::kind_catalogs::{kind_catalogs_of, split_and_seed_kind_catalogs};
 use semio_s_artifact_puzzle_5d_diff::standards::v1::subsets::any::schema::inferences::flat_position::flatten_snapshot_checkpointed;
 use semio_s_artifact_puzzle_3d_inferences::flatten::plane_to_orientation;
@@ -9,7 +9,8 @@ use semio_os_kernel::io::io_mechanism::{deserializer_entry, serializer_entry, Io
 use semio_framework_value::{ValueError, ValueRefusalKind};
 use semio_s_plugin_puzzle_hub_conversions::{self as hubs, hub_export, hub_import, warning, Assembly, HubDiagnostic, Kind, Link, Piece, Port, SemioDrawingSnapshot, SemioGraphSnapshot, SemioKitSnapshot, SemioMeshSnapshot, SemioTableSnapshot, MESH_DATA_PREFIX, MESH_MIME};
 use semio_s_artifact_block_5d_model::{Block5dGripKind, Block5dGripTemplate, Block5dSnapshot};
-use semio_s_plugin_block::{BlockCompatibilityRule, BlockRepresentation};
+use semio_s_plugin_block::{BlockAttribute, BlockAuthor, BlockCompatibilityRule, BlockRepresentation};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 type Checkpoint<'a> = dyn FnMut() -> Result<(), ValueError> + 'a;
 
@@ -125,6 +126,23 @@ pub fn block(snapshot: &Snapshot) -> Result<(Block5dSnapshot, Vec<HubDiagnostic>
     block.part_kind.description = kind.map_or_else(String::new, |kind| kind.description.clone());
     block.part_kind.icon = kind.map(|kind| kind.icon.clone()).filter(|icon| !icon.is_empty());
     block.part_kind.unit = kind.map(|kind| kind.unit.clone()).filter(|unit| !unit.is_empty());
+    if let Some(kind) = kind {
+        block.attributes = kind.attributes.iter().map(|row| BlockAttribute {
+            key: row.key.clone(), value: row.value.clone(), definition: row.definition.clone(),
+        }).collect();
+        block.authors = kind.authors.iter().map(|row| BlockAuthor {
+            id: row.id.clone(), name: row.name.clone(), email: row.email.clone(),
+        }).collect();
+    }
+    if let Some(source) = kind.and_then(|kind| kind.block_source.as_ref()) {
+        [block.camera2d.x, block.camera2d.y, block.camera2d.zoom] = source.camera2d;
+        let [x, y, z, tx, ty, tz, zoom] = source.camera3d;
+        block.camera3d.position = [x, y, z];
+        block.camera3d.target = [tx, ty, tz];
+        block.camera3d.zoom = zoom;
+        block.meta.description.clone_from(&source.description);
+        block.part_kind.variant.clone_from(&source.variant);
+    }
     if let Some(planar) = kind.and_then(|kind| kind.presentation_2d.as_ref()) {
         block.part_2d.shape.clone_from(&planar.shape);
         block.part_2d.radius = planar.radius;
@@ -149,7 +167,9 @@ pub fn block(snapshot: &Snapshot) -> Result<(Block5dSnapshot, Vec<HubDiagnostic>
             Puzzle5dScale::Vec3(value) => value,
         });
     }
-    block.representations = kind.into_iter().flat_map(|kind| &kind.representations).map(|r| BlockRepresentation { id: r.id.clone(), name: r.name.clone(), mesh_url: Some(r.url.clone()).filter(|url| !url.is_empty()), tags: r.tags.clone(), lod: r.lod.clone(), description: r.description.clone(), attributes: Vec::new() }).collect();
+    block.representations = kind.into_iter().flat_map(|kind| &kind.representations).map(|r| BlockRepresentation { id: r.id.clone(), name: r.name.clone(), mesh_url: Some(r.url.clone()).filter(|url| !url.is_empty()), tags: r.tags.clone(), lod: r.lod.clone(), description: r.description.clone(), attributes: r.attributes.iter().map(|attribute| BlockAttribute {
+        key: attribute.key.clone(), value: attribute.value.clone(), definition: attribute.definition.clone(),
+    }).collect() }).collect();
     if block.representations.is_empty() {
         block.representations = part.and_then(|part| part.part_3d.mesh_url.clone()).map(|url| BlockRepresentation { id: format!("{id}:rep0"), name: "default".into(), mesh_url: Some(url), tags: Vec::new(), lod: None, description: String::new(), attributes: Vec::new() }).into_iter().collect();
     }
@@ -166,7 +186,22 @@ pub fn block(snapshot: &Snapshot) -> Result<(Block5dSnapshot, Vec<HubDiagnostic>
             color: row.color.clone(),
             default_rope_kind: row.default_rope_kind.clone(),
         }).collect();
-    block.compatibility = snapshot.kind_compatibility.iter().enumerate().map(|(index, rule)| BlockCompatibilityRule { id: format!("compatibility-{index}"), source: rule.source.clone(), target: rule.target.clone(), bidirectional: rule.bidirectional }).collect();
+    let mut original_ids = BTreeMap::<(&str, &str, bool), VecDeque<&str>>::new();
+    let mut reserved_ids = BTreeSet::<String>::new();
+    for rule in kind.and_then(|kind| kind.block_source.as_ref()).into_iter().flat_map(|source| &source.compatibility) {
+        original_ids.entry((&rule.source, &rule.target, rule.bidirectional)).or_default().push_back(&rule.id);
+        reserved_ids.insert(rule.id.clone());
+    }
+    let mut next_id = 0;
+    block.compatibility = snapshot.kind_compatibility.iter().map(|rule| {
+        let authored = original_ids.get_mut(&(rule.source.as_str(), rule.target.as_str(), rule.bidirectional)).and_then(VecDeque::pop_front);
+        let id = authored.map(str::to_owned).unwrap_or_else(|| loop {
+            let id = format!("compatibility-{next_id}");
+            next_id += 1;
+            if reserved_ids.insert(id.clone()) { break id; }
+        });
+        BlockCompatibilityRule { id, source: rule.source.clone(), target: rule.target.clone(), bidirectional: rule.bidirectional }
+    }).collect();
     let others = snapshot.parts.len() > usize::from(part.is_some()) || !snapshot.fasteners.is_empty() || !snapshot.target_volumes.is_empty() || catalogs.parts.len() > 1;
     let diagnostics = others.then(|| warning("puzzle5d.block5d.single-kind", format!("a block5d holds one part kind; only {id:?} was exported, without placed parts or other kinds"))).into_iter().collect();
     Ok((block, diagnostics))
@@ -183,6 +218,21 @@ pub fn from_block(block: &Block5dSnapshot) -> (Snapshot, Vec<HubDiagnostic>) {
         description: identity.description.clone(),
         icon: identity.icon.clone().unwrap_or_default(),
         unit: identity.unit.clone().unwrap_or_default(),
+        attributes: block.attributes.iter().map(|row| Puzzle5dAttribute {
+            key: row.key.clone(), value: row.value.clone(), definition: row.definition.clone(), ..Default::default()
+        }).collect(),
+        authors: block.authors.iter().map(|row| Puzzle5dAuthor {
+            id: row.id.clone(), name: row.name.clone(), email: row.email.clone(), ..Default::default()
+        }).collect(),
+        block_source: block.source_preview().map(|(camera2d, camera3d)| Puzzle5dBlockSource {
+            camera2d,
+            camera3d,
+            description: block.meta.description.clone(),
+            variant: identity.variant.clone(),
+            compatibility: block.compatibility.iter().map(|rule| Puzzle5dBlockRule {
+                id: rule.id.clone(), source: rule.source.clone(), target: rule.target.clone(), bidirectional: rule.bidirectional,
+            }).collect(),
+        }),
         presentation_2d: (&block.part_2d != &Default::default()).then(|| Puzzle5dKindPresentation2d {
             shape: block.part_2d.shape.clone(),
             radius: block.part_2d.radius,
@@ -195,17 +245,16 @@ pub fn from_block(block: &Block5dSnapshot) -> (Snapshot, Vec<HubDiagnostic>) {
             orientation: block.part_3d.orientation,
             scale: block.part_3d.scale,
         }),
-        representations: block.representations.iter().map(|r| Puzzle5dRepresentation { id: r.id.clone(), name: r.name.clone(), tags: r.tags.clone(), lod: r.lod.clone(), description: r.description.clone(), ..representation(&identity.id, r.mesh_url.as_deref().unwrap_or_default()) }).collect(),
+        representations: block.representations.iter().map(|r| Puzzle5dRepresentation { id: r.id.clone(), name: r.name.clone(), tags: r.tags.clone(), lod: r.lod.clone(), description: r.description.clone(), attributes: r.attributes.iter().map(|attribute| Puzzle5dAttribute {
+            key: attribute.key.clone(), value: attribute.value.clone(), definition: attribute.definition.clone(), ..Default::default()
+        }).collect(), ..representation(&identity.id, r.mesh_url.as_deref().unwrap_or_default()) }).collect(),
         grips: block.grips.iter().map(|g| Puzzle5dGripTemplate { id: g.id.clone(), name: g.id.clone(), label: String::new(), description: String::new(), icon: String::new(), grip_kind: Some(g.grip_kind.clone()).filter(|kind| !kind.is_empty()), point: g.position, direction: g.direction, t: None, angle_2d: Some(g.angle), radius_2d: Some(g.radius_2d), mandatory: None, radius: Some(g.radius_3d) }).collect(),
         ..Puzzle5dCatalogPartKind::default()
     };
     let grips = block.grip_kinds.iter().map(|row| Puzzle5dCatalogGripKind { id: row.id.clone(), name: row.name.clone(), label: Some(row.label.clone()), color: row.color.clone(), default_rope_kind: row.default_rope_kind.clone(), ..Puzzle5dCatalogGripKind::default() }).collect();
     (snapshot.kind_catalogs, snapshot.kind_catalogs_extra) = split_and_seed_kind_catalogs(Some(Puzzle5dKindCatalogs { parts: vec![kind], grips, ..Puzzle5dKindCatalogs::default() }));
     snapshot.kind_compatibility = block.compatibility.iter().map(|rule| Puzzle5dKindCompatibility { source: rule.source.clone(), target: rule.target.clone(), bidirectional: rule.bidirectional, important: false, specificity: Default::default() }).collect();
-    let lost = !block.attributes.is_empty() || !block.authors.is_empty() || identity.variant.is_some()
-        || block.representations.iter().any(|representation| !representation.attributes.is_empty());
-    let diagnostics = lost.then(|| warning("puzzle5d.block5d.detail-dropped", "block variant, attributes and authors were not imported")).into_iter().collect();
-    (snapshot, diagnostics)
+    (snapshot, Vec::new())
 }
 
 hub_export!(MeshHub, Snapshot => SemioMeshSnapshot, ("s.stdio.semio", "v1", "mesh"), |from, control| {

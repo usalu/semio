@@ -2,12 +2,21 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { lstat, readFile } from "node:fs/promises";
+import { lstat, readFile, readdir } from "node:fs/promises";
 import { isAbsolute, resolve, sep } from "node:path";
 import { Readable } from "node:stream";
 import { createGunzip } from "node:zlib";
 
-const root = resolve(process.argv[2] ?? ".");
+const [directory = ".", ...options] = process.argv.slice(2);
+const flags = options.filter(option => option.startsWith("--"));
+const positional = options.filter(option => !option.startsWith("--"));
+const digestFlag = (name: string) => flags.find(option => option.startsWith(name + "="))?.slice(name.length + 1);
+assert(positional.length <= 1, "Expected at most one CNAME value");
+assert(flags.every(flag => flag === "--surface-only" || ["--surface-sha256=", "--guest-sha256="].some(prefix => flag.startsWith(prefix))), "Unknown site verification flag");
+assert.equal(new Set(flags.map(flag => flag.split("=")[0])).size, flags.length, "Repeated site verification flag");
+const [expectedDomain] = positional;
+const root = resolve(directory);
+assert((await lstat(root)).isDirectory(), "Site root must be a directory");
 const manifest = JSON.parse(await readFile(resolve(root, ".semio-site.json"), "utf8")) as {
   version: number;
   files: { path: string; bytes: number; sha256: string }[];
@@ -22,6 +31,22 @@ for (const entry of manifest.files) {
   assert(target.startsWith(root + sep), relative);
   assert(!published.has(relative), "Repeated file " + relative);
   published.set(relative, entry);
+}
+
+const rootMetadata = new Set([".semio-site.json", ...(expectedDomain ? [".git", "CNAME", "README.md"] : [])]);
+async function verifyPublishedTree(folder = ""): Promise<void> {
+  for (const entry of await readdir(resolve(root, folder), { withFileTypes: true })) {
+    const path = folder ? `${folder}/${entry.name}` : entry.name;
+    assert(entry.isFile() || entry.isDirectory(), "A site entry is a link or special file: " + path);
+    if (!folder && rootMetadata.has(entry.name)) continue;
+    if (entry.isDirectory()) await verifyPublishedTree(path);
+    else assert(published.has(path), "A published file is outside the site receipt: " + path);
+  }
+}
+await verifyPublishedTree();
+
+for (const [relative, entry] of published) {
+  const target = resolve(root, relative);
   const stat = await lstat(target);
   assert(stat.isFile(), relative);
   assert.equal(stat.size, entry.bytes, relative);
@@ -42,6 +67,13 @@ assert(published.has("🧾️packed.json"), "The packed index is outside the sit
 const coreFiles = [...published.keys()].filter(isGuestCore);
 const packedCores = packed.files.filter(file => isGuestCore(file.path));
 assert(coreFiles.length + packedCores.length > 0, "The Lowpoly WebAssembly core is missing");
+const expectedGuest = digestFlag("--guest-sha256");
+if (expectedGuest !== undefined) {
+  assert(/^[a-f0-9]{64}$/u.test(expectedGuest), "Lowpoly guest SHA-256 must be lowercase hex");
+  const cores = [...coreFiles.map(path => published.get(path)!), ...packedCores];
+  assert.equal(cores.length, 1, "The pinned Lowpoly guest must have one primary core");
+  assert.equal(cores[0]!.sha256, expectedGuest, "The guest differs from the verified Lowpoly release artifact");
+}
 
 async function verifyCore(stream: AsyncIterable<Buffer>, bytes: number, sha256: string) {
   const digest = createHash("sha256");
@@ -53,15 +85,15 @@ async function verifyCore(stream: AsyncIterable<Buffer>, bytes: number, sha256: 
     digest.update(chunk);
   }
   assert.deepEqual([...header], [0, 97, 115, 109, 1, 0, 0, 0], "Invalid core WebAssembly header");
-  assert.equal(size, bytes, "Lowpoly WebAssembly size");
-  assert.equal(digest.digest("hex"), sha256, "Lowpoly WebAssembly digest");
+  assert.equal(size, bytes, "WebAssembly size");
+  assert.equal(digest.digest("hex"), sha256, "WebAssembly digest");
 }
 
 for (const path of coreFiles) {
   const entry = published.get(path)!;
   await verifyCore(createReadStream(resolve(root, path)), entry.bytes, entry.sha256);
 }
-for (const file of packedCores) {
+async function verifyPackedCore(file: (typeof packed.files)[number]) {
   assert.equal(file.encoding, "gzip");
   assert(file.parts.length > 0, file.path);
   let encodedBytes = 0;
@@ -84,6 +116,26 @@ for (const file of packedCores) {
   await verifyCore(output, file.bytes, file.sha256);
 }
 
-const expectedDomain = process.argv[3];
+for (const file of packedCores) await verifyPackedCore(file);
+
+const expectedEngineDigest = digestFlag("--surface-sha256");
+const surfaceOnly = flags.includes("--surface-only") || expectedEngineDigest !== undefined;
+if (expectedEngineDigest !== undefined) assert(/^[a-f0-9]{64}$/u.test(expectedEngineDigest), "Surface engine SHA-256 must be lowercase hex");
+if (surfaceOnly) {
+  const enginePaths = [...published.keys(), ...packed.files.map(file => file.path)]
+    .filter(path => /^🧶️bundles\/[^/]+\/⚙️engine(?:-[^/]+)?\.wasm$/u.test(path));
+  assert.equal(enginePaths.length, 1, "Lowpoly needs exactly one renderer engine: " + enginePaths.join(", "));
+  const engine = enginePaths[0]!;
+  assert(engine.startsWith("🧶️bundles/🗺️surface/"), "Lowpoly must ship the Surface renderer");
+  const direct = published.get(engine);
+  const packedEngine = packed.files.find(file => file.path === engine);
+  if (expectedEngineDigest !== undefined) {
+    assert.equal((direct ?? packedEngine)?.sha256, expectedEngineDigest, "The Surface engine differs from the verified release artifact");
+  }
+  if (direct) await verifyCore(createReadStream(resolve(root, engine)), direct.bytes, direct.sha256);
+  if (packedEngine) await verifyPackedCore(packedEngine);
+  console.log("Verified Surface renderer " + engine);
+}
+
 if (expectedDomain) assert.equal((await readFile(resolve(root, "CNAME"), "utf8")).trim(), expectedDomain);
 console.log("Verified " + published.size + " files and " + totalBytes + " bytes");

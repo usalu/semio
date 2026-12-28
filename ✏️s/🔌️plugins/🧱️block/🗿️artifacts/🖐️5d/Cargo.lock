@@ -8476,6 +8476,7 @@ dependencies = [
  "semio-framework",
  "semio-framework-async",
  "semio-framework-diagnostic",
+ "semio-framework-io-base64",
  "semio-framework-job",
  "semio-framework-job-fault-publication",
  "semio-framework-job-publication",

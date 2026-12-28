@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "crosses",
+      "bytes": 62914560,
+      "witnessed": 62914559,
+      "ceiling": 62914560,
+      "reported": false,
+      "percent": 60,
+      "grant": 104857600,
+      "threshold": 60,
+      "expected": "guest linear memory at 62914560 B — 60% of the 104857600 B budget (~60 MiB of ~100 MiB), at or above the 60% lifetime warning threshold"
+    },
+    {
+      "id": "under",
+      "bytes": 62914559,
+      "witnessed": 62914558,
+      "ceiling": 62914560,
+      "reported": false,
+      "percent": 59,
+      "grant": 104857600,
+      "threshold": 60,
+      "expected": null
+    },
+    {
+      "id": "unchanged",
+      "bytes": 62914560,
+      "witnessed": 62914560,
+      "ceiling": 62914560,
+      "reported": false,
+      "percent": 60,
+      "grant": 104857600,
+      "threshold": 60,
+      "expected": null
+    },
+    {
+      "id": "decreased",
+      "bytes": 62914560,
+      "witnessed": 73400320,
+      "ceiling": 62914560,
+      "reported": false,
+      "percent": 60,
+      "grant": 104857600,
+      "threshold": 60,
+      "expected": null
+    },
+    {
+      "id": "already-reported",
+      "bytes": 62914560,
+      "witnessed": 0,
+      "ceiling": 62914560,
+      "reported": true,
+      "percent": 60,
+      "grant": 104857600,
+      "threshold": 60,
+      "expected": null
+    },
+    {
+      "id": "above",
+      "bytes": 73400320,
+      "witnessed": 62914560,
+      "ceiling": 62914560,
+      "reported": false,
+      "percent": 70,
+      "grant": 104857600,
+      "threshold": 60,
+      "expected": "guest linear memory at 73400320 B — 70% of the 104857600 B budget (~70 MiB of ~100 MiB), at or above the 60% lifetime warning threshold"
+    }
+  ]
+}

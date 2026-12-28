@@ -1,0 +1,6 @@
+{
+  "files": {"top": "1", "kept/deep/er/leaf": "22", "kept/skipped-here/inner": "333", "skipped-here/gone": "4444", "kept/umlaut-ä 🚶️": "55555"},
+  "directories": ["empty", "kept/empty"],
+  "links": {"to-file": "top", "to-directory": "kept", "kept/dangling": "nowhere"},
+  "skip": [["", "skipped-here"], ["kept", "empty"]]
+}

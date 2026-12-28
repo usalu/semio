@@ -47,24 +47,25 @@ export type NaturalFileHoldV1 = (files: readonly File[], client: Readonly<{ x: n
 export type NaturalFileKeepV1 = (deliver: () => void) => boolean;
 
 /** 🪟️ The window a drop is for: the one it was made on (`under`), else the active one, else the first; null without a window. */
-export function droppedWindowV1(page: Document, target: EventTarget | null, activeWindowId: string | null | undefined): Readonly<{ element: Element; under: boolean }> | null {
+export function droppedWindowV1(root: Document | HTMLElement | null, target: EventTarget | null, activeWindowId: string | null | undefined): Readonly<{ element: Element; under: boolean }> | null {
   const under = (target as Partial<Element> | null)?.closest?.('[data-slot="window"]');
-  if (under) return { element: under, under: true };
-  const element = (activeWindowId ? page.getElementById(activeWindowId) : null) ?? page.querySelector('[data-slot="window"]');
-  return element === null ? null : { element, under: false };
+  if (!root) return null;
+  if (under) return root.contains(under) ? { element: under, under: true } : null;
+  const windows = root.querySelectorAll('[data-slot="window"]');
+  const element = (activeWindowId && Array.from(windows).find(view => view.id === activeWindowId)) || windows[0];
+  return element ? { element, under: false } : null;
 }
 
 /** 🖍️ Marks the window (or the canvas of a painted shell) that would receive the files; the style sheet draws the highlight. */
 export const FILE_DROP_TARGET_ATTRIBUTE = "data-file-drop-target";
 
-const dropHighlights = new WeakMap<Document, { sheet: CSSStyleSheet; mounts: number }>();
+const dropHighlights = new WeakMap<Document, { remove: () => void; mounts: number }>();
 
 /** 🖍️ Shares the drop highlight across shell mounts in one browser document. */
 function retainDropHighlightV1(page: Document): () => void {
   let highlight = dropHighlights.get(page);
   if (!highlight) {
-    const sheet = new page.defaultView!.CSSStyleSheet();
-    sheet.replaceSync(`[data-file-drop-target] {
+    const css = `[data-file-drop-target] {
   outline: var(--stroke-default, 2px) solid var(--focus-stroke, Highlight);
   outline-offset: calc(-1 * var(--stroke-default, 2px));
 }
@@ -73,9 +74,21 @@ function retainDropHighlightV1(page: Document): () => void {
   [data-file-drop-target] {
     outline-color: Highlight;
   }
-}`);
-    page.adoptedStyleSheets = [...page.adoptedStyleSheets, sheet];
-    highlight = { sheet, mounts: 0 };
+}`;
+    const Sheet = page.defaultView?.CSSStyleSheet;
+    let remove: () => void;
+    if (Sheet && typeof Sheet.prototype.replaceSync === "function" && Array.isArray(page.adoptedStyleSheets)) {
+      const sheet = new Sheet();
+      sheet.replaceSync(css);
+      page.adoptedStyleSheets = [...page.adoptedStyleSheets, sheet];
+      remove = () => { page.adoptedStyleSheets = page.adoptedStyleSheets.filter(item => item !== sheet); };
+    } else {
+      const style = page.createElement("style");
+      style.textContent = css;
+      (page.head ?? page.documentElement).append(style);
+      remove = () => style.remove();
+    }
+    highlight = { remove, mounts: 0 };
     dropHighlights.set(page, highlight);
   }
   highlight.mounts++;
@@ -84,7 +97,7 @@ function retainDropHighlightV1(page: Document): () => void {
     if (released) return;
     released = true;
     if (--highlight.mounts !== 0) return;
-    page.adoptedStyleSheets = page.adoptedStyleSheets.filter(sheet => sheet !== highlight.sheet);
+    highlight.remove();
     dropHighlights.delete(page);
   };
 }
@@ -93,7 +106,8 @@ type MarkableV1 = Readonly<{ setAttribute: (name: string, value: string) => void
 type DropTargetV1 = Readonly<{ closest?: (selector: string) => MarkableV1 | null }>;
 
 /** 🛬️ Accepts dropped OS files: a placement may put them into the open document, otherwise they open one after the other (the single-flight slot of Open File answers a busy shell); returns the uninstall function. */
-export function installNaturalFileDropV1(target: NaturalFileDropTargetV1, open: (file: File) => Promise<void>, place?: NaturalFilePlacementV1, hold?: NaturalFileHoldV1, keep?: NaturalFileKeepV1): () => void {
+export function installNaturalFileDropV1(target: NaturalFileDropTargetV1, open: (file: File) => Promise<void>, place?: NaturalFilePlacementV1, hold?: NaturalFileHoldV1, keep?: NaturalFileKeepV1, owns: (at: EventTarget | null) => boolean = () => true): () => void {
+  let mounted = true;
   const releaseHighlight = target.document && retainDropHighlightV1(target.document);
   let marked: MarkableV1 | null = null;
   const mark = (next: MarkableV1 | null): void => {
@@ -108,7 +122,7 @@ export function installNaturalFileDropV1(target: NaturalFileDropTargetV1, open: 
   };
   const over = (event: Event): void => {
     const transfer = (event as DropEventV1).dataTransfer;
-    if (event.defaultPrevented || !carriesOsFilesV1(transfer)) return clear();
+    if (event.defaultPrevented || !carriesOsFilesV1(transfer) || !owns(event.target)) return clear();
     event.preventDefault();
     transfer.dropEffect = "copy";
     const under = event.target as DropTargetV1 | null;
@@ -117,18 +131,24 @@ export function installNaturalFileDropV1(target: NaturalFileDropTargetV1, open: 
   const drop = (event: Event): void => {
     clear();
     const transfer = (event as DropEventV1).dataTransfer;
-    if (event.defaultPrevented || !carriesOsFilesV1(transfer)) return;
+    if (event.defaultPrevented || !carriesOsFilesV1(transfer) || !owns(event.target)) return;
     event.preventDefault();
     const files = Array.from(transfer.files ?? []);
     const client = { x: (event as DropEventV1).clientX ?? 0, y: (event as DropEventV1).clientY ?? 0 };
     const entries = Array.from(transfer.items ?? []).flatMap((item) => item.webkitGetAsEntry?.() ?? []);
     const tree = entries.some((entry) => entry.isDirectory) ? () => readDroppedTreeV1(entries) : undefined;
     const take = (at: EventTarget | null): Promise<void> => place?.(files, at, client, tree) ?? (async () => {
-      for (const file of files) await open(file);
+      for (const file of files) {
+        if (!mounted) return;
+        await open(file);
+      }
     })();
     const failed = (error: unknown): void => console.warn("[os-shell] dropped file opening failed", error);
     const land = (at: EventTarget | null): void => {
-      const deliver = (): void => void take(at).catch(failed);
+      if (!mounted || !owns(at)) return;
+      const deliver = (): void => {
+        if (mounted && owns(at)) void take(at).catch(failed);
+      };
       if (!keep?.(deliver)) deliver();
     };
     const held = hold?.(files, client);
@@ -139,6 +159,7 @@ export function installNaturalFileDropV1(target: NaturalFileDropTargetV1, open: 
   target.addEventListener("dragleave", leave);
   target.addEventListener("drop", drop);
   return () => {
+    mounted = false;
     target.removeEventListener("dragover", over);
     target.removeEventListener("dragleave", leave);
     target.removeEventListener("drop", drop);

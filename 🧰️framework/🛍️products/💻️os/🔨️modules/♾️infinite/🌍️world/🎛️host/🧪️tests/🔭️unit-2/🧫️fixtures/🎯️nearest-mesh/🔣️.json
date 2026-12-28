@@ -1,0 +1,73 @@
+{
+  "triangle": [
+    -2,
+    -1,
+    0,
+    2,
+    -1,
+    0,
+    0,
+    2,
+    0
+  ],
+  "camera": [
+    0,
+    0,
+    10
+  ],
+  "cases": [
+    {
+      "objects": [
+        {
+          "id": "far",
+          "z": 0
+        },
+        {
+          "id": "near",
+          "z": 3
+        }
+      ],
+      "expected": {
+        "id": "near",
+        "distance": 7
+      }
+    },
+    {
+      "objects": [
+        {
+          "id": "near",
+          "z": 3
+        },
+        {
+          "id": "far",
+          "z": 0
+        }
+      ],
+      "expected": {
+        "id": "near",
+        "distance": 7
+      }
+    },
+    {
+      "objects": [
+        {
+          "id": "behind-camera",
+          "z": 12
+        }
+      ],
+      "expected": null
+    },
+    {
+      "objects": [
+        {
+          "id": "single",
+          "z": -2
+        }
+      ],
+      "expected": {
+        "id": "single",
+        "distance": 12
+      }
+    }
+  ]
+}

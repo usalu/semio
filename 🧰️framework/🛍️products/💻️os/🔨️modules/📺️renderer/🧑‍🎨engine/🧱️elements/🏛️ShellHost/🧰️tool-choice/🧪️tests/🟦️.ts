@@ -3,7 +3,7 @@ import { expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
 import Ajv from "ajv";
 import schema from "./orders.schema.json" with { type: "json" };
-import { nextCanvasInputOrderV1, noteCanvasReleaseV1 } from "../🟦️.ts";
+import { nextCanvasInputOrderV1, toolChoiceForShellV1 } from "../🟦️.ts";
 import { noteAuthorUtilityIntentV1, noteAuthorUtilityV1, utilityAnswerIsOvertakenV1 } from "../../🎯️requested-utility/🙋️author-choice/🟦️.ts";
 import cases from "./orders.json" with { type: "json" };
 
@@ -16,8 +16,8 @@ test("physical input order takes precedence over delayed delivery", () => {
   const shell = shells.get("one")!;
   const release = nextCanvasInputOrderV1();
   const choice = noteAuthorUtilityIntentV1(shell, "left");
-  noteCanvasReleaseV1(shell, 1, release);
-  noteCanvasReleaseV1(shell, 2, nextCanvasInputOrderV1());
+  toolChoiceForShellV1(shell).delivers(1, release);
+  toolChoiceForShellV1(shell).delivers(2, nextCanvasInputOrderV1());
   const check = () => {
     for (const row of cases) {
       expect(Boolean((overtaken.get(row.shell,row.window,row.answer) as {value:number}).value)).toBe(row.overtaken);

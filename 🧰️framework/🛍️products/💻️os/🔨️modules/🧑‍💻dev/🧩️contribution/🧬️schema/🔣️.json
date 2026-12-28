@@ -180,6 +180,10 @@
           "flow"
         ]
       }
+    },
+    "omitUndeclaredGraph": {
+      "type": "boolean",
+      "description": "Allow Graph omission when a selected engine roster does not declare it."
     }
   },
   "$id": "https://json.schemas.assets.semio-tech.com/os/dev/contribution/schema.json"

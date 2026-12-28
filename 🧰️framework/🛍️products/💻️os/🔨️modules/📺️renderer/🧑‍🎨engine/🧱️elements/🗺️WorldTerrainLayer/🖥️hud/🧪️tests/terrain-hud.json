@@ -1,0 +1,44 @@
+{
+  "layouts": [
+    {
+      "width": 208,
+      "height": 226,
+      "locale": "de"
+    },
+    {
+      "width": 360,
+      "height": 440,
+      "locale": "en"
+    },
+    {
+      "width": 800,
+      "height": 720,
+      "locale": "de"
+    }
+  ],
+  "readout": {
+    "point": [
+      5.51,
+      50.51
+    ],
+    "slope": 19,
+    "elevation": 124.3
+  },
+  "status": {
+    "kind": "failed",
+    "failure": "engine"
+  },
+  "views": [
+    "top",
+    "north",
+    "east",
+    "south",
+    "west",
+    "north-up"
+  ],
+  "level": 125,
+  "labels": {
+    "en": "Terrain controls",
+    "de": "Geländesteuerung"
+  }
+}

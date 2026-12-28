@@ -3,8 +3,11 @@ same solid in the 3D body and in the three drawings (a prism, slab or bar as an 
 2D and the 3D of a scale are one figure in every pose. A rendition is one script of literal numbers per asset: `python3 <slug>.py`.
 See ../🎚️futuristic-scale-rules.md and ../🧑‍🎨️rollout-brief.md.
 """
-import glob, json, math, os, subprocess
+import json, math, os, sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import engine
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[7]
@@ -184,8 +187,7 @@ class Fig:
         self.folder, self.mats, self.bone_mat = folder, mats, bone_mat or {}
         self.asset = json.loads((CATALOG / folder / "🔣️.json").read_text(encoding="utf-8"))["asset"]
         self.materials = {m["id"] for m in self.asset["materials"]}
-        bun = sorted(glob.glob(os.path.expanduser("~/Library/Caches/semio/runtimes/bun/*/bun")) + glob.glob(os.path.expanduser("~/.cache/semio/runtimes/bun/*/bun")))[0]
-        dump = json.loads(subprocess.run([bun, str(HERE / "🔎️inspect-c.ts"), folder, "--json"], capture_output=True, text=True, check=True).stdout)
+        dump = json.loads(engine.facts("futuristic", folder).read_text(encoding="utf-8"))
         self.frames, self.bounds = dump["frames"], dump["bounds"]
         self.sheets = {}
 
@@ -200,8 +202,8 @@ class Fig:
 
     def write(self, notes):
         """💾️ Writes the scales of this figure into its rendition file; scales it does not draw keep their content."""
-        file = CATALOG / self.folder / "🎭️styles" / "futuristic" / "🔣️.json"
-        doc = json.loads(file.read_text(encoding="utf-8")) if file.exists() else {"$schema": "../../../../../🧬️schema/🎭️style/🔣️.json", "version": "semio.staffage-style/v1", "rendition": {"asset": self.asset["id"], "style": "futuristic", "provenance": {"author": "semio staffage atelier (futuristic)", "method": "handcrafted", "created": "2026-11-30", "notes": {"en": notes[0], "de": notes[1]}}, "representations": {}, "volumes": {}}}
+        published, file = engine.rendition(self.folder, "futuristic")
+        doc = json.loads(published.read_text(encoding="utf-8")) if published.exists() else {"$schema": "../../../../../🧬️schema/🎭️style/🔣️.json", "version": "semio.staffage-style/v1", "rendition": {"asset": self.asset["id"], "style": "futuristic", "provenance": {"author": "semio staffage atelier (futuristic)", "method": "handcrafted", "created": "2026-11-30", "notes": {"en": notes[0], "de": notes[1]}}, "representations": {}, "volumes": {}}}
         r = doc["rendition"]
         for scale, sheet in self.sheets.items():
             real = self.asset["representations"][str(scale)]
@@ -226,4 +228,4 @@ class Fig:
         json.loads(text)
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_text(text, encoding="utf-8")
-        print("wrote", file.relative_to(CATALOG))
+        print("wrote", file)

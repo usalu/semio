@@ -10,6 +10,8 @@ import roleCases from "./🔣️.json";
 
 afterEach(cleanup);
 
+const openingStateV1 = { subscribe: () => () => {}, active: () => false };
+
 function shell(locale: "en" | "de") {
   const shown: [string, string][] = [];
   const loads: { resolve(outcome: unknown): void; reject(error: Error): void }[] = [];
@@ -22,7 +24,7 @@ function shell(locale: "en" | "de") {
     exampleOptionsRef: { current: [] }, committedExamplesByProgramRef: { current: new Map() }, openDocumentSessionsRef: { current: new Map() }, sharedSpaceAccessRef: { current: new Map() },
     artifactCreationChoiceRevisionRef: { current: undefined }, appLabelsOverlay: undefined, activateOnDemand: vi.fn(),
     onAction: dispatched, onActionStable: dispatched,
-    documents: { documentSwitchesV1: createDocumentSwitchesV1() }, sessionRef: { current: null },
+    documents: { openingStateV1, documentSwitchesV1: createDocumentSwitchesV1() }, sessionRef: { current: null },
     showTransientNotice: (message: string, kind: string) => void shown.push([kind, message]),
     holdTransientNotice: (message: string) => { held.add(message); return () => void held.delete(message); },
   };
@@ -95,7 +97,7 @@ describe("👁️ the role switcher's accessible names", () => {
       const editor = { ...base, id: "editor", role: "editor", label: label("Editor", "Bearbeiten") };
       const viewer = { ...base, id: "viewer", role: "viewer", label: label("Viewer", "Betrachter") };
       const core = {
-        mobile, uiLocale: row.locale, uiTerminology: "native", session: { app: viewer, viewState: {} }, focusedApp: viewer,
+        documents: { openingStateV1 }, mobile, uiLocale: row.locale, uiTerminology: "native", session: { app: viewer, viewState: {} }, focusedApp: viewer,
         focusedProgram: { pluginId: "fixture", instanceId: 1, appId: "viewer", spawnedId: null },
         loadedPlugins: [{ handle: { pluginId: "fixture" }, manifest: { apps: [editor, viewer], examples: [] } }],
         localPrograms: [], osCommands: [], controlKeybindings: new Map(), locks: {}, extraWindowInstances: [],

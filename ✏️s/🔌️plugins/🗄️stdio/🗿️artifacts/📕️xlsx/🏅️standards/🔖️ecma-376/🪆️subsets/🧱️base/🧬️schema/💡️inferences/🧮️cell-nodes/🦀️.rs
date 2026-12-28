@@ -45,6 +45,7 @@ fn cell_value_nodes(cell_name: &str, current: &[XmlNode], scope: &[(String, Stri
                 children: vec![text_element(child_name("t"), encode_cell_text(text).into_owned())],
             }],
         ),
+        XlsxCellValue::IsoDate(text) => (Some("d".into()), vec![v(text.clone())]),
         XlsxCellValue::Boolean(value) => (Some("b".into()), vec![v(if *value { "1".into() } else { "0".into() })]),
         XlsxCellValue::Error(error) => (Some("e".into()), vec![v(error.clone())]),
         XlsxCellValue::Formula { expr, cached } => {
@@ -69,6 +70,10 @@ fn cell_value_nodes(cell_name: &str, current: &[XmlNode], scope: &[(String, Stri
                 Some(XlsxCellValue::InlineString(text)) => {
                     children.push(v(encode_cell_text(text).into_owned()));
                     Some("str".into())
+                }
+                Some(XlsxCellValue::IsoDate(text)) => {
+                    children.push(v(text.clone()));
+                    Some("d".into())
                 }
                 Some(XlsxCellValue::Boolean(value)) => {
                     children.push(v(if *value { "1".into() } else { "0".into() }));

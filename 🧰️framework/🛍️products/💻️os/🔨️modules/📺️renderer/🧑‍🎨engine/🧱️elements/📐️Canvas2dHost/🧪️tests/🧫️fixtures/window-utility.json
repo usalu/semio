@@ -1,0 +1,6 @@
+[
+  { "scene": "select", "choice": "transformMove", "cameraX": -40, "selected": false },
+  { "scene": "transformMove", "choice": "pencil", "cameraX": 0, "selected": false },
+  { "scene": "select", "localDrag": "rectangle", "choice": "pencil", "cameraX": 0, "selected": false },
+  { "scene": "transformMove", "choice": null, "cameraX": 0, "selected": true }
+]

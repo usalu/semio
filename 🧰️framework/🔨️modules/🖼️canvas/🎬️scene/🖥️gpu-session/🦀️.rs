@@ -8,6 +8,8 @@ use super::{Color, Scene};
 pub use wasm_bindgen::prelude::JsValue;
 pub use web_sys::HtmlCanvasElement;
 
+struct RetainedTexture { texture: wgpu::Texture, handle: vello::peniko::ImageData, width: u32, height: u32, uploaded: Option<u64> }
+
 #[derive(Default)]
 pub struct CanvasGpuSession {
     #[allow(dead_code, reason = "Retains canvas for the WebGPU surface lifetime.")]
@@ -17,6 +19,7 @@ pub struct CanvasGpuSession {
     surface: Option<util::RenderSurface<'static>>,
     backend_scene: RevisionCache<vello::Scene>,
     flat: Option<Canvas2dSession>,
+    retained: Option<RetainedTexture>,
 }
 
 /// 🔌️ Owned admission result for attaching the Canvas GPU backend.
@@ -45,7 +48,7 @@ impl CanvasGpuSession {
         let dev = &render_ctx.devices[surface.dev_id].device;
         let renderer =
             vello::Renderer::new(dev, vello::RendererOptions { use_cpu: false, antialiasing_support: vello::AaSupport::area_only(), num_init_threads: std::num::NonZeroUsize::new(1), pipeline_cache: None }).map_err(|err| format!("{err:?}"))?;
-        Ok(CanvasAttachSession(Self { canvas: Some(canvas), render_ctx: Some(render_ctx), renderer: Some(renderer), surface: Some(surface), backend_scene: RevisionCache::default(), flat: None }))
+        Ok(CanvasAttachSession(Self { canvas: Some(canvas), render_ctx: Some(render_ctx), renderer: Some(renderer), surface: Some(surface), backend_scene: RevisionCache::default(), flat: None, retained: None }))
     }
 
     /// 🪂️ Draws with WebGPU where the browser hands out an adapter and on the plain 2D canvas everywhere else, so no surface stays empty.
@@ -81,6 +84,7 @@ impl CanvasGpuSession {
     }
 
     pub fn detach(&mut self) {
+        if let (Some(renderer), Some(retained)) = (self.renderer.as_mut(), self.retained.take()) { renderer.unregister_texture(retained.handle); }
         self.canvas = None;
         self.render_ctx = None;
         self.renderer = None;
@@ -103,7 +107,36 @@ impl CanvasGpuSession {
             let pw = surface.config.width.max(1);
             let ph = surface.config.height.max(1);
             let params = vello::RenderParams { base_color: clear_color.to_peniko(), width: pw, height: ph, antialiasing_method: vello::AaConfig::Area };
-            let vello_scene = self.backend_scene.get_or_build(revision, || scene.vello_scene());
+            let image = scene.retained_image();
+            let resized = match (self.retained.as_ref(), image) {
+                (Some(held), Some(image)) => held.width != image.width() || held.height != image.height(),
+                (None, None) => false,
+                _ => true,
+            };
+            if resized {
+                if let Some(held) = self.retained.take() { renderer.unregister_texture(held.handle); }
+                self.backend_scene.clear();
+                if let Some(image) = image {
+                    let extent = wgpu::Extent3d { width: image.width(), height: image.height(), depth_or_array_layers: 1 };
+                    if extent.width == 0 || extent.height == 0 { return Err(JsValue::from_str("retained image has zero extent")); }
+                    let texture = dh.device.create_texture(&wgpu::TextureDescriptor { label: Some("retained composite"), size: extent, mip_level_count: 1, sample_count: 1, dimension: wgpu::TextureDimension::D2, format: wgpu::TextureFormat::Rgba8Unorm, usage: wgpu::TextureUsages::COPY_SRC | wgpu::TextureUsages::COPY_DST, view_formats: &[] });
+                    let handle = renderer.register_texture(texture.clone());
+                    self.retained = Some(RetainedTexture { texture, handle, width: extent.width, height: extent.height, uploaded: None });
+                }
+            }
+            if let (Some(image), Some(held)) = (image, self.retained.as_mut()) {
+                let (id, pixels) = image.texture_source();
+                if held.uploaded != Some(id) {
+                    let row = held.width.checked_mul(4).ok_or_else(|| JsValue::from_str("retained image extent overflow"))?;
+                    let expected = (row as usize).checked_mul(held.height as usize).ok_or_else(|| JsValue::from_str("retained image extent overflow"))?;
+                    if pixels.len() != expected { return Err(JsValue::from_str("retained image byte length mismatch")); }
+                    dh.queue.write_texture(wgpu::TexelCopyTextureInfo { texture: &held.texture, mip_level: 0, origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All }, pixels, wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(row), rows_per_image: Some(held.height) }, wgpu::Extent3d { width: held.width, height: held.height, depth_or_array_layers: 1 });
+                    renderer.mark_override_image_dirty(&held.handle);
+                    held.uploaded = Some(id);
+                }
+            }
+            let handle = self.retained.as_ref().map(|held| &held.handle);
+            let vello_scene = self.backend_scene.get_or_build(revision, || scene.vello_scene_with_retained(handle));
             renderer.render_to_texture(&dh.device, &dh.queue, vello_scene, &surface.target_view, &params).map_err(|err| JsValue::from_str(&format!("{err:?}")))?;
 
             let surface_tex = match surface.surface.get_current_texture() {

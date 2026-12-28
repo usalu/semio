@@ -7,15 +7,26 @@
       ],
       "proofOnly": false,
       "events": [
+        "clipboard",
         "release",
+        "evidence",
         "publish"
       ]
     },
     {
-      "args": ["dist", "checkout", "--baseline=previous.json"],
+      "args": [
+        "dist",
+        "checkout",
+        "--baseline=previous.json"
+      ],
       "proofOnly": false,
       "baseline": "previous.json",
-      "events": ["release", "publish"]
+      "events": [
+        "clipboard",
+        "release",
+        "evidence",
+        "publish"
+      ]
     },
     {
       "args": [
@@ -25,6 +36,29 @@
       ],
       "proofOnly": true,
       "events": []
+    }
+  ],
+  "failures": [
+    {
+      "gate": "clipboard",
+      "events": [
+        "clipboard"
+      ]
+    },
+    {
+      "gate": "release",
+      "events": [
+        "clipboard",
+        "release"
+      ]
+    },
+    {
+      "gate": "evidence",
+      "events": [
+        "clipboard",
+        "release",
+        "evidence"
+      ]
     }
   ]
 }

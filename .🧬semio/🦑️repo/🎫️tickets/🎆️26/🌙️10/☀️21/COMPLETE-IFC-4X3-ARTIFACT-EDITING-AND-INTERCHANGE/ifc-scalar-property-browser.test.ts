@@ -62,8 +62,8 @@ test("typed IFC properties preserve their declarations, units and exact undo his
       if (property.id === 17) await page.locator("#language").selectOption("en");
       states.push(changed);
     }
-    await writeFile(join(import.meta.dirname, "🗑️generated/prototype-scalar-property-original.ifc"), original);
-    await writeFile(join(import.meta.dirname, "🗑️generated/prototype-scalar-property-edited.ifc"), states.at(-1)!);
+    await writeFile(join(process.env.IFC_CAPTURE_DIR ?? join(import.meta.dirname, "🗑️generated"), "prototype-scalar-property-original.ifc"), original);
+    await writeFile(join(process.env.IFC_CAPTURE_DIR ?? join(import.meta.dirname, "🗑️generated"), "prototype-scalar-property-edited.ifc"), states.at(-1)!);
     for (const previous of states.slice(0, -1).reverse()) {
       await page.locator("#undo").click();
       expect(await download()).toEqual(previous);

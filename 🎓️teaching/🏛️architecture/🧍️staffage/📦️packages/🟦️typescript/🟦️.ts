@@ -8,7 +8,7 @@ export type { QuantityParts, QuantityUnit } from "../../🔨️modules/📐️un
 export { solveRig } from "../../🔨️modules/🦴️rig/🟦️.ts";
 export { clipOf, cycleOf, frameAt, inPlaceDisplacement, poseOf, sampleClip, samplePose, transition, wrapTime } from "../../🔨️modules/🎞️animation/🟦️.ts";
 export { SolidSweepError, evaluate, evaluateDrawing, flattenGeometry, flattenPath, rigBounds } from "../../🔨️modules/🧮️evaluation/🟦️.ts";
-export { uncoveredDenominators, validateAsset, validateManifest, validateRanges, validateSymbols, viewExtent } from "../../🔨️modules/🗂️catalog/🟦️.ts";
+export { uncoveredDenominators, validateAsset, validateDrawings, validateManifest, validateRanges, validateSymbols, viewExtent } from "../../🔨️modules/🗂️catalog/🟦️.ts";
 export type { AssetContext, Issue, RangeGap } from "../../🔨️modules/🗂️catalog/🟦️.ts";
 export { resolveThermalEnvironment } from "../../🔨️modules/🌡️thermal/🎯️reference/🟦️.ts";
 export { RENDITION_STYLE_IDS, STYLE_SCHEMA_VERSION } from "../../🧬️schema/🎭️style/🟦️.ts";
@@ -43,7 +43,8 @@ export type { PdfPlacement } from "../../🔨️modules/📤️export/📕️pdf
 export { writeDxf } from "../../🔨️modules/📤️export/📐️dxf/🟦️.ts";
 export { DwgUnavailableError, configureDwg, dwgAvailability, writeDwg } from "../../🔨️modules/📤️export/🖊️dwg/🟦️.ts";
 export { crc32, withPngText, writeZip, type ZipEntry } from "../../🔨️modules/📤️export/🗜️zip/🟦️.ts";
-export { FLOW_MODEL, FLOW_TAG, MODEL_REFUSALS, ModelRequestError, SCALE_KEYS, authoredAt, edgeMaterialOf, flowParts, frameTimes, listOf, modelNodePoseOf, modelOf, modelOfAsset, outOfPlaneBones, restPlacements, skeletonOf, surfacesOf } from "../../🔨️modules/🧊️volume/🟦️.ts";
+export { PRESENTATION, frontAzimuthDeg, sitePresentationOf, sunOf, type BuiltBox, type SitePresentation } from "../../🔨️modules/🧊️volume/🎥️presentation/🟦️.ts";
+export { FLOW_MODEL, FLOW_TAG, MODEL_REFUSALS, ModelRequestError, SCALE_KEYS, authoredAt, edgeMaterialOf, finishesOf, flowParts, seamsOf, frameTimes, listOf, modelNodePoseOf, modelOf, modelOfAsset, outOfPlaneBones, restPlacements, skeletonOf, surfacesOf } from "../../🔨️modules/🧊️volume/🟦️.ts";
 export type { AssetModelOptions, FlowMaterial, FlowParts, ModelOptions, ModelRefusal, SharedModelOptions } from "../../🔨️modules/🧊️volume/🟦️.ts";
 export { qualityOf } from "../../🔨️modules/🧊️volume/⏱️job/🟦️.ts";
 export { writeGlb, type GlbFileOptions, type ModelExportRange } from "../../🔨️modules/📤️export/🧊️glb/🟦️.ts";

@@ -54,7 +54,7 @@ test("custom native IFC properties join one occurrence set without changing its 
     expect(await add("Checked", "IFCBOOLEAN", "F")).toEqual(third);
     expect(await captureIfcViewport(view)).toEqual(clipped);
     expect(await section.isChecked()).toBe(true);
-    await writeFile(join(import.meta.dirname, "🗑️generated/ifc-property-authored.ifc"), third);
+    await writeFile(join(process.env.IFC_CAPTURE_DIR ?? join(import.meta.dirname, "🗑️generated"), "ifc-property-authored.ifc"), third);
     await page.locator("#undo").click();
     expect(await save()).toEqual(second);
     expect(await property.locator("option").count()).toBe(2);

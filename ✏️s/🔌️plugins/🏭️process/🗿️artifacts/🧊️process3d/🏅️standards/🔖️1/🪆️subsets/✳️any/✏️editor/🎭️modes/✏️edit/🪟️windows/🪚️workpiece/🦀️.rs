@@ -74,11 +74,12 @@ pub fn config_sun(cfg: &Process3dConfig) -> WorldSunConfig {
 
 //#region 🔖️Selection
 /// 🖱️ The placement session gates ground clicks; unaddressed face drags are disabled.
-fn process3d_selection_json(placement_active: bool, selected: &[String], hovered: Option<&str>) -> String {
+fn process3d_selection_json(placement_active: bool, touch_preview: bool, selected: &[String], hovered: Option<&str>) -> String {
     let mut value: semio_framework::DslValue = json::from_json_str(&world3d_selection_json("rectangle", selected, hovered), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_or_else(|_| semio_framework::DslValue::Object(Vec::new()));
     if let semio_framework::DslValue::Object(entries) = &mut value {
-        entries.retain(|(key, _)| key != "engagementSessionActive" && key != "faceDragActive");
+        entries.retain(|(key, _)| key != "engagementSessionActive" && key != "engagementTouchPreview" && key != "faceDragActive");
         entries.push(("engagementSessionActive".to_string(), semio_framework::DslValue::Bool(placement_active)));
+        entries.push(("engagementTouchPreview".to_string(), semio_framework::DslValue::Bool(placement_active && touch_preview)));
         entries.push(("faceDragActive".to_string(), semio_framework::DslValue::Bool(false)));
     }
     json::to_json_string(&value)
@@ -126,7 +127,6 @@ fn process3d_window_action(action: &str, args: Option<semio_framework::DslValue>
 
 //#region 🔖️PreviewCache
 /// 🧩️ One shown piece or attachment: its mesh and instance, both keyed by the piece id so a viewport pick names the piece.
-#[derive(Clone)]
 struct ShownPiece {
     id: String,
     mesh: json::Value,
@@ -158,9 +158,8 @@ fn shown_piece(snapshot: &Process3dSnapshot, id: &str, mesh: semio_plugin::MeshD
 
 /// 🖼️ The wire payload of the shown pieces, without the ones an isolate hides; empty after a fully subtractive step.
 fn pieces_payload(pieces: &[ShownPiece], isolated: Option<&str>) -> (String, String) {
-    let visible = pieces.iter().filter(|piece| isolated.is_none_or(|id| piece.id == id));
-    let (meshes, instances): (Vec<_>, Vec<_>) = visible.map(|piece| (piece.mesh.clone(), piece.instance.clone())).unzip();
-    (json::to_string(&json::Value::Array(meshes)), json::to_string(&json::Value::Array(instances)))
+    let visible = || pieces.iter().filter(move |piece| isolated.is_none_or(|id| piece.id == id));
+    (json::to_string_array(visible().map(|piece| &piece.mesh)), json::to_string_array(visible().map(|piece| &piece.instance)))
 }
 
 /// 🗃️ Shares one kernel evaluation between the workpiece surface and the engagement readout.
@@ -235,8 +234,12 @@ fn build_preview_cache(snapshot: &Process3dSnapshot, scene: ProcessWorkingScene,
     Process3dPreviewCache { scene, resolved_up_to, pieces, volume, display_only, failure }
 }
 
-fn shown_pieces_cached(snapshot: &Process3dSnapshot, resolved_up_to: Option<usize>) -> Vec<ShownPiece> {
-    with_preview_cache(snapshot, resolved_up_to, |entry| entry.pieces.clone())
+fn shown_piece_payload(snapshot: &Process3dSnapshot, resolved_up_to: Option<usize>, isolated: Option<&str>) -> (String, String, Vec<String>) {
+    with_preview_cache(snapshot, resolved_up_to, |entry| {
+        let (meshes, instances) = pieces_payload(&entry.pieces, isolated);
+        let shown = entry.pieces.iter().filter(|piece| isolated.is_none_or(|id| piece.id == id)).map(|piece| piece.id.clone()).collect();
+        (meshes, instances, shown)
+    })
 }
 
 /// 📐️ The replayed solid's volume, served from the same memo as the mesh.
@@ -876,17 +879,16 @@ pub fn render_with_route_placement(snapshot: &Process3dSnapshot, config: &Proces
 
 fn render_scene(snapshot: &Process3dSnapshot, config: &Process3dConfig, active_utility: &str, selected_ids: &[String], hovered_ids: &[String], granularity: &str, ghost: Option<String>, chosen: Option<(&str, &str)>, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
     let placement_active = placement::is_placement_utility(active_utility) && chosen.is_some();
+    let touch_preview = chosen.and_then(|(machine, capability)| semio_s_artifact_process_process3d_inferences::find_capability(&snapshot.workshop, machine, capability)).is_some_and(|(_, capability)| matches!(capability.recipe, semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::BladeCut { .. } | semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::BoreDrill { .. } | semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::CylinderAttach { .. }));
     let isolated = config.isolated_piece.as_deref();
-    let pieces = shown_pieces_cached(snapshot, config.resolved_up_to);
-    let (meshes_json, instances_json) = pieces_payload(&pieces, isolated);
-    let shown: Vec<String> = pieces.iter().filter(|piece| isolated.is_none_or(|id| piece.id == id)).map(|piece| piece.id.clone()).collect();
+    let (meshes_json, instances_json, shown) = shown_piece_payload(snapshot, config.resolved_up_to, isolated);
     let selected = workpiece_selected_ids(&shown, selected_ids);
     let hovered = hovered_piece(snapshot, &shown, hovered_ids);
     let mut scene = world3d_scene(
         world3d_camera_json(config.camera_position, config.camera_target, config.camera_fov),
         meshes_json,
         instances_json,
-        process3d_selection_json(placement_active, &selected, hovered),
+        process3d_selection_json(placement_active, touch_preview, &selected, hovered),
         &config_sun(config),
     );
     scene.engagement_preview_json = ghost;
@@ -956,6 +958,37 @@ pub fn requested_utility(config: &Process3dConfig, window_id: &str) -> Option<Wi
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn touch_preview_requires_active_placement() {
+        for (active, capable, expected) in [(true, true, true), (true, false, false), (false, true, false)] {
+            let selection: serde_json::Value = serde_json::from_str(&process3d_selection_json(active, capable, &[], None)).unwrap();
+            assert_eq!(selection["engagementTouchPreview"], expected);
+        }
+    }
+
+
+    #[test]
+    fn borrowed_piece_payload_preserves_visible_order_and_exact_json() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/workpiece-borrowed-payload.json")).unwrap();
+        let pieces: Vec<ShownPiece> = fixture["pieces"].as_array().unwrap().iter().map(|row| ShownPiece {
+            id: row["id"].as_str().unwrap().to_owned(),
+            mesh: json::parse(&serde_json::to_string(&row["mesh"]).unwrap(), json::JsonMemberPolicy::Reject).unwrap(),
+            instance: json::parse(&serde_json::to_string(&row["instance"]).unwrap(), json::JsonMemberPolicy::Reject).unwrap(),
+            vibration: None,
+        }).collect();
+        for case in fixture["cases"].as_array().unwrap() {
+            let isolated = case["isolated"].as_str();
+            let (meshes, instances) = pieces_payload(&pieces, isolated);
+            let visible: Vec<_> = pieces.iter().filter(|piece| isolated.is_none_or(|id| id == piece.id)).collect();
+            let expected_ids: Vec<_> = case["visible"].as_array().unwrap().iter().map(|value| value.as_str().unwrap()).collect();
+            assert_eq!(visible.iter().map(|piece| piece.id.as_str()).collect::<Vec<_>>(), expected_ids);
+            assert_eq!(meshes, json::to_string(&json::Value::Array(visible.iter().map(|piece| piece.mesh.clone()).collect())));
+            assert_eq!(instances, json::to_string(&json::Value::Array(visible.iter().map(|piece| piece.instance.clone()).collect())));
+            assert_eq!(serde_json::from_str::<serde_json::Value>(&meshes).unwrap().as_array().unwrap().len(), expected_ids.len());
+            assert_eq!(serde_json::from_str::<serde_json::Value>(&instances).unwrap().as_array().unwrap().len(), expected_ids.len());
+        }
+    }
 
     #[test]
     fn workpiece_projection_preserves_canonical_geometry_ids() {

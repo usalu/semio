@@ -1,0 +1,9 @@
+# Frozen-axis source recovery
+
+Scoped author run `20261227T102605870Z-68865-p4xzh9` refused the missing `frozen_axis` module in `🪟️window-kits/📊️table/🦀️.rs`. Live inspection found both the production split and its test companion missing (`20261227T113857667Z-73436-k7ffki`).
+
+Four authenticated peers agree on production `frozen-axis.rs`: 1,038 bytes, SHA-256 `9c2a84c5dcf70e3ce6df398b0cbb99038d9e48dc95570cdca74150f82a2408cc`; the file was exclusively created `20261227T113931898Z-76072-h9ml63`. The test file had two peer versions: the 1,075-byte m22 version accompanies the exact live parent; the 1,205-byte version from g1-m10, g1-m20 and g1-m03 differs only by an extra assertion using the same production API. The latter matching three-peer superset was exclusively restored as `frozen-axis-test.rs`, SHA-256 `5ca08a99737e7f58f684dc672fbc190c4382c75bf095aa64032dd3315c50c638`. Its independent tab-separated fixture was absent live; matching g1-m20 and g1-m11 bytes were exclusively restored, 234 bytes, SHA-256 `c5c6bd58f32fd86269e58cf05a58f0f86b5329cc70166546a365e14598130c31` (write `20261227T114110455Z-80165-i725kt`).
+
+The actual rich crate source walker succeeds for default and minimal wasm32/wasi cfg (6 files, 171,037 bytes, 2,913 active lines), as well as test cfg (9 files, 192,575 bytes, 3,232 active lines, one embedded fixture), run `20261227T114136852Z-81409-4qbhga`. This is not a compiler or exact custody-backed admission. An independent SQLite arithmetic oracle validates all eight fixture rows (17 assertions, `20261227T114616119Z-92832-6jvmpb`); this validates the fixture, not execution of Rust code.
+
+A tiny standalone Rust test request was routed into the 3,584 MB managed Cargo floor and stayed queued behind active jobs; the investigator canceled only that own queued request (`20261227T114539422Z-91605-cjixe3`). No compiler was launched by this check.

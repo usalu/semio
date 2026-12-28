@@ -187,10 +187,10 @@ export function useEditorCompletionsRenameAndMenu(core: EditorCore2) {
   const onSessionReady = useCallback((session: WasmCanvasSession) => {
     sessionRef.current = session as FrameworkEditorSession;
     sessionRef.current.setCaretVisible(caretCadenceRef.current?.visible() ?? false);
-    syncSessionCanvasTheme(sessionRef.current);
+    syncSessionCanvasTheme(sessionRef.current, core.wasmEditorSurfaceShellScope?.rootRef.current ?? undefined);
     setSessionEpoch((epoch) => epoch + 1);
     setReadyForSession(factorySessionRef.current);
-  }, []);
+  }, [core.wasmEditorSurfaceShellScope]);
   return { applyCompletion, cancelRename, caretScreenPosition, commitRename, completionIndex, completions, completionsOpen, contextMenu, contextMenuTitleLabel, dismissContextMenu, editorLabel, newlineGates, onSessionReady, openCompletions, suggestWhileTyping, renameDraft, renameInfo, renamePosition, sessionFactory, setCompletionIndex, setCompletionsOpen, setContextMenu, startRename, updateRenamePreview, editorReady: wasmSession !== null && readyForSession === wasmSession };
 }
 

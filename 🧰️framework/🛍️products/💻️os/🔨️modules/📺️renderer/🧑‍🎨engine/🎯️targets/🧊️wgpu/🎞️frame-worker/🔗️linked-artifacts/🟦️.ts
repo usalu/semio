@@ -4,7 +4,7 @@ import type { LocalCatalog } from "@semio-tech/framework/config/mutations";
 import { createLinkedArtifactSourceV1, type LinkedProgramHandleV1 } from "../../../../🧱️elements/🏛️ShellHost/🔗️linked-artifact-source/🟦️.ts";
 import { registerLinkedArtifactSource } from "../../../../🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/linked-read-effect.ts";
 import { guestBlobStore } from "../../../../🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/guest-blob-effect.ts";
-import { wgpuLinkedPrograms } from "../../🐚️plugin-bridge/🔗️linked-read/🟦️.ts";
+import { wgpuLinkedProgramsV1 } from "../../🐚️plugin-bridge/🔗️linked-read/🟦️.ts";
 import { typedMediaPlugins, onDemandActivator } from "../🧵️state/🟦️.ts";
 import { requestHostIo } from "../📦️assets-and-host-io/🟦️.ts";
 
@@ -14,7 +14,7 @@ let releaseSource: (() => void) | undefined;
 export function installWgpuLinkedArtifacts(): () => void {
   releaseSource?.();
   releaseSource = registerLinkedArtifactSource(createLinkedArtifactSourceV1({
-    openPrograms: wgpuLinkedPrograms,
+    openPrograms: wgpuLinkedProgramsV1,
     plugin: (pluginId) => {
       const handle = typedMediaPlugins.get(pluginId);
       if (!handle) return undefined;

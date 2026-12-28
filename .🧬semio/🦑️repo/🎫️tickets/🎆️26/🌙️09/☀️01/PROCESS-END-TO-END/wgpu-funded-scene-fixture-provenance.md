@@ -1,0 +1,3 @@
+# WGPU funded scene fixture provenance
+
+Managed `repo fleet mesh call <origin> read` was requested with the two paths under `🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-engine-unit/🎭️scene-host-overlay-body-and-frame-laws/`: `🔣️funded-scene-turn.tsv` and `🦀️.rs`. On g1-m08, g1-m10, g1-m14, g1-m21 and g1-m22 the fixture was missing. Each peer consumer was 36,357 bytes, SHA-256 `de07ccd7e28ecf405d9ed1ad1ecf6f7e23612e35be827632ed49d35dd7e85eeb`, identical to the live consumer. The live fixture also returned ENOENT. No matching fixture authority was found; no fixture values were inferred or written.

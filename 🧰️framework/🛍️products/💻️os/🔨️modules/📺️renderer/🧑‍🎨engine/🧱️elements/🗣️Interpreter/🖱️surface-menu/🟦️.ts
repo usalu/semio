@@ -3,7 +3,9 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | Interpreter}, which re-exports its public names; `ShellHost` re-exports the keybinding hooks and `World3dHost` re-exports `mapContextMenuSpecs`, so import specifiers stay unchanged while `NodeGraph` reads them here.
  */
 
-import { createContext, useCallback, useContext, useMemo } from "../../⚛️react-port/🟦️.ts";
+import { captureEditorSurfaceOwner, editorOwnsEscape } from "../../⌨️editor-input/🟦️.ts";
+import { useLocalDocumentOwnerV1 } from "../🧭️local-document-owner/🟦️.ts";
+import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef } from "../../⚛️react-port/🟦️.ts";
 import { keybindingControlIdV1 } from "../../../../../../../../🔨️modules/🛂️manifest/⌨️shortcuts/🟦️.ts";
 import { formatKeybindingShortcut, useUiKeybindingsByControlId, type ContextMenuItem, type UiTranslationKey } from "@semio-tech/ui-react";
 import { isIconName } from "@semio-tech/framework/assets";
@@ -25,7 +27,7 @@ export type SurfaceContextMenuResult = {
   readonly titleKey: UiTranslationKey;
 };
 
-const contextMenuSurfaceTitleKeys = {
+export const contextMenuSurfaceTitleKeys = {
   blockList: "ui.surfaceContextMenu.step",
   board2d: "ui.surfaceContextMenu.board",
   canvas2d: "ui.surfaceContextMenu.canvas",
@@ -97,6 +99,76 @@ export async function openSurfaceContextMenu(
   }
 }
 
+type BindSurfaceMenu = (items: readonly ContextMenuItem[]) => ContextMenuItem[];
+
+function bindSurfaceMenu(items: readonly ContextMenuItem[], owns: () => boolean): ContextMenuItem[] {
+  return items.map(({ onSelect, onHover, onHoverEnd, children, ...item }) => ({
+    ...item,
+    onSelect: onSelect && (event => { if (owns()) onSelect(event); }),
+    onHover: onHover && (() => { if (owns()) onHover(); }),
+    onHoverEnd: onHoverEnd && (() => { if (owns()) onHoverEnd(); }),
+    children: children && bindSurfaceMenu(children, owns),
+  }));
+}
+
+type SurfaceMenuOpener = (...args: Parameters<typeof openSurfaceContextMenu>) => Promise<SurfaceContextMenuResult | null>;
+
+/** 🪟️ Addresses a request to the mounted pane and retires it on dismissal, replacement or a newer request. */
+export function useWindowSurfaceMenuV1(controller: string | object, surfaceId: string, enabled: boolean | "local" = true, reset?: (empty: null) => void) {
+  const windowInstanceId = useContext(WindowInstanceIdContext);
+  const ownerId = useLocalDocumentOwnerV1()?.id;
+  const pending = useRef<(() => void) | null>(null);
+  const revision = useRef(0);
+  useLayoutEffect(() => {
+    reset?.(null);
+    return () => {
+      revision.current++;
+      pending.current?.();
+    };
+  }, [controller, surfaceId, enabled, ownerId, windowInstanceId, reset]);
+  return useCallback(async (host: Element | null, prepare: (open: SurfaceMenuOpener, current: () => boolean, bind: BindSurfaceMenu) => Promise<void>, focusTarget?: HTMLElement) => {
+    pending.current?.();
+    if (!enabled || !host) return;
+    reset?.(null);
+    const view = host.ownerDocument.defaultView;
+    const dismiss = () => {
+      view?.removeEventListener("focusin", focus, true);
+      view?.removeEventListener("pointerdown", dismiss, true);
+      view?.removeEventListener("keydown", key, true);
+      view?.removeEventListener("blur", dismiss);
+      focusTarget?.removeEventListener("blur", dismiss);
+      if (pending.current === dismiss) pending.current = null;
+    };
+    const key = (event: KeyboardEvent) => {
+      if (editorOwnsEscape(host, event)) dismiss();
+    };
+    const attached = captureEditorSurfaceOwner(host, host);
+    const focus = (event: FocusEvent) => {
+      if (!(event.target instanceof Element) || !attached(event.target)) dismiss();
+    };
+    pending.current = dismiss;
+    view?.addEventListener("focusin", focus, true);
+    view?.addEventListener("pointerdown", dismiss, true);
+    view?.addEventListener("keydown", key, true);
+    view?.addEventListener("blur", dismiss);
+    focusTarget?.addEventListener("blur", dismiss);
+    const token = ++revision.current;
+    const owns = () => revision.current === token && attached();
+    const current = () => pending.current === dismiss && owns();
+    const bind: BindSurfaceMenu = items => bindSurfaceMenu(items, owns);
+    const open: SurfaceMenuOpener = async (requestMenu, request, map, fallback) => {
+      if (!current()) return null;
+      const result = await openSurfaceContextMenu(requestMenu, { ...request, windowInstanceId: windowInstanceId ?? undefined }, map, fallback);
+      return current() ? { ...result, items: bind(result.items) } : null;
+    };
+    try {
+      await prepare(open, current, bind);
+    } finally {
+      dismiss();
+    }
+  }, [enabled, windowInstanceId, reset]);
+}
+
 const EMPTY_KEYS_BY_ACTION_ID = new Map<string, string>();
 
 /** ⌨️ Last-wins app keybindings for enriching context-menu shortcut labels in scene hosts. */
@@ -127,6 +199,12 @@ export function argumentShortcutKeysV1(bindings: readonly AppArgumentKeybindingV
 
 /** 🖱️ Maps program context-menu specs with app keybinding shortcut enrichment. */
 export function useMapContextMenuSpecs(dispatch: (action: string, args?: Record<string, unknown>) => void) {
+  const map = useSurfaceMenuMapper();
+  return useCallback((specs: readonly ContextMenuItemSpec[]) => map(specs, dispatch), [map, dispatch]);
+}
+
+/** 🪟️ Binds shortcuts once while each menu request supplies its own action recipient. */
+export function useSurfaceMenuMapper() {
   const keysByActionId = useAppKeybindingsByActionId();
   const declaredBindings = useContext(AppArgumentKeybindingsContext);
   const controlBindings = useUiKeybindingsByControlId();
@@ -138,7 +216,7 @@ export function useMapContextMenuSpecs(dispatch: (action: string, args?: Record<
       }),
     [declaredBindings, controlBindings],
   );
-  return useCallback((specs: readonly ContextMenuItemSpec[]) => mapContextMenuSpecs(specs, dispatch, keysByActionId, argumentBindings), [dispatch, keysByActionId, argumentBindings]);
+  return useCallback((specs: readonly ContextMenuItemSpec[], dispatch: Parameters<typeof mapContextMenuSpecs>[1]) => mapContextMenuSpecs(specs, dispatch, keysByActionId, argumentBindings), [keysByActionId, argumentBindings]);
 }
 
 /** 🖱️ Maps plugin-authored {@link ContextMenuItemSpec} rows onto UI {@link ContextMenuItem} rows, binding select/hover to host `dispatch`.

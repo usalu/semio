@@ -68,6 +68,7 @@ semio-s-artifact-stdio-svg = { workspace = true }
 semio-s-artifact-stdio-semio-drawing-export = { workspace = true }
 semio-s-artifact-stdio-semio-drawing-pdf-export = { workspace = true }
 semio-s-artifact-stdio-semio-drawing-import = { workspace = true }
+semio-s-artifact-stdio-semio-document-snapshot = { path = "../../../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/📑️document/🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-semio-drawing-pdf-import = { workspace = true }
 semio-s-artifact-stdio-md = { workspace = true }
 semio-s-artifact-stdio-html-snapshot = { workspace = true }

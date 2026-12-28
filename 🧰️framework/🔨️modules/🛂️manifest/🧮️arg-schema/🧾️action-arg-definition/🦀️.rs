@@ -207,6 +207,13 @@ impl ActionArgDef {
         vec![types, bytes]
     }
 
+    /// 🎟️ Routes a single dropped file through the command's original-media picker.
+    pub fn file_drop_pick(accept: &[&str], maximum_bytes: u32) -> Vec<Self> {
+        let mut args = Self::file_drop(accept, maximum_bytes);
+        args.push(Self::toggle("fileDropPick", LocalizedLabel::native("Use file chooser route", "Route der Dateiauswahl verwenden")).hidden());
+        args
+    }
+
     /// 🧺️ A [`ActionArgDef::file_drop`] port whose command takes all accepted files of one drop together, within a byte limit for the whole set.
     /// `documents` names the accepted types of which it opens one per set.
     pub fn file_drop_set(accept: &[&str], documents: &[&str], maximum_bytes: u32, maximum_set_bytes: u32) -> Vec<Self> {
@@ -347,6 +354,7 @@ pub struct FileDropPort {
     pub accept: Vec<String>,
     pub maximum_bytes: u32,
     pub read_as: &'static str,
+    pub pick: bool,
 }
 
 impl FileDropPort {
@@ -354,7 +362,7 @@ impl FileDropPort {
     pub fn declared(action: &str, args: &[ActionArgDef]) -> Option<Self> {
         let schema = |id: &str| args.iter().find(|arg| arg.id == id).map(|arg| &arg.schema);
         let (Some(ArgSchema::String { options, .. }), Some(ArgSchema::Number { max: Some(maximum), .. })) = (schema("fileDrop"), schema("fileDropBytes")) else { return None };
-        Some(Self { action: action.to_string(), accept: options.iter().map(|option| option.value.clone()).collect(), maximum_bytes: *maximum as u32, read_as: if schema("fileDropText").is_some() { "text" } else { "dataUrl" } })
+        Some(Self { action: action.to_string(), accept: options.iter().map(|option| option.value.clone()).collect(), maximum_bytes: *maximum as u32, read_as: if schema("fileDropText").is_some() { "text" } else { "dataUrl" }, pick: schema("fileDropPick").is_some() })
     }
 
     /// 🎯️ Whether the port takes a file, by extension or by media type, ignoring case.
@@ -386,6 +394,15 @@ mod media_clipboard_tests {
     }
 
     #[test]
+    fn file_drop_picker_is_distinct_from_regular_import() {
+        let regular = FileDropPort::declared("import", &ActionArgDef::file_drop(&[".sbrep"], 1024)).unwrap();
+        let picker = FileDropPort::declared("import", &ActionArgDef::file_drop_pick(&[".sbrep"], 1024)).unwrap();
+        assert!(!regular.pick);
+        assert!(picker.pick);
+        assert!(picker.takes("part.SBREP", ""));
+    }
+
+    #[test]
     fn file_drop_port_matches_the_shared_fixture() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🛬️file-drop-port.json")).expect("fixture");
         let accept = fixture["accept"].as_array().expect("accept").iter().map(|entry| entry.as_str().expect("entry")).collect::<Vec<_>>();
@@ -394,7 +411,7 @@ mod media_clipboard_tests {
         assert_eq!(args.iter().map(|arg| arg.id.as_str()).collect::<Vec<_>>(), [fixture["typesArg"].as_str().unwrap(), fixture["bytesArg"].as_str().unwrap()]);
         assert!(args.iter().all(|arg| !arg.required && arg.presentation == Some(ArgPresentation::Hidden)));
         let port = FileDropPort::declared("importModel", &args).expect("port");
-        assert_eq!(port, FileDropPort { action: "importModel".into(), accept: accept.iter().map(ToString::to_string).collect(), maximum_bytes: maximum, read_as: "dataUrl" });
+        assert_eq!(port, FileDropPort { action: "importModel".into(), accept: accept.iter().map(ToString::to_string).collect(), maximum_bytes: maximum, read_as: "dataUrl", pick: false });
         for file in fixture["files"].as_array().expect("files") {
             assert_eq!(port.takes(file["name"].as_str().unwrap(), file["mime"].as_str().unwrap()), file["taken"].as_bool().unwrap(), "{file}");
         }

@@ -1,0 +1,13 @@
+[
+  {"case":"open","accepted":true,"attempts":1},
+  {"case":"busy","accepted":false,"attempts":0},
+  {"case":"no-document","accepted":false,"attempts":0},
+  {"case":"retired-picker","accepted":false,"attempts":0},
+  {"case":"read-failed","accepted":false,"attempts":1},
+  {"case":"excess","accepted":false,"attempts":1},
+  {"case":"retired-copy","accepted":false,"attempts":1,"destroy":1},
+  {"case":"cancel-copy","accepted":false,"attempts":1,"destroy":1},
+  {"case":"publish-failed","accepted":false,"attempts":1,"destroy":1,"release":1},
+  {"case":"keep-failed","accepted":true,"attempts":1},
+  {"case":"retry","accepted":true,"attempts":2,"destroy":1,"release":1}
+]

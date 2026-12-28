@@ -141,6 +141,7 @@ export function useBackboneWorker(core: ShellCoreAfterIdentityAndDocumentPorts) 
     }
     worker.onmessage = (messageEvent: MessageEvent<BackboneWorkerResponse | { readonly wire: Uint8Array }>) => {
       const message = "wire" in messageEvent.data ? decodeBackboneWorkerResponse(messageEvent.data.wire) : messageEvent.data;
+      if (message.kind === "closeReceipt") return;
       if (message.kind === "browser-actor-witness-offer") {
         const runtimeKey = documentRuntimeKeyV1({ kind: "hub", dataClass: "persistedShared", ...message.owner.scope });
         void routeWitnessOfferV1(message, () => ({ entry: backboneWorkerRef.current === worker ? openDocumentSessionsRef.current.get(runtimeKey) : undefined, retained: browserActorUiByRuntimeKeyRef.current.get(runtimeKey) }), answer => worker.postMessage({ wire: encodeBackboneWorkerRequest(answer) }));
@@ -283,7 +284,7 @@ export function useBackboneWorker(core: ShellCoreAfterIdentityAndDocumentPorts) 
       if (message.kind === "event" && message.documentId === IDENTITY_CONFIG_SCHEMA) {
         return handleIdentityEventMessage({ identityClientInstanceIdRef, verifiedSessionAuthorityRef, setIdentity, identitySnapshotResolverRef, sessionRefreshRef, message });
       }
-      return handleDocumentEventMessage({ openDocumentSessionsRef, dispatch, receiveDocumentBackbone, uiTerminologyRef, uiLocaleRef, showTransientNoticeRef, closeDocumentRef, documentArchivePorts, failDocumentBackbone, historyStore, sessionRef, message, setPresencePeersByRuntimeKey, core, rebootstrapDiscardedSessionsRef, setBootstrapUiByDocument });
+      return handleDocumentEventMessage({ openDocumentSessionsRef, dispatch, receiveDocumentBackbone, uiTerminologyRef, uiLocaleRef, showTransientNoticeRef, closeDocumentRef, documentArchivePorts, failDocumentBackbone, historyStore, sessionRef, message, setPresencePeersByRuntimeKey, core, rebootstrapDiscardedSessionsRef, setBootstrapUiByDocument, ...(message.kind === "event" && message.archiveReceiptId !== undefined ? { archiveApplicationReceipt: (status: "applied" | "unavailable") => worker.postMessage({ wire: encodeBackboneWorkerRequest({ kind: "document-archive-application-receipt", documentId: message.documentId, clientInstanceId: message.clientInstanceId, receiptId: message.archiveReceiptId!, status, ...(message.scope === undefined ? {} : { spaceId: message.scope.spaceId }) }) }) } : {}) });
     };
     const failBrowserActorActions = () => {
       for (const retained of browserActorUiByRuntimeKeyRef.current.values()) { retained.actions.close("browser-actor-action: worker completion unconfirmed"); retained.queries.close(); }

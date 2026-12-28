@@ -53,3 +53,209 @@ The original reference run `20261228T011814227Z-10868-r7v23r` refused the new fi
 The registered Block–Puzzle artifact converters now transfer the existing 2D and 3D catalog presentation records in both directions. The return route prefers authored kind presentation when available and preserves grip-kind names. Hub assembly resolves a mesh using the regular Puzzle assembly selector, so a preceding placeholder cannot suppress a later mesh. The native registry round-trip test uses the same golden fixture in both directions and checks assembly mesh selection after a part is placed. The native Block serializer and Puzzle snapshot route suites were launched through the managed Cargo entry point and are still awaiting results.
 
 The editor v2 media port still requires source-bound receiving, collision handling and atomic publication to ship. Representation attributes and large retained source transfer still require an owned destination. The current guest candidate receipt predates these Rust edits.
+
+
+## Funded typed projection into the Puzzle catalog
+
+The Puzzle editor now has a projection owner for the exact decoded Block v2 geometry wire. It checks the header, then meters row validation, duplicate identities and grip-kind link checks over individual turns. It reserves each destination vector separately and moves the original names, URLs and ordered tags into Puzzle rows without cloning their backing. Numeric words are interpreted losslessly. Remaining owned wire words and any half-built catalog stay available for retirement. The complete result can move once. Cancellation and validation failure do not make a partial catalog eligible for handoff.
+
+The native fixture covers grant denial, cancellation both during validation and after the first representation has moved, duplicate representation IDs, unresolved grip kinds, shared allocation identity for URL and tag backing, order, and signed zero. The independent jsonschema/DataView fixture passed `20261228T024046123Z-82632-r7fbqj`. Rust parsed in `20261228T024046176Z-82631-52dz7k`. The real Puzzle editor test is queued in `20261228T024046030Z-82630-dmlvt9` behind the existing native artifact-registry round trip. The live Block and Puzzle ports still need to join the source-bound decoder, this projection, catalog collision handling and atomic publication.
+
+## Funded decoder handoff
+
+The Puzzle geometry owner now drives one original native receiving turn through the host StepContext. Once the decoder enters its owned handoff, subsequent turns stay there even while the decoder's ready flag is false. The handoff quotes its own work, posts the decoder-recorded work, and uses the existing recovery loan and settlement path for interrupted native callbacks. An occupied output or cancellation refuses a new receiving turn.
+
+The five routing cases passed the independent XState lifecycle check `20261228T024743123Z-2959-s03xuc`. The two Rust sources passed parser verification `20261228T024802074Z-4193-5ec0y6`. The native routing test is queued after the projection test, receipt `20261228T024802101Z-4194-m5xrqn`. Native decode, handoff and recovery still require a mounted original source fixture and end-to-end verification. The live Puzzle media port is unchanged.
+
+## Original media intake
+
+The Puzzle intake now checks `kit:in`, Kit/Type, structured text, the exact `block5d.catalog.geometry.v2` schema and a nonempty UTF-8 byte extent through 16 KiB. It moves the existing String allocation into the decoder's byte slot in one paid original Source turn. Capture into the source owner rechecks the same binding on its own turn. Foreign source, occupied output and denied funds cannot consume the media. The retained input still owns its port and schema for normal retirement.
+
+The shared fixture covers nine envelopes, including exactly 16,384 bytes and a multibyte overflow. The independent Ajv and UTF-8 oracle and the five XState receiving cases passed `20261228T025125415Z-14469-7l2i0a`. All affected Rust sources parsed cleanly `20261228T025125417Z-14468-q28sbs`. The native fixture checks denied funds, different caller authority with the same operation/generation, pointer and byte preservation, and cancellation before decode. Native execution is queued under `20261228T025029512Z-11508-mj4wwd`. The exact media route still needs source admission, mounting, catalog merge and publication.
+
+## Exact catalog merge
+
+The retained merge checks one stored row per comparison turn and withholds output until all collisions are resolved and every output row is ready. An identical import is a no-op. A repeated ID with different authored data or multiple stored definitions refuses the import. Equality checks the binary64 bits of presentation and grip values, including signed zero. Changed output retains existing row order, appends the incoming definitions in authored order, and moves representation, rope and fastener backing without cloning it. Cancellation withholds the partially assembled catalog.
+
+Seven merge cases matched the independent Lodash and IEEE-754 reference `20261228T025432119Z-23649-i5bzyf`. The native fixture also checks the actual funded transfer, unchanged and canceled outputs, and original backing ownership. It is queued in `20261228T025432120Z-23648-qq4ik8`. The live import job still needs to supply a revision-matched catalog and publish the completed output through the normal mutation path.
+
+## Source admission and decoder opening
+
+The geometry owner now advances its captured UTF-8 bytes through staged Source admission, binds an immutable alias after admission settles, and opens the typed JSON receiver on the original native ledger. Each frontier quotes Work and retained capacity before advancing. Projection replies retain their original action until paid transfer. The receiver constructor and multi-turn typed handoff now share the same reported native effect runner.
+
+Three Source-admission cases matched the independent XState sequence in `20261228T025825020Z-33958-wsketf`, and Tree-sitter parsed the affected Rust sources in `20261228T025825009Z-33956-bx05nx`. The native early-cancellation test now checks the refused and first funded admission turns before returning the same byte allocation, queued in `20261228T025825009Z-33957-ppez96`. Native alias-to-decoder execution, later cancellation and mounted end-to-end catalog publication remain open.
+
+## Decoder and alias retirement
+
+The geometry owner now settles interrupted receiving before closing the decoder. It releases the decoder and its shell on the original native ledger, then the retained wire and any staged alias. Each turn checks the original media binding and its fixed copy budget. The raw Source remains inaccessible until all decoder and alias owners have closed.
+
+Seven retirement states matched the independent XState lifecycle in `20261228T030101168Z-42157-z26b02`. The affected Rust sources parsed cleanly in `20261228T030101166Z-42155-r1mnal`. The native routing and foreign-source tests are queued in `20261228T030101158Z-42156-z7fzd4`. Full post-decode retirement, the staged Source's final unique handback and the live Puzzle port remain to be verified together.
+
+## Original byte handback
+
+The source-return step now enforces complete decoder and alias teardown, pays each cancellation and return frontier, and transfers the exact Vec allocation back to the original caller only after the Source is unique. An occupied return slot or foreign binding refuses the transfer. Native failure-storage and recorded-effect phases report their required quote and expose the matching original-loan calls, including a distinct callback recovery path. The mounted job still needs to drive those native phases and retire the returned allocation.
+
+The source lifecycle oracle now includes denied and funded handback and passed all five cases `20261228T030433264Z-52215-muv1ym`. All affected Rust sources parsed cleanly `20261228T030433264Z-52214-cthwm4`. Existing queued native fixtures now call the new handback path to check that both direct capture cancellation and first-admission cancellation return the same backing.
+
+## Block 5D catalog download
+
+Block 5D now offers Puzzle Catalog in the existing Export format menu. It writes the shared exact profile as `.puzzle-catalog.json` with `application/json` and UTF-8 bytes using the established download output. The writer validates the profile and checks that its preflight byte count matches the serialized file. Unsupported or oversized blocks return an English or German notice and produce no download. The existing profile still excludes source variants, document metadata and nondefault saved views, attribution, compatibility edges and files exceeding 16 KiB.
+
+The independent Ajv, MIME and UTF-8 file check passed against the shared 1,756-byte fixture `20261228T031349343Z-77413-k9aao9`. The wire contract suite passed four cases with 31 assertions `20261228T031339888Z-76968-dd56zs`. The four changed Rust sources parsed cleanly `20261228T031339714Z-76965-ypkgvs`. The actual Block editor exporter test is queued `20261228T031339881Z-76967-y89e76`. The new format still needs mounted browser verification and the Puzzle receiver needs live publication.
+
+## Live media routing and Puzzle mutation
+
+Block 5D declares an exact-geometry output and emits the same bounded UTF-8 payload as its Puzzle Catalog download. Puzzle 5D's original structured `kit:in` accepts its schema. The reserved import job projects the bounded wire, reads the catalog at the operation's captured revision and advances the retained merge over paid turns. Changed catalogs publish one normal replacement mutation. Identical redelivery publishes no mutation. Conflicting authored rows and unavailable rope references refuse before publication. Reading the existing catalog now avoids cloning all of its supplemental rows twice.
+
+The mounted test is queued in `20261228T031805427Z-89290-r50fxr`. It covers authored presentation, signed zero, ordered nullable representations, repeated delivery, conflict refusal and undo. The shared wire suite passed four cases and 31 assertions in `20261228T031805417Z-89291-8289r0`; affected Rust sources passed syntax parsing. The mounted job currently uses the existing bounded JSON projection from retained media, followed by the paid merge. Wiring the separate native streaming receiver and its complete handback into this job, and running the linked workflow in a browser, are still outstanding.
+
+## Using authored geometry when placing parts
+
+Puzzle's native Add Part and brush placement now use catalog shape, dimensions, icon, orientation and per-axis mesh scale. They retain authored connector IDs, coordinates and directions. Add Part reads representation and grip rows directly from the typed catalog per turn, avoiding a repeated full snapshot projection. Both paths choose the first nonempty representation. The board projects only positive finite rectangle extents, so a stored signed-zero dimension remains exact in the document and receives the existing visible default in the scene.
+
+The shared placement fixture matched the independent Three.js transform in `20261228T032322956Z-4714-706zqy`; the affected Rust sources parsed cleanly in `20261228T032322956Z-4713-8vgelr`. The queued mounted test `20261228T031805427Z-89290-r50fxr` now also checks placement and sequential undo. Board color styling, planner placement defaults and browser rendering for the new path remain open.
+
+## Planner placement and mesh selection
+
+Fill and brush planner adoption now applies the catalog's authored board shape, dimensions and icon to accepted placements. Board spacing uses the extents of the accepted part and its host, so non-square parts clear the intended gap. Connector presentation resolves by ID before falling back to an existing peer template. The 3D planner receives only compatible catalog fields and skips empty mesh placeholders. Adopted parts retain the solver's pose when supplied and use the catalog's mesh, orientation and scale as fallbacks. Committed and catalog mesh registration now share the same first-usable representation rule and stable URL ordering.
+
+Three.js independently checked the catalog mesh transform and the rectangle placement gap in `20261228T032739453Z-16819-m37712`. The updated Rust sources parsed cleanly `20261228T032739453Z-16818-ememai`. A native planner-adoption fixture is queued in `20261228T032739594Z-16820-u0nf4d`. Transient board trace outlines and browser-mounted verification remain separate work.
+
+### Authored footprints in Puzzle's board previews
+
+The board scene publishes a compact ordered glyph catalog. Slot zero is the default circular outline. Each authored part occupies a stable subsequent slot. Accepted planner placements map to that slot and the same board center used by the committed part. A candidate with no resolved kind retains the default outline. Browser Canvas2D and native wgpu trace readers take positive finite width and height independently for rectangles and radius for circles. Missing or unusable extents use the appropriate defaults. The underlying imported signed zero remains intact while its preview uses a drawable extent.
+
+The shared scene fixture covers a 37 × 14 rectangle, a radius-7 circle and a rectangle with invalid width and valid height. The production TS trace parser and centered path builder matched all seven fixture entries and malformed cases in run `20261228T033255732Z-32232-9e7ls8`. Three.js independently matched the new reference geometry in run `20261228T033244028Z-31719-2eerva`. Source parsing passed for all touched Rust modules. The managed framework component test and native Puzzle planner run were still queued or active. The recorded Pages promotion predates these changes.
+
+### Footprints during candidate evaluation
+
+Brush and fill now index authored board footprints through the same ordered 3D mesh lane the planner uses. An identifiable candidate displays its footprint while testing and when rejected. The same rectangle support calculation supplies its approximate position beside the nearest grip. A shared mesh, a built-in marker or a missing association uses the circular outline. Accepted placements still use the authored kind and committed center. Shared-mesh candidates need explicit kind identity in the planner trace to show distinct footprints before placement.
+
+The language-neutral fixture covers unique and shared meshes, marker and missing slots, and the 55-unit rectangle center. Three.js and Lodash reference checks passed in `20261228T033540761Z-40483-74vxxu`. Syntax checks passed for the Rust planner, brush, fill and native test in `20261228T033540761Z-40482-6a2qj5`. The native fixture also checks the actual translated Testing trace. The native run was still active and waiting on prerequisites. The Pages build predates this work.
+
+### Importing a downloaded catalog in Puzzle
+
+The existing Puzzle file picker now routes Block's `.puzzle-catalog.json` filenames to a dedicated retained command. The command accepts the picker's JSON data URL and bounded raw UTF-8. It applies the same exact-wire validation, default-rope checks and funded catalog merge as the live port. Publication is one undoable catalog mutation when the catalog changes. A repeat contributes no edit. Complete Puzzle JSON and ZIP documents retain their existing open action.
+
+The JSON Schema test verified the browser-format file, Base64 data URL, UTF-8 bytes, signed zero, null representation slot and Unicode mesh path; all five wire tests passed in `20261228T034122089Z-57608-m4uodi`. The mounted native action fixture verifies the data URL, unchanged placed parts, malformed and repeated delivery, and one undo. The job for that fixture is waiting behind existing native verification (`20261228T034115323Z-57253-dp2fte`). The latest verified Pages candidate predates this importer.
+
+### Direct Block 5D catalog download
+
+Block 5D now declares Export Puzzle Catalog as a localized, parameter-free command. It uses the same exact geometry writer and native download path as the typed `exportSnapshot` format. The command roster preserves all prior ordinals. Source and route checks passed in `20261228T040805827Z-34986-vyvxnc` and `20261228T040805827Z-34987-gu5uno`. All five shared wire tests passed in `20261228T040623465Z-30340-4zp2qm`.
+
+The browser release verifier picks the shared source encoded as native Block JSON with closed binary64 words, checks the asymmetric grip in the mounted world, and checks the named download against the exact shared catalog. The run on the earlier Pages receipt reached the expected grip after the file opened (`20261228T040847234Z-37383-dooaav`). That receipt predates the new named export action, so this run could only establish the import prerequisite. The test waits for document opening to settle before invoking export.
+
+The original Puzzle native check ended with an earlier revision missing `TextReadView::from_native`. The current checkout provides that function. Dependent wrappers treated failed receipts as unknown and ended before running Cargo. The corrected verifier follows the live BRep/source prerequisite and then runs the Puzzle geometry test group on the current checkout (`20261228T040742254Z-33874-5pcfd4`). The earlier Block hub command reached Cargo and stopped at a stale locked workspace. Managed lock reconciliation is queued. The release descriptor build is still active and has advanced to Cargo provenance collection.
+
+### Block source preview context
+
+The exact catalog now carries a nullable Block source record with the ordered 2D and 3D camera fields and the source description. Default source context uses JSON null. The shared validator checks each camera value as a finite binary64 word. Puzzle stores the source values with the imported catalog part and leaves its active board and world cameras under existing controls. The exact merge includes the bit patterns of the stored source cameras when it compares two imports of the same identity.
+
+The Block writer now accepts named default rope references. Puzzle continues to resolve those names against the destination's rope catalog before publication. This allows exporting the bundled Block example with its authored preview and `rope.link`; importing that reference still requires the corresponding destination rope kind. The native regression checks a rejected unknown rope reference, a rejected camera signed-zero conflict and unchanged projection after each refusal.
+
+The five shared Ajv wire tests passed in `20261228T041642168Z-89289-d4roit`. Independent receiver, merge, media and lifecycle fixtures passed in `20261228T041642366Z-89288-e7vlfb`. Python's compact UTF-8 JSON encoder matched the writer's incremental context size for empty, Unicode, escaped and 512-byte descriptions in `20261228T041745528Z-92025-s2wl9k`. Ten Rust sources passed syntax checks in `20261228T041739059Z-91820-qdf5w1`. The focused diff check passed. The managed Block lock reconciliation completed in `20261228T040650899Z-31549-jw2idk`. Native verification remains active, and the delivered Pages receipt predates the source-context changes.
+
+### Authored Block variants and conversion through the artifact registry
+
+The exact catalog now retains the optional Block variant alongside the source cameras and description. The wire distinguishes a missing variant from an explicitly empty one and applies the same 512-byte UTF-8 limit as other authored labels. Puzzle preserves the variant in both import implementations. A different variant under a catalog ID already present in the destination is a conflict, and repeating the same variant contributes no edit.
+
+The native Block-to-Puzzle artifact conversion also stores the source preview context. The return conversion uses that record to reconstruct both cameras, the description and the variant. The native registry round-trip fixture checks all these fields together with geometry and representations. Its camera assertion checks signed zero by bit pattern. The native round-trip job will run after the editor geometry suite under `20261228T042113955Z-2772-l6doob`.
+
+Five shared wire tests passed with 42 assertions in `20261228T041933643Z-97152-zk4oid`. The independent Ajv, XState and Lodash suite passed in `20261228T041933978Z-97149-uvibt5`. Independent JSON byte checks covered null, empty, escaped and multibyte variants in `20261228T042030299Z-332-tl06px`. The ten changed Rust sources passed syntax checks in `20261228T042030260Z-334-0anq2c`, and the focused diff check passed in `20261228T042030248Z-333-36d9ei`. The active sealed release advanced from provenance to compilation during this work. Its sealed source and the delivered Pages receipt predate these changes. Attribution, compatibility constraints and transfer of meshes above the existing wire limit still need end-to-end coverage.
+
+### Persisting source context in Puzzle snapshots
+
+The SQLite projection and reconstruction now carry an optional source-context row owned by the catalog part. The row contains all ten camera values with the existing numeric query values, exact IEEE-754 words and numeric classes, plus the description and nullable variant. Both native and typed row forecasts include the optional row. Reconstruction uses the existing relationship checks and rejects duplicate ownership. The declared Puzzle snapshot JSON schema also recognizes the source context.
+
+The shared fixture covers signed zero, nondefault views, multibyte description and variant, and the known row count. The native tests now exercise physical SQLite files, the declared JSON snapshot, null and empty variants, duplicate and absent rows, and a Bun SQLite edit followed by reimport. Native verification is queued in `20261228T042444704Z-14179-v8kzap` after the active geometry and artifact-registry tests.
+
+System SQLite independently matched the 28 declared table layouts, exact camera bits and nullable variants in `20261228T042430589Z-13227-v7a0no`. An independent Ajv check verified source presence, omission, nullability, camera cardinality and both numeric and exact-word snapshot inputs in `20261228T042508605Z-15444-wn1bly`. Rust syntax and the focused diff passed before the final test assertions. The delivered Pages build predates these changes. Interchange attribution remains open.
+
+### Block authors and part attributes
+
+The exact catalog now carries ordered part attributes and ordered authors. Blocks with repeated attribute keys retain all entries in order. Attribution and author text use the existing 512-byte UTF-8 field limit, with up to 32 rows per collection and the same overall wire cap. The Block writer quotes JSON byte cost before constructing the output. Puzzle's bounded file and port conversion stores these in the existing catalog fields. The staged typed projection validates and moves each row with its own funded turn. The artifact registry maps both collections in both directions. Block part attributes have no authored ID, so their Puzzle attribute IDs remain empty.
+
+Puzzle now represents author email as optional and preserves an explicitly empty email separately. The catalog mutation schema, declared JSON snapshot, SQLite table and physical projection use the same semantics. The shared fixture covers repeated keys, Unicode, definitions, and missing, empty and populated email. The native port and registry fixtures check saved values and the return conversion. The SQLite fixture includes both missing and empty emails.
+
+The five shared wire tests passed with 46 assertions through the standard repo command in `20261228T042922691Z-26913-g9frva`. Independent receiver and merge fixtures passed in `20261228T042752048Z-23516-5xxyhq`. System SQLite distinguished all three email states in `20261228T042832756Z-25060-2r7rmb`. Rust syntax and the focused diff passed. The native editor, artifact registry, and SQLite checks remain in the serial verification queue. The delivered Pages build predates these changes. Representation-level attributes, compatibility rules and large asset transfer remain open.
+
+The standard repo test command initially failed to import the absent host-capacity command formatter. Restoring the export made that command runnable. Its eight shared fixtures passed in `20261228T042923322Z-26914-v12pi0`.
+
+### Representation-level attribution
+
+Each representation now retains its own ordered attributes in the wire, Puzzle's declared snapshot and mutation schema, and both directions of native artifact conversion. The reference row with a null URL retains its metadata alongside the mesh-bearing row. The importer keeps attribution attached to representation identity when rows are reordered. The retained transfer admits storage for nested attributes and then transfers one attribute on each paid turn. It withholds the catalog until those transfers finish. The native fixture checks that cancellation after a representation row is built leaves no published catalog and that a completed row retained the original allocation of its attribute value.
+
+Puzzle SQLite owns each attribute row through its representation, with ordered children and the existing cardinality and row-limit checks. The native SQLite fixture updates a representation attribute through Bun SQLite before reconstructing the catalog. An independent system SQLite check matched all 29 table layouts and the exact attribute rows for both fixture representations without integrity or foreign-key violations (`20261228T043229515Z-35471-4isd1u`).
+
+The five shared interchange tests passed with 50 assertions in `20261228T043242923Z-35925-c33ori`. The independent media, merge and receiver checks passed in `20261228T043242894Z-35923-f1bdyh`. Rust syntax and the focused diff passed before the final native projection assertions. Native checks remain queued. The sealed release advanced to 816 processed compilation units and is still active. The delivered Pages build predates this work. Compatibility rules and assets above the wire-size limit remain open.
+
+### Compatibility identity through the artifact registry
+
+The native Block-to-Puzzle artifact conversion already projected grip-kind rules into the active Puzzle rule list. It now also saves each authored rule's ID and direction with the imported Block catalog part. The return converter matches recorded IDs by the ordered grip-kind pair and direction. When an active Puzzle rule has no recorded Block ID, the converter assigns a deterministic ID that avoids all original IDs.
+
+Puzzle's JSON snapshot and catalog mutation schemas now describe this source record. A separate SQLite relationship stores the original rule order, ID, endpoints and direction under its source record. The row forecasts include the rule rows. The language-neutral fixture covers directional and symmetric rules, and the registry fixture checks that a generated rule ID skips an authored ID already in use.
+
+System SQLite matched the 30 table layouts and exact rule identities in `20261228T043554551Z-43734-umaxly`. The current shared catalog wire tests remained green in `20261228T043604249Z-44456-skrxye`. The native registry round-trip and SQLite tests are queued. The named Puzzle Catalog file and media port still refuse rules until they can publish compatibility and catalog changes in one transaction. The release builder retried the same sealed source after an admission-only exit and is still active; no newer Pages receipt has been promoted.
+
+### Compatibility in the mounted catalog import and export
+
+The named Block 5D Puzzle Catalog now includes ordered compatibility rules with the ID, both grip-kind endpoints and the direction flag. The wire caps the collection at 32 rows, rejects duplicate IDs and ordered endpoint pairs, and counts rule bytes before building the export. Puzzle resolves endpoints against the incoming and destination catalogs. It rejects missing kinds and conflicts with active Puzzle rules before publishing edits, and retains the original rule IDs with the imported part.
+
+The file picker and media port each queue the catalog replacement followed by the required compatibility mutations in the same artifact emission. An already active equivalent connection generates no edit. Native mounted fixtures assert both operational edges, the saved original IDs, rejection without publication, repeat import and a single undo. The staged typed projection funds its rule checks, comparisons and transfers individually.
+
+The five shared wire tests passed with 51 assertions in `20261228T043906020Z-52886-5lsf95`. The independent receiver and merge cases passed in `20261228T043905966Z-52887-1ky1ss`. The additional Ajv and Lodash exercise verified destination endpoint resolution, idempotence, a directional conflict and malformed direction flags in `20261228T043943258Z-54864-pkj14f`. Rust syntax and the focused diff passed before the final base-cap check. Native mount and undo tests remain queued. The sealed release resumed from 829 reused units and still waits on compiler admission for some units. The Pages receipt predates the rule changes. Transfer of assets above the wire-size limit and a fresh browser round-trip remain open.
+
+### Portable catalogs with larger embedded GLBs
+
+Export Puzzle Catalog now falls back to a real `.puzzle-catalog.zip` when embedded GLBs make the JSON download exceed its 16 KiB budget. The manifest uses indexed attachment references and retains the representation order, previews, attributes and rules. Each stored GLB member carries the original bytes. The archive is bounded to 3 MiB and 750,000 bytes per GLB. The reader accepts only the expected stored ZIP members, checks CRCs and sizes, and refuses duplicate, missing, unreferenced or mismatched attachment slots. Plain JSON and direct media reject unbound archive references.
+
+Puzzle's existing file action now recognizes the catalog ZIP and reconstructs each local render URL before using the existing catalog and compatibility transaction. A native regression sends the picker's ZIP data URL, checks the exact recovered GLB bytes, and exercises wrong-slot rejection and undo. The Block writer regression checks that JSON exceeds the existing budget for the same GLB, that the ZIP carries the original bytes, and that float and representation metadata stay in the manifest.
+
+The independent Python ZIP oracle recovered a 25,000-byte GLB verbatim with a 2,829-byte catalog in `20261228T044704810Z-75162-uacib8`. The five existing JSON interchange tests remained green in `20261228T044602291Z-72264-3uxsfh`. The focused diff and Rust syntax checks passed before the final native regression additions. Native browser and mounted ZIP verification remain queued. This archive path handles embedded binary GLBs. Large live media handoff and external asset graphs still need end-to-end coverage.
+
+The sealed release retry exposed an unresolved import of `OwnedAdvanceSelection` in the BRep receiver. The live checkout now imports the type from its existing `receiving::owned` module. The sealed retry is still processing unrelated compiler units and cannot see this correction; the next release attempt needs to capture fresh source. The delivered Pages receipt has not been replaced.
+
+### Live Block-to-Puzzle transfer with GLB attachments
+
+Block 5D's existing `geometry:out` sends the exact structured JSON catalog when it fits. When embedded GLBs exceed the JSON budget, the same port prepares the portable ZIP and emits its binary bytes as an intrinsic media value under `block5d.catalog.geometry.bundle.v1`. The port still advertises Kit Type. The reactor's intrinsic media route owns the decoded byte value and hands it to Puzzle's reserved `kit:in` job. Puzzle validates the port, media type, schema, byte shape and archive extent before reusing the catalog ZIP importer. The catalog and compatibility edits share the same commit, so wrong-shaped input creates no catalog edit.
+
+The native producer fixture checks both payload forms and compares the transferred GLB with its original bytes. The reserved Puzzle fixture tests an intrinsic payload with the wrong value shape, a successful transfer with attachments and compatibility, a repeated delivery, and undo. These native tests remain queued. Seven touched Rust files passed syntax checks in `20261228T045647119Z-99468-c6fd65`, and the focused diff passed. The independent ZIP oracle matched the original 25 KB GLB in `20261228T045647097Z-99469-zf7psc`; the five shared JSON tests passed in `20261228T045647103Z-99471-jjt2wd`.
+
+The fresh release build is active in session `5363` and has reached Cargo artifact planning. Its sealed source may predate the live-media change. No browser-to-Puzzle transport result or new Pages receipt has been promoted. Multi-megabyte live handoff and external asset graphs still need end-to-end verification.
+
+
+## Native media boundary
+
+Block publishes exact catalog JSON as an intrinsic string under `block5d.catalog.geometry.v2` and portable ZIP as intrinsic bytes under `block5d.catalog.geometry.bundle.v1`. Both values use the retained Pack wire. Puzzle validates the destination port, Kit media type, schema and value shape before passing control to its reserved import job. The original structured JSON provider remains supported. The framework’s generic structured media conversion emits a Binary descriptor without a blob reference, which the direct Kit input does not admit.
+
+The native producer test checks the two payload shapes. The Puzzle test builds a matching media descriptor, round-trips the Pack value, and calls the runtime consumer at `kit:in`. It covers a wrong value shape, trailing wire data, exact restored mesh bytes, compatibility, repeat import, undo, and the inline string route. Rust syntax checks passed for all four changed files in `20261228T050405518Z-20388-de5s6o`. The shared geometry tests passed all 51 assertions in `20261228T050405349Z-20389-ures41`. Native compilation and browser verification remain pending. The running guest build is sealed at `eda498adb909`, which contains the BRep import-path fix and predates this media change.
+
+### GLB attachment framing
+
+The stored ZIP codec checks every GLB chunk on both export and import. It verifies alignment and extents and refuses duplicate JSON or BIN chunks and BIN chunks after the second slot. Unknown extension chunks remain byte-for-byte intact. The portable contract follows the [glTF 2.0 chunk framing rules](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#chunks).
+
+Shared fixtures exercise two valid cases and six invalid cases. The native test checks both ZIP directions with a correct ZIP CRC even for malformed GLB fixtures. Khronos glTF Validator independently agreed with all eight fixture outcomes in `20261228T050848019Z-33239-5slcrr`. The catalog suite passed 51 assertions and the final Rust syntax check passed. The managed Rust bundle tests are queued in `20261228T050910581Z-34872-50oknq`. This gate covers container framing. Live multi-megabyte media throughput and browser rendering of a freshly linked guest still need measurement.
+
+### Attachment copies during Puzzle import
+
+The ZIP reader now returns a borrowed UTF-8 manifest and borrowed GLB slices into the original archive. Puzzle validates every representation binding before encoding any mesh URL. Each accepted mesh writes into one pre-sized Base64 URL buffer. For the 3 MiB ZIP profile this eliminates separate allocations for raw member copies and the intermediate Base64 strings. The operation still executes within the current synchronous import stage. This is a source-level allocation change awaiting native timing.
+
+The shared fixture covers valid, missing, misplaced, and unreferenced attachments. Python ZIP and Base64 independently matched all four and restored the exact 25,000-byte GLB in `20261228T051130108Z-42204-0azpq9`. Native assertions verify borrowed pointer identity and the final data URL. Rust syntax, diff checks, and 51 shared geometry assertions passed. The managed guest and native import chain are still running, so the latest native path and Pages candidate remain unverified.
+
+### Multiple meshes and the summary catalog
+
+The browser release scenario now supplies two distinct Khronos-valid GLBs at representation ordinals 1 and 3, separated by metadata-only rows. It requires both original byte sequences at their original ordinal paths and checks the full ordered manifest, including both nullable URLs. Independent fflate ZIP and Khronos validation run `20261228T060931124Z-32379-lnor9w` accepted the reference and rejected swapped bytes, changed representation order and an orphan member. Chromium using the delivered proof of concept reached the native file chooser, loaded the shared signed-zero document and exposed its GLB in the mounted World, then correctly failed on the missing named Export Puzzle Catalog action in `20261228T060840166Z-29733-yto7bi`. The current release still needs a positive browser download and mounted Puzzle consumption check.
+
+The live `catalog:out` summary port previously took the first representation's URL, which hid the mesh when a metadata-only representation came first. It now chooses the first nonempty URL in authored order. The golden native test asserts that the existing placeholder-first catalog exports its second representation URL through that summary path. Rust parsing passed in `20261228T060931123Z-32377-bj0n92`. The IO writer's native suite is queued after the exchange codec test as `20261228T060931124Z-32378-lcx3lc`. The live guest build precedes the summary-port change.
+
+### Mounted Block-to-Puzzle handoff check
+
+The Pages ZIP scenario can now run with a managed Puzzle 5D build or a separately published Puzzle directory via `--puzzle-candidate`. The stage runner forwards the argument to that scenario. The harness pins both receipts and serves each build on its own loopback origin. After checking both exported mesh attachments and the manifest, it gives the exact browser download bytes to Puzzle's native file chooser, places the imported kind through its catalog row, and requires the same new entity on the board and in the world. The World instance must resolve the first original GLB with the authored rotation and nonuniform scale.
+
+Run `20261228T061344360Z-48358-it116v` verified both harness paths with real loopback requests and test consumer documents. Run `20261228T061313491Z-45150-qieeub` rejected a managed Block build as the Puzzle consumer. The independent ZIP verifier passed in `20261228T061344374Z-48360-086bf0`. The Chromium smoke passed boot and reload for all three variants on desktop and phone against the existing published Block receipt in `20261228T061305710Z-44215-8007k1`. No local Puzzle 5D candidate was available for a positive mounted handoff. The fresh Block descriptor was still building the Rust host emitter when inspected this turn.
+
+### Managed Puzzle build and shared native archive fixture
+
+The registered `repo ./📜️script.ts dev browser-build puzzle5d release` command was started in local static release mode (live session `82454`). The fleet store returned unavailable and the local host queued the command for its 768 MiB reservation. The Block descriptor build remained live and moved through Rust build-record retention in session `67512`. The workspace capacity sample reported 16 GiB physical memory, 13 running reservations and eight waiting requests. Neither build was interrupted.
+
+The native writer test and browser verifier now share the same two-attachment fixture. The Rust test builds the two different triangles, inserts the original bytes at sparse ordinals 1 and 3, verifies that oversized inline JSON selects the archive path, and compares the entire decoded manifest and both ZIP members to the shared expectations. The independent Khronos and fflate check passed in `20261228T061621995Z-67923-diluhw`. Rust syntax and diff checks passed in `20261228T061621995Z-67925-hkf9ky` and `20261228T061622002Z-67924-t3nypa`. The native IO writer run still waits on the existing exchange test prerequisite. The full browser handoff remains unverified pending runnable candidates.

@@ -1,6 +1,6 @@
 //! 🖼️ One question of an answered form as a semantic UI subtree, for the Try window (with action bindings) and the viewer (read-only).
 
-use super::{is_other, OTHER};
+use super::{is_other, option_reference, OTHER};
 use crate::question_extensions::{render_extension_question, ExtensionSurface};
 use crate::FormQuestion;
 use semio_framework_manifest_contribution::ProgramContributionEntry;
@@ -241,6 +241,7 @@ fn shown_text(value: &Value) -> String {
 
 //#region 🔖️Choices
 struct Choice<'a> {
+    index: usize,
     value: &'a str,
     label: &'a str,
     src: Option<&'a str>,
@@ -249,13 +250,13 @@ struct Choice<'a> {
 /// 🔎️ Caps the choices shown and retains the selected single choice while searching.
 fn choices<'a>(question: &'a FormQuestion, selected: &dyn Fn(&str) -> bool, filter: &str, read_only_offset: Option<usize>, range: std::ops::Range<usize>, size: usize) -> Vec<Choice<'a>> {
     let all = question.options.as_deref().unwrap_or(&[]);
-    let choice = |option: &'a crate::FormQuestionOption| Choice { value: &option.value, label: &option.label, src: option.src.as_deref() };
-    if all.len() <= size { return all.iter().map(choice).collect(); }
-    if let Some(offset) = read_only_offset { return all.iter().skip(offset).take(size).map(choice).collect(); }
+    let choice = |(index, option): (usize, &'a crate::FormQuestionOption)| Choice { index, value: &option.value, label: &option.label, src: option.src.as_deref() };
+    if all.len() <= size { return all.iter().enumerate().map(choice).collect(); }
+    if let Some(offset) = read_only_offset { return all.iter().enumerate().skip(offset).take(size).map(choice).collect(); }
     let needle = filter.to_lowercase();
-    let mut shown: Vec<Choice<'a>> = all.iter().filter(|option| needle.is_empty() || option.label.to_lowercase().contains(&needle)).skip(range.start).take(range.len()).map(choice).collect();
+    let mut shown: Vec<Choice<'a>> = all.iter().enumerate().filter(|(_, option)| needle.is_empty() || option.label.to_lowercase().contains(&needle)).skip(range.start).take(range.len()).map(choice).collect();
     if question.kind == "single" {
-        if let Some(option) = all.iter().find(|option| selected(&option.value) && !shown.iter().any(|item| item.value == option.value)) { shown.insert(0, choice(option)); }
+        if let Some(option) = all.iter().enumerate().find(|(_, option)| selected(&option.value) && !shown.iter().any(|item| item.value == option.value)) { shown.insert(0, choice(option)); }
     }
     shown
 }
@@ -297,6 +298,11 @@ fn picture(form: &Form<'_>, key: &str, source: &str, alt: &str) -> UiAssemblyRes
     }
 }
 
+/// 🪪️ A short semantic key or a disjoint bounded reference for a long option.
+pub(crate) fn option_key(id: &str, value: &str, reference: &str) -> String {
+    if value != OTHER && !value.starts_with("ref-") && id.len().saturating_add(value.len()).saturating_add(32) <= TEXT_BYTES { value.to_string() } else { format!("ref-{reference}") }
+}
+
 /// 🔘️ Single and multiple choice in their four appearances.
 fn choice_control(form: &Form<'_>, question: &FormQuestion, answer: &Answer<'_>) -> UiAssemblyResult<ui::BuiltNode> {
     let multi = question.kind == "multi";
@@ -319,36 +325,39 @@ fn choice_control(form: &Form<'_>, question: &FormQuestion, answer: &Answer<'_>)
     let allow_other = question.allow_other == Some(true) && read_only_offset.is_none_or(|offset| offset + maximum >= question.options.as_ref().map_or(0, Vec::len));
     let mut children = search(form, question, answer, shown.len(), matching, maximum)?;
     children.extend(pager);
-    let toggle = |value: &str, text: &str, on: bool| -> UiAssemblyResult<ui::BuiltNode> {
+    let toggle = |key: &str, reference: &str, text: &str, on: bool| -> UiAssemblyResult<ui::BuiltNode> {
         let mut builder = ui::toggle(on).icon(ui_text(if multi { "check" } else { "circle-dot" })?).text(label(text)?);
         if appearance == "list" { builder = builder.appearance(ui::ToggleAppearance::Checkbox); }
-        let mut args = vec![key_args(question)?, ("optionValue", value_text(value)?)];
-        if !multi { args.push(("operation", value_text("choose")?)); }
-        change(form, builder, &format!("{id}.{value}.toggle"), text, args)
+        let args = vec![key_args(question)?, ("optionValue", value_text(reference)?), ("operation", value_text(if multi { "toggleRef" } else { "chooseRef" })?)];
+        change(form, builder, &format!("{id}.{key}.toggle"), text, args)
     };
     if !multi && (appearance == "menu" || appearance == "buttons") {
-        let current = if chosen_other.is_some() { OTHER } else { answer.value.as_str().unwrap_or("") };
-        let mut select = ui::select(ui_text(current)?);
+        let current = if chosen_other.is_some() { OTHER.to_string() } else {
+            question.options.iter().flatten().enumerate().find(|(_, option)| selected(&option.value)).map(|(index, option)| option_reference(index, &option.value)).unwrap_or_default()
+        };
+        let mut select = ui::select(ui_text(&current)?);
         if appearance == "buttons" { select = select.appearance(ui::SelectAppearance::Segmented); } else { select = select.placeholder(label(say(form, "Choose…", "Auswählen…"))?); }
         for choice in &shown {
-            select = admit(select.try_item(ui_text(choice.value)?, label(choice.label)?))?;
+            select = admit(select.try_item(ui_text(&option_reference(choice.index, choice.value))?, label(choice.label)?))?;
         }
         if allow_other { select = admit(select.try_item(ui_text(OTHER)?, label(other_label)?))?; }
-        children.push(change(form, select, &format!("{id}.select"), &question.label, vec![key_args(question)?])?);
+        children.push(change(form, select, &format!("{id}.select"), &question.label, vec![key_args(question)?, ("operation", value_text("selectRef")?)])?);
     } else {
         let mut toggles = Vec::new();
         for choice in &shown {
-            let control = toggle(choice.value, choice.label, selected(choice.value))?;
+            let reference = option_reference(choice.index, choice.value);
+            let key = option_key(&id, choice.value, &reference);
+            let control = toggle(&key, &reference, choice.label, selected(choice.value))?;
             if appearance == "images" {
                 let mut tile = Vec::new();
-                if let Some(source) = choice.src { tile.push(picture(form, &format!("{id}.{}.image", choice.value), source, choice.label)?); }
+                if let Some(source) = choice.src { tile.push(picture(form, &format!("{id}.{key}.image"), source, choice.label)?); }
                 tile.push(control);
-                toggles.push(stack(&format!("{id}.{}.tile", choice.value), ui::Axis::Vertical, tile)?);
+                toggles.push(stack(&format!("{id}.{key}.tile"), ui::Axis::Vertical, tile)?);
             } else {
                 toggles.push(control);
             }
         }
-        if allow_other { toggles.push(toggle(OTHER, other_label, chosen_other.is_some())?); }
+        if allow_other { toggles.push(toggle(OTHER, OTHER, other_label, chosen_other.is_some())?); }
         children.push(stack(&format!("{id}.choices"), if appearance == "list" { ui::Axis::Vertical } else { ui::Axis::Horizontal }, toggles)?);
     }
     if let Some(other) = chosen_other {
@@ -471,25 +480,27 @@ fn ranking_control(form: &Form<'_>, question: &FormQuestion, answer: &Answer<'_>
     let id = format!("{}.{}", form.prefix, question.id);
     let options = question.options.as_deref().unwrap_or(&[]);
     let ranked = answer.value.as_array().filter(|items| items.len() == options.len());
-    let order: Vec<&crate::FormQuestionOption> = match ranked {
-        Some(items) => items.iter().filter_map(|item| options.iter().find(|option| item.as_str() == Some(option.value.as_str()))).collect(),
-        None => options.iter().collect(),
+    let order: Vec<(usize, &crate::FormQuestionOption)> = match ranked {
+        Some(items) => items.iter().filter_map(|item| options.iter().enumerate().find(|(_, option)| item.as_str() == Some(option.value.as_str()))).collect(),
+        None => options.iter().enumerate().collect(),
     };
     let (range, pager) = window(form, question, order.len(), answer.offset, false)?;
     let mut children = Vec::new();
     if form.bind.is_some() && ranked.is_none() { children.push(text_node(&format!("{id}.unranked"), say(form, "Not ranked yet. Move an item to rank.", "Noch nicht geordnet. Verschieben Sie einen Eintrag."), false)?); }
     for index in range {
-        let option = order[index];
-        let row = format!("{id}.{}", option.value);
-        let move_button = |name: &str, operation: &str, text: String, icon: &str| -> UiAssemblyResult<ui::BuiltNode> { button(form, &format!("{row}.{name}"), &text, icon, "setTryValue", vec![key_args(question)?, ("operation", value_text(operation)?), ("optionValue", value_text(&option.value)?)]) };
+        let (original, option) = order[index];
+        let reference = option_reference(original, &option.value);
+        let key = option_key(&id, &option.value, &reference);
+        let row = format!("{id}.{key}");
+        let move_button = |name: &str, operation: &str, text: String, icon: &str| -> UiAssemblyResult<ui::BuiltNode> { button(form, &format!("{row}.{name}"), &text, icon, "setTryValue", vec![key_args(question)?, ("operation", value_text(operation)?), ("optionValue", value_text(&reference)?)]) };
         let up = if form.german { format!("{} nach oben", option.label) } else { format!("Move {} up", option.label) };
         let down = if form.german { format!("{} nach unten", option.label) } else { format!("Move {} down", option.label) };
-        children.push(stack(&row, ui::Axis::Horizontal, vec![text_node(&format!("{row}.label"), &format!("{}. {}", index + 1, option.label), false)?, move_button("up", "rankUp", up, "arrow-up")?, move_button("down", "rankDown", down, "arrow-down")?])?);
+        children.push(stack(&row, ui::Axis::Horizontal, vec![text_node(&format!("{row}.label"), &format!("{}. {}", index + 1, option.label), false)?, move_button("up", "rankUpRef", up, "arrow-up")?, move_button("down", "rankDownRef", down, "arrow-down")?])?);
     }
     children.extend(pager);
     if form.bind.is_some() && ranked.is_none() {
-        if let Some(first) = order.first() {
-            children.push(button(form, &format!("{id}.keep"), say(form, "Keep this order", "Diese Reihenfolge übernehmen"), "check", "setTryValue", vec![key_args(question)?, ("operation", value_text("rankUp")?), ("optionValue", value_text(&first.value)?)])?);
+        if let Some((original, first)) = order.first() {
+            children.push(button(form, &format!("{id}.keep"), say(form, "Keep this order", "Diese Reihenfolge übernehmen"), "check", "setTryValue", vec![key_args(question)?, ("operation", value_text("rankUpRef")?), ("optionValue", value_text(&option_reference(*original, &first.value))?)])?);
         }
     }
     stack(&format!("{id}.control"), ui::Axis::Vertical, children)
@@ -501,23 +512,26 @@ fn matrix_control(form: &Form<'_>, question: &FormQuestion, answer: &Answer<'_>)
     let columns = question.options.as_deref().unwrap_or(&[]);
     let (range, pager) = window(form, question, rows.len(), answer.offset, false)?;
     let (column_range, column_pager) = window(form, question, columns.len(), answer.column_offset, true)?;
-    let shown = &columns[column_range];
+    let shown = &columns[column_range.clone()];
     let mut children: Vec<_> = column_pager.into_iter().collect();
-    for row in &rows[range] {
-        let row_id = format!("{id}.{}", row.value);
+    for (row_index, row) in rows.iter().enumerate().skip(range.start).take(range.len()) {
+        let row_ref = option_reference(row_index, &row.value);
+        let row_key = option_key(&id, &row.value, &row_ref);
+        let row_id = format!("{id}.{row_key}");
         let chosen = answer.value.as_object().and_then(|cells| cells.get(row.value.as_str())).and_then(Value::as_str);
-        let mut select = ui::select(ui_text(chosen.unwrap_or_default())?);
+        let current = chosen.and_then(|value| columns.iter().enumerate().find(|(_, column)| column.value == value)).map(|(index, column)| option_reference(index, &column.value)).unwrap_or_default();
+        let mut select = ui::select(ui_text(&current)?);
         if columns.len() <= 7 { select = select.appearance(ui::SelectAppearance::Segmented); }
-        let retained = chosen.filter(|value| !shown.iter().any(|column| column.value == *value)).and_then(|value| columns.iter().find(|column| column.value == value));
-        for column in shown.iter().chain(retained) {
-            select = admit(select.try_item(ui_text(&column.value)?, label(&column.label)?))?;
+        let retained = chosen.filter(|value| !shown.iter().any(|column| column.value == *value)).and_then(|value| columns.iter().enumerate().find(|(_, column)| column.value == value));
+        for (index, column) in shown.iter().enumerate().map(|(index, column)| (column_range.start + index, column)).chain(retained) {
+            select = admit(select.try_item(ui_text(&option_reference(index, &column.value))?, label(&column.label)?))?;
         }
-        let control = change(form, select, &format!("{row_id}.select"), &row.label, vec![key_args(question)?, ("paramKey", value_text(&row.value)?)])?;
+        let control = change(form, select, &format!("{row_id}.select"), &row.label, vec![key_args(question)?, ("paramKey", value_text(&row_ref)?), ("operation", value_text("matrixRef")?)])?;
         let field = admit(ui::field(label(&row.label)?).try_id(row_id.as_str()))?;
         let field = admit(admit(field.try_child(control))?.try_build())?;
         if form.bind.is_some() && chosen.is_some() && question.required != Some(true) {
             let label = if form.german { format!("Antwort für {} löschen", row.label) } else { format!("Clear answer for {}", row.label) };
-            let clear = button(form, &format!("{row_id}.clear"), &label, "x", "setTryValue", vec![key_args(question)?, ("paramKey", value_text(&row.value)?), ("operation", value_text("clearRow")?)])?;
+            let clear = button(form, &format!("{row_id}.clear"), &label, "x", "setTryValue", vec![key_args(question)?, ("paramKey", value_text(&row_ref)?), ("operation", value_text("clearRowRef")?)])?;
             children.push(with(&format!("{row_id}.controls"), field, vec![clear])?);
         } else {
             children.push(field);

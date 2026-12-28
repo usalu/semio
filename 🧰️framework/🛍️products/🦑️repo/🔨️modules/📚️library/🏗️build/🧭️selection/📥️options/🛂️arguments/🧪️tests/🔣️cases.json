@@ -1,0 +1,75 @@
+[
+  {
+    "name": "ordinary",
+    "args": [
+      "run",
+      "project:task"
+    ],
+    "accepted": true
+  },
+  {
+    "name": "repository",
+    "args": [
+      "run",
+      "project:task",
+      "--compiler-placement=repository"
+    ],
+    "accepted": true
+  },
+  {
+    "name": "duplicate",
+    "args": [
+      "run",
+      "project:task",
+      "--compiler-placement=repository",
+      "--compiler-placement=repository"
+    ],
+    "accepted": false
+  },
+  {
+    "name": "unknown",
+    "args": [
+      "run",
+      "project:task",
+      "--compiler-placement=other"
+    ],
+    "accepted": false
+  },
+  {
+    "name": "registered",
+    "args": [
+      "run",
+      "project:task",
+      "--compiler-placement=registered"
+    ],
+    "accepted": false
+  },
+  {
+    "name": "split",
+    "args": [
+      "run",
+      "project:task",
+      "--compiler-placement",
+      "repository"
+    ],
+    "accepted": false
+  },
+  {
+    "name": "run-many",
+    "args": [
+      "run-many",
+      "--compiler-placement=repository"
+    ],
+    "accepted": false
+  },
+  {
+    "name": "literal tail",
+    "args": [
+      "run",
+      "project:task",
+      "--",
+      "--compiler-placement=other"
+    ],
+    "accepted": true
+  }
+]

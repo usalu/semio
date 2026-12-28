@@ -9,13 +9,15 @@ use super::machine::{RecordSlot,RecordSlotView,Frame,Step,Close,progress,SEED_WR
 use std::mem::{size_of,ManuallyDrop,MaybeUninit};
 
 /// 🧩️ The resident state of one enum receiver that does not depend on its variant types.
-pub struct NativeEnumCore<I:NativeValueSource+?Sized,N>{pub selector:NativeVariantSelector<I>,pub output:ManuallyDrop<Option<N>>,pub retirement:RetainedCloneClose,pub direct:bool,pub phase:u8,pub closing:bool}
+pub struct NativeEnumCore<I:NativeValueSource+?Sized,N>{pub selector:NativeVariantSelector<I>,pub output:ManuallyDrop<Option<N>>,pub retirement:RetainedCloneClose,pub direct:bool,pub subset:bool,pub phase:u8,pub closing:bool}
 
 /// 👶️ The one live child of an enum receiver: its slot, its pending value and its variant constructor.
 pub struct EnumChild<P,T,N>{pub slot:P,pub pending:ManuallyDrop<Option<T>>,pub frame:Frame,pub construct:fn(T)->N}
 impl<P:Default,T,N> EnumChild<P,T,N>{
  /// 🌱️ Births an empty child around its variant constructor.
- pub fn born(construct:fn(T)->N)->Self{Self{slot:P::default(),pending:ManuallyDrop::new(None),frame:Default::default(),construct}}
+ pub fn born(construct:fn(T)->N)->Self{Self::born_with_slot(construct,P::default())}
+ /// 🌱️ Births one selected child around its explicit typed original slot.
+ pub fn born_with_slot(construct:fn(T)->N,slot:P)->Self{Self{slot,pending:ManuallyDrop::new(None),frame:Default::default(),construct}}
 }
 
 /// 🔭️ The child operations that do not depend on a variant type, so they run through one erased view.
@@ -74,7 +76,7 @@ impl<I:NativeValueSource+?Sized,N,T:RetireOwned,P:RecordSlot<T>+NativeFieldPlanS
 pub trait NativeEnumChildren<I:NativeValueSource+?Sized,N>:Send+'static+Sized{
  fn spec()->NativeVariantSpec;
  fn variants()->usize;
- fn born(index:usize)->Option<Self>;
+ fn born(index:usize,subset:bool)->Option<Self>;
  fn child(&self)->&dyn EnumChildOps<I,N>;
  fn child_mut(&mut self)->&mut dyn EnumChildOps<I,N>;
 }
@@ -88,14 +90,17 @@ fn failure<T,E:From<ValueError>>()->RetainedWorkPoll<T,E>{RetainedWorkPoll::Comp
 
 impl<I:NativeValueSource+?Sized,N:RetireOwned,S:NativeEnumChildren<I,N>> NativeEnumReceiver<I,N,S>{
  /// 🌱️ Births the receiver of one derived enum.
- pub fn birth()->Self{Self{core:NativeEnumCore{selector:NativeVariantSelector::new(S::spec()),output:ManuallyDrop::new(None),retirement:Default::default(),direct:false,phase:0,closing:false},child:None}}
+ pub fn birth()->Self{Self::birth_mode(false)}
+ /// 🌱️ Births a tagged enum that receives its selected carrier from a containing original record.
+ pub fn birth_subset()->Option<Self>{S::spec().tag.map(|_|Self::birth_mode(true))}
+ fn birth_mode(subset:bool)->Self{Self{core:NativeEnumCore{selector:NativeVariantSelector::new(S::spec()),output:ManuallyDrop::new(None),retirement:Default::default(),direct:false,subset,phase:0,closing:false},child:None}}
  fn project<'a>(&self,input:RetainedCloneRef<'a,I>)->Result<RetainedCloneRef<'a,dyn NativeValueSource>,ValueError>{let direct=self.core.direct;input.try_project::<dyn NativeValueSource,ValueError,_>(if direct{usize::MAX-1}else{usize::MAX},|value|if direct{value.variant_payload()}else{Ok(value.as_source())})}
  fn plan(&self,input:RetainedCloneRef<'_,I>,body:usize,maximum:u64)->Result<(RetirementDemand,u64,u8),ValueError>{
   let c=&self.core;
   if c.closing||c.phase>=7{return Err(invalid())}
   c.selector.validate_input(input)?;
   match c.phase{
-   0=>if c.selector.result().is_some(){Ok((fixed(size_of::<Option<S>>().min(SEED_WRITE_BYTES)+size_of::<bool>()+size_of::<u8>()),3,0))}else{Ok((c.selector.demands(input,body,maximum)?,match c.selector.select_advance(input,body,maximum)?{NativeAdvanceSelection::Nested=>1,NativeAdvanceSelection::Local{work}=>work},1))},
+   0=>if let Some(selected)=c.selector.result(){let subset=c.subset&&!selected.direct;Ok((fixed(size_of::<Option<S>>().min(SEED_WRITE_BYTES)+size_of::<bool>()+size_of::<u8>()+usize::from(subset)*size_of::<bool>()),3+u64::from(subset),0))}else{Ok((c.selector.demands(input,body,maximum)?,match c.selector.select_advance(input,body,maximum)?{NativeAdvanceSelection::Nested=>1,NativeAdvanceSelection::Local{work}=>work},1))},
    2|3|4|5=>{let projected=if c.phase==2{Some(self.project(input)?)}else{None};self.child.as_ref().ok_or_else(invalid)?.child().plan(c,size_of::<Option<S>>(),projected,body,maximum)},
    6=>Ok((fixed(size_of::<u8>()),1,6)),
    _=>Err(invalid())}
@@ -103,7 +108,7 @@ impl<I:NativeValueSource+?Sized,N:RetireOwned,S:NativeEnumChildren<I,N>> NativeE
  fn apply(&mut self,action:u8,effect:&mut RetainedAllocationEffect<'_>,d:RetirementDemand)->Result<Option<Step>,OriginalReceivingPrimary>{
   let mut work:u128=0;let core=&mut self.core;let child=&mut self.child;
   let step=(||->Result<Option<Step>,OriginalReceivingPrimary>{match action{
-   0=>{let selected=core.selector.result().ok_or_else(invalid)?;core.direct=selected.direct;let index=selected.index+if selected.direct{S::variants()}else{0};*child=Some(S::born(index).ok_or_else(invalid)?);if let Some(born)=child.as_mut(){born.child_mut().anchor()}core.phase=2;work=3},
+   0=>{let selected=core.selector.result().ok_or_else(invalid)?;core.direct=selected.direct;let index=selected.index+if selected.direct{S::variants()}else{0};let subset=core.subset&&!selected.direct;*child=Some(S::born(index,subset).ok_or_else(invalid)?);if let Some(born)=child.as_mut(){born.child_mut().anchor()}core.phase=2;work=3+u128::from(subset)},
    4=>{if let Some(early)=child.as_mut().ok_or_else(invalid)?.child_mut().apply(core,effect,&mut work)?{return Ok(early)}},
    6=>{core.phase=7;work=1},_=>return Err(invalid().into())}Ok(Some(Step::Progress(receipt(d))))})()?;
   let Some(step)=step else{return Ok(None)};
@@ -136,25 +141,25 @@ impl<I:NativeValueSource+?Sized,N:RetireOwned,S:NativeEnumChildren<I,N>> NativeE
   Complete(RetainedWorkOutcome{result:turn.result.map(|s|s.unwrap_or(Step::Progress(Default::default()))).map_err(Into::into),work:turn.work})
  }
  fn empty(&self)->bool{let c=&self.core;c.selector.terminal_is_empty()&&self.child.is_none()&&c.output.is_none()&&c.retirement.is_empty()}
- const SEEDS:usize=7;
+ const SEEDS:usize=8;
  unsafe fn seed_size(target:*mut MaybeUninit<Self>,index:usize)->Option<usize>{
   fn size<T>(_:*mut T)->usize{size_of::<T>().min(SEED_WRITE_BYTES)}
   let target=target.cast::<Self>();
   Some(unsafe{match index{
    0=>size(std::ptr::addr_of_mut!((*target).core.selector)),1=>size(std::ptr::addr_of_mut!((*target).child)),2=>size(std::ptr::addr_of_mut!((*target).core.output)),
-   3=>size(std::ptr::addr_of_mut!((*target).core.retirement)),4=>size(std::ptr::addr_of_mut!((*target).core.direct)),5=>size(std::ptr::addr_of_mut!((*target).core.phase)),6=>size(std::ptr::addr_of_mut!((*target).core.closing)),
+   3=>size(std::ptr::addr_of_mut!((*target).core.retirement)),4=>size(std::ptr::addr_of_mut!((*target).core.direct)),5=>size(std::ptr::addr_of_mut!((*target).core.phase)),6=>size(std::ptr::addr_of_mut!((*target).core.closing)),7=>size(std::ptr::addr_of_mut!((*target).core.subset)),
    _=>return None}})
  }
- unsafe fn seed_write(target:*mut MaybeUninit<Self>,index:usize)->bool{
+ unsafe fn seed_write<const SUBSET:bool>(target:*mut MaybeUninit<Self>,index:usize)->bool{
   let target=target.cast::<Self>();
   unsafe{match index{
    0=>std::ptr::addr_of_mut!((*target).core.selector).write(NativeVariantSelector::new(S::spec())),1=>std::ptr::addr_of_mut!((*target).child).write(None),2=>std::ptr::addr_of_mut!((*target).core.output).write(ManuallyDrop::new(None)),
-   3=>std::ptr::addr_of_mut!((*target).core.retirement).write(Default::default()),4=>std::ptr::addr_of_mut!((*target).core.direct).write(false),5=>std::ptr::addr_of_mut!((*target).core.phase).write(0),6=>std::ptr::addr_of_mut!((*target).core.closing).write(false),
+   3=>std::ptr::addr_of_mut!((*target).core.retirement).write(Default::default()),4=>std::ptr::addr_of_mut!((*target).core.direct).write(false),5=>std::ptr::addr_of_mut!((*target).core.phase).write(0),6=>std::ptr::addr_of_mut!((*target).core.closing).write(false),7=>std::ptr::addr_of_mut!((*target).core.subset).write(SUBSET),
    _=>return false}}
   true
  }
- /// 🧬️ Returns the factory seed template of this enum shape; an enum has no subset receiver.
- pub fn template(subset:bool)->Option<NativeSeedTemplate<Self>>{if subset{return None}Some(unsafe{NativeSeedTemplate::fields("decode.record-machine.enum",Self::SEEDS,Self::seed_size,Self::seed_write)})}
+ /// 🧬️ Returns the factory seed template of this enum shape and original-record subset mode.
+ pub fn template(subset:bool)->Option<NativeSeedTemplate<Self>>{if subset&&S::spec().tag.is_none(){return None}let write:unsafe fn(*mut MaybeUninit<Self>,usize)->bool=if subset{Self::seed_write::<true>}else{Self::seed_write::<false>};Some(unsafe{NativeSeedTemplate::fields(if subset{"decode.record-machine.enum.subset"}else{"decode.record-machine.enum"},Self::SEEDS,Self::seed_size,write)})}
 }
 
 impl<I:NativeValueSource+?Sized,N:RetireOwned,S:NativeEnumChildren<I,N>> NativeReceiver<I,N> for NativeEnumReceiver<I,N,S>{

@@ -12,7 +12,7 @@
     "claimedGroup": "group-b",
     "door": "door-a",
     "claimedDoor": "door-a",
-    "implementation": "door-a",
+    "implementation": "group-a",
     "valid": false
   },
   {
@@ -20,7 +20,7 @@
     "claimedGroup": "group-a",
     "door": "door-a",
     "claimedDoor": "door-b",
-    "implementation": "door-a",
+    "implementation": "group-a",
     "valid": false
   },
   {

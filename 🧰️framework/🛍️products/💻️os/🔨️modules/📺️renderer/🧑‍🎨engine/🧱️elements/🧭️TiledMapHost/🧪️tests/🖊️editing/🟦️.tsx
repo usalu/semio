@@ -1,7 +1,8 @@
 /** 🧪️ `TiledMapHost` map editing: draw and measure tools, vertex editing, snapping, the scale bar and the always visible readouts, checked against d3-geo. */
 import { act, cleanup, fireEvent, render } from "@semio-tech/ui-react/test";
 import { createShellI18nInstance, disposeShellI18nInstance, UiI18nProvider } from "@semio-tech/ui-react";
-import type { UiComponentSceneNode } from "@semio-tech/framework";
+import menuCase from "../🧫️fixtures/window-menu.json";
+import type { ComponentSceneHostProps, ContextMenuItemSpec, UiComponentSceneNode } from "@semio-tech/framework";
 import { geoArea, geoDistance, geoMercator } from "d3-geo";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TiledMapHost } from "../../🟦️.tsx";
@@ -10,6 +11,13 @@ import { mercatorView } from "../../🔭️map-view/🟦️.ts";
 import { createMapSnapIndex } from "../../🧲️map-snap/🟦️.ts";
 import { mapVertexHandles } from "../../🔺️map-vertices/🟦️.ts";
 import { parseMapEditing, parseMapOverlayIndex, type MapLonLat } from "../../📐️map-parsing/🟦️.ts";
+import { createMemoryStoragePort } from "@semio-tech/framework";
+import { createShellScope, ShellScopeProvider } from "@semio-tech/ui-react";
+import { createVersionedRegisterV1 } from "../../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
+import { inputBarrierForRootV1 } from "../../../🚦️input-order/🟦️.ts";
+import { windowInputReadersV1 } from "../../../🏛️ShellHost/📋️panel-hosting/🖱️input-registers/🟦️.ts";
+import { beginActiveInput, WindowActiveUtilityContext, WindowInstanceIdContext } from "../../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
+import mapWindow from "../🧫️fixtures/window-utility.json";
 import fixture from "../🧫️fixtures/🖊️editing/🔣️.json";
 import classCases from "../🧫️fixtures/🗂️class-legend/🔣️.json";
 
@@ -21,8 +29,13 @@ vi.mock("../../../🪪️WasmSessionLoader/🟦️.tsx", async (original) => ({
 
 const { camera, overlays, policy } = fixture;
 const projection = geoMercator().center([camera.lon, camera.lat]).scale(camera.scale).translate([camera.width / 2, camera.height / 2]);
-const placeAt = (point: number[]): MapLonLat => projection.invert!(point as [number, number]) as MapLonLat;
-const screenOf = (at: number[]) => { const [x, y] = projection(at as [number, number])!; return { x, y }; };
+function pair(values: readonly number[]): [number, number] {
+  if (values.length !== 2 || !values.every(Number.isFinite)) throw new Error("Invalid coordinate pair");
+  return [values[0]!, values[1]!];
+}
+
+const placeAt = (point: number[]) => projection.invert!(pair(point))!;
+const screenOf = (at: readonly number[]) => { const [x, y] = projection(pair(at))!; return { x, y }; };
 const descriptor = (editing?: object) => JSON.stringify({ overlays, policy, ...(editing ? { editing } : {}) });
 const MEAN = 6_371_008.8;
 
@@ -31,8 +44,8 @@ const near = (actual: MapLonLat | number[], expected: MapLonLat | number[]) => a
 describe("map editing modules", () => {
   it("measures lengths like d3-geo and formats them per language", () => {
     for (const { path, lengthMetres, en, de } of fixture.measures) {
-      const reference = path.slice(1).reduce((sum, to, index) => sum + geoDistance(path[index] as [number, number], to as [number, number]) * MEAN, 0);
-      const measured = pathLengthMetres(path as MapLonLat[]);
+      const reference = path.slice(1).reduce((sum, to, index) => sum + geoDistance(pair(path[index]!), pair(to)) * MEAN, 0);
+      const measured = pathLengthMetres(path.map(pair));
       expect(measured).toBeCloseTo(reference, 4);
       expect(measured).toBeCloseTo(lengthMetres, 0);
       expect([formatLength(measured, "en"), formatLength(measured, "de")]).toEqual([en, de]);
@@ -41,7 +54,7 @@ describe("map editing modules", () => {
 
   it("measures areas within the planar-edge tolerance of d3-geo", () => {
     for (const { ring, en, de } of fixture.areas) {
-      const area = ringAreaSquareMetres(ring as MapLonLat[]);
+      const area = ringAreaSquareMetres(ring.map(pair));
       const spherical = geoArea({ type: "Polygon", coordinates: [[...ring, ring[0]].reverse()] }) * 6_378_137 ** 2;
       expect(Math.abs(area - spherical) / spherical).toBeLessThan(5e-3);
       expect([formatArea(area, "en"), formatArea(area, "de")]).toEqual([en, de]);
@@ -151,7 +164,13 @@ function stubSession() {
   };
 }
 
-async function mount(node: UiComponentSceneNode, locale: "en" | "de" = "en") {
+function mapOwner(utility: string | null, tool = createVersionedRegisterV1<string | null>(null), scope = createShellScope({ storage: createMemoryStoragePort(), initialLocale: "en" })) {
+  const cell = createVersionedRegisterV1<string | null>(utility);
+  const readers = windowInputReadersV1(cell, tool);
+  return { scope, cell, value: { surfaceId: "surface", utilityId: undefined, read: readers.readWindowUtility, readTool: readers.readTool } };
+}
+
+async function mount(node: UiComponentSceneNode, locale: "en" | "de" = "en", owner?: ReturnType<typeof mapOwner>, requestContextMenu?: ComponentSceneHostProps["requestContextMenu"]) {
   vi.useFakeTimers();
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(camera.width);
   vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(camera.height);
@@ -160,8 +179,9 @@ async function mount(node: UiComponentSceneNode, locale: "en" | "de" = "en") {
   const language = createShellI18nInstance(locale);
   disposals.push(() => disposeShellI18nInstance(language));
   const onAction = vi.fn();
-  const element = (next: UiComponentSceneNode) => <UiI18nProvider instance={language}><TiledMapHost node={next} onAction={onAction} /></UiI18nProvider>;
-  const view = render(element(node));
+  const element = (next: UiComponentSceneNode) => <UiI18nProvider instance={language}><WindowInstanceIdContext.Provider value={requestContextMenu ? menuCase.window : null}><TiledMapHost node={next} onAction={onAction} requestContextMenu={requestContextMenu} /></WindowInstanceIdContext.Provider></UiI18nProvider>;
+  const pane = (next: UiComponentSceneNode) => owner ? <ShellScopeProvider scope={owner.scope}><WindowActiveUtilityContext.Provider value={owner.value}>{element(next)}</WindowActiveUtilityContext.Provider></ShellScopeProvider> : element(next);
+  const view = render(pane(node));
   const settle = async () => { await act(async () => { await vi.advanceTimersByTimeAsync(100); }); };
   await settle();
   const sent = (action: string) => onAction.mock.calls.map(([call]) => call).filter((call) => call.action === action).map((call) => call.args);
@@ -170,8 +190,90 @@ async function mount(node: UiComponentSceneNode, locale: "en" | "de" = "en") {
   const click = (point: number[], extra = {}) => { fireEvent.pointerDown(canvas, pointer(point, extra)); fireEvent.pointerUp(window, pointer(point, extra)); };
   const handle = (kind: string, index: number) => view.container.querySelector<HTMLButtonElement>(`[data-map-handle="${kind}"][data-map-handle-index="${index}"]`)!;
   const drawn = () => sent("drawFeature").map((args) => ({ collection: args.collection, coordinates: JSON.parse(args.coordinates as string) as MapLonLat[] }));
-  return { view, session, onAction, sent, settle, canvas, pointer, click, handle, drawn, update: (next: UiComponentSceneNode) => view.rerender(element(next)) };
+  return { view, session, onAction, sent, settle, canvas, pointer, click, handle, drawn, update: (next: UiComponentSceneNode) => view.rerender(pane(next)) };
 }
+
+describe("window utility and contact ownership", () => {
+  it("uses the current choice for pointer, marquee and keyboard help without waiting for the scene", async () => {
+    const owner = mapOwner("select");
+    const { canvas, session, pointer } = await mount(sceneNode("drawLine"), "en", owner);
+    const polygon = vi.fn(() => "{}");
+    Object.assign(session, { featuresInPolygonJson: polygon, featuresInRectJson: vi.fn(() => "{}") });
+    for (const { utility, tool, method, draws } of mapWindow.choices) {
+      act(() => { owner.cell.write(utility, null); });
+      expect(canvas.dataset.mapTool).toBe(tool);
+      expect(canvas.dataset.selectionMethod).toBe(method);
+      expect(canvas.getAttribute("aria-keyshortcuts")!.includes("Backspace")).toBe(draws);
+      if (method !== "lasso") continue;
+      const [start, ...path] = mapWindow.path;
+      fireEvent.pointerDown(canvas, pointer(start!));
+      for (const step of path.slice(0, -1)) fireEvent.pointerMove(canvas, pointer(step));
+      fireEvent.pointerUp(canvas, pointer(path.at(-1)!));
+      expect(polygon).toHaveBeenCalledOnce();
+    }
+  });
+
+  it("holds the original pane while another pane can draw and the app tool changes", async () => {
+    const tool = createVersionedRegisterV1<string | null>(null);
+    const left = mapOwner("select", tool);
+    const right = mapOwner("drawPoint", tool, left.scope);
+    const a = await mount(sceneNode("select"), "en", left);
+    const b = await mount(sceneNode("select"), "en", right);
+    const end = beginActiveInput(left.cell);
+    let resolve!: (outcome: { kind: string }) => void;
+    const command = new Promise<{ kind: string }>(done => { resolve = done; });
+    inputBarrierForRootV1(left.scope.rootRef).track("setActiveUtility", "user", command);
+    a.canvas.setPointerCapture = vi.fn(() => { throw new DOMException("Released pointer", "NotFoundError"); });
+    const press = a.pointer(mapWindow.point, { pointerId: 7 });
+    fireEvent.pointerDown(a.canvas, press);
+    fireEvent.pointerUp(a.canvas, press);
+    expect(a.sent("clearSelection")).toEqual([]);
+    act(() => { tool.write("measure", null); });
+    b.click(mapWindow.sibling);
+    expect(b.drawn()).toHaveLength(1);
+    expect(a.drawn()).toEqual([]);
+    await act(async () => { left.cell.write("drawPoint", null); end(); resolve({ kind: "applied" }); await command; });
+    await a.settle();
+    expect(a.drawn()).toHaveLength(1);
+    expect(a.canvas.setPointerCapture).toHaveBeenCalledWith(7);
+    near(a.drawn()[0].coordinates[0], placeAt(mapWindow.point));
+    expect(b.drawn()).toHaveLength(1);
+  });
+
+  it.each(["pointerUp", "pointerCancel"] as const)("ignores another pane's %s and idle hover", async kind => {
+    const a = await mount(sceneNode("drawPoint"));
+    const b = await mount(sceneNode("select"));
+    const first = a.pointer(mapWindow.point, { pointerId: 7 });
+    const second = b.pointer(mapWindow.sibling, { pointerId: 8 });
+    b.session.hitTestFeatureJson.mockClear();
+    fireEvent.pointerMove(a.canvas, first);
+    await a.settle();
+    expect(b.session.hitTestFeatureJson).not.toHaveBeenCalled();
+    fireEvent.pointerDown(a.canvas, first);
+    fireEvent[kind](b.canvas, second);
+    expect(a.drawn()).toEqual([]);
+    fireEvent.pointerUp(a.canvas, first);
+    expect(a.drawn()).toHaveLength(1);
+  });
+
+  it.each(["mouse", "touch"])("withdraws a captured %s selection before drawing with a new utility", async pointerType => {
+    const owner = mapOwner("select");
+    const { canvas, pointer, drawn, sent } = await mount(sceneNode("drawPoint"), "en", owner);
+    const first = pointer(mapWindow.point, { pointerType, pointerId: 7 });
+    canvas.hasPointerCapture = id => id === 7;
+    canvas.releasePointerCapture = vi.fn();
+    fireEvent.pointerDown(canvas, first);
+    act(() => { owner.cell.write("drawPoint", null); });
+    expect(canvas.releasePointerCapture).toHaveBeenCalledWith(7);
+    fireEvent.pointerUp(canvas, first);
+    expect(drawn()).toEqual([]);
+    expect(sent("clearSelection")).toEqual([]);
+    const next = pointer(mapWindow.sibling, { pointerId: 8 });
+    fireEvent.pointerDown(canvas, next);
+    fireEvent.pointerUp(canvas, next);
+    expect(drawn()).toHaveLength(1);
+  });
+});
 
 describe("drawing on the map", () => {
   it("adds clicked vertices, previews the line to the pointer and commits on Enter", async () => {
@@ -237,6 +339,29 @@ describe("editing vertices", () => {
   const node = () => sceneNode("editVertices", { selectionJson: JSON.stringify({ routes: ["route-1"] }) });
   const route = overlays.routes[0].coordinates;
   const edit = { surfaceId: "surface", collection: "routes", featureId: "route-1" };
+
+  it("drops a vertex drag when another controller replaces the map", async () => {
+    const { handle, pointer, sent, update, settle } = await mount(node());
+    fireEvent.pointerDown(handle("vertex", 0), pointer([0, 0]));
+    fireEvent.pointerMove(window, pointer(mapWindow.point));
+    update({ ...node(), controllerId: "replacement" });
+    await settle();
+    fireEvent.pointerUp(window, pointer(mapWindow.point));
+    expect(sent("editVertex")).toEqual([]);
+  });
+
+  it("does not cancel a drag on a touch in another window", async () => {
+    const first = await mount(node());
+    const second = await mount(sceneNode("select"));
+    fireEvent.pointerDown(first.handle("vertex", 0), first.pointer([0, 0]));
+    fireEvent.pointerMove(window, first.pointer(mapWindow.point));
+    const other = second.pointer(mapWindow.sibling, { pointerType: "touch", pointerId: 2 });
+    fireEvent.pointerDown(second.canvas, other);
+    fireEvent.pointerUp(second.canvas, other);
+    fireEvent.pointerUp(window, first.pointer(mapWindow.point));
+    expect(first.sent("editVertex")).toHaveLength(1);
+    expect(second.sent("editVertex")).toEqual([]);
+  });
 
   it("drags a vertex and a midpoint, previewing and sending one command on release", async () => {
     const { view, handle, pointer, sent } = await mount(node());
@@ -367,4 +492,32 @@ describe("the class legend", () => {
       view.unmount();
     }
   });
+});
+
+it("addresses map menus to their window and discards overtaken and dismissed replies", async () => {
+  const replies: ((items: ContextMenuItemSpec[]) => void)[] = [];
+  const request = vi.fn<NonNullable<ComponentSceneHostProps["requestContextMenu"]>>(() => new Promise(resolve => replies.push(resolve)));
+  const { canvas, settle, view, sent } = await mount(sceneNode("select"), "en", undefined, request);
+  const open = () => fireEvent.contextMenu(canvas, menuCase.opening);
+  const reply = async (index: number, label: string) => {
+    await act(async () => replies[index]!([{ id: label, label, action: "inspect", args: menuCase.supplied }]));
+    await settle();
+  };
+  open();
+  expect(request.mock.calls[0]?.[0].windowInstanceId).toBe(menuCase.window);
+  fireEvent.keyDown(canvas, { key: "Escape" });
+  await reply(0, menuCase.obsolete);
+  expect(document.body.textContent).not.toContain(menuCase.obsolete);
+  open();
+  fireEvent.pointerDown(canvas, menuCase.opening);
+  fireEvent.pointerUp(canvas, menuCase.opening);
+  await reply(1, menuCase.obsolete);
+  expect(document.body.textContent).not.toContain(menuCase.obsolete);
+  open();
+  fireEvent.contextMenu(canvas, menuCase.next);
+  await reply(3, menuCase.current);
+  await reply(2, menuCase.obsolete);
+  fireEvent.click(view.getByText(menuCase.current));
+  expect(sent("inspect")).toEqual([menuCase.expected]);
+  expect(document.body.textContent).not.toContain(menuCase.obsolete);
 });

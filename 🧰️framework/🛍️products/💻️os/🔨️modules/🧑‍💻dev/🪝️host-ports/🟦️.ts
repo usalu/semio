@@ -3,9 +3,8 @@
  * Every root that mounts the React shell (`bootFrameworkOsDev`, the `✏️s` dev entry, the demonstrator and play pages) passes the result as its host ports.
  * @see ../../📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🪝️host-ports/🟦️.ts
  */
-import type { CatalogAdmissionPortV1, DocumentAccessPortV1, OperationRevealDelayBoundsV1, PluginDistributionPortV1, ShellHostPortsV1, UiPreferenceVocabularyV1 } from "@semio-tech/framework-renderer-react";
-import accessPolicy from "@semio-tech/framework-os/modules/directory/access-policy.json";
-import { directoryAccessPermits, parseDirectoryAccessPolicyV1 } from "@semio-tech/framework-os/modules/directory/access-policy/schema";
+import type { CatalogAdmissionPortV1, OperationRevealDelayBoundsV1, PluginDistributionPortV1, ShellHostPortsV1, UiPreferenceVocabularyV1 } from "@semio-tech/framework-renderer-react";
+import { DOCUMENT_ACCESS_PORT_V1 } from "./📄️document-access/🟦️.ts";
 import { UI_OPERATION_REVEAL_DELAY_V1 } from "@semio-tech/framework-os/config/schema";
 import { UI_PREFERENCE_MUTATION_KEYS, uiPreferenceMutationDataClassV1 } from "@semio-tech/framework-os/config/schema/mutations";
 import { MODULE_EXTENSION_ROUTE } from "@semio-tech/plugin-registry/deployment";
@@ -14,8 +13,6 @@ import pluginModuleStoreWorkerUrl from "@semio-tech/plugin-registry/hub-source/s
 import { admitPluginCatalogV1, pluginCatalogV1 } from "../../🔌️plugin/📇️registry/🟦️.ts";
 import { createShellArtifactAccessV1 } from "../../📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗿️artifact-access-port/🟦️.ts";
 import { WASM_BINDINGS_V1 } from "./🕸️wasm-bindings/🟦️.ts";
-
-const declaredAccessPolicy = parseDirectoryAccessPolicyV1(accessPolicy);
 
 /** 🗂️ The preference mutation vocabulary read from the mutation schema and the data classes of its keys. */
 export const UI_PREFERENCE_VOCABULARY_V1: UiPreferenceVocabularyV1 = Object.freeze({
@@ -45,8 +42,6 @@ const PLUGIN_DISTRIBUTION_PORT_V1: PluginDistributionPortV1 = Object.freeze({
         })
       : null,
 });
-
-const DOCUMENT_ACCESS_PORT_V1: DocumentAccessPortV1 = Object.freeze({ permitsDocumentWrite: (role) => directoryAccessPermits(declaredAccessPolicy, [role], "document.write") });
 
 /** 🪝️ Every port the React shell host reads, bound to this product; a product root supplies the ports only it can know, such as its Open file format catalog. */
 export function createFrameworkOsHostPortsV1(productPorts: Pick<ShellHostPortsV1, "formatCatalog" | "samples"> = {}): ShellHostPortsV1 {

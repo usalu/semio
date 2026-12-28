@@ -103,6 +103,21 @@ impl Default for Block5dSnapshot {
     }
 }
 
+impl Block5dSnapshot {
+    /// 🎞️ Packs both source cameras with authored source context such as a view, description, variant or compatibility rule.
+    pub fn source_preview(&self) -> Option<([f64; 3], [f64; 7])> {
+        let view2 = &self.camera2d;
+        let view3 = &self.camera3d;
+        let [x, y, z] = view3.position;
+        let [tx, ty, tz] = view3.target;
+        let planar = [view2.x, view2.y, view2.zoom];
+        let spatial = [x, y, z, tx, ty, tz, view3.zoom];
+        (planar.map(f64::to_bits) != [0.0, 0.0, 1.0].map(f64::to_bits)
+            || spatial.map(f64::to_bits) != [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0].map(f64::to_bits)
+            || !self.meta.description.is_empty() || self.part_kind.variant.is_some() || !self.compatibility.is_empty()).then_some((planar, spatial))
+    }
+}
+
 use semio_framework_pack_json::json;
 
 /// 🗺️ Projects authored planar geometry into the generic, locally navigable canvas.

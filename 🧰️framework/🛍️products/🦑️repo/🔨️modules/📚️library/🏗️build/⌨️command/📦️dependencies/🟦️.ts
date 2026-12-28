@@ -34,6 +34,18 @@ export async function ensureMissingPythonV1(check:()=>void,missing:()=>boolean|P
  });
 }
 
+/** 🛂️ Accepts only the producer’s direct, pre-publication admission refusal. */
+export function dependencyCommandAdmissionV1(error:unknown):Readonly<{scope:string;neededBytes:number;freeBytes:number}>|undefined{
+ const cause=error instanceof Error?error.cause:undefined;
+ if(!cause||typeof cause!=="object"||!("purpose" in cause)||cause.purpose!=="dependency-admission-refusal"||!("version" in cause)||cause.version!==1||!("scope" in cause)||typeof cause.scope!=="string"||!cause.scope||!("neededBytes" in cause)||!Number.isSafeInteger(cause.neededBytes)||Number(cause.neededBytes)<0||!("freeBytes" in cause)||!Number.isSafeInteger(cause.freeBytes)||Number(cause.freeBytes)<0)return undefined;
+ return {scope:cause.scope,neededBytes:Number(cause.neededBytes),freeBytes:Number(cause.freeBytes)};
+}
+
+/** 🔁️ Retries a command once only after its scoped invocation has closed and its remedy succeeds. */
+export async function retryDependencyCommandV1(run:()=>Promise<void>,remedy:(error:unknown)=>Promise<boolean>):Promise<void>{
+ try{await run();}catch(error){if(!await remedy(error))throw error;await run();}
+}
+
 /** 📦️ Runs dependency production without importing command-driver tests or graph task backends. */
 export async function runCapturedBuildSourceV1(args:readonly string[],proof:CapturedBuildCommandProofV1):Promise<void>{
  if(answerKernelCheckV1(args,proof))return;
@@ -45,7 +57,7 @@ export async function runCapturedBuildSourceV1(args:readonly string[],proof:Capt
   const withCommand=(body:(context:RepositoryCommandContextV1,actual:ResourceLeaseControl)=>Promise<void>)=>
    withRepositoryCommandDiagnosticsV1(root,original,phase,actual=>withRepositoryCommandEnvironmentV1(root,args,original,actual,context=>body(context,actual)));
   let ensure=false;
-  await withCommand(async({resolved,invocation},actual)=>{
+  await retryDependencyCommandV1(()=>withCommand(async({resolved,invocation},actual)=>{
    const{mode,selection}=readBuildDependencyInvocationV1(resolved.args);
    if(mode==="ensure"){
     const{ensureBuildEnvironmentV1,capacityBuildEnvironmentInstallerV1}=await import("../../🚀️bootstrap/🟦️.ts");
@@ -56,6 +68,11 @@ export async function runCapturedBuildSourceV1(args:readonly string[],proof:Capt
    }
    await new(mode==="lock"?RefreshLockScript:SyncScript)(root,root,invocation).run(selection.kind==="all"?["--all"]:selection.kind==="scope"?["--scope",selection.owner]:selection.owners.flatMap(owner=>["--scope",owner]));
    if(pythonSyncDueV1(mode,selection,pythonEnvironmentMissingV1(root)))await new NativeDependenciesScript(root,root,invocation).run(["python"]);
+  }),async error=>{
+   checkResourceLeaseControl(phase);
+   const refusal=dependencyCommandAdmissionV1(error);if(refusal===undefined)return false;
+   const {growJavascriptDependencyImageV1}=await import("../../../⚡️caching/🚀️bootstrap/📦️dependencies/🪴️image-growth/🟦️.ts"),grown=await growJavascriptDependencyImageV1(root,original,phase,refusal);
+   checkResourceLeaseControl(phase);return grown;
   });
   if(ensure)await ensureMissingPythonV1(
    ()=>checkResourceLeaseControl(phase),

@@ -1,0 +1,14 @@
+[
+  {
+    "fixture": "empty",
+    "expected": 0
+  },
+  {
+    "fixture": "demo",
+    "expected": null
+  },
+  {
+    "fixture": "demo-without-links",
+    "expected": 0
+  }
+]

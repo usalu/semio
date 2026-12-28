@@ -127,11 +127,11 @@
       "defect": "missing-bin-chunk",
       "description": "The buffer has no uri and no BIN chunk supplies its bytes.",
       "bytes": 516,
-      "expected": "opens without loss, draws what is valid and reports the code with severity error",
+      "expected": "refuses the document because the declared binary data is missing",
       "referenceGltfTransform": "rejected: undefined is not an object (evaluating 'a.buffer')",
       "referenceValidatorErrors": 1,
-      "expect": "finding",
-      "code": "buffer-too-short"
+      "expect": "refuse",
+      "code": "invalid-document"
     },
     {
       "file": "invalid-utf8-json.glb",

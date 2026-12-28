@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "presets": [
+    { "label": "SVG Rectangle", "format": "svg", "shape": "rectangle" },
+    { "label": "PNG Ellipse", "format": "png", "shape": "ellipse" }
+  ],
+  "archive": "images.zip"
+}

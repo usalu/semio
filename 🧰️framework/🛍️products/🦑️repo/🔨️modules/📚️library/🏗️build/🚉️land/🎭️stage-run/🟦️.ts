@@ -1,4 +1,5 @@
-import {preparePersistentPhysicalLockV1} from "../../../../../../../🔨️modules/🏃️process/🔒️leases/📁️physical/🟦️.ts";
+import {stageOverlayLockV1} from "./🧹️retention/🟦️.ts";
+export {stageOverlayLockV1} from "./🧹️retention/🟦️.ts";
 import {createHash} from "node:crypto";
 import {constants,copyFileSync,existsSync,lstatSync,mkdirSync,readFileSync,realpathSync,renameSync,rmSync,statSync,unlinkSync,writeFileSync} from "node:fs";
 import {basename,dirname,join,resolve} from "node:path";
@@ -28,7 +29,7 @@ export type StageRunLanguageV1="en"|"de";
 /** 🎬️ The commands of `repo stage`. */
 export type StageRunCommandV1="test"|"typecheck"|"lock"|"cargo"|"quickcheck";
 /** 🧾️ The verdict of a run: a result of the land check, named by the command that ran. */
-export type StageRunResultV1=Readonly<{version:1;command:StageRunCommandV1;stage:string;overlay:string;status:"passed"|"failed"|"unverified"|"cancelled";seconds:number;lines:readonly string[]}>;
+export type StageRunResultV1=Readonly<{version:1;command:StageRunCommandV1;stage:string;overlay:string;status:"passed"|"failed"|"unverified"|"cancelled"|"banned";seconds:number;lines:readonly string[]}>;
 /** 🔌️ The seams of a run; tests replace them, the defaults are the land gates. */
 export type StageRunPortsV1=Readonly<Pick<LandGatePortsV1,"tests"|"typecheck"|"affected">&{build?:typeof landBuildOverlayV1;policy?:LandPolicyV1;overlayBase?:string;rule?:typeof STAGE_RUN_PROTOCOL_V1;journal?:StageSyncJournalV1|null;now?:()=>number;pool?:StagePoolPolicyV1&Readonly<{images?:import("./💿️images/🟦️.ts").StageImagesPortsV1;count?:number}>;omitted?:OmittedFoldersV1;cloneTree?:CloneTreeV1}>;
 /** 🎛️ What one run needs besides its ports. */
@@ -48,15 +49,7 @@ export function stageOverlayPathV1(base:string,directory:string,lane:string,rule
  return overlay;
 }
 
-/** 🔒️ Holds the writer of one overlay until release or process exit. */
-export function stageOverlayLockV1(overlay:string):()=>void{
- const writer=preparePersistentPhysicalLockV1(overlay+STAGE_RUN_PROTOCOL_V1.writerLockSuffix);
- try{
-  if(!writer.tryLock("exclusive"))throw refuseStageRunV1("refused","overlay.busy",{overlay});
-  writer.verify();
-  return writer.close;
- }catch(error){writer.close();throw error;}
-}
+
 
 /** 🪞️ Mirrors the live folder `source` as a real folder `target`, in place and incrementally (see `stageSyncTreeV1`): a member named in `skip` (dependencies, build output, the repository) is linked to the live one, because such a folder is read-only for tests and a copy of it would cost more than it protects. No folder of the mirror is a link to a folder with sources, so a child process that resolves a sibling path stays inside the overlay. */
 export async function stageMirrorTreeV1(source:string,target:string,skip:readonly string[],signal?:AbortSignal):Promise<void>{
@@ -346,17 +339,18 @@ export async function stageTestV1(request:StageRunRequestV1,ports:StageRunPortsV
   const lines:string[]=[],run=ports.tests??landTestsV1,state=machinePathV1(realpathSync(request.root),".cache");
   if(!files.length)return {version:1,command:"test",stage:request.directory,overlay,status:"failed",seconds:seconds(begin,now),lines:[text("none.tests")]} as StageRunResultV1;
   notice(text("progress.tests",{count:files.length}));
-  let failed=false,unverified=false;
+  let failed=false,unverified=false,banned=false;
   for(const [index,file] of files.entries()){
    if(request.signal?.aborted)break;
    notice(text("progress.test",{index:index+1,count:files.length,file}));
    const outcome:LandTestOutcomeV1=await run({overlay,machineRoot:realpathSync(request.root),state,language:request.language,notice,files:[file],...request.signal?{signal:request.signal}:{}});
    lines.push(...landIncompleteTestLinesV1(request.language,outcome.notVerified??[],[],outcome.expired??[]),...outcome.lines);
-   const incomplete=outcome.unverified===true||Boolean(outcome.notVerified?.length)||Boolean(outcome.expired?.length);
+   const incomplete=outcome.unverified===true||Boolean(outcome.notVerified?.some(row=>!row.banned))||Boolean(outcome.expired?.length);
+   banned ||= Boolean(outcome.notVerified?.some(row=>row.banned));
    unverified ||= incomplete;
    failed ||= Boolean(outcome.failures?.length)||(!outcome.passed&&!incomplete);
   }
-  const status=request.signal?.aborted?"cancelled":failed?"failed":unverified?"unverified":"passed";
+  const status=request.signal?.aborted?"cancelled":failed?"failed":unverified?"unverified":banned?"banned":"passed";
   return {version:1,command:"test",stage:request.directory,overlay,status,seconds:seconds(begin,now),lines:[...lines,...stageOmittedHintsV1(lines,request.language)]} as StageRunResultV1;
  });
 }

@@ -113,6 +113,8 @@ pub struct ShellDockState {
     /// the flattened counterpart of the eight `PanelAnchorState`s.
     pub mobile_panel_visible: bool,
     pub mobile_panel_path: Vec<String>,
+    pub mobile_panel_page: Option<(usize, usize)>,
+    pub mobile_panel_folded: Option<String>,
     /// 🖱️ Last-rendered full window content bounds per window id — used to apply the active utility's
     /// cursor while the pointer is inside that window's frame (Architecture Decision 8, P5).
     pub window_content_rects: HashMap<String, Rect>,

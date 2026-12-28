@@ -1,0 +1,54 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "id": "a process outside tests keeps the home of the machine",
+   "artifact": null,
+   "nodeEnv": null,
+   "home": "machine",
+   "expected": "machine"
+  },
+  {
+   "id": "a production environment keeps the home of the machine",
+   "artifact": null,
+   "nodeEnv": "production",
+   "home": "machine",
+   "expected": "machine"
+  },
+  {
+   "id": "a test process gets the home inside its folder instead of the machine's",
+   "artifact": true,
+   "nodeEnv": "test",
+   "home": "machine",
+   "expected": "made-up"
+  },
+  {
+   "id": "the preload alone is sign enough",
+   "artifact": true,
+   "nodeEnv": null,
+   "home": "machine",
+   "expected": "made-up"
+  },
+  {
+   "id": "a home the test made inside its folder is used",
+   "artifact": true,
+   "nodeEnv": "test",
+   "home": "own",
+   "expected": "own"
+  },
+  {
+   "id": "a test process without a folder is refused",
+   "artifact": null,
+   "nodeEnv": "test",
+   "home": "machine",
+   "expected": "refused"
+  },
+  {
+   "id": "an empty folder name is no folder",
+   "artifact": false,
+   "nodeEnv": null,
+   "home": "machine",
+   "expected": "refused"
+  }
+ ]
+}

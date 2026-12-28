@@ -160,7 +160,7 @@ pub struct PdfFormXObject {
     pub id: String,
     pub bbox: PdfRect,
     #[value(default = "PdfFormXObject::identity")]
-    pub matrix: PdfMatrix,
+    pub matrix: [f64; 6],
     #[value(default)]
     pub content: Vec<PdfOp>,
     #[value(default, skip_serializing_if = "Option::is_none")]
@@ -174,7 +174,7 @@ pub struct PdfFormXObject {
 }
 
 impl PdfFormXObject {
-    pub(super) fn identity() -> PdfMatrix {
+    pub(super) const fn identity() -> PdfMatrix {
         PDF_IDENTITY_MATRIX
     }
     pub fn new(id: impl Into<String>, bbox: PdfRect, content: Vec<PdfOp>) -> Self {

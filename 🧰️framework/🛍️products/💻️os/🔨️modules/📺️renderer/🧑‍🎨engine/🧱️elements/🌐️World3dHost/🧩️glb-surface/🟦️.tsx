@@ -4,6 +4,9 @@
  */
 
 import { parseByteFileUrl } from "../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
+import { httpWorldMeshUrl, ownedWorldMeshRequests, readWorldMeshDependency, worldHttpMeshTransfers } from "../🌐️http-mesh-transfer/🟦️.ts";
+import { parseWorldGlb } from "../🌐️http-mesh-transfer/🧩️gltf/🟦️.ts";
+import { worldMeshProgressEvents, type WorldMeshProgress, type WorldMeshDownload } from "../⏳️mesh-loading/📏️progress/🟦️.ts";
 import { pageByteFileSources } from "../🫙️byte-file-source/🟦️.ts";
 import { publishedPageUrl } from "@semio-tech/framework/assets/published-page";
 import * as React from "../../⚛️react-port/🟦️.ts";
@@ -34,7 +37,7 @@ import { world3dGlbSubElementMeshData, type World3dSubElementPaint } from "../�
 import { GLB_MESH_FRAME_ROTATION_X, WORLD_MESH_OUTLINE_USER_DATA_KEY } from "@semio-tech/framework/infinite/world/r3f";
 import { type WorldEnvironmentMaterialRecord, type WorldMeshData, type WorldSelectionTargets } from "../🔭️scene-schema/🟦️.ts";
 import { useFrame, useLoader, useThree } from "../🎨️mesh-render/🟦️.tsx";
-import { type MeshStyleKind } from "../🎨️mesh-render/🖌️mesh-style-palette/🟦️.ts";
+import { WorldBrandContext, type WorldBrand, type MeshStyleKind } from "../🎨️mesh-render/🖌️mesh-style-palette/🟦️.ts";
 import { celebrateConicAngleRadians, createCelebratingConicMaterial } from "../🎨️mesh-render/🎊️instance-celebration/🟦️.ts";
 import { buildFaceOverlayGeometry, buildVertexOverlayGeometry, buildVertexPickData } from "../🎨️mesh-render/🔺️mesh-geometry-and-appearance/🟦️.ts";
 import { applyGlbMeshEdgeBorders, GLB_MESH_LOCAL_BOUNDS, glbMeshFrameCorners, WORLD_VERTEX_DOT_PX } from "../🎨️mesh-render/🪟️glb-bounds-and-styling/🟦️.ts";
@@ -43,7 +46,7 @@ import { applyWorldInstanceMeshRaycast } from "../🔗️instance-selection/🟦
 //#region 🔖️World3dHost
 //#region WorldSceneParsing
 /** 🎭️ Clones authored materials for neutral styles and applies reversible active selection paint. */
-export function cloneWorldGlbSurface(source:Object3D,revision:MeshStyleKind,style:{meshColor:string;emissiveIntensity:number;opacity:number},emissive=style.meshColor):Object3D {
+export function cloneWorldGlbSurface(source:Object3D,revision:MeshStyleKind,style:{meshColor:string;emissiveIntensity:number;opacity:number},emissive=style.meshColor,brand?:WorldBrand):Object3D {
   const cloned=source.clone(true);const owned=new Set<MeshStandardMaterial|ShaderMaterial>();const retained=new Map<object,MeshStandardMaterial>();const textures=new Map<Texture,Map<string,Texture>>();const geometries=new Set<BufferGeometry>();
   cloned.userData.semioOwnedSurfaceMaterials=owned;cloned.userData.semioOwnedSurfaceGeometries=geometries;
   try {cloned.traverse(child=>{
@@ -70,7 +73,7 @@ export function cloneWorldGlbSurface(source:Object3D,revision:MeshStyleKind,styl
       if(missing.length){const geometry=child.geometry.clone();for(const set of missing){const attribute=geometry.getAttribute(`texcoord_${set}`);if(!attribute){geometry.dispose();throw new Error("GLB texture references an absent UV set");}geometry.setAttribute(set?`uv${set}`:"uv",attribute);}child.geometry=geometry;geometries.add(geometry);}
 
     }else{
-      const material=revision === "celebrated" ? createCelebratingConicMaterial(style.opacity) : new MeshStandardMaterial({polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,color:new Color(style.meshColor),emissive:new Color(emissive),emissiveIntensity:style.emissiveIntensity,metalness:0,roughness:1,transparent:style.opacity<1,opacity:style.opacity});
+      const material=revision === "celebrated" ? createCelebratingConicMaterial(style.opacity,brand) : new MeshStandardMaterial({polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,color:new Color(style.meshColor),emissive:new Color(emissive),emissiveIntensity:style.emissiveIntensity,metalness:0,roughness:1,transparent:style.opacity<1,opacity:style.opacity});
       child.material=material;owned.add(material);
     }
   });}catch(error){cloned.userData.semioOwnedSurfaceTextures=new Set([...textures.values()].flatMap(roles=>[...roles.values()]));disposeWorldGlbSurface(cloned);throw error;}
@@ -85,6 +88,91 @@ export function disposeWorldGlbSurface(scene:Object3D):void {
   const geometries=scene.userData.semioOwnedSurfaceGeometries as Set<BufferGeometry>|undefined;for(const geometry of geometries??[])geometry.dispose();geometries?.clear();delete scene.userData.semioOwnedSurfaceGeometries;
   const textures=scene.userData.semioOwnedSurfaceTextures as Set<Texture>|undefined;for(const texture of textures??[])texture.dispose();textures?.clear();delete scene.userData.semioOwnedSurfaceTextures;
   scene.traverse(child=>{if(child instanceof LineSegments && child.userData[WORLD_MESH_OUTLINE_USER_DATA_KEY]){const material=child.material;for(const owned of Array.isArray(material)?material:[material])owned.dispose();}});
+}
+
+const httpBodies = worldHttpMeshTransfers();
+const activeHttpAssets = new Map<string, Map<string, number>>();
+const httpAssets = ownedWorldMeshRequests(async (url, signal) => {
+  const active = new Map<string, number>();
+  activeHttpAssets.set(url, active);
+  const read = async (dependency: string) => {
+    active.set(dependency, (active.get(dependency) ?? 0) + 1);
+    worldMeshProgressEvents.update();
+    try {
+      return await readWorldMeshDependency(httpBodies, dependency, signal);
+    } finally {
+      const remaining = active.get(dependency)! - 1;
+      if (remaining) active.set(dependency, remaining);
+      else active.delete(dependency);
+      worldMeshProgressEvents.update();
+    }
+  };
+  try {
+    const loaded = await parseWorldGlb(new GLTFLoader(), await read(url), read, signal);
+    signal.throwIfAborted();
+    return loaded;
+  } finally {
+    if (activeHttpAssets.get(url) === active) activeHttpAssets.delete(url);
+    worldMeshProgressEvents.update();
+  }
+}, url => useLoader.clear(WorldGlbLoader, url));
+
+/** 📊️ Lists active, known-length transfers for one pending scene mesh. */
+export const worldGlbProgress: WorldMeshProgress = {
+  subscribe: worldMeshProgressEvents.subscribe,
+  revision: worldMeshProgressEvents.revision,
+  active(url) {
+    if (parseByteFileUrl(url)) {
+      const bytes = pageByteFileSources.downloading(url);
+      return bytes && [bytes];
+    }
+    const dependencies = activeHttpAssets.get(worldGlbDeliveryUrl(url));
+    if (!dependencies?.size) return undefined;
+    const transfers: WorldMeshDownload[] = [];
+    for (const dependency of dependencies.keys()) {
+      const bytes = httpBodies.progress(dependency);
+      if (!bytes) return undefined;
+      transfers.push(bytes);
+    }
+    return transfers;
+  },
+};
+
+class WorldGlbLoader extends GLTFLoader {
+  override load(...args: Parameters<GLTFLoader["load"]>) {
+    const [url, onLoad, , onError] = args;
+    if (!/^https?:\/\//u.test(url)) return super.load(...args);
+    void httpAssets.load(url).then(onLoad, onError);
+  }
+}
+
+function worldGlbDeliveryUrl(url: string): string {
+  const delivery = publishedPageUrl(meshAssetTransportUrl(url, MESH_DELIVERY_CATALOG));
+  return typeof document === "undefined" ? delivery : httpWorldMeshUrl(delivery, document.baseURI) ?? delivery;
+}
+
+function worldGlbLoaderUrl(url: string): string {
+  return parseByteFileUrl(url) ? pageByteFileSources.suspend(url) : worldGlbDeliveryUrl(url);
+}
+
+/** 🛑️ A source can release either its shared replicated read or its public mesh transfer. */
+export function worldGlbSourceCanCancel(url: string): boolean {
+  return parseByteFileUrl(url) !== null || /^https?:\/\//u.test(worldGlbDeliveryUrl(url));
+}
+
+/** 🧷️ Keeps a mesh request live for a committed renderer consumer. */
+export function retainWorldGlbSource(url: string): (() => void) | undefined {
+  if (parseByteFileUrl(url)) return pageByteFileSources.retain(url);
+  const delivery = worldGlbDeliveryUrl(url);
+  return /^https?:\/\//u.test(delivery) ? httpAssets.retain(delivery) : undefined;
+}
+
+/** 🔄️ Clears exactly the renderer cache entry keyed by this mesh's delivery URL. */
+export function resetWorldGlbCache(url: string): void {
+  const replicated = parseByteFileUrl(url) !== null;
+  if (replicated) pageByteFileSources.resetFailed(url);
+  const delivery = replicated ? pageByteFileSources.resolvedUrl(url) : worldGlbDeliveryUrl(url);
+  if (delivery !== undefined) useLoader.clear(WorldGlbLoader, delivery);
 }
 
 export function GlbInstanceMesh({
@@ -113,7 +201,7 @@ export function GlbInstanceMesh({
   /** 🪪️ Receives the merged picking mesh with the GLB's own `_FACE_ID`/`_VERTEX_ID` tables (`null` without triangles) and renders sub-element overlays in the GLB frame. */
   readonly subElements?: (mesh: WorldMeshData | null) => React.ReactNode;
 }) {
-  const gltf = useLoader(GLTFLoader, parseByteFileUrl(url) ? pageByteFileSources.suspend(url) : publishedPageUrl(meshAssetTransportUrl(url, MESH_DELIVERY_CATALOG)));
+  const gltf = useLoader(WorldGlbLoader, worldGlbLoaderUrl(url));
   const subMesh = useMemo(() => {
     if (!subElements) return null;
     const data = world3dGlbSubElementMeshData(gltf.scene);
@@ -125,12 +213,14 @@ export function GlbInstanceMesh({
     if (corners.length === 8) GLB_MESH_LOCAL_BOUNDS.set(url, corners);
   }
   const celebrating = revision === "celebrated";
+  const palette = React.useContext(WorldBrandContext);
+  const brand = celebrating ? palette : undefined;
   const scene = useMemo(() => {
-    const cloned=cloneWorldGlbSurface(gltf.scene,revision,{meshColor:color,emissiveIntensity,opacity},emissive);
+    const cloned=cloneWorldGlbSurface(gltf.scene,revision,{meshColor:color,emissiveIntensity,opacity},emissive,brand);
     cloned.traverse(child=>{if(child instanceof Mesh){child.castShadow=shadowEnabled===true;child.receiveShadow=shadowEnabled===true;}});
     applyGlbMeshEdgeBorders(cloned, borderColor);
     return cloned;
-  }, [gltf.scene, material?.metalness, material?.roughness, shadowEnabled, color, emissive, emissiveIntensity, opacity, borderColor, revision, celebrating]);
+  }, [gltf.scene, material?.metalness, material?.roughness, shadowEnabled, color, emissive, emissiveIntensity, opacity, borderColor, revision, brand]);
   useEffect(()=>()=>disposeWorldGlbSurface(scene),[scene]);
   useFrame(() => {
     if (!celebrating) return;
@@ -295,7 +385,7 @@ function extractGlbCollisionMesh(gltf: Awaited<ReturnType<GLTFLoader["loadAsync"
  * actor, whose mesh store is not part of any checkpoint) could never be told again — see
  * {@link Puzzle3dBrushMeshRegistry}. */
 export function BrushMeshRegistrar({ url, revision, onRegister }: { readonly url: string; readonly revision: number; readonly onRegister: (url: string, positions: number[], indices: number[]) => void }) {
-  const gltf = useLoader(GLTFLoader, parseByteFileUrl(url) ? pageByteFileSources.suspend(url) : publishedPageUrl(meshAssetTransportUrl(url, MESH_DELIVERY_CATALOG)));
+  const gltf = useLoader(WorldGlbLoader, worldGlbLoaderUrl(url));
   useEffect(() => {
     const mesh = extractGlbCollisionMesh(gltf);
     if (mesh.positions.length === 0 || mesh.indices.length === 0) return;
@@ -318,7 +408,7 @@ function meshBounds(positions: readonly number[]): number[] {
 
 /** 🗂️ Reports the source layers of one loaded GLB, and its box in the world frame, to the guest that asked for them under `token`. */
 export function SourceLayerReporter({ url, token, onReport }: { readonly url: string; readonly token: string; readonly onReport: (token: string, list: SourceLayerList, bounds: number[]) => void }) {
-  const gltf = useLoader(GLTFLoader, parseByteFileUrl(url) ? pageByteFileSources.suspend(url) : publishedPageUrl(meshAssetTransportUrl(url, MESH_DELIVERY_CATALOG)));
+  const gltf = useLoader(WorldGlbLoader, worldGlbLoaderUrl(url));
   useEffect(() => {
     onReport(token, sourceLayerNames(gltf.parser, gltf.scene), meshBounds(extractGlbCollisionMesh(gltf).positions));
   }, [gltf, onReport, token]);
@@ -328,7 +418,7 @@ export function SourceLayerReporter({ url, token, onReport }: { readonly url: st
 /** 🥽️ One loaded GLB as the single welded geometry a tool run trace instance draws through, already in the
  * {@link GLB_MESH_FRAME_ROTATION_X} frame the instance group applies. */
 export function ToolRunTraceGlbGeometry({ url, onGeometry }: { readonly url: string; readonly onGeometry: (url: string, geometry: BufferGeometry | null) => void }) {
-  const gltf = useLoader(GLTFLoader, parseByteFileUrl(url) ? pageByteFileSources.suspend(url) : publishedPageUrl(meshAssetTransportUrl(url, MESH_DELIVERY_CATALOG)));
+  const gltf = useLoader(WorldGlbLoader, worldGlbLoaderUrl(url));
   useEffect(() => {
     const mesh = extractGlbCollisionMesh(gltf);
     if (mesh.positions.length === 0 || mesh.indices.length === 0) return;

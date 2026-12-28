@@ -8,6 +8,7 @@
 
 use semio_s_artifact_puzzle_2d_records::editor::puzzle2d::terminology::Puzzle2dLabels;
 use {semio_s_artifact_puzzle_2d_mut_any_10::editor::puzzle2d::snapshot::inferred_kind_entries, semio_s_artifact_puzzle_2d_mut_any_10::editor::puzzle2d::snapshot::kind_catalog_entries, semio_s_artifact_puzzle_2d_interaction::editor::puzzle2d::interaction::ui_label, semio_s_artifact_puzzle_2d_mut_any_10::editor::puzzle2d::snapshot::Puzzle2dScene, semio_s_artifact_puzzle_2d_mut_any_10::editor::puzzle2d::snapshot::PUZZLE2D_PLAY_CONTROLLER_ID};
+use semio_s_artifact_puzzle_2d_mut_any_10::editor::puzzle2d::snapshot::puzzle2d_node_kind_rows;
 use semio_plugin::tree_item_with_action;
 use semio_plugin::tree_item_with_action_draggable;
 use semio_plugin::ActionFactory;
@@ -52,26 +53,17 @@ pub fn definition() -> PanelTabDefinition {
 
 //#region 🔖️Render
 fn catalog_kind_label(entry: &Value) -> String {
-    entry.get("name").and_then(|value| value.as_str()).filter(|value| !value.is_empty()).or_else(|| entry.get("id").and_then(|value| value.as_str())).unwrap_or("kind").into()
+    ["label", "name", "id"].iter().find_map(|field| entry.get(*field).and_then(Value::as_str).filter(|value| !value.is_empty())).unwrap_or("kind").into()
 }
 
 fn puzzle2d_catalog_item_drag_data(slice: &str, kind_id: &str, entry: &Value) -> Value {
     let mut payload = json!({ "kindId": kind_id, "catalogSlice": slice });
     if let Some(obj) = payload.as_object_mut() {
-        if let Some(shape) = entry.get("shape") {
-            obj.insert("shape", shape.clone());
-        }
-        if let Some(radius) = entry.get("radius") {
-            obj.insert("radius", radius.clone());
-        }
-        if let Some(width) = entry.get("width") {
-            obj.insert("width", width.clone());
-        }
-        if let Some(height) = entry.get("height") {
-            obj.insert("height", height.clone());
-        }
-        if let Some(icon_kind) = entry.get("iconKind") {
-            obj.insert("iconKind", icon_kind.clone());
+        let presentation = entry.get("presentation");
+        for field in ["shape", "radius", "width", "height", "iconKind"] {
+            if let Some(value) = presentation.and_then(|value| value.get(field)).or_else(|| entry.get(field)) {
+                obj.insert(field, value.clone());
+            }
         }
     }
     semio_framework_pack_json::object([(PUZZLE2D_CATALOGUE_DRAG_MIME.to_string(), Value::String(payload.to_string()))])
@@ -100,14 +92,13 @@ fn kind_catalog_item(section_id: &str, slice: &str, entry: &Value) -> semio_plug
 
 pub fn render(envelope: &Puzzle2dScene, labels: &Puzzle2dLabels, windows: &TreeWindows<'_>) -> semio_plugin::UiAssemblyResult<BuiltNode> {
     let snapshot = &envelope.board_snapshot;
-    let inferred_nodes = inferred_kind_entries(snapshot, "nodes");
+    let node_entries = puzzle2d_node_kind_rows(snapshot);
     let inferred_handles = inferred_kind_entries(snapshot, "handles");
     let inferred_edges = inferred_kind_entries(snapshot, "edges");
-    let node_entries = kind_catalog_entries(snapshot, "nodes").unwrap_or(inferred_nodes.as_slice());
     let handle_entries = kind_catalog_entries(snapshot, "handles").unwrap_or(inferred_handles.as_slice());
     let edge_entries = kind_catalog_entries(snapshot, "edges").unwrap_or(inferred_edges.as_slice());
     PanelTreeBuilder::new(ROOT)?
-        .window_section_or_placeholder(windows, NODES_SECTION, Some(ui_label(labels.nodes.as_str())?), true, node_entries, |entry| kind_catalog_item(NODES_SECTION, "nodes", entry), ui_label(labels.none.as_str())?)?
+        .window_section_or_placeholder(windows, NODES_SECTION, Some(ui_label(labels.nodes.as_str())?), true, &node_entries, |entry| kind_catalog_item(NODES_SECTION, "nodes", entry), ui_label(labels.none.as_str())?)?
         .window_section_or_placeholder(windows, HANDLES_SECTION, Some(ui_label(labels.handles.as_str())?), false, handle_entries, |entry| kind_catalog_item(HANDLES_SECTION, "handles", entry), ui_label(labels.none.as_str())?)?
         .window_section_or_placeholder(windows, EDGES_SECTION, Some(ui_label(labels.edges.as_str())?), false, edge_entries, |entry| kind_catalog_item(EDGES_SECTION, "edges", entry), ui_label(labels.none.as_str())?)?
         .build()

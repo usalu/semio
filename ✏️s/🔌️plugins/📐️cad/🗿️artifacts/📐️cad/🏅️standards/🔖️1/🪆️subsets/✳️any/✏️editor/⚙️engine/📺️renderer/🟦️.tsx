@@ -6,6 +6,7 @@
 // #endregion 🧲️Header
 
 import { reactHostPort, uiDataLabel, WINDOW_SEARCH_USER } from "@semio-tech/ui-react";
+import { installCadContributionsReceiverV1 } from "../🏃️runtime/🟦️.ts";
 import { emptyMeshTransfer, kernelGeometry, solidRef } from "@semio-tech/cad-engine-ts/registry";
 import { resolveTypologyStyle, typologyStyleCacheKey } from "@semio-tech/s-spatial-kernel-ts/geometry/typology";
 import { listStatDefinitionsForModelDefinition, statDefinitionAppliesToScope } from "@semio-tech/s-spatial-kernel-ts/geometry/stats";
@@ -14,6 +15,7 @@ import { Model } from "@semio-tech/s-spatial-kernel-ts/geometry/model";
 import { ensureTypologyObjectFromCreateDiff } from "../🧬️typology/🟦️.ts";
 import { applyModelDiff } from "@semio-tech/s-spatial-kernel-ts/spatial";
 import { mergeInteractionSpatial } from "../🎬️actions/🎰️interaction-state/🟦️.ts";
+
 import { loadSpatialInteraction } from "../🗿️artifact/📚️interaction-catalog/🟦️.ts";
 import { preciseSpatialKernelMath } from "@semio-tech/s-spatial-kernel-ts/preview";
 import { THREE } from "./🔌️ports/🟦️.ts";
@@ -56,6 +58,8 @@ import {
   replUserFacingSuggestionDetail
 } from "./🧾️repl-model/🟦️.tsx";
 import type { RendererTestDependencies } from "./🎒️test-dependencies/🟦️.ts";
+
+if (typeof window !== "undefined") installCadContributionsReceiverV1(window);
 
 export {
   bindScenePreviewKernel,

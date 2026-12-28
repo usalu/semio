@@ -61,8 +61,8 @@ export function registerElementHostsV1(): () => void {
     registerExtensionHostV1(themeScopeExtensionHost),
     registerExtensionHostV1(pointPlotExtensionHost),
     registerLeftoverSelectionPortV1({
-      subscribe: (listener) => subscribeLeftoverWorldSelectionV1(listener),
-      overlay: () => leftoverWorldSelectionOverlayV1(),
+      subscribe: subscribeLeftoverWorldSelectionV1,
+      overlay: leftoverWorldSelectionOverlayV1,
       itemSelected: (itemId, leftoverIds) => leftoverTreeItemSelectedV1(itemId, leftoverIds),
     }),
   ];

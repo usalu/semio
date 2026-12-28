@@ -1,10 +1,12 @@
 /** 🛤️ World3dHost tool-run trace lane: mounts the scene's `toolRunTrace` lane for one window as instanced meshes per mesh and verdict batch. */
-import { useCallback, useEffect, useMemo, useState, Suspense } from "../../⚛️react-port/🟦️.ts";
+import { WorldMeshAsset } from "../⏳️mesh-loading/🟦️.tsx";
+import { useCallback, useEffect, useMemo, useState } from "../../⚛️react-port/🟦️.ts";
 import { BufferGeometry } from "@semio-tech/ui-react";
-import { ToolRunTraceLayer, type ToolRunTraceRecordStore } from "../⏯️tool-run-trace/🟦️.tsx";
+import { ToolRunTraceLayer } from "../⏯️tool-run-trace/🟦️.tsx";
+import { type ToolRunTraceRecordStore } from "../../⏯️tool-run-trace/🟦️.tsx";
 import { type WorldMeshRecord } from "../🔭️scene-schema/🟦️.ts";
 import { geometryFromMesh } from "../🎨️mesh-render/🔺️mesh-geometry-and-appearance/🟦️.ts";
-import { ToolRunTraceGlbGeometry } from "../🧩️glb-surface/🟦️.tsx";
+import { ToolRunTraceGlbGeometry, resetWorldGlbCache, retainWorldGlbSource, worldGlbSourceCanCancel } from "../🧩️glb-surface/🟦️.tsx";
 
 //#region 🔖️World3dHost
 //#region WorldSceneParsing
@@ -36,9 +38,9 @@ export function WorldToolRunTrace({ lane, meshes, trace, focus }: { readonly lan
   return (
     <>
       {urls.map((url) => (
-        <Suspense key={url} fallback={null}>
+        <WorldMeshAsset key={url} url={url} resetCache={resetWorldGlbCache} retainSource={retainWorldGlbSource} canCancelSource={worldGlbSourceCanCancel}>
           <ToolRunTraceGlbGeometry url={url} onGeometry={onGeometry} />
-        </Suspense>
+        </WorldMeshAsset>
       ))}
       <ToolRunTraceLayer lane={lane} store={trace} geometryForMesh={geometryForMesh} focus={focus} />
     </>

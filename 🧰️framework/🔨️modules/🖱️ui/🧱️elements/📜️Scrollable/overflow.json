@@ -1,0 +1,87 @@
+[
+  {
+    "kind": "row",
+    "axis": "vertical",
+    "steps": [
+      -1,
+      0,
+      -1
+    ]
+  },
+  {
+    "kind": "row",
+    "axis": "horizontal",
+    "steps": [
+      -1,
+      0,
+      -1
+    ]
+  },
+  {
+    "kind": "row",
+    "axis": "vertical",
+    "tabIndex": -1,
+    "steps": [
+      -1,
+      -1,
+      -1
+    ]
+  },
+  {
+    "kind": "row",
+    "axis": "horizontal",
+    "tabIndex": 0,
+    "steps": [
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "kind": "area",
+    "axis": "vertical",
+    "steps": [
+      -1,
+      0,
+      -1
+    ]
+  },
+  {
+    "kind": "area",
+    "axis": "horizontal",
+    "steps": [
+      -1,
+      0,
+      -1
+    ]
+  },
+  {
+    "kind": "area",
+    "axis": "vertical",
+    "tabIndex": -1,
+    "steps": [
+      -1,
+      -1,
+      -1
+    ]
+  },
+  {
+    "kind": "area",
+    "axis": "horizontal",
+    "tabIndex": 0,
+    "steps": [
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "kind": "area",
+    "axis": "both",
+    "steps": [
+      -1,
+      0,
+      -1
+    ]
+  }
+]

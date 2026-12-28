@@ -1,6 +1,6 @@
 //! 📐️ Viewport, camera, transform, mask and the layer node tree of the raster document.
 
-pub use semio_s_artifact_raster_raster_content::{RasterFontFamily, RasterLayerContent, RasterShape, RasterStroke, RasterStrokePosition, RasterTextAlignment};
+pub use semio_s_artifact_raster_raster_content::{RasterFontFamily, RasterLayerContent, RasterShape, RasterStroke, RasterStrokePosition, RasterTextAlignment, BOLD_FONT_WEIGHT};
 use super::*;
 pub use semio_framework_pixels_layer_style::{LayerColorOverlay, LayerDropShadow, LayerGlow, LayerGradientOverlay, LayerOutline, LayerOutlinePosition, LayerStyle, LayerStyleFault, parse_style_color, MAX_GLOW_SIZE, MAX_OUTLINE_WIDTH, MAX_SHADOW_BLUR, MAX_SHADOW_OFFSET, MIN_OUTLINE_WIDTH};
 

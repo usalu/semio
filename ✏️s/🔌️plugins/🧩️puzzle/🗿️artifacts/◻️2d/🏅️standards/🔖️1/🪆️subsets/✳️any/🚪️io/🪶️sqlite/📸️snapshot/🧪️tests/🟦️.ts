@@ -4,12 +4,17 @@ import{expect,test}from"bun:test";
 import{Database}from"bun:sqlite";
 import{fileURLToPath}from"node:url";
 import Ajv from"ajv";
+import{Kind,parse as parseGraphql}from"graphql";
+import protobuf from"protobufjs";
 import{applyPatch,getValueByPointer}from"fast-json-patch";
 import fixture from"./🧫️fixtures/🔣️.json";
 import wireSchema from "../../../🔣️json/🔣️.json";
 
 import nativeSchema from"../../../../🧬️schema/📸️snapshot/🔣️.json";
 import artifactSchema from"../../../../🧬️schema/🔣️.json";
+import {parsePuzzle2dCatalogHandleKind,parsePuzzle2dKindCompatibility} from"../../../../🧬️schema/🟦️.ts";
+import diffSchema from"../../../../🧬️schema/🔺️diff/🔣️.json";
+import {parsePuzzle2dKindCompatibilityModification} from"../../../../🧬️schema/🔺️diff/🟦️.ts";
 import * as owner from"../../../../🧬️schema/📸️snapshot/🟦️.ts";
 import {binary64,type Binary64} from "@semio-tech/framework/value/ieee754";
 import{exportSqliteDatabase,importSqliteDatabase,type SqliteDatabase}from"@semio-tech/framework/io/sqlite-snapshot";
@@ -17,27 +22,162 @@ import type{ArtifactSqliteOptions}from"@semio-tech/framework/io/sqlite-snapshot/
 type Handle=Omit<owner.Puzzle2dHandle,"angle"|"radius"|"scale">&{angle:Binary64;radius?:Binary64;scale?:Binary64};
 type Node=Omit<owner.Puzzle2dNode,"x"|"y"|"radius"|"width"|"height"|"scale"|"handles">&{x:Binary64;y:Binary64;radius?:Binary64;width?:Binary64;height?:Binary64;scale?:Binary64;handles:Handle[]};
 type Edge=Omit<owner.Puzzle2dEdge,"gap"|"shift"|"rise"|"rotation"|"turn"|"tilt"|"x"|"y">&{gap:Binary64;shift:Binary64;rise:Binary64;rotation:Binary64;turn:Binary64;tilt:Binary64;x:Binary64;y:Binary64};
-type Template=Omit<owner.Puzzle2dHandleTemplate,"angle"|"t"|"radius">&{angle:Binary64;t?:Binary64;radius?:Binary64};
-type NodeKind=Omit<owner.Puzzle2dCatalogNodeKind,"handles">&{handles:Template[]};
+type NodeKind=own.Puzzle2dSqliteNodeKind;
 type Catalogs=Omit<owner.Puzzle2dKindCatalogs,"nodes">&{nodes:NodeKind[]};
 type Meta=Omit<owner.Puzzle2dMeta,"kindCatalogs">&{kindCatalogs?:Catalogs};
 type Region=Omit<owner.Puzzle2dTargetRegion,"x"|"y"|"width"|"height">&{x:Binary64;y:Binary64;width:Binary64;height:Binary64};
 type Snapshot=Omit<owner.Puzzle2dSnapshot,"camera"|"nodes"|"edges"|"targetRegions"|"meta">&{camera:{x:Binary64;y:Binary64;zoom:Binary64};nodes:Node[];edges:Edge[];targetRegions:Region[];meta:Meta};
 import * as own from"../🟦️.ts";
+function presentationWords(value:owner.Puzzle2dNodeKindPresentation):own.Puzzle2dSqlitePresentation{
+ const {radius,width,height,...style}=value;
+ return {...style,...(radius===undefined?{}:{radius:binary64(radius)}),...(width===undefined?{}:{width:binary64(width)}),...(height===undefined?{}:{height:binary64(height)})};
+}
 function snapshot():Snapshot{
  const source=structuredClone(fixture.snapshot)as owner.Puzzle2dSnapshot;const{kindCatalogs,...meta}=source.meta;
  return{...source,camera:{x:binary64(source.camera.x),y:binary64(source.camera.y),zoom:binary64(source.camera.zoom)},
  nodes:source.nodes.map(({x,y,radius,width,height,scale,handles,...row})=>({...row,x:binary64(x),y:binary64(y),...(radius===undefined?{}:{radius:binary64(radius)}),...(width===undefined?{}:{width:binary64(width)}),...(height===undefined?{}:{height:binary64(height)}),...(scale===undefined?{}:{scale:binary64(scale)}),handles:handles.map(({angle,radius,scale,...handle})=>({...handle,angle:binary64(angle),...(radius===undefined?{}:{radius:binary64(radius)}),...(scale===undefined?{}:{scale:binary64(scale)})}))})),
  edges:source.edges.map(row=>({...row,gap:binary64(row.gap),shift:binary64(row.shift),rise:binary64(row.rise),rotation:binary64(row.rotation),turn:binary64(row.turn),tilt:binary64(row.tilt),x:binary64(row.x),y:binary64(row.y)})),
  targetRegions:source.targetRegions.map(row=>({...row,x:binary64(row.x),y:binary64(row.y),width:binary64(row.width),height:binary64(row.height)})),
- meta:{...meta,...(kindCatalogs===undefined?{}:{kindCatalogs:{...kindCatalogs,nodes:kindCatalogs.nodes.map(row=>({...row,handles:row.handles.map(({angle,t,radius,...handle})=>({...handle,angle:binary64(angle),...(t===undefined?{}:{t:binary64(t)}),...(radius===undefined?{}:{radius:binary64(radius)})}))}))}})}};
+ meta:{...meta,...(kindCatalogs===undefined?{}:{kindCatalogs:{...kindCatalogs,nodes:kindCatalogs.nodes.map(({presentation,...row})=>({...row,...(presentation===undefined?{}:{presentation:presentationWords(presentation)}),handles:row.handles.map(({angle,t,radius,...handle})=>({...handle,angle:binary64(angle),...(t===undefined?{}:{t:binary64(t)}),...(radius===undefined?{}:{radius:binary64(radius)})}))}))}})}};
 }
 const bytes=async(value:Snapshot)=>exportSqliteDatabase(await own.puzzle2dSnapshotToSqliteDatabase(value));
 const restore=async(value:Uint8Array,options:ArtifactSqliteOptions={})=>own.puzzle2dSnapshotFromSqliteDatabase(await importSqliteDatabase(value),options);
-test("Puzzle 2D independent neutral schema admits every persisted board and catalog field",()=>{const validator=new Ajv({strict:false,validateFormats:false}).addSchema(artifactSchema).addSchema(nativeSchema);expect(fixture["control"]["collectionLength"]).toEqual(2048);expect(fixture["control"]["largeTextBytes"]).toEqual(131073);expect(fixture["control"]["maxOwnedBytes"]).toEqual(65536);expect(fixture["control"]["tinyFileBytes"]).toEqual(1024);expect(fixture["semanticCells"]["tableWidths"]).toEqual([["puzzle2d_attribute",7],["puzzle2d_author",8],["puzzle2d_base_kind",4],["puzzle2d_camera",11],["puzzle2d_catalog_edge_kind",9],["puzzle2d_catalog_handle_kind",11],["puzzle2d_catalog_node_kind",11],["puzzle2d_catalog_wire_kind",10],["puzzle2d_compatible_kind",4],["puzzle2d_document",2],["puzzle2d_edge",35],["puzzle2d_handle",18],["puzzle2d_handle_template",19],["puzzle2d_kind_catalogs",2],["puzzle2d_kind_compatibility",8],["puzzle2d_meta",3],["puzzle2d_node",30],["puzzle2d_representation",9],["puzzle2d_representation_tag",4],["puzzle2d_target_region",19]]);expect(fixture["semanticCells"]["fullRows"]).toEqual(42);});
+test("Puzzle 2D independent neutral schema admits every persisted board and catalog field",()=>{const validator=new Ajv({strict:false,validateFormats:false}).addSchema(artifactSchema).addSchema(nativeSchema);expect(fixture["control"]["collectionLength"]).toEqual(2048);expect(fixture["control"]["largeTextBytes"]).toEqual(131073);expect(fixture["control"]["maxOwnedBytes"]).toEqual(65536);expect(fixture["control"]["tinyFileBytes"]).toEqual(1024);expect(fixture["semanticCells"]["tableWidths"]).toEqual([["puzzle2d_attribute",7],["puzzle2d_author",8],["puzzle2d_base_kind",4],["puzzle2d_camera",11],["puzzle2d_catalog_edge_kind",9],["puzzle2d_catalog_handle_kind",13],["puzzle2d_catalog_node_kind",25],["puzzle2d_catalog_wire_kind",10],["puzzle2d_compatible_kind",4],["puzzle2d_document",2],["puzzle2d_edge",35],["puzzle2d_handle",18],["puzzle2d_handle_template",19],["puzzle2d_kind_catalogs",2],["puzzle2d_kind_compatibility",10],["puzzle2d_meta",3],["puzzle2d_node",30],["puzzle2d_representation",9],["puzzle2d_representation_tag",4],["puzzle2d_target_region",19]]);expect(fixture["semanticCells"]["fullRows"]).toEqual(42);});
+test("Puzzle 2D catalog handle ownership is independently validated and stored",async()=>{const expected=snapshot(),handles=expected.meta.kindCatalogs!.handles,validator=new Ajv({strict:false,validateFormats:false}).addSchema(artifactSchema).addSchema(nativeSchema);for(const handle of handles){expect(validator.validate(artifactSchema.$id+"#/$defs/Puzzle2dCatalogHandleKind",handle)).toBe(true);expect(parsePuzzle2dCatalogHandleKind(handle).catalogId).toBe(handle.catalogId)}expect(validator.validate(artifactSchema.$id+"#/$defs/Puzzle2dCatalogHandleKind",{...handles[0],catalogId:""})).toBe(false);expect(()=>parsePuzzle2dCatalogHandleKind({...handles[0],catalogId:""})).toThrow();const data=await bytes(expected),db=Database.deserialize(data);try{expect(db.query("SELECT kind_id,catalog_id FROM puzzle2d_catalog_handle_kind ORDER BY ordinal").all()).toEqual(handles.map(h=>({kind_id:h.id,catalog_id:h.catalogId})));expect((await restore(data)).meta.kindCatalogs!.handles).toEqual(handles)}finally{db.close()}});
 test("Puzzle 2D independent SQLite schema has twenty authored ownership tables",async()=>{const db=new Database(":memory:");try{db.run(await Bun.file(new URL("../🗄️.sql",import.meta.url)).text());expect(db.query("SELECT name FROM sqlite_master WHERE type='table'").all().length).toBe(20);expect(db.query("SELECT name FROM sqlite_master WHERE type='index'").all()).toEqual([]);expect(db.query("PRAGMA table_info(puzzle2d_node)").all().length).toBe(30);expect(db.query("PRAGMA table_info(puzzle2d_edge)").all().length).toBe(35);expect(db.query("PRAGMA table_info(puzzle2d_handle_template)").all().length).toBe(19)}finally{db.close()}});
 test("Puzzle 2D public facade exposes both owned semantic directions",()=>{expect(Object.hasOwn(own,"puzzle2dSnapshotToSqliteDatabase")).toBe(true);expect(Object.hasOwn(own,"puzzle2dSnapshotFromSqliteDatabase")).toBe(true)});
 test("Puzzle 2D independently queryable files retain every scalar ordered catalog and duplicate literal id",async()=>{const expected=snapshot(),data=await bytes(expected),db=Database.deserialize(data,{safeIntegers:true});try{expect(db.query("PRAGMA integrity_check").get()).toEqual({integrity_check:"ok"});expect(db.query("PRAGMA foreign_key_check").all()).toEqual([]);expect(db.query("SELECT rank FROM puzzle2d_author ORDER BY ordinal").all()).toEqual([{rank:-2147483648n},{rank:2147483647n},{rank:null}]);expect(db.query("SELECT tag FROM puzzle2d_representation_tag ORDER BY ordinal").all()).toEqual([{tag:""},{tag:"duplicate"},{tag:"duplicate"}]);expect(db.query("SELECT text,root,visible,locked FROM puzzle2d_node ORDER BY ordinal").all()).toEqual([{text:"😀\0世界",root:0n,visible:0n,locked:1n},{text:null,root:null,visible:null,locked:null}]);expect(await restore(data)).toEqual(expected)}finally{db.close()}});
+test("Puzzle 2D catalog presentation retains exact geometry and independent presence",async()=>{
+ const presentation=fixture.blockPresentation;
+ const source=structuredClone(fixture.snapshot);
+ Object.assign(source.meta.kindCatalogs.nodes[0]!,{presentation});
+ const schema=new Ajv({strict:false,validateFormats:false}).addSchema(artifactSchema).addSchema(nativeSchema);
+ expect(schema.getSchema(artifactSchema.$id+"#/$defs/Puzzle2dCatalogNodeKind")!(source.meta.kindCatalogs.nodes[0])).toBe(true);
+ const {width,height,...style}=presentation;
+ const expected=snapshot();
+ Object.assign(expected.meta.kindCatalogs!.nodes[0]!,{presentation:presentationWords(presentation)});
+ Object.assign(expected.meta.kindCatalogs!.nodes[1]!,{presentation:{}});
+ const data=await bytes(expected),db=Database.deserialize(data,{safeIntegers:true});
+ try {
+  expect(db.query("SELECT presentation_present, shape, width, height, color, icon_kind FROM puzzle2d_catalog_node_kind ORDER BY ordinal").all()).toEqual([
+   {presentation_present:1n,shape:style.shape,width,height,color:style.color,icon_kind:style.iconKind},
+   {presentation_present:1n,shape:null,width:null,height:null,color:null,icon_kind:null},
+  ]);
+  expect(await restore(data)).toEqual(expected);
+  db.run("PRAGMA ignore_check_constraints=ON");
+  db.run("UPDATE puzzle2d_catalog_node_kind SET presentation_present=0 WHERE ordinal=0");
+  await expect(restore(new Uint8Array(db.serialize()))).rejects.toThrow();
+ }finally{db.close()}
+});
+test("Puzzle 2D public GraphQL and Protobuf schemas expose catalog presentation",async()=>{
+ const base=new URL("../../../../🧬️schema/",import.meta.url);
+ for(const prefix of ["","📸️snapshot/","🧬️mutations/"]){
+  const graph=parseGraphql(await Bun.file(new URL(prefix+"🔗️.graphql",base)).text());
+  const types=graph.definitions.filter(definition=>definition.kind===Kind.OBJECT_TYPE_DEFINITION);
+  const fields=(name:string)=>types.find(type=>type.name.value===name)?.fields?.map(field=>field.name.value);
+  expect(fields("Puzzle2dCatalogNodeKind")).toContain("presentation");
+  expect(fields("Puzzle2dCatalogNodeKind")).toContain("variant");
+  expect(fields("Puzzle2dCatalogHandleKind")).toContain("name");
+   expect(fields("Puzzle2dCatalogHandleKind")).toContain("catalogId");
+  expect(fields("Puzzle2dKindCompatibility")).toContain("id");
+  expect(fields("Puzzle2dKindCompatibility")).toContain("catalogId");
+  expect(fields("Puzzle2dNodeKindPresentation")).toEqual(["shape","radius","width","height","color","iconKind"]);
+  const source=await Bun.file(new URL(prefix+"🛰️.proto",base)).text();
+  const namespace=/^package ([\w.]+);/m.exec(source)?.[1];
+  const proto=protobuf.parse(source).root.resolveAll();
+  const handle=proto.lookupType(`${namespace}.Puzzle2dCatalogHandleKind`);
+   expect(handle.fields.catalogId?.id).toBe(11);
+   expect(handle.toObject(handle.decode(handle.encode({id:"shared-port",catalogId:"catalog-a"}).finish()))).toEqual({id:"shared-port",catalogId:"catalog-a"});
+   const compatibility=proto.lookupType(`${namespace}.Puzzle2dKindCompatibility`);
+  const authored={source:"east",target:"west",id:fixture.compatibilityIdentity.id,catalogId:fixture.compatibilityIdentity.catalogId};
+  expect(compatibility.toObject(compatibility.decode(compatibility.encode(authored).finish()))).toEqual(authored);
+  const row=proto.lookupType(`${namespace}.Puzzle2dCatalogNodeKind`);
+  expect(row.fields.presentation?.id).toBe(14);
+  const {variant,authors,attributes}=fixture.catalogMetadata;
+  const data={presentation:fixture.blockPresentation,variant,authors,attributes};
+  expect(row.toObject(row.decode(row.encode(data).finish()))).toEqual(data);
+ }
+});
+test("Puzzle 2D catalog credits and variant round-trip with literal optional values",async()=>{
+ const expected=snapshot();
+ const catalogs=expected.meta.kindCatalogs!;
+ const kind=catalogs.nodes[0]!;
+ delete kind.icon;
+ kind.unit="";
+ kind.variant=fixture.catalogMetadata.variant;
+ kind.attributes=fixture.catalogMetadata.attributes;
+ kind.authors=fixture.catalogMetadata.authors;
+ catalogs.handles[0]!.name=fixture.catalogMetadata.handleName;
+ const schema=new Ajv({strict:false,validateFormats:false}).addSchema(artifactSchema).addSchema(nativeSchema);
+ const schemaId=artifactSchema.$id;
+ const nativeNode={...structuredClone(fixture.snapshot.meta.kindCatalogs.nodes[0]),variant:kind.variant,attributes:kind.attributes,authors:kind.authors};
+ expect(schema.getSchema(schemaId+"#/$defs/Puzzle2dCatalogNodeKind")!(nativeNode)).toBe(true);
+ const data=await bytes(expected),db=Database.deserialize(data);
+ try{
+  expect(db.query("SELECT variant, icon, unit FROM puzzle2d_catalog_node_kind WHERE ordinal=0").get()).toEqual({variant:fixture.catalogMetadata.variant,icon:null,unit:""});
+  expect(db.query("SELECT name FROM puzzle2d_catalog_handle_kind WHERE ordinal=0").get()).toEqual({name:fixture.catalogMetadata.handleName});
+  expect(db.query("SELECT email FROM puzzle2d_author ORDER BY ordinal").all()).toEqual([{email:null},{email:""}]);
+  expect(await restore(data)).toEqual(expected);
+ }finally{db.close()}
+});
+test("Puzzle 2D diff targets a catalog rule across endpoint revisions",async()=>{
+ const base=new URL("../../../../🧬️schema/",import.meta.url);
+ const graph=parseGraphql(await Bun.file(new URL("🔺️diff/🔗️.graphql",base)).text());
+ const rule=graph.definitions.find(definition=>definition.kind===Kind.OBJECT_TYPE_DEFINITION&&definition.name.value==="Puzzle2dKindCompatibilityKey");
+ expect(rule?.kind===Kind.OBJECT_TYPE_DEFINITION&&rule.fields?.map(field=>field.name.value)).toEqual(["source","target","catalogId","ruleId"]);
+ const validator=new Ajv({strict:false,validateFormats:false}).addSchema(artifactSchema).addSchema(diffSchema);
+ const schema=validator.getSchema(diffSchema.$id+"#/$defs/Puzzle2dKindCompatibilityKey")!;
+ const first=fixture.catalogOwnership.beforeRevision[0]!;
+ const key={source:first.source,target:first.target,catalogId:first.catalogId,ruleId:first.id};
+ expect(schema(key)).toBe(true);
+ expect(schema({...key,ruleId:undefined})).toBe(false);
+ const protoText=await Bun.file(new URL("🔺️diff/🛰️.proto",base)).text();
+ const namespace=/^package ([\w.]+);/m.exec(protoText)?.[1];
+ const root=protobuf.parse(await Bun.file(new URL("🛰️.proto",base)).text()).root;
+ const diff=protobuf.parse(protoText,root);
+ expect(diff.imports).toEqual(["🛰️.proto"]);
+ diff.root.resolveAll();
+ const message=root.lookupType(`${namespace}.Puzzle2dKindCompatibilityKey`);
+ expect(message.toObject(message.decode(message.encode(key).finish()))).toEqual(key);
+ expect(parsePuzzle2dKindCompatibilityModification({id:key,patch:{important:true}}).id).toEqual(key);
+ expect(()=>parsePuzzle2dKindCompatibilityModification({id:{...key,ruleId:undefined},patch:{}})).toThrow();
+ expect(()=>parsePuzzle2dKindCompatibilityModification({id:key,patch:{id:"illegal-rekey"}})).toThrow();
+});
+test("Puzzle 2D requires an authored ID and keeps overlapping rules independently",async()=>{
+ const rows=fixture.catalogOwnership.beforeRevision;
+ const validator=new Ajv({strict:false,validateFormats:false}).addSchema(artifactSchema).addSchema(nativeSchema);
+ const schema=validator.getSchema(artifactSchema.$id+"#/$defs/Puzzle2dKindCompatibility")!;
+ for(const rule of rows){
+  expect(schema(rule)).toBe(true);
+  expect(parsePuzzle2dKindCompatibility(rule)).toEqual({...rule,specificity:"handle"});
+ }
+ const malformed={...rows[0],id:""};
+ expect(schema(malformed)).toBe(false);
+ expect(()=>parsePuzzle2dKindCompatibility(malformed)).toThrow();
+ const expected=snapshot();
+ expected.meta.kindCompatibility=rows.map(rule=>({...rule,specificity:"handle"}));
+ const data=await bytes(expected),db=Database.deserialize(data);
+ try{
+  expect(db.query("SELECT catalog_id AS catalogId, rule_id AS id, source, target FROM puzzle2d_kind_compatibility ORDER BY ordinal").all())
+   .toEqual(rows.map(({catalogId,id,source,target})=>({catalogId,id,source,target})));
+  expect(await restore(data)).toEqual(expected);
+ }finally{db.close()}
+});
+test("Puzzle 2D persists authored rule IDs without changing pair order",async()=>{
+ const expected=snapshot();
+ const [first,second]=expected.meta.kindCompatibility;
+ first!.id=fixture.compatibilityIdentity.id;
+ first!.catalogId=fixture.compatibilityIdentity.catalogId;
+ delete second!.id;
+ const data=await bytes(expected),db=Database.deserialize(data);
+ try{
+  expect(db.query("SELECT rule_id,catalog_id,source,target FROM puzzle2d_kind_compatibility ORDER BY ordinal LIMIT 2").all()).toEqual([
+   {rule_id:fixture.compatibilityIdentity.id,catalog_id:fixture.compatibilityIdentity.catalogId,source:first!.source,target:first!.target},
+   {rule_id:null,catalog_id:null,source:second!.source,target:second!.target},
+  ]);
+  expect(await restore(data)).toEqual(expected);
+ }finally{db.close()}
+});
 test("Puzzle 2D preserves absent and present empty catalog ownership",async()=>{for(const present of[false,true]){const expected=snapshot();expected.nodes=[];expected.edges=[];expected.targetRegions=[];expected.meta={kindCompatibility:[],...(present?{manifestId:"",kindCatalogs:{nodes:[],handles:[],edges:[],wires:[]}}:{})};const data=await bytes(expected),db=Database.deserialize(data);try{expect(db.query("SELECT * FROM puzzle2d_kind_catalogs").all().length).toBe(present?1:0);expect(await restore(data)).toEqual(expected)}finally{db.close()}}});
 function fillWords(expected:Snapshot,word:Binary64):void{
  expected.camera={x:word,y:word,zoom:word};
@@ -55,7 +195,7 @@ for(const phase of["projectSnapshot","reconstructSnapshot"]as const)test("Puzzle
 
 /** 📐️ Uses independent SQLite storage classes and UTF8 bytes for the complete authored corpus. */
 test("Puzzle 2D complete semantic cells have independent exact and one-short grants",async()=>{
- expect(fixture["control"]["collectionLength"]).toEqual(2048);expect(fixture["control"]["largeTextBytes"]).toEqual(131073);expect(fixture["control"]["maxOwnedBytes"]).toEqual(65536);expect(fixture["control"]["tinyFileBytes"]).toEqual(1024);expect(fixture["semanticCells"]["tableWidths"]).toEqual([["puzzle2d_attribute",7],["puzzle2d_author",8],["puzzle2d_base_kind",4],["puzzle2d_camera",11],["puzzle2d_catalog_edge_kind",9],["puzzle2d_catalog_handle_kind",11],["puzzle2d_catalog_node_kind",11],["puzzle2d_catalog_wire_kind",10],["puzzle2d_compatible_kind",4],["puzzle2d_document",2],["puzzle2d_edge",35],["puzzle2d_handle",18],["puzzle2d_handle_template",19],["puzzle2d_kind_catalogs",2],["puzzle2d_kind_compatibility",8],["puzzle2d_meta",3],["puzzle2d_node",30],["puzzle2d_representation",9],["puzzle2d_representation_tag",4],["puzzle2d_target_region",19]]);expect(fixture["semanticCells"]["fullRows"]).toEqual(42);
+ expect(fixture["control"]["collectionLength"]).toEqual(2048);expect(fixture["control"]["largeTextBytes"]).toEqual(131073);expect(fixture["control"]["maxOwnedBytes"]).toEqual(65536);expect(fixture["control"]["tinyFileBytes"]).toEqual(1024);expect(fixture["semanticCells"]["tableWidths"]).toEqual([["puzzle2d_attribute",7],["puzzle2d_author",8],["puzzle2d_base_kind",4],["puzzle2d_camera",11],["puzzle2d_catalog_edge_kind",9],["puzzle2d_catalog_handle_kind",13],["puzzle2d_catalog_node_kind",25],["puzzle2d_catalog_wire_kind",10],["puzzle2d_compatible_kind",4],["puzzle2d_document",2],["puzzle2d_edge",35],["puzzle2d_handle",18],["puzzle2d_handle_template",19],["puzzle2d_kind_catalogs",2],["puzzle2d_kind_compatibility",10],["puzzle2d_meta",3],["puzzle2d_node",30],["puzzle2d_representation",9],["puzzle2d_representation_tag",4],["puzzle2d_target_region",19]]);expect(fixture["semanticCells"]["fullRows"]).toEqual(42);
  for(const hex of[undefined,...fixture.binary64Words]){
   const expected=snapshot();if(hex!==undefined)fillWords(expected,{bits:BigInt("0x"+hex)});const database=await own.puzzle2dSnapshotToSqliteDatabase(expected),db=Database.deserialize(await exportSqliteDatabase(database),{safeIntegers:true});let rows:number,cells:number;
   try{expect(db.query("PRAGMA integrity_check").get()).toEqual({integrity_check:"ok"});expect(db.query("PRAGMA foreign_key_check").all()).toEqual([]);

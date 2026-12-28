@@ -46,6 +46,11 @@ function mapClassLegend(classes: unknown): MapClassLegend | undefined {
 /** 🛠️ The map window's toolbar tools. */
 const MAP_TOOLS = ["select", "drawPoint", "drawLine", "drawPolygon", "editVertices", "measure"] as const;
 export type MapTool = (typeof MAP_TOOLS)[number];
+
+export function mapToolForUtility(utility: unknown): MapTool {
+  return MAP_TOOLS.find(tool => tool === utility) ?? "select";
+}
+
 /** 🎛️ The descriptor's `editing` member. */
 export type MapEditing = { readonly tool: MapTool; readonly snap: boolean };
 
@@ -219,7 +224,7 @@ export const EMPTY_MAP_OVERLAY_INDEX: MapOverlayIndex = { layers: [], shapes: []
 export function parseMapEditing(mapDescriptorJson: string): MapEditing {
   try {
     const { editing } = readMapDescriptor(mapDescriptorJson) as { editing?: { tool?: unknown; snap?: unknown } };
-    return { tool: MAP_TOOLS.find((tool) => tool === editing?.tool) ?? "select", snap: editing?.snap !== false };
+    return { tool: mapToolForUtility(editing?.tool), snap: editing?.snap !== false };
   } catch {
     return { tool: "select", snap: true };
   }

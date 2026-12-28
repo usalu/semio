@@ -26,18 +26,18 @@ fn close(a: f32, b: f32) -> bool {
 #[test]
 fn templates_match_the_react_grid_template() {
     for case in law()["templates"].as_array().unwrap() {
-        assert_eq!(table_column_template(u(case, "columns"), u(case, "actions"), u(case, "leading"), u(case, "trailing")), case["template"].as_str().unwrap());
+        assert_eq!(table_column_template(u(case, "columns"), u(case, "actions"), u(case, "leading"), u(case, "trailing"), u(case, "rowPx"), u(case, "frozen")), case["template"].as_str().unwrap());
     }
 }
 
 #[test]
 fn tracks_offsets_and_scroll_range_are_fixed_width() {
     let law = law();
-    let (medium, single) = (f(&law["metrics"], "sizeMediumPx"), f(&law["metrics"], "spacingSinglePx"));
+    let row_px = f(&law["metrics"], "rowPx");
     for case in law["tracks"].as_array().unwrap() {
         let mut widths = vec![TableTrack::FIXED.width(); u(case, "columns")];
         if u(case, "actions") > 0 {
-            widths.push(table_actions_track_px(u(case, "actions"), medium, single));
+            widths.push(table_actions_track_px(u(case, "actions"), row_px));
         }
         let expected: Vec<f32> = case["widths"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap() as f32).collect();
         assert!(widths.iter().zip(&expected).all(|(a, b)| close(*a, *b)) && widths.len() == expected.len(), "{}", case["name"]);

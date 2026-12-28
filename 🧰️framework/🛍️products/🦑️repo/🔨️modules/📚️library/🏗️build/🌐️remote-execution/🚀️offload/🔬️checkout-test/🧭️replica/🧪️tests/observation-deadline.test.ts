@@ -23,6 +23,7 @@ test.each(cases)("$name", async row=>{
  const runBoundedOffloadPhaseV1=async<T>(work:(signal:AbortSignal)=>Promise<T>,options:{milliseconds:number})=>{
   if(options.milliseconds===report){
    if(row.hang.includes("divergence")){started.push("divergence");return {kind:"timeout"};}
+   if("completeAfter" in row && row.completeAfter > options.milliseconds) return {kind:"timeout"};
    return {kind:"done",value:await work(new AbortController().signal)};
   }
   expect(options.milliseconds).toBe(millis);
@@ -41,6 +42,7 @@ test.each(cases)("$name", async row=>{
   readAttestationV1:()=>take("attestation",{platform:"macos"}),
   readNamedReadyWorkerV1:()=>take("reader",{origin:"peer"}),
   fleetManifestDivergedOriginsV1:()=>take("divergence",new Set()),
+  checkoutPeerEligibilityV1:()=>({eligible:true}),checkoutPeerTakesV1:()=>true,
   CHECKOUT_TEST_POLICY_V1:{wait:{replicaMilliseconds:millis}},
  };
  const open=new Function(...Object.keys(ports),code)(...Object.values(ports));
@@ -48,6 +50,10 @@ test.each(cases)("$name", async row=>{
  const failure=await view.peers(undefined,undefined,"peer").then(()=>undefined,(error:unknown)=>error) as {en?:string;de?:string}|undefined;
  const db=new Database(":memory:");
  try{
+  if("completeAfter" in row) {
+   const decision=db.query("SELECT ?1 < ?2 AS completes").get(row.completeAfter,report) as {completes:number};
+   expect(decision.completes).toBe(1);
+  }
   if("unjudged" in row){
    for(const language of ["en","de"] as const)expect(failure?.[language]).toBe(observation.messages[language].unjudged.replace("{path}",store).replace("{milliseconds}",String(report)));
    return;

@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","title":"Local update protection","type":"object","additionalProperties":false,"required":["blocked","failed"],"properties":{"blocked":{"type":"boolean"},"failed":{"type":"boolean"}}}

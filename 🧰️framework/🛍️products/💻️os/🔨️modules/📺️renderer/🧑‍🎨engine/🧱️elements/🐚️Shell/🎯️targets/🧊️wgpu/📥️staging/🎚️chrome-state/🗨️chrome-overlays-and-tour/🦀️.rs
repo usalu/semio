@@ -785,6 +785,14 @@ pub struct ChromeElementRectEntry {
 }
 
 impl ShellChromeBuildState {
+    /// 🎯 Each utility has a window-specific target. Only its active window supplies the short tutorial name.
+    pub fn register_utility_rect(&mut self, control: &str, utility: &str, active: bool, rect: Rect) {
+        self.register_element_rect(control, rect);
+        if active {
+            self.register_element_rect(utility, rect);
+        }
+    }
+
     pub fn register_element_rect(&mut self, id: impl Into<String>, rect: Rect) {
         self.element_rects.insert(id.into(), ChromeElementRectEntry { rect });
     }

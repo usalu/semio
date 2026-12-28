@@ -1,0 +1,15 @@
+{
+  "command": "refresh",
+  "controls": {
+    "tool": "select",
+    "utilities": { "editor": "pan", "properties-2": "measure" }
+  },
+  "declarations": [
+    { "kind": "editor", "action": "apply", "destructive": false },
+    { "kind": "details", "action": "apply", "destructive": true }
+  ],
+  "windows": [
+    { "id": "editor", "kind": "editor", "preview": false },
+    { "id": "properties-2", "kind": "details", "preview": true }
+  ]
+}

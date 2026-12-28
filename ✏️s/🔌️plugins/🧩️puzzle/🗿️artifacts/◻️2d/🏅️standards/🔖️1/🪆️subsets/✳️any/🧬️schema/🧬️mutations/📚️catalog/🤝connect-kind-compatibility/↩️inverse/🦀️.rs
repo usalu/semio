@@ -1,14 +1,14 @@
-//! 👫️ pair it created.
-//! ↩️ Inverse for `ConnectKindCompatibility` — always a `disconnect-kind-compatibility` of the
-use crate::standards::v1::subsets::any::schema::mutations::disconnect_kind_compatibility::DisconnectKindCompatibility;
+//! ↩️ Removes a newly inserted compatibility pair.
+
 use crate::Puzzle2dSnapshot;
-use crate::standards::v1::subsets::any::schema::mutations::connect_kind_compatibility::component::ConnectKindCompatibility;
+use crate::standards::v1::subsets::any::schema::mutations::disconnect_kind_compatibility::{DisconnectKindCompatibility, disconnect_kind_compatibility};
 
-//#region 🔖️Inverse
-pub fn inverse<Op: From<ConnectKindCompatibility> + From<DisconnectKindCompatibility>>(payload: &super::ConnectKindCompatibility, _base: &Puzzle2dSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-    Ok((|| {
-    vec![crate::standards::v1::subsets::any::schema::mutations::disconnect_kind_compatibility::disconnect_kind_compatibility(payload.source.clone(), payload.target.clone())]
-
-    })())
+pub fn inverse<Op: From<DisconnectKindCompatibility>>(payload: &super::ConnectKindCompatibility, base: &Puzzle2dSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
+    if payload.ownership_error().is_some() {
+        return Ok(Vec::new());
+    }
+    if base.meta.kind_compatibility.iter().any(|row| row.identity() == payload.identity()) {
+        return Ok(Vec::new());
+    }
+    Ok(vec![disconnect_kind_compatibility(&payload.record())])
 }
-//#endregion 🔖️Inverse

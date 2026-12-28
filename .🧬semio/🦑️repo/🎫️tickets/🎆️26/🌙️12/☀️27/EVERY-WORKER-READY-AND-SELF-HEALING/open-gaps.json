@@ -105,24 +105,24 @@
   "note": "no real gap: example inside a text or a built file"
  },
  "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/probe.mjs": {
-  "by": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts:324",
-  "origin": "g1-m18",
-  "since": "27 Dec 17:02",
-  "sentMs": 1798387355341.0,
+  "by": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts:325",
+  "origin": "g1-m21",
+  "since": "28 Dec 09:55",
+  "sentMs": 1798448102054.0,
   "note": "no real gap: example inside a text or a built file"
  },
  "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🧪️tests/app.js": {
   "by": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🧪️tests/🟦️.ts:81",
-  "origin": "g1-m22",
-  "since": "27 Dec 01:31",
-  "sentMs": 1798331498629.0,
+  "origin": "g1-m03",
+  "since": "28 Dec 08:43",
+  "sentMs": 1798443812915.0,
   "note": "no real gap: example inside a text or a built file"
  },
  "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🕸️wasm/🌐️browser/flow_core.js": {
-  "by": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🕸️wasm/🌐️browser/📦️publication/🟦️.ts:29",
-  "origin": "g1-m22",
-  "since": "24 Dec 20:14",
-  "sentMs": 1798139686314.0,
+  "by": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🕸️wasm/🌐️browser/📦️publication/🟦️.ts:30",
+  "origin": "g1-m11",
+  "since": "28 Dec 14:17",
+  "sentMs": 1798463857063.0,
   "note": "no real gap: example inside a text or a built file"
  },
  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧪️tests/🧠️module-meta/${name}.ts": {
@@ -224,10 +224,10 @@
   "note": "test only; on no machine that answered, 27 Dec 20:16"
  },
  "✏️s/🔌️plugins/🗒️note/🗿️artifacts/🗒️note/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧿️semio-hubs/🧪️tests/🦀️.rs": {
-  "by": "✏️s/🔌️plugins/🗒️note/🗿️artifacts/🗒️note/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧿️semio-hubs/🦀️.rs:809",
-  "origin": "g1-m21",
-  "since": "24 Dec 01:47",
-  "sentMs": 1798073266119.0,
+  "by": "🧿️semio-hubs/🦀️.rs:809",
+  "origin": "g1-m22",
+  "since": "28 Dec 07:37",
+  "sentMs": 1798439820000.0,
   "note": "test only; on no machine that answered, 27 Dec 20:16"
  },
  "🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧳️original/🧪️tests/own-recovery.json": {
@@ -347,6 +347,41 @@
   "origin": "g1-server",
   "since": "27 Dec 23:27",
   "sentMs": 1798410421531.0,
+  "note": ""
+ },
+ "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🖼️Panel/⌨️keyboard-open/🧪️tests/🔣️.json": {
+  "by": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🖼️Panel/🧪️tests/🧩️component/🟦️.tsx:6",
+  "origin": "g1-m21",
+  "since": "28 Dec 05:05",
+  "sentMs": 1798430743858.0,
+  "note": ""
+ },
+ "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🧊️catalog-silhouette/🧊️catalog-silhouette/🟦️.ts": {
+  "by": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🧊️catalog-silhouette/🏭️folders/🟦️.ts:16",
+  "origin": "g1-m03",
+  "since": "28 Dec 05:24",
+  "sentMs": 1798431840976.0,
+  "note": ""
+ },
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🧫️fixtures/helper.ts": {
+  "by": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🧫️fixtures/🟦️.ts:22",
+  "origin": "g1-server",
+  "since": "28 Dec 05:19",
+  "sentMs": 1798431559909.0,
+  "note": ""
+ },
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️suites/🧪️testing/🌱️genuine-birth/📜️script.ts": {
+  "by": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️suites/🌐️workspace/🟦️.ts:41",
+  "origin": "g1-server",
+  "since": "28 Dec 05:21",
+  "sentMs": 1798431677366.0,
+  "note": ""
+ },
+ "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️native/🧬️value/🌐️plane/🪟️compound/🦀️.rs": {
+  "by": "🌐️plane/🦀️.rs:6",
+  "origin": "g1-m15",
+  "since": "28 Dec 05:17",
+  "sentMs": 1798431420000.0,
   "note": ""
  }
 }

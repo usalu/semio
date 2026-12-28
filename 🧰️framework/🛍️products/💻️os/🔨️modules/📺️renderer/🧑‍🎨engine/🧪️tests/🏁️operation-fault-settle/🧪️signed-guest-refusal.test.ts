@@ -40,28 +40,36 @@ test("signed actor guest faults retain exact owner, classification and notice po
  expect((await exercise(fixture.signedGuest.transport)).outcome.reason).toBe("queue-full");
 });
 
-test("signed actor Paint2D task waits for its exact terminal and cancels its admitted generation", async () => {
+for (const title of ["Paint image", undefined]) test(`signed actor Paint2D waits for its exact terminal (${title ?? "no localized title"})`, async () => {
  const {cancelOperationTaskV1,operationTasksSnapshotV1}=await import("../../🧱️elements/🏛️ShellHost/🏁️operation-settle/🧵️tasks/🟦️.ts");
- let sent:any; let cancelled:any; let finished=false; const mailbox=new BrowserActorActionMailboxV1(request=>{sent=request});
+ let sent:any; let cancelled:any; let finished=false; let observes=false; const mailbox=new BrowserActorActionMailboxV1(request=>{sent=request});
  const action=dispatchDirectBrowserActorAction({
   dispatchDirectBrowserActorCommand:async(_actor:unknown,_invocation:unknown,_view:unknown,_seq:unknown,observe:boolean)=>{
+   observes=observe;
    const promise=mailbox.dispatchCommand(owner,base.actionInvocation,base.commandViewState,observe);
    expect(mailbox.settle({...base.acknowledged,scope:sent.scope,verifiedSurfaceId:sent.verifiedSurfaceId,appChannelVersion:sent.appChannelVersion,activationGeneration:sent.activationGeneration,instanceId:sent.instanceId,surfaceRevision:sent.surfaceRevision,actionSequence:sent.actionSequence,commit:null,started:{operationId:"17",generation:"4"}})).toBe(true);
    return promise;
   },
   uiTerminologyRef:{current:"native"},directBrowserActor:{retained:{actions:mailbox}},targetSession:{pluginId:"x",instanceId:1,app:{id:"editor",windowKinds:[]},viewState:{}},dispatchViewState:{},action:{controllerId:"c",action:"paintStroke",commandAddress:base.actionInvocation.address},dispatchExtraInstances:[],dispatchWindowId:undefined,inputSeq:1,inputOrigin:"user",applied:(commit:unknown)=>({kind:"applied",commit}),refuse:(reason:string)=>({kind:"refused",reason}),refusalReasonForError:(error:Error)=>({reason:"dispatch-failed",detail:error.message}),core:{showTransientNotice(){}},propagateFailure:false,
-  operationLifecycle:{lifecycle:{taskTitle:"Paint image",started(){}},current:()=>true,cancel:async(operation:unknown)=>{cancelled=operation;return {kind:"applied"}}},
+  operationLifecycle:{lifecycle:{...(title === undefined ? {} : { taskTitle: title }),started(){}},current:()=>true,cancel:async(operation:unknown)=>{cancelled=operation;return {kind:"applied"}}},
  } as never).then(value=>{finished=true;return value});
  try {
   await new Promise(resolve=>setTimeout(resolve,350));
-  const task=operationTasksSnapshotV1().find(row=>row.title==="Paint image");
-  expect(task).toBeDefined(); expect(task!.actionId).toBe("paintStroke"); expect(finished).toBe(false); expect(cancelOperationTaskV1(task!.id)).toBe(true);
-  await Promise.resolve(); expect(cancelled).toMatchObject({operationId:"17",generation:"4",operation:17n,generationValue:4n});
+  expect(observes).toBe(true);
+  expect(finished).toBe(false);
+  const task=operationTasksSnapshotV1().find(row=>row.actionId==="paintStroke");
+  if (title === undefined) expect(task).toBeUndefined();
+  else {
+   expect(task?.title).toBe(title);
+   expect(cancelOperationTaskV1(task!.id)).toBe(true);
+   await Promise.resolve();
+   expect(cancelled).toMatchObject({operationId:"17",generation:"4",operation:17n,generationValue:4n});
+  }
   const terminal={kind:"browser-actor-operation-completion",scope:sent.scope,verifiedSurfaceId:sent.verifiedSurfaceId,appChannelVersion:sent.appChannelVersion,activationGeneration:sent.activationGeneration,instanceId:sent.instanceId,surfaceRevision:sent.surfaceRevision,actionSequence:sent.actionSequence,started:{operationId:"17",generation:"4"}};
   expect(mailbox.acceptOperationCompletion({...terminal,started:{operationId:"17",generation:"5"}})).toBe(false);
   expect(finished).toBe(false); expect(mailbox.acceptOperationCompletion(terminal)).toBe(true);
   expect(await action).toEqual({kind:"applied",commit:undefined});
-  expect(operationTasksSnapshotV1().some(row=>row.id===task!.id)).toBe(false);
+  expect(operationTasksSnapshotV1().some(row=>row.actionId==="paintStroke")).toBe(false);
  } finally { mailbox.close("done"); }
 });
 

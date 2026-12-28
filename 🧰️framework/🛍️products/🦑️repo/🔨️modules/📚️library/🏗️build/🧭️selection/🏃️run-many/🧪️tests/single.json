@@ -116,6 +116,17 @@
         "excludeDependencies": false,
         "configuration": ""
       }
+    },
+    {
+      "arguments": [
+        "app:test",
+        "--compiler-placement=repository"
+      ],
+      "request": {
+        "task": "app:test",
+        "args": [],
+        "excludeDependencies": false
+      }
     }
   ],
   "refused": [
@@ -177,6 +188,29 @@
         "app:test"
       ],
       "error": "Expected repo run project:target[:configuration]"
+    },
+    {
+      "arguments": [
+        "app:test",
+        "--compiler-placement=other"
+      ],
+      "error": "Unsupported build option: --compiler-placement=other"
+    },
+    {
+      "arguments": [
+        "app:test",
+        "--compiler-placement",
+        "repository"
+      ],
+      "error": "Unsupported build option: --compiler-placement"
+    },
+    {
+      "arguments": [
+        "app:test",
+        "--compiler-placement=repository",
+        "--compiler-placement=repository"
+      ],
+      "error": "Unsupported build option: --compiler-placement=repository"
     }
   ]
 }

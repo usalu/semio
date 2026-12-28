@@ -97,13 +97,23 @@ export function byteLink(file: ByteReference): ByteTreeLink | null {
 
 const hex = (bytes: Uint8Array): string => Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
 
+function checksByteLink(link: ByteTreeLink, bytes: Uint8Array): boolean {
+  if (link.kind === "node" && (!Number.isSafeInteger(link.level) || link.level < 1 || !isByteSize(link.byteSize) || link.byteSize > span(link.level))) return false;
+  const expected = link.kind === "chunk" ? link.bytes : Math.ceil(link.byteSize / span(link.level - 1)) * 32;
+  return bytes.length === expected && blake3Hex(bytes) === link.hash;
+}
+
+function nodeChildLink(link: Extract<ByteTreeLink, { kind: "node" }>, bytes: Uint8Array, below: number, at: number): ByteTreeLink {
+  const hash = hex(bytes.subarray(at * 32, at * 32 + 32));
+  return linkOf(hash, link.level - 1, Math.min(below, link.byteSize - at * below));
+}
+
 /** 🚶️ The blobs `bytes` name if they are the blob `link` asks for, in file order; `null` otherwise. */
 export function byteLinks(link: ByteTreeLink, bytes: Uint8Array): readonly ByteTreeLink[] | null {
-  const expected = link.kind === "chunk" ? link.bytes : Math.ceil(link.byteSize / span(link.level - 1)) * 32;
-  if (bytes.length !== expected || blake3Hex(bytes) !== link.hash) return null;
+  if (!checksByteLink(link, bytes)) return null;
   if (link.kind === "chunk") return [];
   const below = span(link.level - 1);
-  return Array.from({ length: bytes.length / 32 }, (_, at) => linkOf(hex(bytes.subarray(at * 32, at * 32 + 32)), link.level - 1, Math.min(below, link.byteSize - at * below)));
+  return Array.from({ length: bytes.length / 32 }, (_, at) => nodeChildLink(link, bytes, below, at));
 }
 
 /** 🚰️ Chunks asked for at once while a file is read. */
@@ -153,25 +163,61 @@ export async function visitByteFileBlobs(
   await visitByteTreeBlobs(root, load, visit, signal);
 }
 
-/** 📖️ The bytes of `file`, every blob loaded through `load` and verified against the link that names it. `progress`
- * receives the byte count read so far; `signal` stops between blobs. */
+/** 📖️ The verified bytes in the half-open interval [from, to), loading only intersecting tree blobs. */
+export async function readByteFileRange(
+  file: ByteReference,
+  from: number,
+  to: number,
+  load: (hash: string) => Promise<Uint8Array | undefined>,
+  options: Readonly<{ signal?: AbortSignal; progress?: (read: number, total: number) => void }> = {},
+): Promise<Uint8Array> {
+  const root = byteLink(file);
+  if (root === null || !Number.isSafeInteger(from) || !Number.isSafeInteger(to) || from < 0 || from > to || to > file.byteSize) throw refusal("blob.reference-invalid", file.root);
+  options.signal?.throwIfAborted();
+  const result = new Uint8Array(to - from);
+  let read = 0;
+  const walk = async (links: readonly Readonly<{ link: ByteTreeLink; offset: number }>[]): Promise<void> => {
+    for (let at = 0; at < links.length; at += BYTE_READ_WINDOW) {
+      const window = links.slice(at, at + BYTE_READ_WINDOW);
+      const blobs = await Promise.all(window.map(async ({ link, offset }) => {
+        options.signal?.throwIfAborted();
+        const bytes = await load(link.hash);
+        options.signal?.throwIfAborted();
+        if (bytes === undefined) throw refusal("blob.missing", link.hash);
+        if (!checksByteLink(link, bytes)) throw refusal("blob.hash-mismatch", link.hash);
+        return { link, offset, bytes };
+      }));
+      for (const { link, offset, bytes } of blobs) {
+        options.signal?.throwIfAborted();
+        if (link.kind === "chunk") {
+          const part = bytes.subarray(Math.max(0, from - offset), Math.min(bytes.length, to - offset));
+          result.set(part, read);
+          read += part.length;
+          options.progress?.(read, to - from);
+        } else {
+          const below = span(link.level - 1);
+          const first = Math.floor(Math.max(0, from - offset) / below);
+          const end = Math.min(Math.ceil((to - offset) / below), bytes.length / 32);
+          await walk(Array.from({ length: end - first }, (_, index) => {
+            const at = first + index;
+            return { link: nodeChildLink(link, bytes, below, at), offset: offset + at * below };
+          }));
+        }
+      }
+    }
+  };
+  if (from < to) await walk([{ link: root, offset: 0 }]);
+  options.signal?.throwIfAborted();
+  return result;
+}
+
+/** 📚️ The bytes of the file, every blob loaded and verified, with progress and cancellation. */
 export async function readByteFile(
   file: ByteReference,
   load: (hash: string) => Promise<Uint8Array | undefined>,
   options: Readonly<{ signal?: AbortSignal; progress?: (read: number, total: number) => void }> = {},
 ): Promise<Uint8Array> {
-  const root = byteLink(file);
-  if (root === null) throw refusal("blob.reference-invalid", file.root);
-  options.signal?.throwIfAborted();
-  const whole = new Uint8Array(file.byteSize);
-  let read = 0;
-  await visitByteTreeBlobs(root, load, (link, bytes) => {
-    if (link.kind !== "chunk") return;
-    whole.set(bytes, read);
-    read += bytes.length;
-    options.progress?.(read, file.byteSize);
-  }, options.signal);
-  return whole;
+  return readByteFileRange(file, 0, file.byteSize, load, options);
 }
 
 /** 🚿️ Chunks handed to the store at once while a file is written. */

@@ -637,6 +637,33 @@ pub fn import_chunk_arguments(name: &str, chunk: &ImportChunk, fan_out: Option<(
     DslValue::Object(entries)
 }
 
+/// 🪪️ The shared pick identity carried by begin, file, finish and abort actions.
+pub const IMPORT_ARGUMENT_PICK_SEQUENCE: &str = "pickSequence";
+/// 🟢️ Begins a newly ordered pick for the owner.
+pub const BEGIN_IMPORT_PICK_ACTION_ID: &str = "importPickBegin";
+/// 🏁️ Retires the matching completed pick.
+pub const FINISH_IMPORT_PICK_ACTION_ID: &str = "importPickFinish";
+
+/// 🪪️ Owner-scoped admission for ordered picks and their late callbacks.
+#[derive(Default, Debug)]
+pub struct PickLifecycle { latest: Option<u64>, active: bool }
+impl PickLifecycle {
+    /// 🚦️ Applies one canonical decimal sequence and answers whether it belongs to the active pick.
+    pub fn apply(&mut self, kind: &str, sequence: &str) -> bool {
+        let Ok(value) = sequence.parse::<u64>() else { return false };
+        if sequence.len() > 19 || sequence != value.to_string() { return false; }
+        match kind {
+            "begin" if self.latest.is_none_or(|latest| value > latest) => { self.latest = Some(value); self.active = true; true }
+            "file" if self.active && self.latest == Some(value) => true,
+            "finish" | "abort" if self.active && self.latest == Some(value) => { self.active = false; true }
+            _ => false,
+        }
+    }
+}
+#[cfg(test)]
+#[path = "../🧪️tests/📤️file-open-import/pick-lifecycle.rs"]
+mod pick_lifecycle_tests;
+
 //#region 📥️ImportStaging
 /// 📦️ Chunks one staged import reassembles unless the action declares its own extent: 128 × [`IMPORT_CHUNK_BYTES`] =
 /// 4 MiB, the byte authority of one document archive.

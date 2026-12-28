@@ -1,0 +1,70 @@
+{
+  "actions": [
+    {
+      "op": "claim",
+      "id": "a",
+      "root": "left",
+      "window": "same"
+    },
+    {
+      "op": "publish",
+      "id": "a",
+      "run": 1
+    },
+    {
+      "op": "claim",
+      "id": "b",
+      "root": "right",
+      "window": "same"
+    },
+    {
+      "op": "publish",
+      "id": "b",
+      "run": 2
+    },
+    {
+      "op": "claim",
+      "id": "new",
+      "root": "left",
+      "window": "same"
+    },
+    {
+      "op": "publish",
+      "id": "new",
+      "run": 3
+    },
+    {
+      "op": "publish",
+      "id": "a",
+      "run": 9
+    },
+    {
+      "op": "release",
+      "id": "a"
+    },
+    {
+      "op": "check",
+      "root": "left",
+      "expected": 3
+    },
+    {
+      "op": "check",
+      "root": "right",
+      "expected": 2
+    },
+    {
+      "op": "release",
+      "id": "new"
+    },
+    {
+      "op": "check",
+      "root": "left",
+      "expected": null
+    },
+    {
+      "op": "check",
+      "root": "right",
+      "expected": 2
+    }
+  ]
+}

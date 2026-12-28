@@ -88,8 +88,9 @@ export function linkedOpenV1(args: unknown): LinkedOpenV1 | null {
 /** 🪝️ What opening a linked artifact needs from the shell; `openKept` shows the document only when `show` is set. */
 export type LinkedOpenPortV1 = Readonly<{
   hasTabs: boolean;
+  invokingAlive: () => boolean;
   isKept: (documentId: string) => boolean;
-  openKept: (documentId: string, show: boolean) => Promise<void>;
+  openKept: (documentId: string, show: boolean) => Promise<boolean>;
   openOther: () => Promise<void>;
   returnToInvoker: () => void;
   dispatch: (action: string) => unknown;
@@ -98,8 +99,11 @@ export type LinkedOpenPortV1 = Readonly<{
 /** 📂️ Opens the linked artifact (a document kept on this device from its archive, any other one as usual), goes back and runs
  * the asking program's follow-up. */
 export async function openLinkedArtifactV1(request: LinkedOpenV1, port: LinkedOpenPortV1): Promise<void> {
-  if (port.isKept(request.documentId)) await port.openKept(request.documentId, port.hasTabs);
-  else await port.openOther();
+  if (!port.invokingAlive()) return;
+  if (port.isKept(request.documentId)) {
+    if (!await port.openKept(request.documentId, port.hasTabs)) return;
+  } else await port.openOther();
+  if (!port.invokingAlive()) return;
   if (port.hasTabs) port.returnToInvoker();
-  await port.dispatch(request.thenAction);
+  if (port.invokingAlive()) await port.dispatch(request.thenAction);
 }

@@ -1,0 +1,580 @@
+[
+  {
+    "name": "standalone",
+    "request": {
+      "version": 1,
+      "variant": "demo",
+      "hubUrl": null,
+      "playground": {
+        "pluginId": "viewer",
+        "app": "demo"
+      },
+      "declared": [
+        "viewer"
+      ],
+      "source": [
+        {
+          "pluginId": "viewer",
+          "dependsOn": [],
+          "consumes": [],
+          "contributes": []
+        },
+        {
+          "pluginId": "codec",
+          "dependsOn": [],
+          "consumes": [],
+          "contributes": []
+        }
+      ],
+      "verified": [
+        {
+          "pluginId": "viewer",
+          "dependsOn": [],
+          "consumes": [],
+          "contributes": []
+        }
+      ]
+    },
+    "expected": [
+      "viewer"
+    ]
+  },
+  {
+    "name": "dependency",
+    "request": {
+      "version": 1,
+      "variant": "demo",
+      "hubUrl": null,
+      "playground": {
+        "pluginId": "viewer",
+        "app": "demo"
+      },
+      "declared": [
+        "viewer",
+        "codec"
+      ],
+      "source": [
+        {
+          "pluginId": "viewer",
+          "dependsOn": [
+            "codec"
+          ],
+          "consumes": [],
+          "contributes": []
+        },
+        {
+          "pluginId": "codec",
+          "dependsOn": [],
+          "consumes": [],
+          "contributes": [
+            "format"
+          ]
+        }
+      ],
+      "verified": [
+        {
+          "pluginId": "viewer",
+          "dependsOn": [
+            "codec"
+          ],
+          "consumes": [],
+          "contributes": []
+        },
+        {
+          "pluginId": "codec",
+          "dependsOn": [],
+          "consumes": [],
+          "contributes": [
+            "format"
+          ]
+        }
+      ]
+    },
+    "expected": [
+      "codec",
+      "viewer"
+    ]
+  },
+  {
+    "name": "topic provider",
+    "request": {
+      "version": 1,
+      "variant": "demo",
+      "hubUrl": null,
+      "playground": {
+        "pluginId": "viewer",
+        "app": "demo"
+      },
+      "declared": [
+        "viewer",
+        "codec"
+      ],
+      "source": [
+        {
+          "pluginId": "viewer",
+          "dependsOn": [],
+          "consumes": [
+            "format"
+          ],
+          "contributes": []
+        },
+        {
+          "pluginId": "codec",
+          "dependsOn": [],
+          "consumes": [],
+          "contributes": [
+            "format"
+          ]
+        }
+      ],
+      "verified": [
+        {
+          "pluginId": "viewer",
+          "dependsOn": [],
+          "consumes": [
+            "format"
+          ],
+          "contributes": []
+        },
+        {
+          "pluginId": "codec",
+          "dependsOn": [],
+          "consumes": [],
+          "contributes": [
+            "format"
+          ]
+        }
+      ]
+    },
+    "expected": [
+      "codec",
+      "viewer"
+    ]
+  },
+  {
+    "name": "missing provider",
+    "request": {
+      "version": 1,
+      "variant": "demo",
+      "hubUrl": null,
+      "playground": {
+        "pluginId": "viewer",
+        "app": "demo"
+      },
+      "declared": [
+        "viewer"
+      ],
+      "source": [
+        {
+          "pluginId": "viewer",
+          "dependsOn": [],
+          "consumes": [
+            "format"
+          ],
+          "contributes": []
+        }
+      ],
+      "verified": [
+        {
+          "pluginId": "viewer",
+          "dependsOn": [],
+          "consumes": [
+            "format"
+          ],
+          "contributes": []
+        }
+      ]
+    },
+    "expected": null
+  },
+  {
+    "name": "missing dependency",
+    "request": {
+      "version": 1,
+      "variant": "demo",
+      "hubUrl": null,
+      "playground": {
+        "pluginId": "viewer",
+        "app": "demo"
+      },
+      "declared": [
+        "viewer"
+      ],
+      "source": [
+        {
+          "pluginId": "viewer",
+          "dependsOn": [
+            "codec"
+          ],
+          "consumes": [],
+          "contributes": []
+        }
+      ],
+      "verified": [
+        {
+          "pluginId": "viewer",
+          "dependsOn": [
+            "codec"
+          ],
+          "consumes": [],
+          "contributes": []
+        }
+      ]
+    },
+    "expected": null
+  },
+  {
+    "name": "descriptor drift",
+    "request": {
+      "version": 1,
+      "variant": "demo",
+      "hubUrl": null,
+      "playground": {
+        "pluginId": "viewer",
+        "app": "demo"
+      },
+      "declared": [
+        "viewer"
+      ],
+      "source": [
+        {
+          "pluginId": "viewer",
+          "dependsOn": [],
+          "consumes": [],
+          "contributes": []
+        }
+      ],
+      "verified": [
+        {
+          "pluginId": "viewer",
+          "dependsOn": [],
+          "consumes": [
+            "format"
+          ],
+          "contributes": []
+        }
+      ]
+    },
+    "expected": null
+  },
+  {
+    "name": "hub configured",
+    "request": {
+      "version": 1,
+      "variant": "demo",
+      "hubUrl": "https://hub.example",
+      "playground": {
+        "pluginId": "viewer",
+        "app": "demo"
+      },
+      "declared": [
+        "viewer"
+      ],
+      "source": [
+        {
+          "pluginId": "viewer",
+          "dependsOn": [],
+          "consumes": [],
+          "contributes": []
+        }
+      ],
+      "verified": [
+        {
+          "pluginId": "viewer",
+          "dependsOn": [],
+          "consumes": [],
+          "contributes": []
+        }
+      ]
+    },
+    "expected": null
+  },
+  {
+    "name": "duplicate id",
+    "request": {
+      "version": 1,
+      "variant": "demo",
+      "hubUrl": null,
+      "playground": {
+        "pluginId": "viewer",
+        "app": "demo"
+      },
+      "declared": [
+        "viewer"
+      ],
+      "source": [
+        {
+          "pluginId": "viewer",
+          "dependsOn": [],
+          "consumes": [],
+          "contributes": []
+        },
+        {
+          "pluginId": "codec",
+          "dependsOn": [],
+          "consumes": [],
+          "contributes": []
+        }
+      ],
+      "verified": [
+        {
+          "pluginId": "viewer",
+          "dependsOn": [],
+          "consumes": [],
+          "contributes": []
+        },
+        {
+          "pluginId": "viewer",
+          "dependsOn": [],
+          "consumes": [],
+          "contributes": []
+        }
+      ]
+    },
+    "expected": null
+  },
+  {
+    "name": "unreachable added",
+    "request": {
+      "version": 1,
+      "variant": "demo",
+      "hubUrl": null,
+      "playground": {
+        "pluginId": "viewer",
+        "app": "demo"
+      },
+      "declared": [
+        "viewer",
+        "codec"
+      ],
+      "source": [
+        {
+          "pluginId": "viewer",
+          "dependsOn": [],
+          "consumes": [],
+          "contributes": []
+        },
+        {
+          "pluginId": "codec",
+          "dependsOn": [],
+          "consumes": [],
+          "contributes": [
+            "format"
+          ]
+        }
+      ],
+      "verified": [
+        {
+          "pluginId": "viewer",
+          "dependsOn": [],
+          "consumes": [],
+          "contributes": []
+        },
+        {
+          "pluginId": "codec",
+          "dependsOn": [],
+          "consumes": [],
+          "contributes": [
+            "format"
+          ]
+        }
+      ]
+    },
+    "expected": null
+  },
+  {
+    "name": "undeclared additional provider",
+    "request": {
+      "version": 1,
+      "variant": "demo",
+      "hubUrl": null,
+      "playground": {
+        "pluginId": "viewer",
+        "app": "demo"
+      },
+      "declared": [
+        "viewer",
+        "codec",
+        "other"
+      ],
+      "source": [
+        {
+          "pluginId": "viewer",
+          "dependsOn": [],
+          "consumes": [
+            "format"
+          ],
+          "contributes": []
+        },
+        {
+          "pluginId": "codec",
+          "dependsOn": [],
+          "consumes": [],
+          "contributes": [
+            "format"
+          ]
+        },
+        {
+          "pluginId": "other",
+          "dependsOn": [],
+          "consumes": [],
+          "contributes": []
+        }
+      ],
+      "verified": [
+        {
+          "pluginId": "viewer",
+          "dependsOn": [],
+          "consumes": [
+            "format"
+          ],
+          "contributes": []
+        },
+        {
+          "pluginId": "codec",
+          "dependsOn": [],
+          "consumes": [],
+          "contributes": [
+            "format"
+          ]
+        },
+        {
+          "pluginId": "other",
+          "dependsOn": [],
+          "consumes": [],
+          "contributes": [
+            "format"
+          ]
+        }
+      ]
+    },
+    "expected": null
+  },
+  {
+    "name": "authored contribution drift",
+    "request": {
+      "version": 1,
+      "variant": "demo",
+      "hubUrl": null,
+      "playground": {
+        "pluginId": "viewer",
+        "app": "demo"
+      },
+      "declared": [
+        "viewer",
+        "codec"
+      ],
+      "source": [
+        {
+          "pluginId": "viewer",
+          "dependsOn": [
+            "codec"
+          ],
+          "consumes": [],
+          "contributes": []
+        },
+        {
+          "pluginId": "codec",
+          "dependsOn": [],
+          "consumes": [],
+          "contributes": [
+            "other-format"
+          ]
+        }
+      ],
+      "verified": [
+        {
+          "pluginId": "viewer",
+          "dependsOn": [
+            "codec"
+          ],
+          "consumes": [],
+          "contributes": []
+        },
+        {
+          "pluginId": "codec",
+          "dependsOn": [],
+          "consumes": [],
+          "contributes": [
+            "format"
+          ]
+        }
+      ]
+    },
+    "expected": null
+  },
+  {
+    "name": "both authored providers",
+    "request": {
+      "version": 1,
+      "variant": "demo",
+      "hubUrl": null,
+      "playground": {
+        "pluginId": "viewer",
+        "app": "demo"
+      },
+      "declared": [
+        "viewer",
+        "codec",
+        "other"
+      ],
+      "source": [
+        {
+          "pluginId": "viewer",
+          "dependsOn": [],
+          "consumes": [
+            "format"
+          ],
+          "contributes": []
+        },
+        {
+          "pluginId": "codec",
+          "dependsOn": [],
+          "consumes": [],
+          "contributes": [
+            "format"
+          ]
+        },
+        {
+          "pluginId": "other",
+          "dependsOn": [],
+          "consumes": [],
+          "contributes": [
+            "format"
+          ]
+        }
+      ],
+      "verified": [
+        {
+          "pluginId": "viewer",
+          "dependsOn": [],
+          "consumes": [
+            "format"
+          ],
+          "contributes": []
+        },
+        {
+          "pluginId": "codec",
+          "dependsOn": [],
+          "consumes": [],
+          "contributes": [
+            "format"
+          ]
+        },
+        {
+          "pluginId": "other",
+          "dependsOn": [],
+          "consumes": [],
+          "contributes": [
+            "format"
+          ]
+        }
+      ]
+    },
+    "expected": [
+      "codec",
+      "other",
+      "viewer"
+    ]
+  }
+]

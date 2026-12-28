@@ -15,7 +15,7 @@
     },
     "native": {
       "directory": ".cache",
-      "maximumBytes": 9563013120,
+      "maximumBytes": 9579790336,
       "undeclaredUnusedAgeMs": 604800000,
       "undeclaredQuietMs": 3600000,
       "ignored": [
@@ -1671,6 +1671,46 @@
       "purpose": {
         "en": "Host-wide lock custody for source snapshot bases and lanes, managed by the snapshot lease owner.",
         "de": "Rechnerweite Sperrverwaltung für Basisverzeichnisse und Spuren der Quell-Schnappschüsse durch deren Lease-Verwaltung."
+      }
+    },
+    {
+      "id": "checkout-records",
+      "root": "host",
+      "kind": "tree",
+      "pattern": "^[0-9a-f]{4}\\.checkout$",
+      "budget": {
+        "bytes": 65536
+      },
+      "managed": {
+        "owner": "control"
+      },
+      "writers": [
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🏷️checkout/🟦️.ts"
+      ],
+      "purpose": {
+        "en": "The record beside the folder of one checkout: which checkout it belongs to, so the sweep knows when the whole folder is orphaned; never collected on its own.",
+        "de": "Der Vermerk neben dem Ordner eines Checkouts: zu welchem Checkout er gehört, damit die Bereinigung erkennt, wann der ganze Ordner verwaist ist; nie für sich eingesammelt."
+      }
+    },
+    {
+      "id": "ticket-build-leases",
+      "root": "native",
+      "kind": "tree",
+      "directory": "ticket-build-leases",
+      "budget": {
+        "bytes": 16777216
+      },
+      "collect": {
+        "unusedAgeMs": 86400000,
+        "quietMs": 43200000,
+        "custody": "quiet"
+      },
+      "writers": [
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔒️leases/🎫️ticket-build/🟦️.ts"
+      ],
+      "purpose": {
+        "en": "Queue and holder records of the one heavy build per ticket.",
+        "de": "Warteschlange und Halter des einen schweren Builds je Ticket."
       }
     },
     {

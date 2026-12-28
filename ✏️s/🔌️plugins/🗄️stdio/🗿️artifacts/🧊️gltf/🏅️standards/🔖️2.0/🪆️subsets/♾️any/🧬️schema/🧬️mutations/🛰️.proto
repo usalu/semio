@@ -134,6 +134,7 @@ import "🖼️image/📝️change/🛰️.proto";
 import "🎥️camera/📝️change/🛰️.proto";
 import "🎞️animation/🏷️rename/🛰️.proto";
 import "🎞️animation/🛤️change-channel/🛰️.proto";
+import "🎞️animation/➕️track/🛰️.proto";
 import "🎞️animation/📈️change-sampler/🛰️.proto";
 import "🦴️skin/📝️change/🛰️.proto";
 import "📐️accessor/🏷️rename/🛰️.proto";
@@ -284,5 +285,6 @@ message GltfMutation {
     GltfChangeBufferViewNameMutationV1 change_buffer_view_name = 139;
     GltfAppendBufferBytesMutationV1 append_buffer_bytes = 140;
     GltfRemoveBufferBytesMutationV1 remove_buffer_bytes = 141;
+    GltfChangeAnimationTrackMutationV1 change_animation_track = 142;
   }
 }

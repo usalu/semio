@@ -295,6 +295,10 @@
         "defaultWireKind"
       ],
       "properties": {
+        "catalogId": {
+          "type": "string",
+          "minLength": 1
+        },
         "id": {
           "type": "string",
           "x-semio-ui": {

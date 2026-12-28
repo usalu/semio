@@ -4,8 +4,8 @@ import{Database}from"bun:sqlite";
 import{mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
-import{unadmittedWardenRootsV1,type HostWardenRowV1,type HostWardenSubjectV1}from"../../🟦️.ts";
-import{admitUnadmittedTreeV1,releaseUnadmittedTreeV1,wardenAdoptionDispositionV1,explicitGrantCoversWardenV1,wardenProcessStartV1}from"../../🔁️loop/🟦️.ts";
+import{unadmittedWardenRootsV1,coveredUnadmittedWardenClaimsV1,type HostWardenGrantV1,type HostWardenRowV1,type HostWardenSubjectV1}from"../../🟦️.ts";
+import{admitUnadmittedTreeV1,releaseUnadmittedTreeV1,wardenAdoptionDispositionV1,explicitGrantCoversWardenV1,readHostWardenWaitersV1,wardenProcessStartV1}from"../../🔁️loop/🟦️.ts";
 import{readDarwinBootTimeV1,readProcessStartV1}from"../../../../../🔖️identity/🟦️.ts";
 import{readHostCapacityPolicyV1,type HostRequestV1,type HostSampleV1}from"../../../📏️decision/🟦️.ts";
 import{newHostCapacityIdV1,tryHoldHostCapacityV1}from"../../../🎫️gate/🟦️.ts";
@@ -13,6 +13,7 @@ import{readGrants}from"../../../🎫️gate/📖️status/🟦️.ts";
 import{treeMegabytesV1}from"../../../📡️sampling/🟦️.ts";
 import decisionFixture from "../../../🧪️tests/🧫️fixtures/🔣️.json";
 import fixture from "./🔣️.json";
+import handoff from "./handoff.json";
 
 const row=(pid:number,parent:number,command:string):HostWardenRowV1=>({pid,parent,group:pid,memoryKilobytes:380000,stopped:false,elapsedSeconds:600,start:"Sun Nov 29 15:30:00 2026",command});
 const subject=(pid:number,parent:number,extra:Partial<HostWardenSubjectV1>={}):HostWardenSubjectV1=>({id:"p"+pid,pid,kind:"bun-eval",rank:53,elapsedSeconds:600,megabytes:370,suspended:false,suspendedSeconds:0,canSuspend:true,canCancel:true,parent,admission:512,...extra}as HostWardenSubjectV1);
@@ -218,4 +219,34 @@ test.skipIf(process.platform!=="darwin"||!process.versions.bun)("an unmarked row
   expect(await admitUnadmittedTreeV1({pid,start,kind:"bun-eval",megabytes:512,label:"test"},{hostPolicy:policy,directory,sample})).toBe("refused");
   expect(readdirSync(folder).filter(name=>name.endsWith(".json"))).toEqual(["foreign.json"]);
  }finally{child.stdin.end();await child.exited;rmSync(directory,{recursive:true,force:true});}
+});
+
+test("an admitted or queued child replaces its exact dispatch wrapper's synthetic reservation",()=>{
+ const db=new Database(":memory:");
+ try{
+  const oracle=db.query("select (coalesce(?1='explicit',0) or ?7=1) and ?2 and ?3 and ?4=1 and ?5<=?6 as eligible");
+  for(const vector of handoff.cases){
+   const wrapper={...row(10,1,"repo run"),memoryKilobytes:"wrapperKilobytes" in vector?vector.wrapperKilobytes:handoff.wrapperKilobytes},child=row(11,10,"repo build task");
+   const rows=[wrapper,child,...(vector.children===2?[row(12,10,"repo sibling")]:[])];
+   const grants:HostWardenGrantV1[]=[{id:"wrapper",pid:10,startMs:handoff.wrapperStartMs,reservedMegabytes:1024,custody:"synthetic"}];
+   if(vector.child!==null)grants.push({id:"child",pid:11,startMs:handoff.childStartMs,reservedMegabytes:2048,custody:vector.child==="explicit"?"explicit":"synthetic"});
+   const starts=new Map([[10,handoff.wrapperStartMs+Number(!vector.wrapperExact)],[11,handoff.childStartMs+Number(!vector.childExact)]]);
+   const expected=oracle.get(vector.child,Number(vector.childExact),Number(vector.wrapperExact),vector.children,wrapper.memoryKilobytes,handoff.maximumWrapperKilobytes,Number("waiting" in vector && vector.waiting)) as {eligible:number};
+   expect(Boolean(expected.eligible),vector.name).toBe(vector.expected);
+   const waiters = "waiting" in vector && vector.waiting ? [{pid:11,startMs:handoff.childStartMs}] : [];
+   expect(coveredUnadmittedWardenClaimsV1(rows,grants,handoff.maximumWrapperKilobytes,pid=>starts.get(pid),waiters),vector.name).toEqual(vector.expected?[{pid:wrapper.pid,start:wrapper.start}]:[]);
+  }
+ }finally{db.close();}
+});
+
+test("the queue reader preserves birth evidence only for valid ordinary requests",()=>{
+ const directory=mkdtempSync(join(process.env.SEMIO_TICKET_DIR??tmpdir(),"warden-queue-"));
+ try{
+  const queue=join(directory,"queue");mkdirSync(queue);
+  const request:HostRequestV1={id:newHostCapacityIdV1(),operation:"run",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:2048,perJobMegabytes:0,cpuPerJob:1};
+  writeFileSync(join(queue,"001.json"),JSON.stringify({request,arrivedAtMs:10002,pid:11,startMs:10001}));
+  writeFileSync(join(queue,"002.json"),JSON.stringify({request:{operation:"run"},pid:12,startMs:10001}));
+  writeFileSync(join(queue,"003.json"),JSON.stringify({request:{...request,operation:"unadmitted-run"},arrivedAtMs:10002,pid:13,startMs:10001}));
+  expect([...readHostWardenWaitersV1(join(directory,"warden"))].sort((a,b)=>a.pid-b.pid)).toEqual([{pid:11,startMs:10001},{pid:12}]);
+ }finally{rmSync(directory,{recursive:true,force:true});}
 });

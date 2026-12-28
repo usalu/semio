@@ -1,6 +1,15 @@
 //! ✍️ Artifact editor: the `ArtifactEditor` implementation of the puzzle5d play app. See [`super`].
 
 use super::*;
+
+#[path = "📥️catalog-file/🦀️.rs"]
+mod catalog_file;
+#[path = "../../../../../../../../🔨️modules/🔖️byte-roots/🦀️.rs"]
+mod byte_roots;
+#[cfg(test)]
+#[path = "🔖️byte-roots/🧪️tests/🔗️integration.rs"]
+mod byte_root_integration_tests;
+
 use semio_framework_value::retained_clone::RetainedCloneBirthDemand;
 use semio_framework_value::{RetainedCloneGrant, RetainedCloneProgress, RetirementDemand, ValueError};
 use std::sync::Arc;
@@ -18,6 +27,60 @@ fn puzzle5d_document_semantic_birth() -> RetainedCloneBirthDemand {
 
 //#region 🔖️PlayApp
 impl ArtifactEditor for Puzzle5dPlayApp {
+    fn snapshot_byte_references(snapshot: &Puzzle5dPlaySnapshot, output: &mut [semio_os_kernel::ByteReference], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> {
+        let snapshot = snapshot.typed();
+        let catalogs = snapshot.kind_catalogs_extra.iter().flat_map(|catalog| &catalog.parts).flat_map(|part| std::iter::once("").chain(part.representations.iter().map(|row| row.url.as_str())));
+        let parts = snapshot.parts.iter().map(|part| part.part_3d.mesh_url.as_deref().unwrap_or(""));
+        byte_roots::collect(catalogs.chain(parts), output, admit)
+    }
+
+    fn mutation_byte_references(mutation: &Puzzle5dMutation, output: &mut [semio_os_kernel::ByteReference], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> {
+        match mutation {
+            Puzzle5dMutation::ReplaceKindCatalogs(value) => byte_roots::collect(value.new_catalogs.iter().flat_map(|catalog| &catalog.parts).flat_map(|part| std::iter::once("").chain(part.representations.iter().map(|row| row.url.as_str()))), output, admit),
+            Puzzle5dMutation::CreatePart(value) => byte_roots::collect(std::iter::once(value.part.part_3d.mesh_url.as_deref().unwrap_or("")), output, admit),
+            Puzzle5dMutation::ChangePart3dMesh(value) => byte_roots::collect(std::iter::once(value.new_mesh_url.as_deref().unwrap_or("")), output, admit),
+            Puzzle5dMutation::SpliceSceneRows(value) => byte_roots::collect(value.parts.iter().map(|part| part.part_3d.mesh_url.as_deref().unwrap_or("")), output, admit),
+            Puzzle5dMutation::SpliceSceneRowBatch(value) => byte_roots::collect(value.edits.iter().flat_map(|edit| std::iter::once("").chain(edit.parts.iter().map(|part| part.part_3d.mesh_url.as_deref().unwrap_or("")))), output, admit),
+            Puzzle5dMutation::DeletePart(_)
+            | Puzzle5dMutation::MovePart2d(_)
+            | Puzzle5dMutation::ReplacePart2dGeometry(_)
+            | Puzzle5dMutation::EditPart2dText(_)
+            | Puzzle5dMutation::ChangePart2dIcon(_)
+            | Puzzle5dMutation::ChangePart2dHidden(_)
+            | Puzzle5dMutation::ChangePart2dLocked(_)
+            | Puzzle5dMutation::MovePart3d(_)
+            | Puzzle5dMutation::RotatePart3d(_)
+            | Puzzle5dMutation::ScalePart3d(_)
+            | Puzzle5dMutation::EditPart3dLabel(_)
+            | Puzzle5dMutation::ChangePartKind(_)
+            | Puzzle5dMutation::ChangePartAnchor(_)
+            | Puzzle5dMutation::AddPartGrip(_)
+            | Puzzle5dMutation::RemovePartGrip(_)
+            | Puzzle5dMutation::ReplacePartGrip(_)
+            | Puzzle5dMutation::ConnectGrips(_)
+            | Puzzle5dMutation::DisconnectGrips(_)
+            | Puzzle5dMutation::ReplaceFastenerGeometry(_)
+            | Puzzle5dMutation::ChangeFastenerKind(_)
+            | Puzzle5dMutation::RenamePuzzle5d(_)
+            | Puzzle5dMutation::ChangeDomain(_)
+            | Puzzle5dMutation::ChangeDescription(_)
+            | Puzzle5dMutation::ConnectKindCompatibility(_)
+            | Puzzle5dMutation::DisconnectKindCompatibility(_)
+            | Puzzle5dMutation::CreateTargetVolume(_)
+            | Puzzle5dMutation::DeleteTargetVolume(_)
+            | Puzzle5dMutation::MoveTargetVolume(_)
+            | Puzzle5dMutation::RotateTargetVolume(_)
+            | Puzzle5dMutation::ScaleTargetVolume(_)
+            | Puzzle5dMutation::ChangeTargetVolumeHidden(_)
+            | Puzzle5dMutation::ChangeTargetVolumeLocked(_)
+            | Puzzle5dMutation::DragSelection2d(_)
+            | Puzzle5dMutation::DragSelection3d(_)
+            | Puzzle5dMutation::RotateSelection3d(_)
+            | Puzzle5dMutation::ScaleSelection3d(_) => byte_roots::collect(std::iter::empty(), output, admit),
+            _ => None,
+        }
+    }
+
     type Members = semio_s_artifact_puzzle_5d_kind_catalogs::standards::v1::subsets::any::schema::kind_catalogs::Puzzle5dMembers;
     fn child_restore_projection(snapshot: &Self::Snapshot) -> Result<semio_os_kernel::semio_framework_composition_admission::ChildRestoreProjection<'_>, Fault> {
         semio_os_kernel::semio_framework_composition_admission::ChildRestoreProjection::from_snapshot(snapshot)
@@ -215,6 +278,7 @@ impl ArtifactEditor for Puzzle5dPlayApp {
             "deleteFastener" => owned!(Puzzle5dDeleteFastenerWork, |request, scope| Puzzle5dDeleteFastenerWork::from_original_construction(scope)),
             "addNode" => owned!(Puzzle5dAddNodeWork, |request, scope| Puzzle5dAddNodeWork::from_original_construction(scope).map(|(work, progress)| (work.bound(nonce), progress))),
             "createFastener" => work!(|request| Puzzle5dCreateFastenerWork::default().bound(nonce)),
+            "importSnapshot" if catalog_file::matches(original.command.args()) => work!(|request| catalog_file::Puzzle5dCatalogFileWork::default()),
             "exportSnapshot" => work!(|request| Puzzle5dExportWork::default()),
             "setActiveExample" => {
                 let capacity = Puzzle5dSetActiveExampleWork::mutation_capacity(&original.command, &original.snapshot);
@@ -419,7 +483,8 @@ impl ArtifactEditor for Puzzle5dPlayApp {
         use semio_s_artifact_trinity_rewriting_inferences::rule_media::{REWRITE_MEDIA_SCHEMA, REWRITE_MEDIA_TYPE};
         match port {
             crate::editor::puzzle5d::session::PUZZLE5D_REWRITE_INPUT_PORT => schema == REWRITE_MEDIA_SCHEMA && media_type == &REWRITE_MEDIA_TYPE,
-            "kit:in" => schema == "kit.catalog" && media_type == &(MediaType { class: MediaClass::Kit, form: MediaForm::Type }),
+            "kit:in" => matches!(schema, "kit.catalog" | crate::editor::puzzle5d::session::geometry::media::GEOMETRY_MEDIA_SCHEMA)
+                && media_type == &(MediaType { class: MediaClass::Kit, form: MediaForm::Type }),
             _ => false,
         }
     }

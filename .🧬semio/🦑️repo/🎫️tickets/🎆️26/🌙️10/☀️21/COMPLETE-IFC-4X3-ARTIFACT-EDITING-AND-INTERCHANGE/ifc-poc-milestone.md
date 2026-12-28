@@ -382,3 +382,283 @@ The editor excludes destination storeys with an invalid placement chain or malfo
 - Staged `20261228T015959038Z-33060-s6z0fi`. All eight installed files match the tested candidate and total 6,206,545 bytes. Inventory SHA-256 `e23ed8049cabb89d7e7eb5059972fc8fedda9b20f88c59d6d2c7c5506781e211` verified in `20261228T015959166Z-33065-kn0zy4`.
 
 An additional exact checkout case authored into a storey whose placement is five metres above the source origin in a millimetre project. The browser case passed 11 assertions in `20261228T020256061Z-37283-cb506c`. WebIFC verified native dimensions and world-space bounds with the new bottom at 5 m and top at 8 m in `20261228T020302396Z-37468-361gjy`.
+
+## Proof build r89
+
+The standalone Pages checkout now creates rectangular native wall openings inside a supported wall or starting at its floor. The canvas shows the cut while retaining the host wall selection. The IFC export contains `IFCOPENINGELEMENT` and `IFCRELVOIDSELEMENT`. An unsupported cut leaves the original IFC bytes untouched, and undo restores them exactly.
+
+- This standalone preview was built through the normal bundler with guarded, ticket-local source overlays while the managed component source graph was frozen. The opening source changes are reproducible through [the shadow builder](./ifc-wall-opening-shadow.ts), [the core patch](./ifc-wall-opening-candidate.patch) and [the UI patch](./ifc-wall-opening-ui-patch.json). Their live source integration awaits the native cut.
+- Frozen bundle `20261228T022354143Z-67064-80fjri`, strict TypeScript `20261228T022354244Z-67065-6ynqjt`, 71 general regression cases with 693 assertions `20261228T022629799Z-70894-d407q9`, focused opening browser case `20261228T022355619Z-67109-byaefa`, and German mobile accessibility at 390 px `20261228T022629799Z-70893-h9dku0`.
+- Staged `20261228T022800433Z-73329-5rebcz`. All eight installed files match the tested candidate and total 6,217,236 bytes. Inventory SHA-256 `338aae484fa7e29fd062af09222433259b5f6dfd24a79c8d4b1a7cefa63f1ea9` verified in `20261228T022801775Z-73354-j76m9d`. Direct checkout browser tests passed 20 assertions `20261228T022801776Z-73355-s8wuk7`.
+- Independent WebIFC confirmed both checkout exports hosted by wall #16, with wall volumes of approximately 2.2 m³ for the internal opening and 1.98 m³ for the floor opening (`20261228T022813964Z-73618-kkefb0`, `20261228T022813951Z-73617-wqkvq4`). Opening authoring has one active through-cut per supported wall. Existing source with multiple through-cuts has independent geometry evidence in [the two-opening audit](./ifc-wall-two-openings-audit.md).
+
+## Proof build r90
+
+The standalone editor can remove an unfilled wall opening independently of undo. The operation removes the opening and its sole void relationship, keeps the host selected and preserves its other IFC records and containment byte-for-byte. The preview restores the solid wall. Source with a filling relationship, foreign ownership or an unexpected inbound reference refuses the removal.
+
+- Reproducible overlay candidate `20261228T023206431Z-77660-o8cggv`, strict TypeScript `20261228T023206434Z-77661-ebfcev`, 71 general regression cases and 693 assertions `20261228T023242246Z-78397-k424p4`. Domain removal passed four cases with 68 assertions, including mid-scan cancellation and BOM/CRLF preservation, in `20261228T023308300Z-79111-mi8lxw`. German mobile axe passed `20261228T023242212Z-78396-n5dz52`.
+- Staged `20261228T023405016Z-80482-ivnrrc`. All eight installed files matched the tested candidate and total 6,219,205 bytes. Inventory SHA-256 `1ed8eebc455b91090aac4ab252c8a06405e4311c88610ddb51dffed52ea9c51a` verified in `20261228T023406162Z-80496-x5ddgj`. The two direct checkout opening cases passed 13 assertions `20261228T023406124Z-80497-hvwodo`.
+- WebIFC independently verified both created openings and the removal in actual checkout exports (`20261228T023434992Z-80968-fqb7uk`, `20261228T023434817Z-80967-ebhyvv`, `20261228T023434986Z-80966-ie6p9o`). The removal export retains the wall and containment, has neither the opening nor its void relation, and renders 12 triangles enclosing approximately 2.4 m³.
+- Source integration is queued behind the managed native cut. Reproduce the exact preview through [the shadow builder](./ifc-wall-opening-shadow.ts) with the `--removal` option and [the removal scope](./ifc-wall-opening-removal-scope.md). The managed Rust/WASM component has its own compile and browser gates.
+
+## Proof build r91
+
+The standalone editor can create separate through-openings in one supported rectangular wall, including a door cut at floor level and a separate window. It refuses overlapping, touching or geometrically ambiguous cutters before committing. Each accepted cut is a separate native IFC history edit. The proof preview supports removing either unfilled cut through the existing guarded removal flow.
+
+- Reproducible overlay candidate `20261228T024259591Z-90393-jec6r7`, strict TypeScript `20261228T024259579Z-90392-jg874n`, 71 general regression cases with 693 assertions `20261228T024427224Z-92085-am7qjj`, German mobile accessibility at 390 px `20261228T024427224Z-92084-hnw4ct`. The focused producer suite passed 15 cases with 63 assertions, including the preview's bounded opening roster, in `20261228T024427231Z-92083-10t9w5`. See [the producer audit](./ifc-wall-multi-opening-audit.md).
+- Staged `20261228T024550456Z-94141-osl7ko`. All eight installed files matched the tested candidate and total 6,222,464 bytes. Inventory SHA-256 `66f570275e4b03540a976adb888f39dcab7d949480f3604a54ed20fa8710753f` verified in `20261228T024550568Z-94151-15ydh9`. Two direct checkout browser cases passed 14 assertions `20261228T024550589Z-94152-efhh28`.
+- WebIFC independently verified the two expected host relations and relative placements, and measured approximately 1.93 m³ after both cuts in the real checkout export (`20261228T024608362Z-94564-irypbh)).
+- The preview is reproducible with [the shadow builder](./ifc-wall-opening-shadow.ts) and its `--removal --multi` options. Opening changes are stored in the ticket overlays while the managed source cut remains frozen. The production Semio input bytes were not changed by staging the Pages preview.
+
+The combined checkout journey also removed the door opening while retaining the window and independently verified undo and redo (15 assertions, `20261228T024723210Z-96219-060q48`). WebIFC measured approximately 2.35 m³ and 32 triangles in the resulting wall (`20261228T024749043Z-96768-d4ddrt`).
+
+## Proof build r92
+
+The standalone editor can replace an exclusive direct occurrence material with a new or existing bare IFC material. The association and its product keep their IDs. Both material records remain available. History replays exact STEP bytes and the viewport raster stays the same. Inherited, shared and structured material assignments remain inspectable.
+
+- Candidate `20261228T025154328Z-2810-pksjx3` passed strict TypeScript (`20261228T025154346Z-2808-uaq65q`), 71 general regression cases with 693 assertions (`20261228T025403425Z-6774-vbefrg`), and the German 390 px keyboard and axe check for replacement (`20261228T025305454Z-4820-jhsfk2`). The Assign material tests now assert that Add is unavailable for an assigned item, while the separate focused case tests the new Replace action.
+- Staged `20261228T025618758Z-10659-j3ul5t`. All eight installed files matched the tested candidate and total 6,225,139 bytes. Inventory SHA-256 `0ed31ca29df7c7ebbebe2dfc0b0f2f5db799f29c3e1bdc61a34902129b2f8c7f` verified in `20261228T025628971Z-10858-8a21nh`. The real checkout passed the material replacement case with 12 assertions (`20261228T025628955Z-10859-f07qsg`). WebIFC then read the export and confirmed that association #18 still belongs to wall #16, with new Timber material #19 and original Concrete #17 both present (`20261228T025655898Z-11741-6q531t`).
+- [The shadow builder](./ifc-wall-opening-shadow.ts) uses `--removal --multi --material-reassign`. [The typed overlay report](./material-overlay-report.md) records the assignment preconditions. Production Semio files remain pinned for the managed Rust/WASM cut.
+
+## Proof build r93
+
+The standalone editor can remove an exclusive direct material assignment while retaining both products and the reusable material record. It refuses shared assignments and validates incoming references before removing the relationship. Browser checks cover exact IFC source preservation, unchanged viewport raster, and exact undo and redo.
+
+- Candidate `20261228T025640731Z-11328-48cxjt` passed strict TypeScript (`20261228T025640777Z-11329-xz13sh`), 71 general regression cases with 693 assertions (`20261228T025655719Z-11743-szmf44`), the German 390 px keyboard and axe checks (`20261228T025718267Z-12430-fdlnij`), and two focused material cases with 21 assertions (`20261228T025655880Z-11742-uwna9n`).
+- Staged `20261228T025820300Z-14555-iws8mq`. The exact eight installed assets total 6,226,668 bytes. Inventory SHA-256 `66cd6fff487eb1d9122bb5c58d98bf131428193ee5654c3a7a4bbd939837117f` verified in `20261228T025902571Z-15670-0gxzna`. The exact checkout removal journey passed nine assertions (`20261228T025902575Z-15668-a0kmwc`). WebIFC then read the checkout export and independently confirmed relationship #22 absent, walls #16 and #20 retained and material #21 preserved (`20261228T030058134Z-19281-zhupab`).
+- Reproduce through [the shadow builder](./ifc-wall-opening-shadow.ts) with `--removal --multi --material-reassign --material-remove`. See [the removal scope](./material-removal-audit.md). The managed native producer retained its pinned production inputs.
+
+## Proof build r94
+
+The standalone editor can move and resize an existing unfilled rectangular through-opening in its host wall. The form reads the retained native geometry in metres. The edit retains the opening, host and void relation identities and preserves unrelated source rows. It refuses out-of-wall cuts, filled openings and shared geometry. A submission with unchanged values preserves history.
+
+- Candidate `20261228T030042664Z-18753-n75w2f` passed strict TypeScript (`20261228T030042613Z-18754-pkolcl`), 71 general regression cases with 693 assertions (`20261228T030224532Z-21404-euaekd`), three earlier opening journeys with 28 assertions (`20261228T030135103Z-20285-zl2rf3`), and the German 390 px keyboard and axe checks (`20261228T030224564Z-21403-gszp8i`). Opening edit red–green is recorded in `20261228T030119105Z-19826-djynn4` and `20261228T030300129Z-22350-cubskl`.
+- Staged `20261228T030403445Z-23983-s4szx0`. All eight installed files match the tested candidate and total 6,239,857 bytes. Inventory SHA-256 `2066ce00c87ff8c8804e224132134b2d6e2c7fa39437032f7530aa2fe756a975` verified in `20261228T030417315Z-24254-p5evh5`. The unmodified, invalid, valid, filled, undo and redo paths passed 23 assertions in the exact checkout (`20261228T030416941Z-24253-tel0re`). WebIFC then read the checkout export and confirmed host #21, opening #33 and relation #34, with 32 triangles enclosing approximately 2.10 m³ (`20261228T030442627Z-24830-0x70y9`).
+- [The shadow builder](./ifc-wall-opening-shadow.ts) uses `--removal --multi --material-reassign --material-remove --opening-edit`. The r94 proof uses the earlier edit fragment. The shared admission refactor is being verified separately. Production Semio remains frozen during managed source inference.
+
+## Proof build r95
+
+Opening creation, inspection and resizing now share one IFC admission routine. An edit writes only the opening arguments that changed. Insertion skips the ownership scan. Edit and inspection scan nested references with bounded cancellation and reject unsafe dependencies, while allowing an edit at the supported 255-cut limit. The Pages controls and interchange behavior follow the r94 proof.
+
+- Candidate `20261228T031144762Z-33603-p2pd3t` passed strict TypeScript (`20261228T031144514Z-33604-qz4q0v`), 71 general regression cases with 693 assertions (`20261228T031257939Z-35291-gyom9k`), 45 neutral producer cases with 165 assertions (`20261228T031108666Z-32792-li9wou`), four focused browser cases with 51 assertions (`20261228T031207287Z-34063-db9b0f`), and the German 390 px keyboard and axe checks (`20261228T031257943Z-35290-p5iduu`). See [the shared admission report](./ifc-wall-opening-shared-verification.md).
+- Staged `20261228T031431656Z-38340-9y08d7`. All eight installed files match the tested candidate and total 6,233,512 bytes. Inventory SHA-256 `0f5b9dda84c826af8da3729e11ad6fc333f04c94d6e71ab519a20ad61b9ee172` verified in `20261228T031438458Z-38763-wih1no`. The real checkout repeated the opening edit and refusal workflow with 23 assertions (`20261228T031438501Z-38764-49g25i`). WebIFC confirmed the frozen candidate's browser export kept the expected 2.10 m³ volume and native identities (`20261228T031257953Z-35292-h2kolj`).
+- [The shadow builder](./ifc-wall-opening-shadow.ts) uses `--removal --multi --material-reassign --material-remove --opening-edit --opening-shared`. Its read-only `--source-plan` emitted seven file preimages and expected postimages in `20261228T031222391Z-34481-mup2ek`. Production inputs remain frozen while the managed source graph retries.
+
+WebIFC repeated the independent exact-checkout r95 export verification in `20261228T031534701Z-40165-3nvt01`, measuring 2.100000031 m³ from 32 triangles and reading the same three native identities.
+
+### r95 normal source build
+
+After the prior managed descriptor run terminated, the seven verified r95 source files were integrated in one guarded batch (`20261228T034539485Z-16463-i0sw35`). The normal Semio standalone build, without an overlay (`20261228T034546610Z-16593-ppf82y`), emitted byte-identical assets to the installed Pages checkout (`20261228T034547058Z-16599-d1x118`). Both inventories contain eight files and 6,233,512 bytes with SHA-256 `0f5b9dda84c826af8da3729e11ad6fc333f04c94d6e71ab519a20ad61b9ee172`. The r95 checkout was directly reproducible from the normal source tree.
+
+## Proof build r100
+
+The Pages editor creates native doors or glazed windows inside eligible wall openings and can remove these fillings without deleting the cut. The filling controls are keyboard-operable in English and German. The shared planner checks the captured source revision, validates the host’s existing storey and excludes stale edits before the preview can publish.
+
+- The pinned runner rebuilt the candidate byte for byte before and after acceptance (`20261228T034954889Z-22230-5mgrvs`). It passed strict TypeScript, 71 general regression cases with 693 assertions, both filling workflows with 35 assertions, four WebIFC checks and the German 390 px accessibility workflow with bilingual validation states. Four additional opening workflows passed 51 assertions (`20261228T035442542Z-28081-vyv9sp`).
+- Staged `20261228T035717658Z-31839-pzwu5r`. All eight installed files match the tested artifact and total 6,241,842 bytes. Inventory SHA-256 `a9a969e682c4237c7734b2a7606c0a4f4212102e048436f57701f19c048c90d6` verified in `20261228T035740440Z-32205-rwa4z3`. Both installed browser workflows repeated successfully (`20261228T035742751Z-32232-h8rqaj`, `20261228T035745859Z-32335-t0dkrb`). WebIFC confirmed the original wall and opening identities, a 0.05 m³ door, a 0.03 m³ window with transparent glazing and both removals (`20261228T035759927Z-32667-8x1h82`, `20261228T035759933Z-32670-sejzw2`, `20261228T035800044Z-32668-3znrex`, `20261228T035759934Z-32669-sfu0xz`). The host wall kept its approximately 2.20 m³ volume.
+- The r100 Pages files were built from a frozen ticket overlay. Its four-file source integration plan was verified without changing the live source (`20261228T035700918Z-31485-vgrpqk`). The ordinary Semio source remains on the verified r95 code during the native build. No agent committed or pushed either checkout.
+
+## Proof build r101
+
+The Pages editor moves a supported rectangular opening and its attached door or window as one native edit. The inspector identifies which filling moves and enables only position inputs. It refuses placements that would exceed the host and leaves the saved file untouched after refusal. One edit changes only the opening’s point record; the wall, relationships and native filling placement stay the same. Preview, undo, redo and reopen follow the retained IFC bytes.
+
+- The pinned runner `20261228T041229712Z-24067-gnd2os` rebuilt all eight candidate assets byte for byte before and after acceptance. It passed strict TypeScript, 71 general cases with 693 assertions, both filling creation and removal workflows with 35 assertions, and the movement journey with 17 assertions. WebIFC separately validated creation, removal and the window’s 1 m world displacement. The 390 px German keyboard and axe run `20261228T041649731Z-59805-u7bt2b` additionally opened the filled move form, verified which inputs remained enabled and checked the layout.
+- Staged `20261228T041701067Z-60170-1b7flf`. The eight installed assets total 6,247,857 bytes and exactly match the tested digest `e8844990b9a6cee54f9b8afcb2bf288625410211130ad99023c4965991b59193` in `20261228T041707619Z-60377-r6q02h`. The actual checkout repeated the 17-assertion movement workflow in `20261228T041707624Z-60379-qo7r97`. WebIFC independently verified the same world displacement and native IDs in the installed export in `20261228T041722357Z-60781-1bvce8`.
+- [The neutral producer report](./ifc-filled-opening-move-report.md) records independent door and window tests, shared-ownership refusal, millimetre unit conversion and a rotated elevated storey. The tracked release workflow uses [the pinned acceptance runner](./ifc-opening-fillings-acceptance.ts) with `--filled-opening-motion`.
+- The live source transition is prepared, with digest `16ab647e77d06d7c224559cf44cc98dbec9f886ce237a3cf221e6cdc89e4ceed`. All four changes were verified in `20261228T041341932Z-39560-ingz1h`. The ordinary Semio source remains on r95 while the native producer prepares its source cut. The Pages checkout is available for the user's commit and push.
+
+## Proof build r102
+
+A supported door or window now exposes its panel thickness when the user selects the filling itself. The edit validates the thickness in metres against the retained opening depth. It changes one native rectangle profile argument and refreshes the geometry. The browser cases check refusal, no-op, viewport updates, exact history and reopening. The placement, wall, opening, relationships and window shading retain their native identities.
+
+- Pinned acceptance `20261228T043336176Z-92305-fhhwaa` rebuilt all eight candidate assets byte for byte before and after the checks. Strict TypeScript passed, along with 71 general cases and 693 assertions, both added thickness journeys with 28 assertions, the earlier filling and movement workflows, and the 390 px bilingual keyboard and axe checks.
+- Staged `20261228T043833459Z-2217-p01wdf`. The eight installed files total 6,253,975 bytes with exact inventory SHA-256 `84b0a429e5bfa073c852bb0505190490aab6ed1d61380a96c02180e000a2d5e5` verified in `20261228T043847340Z-2630-jw0mr1`. Both installed browser workflows repeated successfully (`20261228T043847337Z-2631-2cfe9e`, `20261228T043858183Z-2987-pppfjn`). WebIFC then read those installed exports and measured both final panels at approximately 0.18 × 1 × 1 m, confirming the source placement and relations in `20261228T043915765Z-3497-z91rgs`.
+- [The domain report](./ifc-filling-thickness-report.md) records physical-unit compare-and-set and conservative ownership. The source activation plan `71e845a1f1e629e430a7f36214066e1b0cf58b63ca257ac6ed4eb93056c95655` was verified without changing live files in `20261228T043505519Z-95489-5bhiln`. The ordinary Semio source remains on r95 while the native producer owns its source freeze.
+
+## Proof build r103
+
+The editor now inspects native circular and rectangular slab openings in the official IFC4.3 exchange fixture. The read-only view shows the host and void relation, the source-declared opening type, placement relative to the slab and dimensions in metres. Opening inspection leaves the entire IFC byte-identical on export. The verified door/window thickness, filling and movement workflows are included.
+
+- Pinned acceptance `20261228T043613436Z-97291-5xnn7x` rebuilt the eight assets byte for byte before and after testing. Strict TypeScript passed, along with 71 general cases and 693 assertions, both earlier filling workflows, and five slab domain tests plus the official browser workflow with 43 assertions between them. The 390 px English/German mobile and axe workflow passed. WebIFC confirmed the official source geometry, units, placements and void relationships. These checks cover source inspection independently of slab Boolean quality.
+- Staged `20261228T044034870Z-5885-goue2p`. The installed eight assets match the tested digest `6fcce3a3432bfdcf189e4891672f2638b02a783f9ddc46629dea3d47d0f65bd1` and total 6,261,417 bytes, verified in `20261228T044041194Z-6022-myognf`. The installed official slab workflow repeated successfully with 25 assertions in `20261228T044041186Z-6021-fb0dyl`.
+- [The slab integration report](./ifc-r103-slab-opening-integration.md) distinguishes the reported native profile dimensions from Boolean evidence. The verified source activation plan `af66d526c9a4a75cef727217823ab45dc3273223463808b339b7e0b299d4ba01` replaces four files and creates the inspector module. Neither it nor the newer filling changes have entered the managed native source cut yet.
+
+## Proof build r104
+
+Users can follow the native relationships from a slab to its openings and back. The editor keeps the active entity search when navigating, excludes ambiguous void relationships and pages large lists in groups of 32. The inspector’s unit work now indexes the relevant declared unit rows and bounds its queue to existing source rows.
+
+- Exact acceptance `20261228T045220464Z-25143-bfgv2b` rebuilt the candidate byte for byte before and after the checks. Strict TypeScript passed, along with 71 general regression cases and 693 assertions, neutral unit parity, the independent WebIFC unit conversion oracle, official opening inspection, English/German navigation, pagination and the 390 px keyboard and axe checks.
+- Staged `20261228T050909525Z-60577-i04vcf`. The installed eight files total 6,265,210 bytes with exact digest `652a0fea12ec7e987653d95d5d0fa22b8f9bccbdabc1f599811a3d956925498e` verified in `20261228T050917436Z-60846-p2uxon`. The installed English/German navigation and pagination repeated with 55 assertions in `20261228T050917436Z-60845-gbn6ur`. They preserved the exact IFC export.
+- [The r104 integration report](./ifc-r104-slab-navigation-integration.md) records the focused evidence and source preimages. The ordinary Semio tree is still frozen at r95 for the managed build. The current stock Firefox attempt is queued in `20261228T050917445Z-60847-w65l6p`.
+
+## Proof build R107
+
+On 28 December at 06:12 UTC the Pages checkout `/Users/ueli/Documents/ifc.semio-tech.com` received its exact eight-payload standalone IFC build (6,295,066 bytes) plus `.ifc-poc.json`. SHA-256 `0c8d3c83f43c8f7c3ae2a311a70dce42b6641f336ea2584a183d51d7757d0ed2`. The bundle adds native multiple rectangular slab openings and selective removal with undo/redo, a repeatable cancelled slab inspector, and an English/German local draft chooser with retained historical revisions, conflict detection and separate-copy recovery. The complete aggregate of ten exact regression slices and seven release sections passed `20261228T061144052Z-95418-t6wjfd`, including 71 cases, 693 assertions, deterministic builds, strict TypeScript, live browser editing, pinned WebIFC oracle and mobile axe. Staged over exact R104 in `20261228T061223711Z-96512-u3zf94`, verified byte for byte in `20261228T061234230Z-96790-2bty37`; the nine files are untracked (`20261228T061234226Z-96792-ipv2uy`). Details in [the R107 report](ifc-r107-removal-and-draft-history.md). The user retains commit and push. The managed Rust/WASM release remains a separate active gate.
+
+Installed Chromium passed the 320/390 px editor layout, real two-cut export and distinct-content local draft recovery (3 cases, 70 assertions; `20261228T061313507Z-97923-rs79uk`). Independent WebIFC read 2.0000000298 m³ and two distinct native cut relationships in the installed build export (`20261228T061347785Z-98999-5mhy82`). Installed Firefox 162.0.1 independently rendered, edited and exported the existing opening and confirmed exact STEP changes (`20261228T061234258Z-96789-f2iby3`).
+
+## Proof build R108
+
+The eight-payload standalone IFC build installed at 06:40 UTC on 28 December adds native top recess authoring and selective removal alongside other disjoint openings, with cancellable edits and a bilingual keyboard mode. The Pages checkout holds SHA-256 `4746f668bb5a625bafff065efe81bafca3ea58af96bd890286e7118a678433a7`, 6,300,233 bytes plus the inventory receipt. The complete aggregate of ten slices and eight release sections passed in `20261228T063948102Z-54005-939yrm`; the regular managed full release gate independently passed `20261228T062142504Z-14246-dlreq2`, with 71 general cases and 693 assertions. The authenticated stage `20261228T064001253Z-54530-rv39tn` replaced the exact R107 inventory. Installed byte verification `20261228T064016643Z-55177-zooie8`, Chromium `20261228T064033426Z-55712-3ohi8t`, and WebIFC `20261228T064047860Z-56155-wmtdif` passed. The nine deliverable files are untracked (`20261228T064047859Z-56154-pj4qch`). The installed Firefox request is `20261228T064016651Z-55173-t3w6iv`; R107 previously passed on Firefox 162.0.1. Detailed evidence is in [the R108 report](ifc-r108-recess-integration.md).
+
+## Proof build R110
+
+At 06:57 UTC on 28 December the Pages checkout received the responsive viewport and localized import-progress build. The eight payload files total 6,300,414 bytes and match inventory SHA-256 `e50a8b7de1ab52044ddce98ddff3d893b08a9a299618c1fa6c967b06f19dbc4a`. All 71 browser regression cases and 693 assertions completed across ten slices, with eight focused sections including deterministic compilation, strict types, mobile axe, localized import phases, and native recess export validated with WebIFC (`20261228T065721979Z-90214-v6wf5u`). Authenticated stage `20261228T065739778Z-90757-t2n6d4` replaced exact R108; independent installed byte comparison passed `20261228T065745921Z-90967-10bp9v`. See [the viewport performance report](ifc-large-viewport-continuations.md) for controlled comparisons and the next import experiment.
+
+## Proof build R111
+
+At 07:07 UTC on 28 December the checkout received the verified shared-tessellation build. It preserves all earlier editing controls and validates each placement while reusing successful authored closure checks within an import. On the 129,792-triangle test model one cold first-preview measurement fell from 9.25 to 1.95 seconds. Differential tests preserved exact reflected/nonuniform mapped geometry with authored normals, grant behavior and cancellation. The eight payload files total 6,300,461 bytes, SHA-256 `5b0b6e772b907714d40e9c1c8e7f140aa1e06c3469278a6fcbb374cbfc804a2e`. Exact 71-case/693-assertion and eight-section verification passed in `20261228T070654247Z-11106-jje13a`. The stage `20261228T070712800Z-11753-9ek8uq` and installed comparison `20261228T070720564Z-11989-bxpsdh` passed. See [the viewport performance report](ifc-large-viewport-continuations.md) for proof details.
+
+## Proof build R112
+
+The Pages checkout holds the native rectangular beam build, with keyboard creation, bilingual dimensions, storey placement controls, and reversible export. The independent WebIFC oracle validated the rotated-storey geometry in metres and millimetres. The eight payload files total 6,303,686 bytes, SHA-256 `cc3ee04f56c81f5256d041699d172428ca5d2eb5eacc35384638beabec005ce9`. The 71-case/693-assertion and eight-section release gate passed `20261228T072106502Z-40782-8k1xpn`. The ordinary build from integrated source matched in `20261228T072122497Z-41404-e8fu63` and was staged `20261228T072154286Z-42368-xm2f8p`. The installed files matched in `20261228T072200849Z-42645-l83nuo`. See [the beam authoring report](ifc-beam-authoring-report.md).
+
+## Proof build R114
+
+Installed at 07:47 UTC on 28 December. The Pages build adds independent beam duplication and a single reversible length, width and height edit. Browser coverage includes localized numeric input retention, reopening the edited IFC and a mobile accessibility check. WebIFC confirmed the resized beam and an unchanged neighboring beam. Exact SHA-256 `0c86811267e5414e359e85a4016e2f404e370bc9fd5a65d9fe96177b2cb14aa2`, 6,310,626 bytes across eight payload files. Full acceptance `20261228T074655981Z-96861-132c5q` passed 71 general cases, 693 assertions and eight focused sections. Stage `20261228T074732958Z-98131-7doq3l`; installed byte proof `20261228T074739242Z-98362-lwmb47`. The user retains commit and push. See [the beam section report](ifc-beam-section-core-report.md) and [the managed release integration audit](ifc-release-ui-integration-audit.md).
+
+## Proof build R115
+
+The Pages checkout holds the verified GlobalId-search build, manifest SHA-256 `c05c89347577690d28d7ee4c3529e5acf9c110839863d589ac9ba021ac0d5a75`. All 71 regression cases and the eight acceptance sections passed, and the staged payload matched the verified candidate byte for byte. The maintained [GlobalId search report](ifc-r115-global-id-search-report.md) covers IFC2X3, IFC4 and IFC4.3 interchange, paging, history, and both frozen source application plans.
+
+## Proof build R116
+
+The Pages checkout holds the verified GlobalId inspector build and clipboard-denial fallback, manifest SHA-256 `ff0ee41a9c9f6b7637f8274b1fa1883e03f4e669aadb4a649644ea2de8a06b48`. All 71 regression cases and eight acceptance sections passed. Stock Firefox verified the installed inspector, native preview edits and STEP export. [Build and verification report](ifc-r116-global-id-inspector-report.md)
+
+## Proof build R117
+
+The Pages checkout holds guarded native IFC4.3 column section and height editing. It applies the three dimensions in one history gesture for the admitted upright private shape and explains when section sizing is unavailable. The exact inventory `dfa64d86b3982a57528dd4636ecda48a4aa565c2a8a51e48b259f3ee400815fb` passed all 71 general regression cases and eight focused sections. The staged eight-file payload matched the verified candidate byte for byte. [Column release report](ifc-r117-column-section-report.md)
+
+Independent review found an uncovered malformed-placement case. R117 publication was withdrawn and the prior R116 checkout was byte-verified in `20261228T090337682Z-55745-t4eb6l` while the column admission is corrected.
+
+## Proof build R119
+
+The Pages checkout holds corrected native IFC4.3 column sizing, including arbitrary admitted horizontal yaw and refusal of orphan placement directions. The normal repository build emitted the exact verified eight-file inventory `3f097418dd4fb3b135608e129a908dbcdd223b239dc2868b8ce50e4df92b4f6c`, which passed all 71 general regression cases and eight acceptance sections and matched the staged checkout byte for byte. [Release and source report](ifc-r119-axis-pair-report.md)
+
+## Proof build R121
+
+The Pages checkout holds guarded native resizing for private upright rectangular columns with a simple direct material assignment. Independent WebIFC confirmed the material relationship and volumes after export. The exact eight-file inventory `eb3c663d3075fa8c27c8f3f99ba447cff31106ed6860486bd1f137c464556911` passed all 71 general regression tests and eight focused acceptance sections and matched the installed checkout byte for byte. [Release report](ifc-r121-column-material-unique-report.md)
+
+## Proof build R122
+
+The Pages checkout holds a common column admission guard for section and depth edits. Chromium verified that a conflicting material relationship refuses geometry changes and leaves the original IFC export intact. The exact build passed 71 general regressions and eight focused sections, and all eight installed payloads matched the candidate byte for byte. [Release evidence and next geometry gate](ifc-r122-column-depth-guard-report.md)
+
+## Proof build R124
+
+The Pages checkout holds native private column duplication and validates the resulting rectangular column preview before changing IFC history. It preserves the exact original STEP download when width or placement makes the result unrepresentable. The exact build passed 71 general regressions and eight focused sections and matched all eight installed files byte for byte. [Release report](ifc-r124-finite-column-preview-report.md)
+
+## Proof build R125
+
+The Pages checkout now checks rectangular previews before publishing beam and column edits and duplication. Collapsed geometry preserves STEP bytes and undo history. The exact build passed 71 regression tests and eight focused sections and matched all eight installed files byte for byte. [Release report](ifc-r125-beam-preview-report.md)
+
+## Proof build R126
+
+The Pages checkout now duplicates a private rectangular column with a supported direct material assignment. Its new private geometry and singleton material relation enter one native history edit. Original and copied columns retain independent section controls and the same unchanged material. The exact build passed 71 regression tests and eight focused sections and matched all eight installed files byte for byte. [Release report](ifc-column-duplicate-material-acceptance.md)
+
+## Proof build R127
+
+The Pages checkout now duplicates private rectangular beams and columns with a supported direct material assignment. The copy has separate geometry and a separate singleton relationship to the same material. Chromium and independent WebIFC verified native exports, and the 71 general regression tests and eight focused sections passed for the exact installed bytes. [Release report](ifc-r127-beam-material-draft-report.md)
+
+## Proof build R128
+
+The Pages checkout now duplicates private uncut rectangular slabs. The copied slab gets private geometry and placement records, and unsupported cut or recessed source slabs are refused. Chromium and independent WebIFC verified native exports, and 71 general regression tests and eight focused sections authenticated the exact installed bytes. [Release report](ifc-slab-duplicate-feasibility.md)
+
+## Proof build R129
+
+The Pages checkout and ordinary prototype source now support one-step length, width and thickness edits for a proven uncut private rectangular slab. Cut, recessed and other unsupported slabs cannot enter history via the older extrusion-depth form. Two successive edits round-trip through undo and redo, and all 71 general regression tests and eight focused sections authenticated the installed build. [Release report](ifc-slab-dimensions-report.md)
+
+## Proof build R130
+
+The tested and staged R130 standalone inventory is `bb692588ae280586dc2ad6c4e937afc4fb4239c9d201488e83f8da381f8b9410`, eight files and 6,328,840 bytes. Fit view and canvas Home restore framing at the current orbit. The wall inspector edits length, thickness and height when the authored rectangular body has private geometry, an upright sweep, aligned inner axes and unambiguous containment. Unsupported wall representations retain their existing safe controls.
+
+Chromium reproduced the earlier orbit reset on R129, then passed Fit and Home in wide and tall viewports on the aligned R130 candidate. It also checked the new wall editor in English and German, including two separate transactions, byte-exact history, and refusal of the new controls on an opened wall. The pinned WebIFC 0.0.81 oracle confirmed the two changed STEP rows and geometry. Strict TypeScript and the focused core passed `20261228T113132431Z-98858-y3x81h`. The aggregate authenticated 71 browser regression tests, 693 assertions and eight focused sections in `20261228T113627411Z-30604-sl57km`.
+
+Pages installation completed `20261228T113632707Z-31380-hnpcrm` and independently matched all eight assets and the manifest in `20261228T113637483Z-32022-4ozewv`. The exact four-file ordinary source plan was applied `20261228T113656417Z-34833-xnv0zz`. The normal build reproduced the same checkout in `20261228T113703412Z-35855-eyna0t` and `20261228T113707364Z-36476-qcc1we`. The seven live wall and Fit source tests passed 52 assertions (`20261228T113901315Z-53262-nn50ec`), and the combined source verifier recognized the full installed R130 generation (`20261228T113901315Z-53261-er0goi`).
+
+[Wall dimensions and scope](./ifc-wall-dimensions-feasibility.md) · [Fit regression](./ifc-r129-fit-report.md) · [Publication preflight](./ifc-github-pages-publication-preflight.md)
+
+Stock Firefox 162.0.1 passed the exact installed R130 with its isolated verified profile in `20261228T114010470Z-63491-1sfo9h`. For the authored wall #21, the browser changed only #17 and #18, confirmed dimensions 4 × 5 × 0.3 m in height × length × thickness order and restored the original and new bytes on undo and redo. Export SHA-256 `dc6d81d1cc97051915e07673fc9e3f1ee3f5ffcdf637deefdfffab6a8f837dea`. The same run exercised slab dimension history, numerical column refusal, GlobalId inspection, slab recess and wall opening.
+
+## Proof build R131
+
+R131 is staged in the Pages checkout. The exact manifest is `a0591958d66939dfccbd295ed1d6d1089d4cdc6438d9c9990cca8d8c31c6350e`, eight files and 6,330,175 bytes. The file trigger uses the app's selected language and retains the native chooser. Geometry inspection now reveals the entire dimensions form when it fits, or the first field in a constrained inspector. Desktop scroll remains in the inspector and mobile reveal leaves the software keyboard alone. A later interaction or cancellation prevents automated focus or scrolling.
+
+Focused Chromium checked actual scrollport intersections for all wall dimensions and Apply, constrained fallback, mobile, focus retention, cancellation, and native pointer/keyboard file selection (`20261228T115441370Z-47787-83l7wv`). The strict core `20261228T115552188Z-52029-dfohza` rebuilt the exact candidate and confirmed these workflows and file, viewport, geometry, history, and WebIFC checks. The aggregate verified 71 regression tests, 693 assertions, ten regression slices and eight focused sections in `20261228T120015612Z-66125-ny3rth`.
+
+The Pages checkout was updated `20261228T120028459Z-66685-exh939` and independently verified byte by byte `20261228T120028536Z-66711-5ic4ys`. App and markup were applied from the exact two-file plan `fb07212db7a943b5d09a3d2c01fd62d0837322a0625cad58b3b240c18ea14a4c` in `20261228T120039070Z-67123-gmir8u`, with installed source hashes confirmed `20261228T120100486Z-68038-mlt8yz`. The unmodified normal build `20261228T120046990Z-67477-waehpq` matched all eight Pages files in `20261228T120047124Z-67504-vl7w9m`.
+
+[Localized file trigger](./ifc-file-trigger-report.md) · [Geometry reveal](./ifc-geometry-reveal-report.md) · [Publication preflight](./ifc-github-pages-publication-preflight.md)
+
+Stock Firefox 162.0.1 authenticated and passed exact installed R131 in `20261228T120843805Z-96666-7lwgq4`. It verified the English and German file labels and visually clipped native control, then opened the pinned IFC through that same native input. The run also passed wall and slab dimensions with exact undo and redo, numerical column refusal, GlobalId inspection, slab recess and wall opening. Actual native chooser activation by a pointer and keyboard is covered by the Chromium file trigger case.
+
+## Proof build R132
+
+The Pages checkout holds R132, with IFCZIP filenames decoded according to the ZIP UTF-8 flag: CP437 when clear and strict UTF-8 when set. Filename validation and local/central byte agreement remain in force. The installed eight-file inventory totals 6,330,644 bytes with manifest SHA-256 `c05d673d234f2a3c6b8a586e8e7a761750dbac89500157ba71933382cb90823a`. The fresh ordinary source build `20261228T133704018Z-38615-a1hu8s` reproduced the same pin in `20261228T133729978Z-38988-pdnkq7`. Pages stage `20261228T133716832Z-38768-2fapvh` and the independent byte audit `20261228T133729976Z-38987-io9h2g` passed.
+
+Chromium passed 71 general regression cases, 693 assertions and eight focused sections in `20261228T133150938Z-13220-3h14jr`; the dedicated filename workflow passed 22 assertions in `20261228T132142625Z-18281-i6l6pp`. Twelve ZIP cases and 54 assertions passed `20261228T133150939Z-13219-dus7l0`. Stock Firefox 162.0.1 passed `20261228T133559026Z-31809-jl8kzx`, including opening, slab recess, case-sensitive GlobalId, English/German chooser, CP437 import and malformed archive refusal. The user retains commit and push; no remote publication is claimed. [Filename evidence](./ifc-zip-filename-report.md)
+
+## Proof build R135
+
+The Pages checkout holds exact standalone manifest `04ef49535d3e7e68611ccf2cb91dc39f949807320cb7b9771a643d222f891ed2`, eight files and 6,331,431 bytes. Two ordinary source builds produced identical files, and focused real-browser acceptances covered accented and malformed Unicode ZIP filenames, property-set rename and byte-exact history, a 390 px edit and undo, and one-record IFC4 and IFC2X3 Name edits. The German viewport, wall geometry and draft restore were verified against the immediately preceding R134 candidate. The latest candidate’s ordinary source passed strict TypeScript. Independent WebIFC and Python verified exported IFC and ZIP bytes.
+
+Local stage `20261228T145519428Z-57433-iapd16` and independent installed byte audit `20261228T145526231Z-58794-7fwk1d` passed. The previous R132 checkout contents remain backed by their exact self-contained rollback and broader 71-case Chromium and stock Firefox receipts. R135’s full Chromium and stock Firefox release suites and the native mounted editor remain separate pending gates. The user retains commit and push. [R135 evidence](./ifc-r135-zip-name-release-report.md) · [Publication status](./ifc-github-pages-publication-preflight.md)
+
+## Proof build R136
+
+The local Pages checkout holds eight exact standalone assets, 6,337,390 bytes, with manifest SHA-256 `32f4a0439b5bcb70bc637463c6cfbfe3a1f7c936ed2ded75e50dafdfbf65b721`. This adds Description editing in IFC4 and IFC2X3 through their existing retained history and source-preserving export, checks the Part 21 encoded length before mutation, and localizes the IFCZIP diagnostics and the Description limit in English and German.
+
+Focused browser checks covered same-record history, preserved IFC source on undo and local draft replay, exactly accepted and rejected encoded lengths, German ZIP refusal with model retention, and multiline Unicode Description. The independent WebIFC oracle validated exact Description values and every unaffected decoded record. Strict TypeScript and 30 unit tests passed. The ordinary source build reproduced the two independent test bundles, and Pages installation and byte verification passed. The user retains commit and push. [R136 evidence](./ifc-description-zip-combined-browser-report.md) · [Publication status](./ifc-github-pages-publication-preflight.md)
+
+## Proof build R137
+
+The local Pages checkout holds exact standalone manifest `6743c9019d02e690526c978b896a211fb797dc7ce76e0ce0eddb64eba46ad374`, eight files and 6,339,682 bytes. This adds setting and editing Object type for IFC4 and IFC2X3 where the edition catalog provides the eligible declaration. Real browser and WebIFC checks covered an IFC4 proxy, an IFC4 project, an IFC2X3 wall, exact Undo, preserved bytes on length refusal, an accepted 256-character IFC2X3 label, and omission of the field for a relationship whose schema lacks the declaration. Direct clearing remains disabled pending conditional EXPRESS validation.
+
+The ordinary source build reproduced both independent browser candidates. Strict TypeScript and six ordinary-source owner/worker tests passed with 138 assertions. Staging and independent installed byte verification passed at 15:45 UTC. The user retains commit and push. The managed broad regression and native runtime remain separate gates. [R137 evidence](./ifc-earlier-object-type-candidate.md) · [Publication status](./ifc-github-pages-publication-preflight.md)
+
+## Proof build R138
+
+At 16:19 UTC on 28 December, R138 replaced R137 in the local Pages checkout. The ordinary source reproduced eight files and 6,338,923 bytes at SHA-256 `b65ade48180d58baea10d6d062bde5e720635e6294231a679b82374e427a65ac`. This release moves edition sniffing to a cancellable worker, displays typed localized header progress and failure reasons, and preserves platform-modified keyboard input on the viewport. The exact browser accepted all three long-comment editions, preserved the previous IFC after cancellation and refusal, and distinguished Alt+ArrowUp from plain orbit. After installation, a German IFC2X3 Name edit restored via draft and later undid to the exact original bytes. [Release evidence](./ifc-edition-probe-v2-browser.md)
+
+## Proof build R139
+
+At 16:38 UTC on 28 December, R139 replaced R138 in the local Pages checkout. The ordinary source reproduced eight files and 6,339,802 bytes at SHA-256 `35de2b359a19e48ce24905ba4603b9d158efe33cabed85d13364e0f0a1af8b57`. Full UTF-8 decoding for IFC4 and IFC2X3 now runs in the edition worker. Real browser imports preserved a live IFC after late encoding refusal and matched the original BOM, CRLF and comments after edits and Undo. The user retains commit and push. [Release evidence](./ifc-early-worker-utf8-r139-release.md)
+
+## Proof build R140
+
+The Pages checkout received R140 at 16:54 UTC on 28 December. Its eight payloads total 6,342,218 bytes and match manifest `a7fad282f8c57b72548f59037770f8b8de88f758f0f4dc5056353a2f931f4db0`. Source reconstruction, guarded staging, exact IFC4 and IFC2X3 Tag and Name exports, and the installed local draft restore with byte-exact Undo are recorded in [the R140 release report](./ifc-r140-tag-name-release.md).
+
+## Proof build R141
+
+The Pages checkout received R141 at 17:04 UTC on 28 December. Its eight payloads total 6,344,617 bytes and match manifest `7c90d0f7edfb50f509fdffb1f15b61b7c16068fb20f5407184f3e4d5cbe50350`. [The Long name release report](./ifc-earlier-long-name-report.md#browser-acceptance-and-pages-delivery) records the source reconstruction, guarded staging, both editions of spatial field editing and independent browser export evidence.
+
+## Proof build R142
+
+The Pages checkout received R142 at 17:10 UTC on 28 December. Its eight payloads total 6,344,895 bytes and match manifest `ddded9de3520d69476ecf454f66cde4cb163e5adf40a5a352aff4bd2a941690d`. [Language preference release evidence](./ifc-r142-chosen-language.md) records the first-visit selector and browser reload tests.
+
+## Proof build R143
+
+The Pages checkout received R143 at 17:12 UTC on 28 December. Its eight payloads total 6,352,698 bytes and match manifest `5b3954bb30a268c869293b1519de4693a1d5e93e67de9ebf80bef64e710a687d`. [Worker startup release evidence](./ifc-r143-worker-bootstrap-release.md) records the ordinary and fault-injected browser results, exact downloads and independent WebIFC checks.
+
+## Proof build R144
+
+The Pages checkout received R144 at 17:22 UTC on 28 December. Its eight payloads total 6,352,741 bytes and match manifest `2d7edd6219af9c08aaf994f0d40cd76cf84086e2b66aca9d06c3da3761115eaa`. [Project Long name release evidence](./ifc-r144-project-long-name-release.md) records real browser editing in both editions, exact STEP exports and independent WebIFC checks.
+
+## Proof build R145
+
+The Pages checkout received R145 at 17:30 UTC on 28 December. Its eight payloads total 6,353,145 bytes and match manifest `fdd956de7332f7bdcb0f0bb57950b12ed3cb0ff2311e310235870d51a5e19916`. [IFC4.3 Long name release evidence](./ifc-r145-long-name-release.md) records real browser editing and draft restore for project and storey records with exact independent interchange checks.
+
+## Proof build R146
+
+The Pages checkout received R146 at 17:38 UTC on 28 December. Its eight payloads total 6,353,014 bytes and match manifest `480f1443d158edd0f57c8979febed5eb7120c51fd1e33c00457e573da36d6c6c`. [Single-read import release evidence](./ifc-r146-single-source-worker-release.md) records stream count, UTF-8 refusal and exact interchange verification.
+
+## Proof build R147
+
+The Pages checkout received R147 at 17:52 UTC on 28 December. Its eight payloads total 6,361,857 bytes and match manifest `c7ceeeaf2c8f21e68ee77ec36616805bd7dc393c6b756b4a8f576fa2bce1c183`. [Calibrated measurement evidence](./ifc-r147-measurement-release.md) records metres in both earlier editions, refusal with unknown units or contexts, and byte-exact exports.
+
+## Proof build R148
+
+The Pages checkout received R148 at 18:02 UTC on 28 December. Its eight payloads total 6,363,421 bytes and match manifest `c3d1c08d66a820b8557c349f8fc31895fda89c6226cf51fd4f9d3986666146fa`. [Replacement guard evidence](./ifc-r148-replacement-release.md) records real browser protection of accepted edits, confirmation, and IndexedDB draft restoration.
+
+## Proof build R149
+
+The Pages checkout received R149 at 18:09 UTC on 28 December. Its eight payloads total 6,363,659 bytes and match manifest `4ccab9b70af79f5572b21fa082db913c5c8f3578e55cc751da6f5792147a4026`. [Lookup cleanup evidence](./ifc-r149-length-unit-retirement-release.md) records bounded work, paired measurements, and independent browser import and export.

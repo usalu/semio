@@ -5,6 +5,7 @@ import { afterEach, expect, it } from "vitest";
 import { canvasEmptyStateV1 } from "../../../📐️Canvas2dHost/🧭️navigation/🟦️.ts";
 import { SurfaceEmptyStateOverlayV1, SurfaceStartsContextV1, surfaceEmptyStateV1 } from "../../🟦️.tsx";
 import schema from "../../🧬️schema/🔣️.json";
+import cases from "../../🧫️fixtures/surface-layout.json";
 import fixture from "../../🧫️fixtures/🔣️.json";
 
 afterEach(cleanup);
@@ -17,7 +18,10 @@ it("reads exactly what the schema admits, as Ajv judges it", () => {
     expect(validate(state)).toBe(true);
     expect(surfaceEmptyStateV1(state)).toEqual({ actions: [], ...state });
   }
-  for (const state of fixture.invalid) expect(validate(state)).toBe(false);
+  for (const state of fixture.invalid) {
+    expect(validate(state)).toBe(false);
+    expect(surfaceEmptyStateV1(state)).toBeNull();
+  }
   expect([surfaceEmptyStateV1(undefined), surfaceEmptyStateV1({}), surfaceEmptyStateV1({ message: "" })]).toEqual([null, null, null]);
 });
 
@@ -62,6 +66,11 @@ it("asks which example when there are several and offers none without one", () =
   expect(loaded).toEqual(["e1"]);
   view.rerender(at(0));
   expect(view.container.querySelector('[data-empty-action="loadExample"]')).toBeNull();
+  view.rerender(at(2));
+  fireEvent.click(toggle());
+  view.rerender(at(0));
+  view.rerender(at(2));
+  expect(toggle().getAttribute("aria-expanded")).toBe("false");
 });
 
 it("offers the kept documents when the shell has some", () => {
@@ -73,4 +82,28 @@ it("offers the kept documents when the shell has some", () => {
   );
   fireEvent.click(view.getByRole("button", { name: "Recent Documents…" }));
   expect(opened).toBe(1);
+});
+
+it.each(cases)("keeps the $language example picker in one frame at $width", ({ examples, language }) => {
+  const state = surfaceEmptyStateV1(fixture.valid[language === "en" ? 0 : 1])!;
+  const loaded: string[] = [];
+  const view = render(<SurfaceStartsContextV1.Provider value={{ examples: examples.map(label => ({ label, id: label })), loadExample: id => loaded.push(id) }}>
+    <SurfaceEmptyStateOverlayV1 state={state} run={() => {}} />
+  </SurfaceStartsContextV1.Provider>);
+  const toggle = view.container.querySelector<HTMLButtonElement>('[data-empty-action="loadExample"]')!;
+  fireEvent.click(toggle);
+  const group = view.getByRole("group");
+  expect(group.querySelectorAll("[data-shared-border-frame]")).toHaveLength(1);
+  expect(group.querySelectorAll("[data-shared-border-wrap]")).toHaveLength(2);
+  const last = view.getByRole("button", { name: examples[1]! });
+  expect(last.parentElement?.id).toBe(toggle.getAttribute("aria-controls"));
+  last.focus();
+  fireEvent.keyDown(last, { key: "Escape" });
+  expect(document.activeElement).toBe(toggle);
+  expect(toggle.getAttribute("aria-expanded")).toBe("false");
+  expect(loaded).toEqual([]);
+  fireEvent.click(toggle);
+  fireEvent.click(view.getByRole("button", { name: examples[1]! }));
+  expect(loaded).toEqual([examples[1]]);
+  expect(toggle.getAttribute("aria-expanded")).toBe("false");
 });

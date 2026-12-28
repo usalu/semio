@@ -5,7 +5,8 @@
   "required": [
     "cases",
     "maximumComparisonBytes",
-    "cancelAfter"
+    "cancelAfter",
+    "projectionQuotes"
   ],
   "properties": {
     "cases": {
@@ -16,6 +17,30 @@
     },
     "cancelAfter": {
       "type": "array"
+    },
+    "projectionQuotes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "root",
+        "value",
+        "child",
+        "key"
+      ],
+      "properties": {
+        "root": {
+          "const": 1
+        },
+        "value": {
+          "const": 2
+        },
+        "child": {
+          "const": 3
+        },
+        "key": {
+          "const": 2
+        }
+      }
     }
   },
   "maximumComparisonBytes": 64,
@@ -156,5 +181,11 @@
         ]
       ]
     ]
-  ]
+  ],
+  "projectionQuotes": {
+    "root": 1,
+    "value": 2,
+    "child": 3,
+    "key": 2
+  }
 }

@@ -1,0 +1,4 @@
+[
+  { "frame": "root", "slot": "context-menu-content" },
+  { "frame": "wing", "slot": "context-menu-submenu" }
+]

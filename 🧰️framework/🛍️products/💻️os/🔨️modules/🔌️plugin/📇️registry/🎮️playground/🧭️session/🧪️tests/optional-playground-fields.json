@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "omitted",
+      "block": "variant = \"demo\"\napp = \"viewer\"\nports = { react = 3100, wgpu = 3101 }",
+      "expected": {}
+    },
+    {
+      "name": "present",
+      "block": "variant = \"demo\"\napp = \"viewer\"\nbrand = \"custom\"\ndevContribution = \"entry\"\ndistDir = \"build/site\"\nports = { react = 3100, wgpu = 3101 }\ncompositionConfigPath = \"config/demo.toml\"",
+      "expected": {
+        "brand": "custom",
+        "devContribution": "entry",
+        "distDir": "build/site",
+        "compositionConfigPath": "config/demo.toml"
+      }
+    }
+  ]
+}

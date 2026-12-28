@@ -1,0 +1,4 @@
+[
+  { "locale": "en", "width": 156, "height": 104, "message": "Unable to open the document. Check the document identifier." },
+  { "locale": "de", "width": 214, "height": 110, "message": "Das Dokument konnte nicht geöffnet werden. Prüfe die Dokumentkennung." }
+]

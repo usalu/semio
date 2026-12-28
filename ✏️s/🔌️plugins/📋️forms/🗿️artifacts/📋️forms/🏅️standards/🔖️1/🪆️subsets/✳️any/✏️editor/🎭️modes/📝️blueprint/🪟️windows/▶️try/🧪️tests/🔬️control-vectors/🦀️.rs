@@ -44,3 +44,4 @@ fn unsupported_question_messages_follow_language_neutral_vectors() {
         assert!(json.contains(&serde_json::to_string(&case["expected"]).unwrap()), "{}: {json}", case);
     }
 }
+

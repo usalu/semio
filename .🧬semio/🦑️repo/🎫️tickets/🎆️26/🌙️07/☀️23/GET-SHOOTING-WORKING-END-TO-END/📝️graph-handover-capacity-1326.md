@@ -1,0 +1,9 @@
+# Graph handover capacity, 13:26 attempt
+
+The Shooting author attempt `20261227T132625945Z-46175-vjj12t` reached inventory admission of 68 owners with eight restored checkpoints and six newly durable checkpoints. It recycled at a reported 2,345 MB live heap against a 1,281 MB threshold. The replacement requested 4,818 MB with a 4,189 MB minimum. Its progress reported 0–1,265 MB available above the 2,457 MB host floor, and it failed after about 90 seconds with `plan-grant-unfundable`, reference `fb04e6df`.
+
+The current slice pool controller at `🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs:293–325,371–380` carries a recycle observation into the replacement booking, applies its existing deeper-cut retry and uses brokered reservations. The unmeasured wording is selected by `peakSeen === 0`; the reported worker heap and a measured whole-slice footprint are different quantities. This observation alone does not establish a retry-classification defect or justify reducing the broker floor. Durable owner checkpoints can be revalidated and reused on a later normal attempt, but they do not prove a particular smaller grant will suffice. No supported manual residual-plan sizing option was established in this bounded audit.
+
+The prior graph growth audit `📝️graph-recycle-growth.md` describes a separate change to refresh the running worker's threshold from an authenticated grown grant; this audit does not establish that it was active in the failing resident or that it would remove this handover. The failure log also reports 22 live files changed relative to the planning snapshot, so any later result requires normal snapshot and freshness validation.
+
+Read-only inspection runs: `20261227T134150112Z-84128-a294pr`, `20261227T134204652Z-84721-pzofqc`, `20261227T134212527Z-85095-vjo064`, `20261227T134217441Z-85357-b6nz9l`, `20261227T134225158Z-85678-4k004w`. No service, policy, source, or cache was changed.

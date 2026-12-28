@@ -1,0 +1,265 @@
+{
+ "cases": [
+  {
+   "id": "own-copy",
+   "rootChanged": true,
+   "units": [
+    {
+     "id": "a",
+     "local": true,
+     "unreadable": false,
+     "deps": [],
+     "inputs": [
+      {
+       "kind": "file",
+       "root": "current"
+      }
+     ]
+    }
+   ],
+   "refresh": {},
+   "check": {}
+  },
+  {
+   "id": "third-party-stays",
+   "rootChanged": true,
+   "units": [
+    {
+     "id": "serde",
+     "local": false,
+     "unreadable": false,
+     "deps": [],
+     "inputs": [
+      {
+       "kind": "file",
+       "root": "other",
+       "counterpart": "differs"
+      }
+     ]
+    }
+   ],
+   "refresh": {},
+   "check": {}
+  },
+  {
+   "id": "identical-in-the-other-copy",
+   "rootChanged": true,
+   "units": [
+    {
+     "id": "a",
+     "local": true,
+     "unreadable": false,
+     "deps": [],
+     "inputs": [
+      {
+       "kind": "file",
+       "root": "other",
+       "counterpart": "same"
+      }
+     ]
+    }
+   ],
+   "refresh": {},
+   "check": {}
+  },
+  {
+   "id": "changed-in-this-copy",
+   "rootChanged": true,
+   "units": [
+    {
+     "id": "a",
+     "local": true,
+     "unreadable": false,
+     "deps": [],
+     "inputs": [
+      {
+       "kind": "file",
+       "root": "other",
+       "counterpart": "differs"
+      }
+     ]
+    }
+   ],
+   "refresh": {
+    "a": "input-differs"
+   },
+   "check": {
+    "a": "input-differs"
+   }
+  },
+  {
+   "id": "gone-in-this-copy",
+   "rootChanged": true,
+   "units": [
+    {
+     "id": "a",
+     "local": true,
+     "unreadable": false,
+     "deps": [],
+     "inputs": [
+      {
+       "kind": "file",
+       "root": "other",
+       "counterpart": "missing"
+      }
+     ]
+    }
+   ],
+   "refresh": {
+    "a": "input-differs"
+   },
+   "check": {
+    "a": "input-differs"
+   }
+  },
+  {
+   "id": "root-compiled-into-the-output",
+   "rootChanged": true,
+   "units": [
+    {
+     "id": "a",
+     "local": true,
+     "unreadable": false,
+     "deps": [],
+     "inputs": [
+      {
+       "kind": "file",
+       "root": "other",
+       "counterpart": "same"
+      },
+      {
+       "kind": "embedded",
+       "root": "other",
+       "counterpart": "same"
+      }
+     ]
+    }
+   ],
+   "refresh": {
+    "a": "embeds-root"
+   },
+   "check": {
+    "a": "embeds-root"
+   }
+  },
+  {
+   "id": "judged-by-time-after-the-root-changed",
+   "rootChanged": true,
+   "units": [
+    {
+     "id": "script",
+     "local": true,
+     "unreadable": false,
+     "deps": [],
+     "inputs": [
+      {
+       "kind": "mtime",
+       "root": "none"
+      }
+     ]
+    }
+   ],
+   "refresh": {
+    "script": "mtime-judged"
+   },
+   "check": {}
+  },
+  {
+   "id": "judged-by-time-in-the-same-root",
+   "rootChanged": false,
+   "units": [
+    {
+     "id": "script",
+     "local": true,
+     "unreadable": false,
+     "deps": [],
+     "inputs": [
+      {
+       "kind": "mtime",
+       "root": "none"
+      }
+     ]
+    }
+   ],
+   "refresh": {},
+   "check": {}
+  },
+  {
+   "id": "unreadable-record",
+   "rootChanged": true,
+   "units": [
+    {
+     "id": "a",
+     "local": true,
+     "unreadable": true,
+     "deps": [],
+     "inputs": []
+    }
+   ],
+   "refresh": {
+    "a": "unreadable"
+   },
+   "check": {
+    "a": "unreadable"
+   }
+  },
+  {
+   "id": "dependents-follow",
+   "rootChanged": true,
+   "units": [
+    {
+     "id": "a",
+     "local": true,
+     "unreadable": false,
+     "deps": [],
+     "inputs": [
+      {
+       "kind": "file",
+       "root": "other",
+       "counterpart": "differs"
+      }
+     ]
+    },
+    {
+     "id": "b",
+     "local": true,
+     "unreadable": false,
+     "deps": [
+      "a"
+     ],
+     "inputs": [
+      {
+       "kind": "file",
+       "root": "other",
+       "counterpart": "same"
+      }
+     ]
+    },
+    {
+     "id": "c",
+     "local": true,
+     "unreadable": false,
+     "deps": [
+      "b"
+     ],
+     "inputs": []
+    },
+    {
+     "id": "d",
+     "local": true,
+     "unreadable": false,
+     "deps": [],
+     "inputs": []
+    }
+   ],
+   "refresh": {
+    "a": "input-differs",
+    "b": "depends-on-stale",
+    "c": "depends-on-stale"
+   },
+   "check": {
+    "a": "input-differs"
+   }
+  }
+ ]
+}

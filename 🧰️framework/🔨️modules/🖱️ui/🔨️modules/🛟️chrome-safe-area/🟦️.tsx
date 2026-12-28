@@ -299,13 +299,13 @@ export function chromePanelOpenSafeArea(affordance: SafeAreaBox, host: SafeAreaB
 }
 
 /** ↔️ Fits the whole top-right panel beside the navbar's trailing controls. */
-export function chromeHostedPanelTrailingClearStyle(anchor: Anchor, trailingEndWidthPx: number): React.CSSProperties | undefined {
+export function chromeHostedPanelTrailingClearStyle(anchor: Anchor, trailingEndWidthPx: number) {
   if (anchor !== "top-right" || trailingEndWidthPx <= 0) return undefined;
   return { right: trailingEndWidthPx, maxWidth: `calc(100% - ${trailingEndWidthPx}px)` };
 }
 
 /** ↔️ Fits the whole top-left panel beside the navbar's leading controls, so the menu bar stays reachable. */
-export function chromeHostedPanelLeadingClearStyle(anchor: Anchor, leadingEndPx: number): React.CSSProperties | undefined {
+export function chromeHostedPanelLeadingClearStyle(anchor: Anchor, leadingEndPx: number) {
   if (anchor !== "top-left" || leadingEndPx <= 0) return undefined;
   return { left: leadingEndPx, maxWidth: `calc(100% - ${leadingEndPx}px)` };
 }

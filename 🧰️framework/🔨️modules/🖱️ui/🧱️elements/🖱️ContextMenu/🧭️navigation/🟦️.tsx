@@ -2,7 +2,7 @@ import * as React from "react";
 import { type ContextMenuItem, contextMenuOrdinalClassName } from "../🎨️item-render/🟦️.tsx";
 
 /** ⌨️ Keyboard navigation direction parsed from a keydown key. */
-export type ContextMenuNavDirection = "up" | "down" | "left" | "right" | "activate" | "escape";
+export type ContextMenuNavDirection = "up" | "down" | "home" | "end" | "left" | "right" | "activate" | "escape";
 
 /** 🗺️ Maps each enabled row id to its 1-based ordinal within `items` (separators skipped). */
 export function contextMenuOrdinals(items: readonly ContextMenuItem[]): ReadonlyMap<string, number> {
@@ -70,6 +70,23 @@ export function contextMenuItemAtPath(root: readonly ContextMenuItem[], path: re
   return item;
 }
 
+/** 🧭 Retain a selection only through the same chain of menu owners. */
+export function refreshContextMenuPath(previous: readonly ContextMenuItem[], items: readonly ContextMenuItem[], path: readonly number[]): number[] {
+  const next: number[] = [];
+  for (const index of path) {
+    const prior = previous[index];
+    if (!prior) return [];
+    const position = items.findIndex(item => !item.separator && item.id === prior.id);
+    const item = items[position];
+    if (!item) return [];
+    next.push(position);
+    if (item.disabled) break;
+    previous = prior.children ?? [];
+    items = item.children ?? [];
+  }
+  return next;
+}
+
 /** ✅️ Path to the first enabled `checked` row, if any. */
 export function findContextMenuCheckedPath(root: readonly ContextMenuItem[], prefix: readonly number[] = []): number[] | undefined {
   for (let index = 0; index < root.length; index += 1) {
@@ -94,6 +111,10 @@ export function findContextMenuCheckedPath(root: readonly ContextMenuItem[], pre
 /** 🧭️ Maps arrows, wasd, Enter, Space, and Escape to menu navigation. */
 export function contextMenuNavigationFromKey(key: string): ContextMenuNavDirection | undefined {
   switch (key) {
+    case "Home":
+      return "home";
+    case "End":
+      return "end";
     case "ArrowUp":
     case "w":
     case "W":
@@ -120,14 +141,16 @@ export function contextMenuNavigationFromKey(key: string): ContextMenuNavDirecti
   }
 }
 
-/** ⬇️ Next active path when moving up or down within the current menu level. */
-export function moveContextMenuActivePath(root: readonly ContextMenuItem[], path: readonly number[], direction: "up" | "down"): number[] {
+/** ⬇️ Next active path when moving between rows within the current menu level. */
+export function moveContextMenuActivePath(root: readonly ContextMenuItem[], path: readonly number[], direction: "up" | "down" | "home" | "end"): number[] {
   const levelPrefix = path.length > 0 ? path.slice(0, -1) : [];
   const level = contextMenuItemsAtLevel(root, levelPrefix);
   const enabled = contextMenuFocusableIndices(level);
   if (enabled.length === 0) {
     return [...path];
   }
+  if (direction === "home") return [...levelPrefix, enabled[0]!];
+  if (direction === "end") return [...levelPrefix, enabled[enabled.length - 1]!];
   const currentIndex = path.length > 0 ? path[path.length - 1]! : -1;
   const position = enabled.indexOf(currentIndex);
   const nextPosition =
@@ -162,7 +185,7 @@ export function contextMenuPathForOrdinal(root: readonly ContextMenuItem[], path
 /** 📂️ Opens the submenu under `path` and selects its first enabled child. */
 export function contextMenuOpenSubmenuPath(root: readonly ContextMenuItem[], path: readonly number[]): number[] | undefined {
   const item = contextMenuItemAtPath(root, path);
-  if (!item?.children?.length) {
+  if (item?.disabled || !item?.children?.length) {
     return undefined;
   }
   const enabled = contextMenuFocusableIndices(item.children);

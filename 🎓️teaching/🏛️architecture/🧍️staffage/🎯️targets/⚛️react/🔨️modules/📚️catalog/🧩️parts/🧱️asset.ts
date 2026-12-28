@@ -14,7 +14,7 @@ type State = { readonly index: IndexedAssetPayload["index"]; readonly cache: Vol
 const indexed = new WeakMap<Asset, State>();
 const decode = (text: string): unknown => JSON.parse(new TextDecoder().decode(inflateZlib(Uint8Array.from(atob(text), (character) => character.charCodeAt(0)))));
 
-/** 📖️ Creates a status-readable asset which refuses access to unhydrated volume bodies. */
+/** 📖️ Creates a status-readable asset which refuses access to unhydrated volume bodies; whoever only lists a volume, as the development build of React does with every property it is given, does not meet them. */
 export function indexedAsset(payload: IndexedAssetPayload, source: PartSource): Asset {
   const asset = decode(payload.header) as Asset;
   const volumes: Record<string, ScaleVolume> = {};
@@ -22,7 +22,7 @@ export function indexedAsset(payload: IndexedAssetPayload, source: PartSource): 
     if (status === "unavailable") volumes[String(denominator)] = { status, denominator } as ScaleVolume;
     else {
       const placeholder = { status, denominator };
-      for (const key of ["body", "thermal", "structure", "decisions"]) Object.defineProperty(placeholder, key, { enumerable: true, get: () => { throw new Error(`Volume 1:${denominator} is not loaded`); } });
+      for (const key of ["body", "thermal", "structure", "decisions"]) Object.defineProperty(placeholder, key, { enumerable: false, get: () => { throw new Error(`Volume 1:${denominator} is not loaded`); } });
       Object.defineProperty(volumes, String(denominator), { enumerable: true, configurable: true, value: placeholder });
     }
   }

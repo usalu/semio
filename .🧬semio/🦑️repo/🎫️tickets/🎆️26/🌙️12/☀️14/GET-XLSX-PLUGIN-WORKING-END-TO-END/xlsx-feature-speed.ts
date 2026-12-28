@@ -6,7 +6,8 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { editorId, inBrowser, type Seat } from "./xlsx-user-grid.ts";
-import { rowCells, workbook, type Locale } from "./xlsx-user-workbook.ts";
+import { position, rowCells, workbook, type Locale } from "./xlsx-user-workbook.ts";
+import { readSpeedCellPaintV1 } from "./xlsx-speed-paint.ts";
 
 export type Timeline = Readonly<{ longestTasks: readonly number[]; workerMessages: number; kinds: Readonly<Record<string, number>>; slowestGaps: readonly string[]; measures: readonly string[] }>;
 export type SpeedRow = { locale: Locale; cells: number; step: string; milliseconds: number; timeline?: Timeline };
@@ -55,22 +56,16 @@ const timeline = (j: Seat, from: number, to: number): Promise<Timeline> =>
     };
   }, [from, to] as const);
 
-/** 🖌️ The page's time of the first frame in which the cell reads `wanted`. */
-const painted = (j: Seat, sheet: string, reference: string, wanted: string) =>
-  j.cell(sheet, reference).evaluate(
-    (element, text) =>
-      new Promise<number>((resolve, reject) => {
-        const limit = performance.now() + 120_000;
-        const look = () => {
-          const drawn = element.querySelector("input")?.value ?? element.textContent ?? "";
-          if (drawn.trim() === text) return requestAnimationFrame((at) => resolve(at));
-          if (performance.now() > limit) return reject(new Error(`the cell reads ${drawn}, not ${text}`));
-          requestAnimationFrame(look);
-        };
-        look();
-      }),
-    wanted,
-  );
+/** 🖌️ Records the first frame displaying the expected value at the live worksheet address. */
+async function painted(j: Seat, sheet: string, reference: string, wanted: string): Promise<number> {
+  const { row, column } = position(reference);
+  try {
+    const paint = await j.page.waitForFunction(readSpeedCellPaintV1, { sheet, row: row - 1, column, wanted }, { timeout: 120_000 });
+    return await paint.jsonValue() as number;
+  } catch (error) {
+    throw new Error(`${sheet}!${reference} displays ${JSON.stringify(await j.shown(sheet, reference))}, expected ${JSON.stringify(wanted)}`, { cause: error });
+  }
+}
 
 /** 🏁️ One speed journey over a workbook of `rows` × 10 numbers. */
 export const speed = (rows: number, record: SpeedRow[]) =>
@@ -125,15 +120,29 @@ export const speed = (rows: number, record: SpeedRow[]) =>
       await j.page.keyboard.press("Enter");
       at = await painted(j, sheet, "C1", String(total + 1000));
       add("edit under a SUM until the sum shows it", at - from, await timeline(j, from, at));
-      await j.scroller(sheet).hover();
+      const scroller = j.scroller(sheet);
+      await scroller.hover();
+      const viewport = () => scroller.evaluate(element => {
+        const top = element.getBoundingClientRect().top;
+        const row = Array.from(element.querySelectorAll<HTMLElement>("[data-table-row-index]")).find(
+          candidate => candidate.getBoundingClientRect().bottom > top + 1,
+        );
+        return { first: Number(row?.dataset.tableRowIndex ?? -1), offset: element.scrollTop, extent: element.scrollHeight - element.clientHeight };
+      });
       for (let step = 1; step <= 3; step += 1) {
-        const last = () => j.scroller(sheet).evaluate((element) => Math.max(...[...element.querySelectorAll("[data-table-row-index]")].map((line) => Number(line.getAttribute("data-table-row-index")))));
-        const before = await last();
+        const before = await viewport();
+        const distance = Math.min(700, Math.floor((before.extent - before.offset) / (4 - step)));
+        assert(distance > 0, "the worksheet must have enough scrollable rows for the measurement");
         from = await now(j);
         const started = performance.now();
-        await j.page.mouse.wheel(0, 700);
-        while ((await last()) <= before && performance.now() - started < 60_000) await j.page.waitForTimeout(4);
-        assert((await last()) > before, "the grid never scrolls further");
+        await j.page.mouse.wheel(0, distance);
+        let after = await viewport();
+        while ((after.offset <= before.offset || after.first <= before.first) && performance.now() - started < 60_000) {
+          await j.page.evaluate(() => new Promise(requestAnimationFrame));
+          after = await viewport();
+        }
+        assert(after.offset > before.offset && after.first > before.first,
+          `the grid scroll did not move the visible rows: ${JSON.stringify({ before, after })}`);
         add(`scroll step ${step}`, performance.now() - started, await timeline(j, from, await now(j)));
       }
       await j.page.evaluate(() => document.addEventListener("click", (event) => void (event.isTrusted && ((window as unknown as { __clicks?: number[] }).__clicks ??= []).push(Date.now())), { capture: true }));

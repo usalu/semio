@@ -13,7 +13,8 @@ import { TreeCheckbox } from "../../⚡️actions/🟦️.tsx";
 import { TreeItem } from "../../🍃️item/🟦️.tsx";
 import { TreeSection } from "../../🌱️section/🟦️.tsx";
 import { type TreeDataSection } from "../../📋️data/🟦️.ts";
-import { CATALOGUE_DRAG_MIME, type TreeDragAndDropController } from "../../🧲️drag-drop/🟦️.tsx";
+import nativeCases from "./catalogue-native.json";
+import { CATALOGUE_DRAG_MIME, catalogueDragFor, catalogueTreeDragController, type TreeDragAndDropController } from "../../🧲️drag-drop/🟦️.tsx";
 import { TreeContext, treeRowHeightPx } from "../../📏️row-alignment/🟦️.tsx";
 import type { TreeWindowRowExtent } from "@semio-tech/framework-manifest/ui-contract-and-canvas-types";
 import { uiDataLabel } from "../../../🎗️UiLabel/🟦️.tsx";
@@ -1095,7 +1096,8 @@ describe("Tree empty state reading direction", () => {
         <Tree sections={[]} emptyState={<p>No task is running.</p>} />
       </FlowProvider>,
     );
-    expect(view.getByRole("tree").getAttribute("dir")).toBe("auto");
+    expect(view.queryByRole("tree")).toBeNull();
+    expect(view.container.querySelector('[data-slot="tree"]')?.getAttribute("dir")).toBe("auto");
     const message = view.getByText("No task is running.");
     expect(message.closest("[dir]")?.getAttribute("dir")).toBe("auto");
     expect(message.closest('[data-slot="tree-empty-state"]')).not.toBeNull();
@@ -1136,8 +1138,42 @@ describe("the first palette drag from a row surface", () => {
     const user = userEvent.setup();
     await user.pointer([{ keys: "[MouseLeft>]", target: getByText("Results"), coords: { clientX: 10, clientY: 10 } }, { coords: { clientX: 80, clientY: 40 } }, { keys: "[/MouseLeft]", coords: { clientX: 80, clientY: 40 } }]);
     expect(begin).toHaveBeenCalledTimes(1);
-    expect(begin).toHaveBeenCalledWith(payload, [CATALOGUE_DRAG_MIME]);
+    expect(begin).toHaveBeenCalledWith(payload, [CATALOGUE_DRAG_MIME], 1, undefined);
     expect(onDragEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it("cancels the initiating pointer once when the palette unmounts", () => {
+    const { controller, begin, cancel, onDragEnd } = controllerWith();
+    const view = renderTree(controller);
+    fireEvent.pointerDown(view.getByText("Results"), { button: 0, pointerId: 7, clientX: 5, clientY: 5 });
+    fireEvent.pointerMove(window, { pointerId: 8, clientX: 60, clientY: 40 });
+    expect(begin).not.toHaveBeenCalled();
+    fireEvent.pointerMove(window, { pointerId: 7, clientX: 60, clientY: 40 });
+    expect(begin).toHaveBeenCalledWith(payload, [CATALOGUE_DRAG_MIME], 7, undefined);
+    fireEvent.pointerUp(window, { pointerId: 8 });
+    expect(onDragEnd).not.toHaveBeenCalled();
+    view.unmount();
+    fireEvent.pointerUp(window, { pointerId: 7 });
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(onDragEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(nativeCases)("retires native catalogue ownership after $finish", ({ finish, nativeAvailable }) => {
+    const source = () => <Tree dragAndDropController={{ ...catalogueTreeDragController(), pointerPaletteDrag: undefined }}
+      sections={[{ id: "windows", label: "Windows", defaultOpen: true, items: [{ id: "results", label: "Results", dragData: { [CATALOGUE_DRAG_MIME]: payload } }] }]} />;
+    const view = render(source());
+    const handle = () => view.container.querySelector('[data-slot="drag-handle"]')!;
+    const dataTransfer = { setData: vi.fn(), setDragImage: vi.fn(), types: [CATALOGUE_DRAG_MIME] };
+    const sibling = catalogueDragFor({});
+    fireEvent.dragStart(handle(), { dataTransfer });
+    expect(catalogueDragFor().payload()).toBe(payload);
+    expect(sibling.acceptsNative()).toBe(false);
+    if (finish === "rerender") {
+      view.rerender(source());
+      fireEvent.dragEnd(handle(), { dataTransfer });
+    } else view.unmount();
+    expect(sibling.acceptsNative()).toBe(nativeAvailable);
+    expect(catalogueDragFor().payload()).toBeNull();
   });
 
   it("keeps a press without movement a plain click", async () => {

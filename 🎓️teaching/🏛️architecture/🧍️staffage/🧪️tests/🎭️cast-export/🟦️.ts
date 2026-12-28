@@ -6,7 +6,7 @@
  */
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -16,11 +16,11 @@ import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
 import { castManifestIssues, type CastIndex, type CastManifest } from "../../🔨️modules/📤️export/🎭️cast/🧬️schema/🟦️.ts";
 import { FLOW_STYLE } from "../../🔨️modules/🎨️depiction/🌊️flow-view/🟦️.ts";
 import { exportCast, isEntry, parseArguments, processAlive, watchParent } from "../../🔨️modules/📤️export/🎭️cast/🟦️.ts";
-import { loadCatalogFromFiles, loadEnvironments } from "../../🔨️modules/🗂️catalog/📥️files/🟦️.ts";
+import { DEFAULT_CATALOG_ROOT, loadCatalogFromFiles, loadEnvironments } from "../../🔨️modules/🗂️catalog/📥️files/🟦️.ts";
 import { STAFFAGE_ROOT, fixture, withScratch } from "../🧰️support/🧰️.ts";
 
 type Expected = { asset: string; view: string; frames: number; fps: number; durationS: number; loop: boolean; mmPerMetre: number };
-type Vectors = { manifest: CastManifest; inks: Record<"dark" | "light", string>; expected: Record<string, Expected>; mirrorOf: Record<string, string>; viewpoints: Record<string, string>; viewpointsDiffer: [string, string][]; identicalOutput: Record<string, string>; refused: { name: string; cast: unknown; message: string }[]; invalid: { name: string; cast: unknown; issue: string }[] };
+type Vectors = { manifest: CastManifest; inks: Record<"dark" | "light", string>; expected: Record<string, Expected>; mirrorOf: Record<string, string>; viewpoints: Record<string, string>; viewpointsDiffer: [string, string][]; identicalOutput: Record<string, string>; refused: { name: string; cast: unknown; message: string; withdrawn?: number }[]; invalid: { name: string; cast: unknown; issue: string }[] };
 type Cancellation = { manifest: CastManifest; completeIds: string[]; slowIds: string[]; slowFrames: number; cancelAfterFrames: number; cancelledExitCode: number; linkedEntry: { ids: string[]; mustReport: string; mustWrite: string }; progress: Record<"pid" | "cast" | "frames" | "cancelled", string>; expectedProgress: Record<string, string[]> };
 type Reader = "string" | "dom";
 
@@ -318,6 +318,23 @@ async function soundFrames(reader: Reader) {
   });
 }
 
+/** 🚫️ Fills `root` with the catalog in which `asset` declares its representation at 1:`denominator` unavailable: every other entry is linked, the category of the asset holds only the rewritten asset.
+ * @see ../../🧬️schema/🟦️.ts — `UnavailableRepresentation` */
+async function withdraw(root: string, asset: string, denominator: number): Promise<string> {
+  const { loaded } = await loadCatalogFromFiles(DEFAULT_CATALOG_ROOT, undefined, new Set([asset]));
+  const { categoryFolder, folder, document } = loaded[0]!;
+  for (const entry of readdirSync(DEFAULT_CATALOG_ROOT, { withFileTypes: true })) {
+    if (entry.name === categoryFolder) continue;
+    const source = join(DEFAULT_CATALOG_ROOT, entry.name);
+    if (entry.isDirectory()) symlinkSync(source, join(root, entry.name), "junction");
+    else copyFileSync(source, join(root, entry.name));
+  }
+  mkdirSync(join(root, categoryFolder, folder), { recursive: true });
+  const unavailable = { status: "unavailable", denominator, cause: "below-printable-feature", reason: { en: "Withdrawn for this test.", de: "Für diesen Test zurückgezogen." }, limitingFeature: { en: "leaf", de: "Blatt" }, limitingSizeM: 0.001, alternatives: [{ kind: "scale", denominator: 200 }] };
+  writeFileSync(join(root, categoryFolder, folder, "🔣️.json"), JSON.stringify({ ...document, asset: { ...document.asset, representations: { ...document.asset.representations, [denominator]: unavailable } } }));
+  return root;
+}
+
 async function badInput() {
   const aborted = await withScratch(async (directory) => {
     const controller = new AbortController();
@@ -326,11 +343,12 @@ async function badInput() {
     return { rejected, nothingWritten: !existsSync(join(directory, "walker-line")) };
   });
   const refused = [];
-  for (const { name, cast: bad, message } of vectors.refused)
+  for (const { name, cast: bad, message, withdrawn } of vectors.refused)
     refused.push(
       await withScratch(async (directory) => {
         const manifest = { version: 1, casts: { fine: vectors.manifest.casts["radiator-rated"], bad } } as unknown as CastManifest;
-        const error = await exportCast(manifest, ["fine", "bad"], directory).then(() => "", (e: Error) => e.message);
+        const run = (catalog?: string) => exportCast(manifest, ["fine", "bad"], directory, { catalog }).then(() => "", (e: Error) => e.message);
+        const error = withdrawn === undefined ? await run() : await withScratch(async (catalog) => run(await withdraw(catalog, (bad as { asset: string }).asset, withdrawn)));
         return { name, refused: new RegExp(message, "u").test(error) || error.includes(message), nothingWritten: readdirSync(directory).length === 0 };
       }),
     );

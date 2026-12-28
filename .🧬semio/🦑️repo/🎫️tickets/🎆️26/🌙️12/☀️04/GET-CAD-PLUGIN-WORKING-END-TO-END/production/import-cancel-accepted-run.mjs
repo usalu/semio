@@ -146,21 +146,11 @@ const recordImportPhase = (page, phase) => page.evaluate(phase => {
 }, phase);
 
 async function chooseFilePath(s, name, path) {
-  const panel = s.page.locator("#cad-play-shape");
-  const search = panel.getByPlaceholder(/Search entries|Einträge suchen/);
-  if (!await search.isVisible().catch(() => false)) {
-    const toggle = panel.locator('[data-slot="window-engagement-overlay"] [data-slot="window-pane-chrome-toggle"]');
-    await toggle.focus();
-    await s.page.keyboard.press("Enter");
-    await search.waitFor({ state: "visible", timeout: 5000 });
-  }
-  await search.fill("Import");
-  await sleep(400);
   await beginImportTrace(s.page);
   await recordImportPhase(s.page, "before-import-command-click");
   const [chooser] = await Promise.all([
     s.page.waitForEvent("filechooser", { timeout: 15000 }),
-    panel.getByRole("button", { name: /^(?:Import CAD File|CAD-Datei importieren)$/u }).click(),
+    s.interaction("Import CAD File"),
   ]);
   const input = await chooser.element();
   await input.evaluate(element => {

@@ -1,0 +1,10 @@
+Run 20261228T062429601Z-95153-pwlji0: output and log are kept on this machine in /Users/ueli/Documents/semio/.cache/f/runs/20261228T062429601Z-95153-pwlji0 / Lauf 20261228T062429601Z-95153-pwlji0: Ausgabe und Protokoll liegen auf dieser Maschine in /Users/ueli/Documents/semio/.cache/f/runs/20261228T062429601Z-95153-pwlji0
+[0 s] cache gc: preparing here: starting
+[0 s] cache gc: preparing here: reading the replica cut
+[0 s] cache gc: preparing here: choosing the worker
+[0 s] cache gc: preparing here: opening the content session
+[0 s] cache gc: preparing here: preparing the pins and the lock
+[0 s] cache gc: preparing here: uploading the action
+[0 s] cache gc: waiting for a worker
+g1-m10: declined (refused; execution: no-idle-machine, g1-m10 excluded by memory: 0 of 1024 MB)
+Run 20261228T062429601Z-95153-pwlji0 ended with exit code 2: output and log in /Users/ueli/Documents/semio/.cache/f/runs/20261228T062429601Z-95153-pwlji0 / Lauf 20261228T062429601Z-95153-pwlji0 endete mit Exit-Code 2: Ausgabe und Protokoll in /Users/ueli/Documents/semio/.cache/f/runs/20261228T062429601Z-95153-pwlji0

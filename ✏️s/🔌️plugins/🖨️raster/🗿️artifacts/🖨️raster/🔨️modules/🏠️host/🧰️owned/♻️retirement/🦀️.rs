@@ -18,13 +18,14 @@ pub trait RasterWork{
     fn fuel_remaining(&self)->u64;
 }
 
+#[deny(unconditional_recursion)]
 impl RasterWork for semio_framework_job::StepContext<'_>{
     fn should_yield(&mut self)->bool{semio_framework_job::StepContext::should_yield(self)}
     fn is_cancelled(&self)->bool{semio_framework_job::StepContext::is_cancelled(self)}
     fn retained_grant(&self)->RetainedCloneGrant{semio_framework_job::StepContext::retained_grant(self)}
     fn consume_retained(&mut self,progress:RetainedCloneProgress)->Result<(),ValueError>{semio_framework_job::StepContext::consume_retained(self,progress)}
     fn consume_fuel(&mut self,work:u64){semio_framework_job::StepContext::consume_fuel(self,work);}
-    fn fuel_remaining(&self)->u64{semio_framework_job::StepContext::fuel_remaining(self)}
+    fn fuel_remaining(&self)->u64{std::ops::Deref::deref(self).fuel_remaining()}
     fn close_owned(&mut self, close: &mut dyn FnMut(&mut RetainedAllocationEffect<'_>) -> RetainedWorkOutcome) -> Result<RetainedCloneStep, ValueError> {
         let mut grant = self.retained_grant();
         grant.maximum_items = grant.maximum_items.min(1);

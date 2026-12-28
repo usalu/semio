@@ -172,17 +172,18 @@ export interface ChangeManifestId {
 }
 
 /** 🤝 `connect-kind-compatibility` payload. */
-export interface ConnectKindCompatibility {
+export interface ConnectKindCompatibility { catalogId?: string;
   source: string;
   target: string;
   bidirectional: boolean;
   important: boolean;
   specificity: Puzzle2dCompatSpecificity;
   index?: number | null;
+  id?: string | null;
 }
 
 /** 💔 `disconnect-kind-compatibility` payload. */
-export interface DisconnectKindCompatibility {
+export interface DisconnectKindCompatibility { catalogId?: string; ruleId?: string;
   source: string;
   target: string;
 }

@@ -1,0 +1,8 @@
+case,stat,elements,volume,area,size_x,size_y,size_z,output_1,output_2,output_3,output_4
+closed-envelope,energy,1,1,6,1,1,1,1,6,5412,5412
+open-envelope,energy,1,0,6,2,3,0,0,6,5400,0
+no-energy-elements,energy,0,0,0,0,0,0,0,0,0,0
+slender-column,structure,1,0.48,0,0.4,0.4,3,1,0.48,1.2,0.2674788903885893
+no-structure-elements,structure,0,0,0,0,0,0,0,0,0,0
+structure-without-positions,structure,1,0,0,0,0,0,1,0,0,0.9990009990009991
+scaled-envelope,energy,1,24,52,2,3,4,24,52,47088,1962

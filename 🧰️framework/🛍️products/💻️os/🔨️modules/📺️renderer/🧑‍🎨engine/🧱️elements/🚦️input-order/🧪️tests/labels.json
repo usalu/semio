@@ -1,0 +1,5 @@
+[
+  {"locale":"EN_gb","sign":"Working…","cancel":"Cancel opening"},
+  {"locale":"DE-ch","sign":"Wird ausgeführt…","cancel":"Öffnen abbrechen"},
+  {"locale":"fr","sign":"Working… | Wird ausgeführt…","cancel":"Cancel opening | Öffnen abbrechen"}
+]

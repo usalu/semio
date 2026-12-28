@@ -108,9 +108,16 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       act(notify);
       expect(scroller.scrollTop).toBe(0);
       expect(scroller.scrollLeft).toBe(0);
-      selection = [address.id.replace(/^table-cell:[0-9]+:/u, "table-cell:902:")];
+      const nextRow = 902;
+      const header = scroller.querySelector<HTMLElement>('[aria-rowindex="1"]')!;
+      const pitch = Number.parseFloat(header.style.height);
+      selection = [address.id.replace(/^table-cell:[0-9]+:/u, `table-cell:${nextRow}:`)];
       act(notify);
-      expect(scroller.scrollTop).toBeGreaterThan(originalTop);
+      expect(scroller.scrollTop).toBe(originalTop + (nextRow - address.row) * pitch);
+      expect(scroller.scrollLeft).toBe(originalLeft);
+      selection = [address.id];
+      act(notify);
+      expect(scroller.scrollTop).toBe(address.row * pitch);
       expect(scroller.scrollLeft).toBe(originalLeft);
       expect(document.activeElement).toBe(focus);
       expect(intents).toEqual([]);

@@ -386,9 +386,16 @@ fn fill_run_job_collision_verdicts_agree_with_the_geo_oracle() {
     for (key, _, reason, subject) in &log.finals {
         let Some(reason @ (FillRunReason::Fits | FillRunReason::HostCollision | FillRunReason::VirtualCollision)) = FillRunReason::from_code(*reason) else { continue };
         let ToolRunTraceSubject::Placement2d { shape, position, .. } = subject else { panic!("fill traces placement2d subjects") };
-        let half = 48.0 * kinds[*shape as usize]["scale"].as_f64().filter(|scale| scale.is_finite()).unwrap_or(1.0).max(f64::EPSILON);
+        let kind = &kinds[*shape as usize];
+        let half = 48.0 * kind["scale"].as_f64().filter(|scale| scale.is_finite()).unwrap_or(1.0).max(f64::EPSILON);
+        let (half_x, half_y) = if kind["shape"].as_str() == Some("rectangle") {
+            (kind["width"].as_f64().map_or(half, |size| size * 0.5), kind["height"].as_f64().map_or(half, |size| size * 0.5))
+        } else {
+            let radius = kind["radius"].as_f64().unwrap_or(half);
+            (radius, radius)
+        };
         let (x, y) = (f64::from(position[0]), f64::from(position[1]));
-        let candidate = Rect::new(coord! { x: x - half, y: y - half }, coord! { x: x + half, y: y + half });
+        let candidate = Rect::new(coord! { x: x - half_x, y: y - half_y }, coord! { x: x + half_x, y: y + half_y });
         let polygon = candidate.to_polygon();
         let host_hit = hosts.iter().any(|host| host.to_polygon().intersects(&polygon));
         let virtual_hit = accepted.iter().any(|placed| placed.to_polygon().intersects(&polygon));

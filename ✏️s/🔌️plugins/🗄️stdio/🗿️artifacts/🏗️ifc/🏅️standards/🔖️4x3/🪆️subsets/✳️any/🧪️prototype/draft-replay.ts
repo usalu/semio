@@ -51,6 +51,10 @@ export function readEditionDraftCommands(commands: readonly unknown[]): EditionE
     const command = commandRecord(raw), size = Object.keys(command).length;
     if (size === 1 && (command.kind === "undo" || command.kind === "redo")) return { kind: command.kind };
     if (size === 2 && command.kind === "setFileName" && typeof command.value === "string") return { kind: "setFileName", value: command.value };
+    if (size === 3 && command.kind === "setObjectType" && typeof command.id === "bigint" && command.id > 0n && typeof command.value === "string") return { kind: "setObjectType", id: command.id, value: command.value };
+    if (size === 3 && command.kind === "setLongName" && typeof command.id === "bigint" && command.id > 0n && (typeof command.value === "string" || command.value === null)) return { kind: "setLongName", id: command.id, value: command.value };
+    if (size === 3 && command.kind === "setTag" && typeof command.id === "bigint" && command.id > 0n && (typeof command.value === "string" || command.value === null)) return { kind: "setTag", id: command.id, value: command.value };
+    if (size === 3 && command.kind === "setDescription" && typeof command.id === "bigint" && command.id > 0n && (typeof command.value === "string" || command.value === null)) return { kind: "setDescription", id: command.id, value: command.value };
     if (size === 3 && command.kind === "set" && typeof command.id === "bigint" && command.id > 0n && (typeof command.value === "string" || command.value === null)) {
       return { kind: "set", id: command.id, value: command.value };
     }

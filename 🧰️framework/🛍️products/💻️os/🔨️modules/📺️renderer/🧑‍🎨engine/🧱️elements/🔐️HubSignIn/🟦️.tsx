@@ -189,7 +189,7 @@ export function HubSignInPane({ book, session, locale, onSelectConnection, onAdd
       )}
 
       {session.phase === "signed-in" ? (
-        <HubRowList>
+        <HubRowList aria-label={title}>
           <HubRowItem>
             <SharedBorderRowCell className="flex-1"><p className="text-sm">{signedInLabel}</p></SharedBorderRowCell>
             <Button icon="lock" type="button" variant="outline" aria-label={signOutLabel} disabled={session.phase !== "signed-in"} onClick={onSignOut}>{signOutLabel}</Button>

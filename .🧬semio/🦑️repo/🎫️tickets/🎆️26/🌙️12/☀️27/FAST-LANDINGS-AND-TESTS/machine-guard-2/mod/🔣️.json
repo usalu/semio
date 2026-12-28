@@ -1,0 +1,46 @@
+{
+ "version": 1,
+ "own": [".cache/scratch", ".cache/test-sandbox"],
+ "images": ["dmg", "sparseimage", "sparsebundle", "asif", "img", "iso"],
+ "helps": ["--help", "-help"],
+ "wrappers": ["command", "env", "exec", "gtimeout", "ionice", "nice", "nohup", "stdbuf", "taskpolicy", "time", "timeout", "xargs"],
+ "shells": ["bash", "cmd", "dash", "sh", "zsh"],
+ "aliases": {"pwsh": "powershell"},
+ "programs": {
+  "crontab": {"unlessAny": ["-l", "-v"]},
+  "csrutil": {"verbs": ["authenticated-root", "clear", "disable", "enable", "netboot"]},
+  "defaults": {"verbs": ["delete", "import", "rename", "write"]},
+  "diskutil": {"confined": ["activity", "apfs list", "apfs listcryptousers", "apfs listsnapshots", "apfs listusers", "apfs listvolumegroups", "appleraid list", "cs list", "help", "image info", "info", "list", "listfilesystems"]},
+  "dscl": {"words": ["-append", "-change", "-changei", "-create", "-delete", "-merge", "-passwd"]},
+  "halt": {"always": true},
+  "hdiutil": {"confined": ["checksum", "fsid", "help", "imageinfo", "info", "isencrypted", "plugins", "pmap", "verify"]},
+  "killall": {"always": true},
+  "launchctl": {"verbs": ["asuser", "bootout", "bootstrap", "config", "disable", "enable", "kickstart", "kill", "load", "reboot", "remove", "setenv", "start", "stop", "submit", "unload", "unsetenv"]},
+  "loginctl": {"verbs": ["attach", "disable-linger", "enable-linger", "kill-session", "kill-user", "lock-session", "terminate-seat", "terminate-session", "terminate-user", "unlock-session"]},
+  "mount": {"confined": []},
+  "netsh": {"words": ["add", "delete", "import", "reset", "set"]},
+  "networksetup": {"starts": ["-add", "-connect", "-create", "-delete", "-disconnect", "-duplicate", "-order", "-remove", "-rename", "-set", "-switch"]},
+  "pkill": {"always": true},
+  "pmset": {"unlessFirst": ["-g"]},
+  "powershell": {"patterns": ["\\b(Stop-Service|Start-Service|Restart-Service|Set-Service|New-Service|Remove-Service|Restart-Computer|Stop-Computer|Register-ScheduledTask|Unregister-ScheduledTask|Set-ScheduledTask|Set-MpPreference|Add-MpPreference|Set-ExecutionPolicy|powercfg)\\b", "\\bStop-Process\\s+(-Name|-ProcessName)\\b", "\\b(Set|New|Remove)-ItemProperty\\b[^|;]*\\bHK(LM|CU):"]},
+  "reboot": {"always": true},
+  "reg": {"verbs": ["add", "copy", "delete", "import", "load", "restore", "unload"]},
+  "schtasks": {"words": ["/change", "/create", "/delete", "/end", "/run"]},
+  "shutdown": {"always": true},
+  "softwareupdate": {"words": ["--background", "--download", "--ignore", "--install", "--install-rosetta", "--reset-ignored", "--schedule", "-d", "-i"]},
+  "sudo": {"always": true},
+  "sysctl": {"words": ["-w", "--write"], "contains": "="},
+  "systemctl": {"verbs": ["daemon-reexec", "daemon-reload", "disable", "edit", "enable", "import-environment", "isolate", "kill", "link", "mask", "poweroff", "reboot", "reload", "reload-or-restart", "reset-failed", "restart", "revert", "set-environment", "set-property", "start", "stop", "suspend", "try-restart", "unmask", "unset-environment"]},
+  "taskkill": {"words": ["/im", "-im"]},
+  "tmutil": {"verbs": ["addexclusion", "associatedisk", "delete", "deleteinprogress", "deletelocalsnapshots", "disable", "enable", "inheritbackup", "localsnapshot", "removedestination", "removeexclusion", "restore", "setdestination", "setquota", "startbackup", "stopbackup", "thinlocalsnapshots"]},
+  "umount": {"confined": []}
+ },
+ "exceptions": [
+  {"test": "🤝️shared-worktree/🗺️topology/🧪️tests/🛠️service/🟦️.ts", "programs": ["launchctl"], "environment": {"SEMIO_REAL_LAUNCHD_TESTS": "1"}, "reason": {"en": "Loads two LaunchAgents under its own labels to prove the reload helper against the real launchd; only when switched on.", "de": "Lädt zwei LaunchAgents unter eigenen Namen, um den Neulade-Helfer gegen das echte launchd zu belegen; nur wenn eingeschaltet."}},
+  {"test": "🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🟦️.ts", "programs": ["launchctl"], "standIn": true, "reason": {"en": "The restart-replica case puts an invented launchctl first on PATH; only a program below the temporary folder passes.", "de": "Der Fall restart-replica stellt ein erfundenes launchctl an den Anfang von PATH; nur ein Programm unter dem temporären Ordner geht durch."}}
+ ],
+ "refused": {
+  "en": "A test may not run a command that changes this machine ({test}): {command}. Replace the port that runs it, or add an exception by name with its reason to the policy of the test guard.",
+  "de": "Ein Test darf keinen Befehl ausführen, der diesen Rechner verändert ({test}): {command}. Ersetze den Port, der ihn ausführt, oder trage eine namentliche Ausnahme mit Begründung in die Richtlinie des Testschutzes ein."
+ }
+}

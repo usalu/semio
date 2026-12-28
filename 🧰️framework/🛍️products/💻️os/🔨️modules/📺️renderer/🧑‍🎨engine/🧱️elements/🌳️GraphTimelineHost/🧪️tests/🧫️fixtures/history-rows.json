@@ -1,0 +1,25 @@
+{
+  "viewport": { "width": 156, "height": 55 },
+  "columns": [
+    {
+      "checkpointId": "c4", "timestamp": "4", "lane": 2, "parentCheckpointId": "c3",
+      "labels": ["feature-graph", "release-preview"],
+      "authors": [{"id":"a","name":"Ada"},{"id":"b","name":"Bao"},{"id":"c","name":"Cam"},{"id":"d","name":"Dee"},{"id":"e","name":"Eli"},{"id":"f","name":"Fox"}],
+      "description": "Review changes before publication", "mutationLevel": "warning", "alternativeIds": []
+    },
+    { "checkpointId": "c3", "timestamp": "3", "lane": 1, "parentCheckpointId": "c2", "labels": ["Review"], "authors": [{"id":"a","name":"Ada"}], "description": "No outstanding changes", "alternativeIds": [] },
+    { "checkpointId": "c2", "timestamp": "2", "lane": 0, "parentCheckpointId": "c1", "labels": [], "authors": [], "description": "Earlier version", "alternativeIds": [] },
+    { "checkpointId": "c1", "timestamp": "1", "lane": 0, "labels": [], "authors": [], "description": "Original version", "alternativeIds": [] }
+  ],
+  "graphColumnWidth": 140,
+  "labelGap": 0,
+  "levels": { "en": "Warning", "de": "Warnung" },
+  "navigation": [
+    { "key": "End", "focus": "c1" },
+    { "key": "ArrowUp", "focus": "c2" },
+    { "key": "Home", "focus": "c4" },
+    { "key": "ArrowDown", "focus": "c3" },
+    { "key": "Enter", "focus": "c3", "checkout": "c3" },
+    { "key": " ", "focus": "c3", "checkout": "c3" }
+  ]
+}

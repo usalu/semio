@@ -734,7 +734,22 @@ async function readSealedSelectedGraphV1(root:string,invocation:ScriptInvocation
   try{
     const registry=await readRegistry();
     roots=selection.kind==="tasks"||selection.kind==="closure"?[...new Set((selection.kind==="tasks"?selection.tasks:selection.roots).map(task=>task.project))]:selectLiteralBuildProjectsV1(registry.owners,selection.projects,selection.exclude);
-    answer=await readSealedSelectionV1({selection,roots,registry,registryAgain:readRegistry,signal:invocation.control.signal,load:async()=>(await loadGenerationGraphV1(generationHostV1(root,invocation,phaseControl,registry,options.graph?.compact===true),{policy:"fresh",sealedOnly:true,selection,slice:{selection,roots,providers:registry.catalogProviders.map(({consumerRoots,sourcePath})=>({consumerRoots,sourcePath}))},externalInputs:options.graph?.externalInputs})).graph as BuildGraphV1,prerequisites:async(graph,mode)=>{const {selectedBuildPrerequisitesV1}=await import("../../🧭️selection/📥️closure/🟦️.ts");return selection.kind==="tasks"?(await selectedBuildPrerequisitesV1(graph,{version:1,tasks:selection.tasks.map(task=>task.project+":"+task.target),mode,excludeDependencies:false,maximumTasks:65536},invocation)).map(row=>row.project):[];}});}
+    const requested=selection.kind==="tasks"?selection.tasks:selection.kind==="closure"?selection.roots:[];
+    const tasks=[...new Set(requested.map(({project,target,configuration})=>{
+      const task=project+":"+target;
+      return configuration==="prototype"||configuration==="release"?task+":"+configuration:task;
+    }))];
+    answer=await readSealedSelectionV1({
+      selection,roots,registry,registryAgain:readRegistry,signal:invocation.control.signal,
+      load:async()=>(await loadGenerationGraphV1(generationHostV1(root,invocation,phaseControl,registry,options.graph?.compact===true),{policy:"fresh",sealedOnly:true,selection,slice:{selection,roots,providers:registry.catalogProviders.map(({consumerRoots,sourcePath})=>({consumerRoots,sourcePath}))},externalInputs:options.graph?.externalInputs})).graph as BuildGraphV1,
+      prerequisites:async(graph,mode)=>{
+        if(tasks.length===0)return [];
+        const {selectedBuildPrerequisitesV1}=await import("../../🧭️selection/📥️closure/🟦️.ts");
+        const excludeDependencies=selection.kind==="tasks"&&selection.excludeDependencies===true;
+        return (await selectedBuildPrerequisitesV1(graph,{version:1,tasks,mode,excludeDependencies,maximumTasks:65536},invocation)).map(row=>row.project);
+      },
+    });
+  }
   catch(error){
     checkScriptInvocation(invocation);checkResourceLeaseControl(phaseControl);
     process.stderr.write("[graph-sealed-selection] "+JSON.stringify({version:1,fault:String((error as Error)?.message??error).slice(0,300)})+"\n");return undefined;

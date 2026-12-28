@@ -24,6 +24,7 @@ export const TreeRowExclusionsV1 = createContext<ReadonlySet<string> | undefined
 //#region UiInterpreterContext
 export type UiInterpreterContext = UiControlScope & {
   readonly store: UiDocumentStore;
+  readonly historyControllerId?: string;
   /** 🌉️ Legacy ActionDescriptor channel — the seam this Interpreter still speaks to the 14 unowned
    * scene-host elements through (see `🌉️SurfaceBridge`). Semantic components (button/input/select/…)
    * never use this; they go through `emitIntent`/`UiIntent` instead. */

@@ -19,6 +19,11 @@
     "manifestFile": "Cargo.toml",
     "packageDirectory": "📦️packages"
   },
+  "overheadCases": [
+    {"overheadMiB": 1161, "asks": 0},
+    {"overheadMiB": 1300, "asks": 1},
+    {"overheadMiB": 1700, "asks": 1}
+  ],
   "estimates": [
     {
       "id": "syn-measured-398-mib",

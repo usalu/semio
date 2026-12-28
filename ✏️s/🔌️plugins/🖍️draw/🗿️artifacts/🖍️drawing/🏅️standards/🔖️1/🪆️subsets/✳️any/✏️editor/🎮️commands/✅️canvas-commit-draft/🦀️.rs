@@ -29,6 +29,7 @@ fn default_shape(doc: &ArtifactView<'_, DrawingSnapshot>, session: &mut DrawingS
     let options = session.window_config.generator_options();
     let Some(mutation) = crate::default_shape_layer(doc.snapshot, &utility, centre, options, identity) else { return Ok(None) };
     let mut emit = Emit::mutations(vec![mutation]);
+    crate::place_in_entered_group(doc.snapshot, &session.interaction.ids, &mut emit);
     emit.effects.push(crate::interaction_select_effect(&[id], "replace"));
     Ok(Some(emit))
 }

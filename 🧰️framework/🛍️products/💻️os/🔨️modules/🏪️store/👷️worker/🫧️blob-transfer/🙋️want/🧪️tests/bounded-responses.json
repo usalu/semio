@@ -1,0 +1,54 @@
+[
+  {
+    "name": "exact declared",
+    "parts": [
+      32768,
+      32768
+    ],
+    "declared": 65536,
+    "accepted": true
+  },
+  {
+    "name": "exact without header",
+    "parts": [
+      193,
+      65343
+    ],
+    "declared": null,
+    "accepted": true
+  },
+  {
+    "name": "declared above limit",
+    "parts": [
+      65537
+    ],
+    "declared": 65537,
+    "accepted": false
+  },
+  {
+    "name": "unannounced overflow",
+    "parts": [
+      65536,
+      1
+    ],
+    "declared": null,
+    "accepted": false
+  },
+  {
+    "name": "understated length",
+    "parts": [
+      41,
+      8
+    ],
+    "declared": 48,
+    "accepted": false
+  },
+  {
+    "name": "incomplete body",
+    "parts": [
+      47
+    ],
+    "declared": 48,
+    "accepted": false
+  }
+]

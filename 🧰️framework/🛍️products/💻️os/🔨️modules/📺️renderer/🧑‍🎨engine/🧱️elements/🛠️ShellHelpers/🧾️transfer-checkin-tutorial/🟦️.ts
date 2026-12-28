@@ -216,7 +216,7 @@ export const OPEN_SECRET_PROMPT_LABELS_V1 = {
 
 /** 🔑️ One secret prompt part in the shell locale. */
 export function openSecretPromptTextV1(part: keyof typeof OPEN_SECRET_PROMPT_LABELS_V1, file: string, locale: string): string {
-  return localizedLabelTextV1(OPEN_SECRET_PROMPT_LABELS_V1[part], locale).replaceAll("{file}", file);
+  return localizedLabelTextV1(OPEN_SECRET_PROMPT_LABELS_V1[part], locale).replaceAll("{file}", () => file);
 }
 
 /** 📦️ The bytes of a `readAs: "dataUrl"` pick (`data:<type>;base64,<payload>`). */
@@ -260,6 +260,9 @@ export type DocumentTransferNoticeV1 =
   | "file-chooser-blocked"
   | "import-cancelled"
   | "import-size-limit"
+  | "import-empty-file"
+  | "import-file-changed"
+  | "import-media-failed"
   | "import-command-limit"
   | "stroke-lost"
   | "stroke-interrupted"
@@ -304,10 +307,13 @@ export const DOCUMENT_TRANSFER_NOTICE_LABELS_V1: Readonly<Record<DocumentTransfe
   importing: { en: "Importing “{file}”…", de: "„{file}“ wird importiert…" },
   "import-unchanged": { en: "“{file}” was read, but the document already holds its content. Nothing changed.", de: "„{file}“ wurde gelesen, aber das Dokument enthält den Inhalt bereits. Es hat sich nichts geändert." },
   "import-failed": { en: "“{file}” could not be opened as a document.", de: "„{file}“ konnte nicht als Dokument geöffnet werden." },
-  "import-busy": { en: "Another import is in progress. Try importing “{file}” again when it finishes.", de: "Ein anderer Import läuft noch. Versuche nach seinem Abschluss erneut, „{file}“ zu importieren." },
+  "import-busy": { en: "Another file is opening. Try opening “{file}” again when it finishes.", de: "Eine andere Datei wird geöffnet. Versuche danach erneut, „{file}“ zu öffnen." },
   "import-unconfirmed": { en: "“{file}” has not finished importing. Check the document before importing it again.", de: "„{file}“ ist noch nicht fertig importiert. Prüfe das Dokument, bevor du die Datei erneut importierst." },
   "export-beyond-reader": { en: "The editor could not reopen “{file}”. The export was stopped.", de: "Der Editor konnte „{file}“ nicht wieder öffnen. Der Export wurde abgebrochen." },
   "file-chooser-blocked": { en: "The browser did not open the file chooser. Select “Try again” to pick a file.", de: "Der Browser hat die Dateiauswahl nicht geöffnet. Wähle „Erneut versuchen“, um eine Datei auszuwählen." },
+  "import-empty-file": { en: "“{file}” is empty. Choose a file that contains data.", de: "„{file}“ ist leer. Wähle eine Datei mit Inhalt." },
+  "import-file-changed": { en: "“{file}” changed while it was being read. Select the file again.", de: "„{file}“ wurde beim Lesen verändert. Wähle die Datei erneut aus." },
+  "import-media-failed": { en: "“{file}” could not be imported. Check that the file uses a supported format.", de: "„{file}“ konnte nicht importiert werden. Prüfe, ob die Datei ein unterstütztes Format verwendet." },
   "import-size-limit": { en: "“{file}” exceeds the {limit} limit for this import.", de: "„{file}“ überschreitet die Grenze von {limit} für diesen Import." },
   "stroke-interrupted": { en: "The stroke ended early.", de: "Der Strich endete früher." },
   "shape-interrupted": { en: "The shape was not drawn.", de: "Die Form wurde nicht gezeichnet." },
@@ -360,7 +366,14 @@ export const IMPORT_CANCEL_LABEL_V1 = { en: "Cancel", de: "Abbrechen" } as const
 export function documentTransferNoticeTextV1(notice: DocumentTransferNoticeV1, file: string, locale: string, maximumBytes?: number): string {
   const label = DOCUMENT_TRANSFER_NOTICE_LABELS_V1[notice];
   const filled = maximumBytes === undefined ? label : { en: label.en.replaceAll("{limit}", byteExtentTextV1(maximumBytes, "en")), de: label.de.replaceAll("{limit}", byteExtentTextV1(maximumBytes, "de")) };
-  return localizedLabelTextV1(filled, locale).replaceAll("{file}", file);
+  return localizedLabelTextV1(filled, locale).replaceAll("{file}", () => file);
+}
+
+/** ⌛️ Names indeterminate file processing after the transfer hands off its bytes. */
+export function documentTransferProgressTextV1(completed: number, total: number | null, locale: string): string {
+  return total === null && completed === 0
+    ? localizedLabelTextV1({ en: "Processing file", de: "Datei wird verarbeitet" }, locale)
+    : `${completed}/${total ?? "?"}`;
 }
 
 /** 🩺️ The notice's code, shared by the notice, the console line and every probe. */

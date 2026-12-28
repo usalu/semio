@@ -1,4 +1,5 @@
 import {join,resolve} from "node:path";
+import type {ArtifactPublicationOptions} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/📤️publication/🟦️.ts";
 import {lstat,readFile} from "node:fs/promises";
 import {scriptInvocationEnvironment,type ScriptInvocation} from "@semio-tech/process/routing";
 import type {ResourceLeaseControl} from "@semio-tech/process/leases";
@@ -25,11 +26,11 @@ export function preparedFontAssetRootV1(workspace:string,invocation:ScriptInvoca
 function fontAssetRootV1(workspace:string,invocation:ScriptInvocation,sourceDigest:string,productsRoot:string):string{const authority=readNativeCallerAuthorityV1(invocation.capabilities);if(!sameCallerCheckoutV1(authority.original,workspace)||productsRoot!==repositoryCachePartitionRootDataV1(workspace,"products"))throw Error("Actual prepared font products root required");return fontAssetPublicationRootV1(sourceCutProductsRootV1(productsRoot,{version:1,sourceDigest}),authority.original.buildMode);}
 
 /** 🏭️ Compiles the packer from the retained cut and publishes only its observed output. */
-export async function publishPreparedFontArtifactV1(workspace:string,invocation:ScriptInvocation,control:ResourceLeaseControl,proof:PreparedComponentCutV1):Promise<void>{
- return publishFontArtifactV1(workspace,invocation,control,phase=>{const cut=requirePreparedComponentCutV1(proof,invocation,phase);return {sourceRoot:cut.sourceRoot,sourceDigest:cut.sourceDigest,artifactSourceCut:cut};});
+export async function publishPreparedFontArtifactV1(workspace:string,invocation:ScriptInvocation,control:ResourceLeaseControl,proof:PreparedComponentCutV1,onPublished?:ArtifactPublicationOptions["onPublished"]):Promise<void>{
+ return publishFontArtifactV1(workspace,invocation,control,phase=>{const cut=requirePreparedComponentCutV1(proof,invocation,phase);return {sourceRoot:cut.sourceRoot,sourceDigest:cut.sourceDigest,artifactSourceCut:cut};},onPublished);
 }
 
-async function publishFontArtifactV1(workspace:string,invocation:ScriptInvocation,control:ResourceLeaseControl,check:(control:ResourceLeaseControl)=>Readonly<{sourceRoot:string;sourceDigest:string;artifactSourceCut?:unknown}>):Promise<void>{
+async function publishFontArtifactV1(workspace:string,invocation:ScriptInvocation,control:ResourceLeaseControl,check:(control:ResourceLeaseControl)=>Readonly<{sourceRoot:string;sourceDigest:string;artifactSourceCut?:unknown}>,onPublished?:ArtifactPublicationOptions["onPublished"]):Promise<void>{
  const authority=readNativeCallerAuthorityV1(invocation.capabilities),cut=check(control),mode=authority.original.buildMode,sourceManifest=join(cut.sourceRoot,manifest);
  await withRepositoryCacheStoreV1(workspace,"products",invocation,control,(store,phase)=>
   buildRepositoryCargoArtifacts(sourceManifest,["--bin",tool],workspace,{producer:"artifact",invocation,control:phase,sourceRoot:cut.sourceRoot,...cut.artifactSourceCut===undefined?{}:{artifactSourceCut:cut.artifactSourceCut},network:repositoryCargoNetworkV1(invocation,workspace),consume:capture=>withCapturedCargoArtifactsTaskV1(capture,view=>{
@@ -38,7 +39,7 @@ async function publishFontArtifactV1(workspace:string,invocation:ScriptInvocatio
     const output=join(sink.directory,FONT_ASSET);check(sink.control);
     await withRepositoryExecutablePinV1({workspace,invocation,phaseControl:sink.control,source:binary},async(executable,phase)=>{const result=await captureOwnedCommandResultV1(executable,[output],cut.sourceRoot,{control:phase,env:scriptInvocationEnvironment(invocation,process.env),output:{maximumBytes:Math.min(1048576,authority.transport.maximumBytes),maximumLines:Math.min(65536,authority.transport.maximumLines)}});if(result.status!==0||result.signal!==null)throw Error("Cut font packer failed: "+result.stderr.slice(-4096));});
     const facts=await lstat(output);if(!facts.isFile()||facts.isSymbolicLink()||facts.nlink!==1||facts.size>protocol.maximumAssetBytes)throw Error("Finite cut font output required");validateFontAsset(await readFile(output,{signal:sink.control.signal}));
-    const destination=fontAssetRootV1(workspace,invocation,check(sink.control).sourceDigest,store.root);await withRepositoryArtifactDestinationV1({workspace,invocation,storage:store.storage,control:store.control,phaseControl:sink.control,directory:destination},target=>stageRepositoryArtifacts(target,protocol.owner,new Map([[FONT_ASSET,output]])));check(sink.control);
+    const destination=fontAssetRootV1(workspace,invocation,check(sink.control).sourceDigest,store.root);await withRepositoryArtifactDestinationV1({workspace,invocation,storage:store.storage,control:store.control,phaseControl:sink.control,directory:destination},target=>stageRepositoryArtifacts(target,protocol.owner,new Map([[FONT_ASSET,output]]),onPublished?{onPublished}:undefined));check(sink.control);
    }));
   })})
  );

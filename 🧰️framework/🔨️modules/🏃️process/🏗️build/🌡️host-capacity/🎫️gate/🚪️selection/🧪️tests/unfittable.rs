@@ -51,6 +51,42 @@ fn a_cargo_build_above_what_the_host_can_give_out_is_admitted_with_what_is_free(
 }
 
 #[test]
+fn the_native_waiter_publishes_and_clears_its_unreachable_clock() {
+    let (_, policy) = setup();
+    let fixture: Value = serde_json::from_str(include_str!("reachability.json")).unwrap();
+    let root = Scratch::new("waiter-reachability");
+    let prepared = cargo_prepared(&vector(), &policy);
+    let arrival = fixture["waiter"]["arrival"].as_u64().unwrap();
+    let minimum = fixture["waiter"]["minimum"].as_u64().unwrap();
+    assert_eq!(minimum, prepared.request.minimum_booking().unwrap());
+    let mut pending = Pending::new(&root.0, &prepared, owner(arrival), None).unwrap();
+    let mut transaction = LedgerTransaction::try_acquire(&root.0).unwrap().unwrap();
+    transaction.enqueue(&pending.wire).unwrap();
+    pending.published = true;
+    let original_wire = pending.wire.clone();
+    for row in fixture["steps"].as_array().unwrap() {
+        let now = row["at"].as_u64().unwrap();
+        let host = json!({"totalMegabytes": 16384, "availableMegabytes": row["observedRoom"]});
+        let full = json!({"floorMegabytes": 3276, "reachableMegabytes": row["reachable"]});
+        let reason = row["reason"].as_str().unwrap();
+        let since = policy::unreachable_wait(&full, &host, minimum, true, reason)
+            .map(|_| pending.unreachable_since.unwrap_or(now));
+        assert!(pending.set_unreachable_since(&mut transaction, since).unwrap());
+        let roster = transaction.roster(&|| false).unwrap();
+        let [live] = roster.waiters.as_slice() else { panic!("exactly one published arrival") };
+        assert_eq!(live["unreachableSinceMs"], row["since"]);
+        assert_eq!(live["arrivedAtMs"], arrival);
+        assert!(same_waiter(&pending.waiter, live));
+        if since.is_some() {
+            assert!(transaction.set_waiter_unreachable_since(&original_wire, None).unwrap().is_none());
+        } else {
+            assert!(live.get("unreachableSinceMs").is_none());
+        }
+    }
+    assert!(transaction.withdraw(&pending.wire).unwrap());
+}
+
+#[test]
 fn a_request_that_waits_for_memory_no_release_can_give_is_refused_once_waiting_cannot_help() {
     let (_, policy) = setup();
     let mut document = policy.document().clone();

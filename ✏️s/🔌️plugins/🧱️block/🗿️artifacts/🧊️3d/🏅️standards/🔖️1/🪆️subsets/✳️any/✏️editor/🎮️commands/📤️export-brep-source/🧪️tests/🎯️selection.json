@@ -1,0 +1,171 @@
+{
+  "cases": [
+    {
+      "name": "only-original",
+      "active": null,
+      "selected": [],
+      "rows": [
+        [
+          "mesh",
+          "absent"
+        ],
+        [
+          "panel",
+          "available"
+        ]
+      ],
+      "result": "panel"
+    },
+    {
+      "name": "selection-over-active",
+      "active": "panel",
+      "selected": [
+        "surface:cylinder"
+      ],
+      "rows": [
+        [
+          "panel",
+          "available"
+        ],
+        [
+          "cylinder",
+          "available"
+        ]
+      ],
+      "result": "cylinder"
+    },
+    {
+      "name": "active-when-vortex-picked",
+      "active": "cylinder",
+      "selected": [
+        "vortex:grip"
+      ],
+      "rows": [
+        [
+          "panel",
+          "available"
+        ],
+        [
+          "cylinder",
+          "available"
+        ]
+      ],
+      "result": "cylinder"
+    },
+    {
+      "name": "explicit-mesh",
+      "active": null,
+      "selected": [
+        "surface:mesh"
+      ],
+      "rows": [
+        [
+          "mesh",
+          "absent"
+        ],
+        [
+          "panel",
+          "available"
+        ]
+      ],
+      "result": "no-source"
+    },
+    {
+      "name": "missing-target",
+      "active": "gone",
+      "selected": [],
+      "rows": [
+        [
+          "panel",
+          "available"
+        ]
+      ],
+      "result": "missing-target"
+    },
+    {
+      "name": "multiple-originals",
+      "active": null,
+      "selected": [],
+      "rows": [
+        [
+          "panel",
+          "available"
+        ],
+        [
+          "cylinder",
+          "available"
+        ]
+      ],
+      "result": "choose"
+    },
+    {
+      "name": "multiple-surfaces",
+      "active": "panel",
+      "selected": [
+        "surface:panel",
+        "surface:mesh"
+      ],
+      "rows": [
+        [
+          "panel",
+          "available"
+        ],
+        [
+          "mesh",
+          "absent"
+        ]
+      ],
+      "result": "choose"
+    },
+    {
+      "name": "damaged-and-valid",
+      "active": null,
+      "selected": [],
+      "rows": [
+        [
+          "bad",
+          "damaged"
+        ],
+        [
+          "cylinder",
+          "available"
+        ]
+      ],
+      "result": "cylinder"
+    },
+    {
+      "name": "damaged-only",
+      "active": null,
+      "selected": [],
+      "rows": [
+        [
+          "bad",
+          "damaged"
+        ],
+        [
+          "mesh",
+          "absent"
+        ]
+      ],
+      "result": "damaged"
+    },
+    {
+      "name": "damaged-selected",
+      "active": null,
+      "selected": [
+        "surface:bad"
+      ],
+      "rows": [
+        [
+          "bad",
+          "damaged"
+        ],
+        [
+          "panel",
+          "available"
+        ]
+      ],
+      "result": "damaged"
+    }
+  ]
+}

@@ -1,0 +1,106 @@
+# Release fixture recovery
+
+The graph import audit identified eight distinct missing JSON inputs in four test directories. All were absent when exclusively created; the live consumer SHA-256 was checked again at creation and every peer payload was independently SHA-256 checked and parsed as JSON.
+
+g1-m21 and g1-m15 agreed on both distribution inputs and live consumer; g1-m21, g1-m15, g1-m07 and g1-m11 agreed on the plan input and consumer; g1-m21, g1-m07 and g1-m11 agreed on the generation input and consumer. Other peer versions differed; none were substituted. For the four local-site inputs only g1-m21 had the matching live consumer and all four fixtures; g1-m11 had a different consumer and identical cases bytes, but different other fixtures. No queried peer with the matching consumer had competing local-site fixture bytes. The coordinator authorized this single-peer case after independent semantic verification.
+
+The local-site cases were checked against the schema's required fields and mutation enum; projection required fields, parsed model/browser/noncanonical equivalence, changed version and plugin identity were checked. Creation runs: `20261228T150042277Z-6564-g5xlft`, `20261228T150126155Z-8916-z827lo`.
+
+Consumer `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/👓️local-site/🧪️tests/🟦️.test.ts`: SHA-256 `fe8cf1ce793d1d9a64de8ae6aaa10626b587e16dfb2fd9540f4369078ca6d7d4`.
+
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/👓️local-site/🧪️tests/🔣️schema.json`: `f902241418dce24c8e837d6c669286fd3254a88d056240d2dad1928564317214`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/👓️local-site/🧪️tests/🔣️cases.json`: `d0d4bf29cc6d76b8de2f23a55c52e535876772361ca0a5e700b64707b365a1cc`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/👓️local-site/🧪️tests/🔣️projection.json`: `8a7a1a32fbe12987e4355d18349c58fcc919efd1fe8e2652a5808f8b8473137f`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/👓️local-site/🧪️tests/🔣️projection-schema.json`: `d333d14d95fb7628aba34365fc978c2442a3210b28303bc19731121abc97fc44`
+
+Consumer `🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🧪️tests/local-site.test.ts`: SHA-256 `eba9e5b63c3a82536ee0e54b89f147c4c7066cd62de65f98efe7ef850f41058f`.
+
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🧪️tests/🔣️local-site.json`: `25fe42eff81c0d1de24e78b854c55991eb7dcc9224fdb54eb95b5a79d99cca76`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🧪️tests/🔣️live-original.json`: `36c45b59bb57fab6a479bfeeb8fa43dffae1aa3d680e9e08ccd7b2791219c601`
+
+Consumer `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌐️browser-site/📋️plan/🧪️tests/🟦️.test.ts`: SHA-256 `b52525212a7c219713af885fb7d65f7e467d546d07a7fc9bd0de0a844844e266`.
+
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌐️browser-site/📋️plan/🧪️tests/🔣️.json`: `57adc8ce5d1d0a42712ddbbd9fcc3dde1b50d17a2d81c5550cf377c1a77e51ba`
+
+Consumer `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌐️browser-site/🎫️generation/🧪️tests/🟦️.test.ts`: SHA-256 `213e5d2a4058874cd0c81e705c3d0ec715246b77a211022649282d7b846f6361`.
+
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌐️browser-site/🎫️generation/🧪️tests/🔣️.json`: `02eba027c8eb72892cc2733963caa542b8e6ba4c75d238ee58259e50314ee0f1`
+
+Validation: local-site Bun run `20261228T150141809Z-10201-1w17e1` passed six of seven tests, including the fixture/schema and canonical projection tests. The unrelated additional Vite input scope test expected `already accepted` but received `One live additional Vite input task required`. Distribution run `20261228T150102814Z-7545-h3sfi8` passed three tests before a discovery test stalled and was cancelled. Plan/generation run `20261228T150200359Z-11129-lqny9f` passed all four plan tests and two generation tests; it was cancelled when private-repository provisioning began. No full test suite is claimed.
+
+## Quiet-service stale refresh follow-up
+
+The live consumer SHA-256 is `8228056ddbf1a5b22a0da7c0d840291cb983025988ff68c70944b9e70c405b56`. Among queried peers g1-m21, m15, m07, m11, m01, m02, m05, m06, m10, m12, m14, m16, m17, m18, m20, m22 and g1-server, only g1-m07 supplied the missing fixture. Its consumer matches the live digest and its 217-byte candidate has SHA-256 `b510d4f96c2f3088d126b4ba2058146be53a6fdf80063afa31f11a8ff858b069`. Other reachable peers lacked the fixture; the server returned no rows. The candidate contains three cases, with SQLite's `1 + registered` oracle matching their plans. A second matching source was not found, so no file was created and no test was run.
+
+The coordinator subsequently authorized the single-peer exact candidate. Creation `20261228T150651963Z-25180-w49b65` rechecked the live consumer and candidate hashes, validated JSON field sets and all three plan counts with independent Python SQLite, and used exclusive file creation. Focused Bun run `20261228T150657933Z-25631-f3puk1` ran only the stale-refresh test: it failed during host endpoint initialization with `The sealed host implementation digest disagrees`, before completing the vector loop. The standalone SQLite oracle passed; the consuming test is not claimed to pass.
+
+## Quiet-service digest diagnosis
+
+The failure is a fixture identity mismatch. At quiet-service consumer line 65, `fixture` spreads `process.env` (including the inherited sealed pin) but passes SHA-256 of `quiet-actual-refresh-digest-no-refresher` as the implementation: `fdd1b01185b0417ea6bf736b208edae56608cf206ffea02ae6c458f8ff433304`. `hostExecutionFingerprintV1` reads the pinned partition, verifies its digest and door against the environment, then requires the supplied implementation to equal that same partition group digest. Reaching the third error proves the first two comparisons passed in the failed run. A subsequent read-only tool environment probe showed a pin and claimed group `b3d2de183025a5521a7f77ed6573b696d900427ee962d5cec493f743727c7ce7`; this is a later capture, not proof of the exact prior run's group value. No pin token was recorded.
+
+The production invocation path calls `hostImplementationV1`, which for a sealed pin reads and verifies the group and returns its group digest before naming the host; it does not use this test's synthetic digest. The observed failure therefore does not establish a generic Release host defect, though source inspection alone cannot prove Release readiness. No host was restarted, promoted, or modified, and no build was run during diagnosis.
+
+## Quiet-service harness isolation
+
+The test-only quiet-service harness now constructs its synthetic endpoint environment from its own temporary runtime directory instead of spreading `process.env`. Its successor, worker and snapshot-override environments use the same helper, preventing inherited sealed partition authority or machine state from being paired with synthetic implementations. Production identity verification was not changed. Under the inherited sealed tool environment, focused Bun runs passed: stale-refresh `20261228T150954191Z-34771-ls3f7a` (1 test, 12 assertions), stale-cut `20261228T151002958Z-35245-aekwds` (1 test, 9 assertions), and quiet-worker `20261228T151012369Z-35676-lfa2fa` (1 test, 12 assertions). No shared host restart or native build was performed.
+
+## Plugin builder find-targets fixture
+
+The current Rust consumer `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🧪️tests/app-declaration-collections.rs` has SHA-256 `25de282b89d971f0902bec33aa128489dc4ca13d57c7df8a7fee854511f30b63`, matching g1-m11. That peer alone among 16 reachable queried peers held the authored 1,244-byte `🧫️fixtures/app-find-targets.json`, SHA-256 `4bcfb1742cf8cbe57927af131bc554cd57589dbdae25d341665efe334b629382`; the server returned no rows. The live consumer reads it through `include_str!`, not a generated output. Run `20261228T151552379Z-51508-hy5u7x` rechecked both hashes, checked the exact JSON shape and all seven acceptance vectors using independent SQLite JSON predicates derived from the declared panel, tool, and main window, then created the absent fixture exclusively. No Cargo or Rust build was run, so this is not a Rust consumer execution.
+
+## Flow publication fixture
+
+The live consumer SHA-256 `1f893d1642e4d19c4b4f490e5514a231a32070719539c0564238039b472eda4b` matches g1-m11, which supplied the 463-byte `flow-publication.json` SHA-256 `bbb80a65a6bc72400da5db2f9e4f8d9aee3752cd291ede7508404a2e8e5137cd`. Of eight queried peers, only m11 had this fixture with that consumer; m01 had a different consumer and fixture. The local caller schema digest `fcb293b7f3f3edfb96a85dddcc0d78321feabc6eeb571a210f87278fe4938687` matches g1-m11 and g1-m21. Run `20261228T152848242Z-89233-q3u8ax` rechecked consumer, schema and candidate digests, independently checked all four vectors against publication shape and regex constraints, and created the absent file exclusively. Focused Bun run `20261228T152852884Z-89373-i3cnp8` could not start the test: the imported production module lacks `recordFlowTaskGenerationV1`. No native build was run.
+
+## Flow task authority test migration and unresolved contract
+
+The test replaces the removed generation-record export with the live `withFlowGenerationOutcomeV1` and `withBuildFlowTaskSourceV1` entry points, retaining forged source and outcome rejection. Bun run `20261228T153144270Z-99783-2f4adt` passed five tests and 36 assertions, including the existing Ajv/SQLite coverage. The publication fixture and its historical validation remain unchanged.
+
+The current caller schema still requires `flowTask.publication`, while `withBuildFlowTaskEnvironmentV1` constructs the child capability with only `receipt`. This is a production issuance/schema mismatch, not evidence that the old publication field can safely be removed. `withSnapshotFlowReceiptV1` provides both a receipt and a publication reference to its callback, but the live caller consumes only the first. A framework-wide TypeScript search found no caller of `recordSnapshotFlowGenerationV1`, which verifies the published generation owner and records it. Thus the current source does not establish that the discarded field's full binding reaches the final generation; no production schema or implementation was changed. A Release path that selects and dispatches the Flow prerequisite may refuse the generated child capability or lack the intended settled generation; actual end-to-end execution was not performed.
+
+## Flow publication custody repair
+
+The g1-m11 flow-task source SHA-256 `b290c39d5f26c62dc310e91f63fa5f5d1197607e746481299b21f82147096079` restores the omitted publication reference and live-scope record function. Before replacement, run `20261228T153536306Z-13928-h20176` verified the live incomplete file hash `8a102bd37df657848cdd34899ce4da57132aaf96beb90694c41f81f10436755f` and exact matching m11 hashes for flow-grant (`7e56683f9f37c46eee2ee05cb573ab4d100e3c245e806c1d5be4db3be867e50a`), Flow publication consumer (`45f81ff6b5db77bda1a0a4ccd87fd0e9fc3a22dddc6c6f3366ccfd02f2a8669e`) and caller schema (`fcb293b7f3f3edfb96a85dddcc0d78321feabc6eeb571a210f87278fe4938687`). The candidate was a single-peer authored edition; multiple other peers matched the incomplete live version. The narrow diff passes the issued publication reference into the capability, carries recording in the live graph/source scope and validates invocation, control descent and source before and after recording. The existing Flow browser publication callback dynamically calls that recovered export, which delegates to `recordSnapshotFlowGenerationV1`; that function checks the exact published output owner and records the issued generation receipt. The scheduler propagates a settled receipt into the site prerequisite outcome. No schema was weakened.
+
+Focused Bun run `20261228T153550606Z-14709-h3sg2z` passed five tests and 39 assertions, including forged record/source/outcome rejections, Ajv publication and receipt vectors, and SQLite dependency coverage. This is not a full native Release execution.
+
+For ordinary `@semio-tech/framework-os-dev:build-process3d-react-release`, `snapshotSiteSelectionV1` only recognizes targets named `build-local-site-<variant>-react-release`, so that exact ordinary target does not itself receive this site Flow grant. The previous run `20261228T102612440Z-28045-f28toy` planned 33 tasks but its retained output does not list a Flow wasm task edge; the sealed current project query refused because no project list was available. The project manifest has generated target overlays rather than a literal process3d target, so whether the effective graph has a Flow prerequisite remains unproven here. The recovered path is reachable for a selected local-site Release graph when it contains the exact Flow prerequisite and receives its grant; do not infer ordinary Process Release reachability solely from this repair.
+
+## Program retirement fixture
+
+The live `🚪️program-retirement/🏛️host.tsx` consumer SHA-256 `11cc20b6fb6945b091d82c7dc7608612c3a3b67657d82fcd5b815c465933d0cd` matches g1-m18, the only holder of `commit-cases.json` among 16 reachable queried peers. The fixture SHA-256 is `5154d5757d5a48f59e813e5fefcf2b57c1d2d25e85ae8805082ca08226a2c0b0`. The consumer declares the state machine inline; there is no separate fixture schema imported. Run `20261228T155157272Z-61934-x8pshc` rechecked hashes, independently validated field sets and all three mode/outcome/event sequences against the inline transitions, and created the fixture exclusively. No renderer test or build was run.
+
+## Download negotiation lost source
+
+Read-only fleet lost-round pagination found the exact `ShellHost/📨️program-invocation/download-negotiation.ts` path on g1-m21 in round `1798470660373-579456ebf76d`, origin g1-m16. The gate's read verified its 2,002 bytes, SHA-256 `254afd0e388dcd0c4269d601e8d364551d3bee326d82ac3d2105fd3c15c9df6d`; independent SHA-256 matched and the bytes export `browserRetainedZipInvocationV1`. Retrieve read-only via mesh `lost` request `{op:"read",rounds:["1798470660373-579456ebf76d"]}`. Paginated lost rounds on m11, m07, m18, m01 and m15 had no matching path; m21 had this one. This establishes an exact path and named export in a set-aside replica, not yet compatibility with the current consumer. No source was restored.
+
+## Model-file named export recovery
+
+The direct document-load-effects consumer SHA-256 `65068a0ceb716e7b790e1e1daa1fee41908c5cfbbc206ad1bd481d57528bb5c6` matches g1-m21, m15, m07, m01 and m20, which also agree on model-file SHA-256 `5b9fba996f4b51c84950ee7fd44b59d45d2f45aa4697d4701eac1c520589051a`. Compared with the live owner `72647360076dae57d1836179511ece76a644cc2888c35009dfc62eace9c0baa1`, the peer edition adds only `normalizedOriginalModelV1` and `modelSelectionV1`. Run `20261228T161055876Z-19376-j42775` rechecked both live hashes and restored those exact peer bytes. The existing independent shared/converter vectors passed 46 tests and 9,078 assertions in `20261228T161106496Z-19922-ayiii8`. A light Bun check `20261228T161130160Z-21080-16tqcr` passed companion-only refusal and empty-original refusal. The integration test run `20261228T161114352Z-20280-nuf43x` could not execute under Bun because `vi.hoisted` is unavailable; this is a runner limitation, not a passing integration test. No native build was run.
+
+## Hosted clock fixture ambiguity
+
+The live `natural-source-hosted.test.ts` SHA-256 `e40e8f2c3f2ec58f687b655d446f141627c7a6ca779e5b71bc7a21edb9efd664` matches both g1-m21 and g1-m18, but their `hosted-clock.json` bytes differ. m21 has 233 bytes SHA-256 `366e3e60689fc17f9938405e495463bb9ef097aef49f5fb9d4eb443803939579` (size 131073, three sequence samples); m18 has 357 bytes SHA-256 `b8f6f4ca75c0d4f2fe015ef074d12764e6d0bdf89263541d7aefd414170169af` (size 37, four samples including 1026 repeated-clock attempts). Both supply the fields consumed by the same test. Fourteen other queried peers lacked the fixture and the server gave no rows. The m21 mtime is later, but does not independently establish a canonical edition. No fixture was created and no native build was run pending resolution of the competing authored inputs.
+
+The coordinator selected the later m21 authored edition for its multi-page hosted transfer coverage. Run `20261228T171146849Z-205-47ibp5` rechecked the live consumer and candidate hashes, validated field shape and events, independently evaluated all seven sequence attempts using SQLite recursion, and created the absent fixture exclusively. The 131073-byte size crosses two 65536-byte page boundaries (three pages), but fits within one 1048576-byte read chunk; it does not test multiple read chunks. The distinct m18 edition's 1026-tie coverage is not included. No native build or hosted integration test ran.
+
+## Actor refresh test fixture
+
+Live test consumer SHA-256 `e0da30dfaa150f989783ce62425737d69984ed58cf8c2c39aa8e8be523342b7c` and 299-byte fixture SHA-256 `71821eb216a778bd91a89916e40b869e3e676bd4e70aefcaa016445e745bc52f` agree on g1-m21, m15, m07, m02 and m20. m18 has the same consumer but a different, smaller fixture. Run `20261228T175714485Z-31775-wqd3b0` rechecked both live consumer and candidate hashes, validated JSON scope, UUID and view-state fields, and exclusively created the absent majority-agreed fixture. A renderer source scan found the fixture imported only by `🟦️.test.ts`, not a production source import. Scoped Bun run `20261228T175719757Z-31996-r2zlhp` loaded it and passed the request equality assertion, but failed the next assertion: expected `applied`, received `unavailable`. No production source, immutable cut or native build was changed.
+
+### Actor refresh and acknowledged input repair
+
+The retained f780 cut's request-service-operation owner SHA-256 `12ca036111f0702ae294cc168ab319fb4f555634693e584a9203b1fcccd99949` retains the void refresh and does not include these later live edits. The live owner restored the boolean result of `postBrowserActorViewState` in `20261228T175934138Z-38118-wz2oh3`; the red focused test `20261228T175719757Z-31996-r2zlhp` then passed. The full file run `20261228T175939577Z-38373-qw3xll` had 7 passes and two separate Raster failures. Its fixture received the exact wire request, but the live command path lacked observed-publication opt-in and ignored the returned publication status. A stale renderer failure entered the generic stale retry loop nine times; an unavailable publication did not release completion.
+
+The peer-agreed narrow restoration in request-service-operation `🟦️.ts` imports the existing `publication.ts`, passes the fifth true to retained dispatch and wraps publication in `publishAcknowledgedInputV1`; it leaves unrelated peer mesh changes out. Live owner SHA-256 after both fixes is `4ea5170d54ed09155fed13122e912841b0c9ebb5170391150c7c968247743a3f`. The helper acknowledges the original reply in `finally`, releases operation completion on unsuccessful publication and wraps the error so the stale retry handler refuses rather than replays. Full host-effects run `20261228T180152179Z-45388-bmzh2m` passed all 9 tests and 36 assertions, including both no-replay cases; Store publication receipt run `20261228T180201499Z-45759-tozkts` passed 2 tests and 35 assertions, covering one outcome and rejection/expiration/close debit. No native build or immutable cut mutation occurred.
+
+## Operation completion test inputs (2026-12-28)
+
+Restored exclusively from authenticated g1-m21 reads, after checking the live consuming tests byte-for-byte and validating JSON and fixture SHA-256. Independent authenticated peers g1-m15, g1-m07, g1-m01 and g1-m20 matched both consumers and both fixtures:
+
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧪️tests/🧫️fixtures/operation-capacity.json`: `f2960f7d593c0e12665f80cc67e575057100ac38c4723bbb35cfbb74b32b929a`; consumer `operation-completion.test.ts`: `770c057f2a97353aee9e1912c55cba4d8dfe93e33c5fcd1cf53e521ade869002`.
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📤️turn-effects/🧪️tests/operation-hold.json`: `e9ba32ebb15eb29bf7303954b3b7a6dcc42613973e5fa18e0ab87eae04ee5db6`; consumer `operation-completion.test.ts`: `ecc75aedf7fdbc830d75fbae71188095ecda5d8293e1c9e4ae0b7f68ec3526fa`.
+
+The identical-consumer g1-m18 has divergent fixtures: capacity `f1250e0ba0808b17ea88dcbf47d5bb5de2e4f0b1e1fc6d0058d1761c72ad53b9` omits the `browser-actor-action: ` error prefix; hold `3571bcb0a175e5be734f437e7943e5e86bf16747cd4226ef85b72213e792a5fc` uses `worker-reply` instead of `reply`. The chosen values match five independent peer copies and the live test behavior; this is a real competing fixture edition, not byte identity across the fleet.
+
+Focused `repo tools exec --light bun -- test` of both consuming files, run `20261228T180626888Z-55627-dod84u`: 12 passed, 0 failed, 4196 assertions. This exercises capacity refusal and both acknowledgement/reply orders including retirement and rejection; no material behavior mismatch appeared for the selected fixtures. No compiler or build was run.

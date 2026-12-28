@@ -1,0 +1,221 @@
+{
+  "cases": [
+    {
+      "name": "aligned",
+      "document": {
+        "asset": {
+          "version": "2.0"
+        },
+        "buffers": [
+          {
+            "byteLength": 4
+          }
+        ]
+      },
+      "bin": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "accept": true,
+      "resolved": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "name": "one-padding",
+      "document": {
+        "asset": {
+          "version": "2.0"
+        },
+        "buffers": [
+          {
+            "byteLength": 3
+          }
+        ]
+      },
+      "bin": [
+        1,
+        2,
+        3,
+        0
+      ],
+      "accept": true,
+      "resolved": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "name": "two-padding",
+      "document": {
+        "asset": {
+          "version": "2.0"
+        },
+        "buffers": [
+          {
+            "byteLength": 2
+          }
+        ]
+      },
+      "bin": [
+        1,
+        2,
+        0,
+        0
+      ],
+      "accept": true,
+      "resolved": [
+        1,
+        2
+      ]
+    },
+    {
+      "name": "three-padding",
+      "document": {
+        "asset": {
+          "version": "2.0"
+        },
+        "buffers": [
+          {
+            "byteLength": 1
+          }
+        ]
+      },
+      "bin": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "accept": true,
+      "resolved": [
+        1
+      ]
+    },
+    {
+      "name": "short-bin",
+      "document": {
+        "asset": {
+          "version": "2.0"
+        },
+        "buffers": [
+          {
+            "byteLength": 5
+          }
+        ]
+      },
+      "bin": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "accept": false,
+      "resolved": null
+    },
+    {
+      "name": "missing-bin",
+      "document": {
+        "asset": {
+          "version": "2.0"
+        },
+        "buffers": [
+          {
+            "byteLength": 4
+          }
+        ]
+      },
+      "bin": null,
+      "accept": false,
+      "resolved": null
+    },
+    {
+      "name": "too-much-padding",
+      "document": {
+        "asset": {
+          "version": "2.0"
+        },
+        "buffers": [
+          {
+            "byteLength": 1
+          }
+        ]
+      },
+      "bin": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "accept": false,
+      "resolved": null
+    },
+    {
+      "name": "external-only",
+      "document": {
+        "asset": {
+          "version": "2.0"
+        },
+        "buffers": [
+          {
+            "byteLength": 4,
+            "uri": "mesh.bin"
+          }
+        ]
+      },
+      "bin": null,
+      "accept": true,
+      "resolved": []
+    },
+    {
+      "name": "json-only",
+      "document": {
+        "asset": {
+          "version": "2.0"
+        }
+      },
+      "bin": null,
+      "accept": true,
+      "resolved": []
+    },
+    {
+      "name": "secondary-external",
+      "document": {
+        "asset": {
+          "version": "2.0"
+        },
+        "buffers": [
+          {
+            "byteLength": 3
+          },
+          {
+            "byteLength": 4,
+            "uri": "other.bin"
+          }
+        ]
+      },
+      "bin": [
+        1,
+        2,
+        3,
+        0
+      ],
+      "accept": true,
+      "resolved": [
+        1,
+        2,
+        3
+      ]
+    }
+  ]
+}

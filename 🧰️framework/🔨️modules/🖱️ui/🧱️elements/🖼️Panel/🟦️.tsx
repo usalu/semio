@@ -9,7 +9,7 @@
 import * as React from "react";
 import chromeParityConstants from "../../🧬️schema/📐️chrome-parity-constants/🧮️values.json";
 import { panelTabFirstDraggableElementId } from "../../🔨️modules/🆔️element-identity/🟦️.ts";
-import { ESCAPE_OWNING_POPUPS_V1 } from "../../🔨️modules/🪟️window-pane-exclusivity/🟦️.ts";
+import { popupOwnsEscapeV1, ESCAPE_OWNING_POPUPS_V1 } from "../../🔨️modules/🪟️window-pane-exclusivity/🟦️.ts";
 // 🧱️core: reactHostPort imported directly from 🫀️core/Ports, NOT via the barrel — this component calls
 // reactHostPort.useRef/.useMemo at module top level, which requires a non-circular import (see
 // 🧱️elements/🔌️Ports/🟦️.tsx's header comment for why the barrel import caused a real bug).
@@ -20,16 +20,16 @@ import { cn } from "../../🔨️modules/🏷️class-name-composition/🟦️.t
 import { useFirstDraggableElementAlias } from "../🆔️ElementId/🟦️.tsx";
 import { FlowProvider, useFlow } from "../../🔨️modules/🧭️flow-direction-context/🟦️.tsx";
 import { LevelProvider, getLevelZClass, useSurfaceActive } from "../🌈️Surface/🟦️.tsx";
-import { useShellScopeOptional } from "../🐚️ShellScope/🟦️.tsx";
+import { shellOwnsInputV1, useShellScopeOptional } from "../🐚️ShellScope/🟦️.tsx";
 import { notePanelKeyboardOpenV1, usePanelKeyboardOpenV1 } from "./⌨️keyboard-open/🟦️.ts";
 import { WindowChrome } from "../🗂️WindowChrome/🟦️.tsx";
 import { useNativeDragArm, useUiDriverDragSurface } from "../🚗️UiDriver/🟦️.tsx";
 import { type UiStatus } from "@semio-tech/ui-styling";
 import { chromeHostedPanelLeadingClearStyle, chromeHostedPanelTrailingClearStyle, useShellNavbarLeadingEndPx, publishShellChromePanelBox, safeAreaBoxFromRect, useShellNavbarTrailingEndWidthPx } from "../../🔨️modules/🛟️chrome-safe-area/🟦️.tsx";
-import { PANEL_TREE_UNIT_MIME, beginPanelTreeUnitDrag, endPanelTreeUnitDrag, readActivePanelTreeUnitDrag, usePanelDockContext, usePanelTreeUnitDragActive } from "../../🔨️modules/🧲️panel-dock/🟦️.tsx";
+import { PANEL_TREE_UNIT_MIME, beginPanelTreeUnitDrag, endPanelTreeUnitDrag, readActivePanelTreeUnitDrag, usePanelDragOwner, usePanelDockContext, usePanelTreeUnitDragActive } from "../../🔨️modules/🧲️panel-dock/🟦️.tsx";
 import { type Anchor, anchorHorizontal, anchorPositionStyle, chromeHostedOpenPanelPositionStyle, flowFromAnchor } from "../../🔨️modules/⚓️panel-anchor/🟦️.ts";
 import { ResizeHandles } from "../↔️ResizeHandle/🟦️.tsx";
-import { PanelGhostRoot } from "../👻️PanelGhost/🟦️.tsx";
+import { PanelGhostRoot, usePanelGhost } from "../👻️PanelGhost/🟦️.tsx";
 import { panelWidthStyleV1, panelFitV1 } from "./📐️panel-fit/🟦️.ts";
 
 export { PANEL_MAX_VIEWPORT_FRACTION, PANEL_MIN_EDITOR_WIDTH_PX, panelFitV1 } from "./📐️panel-fit/🟦️.ts";
@@ -98,7 +98,11 @@ function PanelTreeUnitHeader({
   const dock = usePanelDockContext();
   const surfaceDrag = useUiDriverDragSurface();
   const { armed, arm } = useNativeDragArm();
+  const dragOwner = usePanelDragOwner();
   const unitOver = useNativeDropOver();
+  const ghost = usePanelGhost();
+  const cancelDrag = reactHostPort.useRef<(() => void) | null>(null);
+  reactHostPort.useEffect(() => () => cancelDrag.current?.(), [dragOwner]);
   const unitDockDraggable = Boolean(dock && anchor);
   const effectiveDraggable = unitDockDraggable && (surfaceDrag || armed);
   const UnitIcon = unit.icon;
@@ -115,15 +119,17 @@ function PanelTreeUnitHeader({
               beginNativeDragGhost(event, String(unit.label ?? tabId));
               event.dataTransfer.effectAllowed = "move";
               event.dataTransfer.setData(PANEL_TREE_UNIT_MIME, unit.id);
-              beginPanelTreeUnitDrag({ tabId, unitId: unit.id, label: unit.label ?? tabId });
+              if (!dragOwner) return;
+              cancelDrag.current = beginPanelTreeUnitDrag({ tabId, unitId: unit.id, label: unit.label ?? tabId }, dragOwner, ghost?.end);
+              ghost?.begin(event.currentTarget);
             }
           : undefined
       }
-      onDragEnd={unitDockDraggable ? () => endPanelTreeUnitDrag() : undefined}
+      onDragEnd={unitDockDraggable ? () => cancelDrag.current?.() : undefined}
       onDragOver={
         unitDockDraggable
           ? (event) => {
-              if (event.dataTransfer.types.includes(PANEL_TREE_UNIT_MIME)) event.preventDefault();
+              if (dragOwner && readActivePanelTreeUnitDrag(dragOwner) && event.dataTransfer.types.includes(PANEL_TREE_UNIT_MIME)) event.preventDefault();
             }
           : undefined
       }
@@ -132,11 +138,12 @@ function PanelTreeUnitHeader({
           ? (event) => {
               unitOver.reset();
               if (!event.dataTransfer.types.includes(PANEL_TREE_UNIT_MIME) || !dock || !anchor) return;
+              if (!dragOwner) return;
+              const session = readActivePanelTreeUnitDrag(dragOwner);
+              if (!session || event.dataTransfer.getData(PANEL_TREE_UNIT_MIME) !== session.unitId) return;
               event.preventDefault();
-              const session = readActivePanelTreeUnitDrag();
-              if (!session) return;
+              endPanelTreeUnitDrag(dragOwner);
               dock.onTreeUnitDockDrop({ unitId: session.unitId, fromTabId: session.tabId, target: { anchor, tabId, index } });
-              endPanelTreeUnitDrag();
             }
           : undefined
       }
@@ -401,33 +408,37 @@ const Panel: React.FC<PanelProps> = ({
   const dismissible = transient && visible && onVisibleChange !== undefined;
   reactHostPort.useEffect(() => {
     if (!dismissible || typeof document === "undefined") return;
+    const page = panelRootRef.current?.ownerDocument ?? document;
+    const owns = (target: EventTarget | null) => !panelShellRoot || shellOwnsInputV1(panelShellRoot, target);
     const dismiss = () => onVisibleChange?.(false);
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !event.defaultPrevented && document.querySelector(ESCAPE_OWNING_POPUPS_V1) === null && !(event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable], [role=dialog], [role=menu], [role=listbox]"))) dismiss();
+      if (event.key === "Escape" && !event.defaultPrevented && !event.isComposing && owns(event.target) && !popupOwnsEscapeV1(event.target) && !(event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable], [role=dialog], [role=menu], [role=listbox]"))) dismiss();
     };
     const onPointer = (event: PointerEvent) => {
       const root = panelRootRef.current;
-      if (!holdsInput && root && event.target instanceof Element && !root.contains(event.target) && event.target.closest(ESCAPE_OWNING_POPUPS_V1) === null) dismiss();
+      if (!holdsInput && root && owns(event.target) && event.target instanceof Element && !root.contains(event.target) && event.target.closest(ESCAPE_OWNING_POPUPS_V1) === null) dismiss();
     };
-    document.addEventListener("keydown", onKey);
-    document.addEventListener("pointerdown", onPointer, true);
+    page.addEventListener("keydown", onKey);
+    page.addEventListener("pointerdown", onPointer, true);
     return () => {
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("pointerdown", onPointer, true);
+      page.removeEventListener("keydown", onKey);
+      page.removeEventListener("pointerdown", onPointer, true);
     };
-  }, [dismissible, holdsInput, onVisibleChange]);
+  }, [dismissible, holdsInput, onVisibleChange, panelShellRoot]);
 
   const close = reactHostPort.useCallback(() => onVisibleChange?.(false), [onVisibleChange]);
   const onPanelKeyDown = usePanelKeyboardOpenV1({ root: panelShellRoot, anchor, visible, tabId: resolvedPath[0], body: panelContentRef, onClose: onVisibleChange === undefined ? undefined : close });
 
   const stripOnly = isChromeHosted && transient && !activeTabTrees?.length;
+  const openInChrome = isChromeHosted && visible;
+  const chromeClearStyle = openInChrome ? (chromeHostedPanelTrailingClearStyle(anchor, trailingEndWidthPx) ?? chromeHostedPanelLeadingClearStyle(anchor, leadingEndPx)) : undefined;
   const positionStyle = {
-    ...(isChromeHosted && visible ? chromeHostedOpenPanelPositionStyle(anchor) : anchorPositionStyle(anchor)),
-    ...(visible && tabs.length ? panelWidthStyleV1(size) : {}),
+    ...(openInChrome ? chromeHostedOpenPanelPositionStyle(anchor) : anchorPositionStyle(anchor)),
+    ...chromeClearStyle,
+    ...(visible && tabs.length ? panelWidthStyleV1(size, chromeClearStyle?.maxWidth) : {}),
     ...(zIndex !== undefined ? { zIndex } : {}),
   };
   const panelZClass = getLevelZClass("panel");
-  const trailingClearStyle = isChromeHosted && visible ? (chromeHostedPanelTrailingClearStyle(anchor, trailingEndWidthPx) ?? chromeHostedPanelLeadingClearStyle(anchor, leadingEndPx)) : undefined;
 
   if (tabs.length === 0) {
     if (isChromeHosted || !dock?.dragTabId) return null;
@@ -467,12 +478,7 @@ const Panel: React.FC<PanelProps> = ({
         id={visible && activeNode ? `framework.panelTab.${activeNode.id}` : undefined}
         dir={flow.inline === "rtl" ? "rtl" : undefined}
         className={cn("absolute min-w-0 overflow-visible flex box-border text-foreground", panelZClass, isBottom ? "flex-col-reverse" : "flex-col", !visible && "w-fit", className)}
-        style={trailingClearStyle ? {
-          ...positionStyle,
-          ...trailingClearStyle,
-          minWidth: `min(${positionStyle.minWidth}, ${trailingClearStyle.maxWidth})`,
-          maxWidth: `min(${positionStyle.maxWidth}, ${trailingClearStyle.maxWidth})`,
-        } : positionStyle}
+        style={positionStyle}
       >
         <FlowProvider inline={flow.inline} block={flow.block}>
           {visible ? (
@@ -492,7 +498,7 @@ const Panel: React.FC<PanelProps> = ({
                 titleChips={<PanelTabBar anchor={anchor} activePath={resolvedPath} onActivePathChange={handlePathChange} tabs={tabs} variant="panel" direction={flow.block} wrap={!isChromeHosted} />}
                 body={
                   <div data-slot="panel-body-stack" className={cn("relative flex min-h-0 min-w-0 w-full flex-1", isBottom ? "flex-col-reverse" : "flex-col")}>
-                    <Scrollable className="relative flex-1 min-h-0" viewportClassName={isBottom ? "flex min-h-full flex-col justify-end" : undefined}>
+                    <Scrollable aria-label={activeNode?.name} className="relative flex-1 min-h-0" viewportClassName={isBottom ? "flex min-h-full flex-col justify-end" : undefined}>
                       {activeTabTrees && bodyLeaf ? (
                         <PaneFaultBoundary key={bodyLeaf.id}><PanelTreeUnitsPane anchor={anchor} tabId={bodyLeaf.id} units={activeTabTrees} treeOpenStates={treeOpenStates} onTreeOpenStateChange={onTreeOpenStateChange} treeContentRevision={treeContentRevision} /></PaneFaultBoundary>
                       ) : null}

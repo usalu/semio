@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import type { Browser, Page } from "playwright";
 import sharp from "sharp";
-import { composite, readDownload, stroke, waitForImportedAsset } from "../🔬️raster-check-driver.ts";
+import { composite, readDownload, stroke, waitForCanvasColor, waitForImportedAsset } from "../🔬️raster-check-driver.ts";
 import { dismissIntroduction } from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/🧮️program-matrix/🎛️ui.ts";
 import { emptyExample } from "./raster-release-browser.ts";
+import { PNG_EXPORT_EXECUTE_SELECTOR } from "./raster-export-control.ts";
+import { waitForDocumentOpening } from "./raster-opening-gate.ts";
 
 const timeout = 180_000;
 
@@ -18,7 +20,7 @@ async function boot(page: Page, origin: string) {
 
 async function menu(page: Page, group: string, label: string) {
   await page.locator("[role=menubar] button").filter({ hasText: new RegExp("^" + group + "$") }).first().click();
-  const item = page.locator("[role=menu] [role^=menuitem]").filter({ hasText: new RegExp("^\\d?" + label + "…?$") }).first();
+  const item = page.getByRole("menu").getByRole("menuitem", { name: new RegExp("^\\d?\\s*" + label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?:…|\\b)") }).first();
   await item.click({ timeout: 15_000 });
 }
 
@@ -26,7 +28,7 @@ async function download(page: Page, label: string, staged = false) {
   const pending = page.waitForEvent("download", { timeout });
   await menu(page, "File", label);
   if (staged) {
-    const execute = page.getByRole("button", { name: "Execute", exact: true }).filter({ visible: true }).first();
+    const execute = page.locator(PNG_EXPORT_EXECUTE_SELECTOR).filter({ visible: true }).first();
     const needsExecute = await Promise.race([pending.then(() => false), execute.waitFor({ timeout: 15_000 }).then(() => true)]);
     if (needsExecute) await execute.click();
   }
@@ -81,7 +83,8 @@ export async function verifyRasterArchive(browser: Browser, origin: string): Pro
     const raw = Buffer.alloc(128 * 128 * 4);
     for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) {
       const i = (y * 128 + x) * 4;
-      raw[i] = (x * 7 + y * 3) & 255; raw[i + 1] = x ^ y; raw[i + 2] = (x * y) >> 6; raw[i + 3] = 255;
+      const marker = x >= 88 && x < 112 && y >= 88 && y < 112;
+      raw[i] = marker ? 246 : (x * 7 + y * 3) & 255; raw[i + 1] = marker ? 31 : x ^ y; raw[i + 2] = marker ? 187 : (x * y) >> 6; raw[i + 3] = 255;
     }
     const image = await sharp(raw, { raw: { width: 128, height: 128, channels: 4 } }).png().toBuffer();
     await choose(page, "Import Image", { name: "archive-fixture.png", mimeType: "image/png", buffer: image });
@@ -99,10 +102,16 @@ export async function verifyRasterArchive(browser: Browser, origin: string): Pro
     reopened.on("pageerror", error => errors.push(error.message));
     await boot(reopened, origin);
     await choose(reopened, "Import Document", { name: archive.name, mimeType: "application/octet-stream", buffer: archive.bytes });
-    await reopened.locator('[data-notice-code="shell.documentTransfer.imported"]').waitFor({ state: "attached", timeout });
+    const replace = reopened.getByRole("button", { name: "Continue without saving", exact: true }).filter({ visible: true }).first();
+    if (await replace.waitFor({ timeout: 5000 }).then(() => true, () => false)) await replace.click();
     const reopenedKey = await importedKey(reopened);
+    assert.deepEqual(await reopened.locator('[data-notice-code="shell.documentTransfer.import-failed"], [data-notice-code="shell.documentTransfer.import-unreadable"]').allTextContents(), []);
     equalPixels(await pixels(reopened), saved, "Reopened archive must reproduce every saved pixel");
-    const nextKey = await stroke(reopened, reopened.locator(composite).first(), { x: 0.58, y: 0.58 }, reopenedKey);
+    await waitForDocumentOpening(reopened, timeout);
+    const surface = reopened.locator(composite).first();
+    const marker = await waitForCanvasColor(surface, [246, 31, 187]);
+    console.log(`Archive stroke marker ${marker.x.toFixed(3)}, ${marker.y.toFixed(3)}`);
+    const nextKey = await stroke(reopened, surface, marker, reopenedKey);
     const painted = await pixels(reopened);
     assert.ok(!painted.data.equals(saved.data), "The reopened layer must accept a new stroke");
     await menu(reopened, "Edit", "Undo");

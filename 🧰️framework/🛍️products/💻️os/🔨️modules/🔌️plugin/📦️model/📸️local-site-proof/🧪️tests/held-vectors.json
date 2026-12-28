@@ -1,0 +1,10 @@
+[
+ {"fault":"none","accepted":true},
+ {"fault":"source","accepted":false},
+ {"fault":"json","accepted":false},
+ {"fault":"pack","accepted":false},
+ {"fault":"cancelled","accepted":false},
+ {"fault":"duplicate","accepted":false},
+ {"fault":"expired","accepted":false},
+ {"fault":"after","accepted":false}
+]

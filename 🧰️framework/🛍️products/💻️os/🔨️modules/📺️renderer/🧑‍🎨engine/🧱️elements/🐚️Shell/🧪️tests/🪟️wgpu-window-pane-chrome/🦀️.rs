@@ -554,18 +554,29 @@ fn utility_pointer_dispatch_preserves_the_originating_pane() {
     assert!(active.iter().any(|node| matches!(node, UtilityNode::Toggle { id, on_change, .. }
         if id == utility && on_change.args.as_ref().and_then(|args| args.get("windowId")).and_then(|value| value.as_str()) == Some(other))));
     assert!(shell.dock.derive_window_utility_nodes(&session, "removed", &shell.prefs, &shell.windows).is_empty());
-    let nodes = shell.dock.derive_window_utility_nodes(&session, window, &shell.prefs, &shell.windows);
-    let action = nodes.into_iter().find_map(|node| match node {
-        UtilityNode::Toggle { id, on_change, .. } if id == utility => Some(on_change),
-        _ => None,
-    }).expect("fixture utility");
-    assert_eq!(action.action, fixture["action"].as_str().unwrap());
-    assert_eq!(action.args.as_ref().and_then(|args| args.get("windowId")).and_then(|value| value.as_str()), Some(window));
-    assert_eq!(action.args.as_ref().and_then(|args| args.get("utilityId")).and_then(|value| value.as_str()), Some(utility));
-    let hit = HitTarget { rect: Rect::new(0.0, 0.0, 10.0, 10.0), event: Some(action), control_id: Some(fixture["controlId"].as_str().unwrap().into()), kind: HitKind::Toggle, drag_axis: None, drag_data: None };
-    let _ = semio_framework_async::block_on(PointerCtx::of(&mut shell).handle_shell_hit(&hit, &InputState::<ActionDescriptor>::default()));
-    assert_eq!(shell.windows.active_utility_for_window(window), Some(utility));
-    assert_eq!(shell.windows.active_utility_for_window(other), None);
+    let mut rendered = std::collections::HashMap::new();
+    for step in fixture["presses"].as_array().unwrap() {
+        let version = step["rendered"].as_u64().unwrap();
+        let hit = rendered.entry(version).or_insert_with(|| {
+            let nodes = shell.dock.derive_window_utility_nodes(&session, window, &shell.prefs, &shell.windows);
+            let action = nodes.into_iter().find_map(|node| match node {
+                UtilityNode::Toggle { id, on_change, .. } if id == utility => Some(on_change),
+                _ => None,
+            }).expect("fixture utility");
+            assert_eq!(action.action, fixture["action"].as_str().unwrap());
+            let args = action.args.as_ref().unwrap();
+            assert_eq!(args.get("windowId").and_then(|v| v.as_str()), Some(window));
+            assert_eq!(args.get("utilityId").and_then(|v| v.as_str()), Some(utility));
+            assert_eq!(args.get("expectedGeneration").and_then(|v| v.as_u64()), Some(version));
+            HitTarget { rect: Rect::new(0.0, 0.0, 10.0, 10.0), event: Some(action), control_id: Some(fixture["controlId"].as_str().unwrap().into()), kind: HitKind::Toggle, drag_axis: None, drag_data: None }
+        });
+        let result = semio_framework_async::block_on(PointerCtx::of(&mut shell).handle_shell_hit(hit, &InputState::<ActionDescriptor>::default()));
+        if let Err(error) = result { assert_eq!(error, "action program missing"); }
+        assert_eq!(shell.windows.active_utility_for_window(window), step["active"].as_str());
+        assert_eq!(shell.windows.utility_generation(window), step["generation"].as_u64().unwrap());
+        assert_eq!(shell.windows.active_utility_for_window(other), None);
+        assert_eq!(shell.windows.utility_generation(other), 0);
+    }
 }
 
 /// 🔚️ **The footer pin.** Painting a whole footer registers no utility hit at all and no
@@ -977,15 +988,17 @@ fn fixed_stage_without_native_frontier_is_refused_and_refresh_is_allowed() {
 #[test]
 fn effect_switches_require_the_emitting_instance_and_window_roster() {
     use semio_framework::kernel::Effect;
-    let mut shell = split_pane_shell();
-    let controller = shell.docs.session.as_ref().unwrap().app.controller_id.clone();
-    for (instance, tool, utility) in [(2, "paintBrush", "pane.brush"), (1, "foreign", "foreign")] {
-        WindowActionsCtx::of(&mut shell).queue_owned_host_effects(&controller, vec![
-            Effect::SetActiveTool { tool_id: tool.into() },
-            Effect::SetActiveUtility { window_id: "pane-top".into(), utility_id: utility.into() },
-        ], Some(("pane".into(), instance)));
-        assert!(shell.docs.session.as_ref().unwrap().view_state.active_tool_id.is_none());
-        assert_eq!(shell.windows.active_utility_for_window("pane-top"), None);
+    let fixture: Value = serde_json::from_str(include_str!("../../🧰️utility-assignment/🧪️tests/🧫️fixtures/effect-owners.json")).unwrap();
+    for row in fixture["cases"].as_array().unwrap() {
+        let mut shell = split_pane_shell();
+        let window = row[4].as_str().unwrap();
+        let owner = (row[0].as_str().unwrap().to_owned(), row[1].as_u64().unwrap() as u32);
+        WindowActionsCtx::of(&mut shell).queue_owned_host_effects(row[2].as_str().unwrap(), vec![
+            Effect::SetActiveTool { tool_id: row[3].as_str().unwrap().into() },
+            Effect::SetActiveUtility { window_id: window.into(), utility_id: row[5].as_str().unwrap().into() },
+        ], Some(owner));
+        assert_eq!(shell.docs.session.as_ref().unwrap().view_state.active_tool_id.as_deref(), row[6].as_str(), "{row}");
+        assert_eq!(shell.windows.active_utility_for_window(window), row[7].as_str(), "{row}");
     }
 }
 

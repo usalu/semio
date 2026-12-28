@@ -335,9 +335,31 @@ pub mod flip_faces {
     #[dsl(keyword = "flip-faces")]
     pub struct FlipFaces {
         pub face_ids: Vec<u32>,
+        pub object_id: Option<String>,
+        pub mesh_revision: Option<String>,
+    }
+
+    /// 🪞️ Resolves the exact Artifact row owner before a local face index may be used.
+    fn face_row_owner<'a>(payload: &FlipFaces, snapshot: &'a LowpolySnapshot) -> Result<Option<&'a LowpolyObject>, Fault> {
+        let (object_id, revision) = match (payload.object_id.as_deref(), payload.mesh_revision.as_deref()) {
+            (None, None) => return Ok(None),
+            (Some(object_id), Some(revision)) if !payload.face_ids.is_empty() => (object_id, revision),
+            _ => return Err(LowpolyFaultKind::SelectionStale.fault("incomplete Artifact face target")),
+        };
+        let object = snapshot.objects.iter().find(|object| object.id == object_id)
+            .ok_or_else(|| LowpolyFaultKind::ObjectMissing.fault(object_id))?;
+        if !object.mesh.as_ref().is_some_and(|mesh| mesh.child_id == revision) {
+            return Err(LowpolyFaultKind::SelectionStale.fault("Artifact face target mesh has changed"));
+        }
+        Ok(Some(object))
     }
 
     pub fn handle(payload: &FlipFaces, doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, ctx: &mut LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
+        if let Some(owner) = face_row_owner(payload, doc.snapshot)? {
+            ctx.set_selection_object_id(Some(owner.id.clone()));
+            ctx.set_current_selection(LowpolySelection { mode: "face".into(), ids: payload.face_ids.clone(), ..LowpolySelection::default() });
+            return apply(doc, cfg, ctx, |mesh, selection, _| operations::flip_faces(mesh, selection));
+        }
         apply_each(doc, cfg, ctx, |mesh, selection, _| {
             if payload.face_ids.is_empty() {
                 operations::flip_faces(mesh, selection)

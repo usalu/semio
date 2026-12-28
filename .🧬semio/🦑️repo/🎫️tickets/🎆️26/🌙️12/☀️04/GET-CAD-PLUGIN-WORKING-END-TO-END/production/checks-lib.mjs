@@ -10,13 +10,13 @@ export const close = async () => browser?.isConnected() && browser.close();
 
 /** A new context in the one browser, or with `kept` a new page in that context: the site's files stay cached and only the stored documents
  * are removed, which makes a case several times faster. A browser that died with the last case is started again. */
-export async function session(url, kept) {
+export async function session(url, kept, contextOptions = {}) {
   if (!browser?.isConnected()) browser = await chromium.launch({
     channel: process.env.CAD_BROWSER_CHANNEL ?? (process.platform === "darwin" ? "chrome" : undefined),
     headless: true,
     args: [...(process.platform === "darwin" ? ["--use-angle=metal"] : []), "--enable-gpu", "--ignore-gpu-blocklist"],
   });
-  const context = kept ?? await browser.newContext({ viewport: { width: 1400, height: 900 }, acceptDownloads: true, permissions: ["clipboard-read", "clipboard-write"] });
+  const context = kept ?? await browser.newContext({ viewport: { width: 1400, height: 900 }, acceptDownloads: true, permissions: ["clipboard-read", "clipboard-write"], ...contextOptions });
   if (!kept) await context.addInitScript(() => {
     window.__toasts = [];
     new MutationObserver(() => {
@@ -36,7 +36,15 @@ export async function session(url, kept) {
   page.on("pageerror", e => logs.push("pageerror " + e.message));
   page.on("crash", () => logs.push("page crashed"));
   const s = { url, context, page, logs };
-  s.load = async () => { await page.waitForSelector(`${shape}[data-instances-json]`, { timeout: 200000 }); await sleep(kept ? 2000 : 5000); };
+  s.load = async () => {
+    let rejectFault;
+    const fault = new Promise((_, reject) => { rejectFault = reject; });
+    page.once("pageerror", rejectFault);
+    try {
+      await Promise.race([page.waitForSelector(`${shape}[data-instances-json]`, { timeout: 200000 }), fault]);
+    } finally { page.off("pageerror", rejectFault); }
+    await sleep(kept ? 2000 : 5000);
+  };
   s.open = async () => { await page.goto(url); await s.load(); };
   /* the first click after a reload fits the camera: spend it on empty ground before looking for anything */
   s.reload = async () => { await sleep(3000); await page.reload(); await s.load(); await page.mouse.click(20, 250); await sleep(1500); };
@@ -66,6 +74,20 @@ export async function session(url, kept) {
   };
   s.click = async (x, y, options) => { await page.mouse.click(x, y, options); await sleep(500); };
   s.settle = async () => { for (let k = 0; k < 3; k++) { await page.keyboard.press("Escape"); await sleep(150); } };
+  s.interaction = async (label, windowId = "cad-play-shape") => {
+    const pane = page.locator(`[id=${JSON.stringify(windowId)}]:visible [data-slot="window-engagement-overlay"]:visible`);
+    const actions = pane.locator('[data-slot="window-action-pane"]');
+    const toggle = pane.locator('[data-slot="window-pane-chrome-toggle"]').first();
+    if (!await actions.isVisible()) await toggle.click();
+    const normalized = label.toLowerCase();
+    const entries = actions.locator('[title]:visible');
+    await entries.first().waitFor({ state: "visible", timeout: 10000 });
+    const titles = await entries.evaluateAll(nodes => nodes.map(node => node.title));
+    const matches = [...new Set(titles.filter(title => title.toLowerCase() === normalized))];
+    const options = matches.length > 0 ? matches : [...new Set(titles.filter(title => title.toLowerCase().split(/[^a-z0-9]+/u).includes(normalized)))];
+    if (options.length !== 1) throw Error("No unique CAD interaction " + label + " in Actions: " + JSON.stringify(options));
+    await actions.getByTitle(options[0], { exact: true }).first().click();
+  };
   s.search = async words => { await page.locator("#cad-play-shape").getByText("Search", { exact: true }).click(); await sleep(600); await page.keyboard.type(words, { delay: 90 }); await sleep(900); await page.keyboard.press("Enter"); await sleep(1200); };
   s.box = async (x, y) => { await page.keyboard.press("Shift+B"); await sleep(500); for (const [a, b] of [[x, y], [x + 55, y + 22], [x + 55, y - 40]]) await s.click(a, b); await sleep(800); };
   s.newDocument = async () => {

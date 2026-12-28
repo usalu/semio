@@ -75,9 +75,11 @@
       {
         "bidirectional": true,
         "important": false,
-        "source": "handle-kind-a",
+        "source": "handle-kind-b",
         "specificity": "handle",
-        "target": "handle-kind-b"
+        "target": "handle-kind-c",
+        "catalogId": "catalog-a",
+        "id": "rule-1"
       },
       {
         "bidirectional": true,

@@ -1,0 +1,11 @@
+{
+  "program": ["s.raster", "raster", 1],
+  "otherPlugin": "s.other",
+  "window": "composite",
+  "peer": "composite-2",
+  "layouts": [
+    { "width": 560, "height": 280, "touch": false, "minimum": 24 },
+    { "width": 180, "height": 144, "touch": true, "minimum": 44 }
+  ],
+  "uiRecord": "2"
+}

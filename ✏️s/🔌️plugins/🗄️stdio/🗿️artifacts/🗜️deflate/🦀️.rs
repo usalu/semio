@@ -10,6 +10,12 @@ extern crate semio_framework_value_derive as value_derive;
 
 pub use semio_s_artifact_stdio_contract::{apply_mutation, apply_mutation_checked, mutation_from_payload_json, mutation_inverse, mutation_payload_json, MutationRefusal};
 
+/// 🧮️ Supplies stored or deflated archive member reads through the existing byte-codec boundary.
+pub mod archive_member {
+    pub use semio_framework_deflate::{InflateRunBudget, RetainedInflateCloseStep};
+    pub use semio_framework_deflate::zip_archive::ZipEntryDecoder;
+}
+
 pub use schema::diff::DeflateDiff;
 pub use schema::mutations::DeflateMutation;
 pub use schema::snapshot::DeflateSnapshot;

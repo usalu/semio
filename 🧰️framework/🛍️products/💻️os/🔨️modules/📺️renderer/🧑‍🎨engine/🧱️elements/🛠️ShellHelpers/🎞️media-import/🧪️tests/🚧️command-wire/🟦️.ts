@@ -30,6 +30,8 @@ describe("command wire", () => {
     expect(exceedsCommandWireV1("draw", dataUrl(5_000_000), "gltfImportFiles")).toBe(true);
     for (const action of ["importAsset", "replaceAsset"]) expect(exceedsCommandWireV1("shooting", dataUrl(193_512), action)).toBe(false);
     expect(exceedsCommandWireV1("shooting", dataUrl(193_512), "importSnapshot")).toBe(true);
+    for (const action of ["importMeshFile", "importPaintTexture"]) expect(exceedsCommandWireV1("lowpoly", dataUrl(8 * 1024 * 1024), action)).toBe(false);
+    for (const action of [undefined, "importSnapshot", "exportMesh"]) expect(exceedsCommandWireV1("lowpoly", dataUrl(72_000), action)).toBe(true);
   });
   test("exactly the bound is sent and one byte above it is refused, unless the program has its own wire", () => {
     for (const unit of ["x", "ü"]) {

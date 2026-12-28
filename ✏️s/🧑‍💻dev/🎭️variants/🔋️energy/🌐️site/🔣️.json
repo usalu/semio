@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "title": {
+    "en": "Energy · semio",
+    "de": "Energie · semio"
+  },
+  "purpose": {
+    "en": "Edit energy models in your browser.",
+    "de": "Energiemodelle im Browser bearbeiten."
+  },
+  "icon": "emblem.svg",
+  "budgetBytes": 300000000,
+  "editors": [
+    {
+      "variant": "energy",
+      "name": {
+        "en": "Energy",
+        "de": "Energie"
+      },
+      "purpose": {
+        "en": "Edit energy models in your browser.",
+        "de": "Energiemodelle im Browser bearbeiten."
+      },
+      "picture": "emblem.svg"
+    }
+  ],
+  "staticLocalStorage": true
+}

@@ -58,16 +58,20 @@ function pluginGroupResultText(result: PluginGroupResult): string {
 
 /** 🧩️ Displays live plugin groups inside settings. */
 export function createPluginGroupsPanelTab(groups: readonly PluginGroupEntry[], change: (tag: string, action: "load" | "unload" | "reload") => void, progress: { readonly tag: string; readonly completed: number; readonly total: number } | null, cancel: () => void, result: PluginGroupResult | null, discovery?: { readonly state: "loading" | "failed" | "complete" | "cancelled" | null; readonly refresh: () => void; readonly cancel: () => void }): PanelTabNode {
+  const operation = progress ?? result;
+  const missingGroup = operation && !groups.some(group => group.tag === operation.tag) ? operation : null;
+  const visibleGroups = missingGroup ? [...groups, { tag: missingGroup.tag, members: [] }] : groups;
   const discoveryLabel = discovery?.state === "loading" ? shellLabel("ui.plugins.refreshingGroups") : discovery?.state === "failed" ? shellLabel("ui.plugins.refreshGroupsFailed") : discovery?.state === "complete" ? shellLabel("ui.plugins.refreshGroupsComplete") : discovery?.state === "cancelled" ? shellLabel("ui.plugins.groupCancelled") : shellLabel("ui.plugins.refreshGroups");
+  const discoveryId = "framework.plugin-groups.controls.discovery";
   const discoverySections: TreeDataSection[] = discovery ? [{
-    id: "framework.plugin-groups.discovery",
+    id: discoveryId,
     items: [{
-      id: "framework.plugin-groups.discovery.refresh", label: discoveryLabel, loading: discovery.state === "loading",
+      id: `${discoveryId}.refresh`, label: discoveryLabel, loading: discovery.state === "loading",
       control: <SharedBorderRow className="shrink-0">
         <span className="sr-only" role="status" aria-live="polite">{discovery.state ? discoveryLabel : ""}</span>
         {discovery.state === "loading"
-          ? <Button icon="x" id="framework.plugin-groups.discovery.cancel" text={shellLabel("ui.plugins.cancelGroup")} onClick={discovery.cancel} />
-          : <Button icon="rotate-ccw" id="framework.plugin-groups.discovery.action" text={shellLabel("ui.plugins.refreshGroups")} onClick={discovery.refresh} />}
+          ? <Button icon="x" id={`${discoveryId}.cancel`} text={shellLabel("ui.plugins.cancelGroup")} onClick={discovery.cancel} />
+          : <Button icon="rotate-ccw" id={`${discoveryId}.action`} text={shellLabel("ui.plugins.refreshGroups")} onClick={discovery.refresh} />}
       </SharedBorderRow>,
     }],
   }] : [];
@@ -76,9 +80,10 @@ export function createPluginGroupsPanelTab(groups: readonly PluginGroupEntry[], 
     icon: shellTabIcon("puzzle"),
     name: shellLabel("ui.plugins.groups"),
     order: 20,
-    tree: { resolveTree: () => ({ sections: [...discoverySections, ...groups.map(group => {
+    tree: { resolveTree: () => ({ sections: [...discoverySections, ...visibleGroups.map(group => {
       const current = progress?.tag === group.tag ? progress : null;
       const settled = result?.tag === group.tag ? pluginGroupResultText(result) : null;
+      const withdrawn = missingGroup?.tag === group.tag;
       const name = (label: string) => `${label} · ${group.tag}`;
       const announcement = current
         ? shellLabel("ui.plugins.groupProgress", { tag: group.tag, completed: current.completed, total: current.total })
@@ -94,18 +99,18 @@ export function createPluginGroupsPanelTab(groups: readonly PluginGroupEntry[], 
         defaultOpen: true,
         items: [{
           id: `${prefix}.actions`,
-          label: current ? `${current.completed} / ${current.total}` : `${group.members.filter(member => member.status === "loaded").length} / ${group.members.length}`,
+          label: current ? `${current.completed} / ${current.total}` : withdrawn && settled ? settled : `${group.members.filter(member => member.status === "loaded").length} / ${group.members.length}`,
           loading: current !== null || group.members.some(member => member.status === "installing" || member.status === "reloading"),
           control: <SharedBorderRow className="shrink-0">
             <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">{announcement}</span>
-            {current ? <Button icon="x" id={`${prefix}.cancel`} text={cancelLabel} aria-label={name(cancelLabel)} onClick={cancel} /> : <>
+            {current ? <Button icon="x" id={`${prefix}.cancel`} text={cancelLabel} aria-label={name(cancelLabel)} onClick={cancel} /> : withdrawn ? null : <>
               <Button icon="download" id={`${prefix}.load`} text={loadLabel} aria-label={name(loadLabel)} disabled={progress !== null} onClick={() => change(group.tag, "load")} />
               <Button icon="rotate-ccw" id={`${prefix}.reload`} text={reloadLabel} aria-label={name(reloadLabel)} disabled={progress !== null} onClick={() => change(group.tag, "reload")} />
               <Button icon="trash-2" id={`${prefix}.unload`} text={unloadLabel} aria-label={name(unloadLabel)} disabled={progress !== null} onClick={() => change(group.tag, "unload")} />
             </>}
           </SharedBorderRow>,
-        }, ...(settled ? [{ id: `${prefix}.result`, label: settled }] : []),
-        ...group.members.map(member => ({ id: `${prefix}.${member.pluginId}`, label: `${member.pluginId} · ${pluginStatusLabel(member.status)}` }))],
+        }, ...(settled && !withdrawn ? [{ id: `${prefix}.result`, label: settled }] : []),
+        ...group.members.map(member => ({ id: `${prefix}.member.${member.pluginId}`, label: `${member.pluginId} · ${pluginStatusLabel(member.status)}` }))],
       };
     })] }) },
   });

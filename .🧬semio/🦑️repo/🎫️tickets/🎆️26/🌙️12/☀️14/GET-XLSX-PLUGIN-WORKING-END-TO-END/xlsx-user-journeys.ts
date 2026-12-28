@@ -4,6 +4,7 @@
  * @see ./browser-journeys.md
  * @see ./xlsx-user-journeys.json */
 import assert from "node:assert/strict";
+import clipboardTables from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/📊️table-paste/🧪️tests/🔣️.json" with { type: "json" };
 import { verifyServedReceipt } from "./xlsx-release-receipt.ts";
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -159,6 +160,22 @@ const journeys: Record<string, Run> = {
       await j.chord("c");
       await j.expectClipboard(expected.copied, "copying A10:C10");
     });
+    const htmlFixture = clipboardTables.find(test => test.id === "spans and blank cells");
+    assert(htmlFixture?.rows, "missing the clipboard table fixture and expected rows");
+    const htmlCells = Object.fromEntries(htmlFixture.rows.flatMap((row, y) => row.flatMap((value, x) => value === "" ? [] : [[`${columnName(x)}${13 + y}`, value] as const])));
+    await j.check("an HTML-only system clipboard table pastes into the worksheet", async () => {
+      await j.select(sheet, "A13");
+      await j.page.evaluate(async html => {
+        await navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([html], { type: "text/html" }) })]);
+        document.addEventListener("paste", event => {
+          document.documentElement.dataset.journeyPasteTypes = Array.from(event.clipboardData?.types ?? []).join(",");
+        }, { capture: true, once: true });
+      }, htmlFixture.html);
+      await j.chord("v");
+      await j.expectCells(sheet, htmlCells, "pasted HTML-only cells");
+      const types = (await j.page.locator("html").getAttribute("data-journey-paste-types"))?.split(",") ?? [];
+      assert(types.includes("text/html") && !types.includes("text/plain"), `paste exposed ${types.join(",")}`);
+    });
     await j.step("the saved file stores numbers, booleans and text by their kind", async () => {
       await j.expectCells(sheet, typed, "typed cells after the paste");
       await j.save("localized.xlsx", {
@@ -166,6 +183,7 @@ const journeys: Record<string, Run> = {
         cells: {
           ...Object.fromEntries(expected.typed.map((entry, index) => [`${sheet}!A${index + 1}`, entry.value])),
           ...Object.fromEntries(expected.pastedValues.map((value, index) => [`${sheet}!${columnName(index)}10`, value])),
+          ...addressed(sheet, htmlCells),
           [`${sheet}!E1`]: "start",
         },
         cached: { [`${sheet}!C10`]: 3.75 },

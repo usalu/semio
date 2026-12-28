@@ -223,5 +223,572 @@
       "stand": 90,
       "stride-left-forward": 90
     }
+  },
+  "turned": {
+    "description": "A group of the pelvis and the left thigh that the root turns as one about the lateral axis, so the plan and the front look at it from another side while the elevation still looks along the axis of the turn. In the plan `mount` lies under the plate `base`, `knob` on it and `strap` (on the thigh) above both; in the front `face` stands before `back`. Below 30 degrees and in a pose that only moves the figure the authored order stands; turned over, every order reverses.",
+    "shapes": {
+      "elevation": [
+        {
+          "id": "mount",
+          "kind": "rect",
+          "bone": "pelvis",
+          "role": "body",
+          "z": 1,
+          "filled": true,
+          "tone": 0.5,
+          "x": -0.05,
+          "y": -0.05,
+          "w": 0.05,
+          "h": 0.1
+        },
+        {
+          "id": "base",
+          "kind": "rect",
+          "bone": "pelvis",
+          "role": "body",
+          "z": 2,
+          "filled": true,
+          "tone": 0.5,
+          "x": 0,
+          "y": -0.2,
+          "w": 0.02,
+          "h": 0.4
+        },
+        {
+          "id": "knob",
+          "kind": "rect",
+          "bone": "pelvis",
+          "role": "body",
+          "z": 3,
+          "filled": true,
+          "tone": 0.5,
+          "x": 0.02,
+          "y": -0.05,
+          "w": 0.04,
+          "h": 0.1
+        }
+      ],
+      "front": [
+        {
+          "id": "back",
+          "kind": "rect",
+          "bone": "pelvis",
+          "role": "body",
+          "z": 1,
+          "filled": true,
+          "tone": 0.5,
+          "x": 0,
+          "y": 0.05,
+          "w": 0.3,
+          "h": 0.01,
+          "solid": {
+            "kind": "extruded",
+            "sweep": "w",
+            "z0": -0.2,
+            "z1": 0.2
+          }
+        },
+        {
+          "id": "face",
+          "kind": "rect",
+          "bone": "pelvis",
+          "role": "body",
+          "z": 2,
+          "filled": true,
+          "tone": 0.5,
+          "x": 0,
+          "y": -0.06,
+          "w": 0.3,
+          "h": 0.01,
+          "solid": {
+            "kind": "extruded",
+            "sweep": "w",
+            "z0": -0.2,
+            "z1": 0.2
+          }
+        }
+      ],
+      "plan": [
+        {
+          "id": "mount",
+          "kind": "rect",
+          "bone": "pelvis",
+          "role": "body",
+          "z": 1,
+          "filled": true,
+          "tone": 0.5,
+          "x": -0.05,
+          "y": -0.05,
+          "w": 0.05,
+          "h": 0.1,
+          "solid": {
+            "kind": "extruded",
+            "sweep": "w",
+            "z0": -0.2,
+            "z1": 0.2
+          }
+        },
+        {
+          "id": "base",
+          "kind": "rect",
+          "bone": "pelvis",
+          "role": "body",
+          "z": 2,
+          "filled": true,
+          "tone": 0.5,
+          "x": 0,
+          "y": -0.2,
+          "w": 0.02,
+          "h": 0.4,
+          "solid": {
+            "kind": "extruded",
+            "sweep": "w",
+            "z0": -0.2,
+            "z1": 0.2
+          }
+        },
+        {
+          "id": "knob",
+          "kind": "rect",
+          "bone": "pelvis",
+          "role": "body",
+          "z": 3,
+          "filled": true,
+          "tone": 0.5,
+          "x": 0.02,
+          "y": -0.05,
+          "w": 0.04,
+          "h": 0.1,
+          "solid": {
+            "kind": "extruded",
+            "sweep": "w",
+            "z0": -0.2,
+            "z1": 0.2
+          }
+        },
+        {
+          "id": "strap",
+          "kind": "rect",
+          "bone": "thigh-l",
+          "role": "body",
+          "z": 4,
+          "filled": true,
+          "tone": 0.5,
+          "x": -0.1,
+          "y": -0.03,
+          "w": 0.02,
+          "h": 0.06,
+          "solid": {
+            "kind": "extruded",
+            "sweep": "w",
+            "z0": -0.2,
+            "z1": 0.2
+          }
+        }
+      ]
+    },
+    "rootDeg": {
+      "moved": 0,
+      "tipped": 20,
+      "leaning": 60,
+      "tumbled": 120,
+      "turned-over": 180
+    },
+    "rootShiftM": {
+      "moved": [
+        0.3,
+        0.5
+      ]
+    },
+    "order": {
+      "moved": {
+        "elevation": [
+          "mount",
+          "base",
+          "knob"
+        ],
+        "front": [
+          "back",
+          "face"
+        ],
+        "plan": [
+          "mount",
+          "base",
+          "knob",
+          "strap"
+        ]
+      },
+      "tipped": {
+        "elevation": [
+          "mount",
+          "base",
+          "knob"
+        ],
+        "front": [
+          "back",
+          "face"
+        ],
+        "plan": [
+          "mount",
+          "base",
+          "knob",
+          "strap"
+        ]
+      },
+      "leaning": {
+        "elevation": [
+          "mount",
+          "base",
+          "knob"
+        ],
+        "front": [
+          "back",
+          "face"
+        ],
+        "plan": [
+          "mount",
+          "base",
+          "knob",
+          "strap"
+        ]
+      },
+      "tumbled": {
+        "elevation": [
+          "mount",
+          "base",
+          "knob"
+        ],
+        "front": [
+          "face",
+          "back"
+        ],
+        "plan": [
+          "strap",
+          "knob",
+          "base",
+          "mount"
+        ]
+      },
+      "turned-over": {
+        "elevation": [
+          "mount",
+          "base",
+          "knob"
+        ],
+        "front": [
+          "face",
+          "back"
+        ],
+        "plan": [
+          "strap",
+          "knob",
+          "base",
+          "mount"
+        ]
+      }
+    }
+  },
+  "strokes": {
+    "description": "A pane on the pelvis (normal along the bone v axis, 8 mm) with open strokes swept through it: `along` runs along the bone u axis and has no projected area in the front and the plan, `across` runs along w, `under` is authored before the pane and `mark`, also authored before it, lies only on the face turned to the viewer at rest. In a turned view a stroke without projected area is drawn as a line; other views keep their drawing. While the view is not turned the authored order stands; in a turned view a stroke is painted over the pane it lies on, whatever the authored order, and under a pane that stands before it.",
+    "shapes": {
+      "elevation": [],
+      "front": [
+        {
+          "id": "mark",
+          "bone": "pelvis",
+          "role": "texture",
+          "z": 0.5,
+          "filled": false,
+          "tone": 0.5,
+          "kind": "poly",
+          "points": [
+            [
+              0.05,
+              0.12
+            ],
+            [
+              0.45,
+              0.12
+            ]
+          ],
+          "closed": false,
+          "solid": {
+            "kind": "extruded",
+            "sweep": "v",
+            "z0": -0.006,
+            "z1": -0.004
+          }
+        },
+        {
+          "id": "under",
+          "bone": "pelvis",
+          "role": "texture",
+          "z": 1,
+          "filled": false,
+          "tone": 0.5,
+          "kind": "poly",
+          "points": [
+            [
+              0.05,
+              -0.1
+            ],
+            [
+              0.45,
+              -0.1
+            ]
+          ],
+          "closed": false,
+          "solid": {
+            "kind": "extruded",
+            "sweep": "v",
+            "z0": -0.004,
+            "z1": 0.004
+          }
+        },
+        {
+          "id": "pane",
+          "bone": "pelvis",
+          "role": "body",
+          "z": 2,
+          "filled": true,
+          "tone": 0.5,
+          "kind": "rect",
+          "x": 0,
+          "y": -0.2,
+          "w": 0.5,
+          "h": 0.4,
+          "solid": {
+            "kind": "extruded",
+            "sweep": "v",
+            "z0": -0.004,
+            "z1": 0.004
+          }
+        },
+        {
+          "id": "along",
+          "bone": "pelvis",
+          "role": "texture",
+          "z": 3,
+          "filled": false,
+          "tone": 0.5,
+          "kind": "poly",
+          "points": [
+            [
+              0.05,
+              0.05
+            ],
+            [
+              0.45,
+              0.05
+            ]
+          ],
+          "closed": false,
+          "solid": {
+            "kind": "extruded",
+            "sweep": "v",
+            "z0": -0.004,
+            "z1": 0.004
+          }
+        },
+        {
+          "id": "across",
+          "bone": "pelvis",
+          "role": "texture",
+          "z": 4,
+          "filled": false,
+          "tone": 0.5,
+          "kind": "poly",
+          "points": [
+            [
+              0.25,
+              -0.15
+            ],
+            [
+              0.25,
+              0.15
+            ]
+          ],
+          "closed": false,
+          "solid": {
+            "kind": "extruded",
+            "sweep": "v",
+            "z0": -0.004,
+            "z1": 0.004
+          }
+        }
+      ],
+      "plan": [
+        {
+          "id": "mark",
+          "bone": "pelvis",
+          "role": "texture",
+          "z": 0.5,
+          "filled": false,
+          "tone": 0.5,
+          "kind": "poly",
+          "points": [
+            [
+              0.05,
+              0.12
+            ],
+            [
+              0.45,
+              0.12
+            ]
+          ],
+          "closed": false,
+          "solid": {
+            "kind": "extruded",
+            "sweep": "v",
+            "z0": -0.006,
+            "z1": -0.004
+          }
+        },
+        {
+          "id": "under",
+          "bone": "pelvis",
+          "role": "texture",
+          "z": 1,
+          "filled": false,
+          "tone": 0.5,
+          "kind": "poly",
+          "points": [
+            [
+              0.05,
+              -0.1
+            ],
+            [
+              0.45,
+              -0.1
+            ]
+          ],
+          "closed": false,
+          "solid": {
+            "kind": "extruded",
+            "sweep": "v",
+            "z0": -0.004,
+            "z1": 0.004
+          }
+        },
+        {
+          "id": "pane",
+          "bone": "pelvis",
+          "role": "body",
+          "z": 2,
+          "filled": true,
+          "tone": 0.5,
+          "kind": "rect",
+          "x": 0,
+          "y": -0.2,
+          "w": 0.5,
+          "h": 0.4,
+          "solid": {
+            "kind": "extruded",
+            "sweep": "v",
+            "z0": -0.004,
+            "z1": 0.004
+          }
+        },
+        {
+          "id": "along",
+          "bone": "pelvis",
+          "role": "texture",
+          "z": 3,
+          "filled": false,
+          "tone": 0.5,
+          "kind": "poly",
+          "points": [
+            [
+              0.05,
+              0.05
+            ],
+            [
+              0.45,
+              0.05
+            ]
+          ],
+          "closed": false,
+          "solid": {
+            "kind": "extruded",
+            "sweep": "v",
+            "z0": -0.004,
+            "z1": 0.004
+          }
+        },
+        {
+          "id": "across",
+          "bone": "pelvis",
+          "role": "texture",
+          "z": 4,
+          "filled": false,
+          "tone": 0.5,
+          "kind": "poly",
+          "points": [
+            [
+              0.25,
+              -0.15
+            ],
+            [
+              0.25,
+              0.15
+            ]
+          ],
+          "closed": false,
+          "solid": {
+            "kind": "extruded",
+            "sweep": "v",
+            "z0": -0.004,
+            "z1": 0.004
+          }
+        }
+      ]
+    },
+    "order": {
+      "moved": {
+        "front": [
+          "mark",
+          "under",
+          "pane",
+          "along",
+          "across"
+        ]
+      },
+      "tipped": {
+        "front": [
+          "mark",
+          "under",
+          "pane",
+          "along",
+          "across"
+        ]
+      },
+      "leaning": {
+        "front": [
+          "pane",
+          "mark",
+          "under",
+          "along",
+          "across"
+        ]
+      },
+      "tumbled": {
+        "front": [
+          "mark",
+          "pane",
+          "under",
+          "along",
+          "across"
+        ]
+      },
+      "turned-over": {
+        "front": [
+          "mark",
+          "pane",
+          "under",
+          "along",
+          "across"
+        ]
+      }
+    }
   }
 }

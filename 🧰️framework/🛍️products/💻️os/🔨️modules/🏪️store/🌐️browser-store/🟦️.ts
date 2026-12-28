@@ -166,6 +166,16 @@ export async function createBrowserStoreV1(records:RecordStoreV1,options:Readonl
    return null;
   },
   async read(id){
+   const exact=await query(async transaction=>{
+    const head=await transaction.get("heads",[identity(id)]) as BrowserHeadV1|undefined;
+    if(head===undefined)return null;
+    const checkpoint=await transaction.get("checkpoints",[id,head.revision]) as Readonly<{sha256:string;savedAt:number;bytes:Uint8Array}>|undefined;
+    return {head,checkpoint};
+   });
+   if(exact===null)return null;
+   const {head,checkpoint}=exact;
+   if(checkpoint!==undefined&&await digest(checkpoint.bytes)===checkpoint.sha256)
+    return {bytes:checkpoint.bytes,revision:head.revision,savedAt:checkpoint.savedAt,recovered:false};
    const found=await query(async transaction=>({head:await transaction.get("heads",[identity(id)]) as BrowserHeadV1|undefined,rows:await transaction.list("checkpoints",[id])}));
    if(found.head===undefined)return null;
    for(const row of [...found.rows].sort((a,b)=>(b.key[1] as number)-(a.key[1] as number))){

@@ -1,0 +1,472 @@
+{
+ "markers": [
+  {
+   "kind": "image",
+   "file": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts",
+   "name": "openNativePlatformStorageV1",
+   "reason": {
+    "en": "creates and mounts the real disk image behind native storage",
+    "de": "erzeugt und bindet das echte Plattenabbild hinter dem nativen Speicher ein"
+   }
+  },
+  {
+   "kind": "image",
+   "file": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts",
+   "name": "openNativePlatformHostFundedDarwinStorageV1",
+   "reason": {
+    "en": "creates and mounts the real disk image behind native storage",
+    "de": "erzeugt und bindet das echte Plattenabbild hinter dem nativen Speicher ein"
+   }
+  },
+  {
+   "kind": "image",
+   "file": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts",
+   "name": "openExistingNativePlatformImageV1",
+   "reason": {
+    "en": "creates and mounts the real disk image behind native storage",
+    "de": "erzeugt und bindet das echte Plattenabbild hinter dem nativen Speicher ein"
+   }
+  },
+  {
+   "kind": "image",
+   "file": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts",
+   "name": "openRemountedExistingNativePlatformImageV1",
+   "reason": {
+    "en": "creates and mounts the real disk image behind native storage",
+    "de": "erzeugt und bindet das echte Plattenabbild hinter dem nativen Speicher ein"
+   }
+  },
+  {
+   "kind": "image",
+   "file": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts",
+   "name": "openPreparedNativePlatformStorageV1",
+   "reason": {
+    "en": "creates and mounts the real disk image behind native storage",
+    "de": "erzeugt und bindet das echte Plattenabbild hinter dem nativen Speicher ein"
+   }
+  },
+  {
+   "kind": "image",
+   "file": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts",
+   "name": "withNativePlatformImageStorageV1",
+   "reason": {
+    "en": "creates and mounts the real disk image behind native storage",
+    "de": "erzeugt und bindet das echte Plattenabbild hinter dem nativen Speicher ein"
+   }
+  },
+  {
+   "kind": "image",
+   "file": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts",
+   "name": "withNativePlatformExistingImageReadV1",
+   "reason": {
+    "en": "creates and mounts the real disk image behind native storage",
+    "de": "erzeugt und bindet das echte Plattenabbild hinter dem nativen Speicher ein"
+   }
+  },
+  {
+   "kind": "image",
+   "file": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts",
+   "name": "withNativePlatformFundedDarwinExistingReadV1",
+   "reason": {
+    "en": "creates and mounts the real disk image behind native storage",
+    "de": "erzeugt und bindet das echte Plattenabbild hinter dem nativen Speicher ein"
+   }
+  },
+  {
+   "kind": "image",
+   "file": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts",
+   "name": "withNativePlatformProtectedParentV1",
+   "reason": {
+    "en": "creates and mounts the real disk image behind native storage",
+    "de": "erzeugt und bindet das echte Plattenabbild hinter dem nativen Speicher ein"
+   }
+  },
+  {
+   "kind": "image",
+   "file": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts",
+   "name": "retireNativePlatformStorageV1",
+   "reason": {
+    "en": "detaches and deletes a real disk image",
+    "de": "hängt ein echtes Plattenabbild aus und löscht es"
+   }
+  },
+  {
+   "kind": "image",
+   "file": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts",
+   "name": "resumeNativePlatformRecomputableRetirementV1",
+   "reason": {
+    "en": "detaches and deletes a real disk image",
+    "de": "hängt ein echtes Plattenabbild aus und löscht es"
+   }
+  },
+  {
+   "kind": "image",
+   "file": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🟦️.ts",
+   "name": "openNativeImageStorageV1",
+   "reason": {
+    "en": "creates, attaches or retires a real disk image",
+    "de": "erzeugt, bindet ein oder entfernt ein echtes Plattenabbild"
+   }
+  },
+  {
+   "kind": "image",
+   "file": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🟦️.ts",
+   "name": "withNativeImageStorageV1",
+   "reason": {
+    "en": "creates, attaches or retires a real disk image",
+    "de": "erzeugt, bindet ein oder entfernt ein echtes Plattenabbild"
+   }
+  },
+  {
+   "kind": "image",
+   "file": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🟦️.ts",
+   "name": "retireNativeImageStorageV1",
+   "reason": {
+    "en": "creates, attaches or retires a real disk image",
+    "de": "erzeugt, bindet ein oder entfernt ein echtes Plattenabbild"
+   }
+  },
+  {
+   "kind": "image",
+   "file": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🟦️.ts",
+   "name": "openPersistentNativeImageV1",
+   "reason": {
+    "en": "creates or attaches a persistent disk image",
+    "de": "erzeugt oder bindet ein dauerhaftes Plattenabbild ein"
+   }
+  },
+  {
+   "kind": "image",
+   "file": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🟦️.ts",
+   "name": "openPersistentNativeExistingImageV1",
+   "reason": {
+    "en": "creates or attaches a persistent disk image",
+    "de": "erzeugt oder bindet ein dauerhaftes Plattenabbild ein"
+   }
+  },
+  {
+   "kind": "image",
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧟️orphan-images/🟦️.ts",
+   "name": "realOrphanImagePortsV1",
+   "reason": {
+    "en": "detaches orphan images of this machine",
+    "de": "hängt verwaiste Abbilder dieses Rechners aus"
+   }
+  },
+  {
+   "kind": "image",
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🔌️real/🟦️.ts",
+   "name": "realLeakedImagePortsV1",
+   "reason": {
+    "en": "detaches images attached on this machine",
+    "de": "hängt auf diesem Rechner eingebundene Abbilder aus"
+   }
+  },
+  {
+   "kind": "image",
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🔌️real/🟦️.ts",
+   "name": "realCacheImagePortsV1",
+   "reason": {
+    "en": "detaches images attached on this machine",
+    "de": "hängt auf diesem Rechner eingebundene Abbilder aus"
+   }
+  },
+  {
+   "kind": "image",
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/🎛️owner.ts",
+   "name": "createFundedDarwinCompilerBirthPortV1",
+   "reason": {
+    "en": "creates a real compiler disk image",
+    "de": "erzeugt ein echtes Compiler-Plattenabbild"
+   }
+  },
+  {
+   "kind": "cargo",
+   "file": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🟦️.ts",
+   "name": "buildCargoArtifacts",
+   "reason": {
+    "en": "starts a real Cargo build",
+    "de": "startet einen echten Cargo-Build"
+   },
+   "unless": {
+    "argument": 3,
+    "key": "commandPort"
+   }
+  },
+  {
+   "kind": "cargo",
+   "file": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🕸️wasm-build/🟦️.ts",
+   "name": "buildWasmWebV1",
+   "reason": {
+    "en": "builds WebAssembly with real Cargo",
+    "de": "baut WebAssembly mit echtem Cargo"
+   },
+   "unless": {
+    "argument": 2
+   }
+  },
+  {
+   "kind": "image",
+   "program": "hdiutil",
+   "harmless": [
+    "info",
+    "imageinfo",
+    "help",
+    "plugins",
+    "--version"
+   ],
+   "reason": {
+    "en": "creates, attaches or detaches a disk image",
+    "de": "erzeugt, bindet ein oder hängt ein Plattenabbild aus"
+   }
+  },
+  {
+   "kind": "image",
+   "program": "diskutil",
+   "harmless": [
+    "info",
+    "list",
+    "apfs list",
+    "image info",
+    "--version"
+   ],
+   "reason": {
+    "en": "changes a real volume or disk image",
+    "de": "ändert ein echtes Volume oder Plattenabbild"
+   }
+  },
+  {
+   "kind": "image",
+   "program": "losetup",
+   "harmless": [
+    "-l",
+    "-a",
+    "--list",
+    "--json",
+    "--version"
+   ],
+   "reason": {
+    "en": "attaches or detaches a loop device",
+    "de": "bindet ein Loop-Gerät ein oder hängt es aus"
+   }
+  },
+  {
+   "kind": "cargo",
+   "program": "cargo",
+   "harmless": [
+    "metadata",
+    "locate-project",
+    "read-manifest",
+    "pkgid",
+    "tree",
+    "help",
+    "config",
+    "fmt",
+    "--version",
+    "-V",
+    "-vV",
+    "generate-lockfile",
+    "update",
+    "fetch",
+    "vendor"
+   ],
+   "reason": {
+    "en": "starts a real Cargo build",
+    "de": "startet einen echten Cargo-Build"
+   }
+  },
+  {
+   "kind": "service",
+   "program": "launchctl",
+   "harmless": [
+    "print",
+    "list",
+    "print-disabled",
+    "managername",
+    "manageruid",
+    "getenv",
+    "version",
+    "help"
+   ],
+   "reason": {
+    "en": "loads or stops real background services",
+    "de": "lädt oder stoppt echte Hintergrunddienste"
+   }
+  },
+  {
+   "kind": "service",
+   "program": "systemctl",
+   "harmless": [
+    "status",
+    "show",
+    "is-active",
+    "is-enabled",
+    "list-units",
+    "list-unit-files",
+    "cat",
+    "--version",
+    "is-system-running"
+   ],
+   "reason": {
+    "en": "loads or stops real background services",
+    "de": "lädt oder stoppt echte Hintergrunddienste"
+   }
+  },
+  {
+   "kind": "home",
+   "module": "os",
+   "name": "homedir",
+   "reason": {
+    "en": "resolves the account's home folder",
+    "de": "ermittelt den Benutzerordner des Kontos"
+   }
+  },
+  {
+   "kind": "home",
+   "module": "os.userInfo",
+   "name": "homedir",
+   "reason": {
+    "en": "resolves the account's real home folder, whatever HOME says",
+    "de": "ermittelt den echten Benutzerordner des Kontos, unabhängig von HOME"
+   }
+  },
+  {
+   "kind": "image",
+   "file": "🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts",
+   "name": "systemMachineImagePortsV1",
+   "when": {
+    "en": "attaches the cache image a path lies in, if it is not mounted at run time",
+    "de": "bindet das Cache-Abbild eines Pfads ein, falls es zur Laufzeit nicht eingebunden ist"
+   },
+   "reason": {
+    "en": "attaches a real cache image",
+    "de": "bindet ein echtes Cache-Abbild ein"
+   }
+  }
+ ],
+ "spawners": [
+  {
+   "file": "🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/🟦️.ts",
+   "name": "captureOwnedCommandV1",
+   "program": 0,
+   "args": 1
+  },
+  {
+   "file": "🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/🟦️.ts",
+   "name": "runOwnedCommand",
+   "program": 0,
+   "args": 1
+  },
+  {
+   "file": "🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/📥️capture/🟦️.ts",
+   "name": "captureOwnedCommandBodyV1",
+   "program": 0,
+   "args": 1
+  },
+  {
+   "file": "🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/📥️capture/🟦️.ts",
+   "name": "captureOwnedCommandResultV1",
+   "program": 0,
+   "args": 1
+  },
+  {
+   "file": "🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/📥️capture/🟦️.ts",
+   "name": "captureOwnedObservationV1",
+   "program": 0,
+   "args": 1
+  },
+  {
+   "file": "🧰️framework/🔨️modules/🏃️process/📥️capture/🟦️.ts",
+   "name": "captureOwnedProcess",
+   "program": 0,
+   "args": 1
+  },
+  {
+   "file": "🧰️framework/🔨️modules/🏃️process/🧰️tools/🏃️run/🟦️.ts",
+   "name": "runToolV1",
+   "program": 0,
+   "args": 1
+  },
+  {
+   "file": "🧰️framework/🔨️modules/🏃️process/🧰️tools/🏃️run/🟦️.ts",
+   "name": "runToolSyncV1",
+   "program": 0,
+   "args": 1
+  },
+  {
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🟨️identity.mjs",
+   "name": "runCommandV1",
+   "program": 0,
+   "args": 1
+  },
+  {
+   "file": "🧰️framework/🔨️modules/🏃️process/💿️image-detach/🟦️.ts",
+   "name": "systemImageRunV1",
+   "program": 0,
+   "args": 1
+  },
+  {
+   "file": "🧰️framework/🔨️modules/🏃️process/💿️image-detach/🟦️.ts",
+   "name": "systemImageRunAsyncV1",
+   "program": 0,
+   "args": 1
+  }
+ ],
+ "namers": [
+  "registeredToolExecutableV1"
+ ],
+ "read": [
+  {
+   "file": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🔁️current-decision/🟦️.ts",
+   "name": "freshHostEvaluatorV1",
+   "reason": {
+    "en": "a child that only evaluates a capacity decision",
+    "de": "ein Kindprozess, der nur eine Kapazitätsentscheidung auswertet"
+   },
+   "via": "defaultCurrentDecisionPortsV1"
+  },
+  {
+   "file": "🧰️framework/🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts",
+   "name": "systemPort",
+   "reason": {
+    "en": "asks pinned test tools for their version",
+    "de": "fragt festgelegte Testwerkzeuge nach ihrer Version"
+   }
+  },
+  {
+   "file": "🧰️framework/🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🐍️environment/🟦️.ts",
+   "name": "systemPort",
+   "reason": {
+    "en": "asks Python for its environment",
+    "de": "fragt Python nach seiner Umgebung"
+   }
+  },
+  {
+   "file": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🥾️boot/🩹️recovery/🕰️clock/🟦️.ts",
+   "name": "readNativeBootClockV1",
+   "reason": {
+    "en": "reads the boot time of the host",
+    "de": "liest die Startzeit des Rechners"
+   }
+  }
+ ],
+ "loaders": [
+  {
+   "file": "🧰️framework/🔨️modules/🏃️process/🧪️testing/🧩️extracted-function/🟦️.ts",
+   "name": "loadProductFunctionsV1",
+   "module": 0,
+   "names": 1,
+   "ports": 2
+  },
+  {
+   "file": "🧰️framework/🔨️modules/🏃️process/🧪️testing/🧩️extracted-function/🟦️.ts",
+   "name": "loadProductFunctionsSyncV1",
+   "module": 0,
+   "names": 1,
+   "ports": 2
+  }
+ ],
+ "mains": [
+  "isMainModuleV1"
+ ]
+}

@@ -20,6 +20,9 @@ pub use allocation::{NATIVE_ALLOCATION_SCHEMA,NativeAllocationAuthority,NativeAl
 #[path="../../📦️paged/📖️read/🎟️.rs"]
 mod byte_source;
 pub use byte_source::{ByteReadSource,ByteReadRange};
+#[path="../../📦️paged/📖️read/🔤️.rs"]
+mod text_source;
+pub use text_source::Utf8Text;
 
 #[path="📤️output/🦀️.rs"]
 mod output_slot;

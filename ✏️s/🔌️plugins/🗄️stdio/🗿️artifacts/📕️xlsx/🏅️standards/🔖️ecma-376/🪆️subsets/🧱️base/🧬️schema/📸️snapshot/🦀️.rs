@@ -27,6 +27,7 @@ pub enum XlsxCellValue {
     Number(f64),
     SharedString(usize),
     InlineString(String),
+    IsoDate(String),
     Boolean(bool),
     Error(String),
     Formula {

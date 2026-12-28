@@ -1,3 +1,4 @@
+import { surfaceActionArgs } from "../../🗣️Interpreter/🌉️scene-host-contract/surface-action.ts";
 import { Surface } from "@semio-tech/ui-react";
 /** 🔷️ The SSR-safe diagram fallback: workflow nodes and edges mapped onto the diagram element, the workflow diagram node and the fallback surface.
  *
@@ -39,7 +40,7 @@ import {
   type PluginContextMenuRequest,
   type UiComponentSceneNode
 } from "@semio-tech/framework";
-import { openSurfaceContextMenu, useMapContextMenuSpecs, useShellContextMenuFallback, type SurfaceContextMenuResult } from "@semio-tech/framework-os/modules/renderer/engine/elements/Interpreter/surface-menu";
+import { useWindowSurfaceMenuV1, useMapContextMenuSpecs, useShellContextMenuFallback, type SurfaceContextMenuResult } from "../../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
 import { nodeDragMoves, nodeDragRow } from "@semio-tech/framework/tool-machine";
 import {
   DEFAULT_NODE_GRAPH_VIEWPORT,
@@ -172,7 +173,7 @@ export function DiagramGraphFallback({
 
   const dispatch = useCallback(
     (action: string, args?: Record<string, unknown>) => {
-      onAction({ controllerId: node.controllerId, action, args: { surfaceId: node.surfaceId, ...args } });
+      onAction({ controllerId: node.controllerId, action, args: surfaceActionArgs(node.surfaceId, args) });
     },
     [node.controllerId, node.surfaceId, onAction],
   );
@@ -182,6 +183,7 @@ export function DiagramGraphFallback({
 
   const containerRef = useRef<HTMLDivElement>(null);
   const [contextMenu, setContextMenu] = useState<(SurfaceContextMenuResult & { readonly x: number; readonly y: number }) | null>(null);
+  const startMenu = useWindowSurfaceMenuV1(node.controllerId, node.surfaceId, editable && !!requestContextMenu, setContextMenu);
   const contextMenuTitleLabel = useLabel(contextMenu?.titleKey ?? "ui.surfaceContextMenu.node");
 
   return (
@@ -213,8 +215,8 @@ export function DiagramGraphFallback({
         if (!editable || !requestContextMenu) return;
         event.preventDefault();
         event.stopPropagation();
-        void (async () => {
-          const menu = await openSurfaceContextMenu(
+        void startMenu(event.currentTarget, async (openMenu) => {
+          const menu = await openMenu(
             requestContextMenu,
             {
               menu: { id: "nodeGraph", args: null },
@@ -224,8 +226,9 @@ export function DiagramGraphFallback({
             mapContextMenu,
             shellContextMenuFallback,
           );
+          if (!menu) return;
           setContextMenu({ x: event.clientX, y: event.clientY, ...menu });
-        })();
+        });
       }}
     >
       <Diagram

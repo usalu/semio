@@ -1,0 +1,14 @@
+[
+  {"kind":"begin","sequence":"1","accepted":true},
+  {"kind":"file","sequence":"1","index":0,"total":2,"accepted":true},
+  {"kind":"file","sequence":"1","index":0,"total":2,"accepted":false},
+  {"kind":"file","sequence":"1","index":1,"total":3,"accepted":false},
+  {"kind":"finish","sequence":"1","accepted":false},
+  {"kind":"file","sequence":"1","index":1,"total":2,"accepted":true},
+  {"kind":"file","sequence":"1","index":0,"total":1,"accepted":false},
+  {"kind":"finish","sequence":"1","accepted":true},
+  {"kind":"file","sequence":"1","index":0,"total":1,"accepted":false},
+  {"kind":"begin","sequence":"2","accepted":true},
+  {"kind":"abort","sequence":"1","accepted":false},
+  {"kind":"abort","sequence":"2","accepted":true}
+]

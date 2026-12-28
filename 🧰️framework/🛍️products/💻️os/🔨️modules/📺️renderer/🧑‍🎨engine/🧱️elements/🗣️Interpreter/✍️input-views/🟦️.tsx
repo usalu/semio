@@ -589,6 +589,10 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
 export function SelectView({ record, context }: { readonly record: UiNodeRecord; readonly context: UiControlContext }) {
   const component = record.component as Extract<Component, { type: "select" }>;
   const value = context.controls.value(record) ?? component.value;
+  const scope = JSON.stringify([context.localDocumentOwner?.id, context.controls.surface(), context.domScope, record.key, component.appearance, (record.bindings ?? []).filter(binding => binding.trigger === "change")]);
+  const lifetime = context.localDocumentOwner ?? context.controls.identity;
+  const [opening, setOpening] = useState({ scope, lifetime, open: false });
+  if (opening.scope !== scope || opening.lifetime !== lifetime) setOpening({ scope, lifetime, open: false });
   if (component.appearance === "segmented") {
     return (
       <ToggleGroup
@@ -611,7 +615,7 @@ export function SelectView({ record, context }: { readonly record: UiNodeRecord;
     );
   }
   return (
-    <Select id={`${controlDomId(context, record)}-select`} disabled={context.controls.disabled(record)} value={value} onValueChange={(value) => dispatchTrigger(context, record, "change", toUiValue(value))}>
+    <Select id={`${controlDomId(context, record)}-select`} disabled={context.controls.disabled(record)} value={value} open={opening.scope === scope && opening.lifetime === lifetime && opening.open} onOpenChange={(open) => setOpening({ scope, lifetime, open })} onValueChange={(value) => dispatchTrigger(context, record, "change", toUiValue(value))}>
       <SelectTrigger id={controlDomId(context, record)} aria-label={record.accessibility.label ?? undefined} aria-labelledby={context.field?.label} aria-describedby={context.field?.describedBy} aria-required={context.field?.required || undefined} aria-invalid={context.field?.invalid || undefined} aria-errormessage={context.field?.invalid ? context.field.error : undefined} data-ui-node-id={record.id} data-ui-node-key={record.key} className="min-h-[var(--tree-inline-control-height,var(--size-medium))] w-full min-w-0" size="sm">
         <SelectValue placeholder={component.placeholder ?? interpLabel("ui.common.select")} />
       </SelectTrigger>
@@ -629,15 +633,30 @@ export function SelectView({ record, context }: { readonly record: UiNodeRecord;
 export function ToggleView({ record, context }: { readonly record: UiNodeRecord; readonly context: UiControlContext }) {
   const component = record.component as Extract<Component, { type: "toggle" }>;
   const requiredLabel = useLabel("ui.blockList.required");
+  const conflictLabel = useLabel("ui.host.inputDraftConflict");
+  const discardLabel = useLabel("ui.host.inputDraftDiscard");
   const requiredId = useId();
+  const conflictId = `${controlDomId(context, record)}-draft-conflict`;
   const field = context.field;
+  const scopeOf = (candidate: UiNodeRecord) => JSON.stringify(["toggle", context.domScope ?? null, candidate.key, candidate.bindings]);
+  const scope = scopeOf(record);
+  const [draft, setDraft, commitDraft, discardDraft, conflicted] = useCommitDraft(String(component.on), scope, JSON.stringify(record.bindings), null, (raw, active) => {
+    const current = context.controls.read(record.id);
+    const target = current?.component.type === "toggle" && scopeOf(current) === scope ? current : context.controls.find?.(candidate => candidate.component.type === "toggle" && scopeOf(candidate) === scope);
+    if (!active() || !target || context.controls.disabled(target)) throw new Error("Toggle command target changed");
+    return dispatchTrigger(context, target, "change", toUiValue(raw === "true"));
+  }, value => value, context.localDocumentOwner ?? context.controls.identity);
+  const onChange = (next: boolean) => { const value = String(next); setDraft(value); commitDraft(value); };
   const errorMessage = field?.invalid ? field.error : undefined;
-  if (component.appearance === "checkbox") return <TreeCheckbox id={controlDomId(context, record)} checked={component.on} disabled={context.controls.disabled(record)} text={component.text ?? undefined} ariaLabel={record.accessibility.label ?? component.text ?? undefined} ariaLabelledBy={component.text ? undefined : field?.label} ariaDescribedBy={field?.describedBy} ariaRequired={field?.required} ariaInvalid={field?.invalid} ariaErrorMessage={errorMessage} onCheckedChange={(checked) => dispatchTrigger(context, record, "change", toUiValue(checked))} />;
-  const describedBy = [field?.describedBy, field?.required ? requiredId : undefined].filter(Boolean).join(" ") || undefined;
+  const describedBy = [field?.describedBy, field?.required && component.appearance !== "checkbox" ? requiredId : undefined, conflicted ? conflictId : undefined].filter(Boolean).join(" ") || undefined;
+  const disabled = context.controls.disabled(record) || conflicted;
+  const recovery = conflicted ? <><span id={conflictId} role="alert" className="sr-only">{conflictLabel}</span><Button id={`${conflictId}-discard`} text={discardLabel} onClick={discardDraft} /></> : null;
+  if (component.appearance === "checkbox") return <><TreeCheckbox id={controlDomId(context, record)} checked={draft === "true"} disabled={disabled} text={component.text ?? undefined} ariaLabel={record.accessibility.label ?? component.text ?? undefined} ariaLabelledBy={component.text ? undefined : field?.label} ariaDescribedBy={describedBy} ariaRequired={field?.required} ariaInvalid={field?.invalid || conflicted} ariaErrorMessage={errorMessage} onCheckedChange={onChange} />{recovery}</>;
   return (
     <>
-      <Toggle className="h-auto max-w-full shrink text-start [&_[data-slot=inline-label]]:whitespace-normal [&>button]:h-auto [&>button]:min-w-0 [&>button]:shrink [&>button]:whitespace-normal [&>button]:text-start" id={controlDomId(context, record)} data-ui-node-id={record.id} data-ui-node-key={record.key} pressed={component.on} text={component.text ?? undefined} icon={component.icon ? resolveControlIconNode(component.icon) : undefined} disabled={context.controls.disabled(record)} aria-label={record.accessibility.label ?? component.text ?? undefined} aria-labelledby={field?.label} aria-describedby={describedBy} aria-invalid={field?.invalid || undefined} aria-errormessage={errorMessage} onPressedChange={(pressed) => dispatchTrigger(context, record, "change", toUiValue(pressed))} />
+      <Toggle className="h-auto max-w-full shrink text-start [&_[data-slot=inline-label]]:whitespace-normal [&>button]:h-auto [&>button]:min-w-0 [&>button]:shrink [&>button]:whitespace-normal [&>button]:text-start" id={controlDomId(context, record)} data-ui-node-id={record.id} data-ui-node-key={record.key} pressed={draft === "true"} text={component.text ?? undefined} icon={component.icon ? resolveControlIconNode(component.icon) : undefined} disabled={disabled} aria-label={record.accessibility.label ?? component.text ?? undefined} aria-labelledby={field?.label} aria-describedby={describedBy} aria-invalid={field?.invalid || conflicted || undefined} aria-errormessage={errorMessage} onPressedChange={onChange} />
       {field?.required ? <span id={requiredId} className="sr-only">{requiredLabel}</span> : null}
+      {recovery}
     </>
   );
 }

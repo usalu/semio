@@ -26,7 +26,7 @@
   };
   const anchorClick = HTMLAnchorElement.prototype.click;
   HTMLAnchorElement.prototype.click = function () {
-    if (this.download && blobs.has(this.href)) return void H.out.push([this.download, blobs.get(this.href)]);
+    if (!H.nativeDownload && this.download && blobs.has(this.href)) return void H.out.push([this.download, blobs.get(this.href)]);
     return anchorClick.call(this);
   };
   const until = (H.until = async (probe, ms = 20000) => {
@@ -43,12 +43,14 @@
     const text = entry.trim().replace(/^\d/, "");
     return text.startsWith(label) && !/^[ A-Za-z0-9]/.test(text.slice(label.length).replace(/^…/, "").replace(/^There /, "⌘"));
   };
-  const named = (selector, text) => [...document.querySelectorAll(selector)].find((e) => H.entryIs(e.textContent, text));
+  const named = (selector, text) => [...document.querySelectorAll(selector)].find((e) => e.getClientRects().length && H.entryIs(e.textContent, text));
   /* A slow export answers after the next request, so an answer counts only with the format it was asked for. */
   const extensions = { PNG: "png", JPEG: "jpe?g", SVG: "svg", PDF: "pdf", WebP: "webp", TIFF: "tiff?", BMP: "bmp", GIF: "gif", JSON: "json" };
   H.exported = (files, from, format) => files.slice(from).find(([name]) => !extensions[format] || new RegExp("[.](" + extensions[format] + ")$", "i").test(name));
   H.menu = async (top, item) => {
-    named("[role=menubar] button", top).click();
+    const parent = named("[role=menubar] button", top);
+    if (!parent) return "no menu " + top;
+    if (parent.getAttribute("aria-expanded") !== "true") parent.click();
     const entry = await until(() => named("[role=menu] [role^=menuitem]", item), 5000);
     if (!entry) return "no menu item " + item;
     entry.click();
@@ -85,17 +87,20 @@
     return picked === "ok" ? H.give(blob, "p" + w + "x" + h + "." + type.split("/")[1]) : picked;
   };
   H.button = (text) => [...document.querySelectorAll("button, [role=button]")].find((e) => e.textContent.trim() === text && e.getClientRects().length);
+  H.exportButton = (format) => [...document.querySelectorAll("button, [role=button]")].find((button) => button.textContent.trim() === "Execute" && button.getClientRects().length && button.id.toLowerCase().includes(".export" + format.toLowerCase().replace(/[^a-z]/g, "") + "-"));
   H.exportAs = async (format) => {
     const count = H.out.length;
-    const own = () => [H.button("Execute")].find((button) => button?.id.toLowerCase().includes(".export" + format.toLowerCase().replace(/[^a-z]/g, "") + "-"));
+    const own = () => H.exportButton(format);
     const chosen = await H.menu("File", "Export " + format);
-    if (chosen !== "ok") return null;
+    if (chosen !== "ok") { H.exportFailure = chosen; return null; }
     const execute = await until(() => H.exported(H.out, count, format) || own(), 8000);
     if (execute && execute instanceof Element) {
       const ready = () => [own()].find((button) => button && button.getAttribute("aria-disabled") !== "true");
       (await until(ready, 20000))?.click();
     }
-    return (await until(() => H.exported(H.out, count, format), 90000)) ?? null;
+    const result = await until(() => H.exported(H.out, count, format), 90000);
+    H.exportFailure = result ? undefined : JSON.stringify({ format, execute: Boolean(own()), notices: [...document.querySelectorAll("[data-notice-code]")].map((node) => [node.getAttribute("data-notice-code"), node.textContent?.slice(0, 200)]) });
+    return result ?? null;
   };
   H.pixels = async (blob) => {
     const bitmap = await createImageBitmap(blob, { premultiplyAlpha: "none", colorSpaceConversion: "none" });

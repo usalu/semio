@@ -1,5 +1,7 @@
 /** 🌳️ Owns the panel ghost and interaction command contexts that drag surfaces, trees and layouts share. */
 import * as React from "react";
+import { shellOwnsInputV1, useShellScopeOptional } from "../🐚️ShellScope/🟦️.tsx";
+import { shellInputRootV1 } from "../../🔨️modules/🐚️shell-input/🟦️.ts";
 import { type MergeMode } from "@semio-tech/framework-interaction";
 import { reactHostPort } from "../🔌️Ports/⚛️react/🟦️.ts";
 import { createDOMEventBinding } from "../../🔨️modules/👂️dom-event-binding/🟦️.ts";
@@ -55,7 +57,7 @@ type PanelGhostContextValue = PanelGhostValue & { readonly store: PanelGhostStor
 
 const PanelGhostContext = reactHostPort.createContext<PanelGhostContextValue | undefined>(undefined);
 
-/** 🪝️ Returns the global ghost controller when inside {@link GhostProvider}. */
+/** 🪝️ Returns the enclosing ghost controller when inside {@link GhostProvider}. */
 export const usePanelGhost = (): PanelGhostValue | undefined => reactHostPort.useContext(PanelGhostContext);
 
 /** 👁️ Whether a ghost session runs; re-renders only the component that asks. */
@@ -116,10 +118,11 @@ export function shouldBeginAutomaticGhostInteraction(target: EventTarget | null)
 }
 
 function useGhostController(): GhostController {
+  const root = useShellScopeOptional()?.rootRef;
   const store = reactHostPort.useMemo(createPanelGhostStore, []);
   const [activeInteraction, setActiveInteractionState] = reactHostPort.useState<string | undefined>(undefined);
   const activeMarkedRefs = reactHostPort.useRef<HTMLElement[]>([]);
-  const sessionActiveRef = reactHostPort.useRef(false);
+  const retireAutomatic = reactHostPort.useRef<(() => void) | null>(null);
 
   const clearActiveMarks = reactHostPort.useCallback(() => {
     for (const el of activeMarkedRefs.current) {
@@ -129,10 +132,9 @@ function useGhostController(): GhostController {
     activeMarkedRefs.current = [];
   }, []);
 
-  const begin = reactHostPort.useCallback(
+  const startSession = reactHostPort.useCallback(
     (target: EventTarget | null) => {
       clearActiveMarks();
-      sessionActiveRef.current = true;
       setPanelGhostActive(store, true);
       if (!target || !(target instanceof Element)) return;
       const region = findGhostRegionAncestor(target);
@@ -142,12 +144,21 @@ function useGhostController(): GhostController {
     [clearActiveMarks, store],
   );
 
-  const end = reactHostPort.useCallback(() => {
+  const finishSession = reactHostPort.useCallback(() => {
     clearActiveMarks();
-    sessionActiveRef.current = false;
     setPanelGhostActive(store, false);
     setActiveInteractionState(undefined);
   }, [clearActiveMarks, store]);
+
+  const begin = reactHostPort.useCallback((target: EventTarget | null) => {
+    retireAutomatic.current?.();
+    startSession(target);
+  }, [startSession]);
+
+  const end = reactHostPort.useCallback(() => {
+    retireAutomatic.current?.();
+    finishSession();
+  }, [finishSession]);
 
   const setActiveInteraction = reactHostPort.useCallback(
     (elementId?: string, interactionId?: string) => {
@@ -164,79 +175,75 @@ function useGhostController(): GhostController {
 
   const commands = reactHostPort.useMemo<InteractionCommands>(() => ({ setActiveInteraction }), [setActiveInteraction]);
 
-  const controllerRef = reactHostPort.useRef<GhostController | null>(null);
-  controllerRef.current = { get active() { return store.active; }, store, begin, end, commands, activeInteraction };
-
   reactHostPort.useEffect(() => {
-    const pendingRef: { current: { readonly x: number; readonly y: number; readonly target: EventTarget | null } | null } = { current: null };
-    const beganViaPointerDragRef = { current: false };
     const bindings = createDOMEventBinding();
-    const capture = true;
-    const onDown = (event: Event) => {
-      const pointerEvent = event as PointerEvent;
-      if (pointerEvent.button !== 0) return;
-      pendingRef.current = { x: pointerEvent.clientX, y: pointerEvent.clientY, target: pointerEvent.target };
+    let pointer: { id: number; x: number; y: number; target: EventTarget | null; dragging: boolean } | null = null;
+    let frame: number | null = null;
+    let automatic = false;
+    const retire = () => {
+      if (frame !== null) cancelAnimationFrame(frame);
+      pointer = null;
+      frame = null;
+      automatic = false;
     };
-    let frame = 0;
-    let wanted: { readonly kind: "begin"; readonly target: EventTarget | null } | { readonly kind: "end" } | null = null;
+    retireAutomatic.current = retire;
     const flush = () => {
-      frame = 0;
-      const next = wanted;
-      wanted = null;
-      if (next?.kind === "begin") controllerRef.current?.begin(next.target);
-      else if (next?.kind === "end") controllerRef.current?.end();
+      frame = null;
+      if (pointer?.dragging) {
+        automatic = true;
+        startSession(pointer.target);
+      } else if (automatic) {
+        automatic = false;
+        finishSession();
+      }
     };
-    /** 🎞️ A session flips the dimming of every region: the browser then recomputes the style of the whole shell, and whoever reads layout first pays for it. That reader is the drag's own pointer handler (the camera, the hover pick), so the flip is made in the next animation frame, where the recompute belongs to rendering, and the latest of begin and end wins. */
-    const queue = (next: NonNullable<typeof wanted>) => {
-      wanted = next;
-      if (frame !== 0) return;
+    const schedule = () => {
+      if (frame !== null) return;
       if (document.hidden || typeof requestAnimationFrame !== "function") return flush();
       frame = requestAnimationFrame(flush);
     };
-    const release = () => {
-      pendingRef.current = null;
-      if (beganViaPointerDragRef.current) {
-        beganViaPointerDragRef.current = false;
-        queue({ kind: "end" });
-      }
+    const release = (event: Event) => {
+      if (!pointer || (event.type !== "blur" && (event as PointerEvent).pointerId !== pointer.id)) return;
+      pointer = null;
+      if (automatic) schedule();
+    };
+    const onDown = (event: Event) => {
+      const { pointerId, button, clientX, clientY, target } = event as PointerEvent;
+      if (root ? !shellOwnsInputV1(root.current, target) : shellInputRootV1(target) !== null) return;
+      if (button !== 0 || (pointer && pointer.id !== pointerId) || (store.active && !automatic)) return;
+      pointer = { id: pointerId, x: clientX, y: clientY, target, dragging: false };
+      if (automatic) schedule();
     };
     const onMove = (event: Event) => {
-      const pointerEvent = event as PointerEvent;
-      if (beganViaPointerDragRef.current && pointerEvent.buttons === 0) return release();
-      const pending = pendingRef.current;
-      if (!pending || sessionActiveRef.current) return;
-      const dx = pointerEvent.clientX - pending.x;
-      const dy = pointerEvent.clientY - pending.y;
+      const { pointerId, buttons, clientX, clientY } = event as PointerEvent;
+      if (!pointer || pointer.id !== pointerId) return;
+      if (buttons === 0) return release(event);
+      if (pointer.dragging) return;
+      const dx = clientX - pointer.x;
+      const dy = clientY - pointer.y;
       if (dx * dx + dy * dy < PANEL_GHOST_MOVE_THRESHOLD_PX * PANEL_GHOST_MOVE_THRESHOLD_PX) return;
-      if (!shouldBeginAutomaticGhostInteraction(pending.target)) {
-        pendingRef.current = null;
-        return;
-      }
-      queue({ kind: "begin", target: pending.target });
-      beganViaPointerDragRef.current = true;
-      pendingRef.current = null;
+      if (!shouldBeginAutomaticGhostInteraction(pointer.target)) return release(event);
+      pointer.dragging = true;
+      schedule();
     };
-    bindings.listen(document, "pointerdown", onDown, capture);
-    bindings.listen(document, "pointermove", onMove, capture);
-    bindings.listen(document, "pointerup", release, capture);
-    bindings.listen(document, "pointercancel", release, capture);
-    bindings.listen(window, "blur", release, capture);
+    bindings.listen(document, "pointerdown", onDown, true);
+    bindings.listen(document, "pointermove", onMove, true);
+    bindings.listen(document, "pointerup", release, true);
+    bindings.listen(document, "pointercancel", release, true);
+    bindings.listen(window, "blur", release, true);
     return () => {
-      if (frame !== 0) cancelAnimationFrame(frame);
+      retireAutomatic.current = null;
+      retire();
       bindings.dispose();
     };
-  }, []);
+  }, [startSession, finishSession, store, root]);
 
   return reactHostPort.useMemo(() => ({ get active() { return store.active; }, store, begin, end, commands, activeInteraction }), [activeInteraction, begin, commands, end, store]);
 }
 
-/** 🌐️ Mounts global ghost detection and interaction context for layout + panels. */
+/** 🌐️ Mounts shell-local ghost detection and interaction context for layout + panels. */
 export const GhostProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const ghost = useGhostController();
-  reactHostPort.useEffect(() => {
-    setPanelGhostSessionBridge({ begin: ghost.begin, end: ghost.end });
-    return () => setPanelGhostSessionBridge(null);
-  }, [ghost.begin, ghost.end]);
   const panelGhostValue = reactHostPort.useMemo<PanelGhostContextValue>(() => ({ get active() { return ghost.store.active; }, store: ghost.store, begin: ghost.begin, end: ghost.end }), [ghost.store, ghost.begin, ghost.end]);
   return (
     <PanelGhostContext.Provider value={panelGhostValue}>
@@ -285,11 +292,3 @@ export const PanelGhostRoot = reactHostPort.forwardRef<HTMLDivElement, PanelGhos
     </GhostRegionShell>
   );
 });
-
-type PanelGhostSessionBridge = Pick<PanelGhostValue, "begin" | "end">;
-
-export let panelGhostSessionBridge: PanelGhostSessionBridge | null = null;
-
-export function setPanelGhostSessionBridge(bridge: PanelGhostSessionBridge | null): void {
-  panelGhostSessionBridge = bridge;
-}

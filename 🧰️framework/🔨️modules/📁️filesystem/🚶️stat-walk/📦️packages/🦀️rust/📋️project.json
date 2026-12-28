@@ -1,0 +1,7 @@
+{
+  "name": "@semio-tech/filesystem-stat-walk-rs",
+  "tags": [
+    "scope:framework",
+    "language:rust"
+  ]
+}

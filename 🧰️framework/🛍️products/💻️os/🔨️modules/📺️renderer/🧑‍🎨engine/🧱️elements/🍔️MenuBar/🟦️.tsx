@@ -2,7 +2,7 @@
  * shared context menu. Arrows move between menus, `Home`/`End` jump, `F10` enters the bar and `Escape` returns. */
 import { menuBarV1, type AppDefinition, type MenuBarMenuV1 } from "@semio-tech/framework";
 import { appShortcutRowsV1 } from "../../../../../../../🔨️modules/🛂️manifest/⌨️shortcuts/🟦️.ts";
-import { ContextMenuController, type ContextMenuItem, formatKeybindingShortcut, publishShellNavbarLeadingEndPx, uiDataLabel, useShellScope } from "@semio-tech/ui-react";
+import { ContextMenuController, type ContextMenuItem, ariaKeyshortcutsText, formatKeybindingShortcut, publishShellNavbarLeadingEndPx, uiDataLabel, useShellScope } from "@semio-tech/ui-react";
 import { NAVBAR_LEADING_BAND_VARIABLE } from "@semio-tech/ui/modules/panel-anchor";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "../⚛️react-port/🟦️.ts";
 import { type UISearchItem } from "../🔎️ShellSearch/🟦️.tsx";
@@ -29,8 +29,8 @@ export function menuBarRows(menu: MenuBarMenuV1, entries: ReadonlyMap<string, UI
     ...(index > 0 ? [{ id: `menu-bar.${menu.id}.separator.${index}`, separator: true }] : []),
     ...section.map((id): ContextMenuItem => {
       const entry = entries.get(id)!;
-      const keys = entry.menu?.shortcut ?? shortcuts.get(entry.menu?.controlId ?? "");
-      return { id, label: uiDataLabel(entry.label), shortcut: keys ? formatKeybindingShortcut(keys) : undefined, disabled: entry.disabled, reason: entry.reason === undefined ? undefined : uiDataLabel(entry.reason), onSelect: () => entry.onSelect() };
+      const keys = shortcuts.get(entry.menu?.controlId ?? "") ?? entry.menu?.shortcut;
+      return { id, label: uiDataLabel(entry.label), shortcut: keys ? formatKeybindingShortcut(keys) : undefined, keyshortcuts: ariaKeyshortcutsText(keys), disabled: entry.disabled, reason: entry.reason === undefined ? undefined : uiDataLabel(entry.reason), onSelect: () => entry.onSelect() };
     }),
   ]);
 }
@@ -81,6 +81,7 @@ export function ShellMenuBar({ items, app, locale, terminology, mobile = false }
   }, []);
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
+      if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
       if (open) {
         if (compact) return;
         const next = event.key === "ArrowLeft" || event.key === "ArrowRight" ? menuBarStep(event.key, open.index, menus.length) : null;
@@ -160,6 +161,7 @@ export function ShellMenuBar({ items, app, locale, terminology, mobile = false }
             if (open && open.index !== index) openMenu(index);
           }}
           onKeyDown={(event) => {
+            if (event.nativeEvent.isComposing || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
             const next = menuBarStep(event.key, index, menus.length);
             if (next !== null) {
               event.preventDefault();

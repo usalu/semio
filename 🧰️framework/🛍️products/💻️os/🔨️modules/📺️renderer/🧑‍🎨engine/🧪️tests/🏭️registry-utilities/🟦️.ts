@@ -8,6 +8,8 @@ import { raycastWorldPlanePoint } from "../../🧱️elements/🌐️World3dHost
 import { type ReactElement } from "react";
 import { hostArmedViewContext, windowViewContext } from "@semio-tech/framework-manifest/view-state-and-public-invocation";
 import Ajv2020 from "ajv";
+import utilityPointer from "../../🧱️elements/🐚️Shell/🧪️tests/🧫️fixtures/🧰️utility-pointer/🔣️.json";
+import { createVersionedRegisterV1 } from "../../🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 import roster from "../../🧱️elements/🛠️ShellHelpers/🧪️tests/🧫️fixtures/🧰️utility-roster.json";
 import utilityGroupLabelFixture from "../../../../../../../🔨️modules/🛂️manifest/🧫️fixtures/🧰️utility-group-label.json";
 import labelResolutionFixture from "../../🧱️elements/🛠️ShellHelpers/🧪️tests/🧫️fixtures/🔣️label-resolution.json";
@@ -28,6 +30,19 @@ describe("registry-derived utilities and activation (P5)", () => {
     { id: "erase", label: "Erase", iconId: "eraser", group: "paint", category: "utilities", allowsActionsWhileActive: false },
   ];
   const app = { controllerId: "draw", utilities, utilityGroups: {} };
+
+  it("applies a utility press once per rendered generation", () => {
+    const register = createVersionedRegisterV1<string | null>(null);
+    const { windowId, utilityId, presses } = utilityPointer;
+    for (const { rendered, generation, active } of presses) {
+      const [node] = deriveUtilityNodes(app.controllerId, windowId, [{ id: utilityId, iconId: "square", label: "Brush" }], undefined, rendered);
+      if (node?.kind !== "toggle" || !("onChange" in node)) throw new Error("Missing toggle");
+      const args = node.onChange.args as { expectedGeneration: number; utilityId: string; windowId: string };
+      expect(args.windowId).toBe(windowId);
+      register.write(resolveUtilityActivation(register.read().value, args.utilityId), args.expectedGeneration);
+      expect(register.read()).toEqual({ value: active, generation });
+    }
+  });
 
   it.each(["en", "de"] as const)("names a utility group by the declared group label in %s", (locale) => {
     const declared = utilityGroupLabelFixture.utilities as unknown as UtilityDefinition[];
@@ -82,6 +97,7 @@ describe("registry-derived utilities and activation (P5)", () => {
   it("deriveUtilityNodes twin marks exactly the active utility pressed", () => {
     const nodes = deriveUtilityNodes(
       "draw",
+      "canvas",
       [
         { id: "a", label: "A", iconId: "x" },
         { id: "b", label: "B", iconId: "plus" },
@@ -94,6 +110,7 @@ describe("registry-derived utilities and activation (P5)", () => {
   it("deriveUtilityNodes hoists a single-child group to a top-level toggle", () => {
     const nodes = deriveUtilityNodes(
       "puzzle",
+      "canvas",
       [
         { id: "transform", label: "Transform", iconId: "move-3d", group: "transform" },
         { id: "brush", label: "Brush", iconId: "paintbrush" },

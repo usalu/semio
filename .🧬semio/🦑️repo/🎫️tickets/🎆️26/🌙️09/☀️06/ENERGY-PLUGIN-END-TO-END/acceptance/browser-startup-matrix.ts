@@ -18,6 +18,7 @@ try {
   for (const name of engines.filter(name => selection.length === 0 || selection.includes(name))) {
     const engine = playwright[name];
     if (!existsSync(engine.executablePath())) {
+      assert.equal(selection.length, 0, `${name} was explicitly required but its binary is missing`);
       console.log(`SKIP ${name} has no installed binary`);
       continue;
     }

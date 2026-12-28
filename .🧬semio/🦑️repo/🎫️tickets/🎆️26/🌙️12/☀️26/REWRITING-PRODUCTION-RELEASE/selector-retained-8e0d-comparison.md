@@ -1,0 +1,9 @@
+# Selector and recovered inputs in retained 8e0d
+
+The held `8e0d8692…` selector and plan files match live byte-for-byte. The selector SHA-256 is `983083ec07faf455e64a5196652302fb1d98fbc65b2060b9edb91512f49f800f`; its body accepts the exact `repo dev browser-site <variant> release` route, an optional repository compiler placement and one component-source option, and applies the closed schema. This matches the recorded selector repair’s behavior. Its schema, fixture and test are respectively `45343a911c708c1d7cf6534dc03f719d08f90490c006c4ee0e7d8f3c00d25892`, `67389602cfb60c29d692f040e8fb8942146f303c19cfe4fe0564be96b55d56d4`, and `a7b6c8438446cf427a5694dceeb246b640b2bf6636dbc2c93104cda80148ff68`.
+
+Plan source, schema, fixture and test match both live and the earlier [repair evidence](native-site-selector-repair.md): `ae78d8a6d20c82005ad1012152418ae9fa0cb0bad2fc48f81f9e6421abfac7b6`, `639379cdc395270609c264d63c218823c3ae40f8ba871f8e685e16784fdc44d6`, `57adc8ce5d1d0a42712ddbbd9fcc3dde1b50d17a2d81c5550cf377c1a77e51ba`, and `b52525212a7c219713af885fb7d65f7e467d546d07a7fc9bd0de0a844844e266` respectively. No selector or plan reversion was identified.
+
+The retained and live XLSX release config, Draw emblem, glTF icon, generation fixture, Flow receipt and compiler empty module also match their recorded recovery hashes (`a42fa7…`, `5f81d0…`, `8fa5b4…`, `02eba0…`, `695e41…`, `1f983e…`). Lowpoly shared helper and release wrapper agree live/cut at `7c496f0b3ce03483a3b73c7ac66738796f8e987bdc195df30671486821ca9ab1` and `aa57078bc6e36843496938e249d3fa3771d23963a776392f70806fa7eff1ae21`.
+
+The separately identified distribution type reversion remains documented in [retained source audit](retained-source-8e0d-audit.md). These bounded file comparisons do not establish complete graph or build correctness. No source was changed.

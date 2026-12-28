@@ -69,7 +69,7 @@ export async function buildPreparedRendererEnginesV1(workspace:string,invocation
      if(view.owner.sourceOwner!==row.sourceOwner||view.owner.mode!=="prototype"||view.sources.deferred.length)throw Error("Exact stable renderer package provenance required");
      if(row.id==="flow-browser"){
       const {publishFlowBrowserPackage}=await import("../../../../../../🌊️flow/🕸️wasm/🌐️browser/📦️publication/🟦️.ts");
-      await publishFlowBrowserPackage(token,invocation,cut);
+      await publishFlowBrowserPackage(token,invocation,{cut});
       requirePreparedRendererCutV1(proof,invocation,view.control);
       return;
      }

@@ -23,36 +23,34 @@ type Bounds = ([f64; 3], [f64; 3]);
 
 const FRAMES_KEPT: usize = 16;
 
-/// 🖼️ The bounds each opened document was first framed with, per app instance and document stamp.
-static FRAMES: Mutex<Vec<((u32, u32), Bounds)>> = Mutex::new(Vec::new());
+/// 🖼️ The first bounds of each open document and app instance.
+static FRAMES: Mutex<Vec<((u32, String, u64), Bounds)>> = Mutex::new(Vec::new());
 
-/// 🪪️ A number that stays the same across edits of one document and differs between documents: the asset version, the first data bytes and the first accessor, none of which an edit of the editor changes.
-pub fn document_stamp(snapshot: &GltfSnapshot) -> u32 {
-    let head = snapshot.buffers.first().map_or(&[][..], |bytes| &bytes[..bytes.len().min(64)]);
-    let first = snapshot.document.accessors.first().map_or_else(String::new, |accessor| format!("{}:{:?}:{:?}", accessor.count, accessor.min, accessor.max));
-    snapshot.document.asset.version.bytes().chain(head.iter().copied()).chain(first.bytes()).fold(0x811c_9dc5_u32, |hash, byte| (hash ^ u32::from(byte)).wrapping_mul(0x0100_0193))
+/// 🪪️ A stable fit revision derived from the host document identity.
+pub fn document_stamp(document_id: &str, epoch: u64) -> u64 {
+    document_id.bytes().chain(epoch.to_le_bytes()).fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| (hash ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3)) & ((1_u64 << 53) - 1)
 }
 
-/// 📌️ The first bounds seen for a document, so that editing it moves neither the camera nor the fit.
-fn framed(instance: u32, stamp: u32, current: Option<Bounds>) -> Option<Bounds> {
+/// 📌️ The first bounds seen for an open document.
+fn framed(instance: u32, document_id: &str, epoch: u64, current: Option<Bounds>) -> Option<Bounds> {
     let mut kept = FRAMES.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    if let Some((_, bounds)) = kept.iter().find(|(key, _)| *key == (instance, stamp)) {
+    if let Some((_, bounds)) = kept.iter().find(|(key, _)| key.0 == instance && key.1 == document_id && key.2 == epoch) {
         return Some(*bounds);
     }
     let bounds = current?;
     if kept.len() == FRAMES_KEPT {
         kept.remove(0);
     }
-    kept.push(((instance, stamp), bounds));
+    kept.push(((instance, document_id.to_string(), epoch), bounds));
     Some(bounds)
 }
 
 /// 🔭️ The fit record: the host frames these bounds once per revision with its own aspect ratio.
-pub fn fit_json(stamp: u32, bounds: Bounds) -> String {
+pub fn fit_json(stamp: u64, bounds: Bounds) -> String {
     use semio_framework_value::{DslValue, ToValue};
     semio_framework_pack_json::to_json_string(&DslValue::object([
         ("enabled".to_string(), DslValue::Bool(true)),
-        ("revision".to_string(), DslValue::float(f64::from(stamp))),
+        ("revision".to_string(), DslValue::float(stamp as f64)),
         ("padding".to_string(), DslValue::float(1.12)),
         ("boundsMin".to_string(), bounds.0.to_value()),
         ("boundsMax".to_string(), bounds.1.to_value()),
@@ -169,27 +167,27 @@ pub fn bounds(assembly: &GltfAssembly) -> ([f64; 3], [f64; 3]) {
 
 /// 🖼️ The window body: the scene, or a hint when nothing is open. `utility` arms the gizmo of the editor; the viewer passes none.
 #[expect(clippy::too_many_arguments, reason = "one render: the document, its view and the window it is drawn in")]
-pub fn render(snapshot: &GltfSnapshot, revision: Option<cache::Revision>, config: &GltfViewConfig, selected: &[String], hovered: Option<&str>, utility: Option<&str>, view: &ViewModel, surface_id: &str, body_key: &str) -> UiAssemblyResult<BuiltNode> {
+pub fn render(snapshot: &GltfSnapshot, revision: Option<cache::Revision>, document_id: Option<&str>, config: &GltfViewConfig, selected: &[String], hovered: Option<&str>, utility: Option<&str>, view: &ViewModel, surface_id: &str, body_key: &str) -> UiAssemblyResult<BuiltNode> {
     let locale = view.locale;
     if snapshot.document.nodes.is_empty() && snapshot.document.meshes.is_empty() {
         let hint = text(locale, "Nothing to show yet. Open a file or choose an example.", "Noch nichts zu sehen. Öffnen Sie eine Datei oder wählen Sie ein Beispiel.");
         return semio_plugin::built_text_node(semio_ui_locale::Label::data(hint.to_string())).map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "gltf empty viewport hint"));
     }
     let assembly = cache::assembly(snapshot, revision);
-    let hidden = concealed(&snapshot.document, &hidden_of(config, snapshot.document.nodes.len()));
+    let hidden = concealed(&snapshot.document, &hidden_of(config, document_id.unwrap_or_default(), snapshot.document.nodes.len()));
     let lanes = cache::lanes(revision, &hidden, || {
         let mut content = SceneContent::default();
         let (meshes, instances) = scene_lanes(snapshot, &assembly, &hidden, &mut content)?;
         Ok::<_, PluginAssemblyError>(cache::Lanes { meshes, instances, rig: scene_assembly::rig_json(&shown_rig(&assembly.rig, &hidden)), content })
     })?;
     let ids: Vec<String> = selected.iter().filter(|id| entity_index(id, "node").is_some()).cloned().collect();
-    let stamp = document_stamp(snapshot);
-    let frame = framed(revision.map_or(0, |revision| revision.0), stamp, assembly.bounds);
+    let epoch = config.frame_epoch as u64;
+    let frame = document_id.and_then(|id| framed(revision.map_or(0, |revision| revision.0), id, epoch, assembly.bounds)).or(assembly.bounds);
     let own = config.camera.len() == 7;
     let eye = if own { config.camera.clone() } else { camera::framing(frame.unwrap_or_else(|| bounds(&assembly)), camera::preset_direction("")) };
     let selection = selection_json(&ids, hovered, utility, gizmo::anchor(&snapshot.document, &ids, &hidden));
     let mut scene = world3d_scene(camera::camera_json(&eye), lanes.meshes.clone(), lanes.instances.clone(), selection, &WorldSunConfig::default());
-    scene.fit_json = frame.filter(|_| !own).map(|bounds| fit_json(stamp, bounds));
+    scene.fit_json = document_id.and_then(|id| frame.filter(|_| !own).map(|bounds| fit_json(document_stamp(id, epoch), bounds)));
     scene.environment_json = Some(environment_json(config));
     scene.rig_json = Some(lanes.rig.clone());
     scene.domain_id = Some(DOMAIN.into());

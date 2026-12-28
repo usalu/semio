@@ -51,11 +51,11 @@ describe("shaders", () => {
     const s = stub();
     new WebGl2Backend(s.canvas);
     const looked = named(s.calls, "lookup").map((c) => c[1]);
-    const wanted = ["uViewProjection", "uModel", "uPalette", "uPaletteOffset", "uBase", "uEmissiveUnlit", "uSurface", "uEye", "uLightDirection", "uLightColor", "uSky", "uGround"];
+    const wanted = ["uViewProjection", "uModel", "uPalette", "uPaletteOffset", "uBase", "uEmissiveUnlit", "uSurface", "uContour", "uEye", "uLightDirection", "uLightColor", "uSky", "uGround", "uShadows", "uSun", "uOverhead", "uSunMap", "uSkyMap"];
     expect([...looked].sort()).toEqual([...wanted].sort());
     for (const n of wanted) expect(`${VERTEX_SOURCE}${FRAGMENT_SOURCE}`.includes(`uniform`) && `${VERTEX_SOURCE}${FRAGMENT_SOURCE}`.includes(n), n).toBe(true);
     for (const n of ["uViewProjection", "uModel", "uPalette", "uPaletteOffset"]) expect(VERTEX_SOURCE).toContain(n);
-    for (const n of ["uBase", "uEmissiveUnlit", "uSurface", "uEye", "uLightDirection", "uLightColor", "uSky", "uGround"]) expect(FRAGMENT_SOURCE).toContain(n);
+    for (const n of ["uBase", "uEmissiveUnlit", "uSurface", "uContour", "uEye", "uLightDirection", "uLightColor", "uSky", "uGround", "uShadows", "uSun", "uOverhead", "uSunMap", "uSkyMap"]) expect(FRAGMENT_SOURCE).toContain(n);
     for (const src of [VERTEX_SOURCE, FRAGMENT_SOURCE]) expect(src.startsWith("#version 300 es")).toBe(true);
     expect(VERTEX_SOURCE).toContain("texelFetch");
     expect(FRAGMENT_SOURCE).toContain("gl_FrontFacing");
@@ -116,6 +116,19 @@ describe("backend", () => {
     const upload = named(s.calls, "texSubImage2D")[0]!;
     expect(upload[upload.length - 1]).toBe(frame.palette);
     expect(named(s.calls, "clearColor")[0]!.slice(1)).toEqual([0.1, 0.2, 0.3, 1]);
+  });
+
+  it("gives opaque surfaces the contour colour of the first line, translucent ones and lines none", () => {
+    const s = stub();
+    const b = new WebGl2Backend(s.canvas);
+    b.load(scene);
+    s.calls.length = 0;
+    b.render(frame, { background: [0, 0, 0, 1] });
+    const contours = named(s.calls, "uniform4f").filter((c) => (c[1] as { uniform: string }).uniform === "uContour").map((c) => c.slice(2));
+    const line = frame.draws.find((d) => d.pass === 2)!.material * MATERIAL_STRIDE;
+    const ink = [0, 1, 2].map((k) => frame.materials[line + k]! + frame.materials[line + 4 + k]!);
+    expect(contours).toEqual(frame.draws.slice(0, frame.drawCount).map((d) => [...ink, d.pass === 0 ? 1 : 0]));
+    expect(FRAGMENT_SOURCE).toContain("dFdx(round)");
   });
 
   it("orders state per pass: blend without depth writes for translucent, no polygon offset and unlit for lines", () => {

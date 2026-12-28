@@ -13,9 +13,9 @@ use super::{target_id, CommitOutcome, CommitRefusal, RefusalReason};
 use semio_framework_3d_brep_engine::{Brep, BrepKernel, BrepOperation, BrepOperationAdmission, BrepOperationJob, BrepOperationStep, GeometryHandle};
 use semio_framework_value::DslValue;
 use semio_s_artifact_cad_cad_interaction_spec::EdgeBlendShape;
-use semio_s_artifact_cad_cad_model::geometry::{CadObject, CadObjectName};
+use semio_s_artifact_cad_cad_model::geometry::CadObjectName;
 use std::cell::OnceCell;
-use std::collections::{HashMap, VecDeque};
+use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::sync::Arc;
 
 /// 🧮️ How many kernel units one step of an edit runs; each takes microseconds.
@@ -150,6 +150,13 @@ enum Work {
     Done,
 }
 
+/// 📊️ Measured progress of loading operands or running a kernel operation.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum EditProgress {
+    LoadingSolids { done: usize, total: usize },
+    Kernel { done: usize, total: usize },
+}
+
 /// 🧮️ One edit under way, with the kernel its shapes live in.
 pub struct EditJob {
     request: EditRequest,
@@ -185,9 +192,16 @@ impl EditJob {
         Self { request, typology: typology.into(), name: name.clone(), kernel: Brep::new(), running: None, work: Work::Start, created: Vec::new(), consumed: Vec::new(), figures: Vec::new(), steps: 0 }
     }
 
-    /// 📈️ Finished and planned units of the kernel operation under way.
-    pub fn progress(&self) -> Option<(usize, usize)> {
-        self.running.as_ref().map(|job| job.progress()).map(|progress| (progress.done, progress.total))
+    /// 📈️ Finished and planned units of the phase under way.
+    pub(super) fn progress(&self) -> Option<EditProgress> {
+        if let Some(job) = &self.running {
+            let progress = job.progress();
+            return Some(EditProgress::Kernel { done: progress.done, total: progress.total });
+        }
+        let Work::Boolean { sets, loaded, taken, .. } = &self.work else { return None };
+        let done = taken.iter().sum();
+        let total = sets.iter().map(Vec::len).sum();
+        (loaded.iter().map(Vec::len).sum::<usize>() == done).then_some(EditProgress::LoadingSolids { done, total })
     }
 
     /// ♾️ Runs every remaining step.
@@ -519,7 +533,7 @@ impl EditJob {
         let parts = created.iter().map(|created| created.geometry.as_ref().filter(|geometry| !geometry.solids.is_empty()).map_or(1, bodies)).sum::<usize>();
         let mut figures = std::mem::take(&mut self.figures);
         figures.push(("parts", parts as f64));
-        let lines = created.iter().flat_map(|created| drawn(&created.object, created)).take(DRAWN_SEGMENTS).collect();
+        let lines = preview_segments(created.iter().map(drawn), DRAWN_SEGMENTS);
         Ok(Edit { replacement: Replacement::new(created, std::mem::take(&mut self.consumed)), figures, lines })
     }
 }
@@ -530,10 +544,41 @@ fn length_of(created: &[CreatedObject]) -> f64 {
     CommitScene::default().with_created(created).runs(&ids).iter().map(|(_, run)| super::wires::run_length(run)).sum()
 }
 
-/// 〰️ The edges of a created object in the world.
-fn drawn(object: &CadObject, created: &CreatedObject) -> Vec<[Point; 2]> {
-    let Some(mesh) = created.geometry.as_ref().and_then(|geometry| semio_s_artifact_cad_cad_model::geometry::mesh_from_owned_brep(geometry).ok()) else { return Vec::new() };
-    let orientation = object.orientation.unwrap_or([0.0, 0.0, 0.0, 1.0]);
-    let place = |at: &[f32]| add(object.origin, rotate(orientation, std::array::from_fn(|axis| f64::from(at[axis]))));
-    mesh.edge_positions.chunks_exact(6).map(|pair| [place(&pair[..3]), place(&pair[3..])]).collect()
+/// 〰️ The edges of a created object in the edit's scene frame, placed as needed.
+fn drawn(created: &CreatedObject) -> impl Iterator<Item = [Point; 2]> {
+    let edge_positions = created.geometry.as_ref().and_then(|geometry| semio_s_artifact_cad_cad_model::geometry::mesh_from_owned_brep(geometry).ok()).map_or_else(Vec::new, |mesh| mesh.edge_positions);
+    let origin = created.object.origin;
+    let orientation = created.object.orientation.unwrap_or([0.0, 0.0, 0.0, 1.0]);
+    let place = move |at: &[f32]| add(origin, rotate(orientation, std::array::from_fn(|axis| f64::from(at[axis]))));
+    (0..edge_positions.len() / 6).map(move |segment| {
+        let pair = &edge_positions[segment * 6..][..6];
+        [place(&pair[..3]), place(&pair[3..])]
+    })
 }
+
+/// ⚖️ Takes one segment from each object before a second competes, then returns the chosen outline in its original drawing order.
+fn preview_segments(objects: impl IntoIterator<Item = impl IntoIterator<Item = [Point; 2]>>, limit: usize) -> Vec<[Point; 2]> {
+    if limit == 0 {
+        return Vec::new();
+    }
+    let mut chosen = BTreeMap::new();
+    for (object, segments) in objects.into_iter().enumerate() {
+        for (ordinal, segment) in segments.into_iter().enumerate() {
+            let priority = (ordinal, object);
+            if chosen.len() == limit {
+                if chosen.last_key_value().is_some_and(|(last, _)| priority >= *last) {
+                    break;
+                }
+                chosen.pop_last();
+            }
+            chosen.insert(priority, segment);
+        }
+    }
+    let mut chosen: Vec<_> = chosen.into_iter().collect();
+    chosen.sort_unstable_by_key(|&((ordinal, object), _)| (object, ordinal));
+    chosen.into_iter().map(|(_, segment)| segment).collect()
+}
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod preview_segment_tests;

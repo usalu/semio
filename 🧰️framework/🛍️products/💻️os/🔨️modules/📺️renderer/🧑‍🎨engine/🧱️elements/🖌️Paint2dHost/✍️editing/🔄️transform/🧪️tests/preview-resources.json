@@ -1,0 +1,4 @@
+[
+  { "name": "whole image", "split": false },
+  { "name": "selected image", "split": true }
+]

@@ -11,14 +11,7 @@ pub mod standards {
                 #[path = "."]
                 pub mod schema {
                     pub use semio_s_artifact_gis_gisterrain_terrain_descriptor::standards::v1::subsets::any::schema::terrain_descriptor;
-                    #[path="../../../../🗺️imported-map/🦀️.rs"]
-                    pub mod imported_map;
-                    #[path = "."]
-                    pub mod snapshot {
-                        #[path = "../../../../📸️snapshot/🦀️.rs"]
-                        mod component;
-                        pub use component::*;
-                    }
+                    pub use semio_s_artifact_gis_gisterrain_snapshot::standards::v1::subsets::any::schema::{imported_map, snapshot};
                     #[path = "."]
                     pub mod inferences {
                         #[path = "../../../🦀️.rs"]
@@ -50,17 +43,14 @@ pub mod standards {
                         pub mod ascii_grid;
                         #[path = "../../../../../🚪️io/📝️text/🏔️xyz/🦀️.rs"]
                         pub mod xyz;
-                        #[path = "../../../../../🚪️io/📝️text/🌍️geojson/🦀️.rs"]
-                        pub mod geojson;
-                        #[path = "../../../../../🚪️io/📝️text/📸️snapshot/🦀️.rs"]
-                        pub mod snapshot;
+                        pub use semio_s_artifact_gis_gisterrain_snapshot::standards::v1::subsets::any::io::text::geojson;
+                        pub use semio_s_artifact_gis_gisterrain_snapshot::standards::v1::subsets::any::io::text::snapshot;
                         #[path = "../../../../../🚪️io/📝️text/🔺️diff/🦀️.rs"]
                         pub mod diff;
                     }
                     #[path = "."]
                     pub mod sqlite {
-                        #[path = "../../../../../🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs"]
-                        pub mod snapshot;
+                        pub use semio_s_artifact_gis_gisterrain_snapshot::standards::v1::subsets::any::io::sqlite::snapshot;
                     }
                     #[path = "."]
                     pub mod binary {
@@ -72,11 +62,7 @@ pub mod standards {
                         pub mod srtm_hgt;
                         #[path = "../../../../../🚪️io/💾️binary/🔺️diff/🦀️.rs"]
                         pub mod diff;
-                        #[path = "."]
-                        pub mod snapshot {
-                            #[path = "../../../../../🚪️io/💾️binary/📸️snapshot/📦️pack/🦀️.rs"]
-                            pub mod owned_pack;
-                        }
+                        pub use semio_s_artifact_gis_gisterrain_snapshot::standards::v1::subsets::any::io::binary::snapshot;
                     }
                     #[path = "."]
                     pub mod import {

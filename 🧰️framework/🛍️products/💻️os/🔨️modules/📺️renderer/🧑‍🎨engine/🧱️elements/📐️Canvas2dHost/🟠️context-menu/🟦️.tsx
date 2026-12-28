@@ -1,6 +1,8 @@
+import { editorMenuKey, editorMenuAnchor } from "../../⌨️editor-input/menu.ts";
 /** 🟠️ The context menu phase of Canvas2dHost. */
 import { useCallback, useEffect, type KeyboardEvent, type MouseEvent } from "../../⚛️react-port/🟦️.ts";
-import { contextPickV1, openSurfaceContextMenu } from "../../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
+import { useTranslation } from "@semio-tech/ui-react";
+import { contextPickV1, useWindowSurfaceMenuV1 } from "../../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
 import type { useSceneState } from "../🔶️scene/🟦️.tsx";
 import { attachTouchContextMenuV1 } from "../../👆️long-press/🟦️.ts";
 import { WORLD3D_SUGGESTIONS_LONG_PRESS_V1 } from "../../🌐️World3dHost/🔗️instance-selection/🟦️.ts";
@@ -8,33 +10,36 @@ import { canvasViewMenuRowsV1 } from "../🧭️navigation/🟦️.ts";
 import type { JsonLayersCanvasSession } from "../🗂️layers-session/🟦️.ts";
 
 /** 🟡 Builds onContextMenu of Canvas2dHost. */
-export function useContextMenu({ sessionRef, requestContextMenu, node, windowInstanceId, mapContextMenu, shellContextMenuFallback, setContextMenu, containerRef, setViewportSize, dispatch }: { readonly sessionRef: { readonly current: Pick<JsonLayersCanvasSession, "consumeRightDragged" | "contextPick" | "contextTarget" | "fit" | "gestureTakesSecondary"> | null }; readonly requestContextMenu: ((request: import("../../../../../../../../../\uD83E\uDDF0\uFE0Fframework/\uD83D\uDD28\uFE0Fmodules/\uD83D\uDEC2\uFE0Fmanifest/\uD83D\uDCCB\uFE0Fcontext-menu/\uD83D\uDFE6\uFE0F").UiContextMenuRequest) => Promise<readonly import("../../../../../../../../../\uD83E\uDDF0\uFE0Fframework/\uD83D\uDCE6\uFE0Fpackages/\uD83D\uDFE6\uFE0Ftypescript/\uD83D\uDFE6\uFE0F").ContextMenuItemSpec[]>) | undefined; readonly node: import("../../../../../../../../../\uD83E\uDDF0\uFE0Fframework/\uD83D\uDCE6\uFE0Fpackages/\uD83D\uDFE6\uFE0Ftypescript/\uD83D\uDFE6\uFE0F").UiComponentSceneNode } & Pick<ReturnType<typeof useSceneState>, "windowInstanceId" | "mapContextMenu" | "shellContextMenuFallback" | "setContextMenu" | "containerRef" | "setViewportSize" | "dispatch">) {
+export function useContextMenu({ sessionRef, requestContextMenu, node, mapContextMenu, shellContextMenuFallback, setContextMenu, containerRef, setViewportSize, dispatch }: { readonly sessionRef: { readonly current: Pick<JsonLayersCanvasSession, "consumeRightDragged" | "contextPick" | "contextTarget" | "fit" | "gestureTakesSecondary"> | null }; readonly requestContextMenu: ((request: import("../../../../../../../../../\uD83E\uDDF0\uFE0Fframework/\uD83D\uDD28\uFE0Fmodules/\uD83D\uDEC2\uFE0Fmanifest/\uD83D\uDCCB\uFE0Fcontext-menu/\uD83D\uDFE6\uFE0F").UiContextMenuRequest) => Promise<readonly import("../../../../../../../../../\uD83E\uDDF0\uFE0Fframework/\uD83D\uDCE6\uFE0Fpackages/\uD83D\uDFE6\uFE0Ftypescript/\uD83D\uDFE6\uFE0F").ContextMenuItemSpec[]>) | undefined; readonly node: import("../../../../../../../../../\uD83E\uDDF0\uFE0Fframework/\uD83D\uDCE6\uFE0Fpackages/\uD83D\uDFE6\uFE0Ftypescript/\uD83D\uDFE6\uFE0F").UiComponentSceneNode } & Pick<ReturnType<typeof useSceneState>, "mapContextMenu" | "shellContextMenuFallback" | "setContextMenu" | "containerRef" | "setViewportSize" | "dispatch">) {
   //#region ContextMenu
+  const { i18n } = useTranslation();
+  const startMenu = useWindowSurfaceMenuV1(node.controllerId, node.surfaceId, !!requestContextMenu, setContextMenu);
   const openAt = useCallback(
-    (point: { readonly x: number; readonly y: number }, target: ReturnType<JsonLayersCanvasSession["contextTarget"]>, pointed?: { readonly x: number; readonly y: number }): void => {
+    (point: { readonly x: number; readonly y: number }, target: ReturnType<JsonLayersCanvasSession["contextTarget"]>, pointed?: { readonly x: number; readonly y: number }, focusTarget?: HTMLElement): void => {
       if (!requestContextMenu) return;
-      void (async () => {
+      void startMenu(containerRef.current, async (openMenu, current, bind) => {
         const selected = target.selection.flatMap((group) => group.ids);
         const pick = contextPickV1(target.pick, target.hits[0]?.id, selected);
         if (pick) await dispatch(pick.action, { ...pick.args });
+        if (!current()) return;
         if (pointed) await sessionRef.current?.contextPick(pointed.x, pointed.y);
         const selection = pick ? [{ domain: "object", ids: [target.hits[0]!.id] }] : target.selection;
-        const menu = await openSurfaceContextMenu(
+        const menu = await openMenu(
           requestContextMenu,
           {
             menu: { id: "canvas2d", args: null },
             surface: { surfaceId: node.surfaceId, kind: "canvas2d", hits: [...target.hits], selection: selection.map((group) => ({ domain: group.domain, ids: [...group.ids] })) },
-            windowInstanceId: windowInstanceId ?? undefined,
             point,
           },
           mapContextMenu,
           shellContextMenuFallback,
         );
-        const view = canvasViewMenuRowsV1(document.documentElement.lang, (scope) => void sessionRef.current?.fit(scope), selection.length > 0);
-        setContextMenu({ ...point, ...menu, items: [...menu.items, ...view] });
-      })();
+        if (!menu) return;
+        const view = canvasViewMenuRowsV1(i18n.language ?? "", (scope) => void sessionRef.current?.fit(scope), selection.length > 0);
+        setContextMenu({ ...point, ...menu, items: [...menu.items, ...bind(view)] });
+      }, focusTarget);
     },
-    [dispatch, mapContextMenu, node.surfaceId, requestContextMenu, shellContextMenuFallback, windowInstanceId],
+    [i18n, startMenu, dispatch, mapContextMenu, node.surfaceId, requestContextMenu, shellContextMenuFallback, containerRef, sessionRef],
   );
   /** 🖱️ Asks the app for its rows with the hit layer and the shown selection, then adds the canvas view rows. */
   const onContextMenu = useCallback(
@@ -57,11 +62,10 @@ export function useContextMenu({ sessionRef, requestContextMenu, node, windowIns
   /** ⌨️ Shift+F10 and the menu key open the selection's menu at the canvas centre; no layer counts as pointed at. */
   const onContextMenuKey = useCallback(
     (event: KeyboardEvent<HTMLDivElement>): void => {
-      if (event.defaultPrevented || !requestContextMenu || !(event.key === "ContextMenu" || (event.shiftKey && event.key === "F10"))) return;
+      if (!requestContextMenu || !editorMenuKey(event)) return;
       event.preventDefault();
       event.stopPropagation();
-      const rect = event.currentTarget.getBoundingClientRect();
-      openAt({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }, sessionRef.current?.contextTarget(Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY) ?? { hits: [], selection: [] });
+      openAt(editorMenuAnchor(event.currentTarget), sessionRef.current?.contextTarget(Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY) ?? { hits: [], selection: [] }, undefined, event.target instanceof HTMLElement ? event.target : event.currentTarget);
     },
     [openAt, requestContextMenu],
   );

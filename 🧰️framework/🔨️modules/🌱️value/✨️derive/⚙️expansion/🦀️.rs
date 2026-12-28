@@ -259,6 +259,7 @@ struct FieldAttrs {
     serialize_controlled_with: Option<String>,
     deserialize_with: Option<String>,
     deserialize_controlled_with: Option<String>,
+    native_receive_with: Option<String>,
     default_controlled: Option<String>,
     retire_with: Option<String>,
     with: Option<String>,
@@ -291,6 +292,7 @@ enum FieldDefault {
     #[default]
     None,
     Bare,
+    Text(String),
     Path(String),
 }
 
@@ -445,11 +447,13 @@ fn parse_field_attrs(attrs: &[syn::Attribute]) -> syn::Result<FieldAttrs> {
             "rename" => out.rename = value,
             "required" => out.required = true,
             "default" => out.default = value.map_or(FieldDefault::Bare, FieldDefault::Path),
+            "default_text" => out.default = FieldDefault::Text(value.ok_or_else(|| syn::Error::new_spanned(&attrs[0], "default_text requires a string literal"))?),
             "skip_serializing_if" => out.skip_serializing_if = value,
             "serialize_with" => out.serialize_with = value,
             "serialize_controlled_with" => out.serialize_controlled_with = value,
             "deserialize_with" => out.deserialize_with = value,
             "deserialize_controlled_with" => out.deserialize_controlled_with = value,
+            "native_receive_with" => out.native_receive_with = Some(value.ok_or_else(|| syn::Error::new_spanned(&attrs[0], "native field receiving requires a factory type path"))?),
             "default_controlled" => out.default_controlled = value,
             "retire_with" => out.retire_with = value,
             "with" => out.with = value,
@@ -604,6 +608,7 @@ fn from_value_struct_fields(fields: &[NamedField], container: &ContainerAttrs, v
         let wire_name = &field.wire_name;
         if field.attrs.skip {
             let missing = match &field.attrs.default {
+                FieldDefault::Text(text) => quote! { ::std::string::String::from(#text) },
                 FieldDefault::Path(path) => {
                     let path: syn::Path = syn::parse_str(path).expect("valid default path");
                     quote! { #path() }
@@ -629,6 +634,7 @@ fn from_value_struct_fields(fields: &[NamedField], container: &ContainerAttrs, v
             (_, _, true) => quote! {
                 return Err(#value_crate::ValueError::new(#value_crate::ValueRefusalKind::InvalidValue, format!("missing field `{}`", #wire_name)))
             },
+            (FieldDefault::Text(text), _, false) => quote! { ::std::string::String::from(#text) },
             (FieldDefault::Path(path), _, false) => {
                 let path: syn::Path = syn::parse_str(path).expect("valid default path");
                 quote! { #path() }
@@ -712,6 +718,7 @@ fn variant_field_from_value_read(field: &syn::Field, field_attrs: &FieldAttrs, w
     check_variant_field_attrs_supported(field, field_attrs)?;
     if field_attrs.skip {
         let missing = match &field_attrs.default {
+            FieldDefault::Text(text) => quote! { ::std::string::String::from(#text) },
             FieldDefault::Path(path) => {
                 let path: syn::Path = syn::parse_str(path).expect("valid default path");
                 quote! { #path() }
@@ -724,6 +731,7 @@ fn variant_field_from_value_read(field: &syn::Field, field_attrs: &FieldAttrs, w
         (_, true) => quote! {
             return Err(#value_crate::ValueError::new(#value_crate::ValueRefusalKind::InvalidValue, format!("missing field `{}`", #wire_name)))
         },
+        (FieldDefault::Text(text), false) => quote! { ::std::string::String::from(#text) },
         (FieldDefault::Path(path), false) => {
             let path: syn::Path = syn::parse_str(path).expect("valid default path");
             quote! { #path() }

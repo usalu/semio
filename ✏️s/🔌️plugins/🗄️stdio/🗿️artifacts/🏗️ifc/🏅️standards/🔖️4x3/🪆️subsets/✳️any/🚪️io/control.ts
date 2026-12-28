@@ -47,6 +47,59 @@ export async function ifcCheckpoint(control:IfcIoControl,phase:string,completed:
  if(control.signal?.aborted)throw new IfcStepError("io.cancelled","Exchange cancelled");control.progress?.({phase,completed,total});if(control.signal?.aborted)throw new IfcStepError("io.cancelled","Exchange cancelled");await hostContinuations.yieldContinuation();if(control.signal?.aborted)throw new IfcStepError("io.cancelled","Exchange cancelled");
 }
 
+/** 🪶 Invalid source bytes must not be replaced while decoding an owned IFC exchange. */
+export class IfcUtf8Error extends Error {
+  constructor() { super("Invalid IFC UTF-8"); this.name = "IfcUtf8Error"; }
+}
+
+/** 🪜 Read strict UTF-8 with bounded decoding chunks and the caller's progress and cancellation. */
+export async function readIfcUtf8(source: ReadableStream<Uint8Array>, total: number, control: IfcIoControl): Promise<string> {
+  const { signal } = control;
+  signal?.throwIfAborted();
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  const reader = source.getReader();
+  const cancel = () => { void reader.cancel().catch(() => undefined); };
+  const decode = (bytes?: Uint8Array) => {
+    try { return decoder.decode(bytes, { stream: bytes !== undefined }); }
+    catch (failure) {
+      if (failure instanceof TypeError) throw new IfcUtf8Error();
+      throw failure;
+    }
+  };
+  const text: string[] = [];
+  const chunkSize = 256 * 1024;
+  let completed = 0;
+  let checkpoint = 0;
+  let ended = false;
+  signal?.addEventListener("abort", cancel, { once: true });
+  try {
+    await ifcCheckpoint(control, "read", 0, total);
+    for (;;) {
+      const { done, value } = await reader.read();
+      signal?.throwIfAborted();
+      if (done) {
+        ended = true;
+        break;
+      }
+      for (let offset = 0; offset < value.byteLength; offset += chunkSize) {
+        const part = value.subarray(offset, offset + chunkSize);
+        text.push(decode(part));
+        completed += part.byteLength;
+        if (completed - checkpoint >= chunkSize) {
+          await ifcCheckpoint(control, "read", completed, total);
+          checkpoint = completed;
+        }
+      }
+    }
+    text.push(decode());
+    return text.join("");
+  } finally {
+    signal?.removeEventListener("abort", cancel);
+    if (!ended && !signal?.aborted) cancel();
+    reader.releaseLock();
+  }
+}
+
 /** 🧵️ Shared evaluators expose one bounded continuation per graph edge or source member. */
 export type IfcIoSteps<T>=Generator<void,T,void>;
 /** 🏃️ Reference callers drain the same evaluator without scheduling host work. */

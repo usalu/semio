@@ -76,3 +76,36 @@ fn cancellation_and_truncated_sources_stop_without_losing_the_borrowed_input() {
     assert!(result.result.is_err());
     assert_eq!(cursor.position(), 0);
 }
+
+struct ChangingExtent { length: std::sync::atomic::AtomicUsize }
+impl ByteReadSource for ChangingExtent {
+    fn byte_len(&self) -> usize { self.length.load(std::sync::atomic::Ordering::SeqCst) }
+    fn byte_at(&self, index: usize) -> Option<u8> { (index < self.byte_len()).then_some(7) }
+}
+#[test]
+fn changed_original_extent_refuses_before_writing_and_keeps_cursor() {
+    use std::sync::atomic::Ordering;
+    let command = ChangingExtent { length: 8.into() };
+    let view = ChangingExtent { length: 3.into() };
+    let mut source = CommandWireSource::new(1, &command, &view).unwrap();
+    let mut output = [0xa5; 16];
+    let first = source.advance(&mut output, grant(16), 17);
+    assert!(first.result.unwrap().written > 0);
+    let position = source.position();
+    for changed in [&command, &view] {
+        let before = changed.byte_len();
+        changed.length.store(before + 1, Ordering::SeqCst);
+        output.fill(0xa5);
+        let turn = source.advance(&mut output, grant(16), 17);
+        assert!(turn.result.is_err());
+        assert_eq!(source.position(), position);
+        assert_eq!(output, [0xa5; 16]);
+        changed.length.store(before, Ordering::SeqCst);
+    }
+    source.cancel();
+    let turn = source.advance(&mut output, grant(16), 17);
+    assert!(turn.result.is_err());
+    assert_eq!(turn.work, 0);
+    assert_eq!(source.position(), position);
+    assert_eq!(output, [0xa5; 16]);
+}

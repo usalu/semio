@@ -179,7 +179,11 @@ pub fn create_cad_app() -> semio_plugin::AppDefinition {
             .command(CommandDefinition::new("endIsolation", LocalizedLabel::native("End Isolation", "Isolieren beenden"), "view", "eye", ActionKind::View).with_keys("mod+alt+shift+o"))
             .command(CommandDefinition::new("hideSelection", LocalizedLabel::native("Hide Selected", "Auswahl ausblenden"), "document", "eye-off", ActionKind::Mutation).with_keys("mod+alt+n"))
             .command(CommandDefinition::new("hideOthers", LocalizedLabel::native("Hide Others", "Andere ausblenden"), "document", "eye-off", ActionKind::Mutation).with_keys("mod+alt+shift+n"))
-            .command(CommandDefinition::new("showAll", LocalizedLabel::native("Show All", "Alle einblenden"), "document", "eye", ActionKind::Mutation).with_keys("mod+alt+a"))
+            .command({
+                let mut command = CommandDefinition::new("showAll", LocalizedLabel::native("Show All", "Alle einblenden"), "document", "eye", ActionKind::Mutation).with_keys("mod+alt+a");
+                command.semantics.effects.writes.push(semio_framework::manifest::ResourceSelector::new("config:{window}"));
+                command
+            })
             .command(CommandDefinition::new("lockSelection", LocalizedLabel::native("Lock Selected", "Auswahl sperren"), "document", "lock", ActionKind::Mutation).with_keys("mod+alt+z"))
             .command(CommandDefinition::new("unlockSelection", LocalizedLabel::native("Unlock Selected", "Auswahl entsperren"), "document", "unlock", ActionKind::Mutation).with_keys("mod+alt+shift+g"))
             .command(CommandDefinition::new("unlockAll", LocalizedLabel::native("Unlock All", "Alle entsperren"), "document", "unlock", ActionKind::Mutation).with_keys("mod+alt+shift+a"))

@@ -1,0 +1,46 @@
+{
+  "intervalMilliseconds": 100,
+  "steps": [
+    {
+      "at": 0,
+      "bytes": 5,
+      "units": 0,
+      "total": 3
+    },
+    {
+      "at": 1,
+      "bytes": 10,
+      "units": 1,
+      "total": 3
+    },
+    {
+      "at": 101,
+      "bytes": 10,
+      "units": 2,
+      "total": 3
+    },
+    {
+      "at": 102,
+      "bytes": 10,
+      "units": 3,
+      "total": 3
+    }
+  ],
+  "reports": [
+    {
+      "bytes": 5,
+      "units": 0,
+      "unitsTotal": 3
+    },
+    {
+      "bytes": 10,
+      "units": 2,
+      "unitsTotal": 3
+    },
+    {
+      "bytes": 10,
+      "units": 3,
+      "unitsTotal": 3
+    }
+  ]
+}

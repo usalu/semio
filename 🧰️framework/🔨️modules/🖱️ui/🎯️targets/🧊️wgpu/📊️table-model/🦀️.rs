@@ -80,25 +80,31 @@ fn spacer(count: usize) -> String {
     format!("minmax({px}px, {px}px)")
 }
 
-/// 🧾️ The CSS grid template React renders for a header and its rows.
-pub fn table_column_template(columns: usize, actions: usize, leading: usize, trailing: usize) -> String {
-    let mut tracks = Vec::new();
-    if leading > 0 {
-        tracks.push(spacer(leading));
+/// 🧾️ Shared header and row template, with pinned columns before the leading spacer and actions after the trailing spacer.
+pub fn table_column_template(columns: usize, actions: usize, leading: usize, trailing: usize, row_px: usize, frozen: usize) -> String {
+    let mut tracks = Vec::with_capacity(columns + 3);
+    for index in 0..columns {
+        tracks.push(if trailing == 0 && index + 1 == columns {
+            format!("minmax({TABLE_COLUMN_WIDTH_PX}px, 1fr)")
+        } else {
+            spacer(1)
+        });
     }
-    tracks.extend((0..columns).map(|_| format!("minmax({TABLE_COLUMN_WIDTH_PX}px, {TABLE_COLUMN_WIDTH_PX}px)")));
-    if actions > 0 {
-        tracks.push(format!("calc({actions} * var(--size-medium) + {actions} * var(--spacing-single))"));
+    if leading > 0 {
+        tracks.insert(frozen.min(columns), spacer(leading));
     }
     if trailing > 0 {
         tracks.push(spacer(trailing));
     }
+    if actions > 0 {
+        tracks.push(format!("{}px", table_actions_track_px(actions, row_px as f32)));
+    }
     tracks.join(" ")
 }
 
-/// 📐️ The actions track in pixels: `actions × size-medium + actions × spacing-single`.
-pub fn table_actions_track_px(actions: usize, size_medium: f32, spacing_single: f32) -> f32 {
-    actions as f32 * (size_medium + spacing_single)
+/// 📐️ A contiguous row-height target for each action.
+pub fn table_actions_track_px(actions: usize, row_px: f32) -> f32 {
+    actions as f32 * row_px
 }
 
 /// 🧮️ The x of every track start and the full content width, left to right.

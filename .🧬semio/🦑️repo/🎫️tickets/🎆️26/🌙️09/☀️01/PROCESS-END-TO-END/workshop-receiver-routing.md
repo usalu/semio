@@ -1,0 +1,7 @@
+# Workshop receiver routing and cache lifetime
+
+The publisher now keys its latest scoped pack by exact plugin and app and by the normalized consumed topics plus registry generation. It retains up to eight recent app packs and replaces older generations at that app's cache slot. In-flight deliveries still own their captured payload and preserve replacement ordering.
+
+The Studio no longer sends the active app's scoped data to every contributor. The active app publishes its own scope. After the host surface has resolved its slots, each live contributor publishes using its actual mounted app, view and catalog closure. Incomplete slots, stale program handles and slots belonging to a different owner are excluded. Embedded contributor deliveries use the slot's weakly keyed lease. Source detachment prevents queued work and deferred effects even if a replacement receives the same instance number.
+
+The red publisher run `20261227T071323989Z-80822-knu4b8` demonstrated reused data across distinct app/topic scopes and an old generation still in the cache. The red lease run `20261227T071826951Z-95001-vqfd3k` reported two old deliveries installed after detachment. The final Process and renderer run `20261227T072210359Z-5290-4gmb7k` passed 87 tests with 2,476 assertions. The receiver fixture verifies two apps on the same live plugin, exact view state, filtering of incomplete and foreign mounts, a replaced handle, and detachment. Full mounted browser acceptance needs a fresh release build.

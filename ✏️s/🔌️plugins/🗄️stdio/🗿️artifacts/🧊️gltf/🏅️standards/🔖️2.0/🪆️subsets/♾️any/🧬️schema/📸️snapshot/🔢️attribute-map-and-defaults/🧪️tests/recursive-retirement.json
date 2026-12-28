@@ -1,0 +1,17 @@
+{
+  "tree": [
+    null,
+    3,
+    "POSITION",
+    [
+      {
+        "POSITION": 7
+      }
+    ],
+    {
+      "NORMAL": 12
+    }
+  ],
+  "treeNodes": 7,
+  "deepNesting": 70
+}

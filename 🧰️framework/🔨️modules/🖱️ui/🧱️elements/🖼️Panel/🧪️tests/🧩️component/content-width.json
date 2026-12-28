@@ -1,0 +1,14 @@
+[
+  {
+    "requested": 234,
+    "available": 310,
+    "minWidth": "min(234px, 45vw, 310px)",
+    "maxWidth": "min(90vw, 310px)"
+  },
+  {
+    "requested": 234,
+    "available": "45%",
+    "minWidth": "min(234px, 45vw, 45%)",
+    "maxWidth": "min(90vw, 45%)"
+  }
+]

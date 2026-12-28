@@ -174,14 +174,23 @@ fn a_header_states_the_extent_and_refuses_before_decoding() {
 
 #[test]
 fn an_oversized_import_keeps_its_shape_within_the_fit_extent() {
-    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/📐️picture-limit/🧪️tests/📐️fit-extent.json")).unwrap();
-    assert_eq!(IMPORT_FIT_PIXELS, fixture["fitPixels"].as_u64().unwrap());
-    let pair = |value: &serde_json::Value| (value[0].as_u64().unwrap() as u32, value[1].as_u64().unwrap() as u32);
-    for row in fixture["cases"].as_array().unwrap() {
-        let (from, to) = (pair(&row["from"]), pair(&row["to"]));
-        assert_eq!(fitted_extent(from.0, from.1), to, "{row}");
-        for locale in ["en", "de"] {
-            assert!(fit_notice(from, to, None, locale).contains(&format!("{} × {}", to.0, to.1)), "{row}");
+    let fixture: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/📐️picture-limit/🧪️tests/🧫️fixtures/fitted-picture.json")).unwrap();
+    let extent = |row: &serde_json::Value| {
+        let side = |key: &str| u32::try_from(row[key].as_u64().unwrap()).unwrap();
+        (side("width"), side("height"))
+    };
+    let mut matched = 0;
+    for row in fixture.iter().filter(|row| row["maximumPixels"].as_u64() == Some(IMPORT_FIT_PIXELS)) {
+        let (from, to) = (extent(row), extent(&row["fitted"]));
+        let fitted = fitted_extent(from.0, from.1);
+        assert_eq!(fitted, to, "{row}");
+        assert!(u64::from(fitted.0) * u64::from(fitted.1) <= IMPORT_FIT_PIXELS, "{row}");
+        matched += 1;
+        if from != fitted {
+            for locale in ["en", "de"] {
+                assert!(fit_notice(from, fitted, None, locale).contains(&format!("{} × {}", fitted.0, fitted.1)), "{row}");
+            }
         }
     }
+    assert!(matched > 0, "the shared fixture includes the native import budget");
 }

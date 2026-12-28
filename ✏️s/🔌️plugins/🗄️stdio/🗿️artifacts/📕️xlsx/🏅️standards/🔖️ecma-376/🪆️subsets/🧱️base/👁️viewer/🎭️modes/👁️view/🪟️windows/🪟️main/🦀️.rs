@@ -3,7 +3,7 @@
 use semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::cell_address::array_groups::{covered_merge_anchor, worksheet_merge_ranges};
 use semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::cell_address::worksheet_pane::WorksheetPaneCursor;
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::{column_letter, XLSX_MAX_COLUMN, XLSX_MAX_ROW};
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::{PreparedWorksheet, WorksheetAxisBands, WorksheetVisibility, worksheet_visibility};
+use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::{project_worksheet_catalogue, PreparedWorksheet, WorksheetAxisBands, WorksheetCatalogue, WorksheetVisibility, worksheet_visibility};
 use crate::viewer::xlsx::standards::v_ecma_376::subsets::base::render_xlsx_cell_value;
 use crate::viewer::xlsx::standards::v_ecma_376::subsets::base::xlsx_viewer_labels;
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxSnapshot;
@@ -22,7 +22,7 @@ mod picture_metadata;
 mod chart_cache;
 #[path = "link-preview.rs"]
 mod link_preview;
-pub use link_preview::LinkActionOrigin;
+use link_preview::LinkActionOrigin;
 #[path = "note-preview.rs"]
 mod note_preview;
 #[path = "thread-preview.rs"]
@@ -222,16 +222,33 @@ pub fn render_indexed(document: &XlsxSnapshot, locale: Locale, windows: &TreeWin
     render_indexed_with_origin(document, locale, windows, index, selected, None)
 }
 
-/// 🪟️ Renders the selected worksheet with optional committed link authority.
-pub fn render_indexed_with_origin(document: &XlsxSnapshot, locale: Locale, windows: &TreeWindows<'_>, index: &[(String, String)], selected: Option<usize>, origin: Option<&LinkActionOrigin<'_>>) -> semio_plugin::UiAssemblyResult<BuiltNode> {
-    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::prepare_selected_worksheet;
-    let visible = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_worksheet_visibility(document).map_err(|error| PluginAssemblyError::new("xlsx.projection", error.to_string()))?;
-    if visible.len() != index.len() { return Err(PluginAssemblyError::new("xlsx.projection", "worksheet visibility does not match the workbook index")); }
-    let fallback = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_initial_worksheet(document).ok().flatten();
-    let ordinal = crate::worksheet_pin::viewer_visible::resolve(index, &visible, None, selected.and_then(|ordinal| index.get(ordinal)).map(|(id, _)| id.as_str()), fallback);
-    match ordinal.and_then(|ordinal| index.get(ordinal)) {
+fn render_indexed_with_origin(document: &XlsxSnapshot, locale: Locale, windows: &TreeWindows<'_>, index: &[(String, String)], selected: Option<usize>, origin: Option<&LinkActionOrigin<'_>>) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+    let catalogue = catalogue(document)?;
+    if catalogue.visible.len() != index.len() { return Err(PluginAssemblyError::new("xlsx.projection", "worksheet visibility does not match the workbook index")); }
+    let ordinal = crate::worksheet_pin::viewer_visible::resolve(index, &catalogue.visible, None, selected.and_then(|ordinal| index.get(ordinal)).map(|(id, _)| id.as_str()), catalogue.initial);
+    render_catalogue_sheet(document, &catalogue, locale, windows, ordinal.and_then(|ordinal| index.get(ordinal)), origin)
+}
+
+/// 🪪️ Renders the active committed worksheet and qualifies its link controls with the originating revision.
+pub fn render_committed<C>(
+    doc: &semio_plugin::ArtifactView<'_, XlsxSnapshot>, config: &semio_plugin::ConfigView<'_, C>, view: &semio_plugin::ViewModel,
+    interaction: &semio_plugin::app::InteractionView<'_>, controller: &str,
+) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+    let catalogue = catalogue(doc.snapshot)?;
+    let selected = crate::worksheet_pin::viewer_displayed_index(&catalogue, crate::worksheet_pin::config::current(config), interaction);
+    let origin = LinkActionOrigin::from_render(controller, view.window_id.as_deref(), doc.committed_render_operation());
+    let windows = TreeWindows::for_body(view, BODY_KEY);
+    render_catalogue_sheet(doc.snapshot, &catalogue, view.locale, &windows, selected.and_then(|ordinal| catalogue.sheets.get(ordinal)), origin.as_ref())
+}
+
+fn catalogue(document: &XlsxSnapshot) -> semio_plugin::UiAssemblyResult<WorksheetCatalogue<'_>> {
+    project_worksheet_catalogue(document).map_err(|error| PluginAssemblyError::new("xlsx.projection", error.to_string()))
+}
+
+fn render_catalogue_sheet(document: &XlsxSnapshot, catalogue: &WorksheetCatalogue<'_>, locale: Locale, windows: &TreeWindows<'_>, selected: Option<&(String, String)>, origin: Option<&LinkActionOrigin<'_>>) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+    match selected {
         Some((id, name)) => {
-            let sheet = prepare_selected_worksheet(document, id).map_err(|error| PluginAssemblyError::new("xlsx.projection", error.to_string()))?;
+            let sheet = catalogue.prepare(id).map_err(|error| PluginAssemblyError::new("xlsx.projection", error.to_string()))?;
             render_sheet_grid(document, &sheet, id, name, locale, windows, origin)
         }
         None => semio_plugin::built_text_node(semio_ui_locale::Label::data(xlsx_viewer_labels(locale).sheets.as_str())).map_err(|_| PluginAssemblyError::new("xlsx.empty", "empty worksheet label exceeds the UI bound")),
@@ -239,9 +256,10 @@ pub fn render_indexed_with_origin(document: &XlsxSnapshot, locale: Locale, windo
 }
 
 pub fn render_selected(document: &XlsxSnapshot, locale: Locale, windows: &TreeWindows<'_>, selected: Option<&str>) -> semio_plugin::UiAssemblyResult<BuiltNode> {
-    let index = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_worksheet_index(document).map_err(|error| PluginAssemblyError::new("xlsx.projection", error.to_string()))?;
-    let ordinal = selected.and_then(|name| index.iter().position(|(_, sheet_name)| sheet_name == name));
-    render_indexed(document, locale, windows, &index, ordinal)
+    let catalogue = catalogue(document)?;
+    let relationship = selected.and_then(|name| catalogue.sheets.iter().find(|(_, sheet_name)| sheet_name == name)).map(|(id, _)| id.as_str());
+    let ordinal = crate::worksheet_pin::viewer_visible::resolve(&catalogue.sheets, &catalogue.visible, None, relationship, catalogue.initial);
+    render_catalogue_sheet(document, &catalogue, locale, windows, ordinal.and_then(|ordinal| catalogue.sheets.get(ordinal)), None)
 }
 
 pub fn render(document: &XlsxSnapshot, locale: Locale, windows: &TreeWindows<'_>) -> semio_plugin::UiAssemblyResult<BuiltNode> {

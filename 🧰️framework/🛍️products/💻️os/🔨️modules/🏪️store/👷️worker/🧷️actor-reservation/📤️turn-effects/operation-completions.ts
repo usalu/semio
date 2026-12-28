@@ -1,7 +1,8 @@
 import { BROWSER_ACTOR_OPERATION_COMPLETIONS_MAXIMUM, browserActorActionOwnerMatchesV1, type BrowserActorActionOwnerV1, type BrowserActorActionResultV1, type BrowserActorOperationCompletionV1, type BrowserActorOperationStartV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
+import type { ActorMutationHoldV1 } from "../🛑️mutation-barrier/🟦️.ts";
 import type { TypedOperationToken } from "@semio-tech/framework-actor/wire-turn/turn-result";
 
-type Birth = { child: object; owner: BrowserActorActionOwnerV1; started: BrowserActorOperationStartV1; posted: boolean; confirmed: boolean; emitted: boolean; token?: string; fault?: string };
+type Birth = { child: object; owner: BrowserActorActionOwnerV1; started: BrowserActorOperationStartV1; posted: boolean; confirmed: boolean; emitted: boolean; token?: string; fault?: string; hold?: ActorMutationHoldV1; notify: boolean };
 const key = (operation: string, generation: string) => `${operation}:${generation}`;
 
 /** 🏁️ Retains a terminal page until both its guest acknowledgement and action reply cross their owners. */
@@ -9,11 +10,12 @@ export class OperationCompletionRegistry {
   private readonly births = new Map<string, Birth>();
   private readonly acknowledgements = new WeakMap<object, Birth>();
 
-  started(child: object, action: BrowserActorActionOwnerV1, started: BrowserActorOperationStartV1): void {
+  started(child: object, action: BrowserActorActionOwnerV1, started: BrowserActorOperationStartV1, hold?: ActorMutationHoldV1, notify = true): void {
     if (started.operationId === "0") return;
     const id = key(started.operationId, started.generation), previous = this.births.get(id);
     if (previous) {
       if (previous.child !== child || !browserActorActionOwnerMatchesV1(previous.owner, action)) throw Error("operation-completion-conflicting-owner");
+      hold?.finish(false);
       return;
     }
     if (this.births.size >= BROWSER_ACTOR_OPERATION_COMPLETIONS_MAXIMUM) {
@@ -22,7 +24,7 @@ export class OperationCompletionRegistry {
       this.births.delete(completed[0]);
     }
     const { scope, verifiedSurfaceId, appChannelVersion, activationGeneration, instanceId, surfaceRevision, actionSequence } = action;
-    this.births.set(id, { child, owner: { scope: { ...scope }, verifiedSurfaceId, appChannelVersion, activationGeneration, instanceId, surfaceRevision, actionSequence }, started: { ...started }, posted: false, confirmed: false, emitted: false });
+    this.births.set(id, { child, owner: { scope: { ...scope }, verifiedSurfaceId, appChannelVersion, activationGeneration, instanceId, surfaceRevision, actionSequence }, started: { ...started }, posted: false, confirmed: false, emitted: false, hold, notify });
   }
 
   observe(child: object, token: TypedOperationToken, acknowledgement: object, guestFault?: string): boolean {
@@ -34,7 +36,7 @@ export class OperationCompletionRegistry {
     birth.token = identity;
     birth.fault = fault;
     this.acknowledgements.set(acknowledgement, birth);
-    return true;
+    return birth.notify;
   }
 
   confirm(child: object, acknowledgement: object): BrowserActorOperationCompletionV1 | undefined {
@@ -47,7 +49,7 @@ export class OperationCompletionRegistry {
 
   markPosted(child: object, result: BrowserActorActionResultV1): BrowserActorOperationCompletionV1 | undefined {
     if (result.outcome !== "guest-applied") {
-      for (const [id, birth] of this.births) if (birth.child === child && !birth.posted && browserActorActionOwnerMatchesV1(birth.owner, result)) this.births.delete(id);
+      for (const [id, birth] of this.births) if (birth.child === child && !birth.posted && browserActorActionOwnerMatchesV1(birth.owner, result)) { this.births.delete(id); birth.hold?.finish(false); }
       return;
     }
     if (!result.started) return;
@@ -60,8 +62,10 @@ export class OperationCompletionRegistry {
   private completion(birth: Birth): BrowserActorOperationCompletionV1 | undefined {
     if (!birth.posted || !birth.confirmed || birth.emitted) return;
     birth.emitted = true;
+    birth.hold?.finish(true);
+    if (!birth.notify) return;
     return { kind: "browser-actor-operation-completion", ...birth.owner, started: birth.started, ...(birth.fault === undefined ? {} : { fault: birth.fault }) };
   }
 
-  close(): void { this.births.clear(); }
+  close(): void { for (const birth of this.births.values()) if (!birth.emitted) birth.hold?.finish(false); this.births.clear(); }
 }

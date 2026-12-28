@@ -55,8 +55,12 @@ fn sessions() -> std::sync::MutexGuard<'static, ExtensionSessions> {
     SESSIONS.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
-/// 🔕️ Numbers the inbound requests of notifications downwards, away from guest-minted ids.
-static NOTIFICATIONS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(u64::MAX);
+/// 🎫 Allocates MCP inbound actor requests from their reserved partition without wrapping.
+static INBOUND_REQUESTS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+
+fn next_inbound_request() -> Option<RequestId> {
+    INBOUND_REQUESTS.fetch_update(std::sync::atomic::Ordering::Relaxed, std::sync::atomic::Ordering::Relaxed, |value| value.checked_add(1).filter(|next| *next < (1u64 << 62))).ok().map(|value| RequestId((3u64 << 62) | value))
+}
 
 /// ✅️ Settles every `InvokeExtension` among `effects` into the `Event::Completed` its requester is owed. A cancel raised between two requests stops the batch.
 pub fn settle_extension_effects(requester_plugin: &str, requester_instance: u32, effects: &[Effect], actors: &mut dyn ExtensionActors, scope: &ActivationScope) -> Result<Vec<Event>, Fault> {
@@ -70,7 +74,7 @@ pub fn settle_extension_effects(requester_plugin: &str, requester_instance: u32,
             let targets = if extension_id.is_empty() { sessions().targets(&session) } else { vec![extension_id.clone()] };
             for target in targets {
                 let (Ok(route), Ok(payload)) = (route_extension_invoke(actors.target(&target), requester_plugin, requester_instance, &target, capability, request.len()), json_to_pack(&request)) else { continue };
-                actors.answer(&target, route, RequestId(NOTIFICATIONS.fetch_sub(1, std::sync::atomic::Ordering::Relaxed)), capability, payload, requester_instance, scope)?;
+                actors.answer(&target, route, next_inbound_request().ok_or_else(|| extension_fault("extension.invoke-failed", "inbound request IDs exhausted", &target, Some(requester_instance)))?, capability, payload, requester_instance, scope)?;
             }
             continue;
         }
@@ -82,7 +86,7 @@ pub fn settle_extension_effects(requester_plugin: &str, requester_instance: u32,
             Ok(route) => match json_to_pack(&request) {
                 Err(message) => Err(extension_fault("extension.invoke-failed", message, extension_id, Some(requester_instance))),
                 Ok(payload) => {
-                    let answer = actors.answer(extension_id, route, *req, capability, payload, requester_instance, scope)?;
+                    let answer = actors.answer(extension_id, route, next_inbound_request().ok_or_else(|| extension_fault("extension.invoke-failed", "inbound request IDs exhausted", extension_id, Some(requester_instance)))?, capability, payload, requester_instance, scope)?;
                     settle_extension_answer(answer, extension_id, capability, requester_instance, |bytes| semio_framework_diagnostic::try_decode_fault_bytes(bytes))
                 }
             },
@@ -323,6 +327,22 @@ mod laws {
             };
             assert_eq!(actual, expected, "{}", row["id"]);
         }
+    }
+
+    #[test]
+    fn inbound_request_is_partitioned_and_completion_keeps_requester_id() {
+        struct Capture(Option<RequestId>);
+        impl ExtensionActors for Capture {
+            fn target(&self, _: &str) -> Option<ExtensionTarget<'_>> { Some(ExtensionTarget { host: None, instance: Some(7) }) }
+            fn answer(&mut self, _: &str, _: ExtensionRoute, req: RequestId, _: &str, _: Vec<u8>, _: u32, _: &ActivationScope) -> Result<ExtensionAnswer, Fault> {
+                self.0 = Some(req);
+                Ok(ExtensionAnswer::Ok(br#"{"ok":true}"#.to_vec()))
+            }
+        }
+        let mut actors = Capture(None);
+        let events = settle_extension_effects("procedural", 3, &[invoke(9)], &mut actors, &ActivationScope::detached()).unwrap();
+        assert_eq!(actors.0.unwrap().0 >> 62, 3);
+        assert!(matches!(events.as_slice(), [Event::Completed { req: RequestId(9), .. }]));
     }
 
     #[test]

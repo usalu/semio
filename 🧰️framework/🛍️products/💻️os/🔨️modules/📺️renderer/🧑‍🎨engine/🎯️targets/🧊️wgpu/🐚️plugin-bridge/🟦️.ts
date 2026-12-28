@@ -68,6 +68,7 @@ export interface WgpuJsBridge {
   readonly ephemeralSnapshot: (instanceId: number) => WgpuEphemeralSnapshot | null;
   /** 🏁️ JSON array of `WgpuOperationPublication` — synchronous, taken by the shell every frame; `u64` carriers cross as numbers. */
   readonly takeOperationPublications: (instanceId: number) => string;
+  readonly takeOperationSettlements: (instanceId: number) => string;
 }
 
 /** 📦️ `handle_action_js`/`handle_command_js` pass the INVOCATION as `pk:`-prefixed pack too, for the
@@ -221,6 +222,7 @@ export function pluginHandleForBridge(handle: WgpuPluginHandle): WgpuJsBridge {
     codecPackSchemaHash: (artifactKind) => handle.codec({ operation: "pack-schema-hash", artifactKind }),
     codecPrintMirror: (artifactKind, pack, spr) => handle.codec({ operation: "print-mirror", artifactKind, pair: { pack, spr } }),
     ephemeralSnapshot: (instanceId) => handle.ephemeralSnapshot(instanceId),
+    takeOperationSettlements: (instanceId) => JSON.stringify(handle.takeOperationSettlements(instanceId)),
     takeOperationPublications: (instanceId) => JSON.stringify(handle.takeOperationPublications(instanceId).map(publication => ({ ...publication, ...(publication.requestedEffects ? { requestedEffects: jsonEffects(publication.requestedEffects) } : {}) })), (_key, value: unknown) => (typeof value === "bigint" ? Number(value) : value)),
   };
 }

@@ -32,10 +32,10 @@ const owners = new LocalDocumentOwnerRegistryV1();
 vi.stubGlobal(
   "ResizeObserver",
   class {
-    private readonly callback: (entries: readonly { readonly contentRect: { readonly width: number; readonly height: number } }[]) => void;
-    constructor(callback: (entries: readonly { readonly contentRect: { readonly width: number; readonly height: number } }[]) => void) {this.callback=callback;}
-    observe(): void {
-      this.callback([{ contentRect: { width: observedSize[0]!, height: observedSize[1]! } }]);
+    private readonly callback: (entries: readonly { readonly target: Element; readonly contentRect: { readonly width: number; readonly height: number } }[]) => void;
+    constructor(callback: (entries: readonly { readonly target: Element; readonly contentRect: { readonly width: number; readonly height: number } }[]) => void) {this.callback=callback;}
+    observe(target: Element): void {
+      this.callback([{ target, contentRect: { width: observedSize[0]!, height: observedSize[1]! } }]);
     }
     unobserve(): void {}
     disconnect(): void {}

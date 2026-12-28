@@ -1,0 +1,5 @@
+# Retained command E0308
+
+The e5 WASI Cargo fingerprint `.cache/b/r/m/u/l/pd5d0f8/wasm32-wasip2/release/build/semio-plugin-retained-command/414610b0677a6b68/fingerprint/output-lib-semio_plugin_retained_command` records `error[E0308]` at `/semio/module/🪜️base64-ingress/🦀️.rs:32:91`: `begin_at(...) -> Result<bool, OriginalTurnFailure>` implicitly returns `()` because its `let ready = admit_original_construction_settled(...)` has no final expression. Rustc suggests returning `ready`.
+
+The frozen e5 root and its materialized workspace contain that incomplete body. The current live owner `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🪜️base64-ingress/🦀️.rs` already contains the peer’s completed body: `})?; self.cursor_ready = ready; Ok(ready)`. This propagates admission errors, records settlement and returns the Boolean. This worker made no code edit and did not alter e5. The fresh build must include the already-existing live source change; this is a source comparison, not proof the current crate compiles. No Cargo build was started by this worker.

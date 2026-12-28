@@ -27,7 +27,7 @@ use semio_framework_3d::mesh::operations::Placement;
 use semio_s_artifact_lowpoly_lowpoly_mut_geometry::{move_selection::MoveSelection, rotate_selection::RotateSelection, scale_selection::ScaleSelection};
 use semio_s_artifact_lowpoly_lowpoly_mutations::LowpolyMutation;
 use semio_s_artifact_lowpoly_lowpoly_model::snapshot::{LowpolyObject, LowpolySnapshot};
-use semio_framework_3d::mesh::{EdgeId, FaceId, VertexId};
+use semio_framework_3d::mesh::VertexId;
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
 
 //#region 🎯️Selection
@@ -267,23 +267,29 @@ pub fn lowpoly_gumball_leaves(projection: &LowpolySnapshot, config: &LowpolyConf
     if vertex_ids.is_empty() {
         return Err(LowpolyFaultKind::SelectionEmpty.fault("the gumball needs selected vertices"));
     }
-    let points: Vec<[f64; 3]> = vertex_ids.iter().filter_map(|&vertex| mesh.vertex_position(VertexId(vertex)).ok()).map(|position| position.0.map(f64::from)).collect();
-    if points.len() != vertex_ids.len() { return Err(LowpolyFaultKind::SelectionStale.fault("gumball vertices are stale")); }
-    let last = selection.ids.last().and_then(|id| {
-        let vertices: Vec<VertexId> = match selection.mode.as_str() {
-            "vertex" => vec![VertexId(*id)],
-            "edge" => mesh.edge_endpoints(EdgeId(*id)).ok().map(|(a, b)| vec![a, b])?,
-            _ => mesh.face_vertex_ids(FaceId(*id)).ok()?,
-        };
-        let held: Vec<[f64; 3]> = vertices.iter().filter_map(|&vertex| mesh.vertex_position(vertex).ok()).map(|position| position.0.map(f64::from)).collect();
-        (!held.is_empty()).then(|| LowpolyPivot::Median.of(&held, [0.0; 3], None, [0.0; 3]))
-    });
+    let stale = |error: semio_framework_3d::mesh::MeshKernelError| LowpolyFaultKind::SelectionStale.fault(format!("lowpoly gumball: {error}"));
+    if vertex_ids.iter().any(|&vertex| mesh.vertex_position(VertexId(vertex)).is_err()) {
+        return Err(LowpolyFaultKind::SelectionStale.fault("gumball vertices are stale"));
+    }
     let transform = &object.transform;
-    let pivot = pivot_kind.component_pivot_in_mesh(transform, &points, last).map(|value| value as f32);
+    let pivot = || -> Result<[f32; 3], Fault> {
+        let last = if let (LowpolyPivot::Last, Some(&id)) = (pivot_kind, selection.ids.last()) {
+            let mut cursor = LowpolyComponentVertexCursor::new(mesh, &selection.mode, id).map_err(stale)?;
+            let (sum, count) = std::iter::from_fn(|| cursor.next(mesh).transpose()).try_fold(([-0.0_f64; 3], 0_u64), |(sum, count), vertex| {
+                let position = mesh.vertex_position(vertex?)?.0;
+                Ok::<_, semio_framework_3d::mesh::MeshKernelError>((std::array::from_fn(|axis| sum[axis] + f64::from(position[axis])), count + 1))
+            }).map_err(stale)?;
+            (count > 0).then(|| sum.map(|value| value / count as f64))
+        } else {
+            None
+        };
+        let points = vertex_ids.iter().filter_map(|&vertex| mesh.vertex_position(VertexId(vertex)).ok()).map(|position| position.0.map(f64::from));
+        Ok(pivot_kind.component_pivot_in_mesh_iter(transform, points, last).map(|value| value as f32))
+    };
     Ok(vec![match motion {
         LowpolyGumballMotion::Translate(offset) => LowpolyMutation::MoveSelection(MoveSelection { object_id, vertex_ids, offset: Placement { position: [0.0; 3], ..transform.mesh_placement() }.invert(offset), topology: None }),
-        LowpolyGumballMotion::Rotate { axis, angle } => LowpolyMutation::RotateSelection(RotateSelection { object_id, vertex_ids, pivot, axis, angle, topology: None }),
-        LowpolyGumballMotion::Scale { factor, frame } => LowpolyMutation::ScaleSelection(ScaleSelection { object_id, vertex_ids, pivot, factor, frame: frame.unwrap_or([0.0, 0.0, 0.0, 1.0]), topology: None }),
+        LowpolyGumballMotion::Rotate { axis, angle } => LowpolyMutation::RotateSelection(RotateSelection { pivot: pivot()?, object_id, vertex_ids, axis, angle, topology: None }),
+        LowpolyGumballMotion::Scale { factor, frame } => LowpolyMutation::ScaleSelection(ScaleSelection { pivot: pivot()?, object_id, vertex_ids, factor, frame: frame.unwrap_or([0.0, 0.0, 0.0, 1.0]), topology: None }),
     }])
 }
 

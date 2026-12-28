@@ -10,7 +10,7 @@ import { tableSortAriaV1, tableSortNextDirectionV1, type SortDirection } from ".
 describe("📊️ table column model", () => {
   for (const c of fixture.templates) {
     it(`template ${c.columns}/${c.actions}/${c.leading}/${c.trailing}`, () => {
-      expect(tableWindowColumnTemplate(c.columns, c.actions, c.leading, c.trailing)).toBe(c.template);
+      expect(tableWindowColumnTemplate(c.columns, c.actions, c.leading, c.trailing, c.rowPx, c.frozen)).toBe(c.template);
     });
   }
   for (const c of fixture.scrollLeftForColumn) {

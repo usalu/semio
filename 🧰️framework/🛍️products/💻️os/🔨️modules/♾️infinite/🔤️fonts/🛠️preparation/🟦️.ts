@@ -1,4 +1,5 @@
 import {lstatSync} from "node:fs";
+import type {ArtifactPublicationOptions} from "../../../../../../🔨️modules/🏃️process/📦️artifacts/📤️publication/🟦️.ts";
 import {join} from "node:path";
 import {readNativeCallerAuthorityV1,sameCallerCheckoutV1} from "@semio-tech/repo-lib/artifacts";
 import type {ScriptInvocation} from "@semio-tech/process/routing";
@@ -20,12 +21,12 @@ export function fontPreparationActionsV1(fontMissing:boolean,packerMissing:boole
 }
 
 /** 🔤️ Ensures the selected mode's managed font product using the existing native owners. */
-export async function ensureInfiniteFontPublicationV1(workspace:string,invocation:ScriptInvocation,mode:"prototype"|"release"):Promise<void>{
+export async function ensureInfiniteFontPublicationV1(workspace:string,invocation:ScriptInvocation,mode:"prototype"|"release",onPublished?:ArtifactPublicationOptions["onPublished"]):Promise<void>{
  const authority=readNativeCallerAuthorityV1(invocation.capabilities);if(!sameCallerCheckoutV1(authority.original,workspace)||authority.original.buildMode!==mode)throw Error("Exact Original font preparation required");
- const products=repositoryCachePartitionRootDataV1(workspace,"products"),fontMissing=missing(fontAssetPublicationRootV1(products,mode),[".semio-artifact.json",FONT_ASSET]);if(!fontMissing)return;
+ const products=repositoryCachePartitionRootDataV1(workspace,"products"),fontMissing=missing(fontAssetPublicationRootV1(products,mode),[".semio-artifact.json",FONT_ASSET]);if(!fontMissing&&!onPublished)return;
  const tool=join(workspace,toolOwner),compiler=repositoryCachePartitionRootDataV1(workspace,"rust"),packerMissing=missing(publishedCargoArtifactDirectoryV1(compiler,join(tool,"Cargo.toml"),mode),[".semio-artifact.json"]);
- for(const action of fontPreparationActionsV1(fontMissing,packerMissing)){
+ for(const action of fontPreparationActionsV1(fontMissing||!!onPublished,packerMissing)){
   if(action===policy.build){const {FontAssetToolBuildScript}=await import("../../../../../../🔨️modules/🖼️canvas/🔤️fonts/📦️packages/🦀️rust/📜️script.ts");await new FontAssetToolBuildScript(tool,workspace,invocation).run([]);}
-  else if(action===policy.publish){const {FontsScript,ROOT}=await import("../../🧪️tests/🔬️rust-package-commands/🟦️.ts");await new FontsScript(ROOT,workspace,invocation).run([]);}
+  else if(action===policy.publish){const {FontsScript,ROOT}=await import("../../🧪️tests/🔬️rust-package-commands/🟦️.ts");await new FontsScript(ROOT,workspace,invocation).run([],onPublished);}
  }
 }

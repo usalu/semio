@@ -4,7 +4,8 @@
 //! settles within [`INLINE_SETTLE_SLICE`] never leaves its request.
 
 use super::*;
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::VecDeque;
+use super::publication_barrier::{PublicationLease, PublicationStore};
 
 /// ⏱️ How long a request settles its command before the rest runs in the background.
 pub const INLINE_SETTLE_SLICE: std::time::Duration = std::time::Duration::from_millis(50);
@@ -15,6 +16,7 @@ const PUBLISHED_FRAMES_MAXIMUM: usize = 256;
 #[derive(Default)]
 pub struct BackgroundPublication {
     pub frames: Vec<protocol::AppFrame>,
+    pub typed_results: Vec<semio_renderer_wgpu_kernel_protocol::TypedOperationResultPage>,
     pub effects: Vec<Effect>,
     pub fault: Option<String>,
     pub resync: bool,
@@ -27,24 +29,53 @@ pub struct BackgroundSettle {
     quiet: usize,
 }
 
-static PUBLICATIONS: Mutex<BTreeMap<u32, BackgroundPublication>> = Mutex::new(BTreeMap::new());
+type QueryPublications = PublicationStore<BackgroundPublication, Result<ExchangeOutcome, ProgramFault>>;
+static PUBLICATIONS: std::sync::LazyLock<std::sync::Arc<Mutex<QueryPublications>>> = std::sync::LazyLock::new(Default::default);
 
-fn publications() -> std::sync::MutexGuard<'static, BTreeMap<u32, BackgroundPublication>> {
+fn publications() -> std::sync::MutexGuard<'static, PublicationStore<BackgroundPublication, Result<ExchangeOutcome, ProgramFault>>> {
     PUBLICATIONS.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
-pub fn take_background_publication(instance: u32) -> Option<BackgroundPublication> {
-    publications().remove(&instance)
+/// 🎫 Reserves the exact publication position on the pool thread before a query turn.
+pub(super) fn reserve_query_publication(instance: u32) -> bool {
+    publications().reserve(instance)
 }
 
-fn publish(instance: u32, frames: Vec<protocol::AppFrame>, effects: Vec<Effect>, fault: Option<String>) {
-    if frames.is_empty() && effects.is_empty() && fault.is_none() {
+/// ⏳ Holds same-turn completion frames inside the admitted query outcome.
+pub(super) fn query_publication_awaiting(instance: u32) -> bool {
+    publications().awaiting(instance)
+}
+
+/// 📥 Retains the complete query result until the owner applies it.
+pub(super) fn complete_query_publication(instance: u32, result: Result<ExchangeOutcome, ProgramFault>) -> Result<(), Result<ExchangeOutcome, ProgramFault>> {
+    let completed = publications().complete(instance, result);
+    if completed.is_ok() { semio_renderer_wgpu_host_base::wake_host(); }
+    completed
+}
+
+/// 📬 Leases a complete query publication without opening its later-work barrier.
+pub fn take_query_publication(instance: u32) -> Option<PublicationLease<BackgroundPublication, Result<ExchangeOutcome, ProgramFault>>> {
+    PublicationLease::take(std::sync::Arc::clone(&PUBLICATIONS), instance, semio_renderer_wgpu_host_base::wake_host)
+}
+
+pub fn take_background_publication(instance: u32) -> Option<BackgroundPublication> {
+    publications().take_background(instance)
+}
+
+fn publish(instance: u32, frames: Vec<protocol::AppFrame>, typed_results: Vec<semio_renderer_wgpu_kernel_protocol::TypedOperationResultPage>, effects: Vec<Effect>, fault: Option<String>) {
+    if frames.is_empty() && typed_results.is_empty() && effects.is_empty() && fault.is_none() {
         return;
     }
     {
         let mut held = publications();
-        let publication = held.entry(instance).or_default();
+        let publication = held.publication_mut(instance);
         publication.frames.extend(frames);
+        publication.typed_results.extend(typed_results);
+        if publication.typed_results.len() > PUBLISHED_FRAMES_MAXIMUM {
+            let excess = publication.typed_results.len() - PUBLISHED_FRAMES_MAXIMUM;
+            publication.typed_results.drain(..excess);
+            publication.resync = true;
+        }
         publication.effects.extend(effects);
         publication.fault = fault.or(publication.fault.take());
         if publication.frames.len() > PUBLISHED_FRAMES_MAXIMUM {
@@ -60,7 +91,7 @@ fn publish(instance: u32, frames: Vec<protocol::AppFrame>, effects: Vec<Effect>,
 pub(super) fn publish_completions(instance: u32, frames: &mut Vec<protocol::AppFrame>) {
     let (completed, kept): (Vec<_>, Vec<_>) = std::mem::take(frames).into_iter().partition(|frame| matches!(frame, protocol::AppFrame::OperationCompleted { .. }));
     *frames = kept;
-    publish(instance, completed, Vec::new(), None);
+    publish(instance, completed, Vec::new(), Vec::new(), None);
 }
 
 /// 📨️ Whether `frame` answers a request whose work may still run: a command (reserved verbs included), a media export or a
@@ -84,7 +115,8 @@ pub(super) fn hands_over(elapsed: std::time::Duration, frames: &[protocol::AppFr
 pub fn serve_guest_blob(effect: &Effect) -> Option<Event> {
     let (req, result) = match effect {
         Effect::BlobWrite { req, bytes, .. } => (*req, semio_framework_blob_folder::guest_write(bytes).map(String::into_bytes)),
-        Effect::BlobLoad { req, hash } => (*req, semio_framework_blob_folder::guest_read(hash)),
+        Effect::BlobLoad { req, hash } => (*req, semio_framework_blob_folder::parse_address(hash)
+            .and_then(|address| semio_framework_blob_folder::guest_read_bounded(&address))),
         _ => return None,
     };
     let result = match result {
@@ -101,7 +133,7 @@ pub fn serve_guest_blob(effect: &Effect) -> Option<Event> {
 /// the settle while turns or reserved jobs (`jobs_live`) are still owed.
 fn fold_turn(instance: u32, mut settle: BackgroundSettle, later: ExchangeOutcome, next: Option<Vec<Event>>, jobs_live: bool) -> Option<BackgroundSettle> {
     let carried_nothing = later.carries_nothing();
-    let ExchangeOutcome { frames, mut effects, .. } = later;
+    let ExchangeOutcome { frames, typed_results, mut effects, .. } = later;
     let mut completions = Vec::new();
     effects.retain(|effect| match serve_guest_blob(effect) {
         Some(completion) => {
@@ -113,7 +145,7 @@ fn fold_turn(instance: u32, mut settle: BackgroundSettle, later: ExchangeOutcome
     settle.quiet = if carried_nothing { settle.quiet + 1 } else { 0 };
     settle.owed.extend(run_turn_continuation_turns(next));
     settle.owed.extend(completions);
-    publish(instance, frames, effects, None);
+    publish(instance, frames, typed_results, effects, None);
     (jobs_live || settle.quiet < run_turn_quiescent_continuations() && !settle.owed.is_empty()).then_some(settle)
 }
 
@@ -134,7 +166,7 @@ impl KernelPoolState {
     /// 🗑️ Drops the operation and the untaken publication of a closing instance.
     pub(super) fn forget_background(&mut self, instance: u32) {
         self.background.retain(|(held, _)| *held != instance);
-        publications().remove(&instance);
+        publications().forget(instance);
     }
 
     fn has_reserved_job(&self, actor: ActorId) -> bool {
@@ -157,7 +189,7 @@ impl KernelPoolState {
                     self.background.push_back((instance, settle));
                 }
             }
-            Err(fault) => publish(instance, Vec::new(), Vec::new(), Some(fault.to_string())),
+            Err(fault) => publish(instance, Vec::new(), Vec::new(), Vec::new(), Some(fault.to_string())),
         }
         true
     }
@@ -210,6 +242,36 @@ mod tests {
             taken.extend(take_background_publication(instance).map(|publication| publication.frames).unwrap_or_default());
         }
         (guest, turns, after_cancel, taken)
+    }
+
+    #[test]
+    fn background_forwards_exact_typed_page_to_its_owner() {
+        use semio_renderer_wgpu_kernel_protocol::{TypedOperationResultPage, TypedOperationResultToken};
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/📬️result-page.json")).unwrap();
+        let number = |name: &str| fixture[name].as_u64().unwrap();
+        let token = TypedOperationResultToken { receiver: number("receiver") as u32, operation: number("operation"), generation: number("generation"), sequence: number("sequence") as u32, attempt: number("attempt") as u8 };
+        let page = TypedOperationResultPage::try_copy_from(token, number("lane") as u8, fixture["payload"].as_str().unwrap().as_bytes()).unwrap();
+        let later = ExchangeOutcome { frames: Vec::new(), surfaces: Default::default(), effects: Vec::new(), command_ingress: semio_framework::kernel::CommandIngressStatus::Idle, typed_results: vec![page] };
+        fold_turn(token.receiver, BackgroundSettle::default(), later, None, false);
+        assert!(take_background_publication(token.receiver + 1).is_none());
+        let received = take_background_publication(token.receiver).expect("publication");
+        assert!(!received.resync);
+        assert_eq!(received.typed_results.len(), 1);
+        assert_eq!(received.typed_results[0].token, token);
+        assert_eq!(received.typed_results[0].lane, number("lane") as u8);
+        assert_eq!(received.typed_results[0].bytes(), fixture["payload"].as_str().unwrap().as_bytes());
+    }
+
+    #[test]
+    fn typed_page_overflow_reports_resync_instead_of_silent_loss() {
+        use semio_renderer_wgpu_kernel_protocol::{TypedOperationResultPage, TypedOperationResultToken};
+        let owner = 9_005;
+        let pages = (0..=PUBLISHED_FRAMES_MAXIMUM).map(|sequence| TypedOperationResultPage::try_copy_from(TypedOperationResultToken { receiver: owner, operation: 1, generation: 1, sequence: sequence as u32, attempt: 0 }, 10, &[]).unwrap()).collect();
+        publish(owner, Vec::new(), pages, Vec::new(), None);
+        let received = take_background_publication(owner).unwrap();
+        assert!(received.resync);
+        assert_eq!(received.typed_results.len(), PUBLISHED_FRAMES_MAXIMUM);
+        assert_eq!(received.typed_results[0].token.sequence, 1);
     }
 
     #[test]

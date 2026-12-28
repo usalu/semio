@@ -1,0 +1,52 @@
+[
+  {
+    "name": "idle object selection in a domain",
+    "domainId": "shapes",
+    "selected": true,
+    "expected": "clearSelection"
+  },
+  {
+    "name": "idle whole-object selection without a domain",
+    "selected": true,
+    "expected": "worldPick"
+  },
+  {
+    "name": "idle component selection",
+    "domainId": "shapes",
+    "components": true,
+    "expected": "clearSelection"
+  },
+  {
+    "name": "empty selection",
+    "domainId": "shapes",
+    "expected": null
+  },
+  {
+    "name": "gesture running",
+    "domainId": "shapes",
+    "selected": true,
+    "running": true,
+    "expected": null
+  },
+  {
+    "name": "gesture cycling",
+    "domainId": "shapes",
+    "selected": true,
+    "cycle": true,
+    "expected": null
+  },
+  {
+    "name": "control chord",
+    "domainId": "shapes",
+    "selected": true,
+    "modified": true,
+    "expected": null
+  },
+  {
+    "name": "passive viewport",
+    "domainId": "shapes",
+    "selected": true,
+    "passive": true,
+    "expected": null
+  }
+]

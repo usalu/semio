@@ -13,6 +13,7 @@ export type ResolvedNamedLayout = NamedLayout & { readonly label: string };
 
 export type DisplayHostApi = {
   readonly windowKinds: readonly { readonly id: string; readonly label: string; readonly iconId: IconName; readonly surfaceKind?: string }[];
+  readonly dragOwner: object;
   readonly windowTemplateOwnerKey?: string;
   readonly namedLayouts: readonly ResolvedNamedLayout[];
   readonly userLayouts: readonly ResolvedNamedLayout[];
@@ -101,7 +102,7 @@ function windowTemplateDragData(payload: WindowTemplateDropPayload) {
 
 function buildDisplayWindowsTree(host: DisplayHostApi): TreePanelConfig {
   return {
-    dragAndDropController: windowTemplatePaletteTreeDragController(),
+    dragAndDropController: windowTemplatePaletteTreeDragController(host.dragOwner),
     sections: host.windowKinds.length
       ? host.windowKinds.map((kind) => {
           const id = childElementId(FRAMEWORK_DISPLAY_WINDOWS_TAB_ID, kind.id);

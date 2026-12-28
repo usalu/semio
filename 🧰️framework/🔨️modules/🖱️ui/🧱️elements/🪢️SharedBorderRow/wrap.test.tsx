@@ -83,7 +83,8 @@ describe("wrapped shared-border rows", () => {
   it("styles wrapped cells in the stylesheet: stretched lines and no native divider, margin or border", () => {
     const css = stylesheet();
     expect(css).toMatch(/\[data-shared-border-wrap\] \{\s*flex-wrap: wrap;/);
-    expect(css).toMatch(/\[data-shared-border-wrap\] > :is\([^{]*\) \{\s*flex: 1 0 auto;\s*\}/);
+    expect(css).toMatch(/\[data-shared-border-wrap\] > :is\([^{]*\) \{\s*flex-grow: 1;\s*max-width: 100%;\s*\}/);
+    expect(css).toMatch(/\[data-shared-border-wrap\] > \[data-shared-border-frame\] > \[data-slot="button-group-item"\] \{\s*flex: 1 1 auto;\s*min-width: 0;\s*white-space: normal;\s*overflow-wrap: anywhere;/);
     expect(css).not.toMatch(/\[data-wrap-end\]:is\([^{]*\) \{/);
     expect(css).not.toMatch(/> \[data-wrap-(end|last)\] \{\s*margin-/);
     expect(css.indexOf("[data-shared-border-wrap] {")).toBeLessThan(css.indexOf("@layer shared-border-priority {"));

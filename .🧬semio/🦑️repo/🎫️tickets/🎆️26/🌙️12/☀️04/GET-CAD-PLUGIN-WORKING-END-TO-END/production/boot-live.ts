@@ -15,12 +15,12 @@ const products = join(LIVE, ".cache/b/p/m");
 const INSTANCE = process.env.BOOT_INSTANCE ?? join(process.env.HOME!, ".sbc/i/cad");
 const MODULES = join(INSTANCE, "modules"), EXTENSIONS = join(INSTANCE, "extensions"), ACTIVATION = join(INSTANCE, "activation"), CATALOG = join(LIVE, "✏️s/🧑‍💻dev/🧩️catalog/🤖️generated");
 
-const COMPONENTS: Record<string, { package: string; owner: string; workspace: string; directory: string; extends?: string }> = {
-  cad: { package: "semio-hub-cad-component", owner: "🌎️hub/🧩️compositions/📐️cad/🧩️component", workspace: "🌎️hub", directory: "📐️cad" },
-  "cad-extension-aec-building": { package: "semio-s-plugin-cad-aec-building-component", owner: "✏️s/🔌️plugins/📐️cad/🧩️extensions/🏢️aec-building/🧩️component", workspace: "✏️s", directory: "🏢️cad-extension-aec-building", extends: "cad" },
-  "cad-extension-aec-building-energy": { package: "semio-s-plugin-cad-aec-energy-component", owner: "✏️s/🔌️plugins/📐️cad/🧩️extensions/🔥️aec-building-energy/🧩️component", workspace: "✏️s", directory: "🔥️cad-extension-aec-building-energy", extends: "cad" },
-  "cad-extension-aec-building-structure": { package: "semio-s-plugin-cad-aec-structure-component", owner: "✏️s/🔌️plugins/📐️cad/🧩️extensions/🏛️aec-building-structure/🧩️component", workspace: "✏️s", directory: "🏟️cad-extension-aec-building-structure", extends: "cad" },
-  "cad-extension-spatial-shape": { package: "semio-s-plugin-cad-spatial-shape-component", owner: "✏️s/🔌️plugins/📐️cad/🧩️extensions/📐️spatial-shape/🧩️component", workspace: "✏️s", directory: "🔷️cad-extension-spatial-shape", extends: "cad" },
+const COMPONENTS: Record<string, { package: string; owner: string; directory: string; extends?: string }> = {
+  cad: { package: "semio-hub-cad-component", owner: "🌎️hub/🧩️compositions/📐️cad/🧩️component", directory: "📐️cad" },
+  "cad-extension-aec-building": { package: "semio-s-plugin-cad-aec-building-component", owner: "✏️s/🔌️plugins/📐️cad/🧩️extensions/🏢️aec-building/🧩️component", directory: "🏢️cad-extension-aec-building", extends: "cad" },
+  "cad-extension-aec-building-energy": { package: "semio-s-plugin-cad-aec-energy-component", owner: "✏️s/🔌️plugins/📐️cad/🧩️extensions/🔥️aec-building-energy/🧩️component", directory: "🔥️cad-extension-aec-building-energy", extends: "cad" },
+  "cad-extension-aec-building-structure": { package: "semio-s-plugin-cad-aec-structure-component", owner: "✏️s/🔌️plugins/📐️cad/🧩️extensions/🏛️aec-building-structure/🧩️component", directory: "🏟️cad-extension-aec-building-structure", extends: "cad" },
+  "cad-extension-spatial-shape": { package: "semio-s-plugin-cad-spatial-shape-component", owner: "✏️s/🔌️plugins/📐️cad/🧩️extensions/📐️spatial-shape/🧩️component", directory: "🔷️cad-extension-spatial-shape", extends: "cad" },
 };
 const component = (id: string) => COMPONENTS[id] ?? (() => { throw Error("Unknown component " + id); })();
 
@@ -28,9 +28,11 @@ const component = (id: string) => COMPONENTS[id] ?? (() => { throw Error("Unknow
 async function cargoArguments(id: string): Promise<void> {
   const { renderCargoProfileConfigurationV1, cargoProfileInvocationArgumentsV1 } = await load(join(LIB, "🏗️build/🎚️mode/🦀️profile/🟦️.ts"));
   const row = component(id);
-  const rendered = renderCargoProfileConfigurationV1({ version: 1, mode: (process.env.GUEST_MODE ?? "prototype") as "prototype", target: "wasm32-wasip2", producer: "artifact", operation: "build", compositions: [row.package] }, row.workspace + "/Cargo.toml", "repository");
   const manifest = join(SOURCE, row.owner, "📦️packages/🦀️rust/Cargo.toml");
-  process.stdout.write(cargoProfileInvocationArgumentsV1(["build", "--manifest-path", manifest, "--target", "wasm32-wasip2", "-p", row.package], rendered).map((one: string) => process.env.GUEST_NAMES === "1" ? one.replace('strip="symbols"', 'strip="none"') : one).join("\0") + "\0");
+  const { package: { workspace } } = Bun.TOML.parse(readFileSync(manifest, "utf8")) as { package: { workspace: string } };
+  const workspaceManifest = relative(SOURCE, resolve(dirname(manifest), workspace, "Cargo.toml")).replaceAll("\\", "/");
+  const rendered = renderCargoProfileConfigurationV1({ version: 1, mode: (process.env.GUEST_MODE ?? "prototype") as "prototype", target: "wasm32-wasip2", producer: "artifact", operation: "build", compositions: [row.package] }, workspaceManifest, "repository");
+  process.stdout.write(cargoProfileInvocationArgumentsV1(["build", "--locked", "--manifest-path", manifest, "--target", "wasm32-wasip2", "-p", row.package], rendered).map((one: string) => process.env.GUEST_NAMES === "1" ? one.replace('strip="symbols"', 'strip="none"') : one).join("\0") + "\0");
 }
 
 /** 🧺️ Publishes the preview2 vendor shims and the shard worker into the private module root. */
@@ -91,6 +93,40 @@ async function catalog(): Promise<void> {
   if (!entries.some((row: { pluginId: string }) => row.pluginId === "cad")) throw Error("cad stays withheld: " + JSON.stringify(diagnostics.filter((row: { pluginId: string }) => row.pluginId.startsWith("cad"))));
   publishCatalogFilesV1(CATALOG, files);
   console.log(`catalog ok: ${entries.map((row: { pluginId: string }) => row.pluginId).join(", ")} admitted, ${diagnostics.length} withheld`);
+}
+
+/** 📼️ Captures the browser catalogue from the precise deployed component descriptors. */
+async function privateCatalog(captureRoot: string, rendererDiagnostic: boolean): Promise<void> {
+  const relativeCatalog = relative(LIVE, CATALOG);
+  const target = join(captureRoot, relativeCatalog);
+  if (target === CATALOG) throw Error("The catalogue capture must have a private output root");
+  const { renderCatalogFiles, publishCatalogFilesV1 } = await load(join(PLUGIN, "📇️registry/📽️projection/🟦️.ts"));
+  const { TAXONOMY, DESCRIPTOR_JSON_REL_PATH } = await load(join(PLUGIN, "📇️registry/🔎️discovery/🟦️.ts"));
+  const { registryCatalogInputView } = await load(join(LIB, "📦️packages/🟦️typescript/📇️inventory/🟦️.ts"));
+  const { parseCatalogPublicationV1 } = await load(join(PLUGIN, "📇️registry/📣️publication/🟦️.ts"));
+  const { MODULE_BRIDGE_FILE } = await load(join(PLUGIN, "📇️registry/📦️deployment/🟦️.ts"));
+  const publication = parseCatalogPublicationV1(JSON.parse(readFileSync(join(CATALOG, "📣️publication.json"), "utf8")));
+  const native = registryCatalogInputView(LIVE, TAXONOMY), descriptors = new Map<string, Buffer>();
+  const required = Object.entries(COMPONENTS).filter(([, row]) => !rendererDiagnostic || !row.extends);
+  for (const [id, row] of required) {
+    const installed = join(row.extends ? EXTENSIONS : MODULES, row.directory);
+    if (!existsSync(join(installed, MODULE_BRIDGE_FILE))) throw Error("Required executable component is absent: " + id);
+    const sourcePath = resolve(LIVE, row.owner, "📦️packages/🦀️rust", ...DESCRIPTOR_JSON_REL_PATH);
+    descriptors.set(relative(LIVE, sourcePath).replaceAll("\\", "/"), readFileSync(join(installed, "🔣️.json")));
+  }
+  const view = {
+    ...native,
+    kind(path: string) { return descriptors.has(path) ? "file" : native.kind(path); },
+    readBytes(path: string) { return descriptors.get(path) ?? native.readBytes(path); },
+    readText(path: string) { return descriptors.get(path)?.toString("utf8") ?? native.readText(path); },
+  };
+  const { files, entries, playgrounds, diagnostics } = renderCatalogFiles(LIVE, view, "exclude", publication);
+  const admitted = new Set(entries.map((row: { pluginId: string }) => row.pluginId));
+  if (!required.every(([id]) => admitted.has(id)) || !playgrounds.some((row: { variant: string }) => row.variant === "cad")) {
+    throw Error("The built CAD descriptors were not admitted: " + JSON.stringify(diagnostics.filter((row: { pluginId: string }) => row.pluginId.startsWith("cad"))));
+  }
+  publishCatalogFilesV1(target, files);
+  console.log("Captured catalogue at " + target);
 }
 
 /** 📬️ Writes the activation receipt from the modules that exist and installs the built extensions. */
@@ -183,6 +219,7 @@ else if (command === "manifests") await manifests();
 else if (command === "support") await support();
 else if (command === "materialize") await materialize(args[0]!, resolve(args[1]!), args.includes("--commit-descriptor"));
 else if (command === "catalog") await catalog();
+else if (command === "private-catalog" && args[0]) await privateCatalog(resolve(args[0]), args.includes("--renderer-diagnostic"));
 else if (command === "activate") await activate();
 else if (command === "engines") await engines();
 else if (command === "serve-environment") await serveEnvironment();

@@ -14,6 +14,11 @@ import { browserVideoRenderEnvironmentV1, runVideoRenderExportV1 } from "../../.
 import { documentExportFailureNoticeV1, documentTransferNoticeCodeV1, documentTransferNoticeTextV1, type DocumentTransferNoticeV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 import type { ShellCoreAfterSpawnedSession } from "../../🛫️spawned-session/🟦️.ts";
 import type { ShellEffectOwnerForward } from "../../🧩️shell-core-state/🟦️.ts";
+import { beginCurrentByteFileReadV1, CURRENT_BYTE_REFERENCE_CAPABILITY, type CurrentByteReferenceQuery } from "../../../🔌️PluginRuntime/🛰️runtime-singletons/current-byte-files.ts";
+import { guestBlobStore } from "../../../🔌️PluginRuntime/🛰️runtime-singletons/guest-blob-effect.ts";
+import { fetchWantedBlobBytes } from "../../../../../../🏪️store/👷️worker/🫧️blob-transfer/🙋️want/🟦️.ts";
+import { deliverRetainedZipPlan, RETAINED_ZIP_ENCODING } from "./🗜️retained-zip/🟦️.ts";
+
 
 /** 📐️ The largest exported file that can be picked again here: the bound of the paged import route (`MAXIMUM_BYTES`, 32 MiB). */
 export const REOPENABLE_EXPORT_BYTES_V1 = 33_554_432;
@@ -25,7 +30,7 @@ export const exportBeyondReopeningTextV1 = (filename: string, bytes: number, loc
 };
 
 /** ✋️ Whether a download ended because whoever asked for it is gone: nothing was saved, and the person has to be told. */
-export const retiredDownloadV1 = (error: unknown): boolean => error instanceof Error && /^(segmented|claimed)-download-owner-retired$/.test(error.message);
+export const retiredDownloadV1 = (error: unknown): boolean => error instanceof Error && /^(?:(?:segmented|claimed)-download-owner-retired|retained-zip.owner-retired)$/.test(error.message);
 
 /** 💾️ Delivers a media export as a download and answers the sentence that says so with the file name; a delivery that fails or is cancelled
  * is announced here and answers `null`. */
@@ -59,7 +64,27 @@ async function deliverDownloadMediaExport({ segmentedDownloadAbortRef, isCurrent
   let written = 0;
   const counting = (sink: Awaited<ReturnType<typeof shellSegmentedDownloadSinkFactory>>) => ({ ...sink, write: async (chunk: Uint8Array) => { written += chunk.byteLength; await sink.write(chunk); } });
   const encodingText = mediaExportEncodingText(encoding);
-  if (encodingText?.startsWith(CLAIMED_DOWNLOAD_MARKER_PREFIX)) {
+  if (encodingText === RETAINED_ZIP_ENCODING) {
+    const signed = effectOwner.browserActor;
+    const plugin = effectOwner.plugin;
+    const signal = segmentedDownloadAbortRef.current.signal;
+    const active = () => isCurrentEffectOwner(effectOwner);
+    const query: CurrentByteReferenceQuery | undefined = signed
+      ? signed.queryCurrentByteReference
+      : plugin?.queryInstance ? async (payload, signal) => {
+        const answer = await plugin.queryInstance?.(baseSession.instanceId, CURRENT_BYTE_REFERENCE_CAPABILITY, new TextEncoder().encode(payload), signal);
+        return answer === undefined ? undefined : new TextDecoder("utf-8", { fatal: true }).decode(answer);
+      } : undefined;
+    if (!query) throw new Error("retained-zip.owner-missing");
+    written = await deliverRetainedZipPlan(filename, mimeType, data, {
+      signal, active,
+      beginRead: revision => beginCurrentByteFileReadV1(query, async (hash, signal) => {
+        const local = async () => (await guestBlobStore().get(hash))?.bytes;
+        return (await local()) ?? fetchWantedBlobBytes(hash, local, signal);
+      }, { signal, active }, revision),
+      sinkFactory: shellSegmentedDownloadSinkFactory,
+    });
+  } else if (encodingText?.startsWith(CLAIMED_DOWNLOAD_MARKER_PREFIX)) {
     const { source, maximumBytes } = claimedDownloadHandle(data, encodingText);
     const step = effectOwner.browserActor?.mountedDownloadStep;
     if (!step) throw new Error("claimed-download-owner-missing");

@@ -1,0 +1,6 @@
+[
+  {"result":"accepted","release":true},
+  {"result":"failed","release":false},
+  {"result":"missing","release":false},
+  {"result":"cancelled","release":false}
+]

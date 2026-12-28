@@ -242,14 +242,16 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         Ok(A::interaction_live_ids(&doc, domain_id, ids))
     }
 
-    /// ✅️ `A::interaction_select_all` for the live document.
+    /// ✅️ `A::interaction_select_all_with_config` for the live document and addressed window.
     async fn app_select_all(&mut self, view: Option<&semio_framework::ViewModel>, domain_id: &str, selected: &[String]) -> Result<Option<Vec<String>>, Fault> {
         self.refresh_cache().await?;
         let render_operation = self.tools.live_render_operation(&self.mounted_policy, &*self.stores);
         let parent_document_id = self.stores.store.envelope().id.clone();
-        let (_, snapshot, _, history) = self.history.cache.as_ref().expect("cache refreshed above");
+        let window_config = self.stores.window_config_store.capture(view).await?;
+        let (_, snapshot, config, history) = self.history.cache.as_ref().expect("cache refreshed above");
         let doc = ArtifactView::with_render_context(snapshot.as_ref(), history.as_ref(), ChildContentView::clone(&self.child_composition.child_content_root), render_operation, &parent_document_id, None).await.with_instance(self.tools.instance_operation_owner.clone());
-        Ok(A::interaction_select_all(&doc, view, domain_id, selected))
+        let cfg = ConfigView { snapshot: config.as_ref(), window: window_config.as_ref().map(|authority| &authority.snapshot) };
+        Ok(A::interaction_select_all_with_config(&doc, &cfg, view, domain_id, selected))
     }
 
     /// 🧹 Builds the `InteractionTopology` `validate_state`'s PRUNING (existence-check) use needs —

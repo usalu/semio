@@ -12,12 +12,13 @@ import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } 
 import { WasmCanvas } from "@semio-tech/framework/canvas/react-renderer";
 import { WINDOW_RESOURCE } from "@semio-tech/ui-contract/window-resource";
 import { COMMAND_INGRESS_CAPACITY_FAULT } from "../🔌️PluginRuntime/📥️invocation-frames/🟦️.ts";
-import { Button, ContextMenuController, ContextMenuTriggerButton, Input, SharedBorderRow, SharedBorderRowCell, Textarea, useLabel, sharedBorderlessBoxProps } from "@semio-tech/ui-react";
+import { CompletionChoices } from "./🔤️completions-rename-and-menu/choices.tsx";
+import { Button, ContextMenuController, ContextMenuTriggerButton, Input, SharedBorderRow, SharedBorderRowCell, Textarea, useTranslation, useLabel } from "@semio-tech/ui-react";
 import { DRAFT_SPLICES_ARGUMENT, textEditorActions, type ActionDescriptor, type ActionDispatchLifecycleV1, type ComponentSceneHostProps, type ContextMenuItemSpec, type PluginContextMenuRequest, type TextEditorScene } from "@semio-tech/framework";
 import { localDocumentAttachedV1, useLocalDocumentOwnerV1, useLocalDocumentWindowV1, type LocalDocumentOwnerV1 } from "../🗣️Interpreter/🧭️local-document-owner/🟦️.ts";
 import { useClient } from "@semio-tech/framework-os-node-graph-rs/index";
-import { openSurfaceContextMenu, mapContextMenuSpecs } from "../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
-import { parseSceneJsonField } from "../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
+import { useWindowSurfaceMenuV1, mapContextMenuSpecs } from "../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
+import { parseSceneJsonField, WindowInstanceIdContext } from "../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
 import { TextPeerCaretsOverlayV1 } from "../👕️canvas-presence/🟦️.tsx";
 import type { EditorDiagnostic, GrammarToken, PickTarget, SpanRange, TextEditorExplicitDraftSettings, TextEditorExplicitDraftState, WasmEditorSurfaceProps } from "./🏷️editor-types/🟦️.ts";
 import { acquireRetainedTextEditorDraftV1, publishRetainedTextEditorDraftV1, retainedTextEditorDraftKeyV1 } from "./📌️retained-drafts/🟦️.ts";
@@ -51,6 +52,7 @@ export function WasmEditorSurface(props: WasmEditorSurfaceProps) {
   Object.assign(core, useEditorSessionPresence(core));
   Object.assign(core, useEditorCompletionsRenameAndMenu(core));
   const { surfaceId } = props;
+  const startMenu = useWindowSurfaceMenuV1(props.controllerId, surfaceId, !!core.requestContextMenu || "local", core.dismissContextMenu);
   const popupId = useId();
   const surfaceName = useSurfaceNameV1(core.editorLabel);
   const editorName = props.label ?? surfaceName;
@@ -63,7 +65,7 @@ export function WasmEditorSurface(props: WasmEditorSurfaceProps) {
   const windowInput = useContext(Canvas2dWindowInputContext);
   const tabTrapRef = useRef<TabTrapStateV1>({ armed: false, leaveMode: false });
   const [tabAnnouncement, setTabAnnouncement] = useState("");
-  const editorLocale = typeof document === "undefined" ? "" : document.documentElement.lang;
+  const editorLocale = useTranslation().i18n.language ?? "";
   const { applyCompletion, cancelRename, caretScreenPosition, commitRename, completionIndex, completions, completionsOpen, contextMenu, contextMenuTitleLabel, descriptionId, dismissContextMenu, dispatch, editorLabel, editorReady, emitSelection, invalid, lastHoverRangeRef, moveExplicitHistory, newlineGates, onSessionReady, openCompletions, suggestWhileTyping, presenceFrame, presenceWindowId, projectPeerCaret, publishCaretPresence, readOnly, readOnlyRef, renameDraft, renameInfo, renamePosition, requestContextMenu, scene, sessionEpoch, sessionFactory, sessionRef, setCompletionIndex, setCompletionsOpen, setContextMenu, setPresenceFrame, shellContextMenuFallback, sinkRef, startRename, surfaceRef, textEditorMenuKeysByActionId, updateRenamePreview , presenceRuntimeKey } = core;
   selectWordRef.current = (x, y) => {
     const session = sessionRef.current;
@@ -75,7 +77,7 @@ export function WasmEditorSurface(props: WasmEditorSurfaceProps) {
   return (
     <div ref={surfaceRef} className="relative min-h-0 flex-1" data-text-editor-ready={editorReady ? "true" : "false"} aria-busy={!editorReady}>
       <WasmCanvas className="absolute inset-0" sessionFactory={sessionFactory} onSessionReady={onSessionReady} onAttachFailure={props.onAttachFailure} enablePointer={false} />
-      <TextPeerCaretsOverlayV1 windowId={presenceWindowId} project={projectPeerCaret} frame={presenceFrame + sessionEpoch} lineHeightPx={16} locale={typeof document !== "undefined" ? document.documentElement.lang : undefined} />
+      <TextPeerCaretsOverlayV1 windowId={presenceWindowId} project={projectPeerCaret} frame={presenceFrame + sessionEpoch} lineHeightPx={16} />
       <div
         className="absolute inset-0"
         ref={ownWheel}
@@ -146,10 +148,9 @@ export function WasmEditorSurface(props: WasmEditorSurfaceProps) {
         onContextMenu={(event) => {
           event.preventDefault();
           event.stopPropagation();
-          void (async () => {
+          void startMenu(event.currentTarget, async (openMenu) => {
           const session = sessionRef.current;
           if (!session) return;
-          dismissContextMenu();
           const rect = event.currentTarget.getBoundingClientRect();
           const sx = event.clientX - rect.left;
           const sy = event.clientY - rect.top;
@@ -217,7 +218,7 @@ export function WasmEditorSurface(props: WasmEditorSurfaceProps) {
             }
             dispatch(action, args);
           };
-          const menu = await openSurfaceContextMenu(
+          const menu = await openMenu(
             requestContextMenu,
             {
               menu: { id: "textEditor", args: null },
@@ -239,14 +240,15 @@ export function WasmEditorSurface(props: WasmEditorSurfaceProps) {
             (specs) => mapContextMenuSpecs(specs, dispatchTextEditorMenu, textEditorMenuKeysByActionId),
             shellContextMenuFallback,
           );
+          if (!menu) return;
           setContextMenu({ position: { x: event.clientX, y: event.clientY }, ...menu });
-          })();
+          });
         }}
       >
         {renameDraft ? (
           <Surface level="chip" className="pointer-events-auto absolute z-50 flex min-w-[12rem]" style={renamePosition ? { left: renamePosition.x, top: renamePosition.y - 4 } : { left: 12, top: 12 }}>
             <Input
-              id="text-editor-rename"
+              id={`${popupId}-rename`}
               className="font-mono text-xs text-foreground"
               value={renameDraft.text}
               autoFocus
@@ -267,37 +269,17 @@ export function WasmEditorSurface(props: WasmEditorSurfaceProps) {
             />
           </Surface>
         ) : null}
-        {completionsOpen && completions.length > 0
-          ? (() => {
-              const session = sessionRef.current;
-              const position = session ? caretScreenPosition(session) : null;
-              return (
-                <SharedBorderRow role="listbox" id={`${popupId}-completions`} aria-label={editorName} orientation="vertical" className="pointer-events-auto absolute z-50 max-h-48 min-w-40 overflow-auto p-1" overlay="menu" style={position ? { left: position.x, top: position.y + 18 } : { left: 12, top: 12 }}>
-                  {completions.map((item, index) => (
-                    <button key={`${item.label}-${index}`} {...sharedBorderlessBoxProps}
-                      type="button"
-                      role="option"
-                      id={`${popupId}-completion-${index}`}
-                      aria-selected={index === completionIndex}
-                      tabIndex={-1}
-                      className={`block w-full shrink-0 whitespace-nowrap px-2 py-1 text-left font-mono text-[0.6875rem] ${index === completionIndex ? "bg-accent text-accent-foreground" : "hover:bg-active-base"}`}
-                      onPointerDown={(event) => event.stopPropagation()}
-                      onClick={() => applyCompletion(item)}
-                    >
-                      <span>{item.label}</span>
-                      {item.detail ? <span className="ml-2 text-muted-foreground">{item.detail}</span> : null}
-                    </button>
-                  ))}
-                </SharedBorderRow>
-              );
-            })()
-          : null}
       </div>
+      {completionsOpen && completions.length > 0 && (
+        <CompletionChoices popupId={popupId} editorName={editorName}
+          position={sessionRef.current ? caretScreenPosition(sessionRef.current) : null}
+          completions={completions} completionIndex={completionIndex} applyCompletion={applyCompletion} />
+      )}
       <ContextMenuTriggerButton data-glass-chip="" className="ui-glass absolute end-0 top-0 z-10" resolveTarget={() => surfaceRef.current?.querySelector("[data-text-editor-pointer-layer]") ?? null} />
       <ContextMenuController title={contextMenuTitleLabel} open={contextMenu != null} position={contextMenu?.position ?? null} items={contextMenu?.items ?? []} onOpenChange={(open) => !open && dismissContextMenu()} />
       <textarea
         ref={sinkRef}
-        id={`${surfaceId}.textbox`}
+        id={`${popupId}-textbox`}
         className="pointer-events-none absolute inset-0 resize-none bg-transparent font-mono text-xs text-transparent caret-foreground opacity-0"
         value={scene.buffer}
         onChange={ignoreInputSinkChange}
@@ -488,7 +470,7 @@ export function WasmEditorSurface(props: WasmEditorSurfaceProps) {
         aria-activedescendant={completionsOpen && completions.length > 0 ? `${popupId}-completion-${completionIndex}` : undefined}
         aria-describedby={descriptionId}
         aria-invalid={invalid || undefined}
-        onBlur={() => { tabTrapRef.current = { armed: false, leaveMode: tabTrapRef.current.leaveMode }; }}
+        onBlur={() => { setCompletionsOpen(false); tabTrapRef.current = { armed: false, leaveMode: tabTrapRef.current.leaveMode }; }}
       />
       <span role="status" aria-live="polite" className="sr-only">{tabAnnouncement}</span>
     </div>
@@ -499,7 +481,7 @@ export function WasmEditorSurface(props: WasmEditorSurfaceProps) {
 //#region TextEditorHost
 /** 🧾️ Every diagnostic is reachable without displacing the editor. */
 function EditorDiagnostics({ diagnostics }: { readonly diagnostics: readonly EditorDiagnostic[] }) {
-  const locale = typeof document === "undefined" ? "" : document.documentElement.lang;
+  const locale = useTranslation().i18n.language ?? "";
   const label = localizedLabelTextV1({ en: "Diagnostics", de: "Diagnosen" }, locale);
   return (
     <details open data-slot="editor-diagnostics" className="min-h-0 max-h-[35%] shrink-0 overflow-y-auto overscroll-contain [overflow-wrap:anywhere]">
@@ -516,10 +498,17 @@ function EditorDiagnostics({ diagnostics }: { readonly diagnostics: readonly Edi
   );
 }
 
-export function TextEditorHost({ node, onAction, requestContextMenu }: ComponentSceneHostProps) {
+export function TextEditorHost(props: ComponentSceneHostProps) {
+  const sceneWindow = useContext(WindowInstanceIdContext);
+  const localDocumentWindow = useLocalDocumentWindowV1() ?? sceneWindow ?? props.node.surfaceId;
+  const key = JSON.stringify([localDocumentWindow, props.node.controllerId, props.node.surfaceId]);
+  return <MountedTextEditor key={key} {...props} localDocumentWindow={localDocumentWindow} />;
+}
+
+function MountedTextEditor({ node, onAction, requestContextMenu, localDocumentWindow }: ComponentSceneHostProps & { readonly localDocumentWindow: string }) {
   const scene = node.textEditor;
+  const editorId = useId();
   const localDocumentOwner = useLocalDocumentOwnerV1();
-  const localDocumentWindow = useLocalDocumentWindowV1() ?? node.surfaceId;
   const valueSource = useMemo(() => parseTextEditorValueSourceV1(scene?.settingsJson), [scene?.settingsJson]);
   const sourceScope = JSON.stringify([localDocumentOwner?.id ?? null, retainedTextEditorDraftKeyV1(localDocumentWindow, textEditorValueSourceEditIdentityV1(node.controllerId, node.surfaceId, valueSource))]);
   const activeSourceScopeRef = useRef(sourceScope);
@@ -585,9 +574,10 @@ export function TextEditorHost({ node, onAction, requestContextMenu }: Component
   const explicitDraft = useMemo(() => parseTextEditorExplicitDraftSettings(scene?.settingsJson), [scene?.settingsJson]);
   const publishesSplices = explicitDraft?.editArgument === DRAFT_SPLICES_ARGUMENT;
   const draftScope = JSON.stringify([node.controllerId, node.surfaceId, explicitDraft?.editAction, explicitDraft?.editArgument, Object.entries(explicitDraft?.editArguments ?? {}).filter(([key]) => key !== "revision")]);
-  const publication = { scope: draftScope, buffer: scene?.buffer ?? "", revision: explicitDraft?.publicationRevision ?? "" };
+  const publication = { owner: localDocumentOwner, scope: draftScope, buffer: scene?.buffer ?? "", revision: explicitDraft?.publicationRevision ?? "" };
   const publicationRef = useRef(publication);
   publicationRef.current = publication;
+  const latestPublication = () => publicationRef.current.owner === localDocumentOwner && publicationRef.current.scope === draftScope ? publicationRef.current : publication;
   const mountedRef = useRef(true);
   const retainsExplicitDraft = explicitDraft !== null && localDocumentOwner?.active === true;
   const heldDraftRef = useRef<{ owner: LocalDocumentOwnerV1; scope: string; state: TextEditorExplicitDraftState } | null>(null);
@@ -600,9 +590,8 @@ export function TextEditorHost({ node, onAction, requestContextMenu }: Component
   const draftStateRef = useRef(draftState);
   heldDraftRef.current = localDocumentOwner && retainedDraft ? { owner: localDocumentOwner, scope: draftScope, state: retainedDraft.state } : null;
   const updateDraft = (next: TextEditorExplicitDraftState) => {
+    if (retainedDraft) return publishRetainedTextEditorDraftV1(retainedDraft, next);
     draftStateRef.current = next;
-    if (heldDraftRef.current) heldDraftRef.current = { ...heldDraftRef.current, state: next };
-    if (retainedDraft) publishRetainedTextEditorDraftV1(retainedDraft, next);
     if (mountedRef.current) setDraftState(next);
   };
   useEffect(() => {
@@ -610,6 +599,7 @@ export function TextEditorHost({ node, onAction, requestContextMenu }: Component
     const receive = (next: TextEditorExplicitDraftState) => {
       if (!mountedRef.current) return;
       draftStateRef.current = next;
+      if (heldDraftRef.current) heldDraftRef.current = { ...heldDraftRef.current, state: next };
       setDraftState(next);
     };
     retainedDraft.listeners.add(receive);
@@ -664,7 +654,7 @@ export function TextEditorHost({ node, onAction, requestContextMenu }: Component
   const failure = currentSourceDraft?.refused ? sourceTooLongLabel
     : currentDraft.conflicted ? explicitDraft?.conflictLabel
     : currentDraft.failed ? draftFailure : null;
-  const statusId = `${node.surfaceId}.draft-status`;
+  const statusId = `${editorId}-draft-status`;
   const displayedScene = explicitDraft || currentSourceDraft ? { ...scene, buffer: draft } : scene;
   const bufferBytes = scene.lanes?.find(lane => lane.lane === "buffer")?.bytes ?? scene.buffer.length;
   const largeDraft = explicitDraft !== null && bufferBytes > WINDOW_RESOURCE.maximumBytes;
@@ -688,10 +678,9 @@ export function TextEditorHost({ node, onAction, requestContextMenu }: Component
         updateDraft(startTextEditorExplicitDraftOperation(current, owner, operation));
       } });
     } catch { outcome = null; }
-    const latest = publicationRef.current;
+    const latest = latestPublication();
     const settled = settleTextEditorExplicitDraft(retainedDraft?.state ?? draftStateRef.current, owner, outcome, latest.scope, latest.buffer, latest.revision);
-    if (retainedDraft?.owner.active) publishRetainedTextEditorDraftV1(retainedDraft, settled);
-    else if (mountedRef.current) updateDraft(settled);
+    updateDraft(settled);
   };
   const cancelDraft = async () => {
     const before = retainedDraft?.state ?? draftStateRef.current;
@@ -704,7 +693,7 @@ export function TextEditorHost({ node, onAction, requestContextMenu }: Component
     let outcome: unknown;
     try { outcome = await operation.cancel(); } catch { outcome = null; }
     const current = retainedDraft?.state ?? draftStateRef.current;
-    const latest = publicationRef.current;
+    const latest = latestPublication();
     const accepted = typeof outcome === "object" && outcome !== null && (outcome as { readonly kind?: unknown }).kind === "applied";
     updateDraft(accepted ? acceptTextEditorExplicitDraftCancellation(current, owner) : refuseTextEditorExplicitDraftCancellation(current, owner, latest.scope, latest.buffer, latest.revision));
   };
@@ -720,7 +709,7 @@ export function TextEditorHost({ node, onAction, requestContextMenu }: Component
           {canvasUnavailable ? null : <HighlightedBuffer buffer={draft} tokens={tokens} />}
           <Textarea
             className={`relative min-h-0 flex-1 resize-none bg-transparent font-mono text-xs caret-foreground ${canvasUnavailable ? "text-foreground" : "text-transparent"}`}
-            id={`${node.surfaceId}.editor`}
+            id={`${editorId}-editor`}
             lazy={!explicitDraft}
             rows={24}
             value={draft}

@@ -24,6 +24,7 @@
    "waterC": 73.33333333333333,
    "supplyC": 75,
    "steadyC": 71.51854098904101,
+   "heatW": 120.98615628615431,
    "responseC": [
     40.0043631325501,
     63.91106494955364,
@@ -137,6 +138,7 @@
    "waterC": 66.66666666666667,
    "supplyC": 75,
    "steadyC": 65.13255826997238,
+   "heatW": 102.27389311295288,
    "responseC": [
     37.58529406898246,
     58.467180210902015,
@@ -250,6 +252,7 @@
    "waterC": 60.0,
    "supplyC": 65.0,
    "steadyC": 58.7342998368035,
+   "heatW": 84.38001087976659,
    "responseC": [
     35.16579766168056,
     53.01786696892137,
@@ -363,6 +366,7 @@
    "waterC": 50.0,
    "supplyC": 55.0,
    "steadyC": 49.112838944566974,
+   "heatW": 59.144070362201745,
    "responseC": [
     31.53567750760483,
     44.83310138778848,
@@ -476,6 +480,7 @@
    "waterC": 35.077669902912625,
    "supplyC": 37.504854368932044,
    "steadyC": 34.69537077762529,
+   "heatW": 25.486608352488815,
    "responseC": [
     26.116375813837358,
     32.592078430929334,
@@ -572,6 +577,551 @@
           "v": 1,
           "supplyTempC": 75,
           "returnTempC": 65
+         }
+        ],
+        "flowPosition": 0.5,
+        "filmM2KW": 0.003
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "chilled-rated",
+   "level": 1.0,
+   "flowPosition": 0.5,
+   "waterC": 9.5,
+   "supplyC": 7,
+   "steadyC": 9.786544397199467,
+   "heatW": -19.102959813297815,
+   "responseC": [
+    16.81970729309962,
+    11.519459583165055,
+    9.891616263759605,
+    9.78655359247741
+   ],
+   "asset": {
+    "dimensions": {
+     "heightM": 1,
+     "massKg": 0
+    },
+    "materials": [
+     {
+      "id": "steel",
+      "title": {
+       "en": "steel",
+       "de": "steel"
+      },
+      "emissivity": 0.9,
+      "solarAbsorptivity": 0.1,
+      "source": "literature"
+     }
+    ],
+    "thermal": {
+     "environment": {
+      "airTempC": 21,
+      "meanRadiantTempC": 21,
+      "relativeHumidity": 0.5,
+      "windMS": 0.1,
+      "windDirectionDeg": 0,
+      "solarWM2": 0,
+      "diffuseFraction": 0.1,
+      "pressurePa": 101325
+     },
+     "passengers": [],
+     "operating": [
+      {
+       "id": "cooling",
+       "title": {
+        "en": "cooling",
+        "de": "cooling"
+       },
+       "levels": [
+        {
+         "v": 0,
+         "title": {
+          "en": "off",
+          "de": "aus"
+         }
+        },
+        {
+         "v": 1,
+         "title": {
+          "en": "rated",
+          "de": "Nennlast"
+         }
+        }
+       ]
+      }
+     ],
+     "emitters": [],
+     "assumptions": [],
+     "regions": [
+      {
+       "id": "plate",
+       "title": {
+        "en": "plate",
+        "de": "plate"
+       },
+       "kind": "heater",
+       "model": "hydronic",
+       "material": "steel",
+       "areaM2": 0.2,
+       "characteristicLengthM": 0.6,
+       "geometry": "vertical-plate",
+       "skyViewFactor": 0.5,
+       "layers": [],
+       "heatCapacityJM2K": 22000.0,
+       "source": "illustrative",
+       "hydronic": {
+        "key": "cooling",
+        "rows": [
+         {
+          "v": 0.5,
+          "supplyTempC": 10,
+          "returnTempC": 14
+         },
+         {
+          "v": 1,
+          "supplyTempC": 7,
+          "returnTempC": 12
+         }
+        ],
+        "flowPosition": 0.5,
+        "filmM2KW": 0.003
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "chilled-inlet",
+   "level": 1.0,
+   "flowPosition": 0.16666666666666666,
+   "waterC": 7.833333333333333,
+   "supplyC": 7,
+   "steadyC": 8.16527481699359,
+   "heatW": -22.12943224401709,
+   "responseC": [
+    16.21407271283772,
+    10.147444448570532,
+    8.285336850332069,
+    8.165285288247901
+   ],
+   "asset": {
+    "dimensions": {
+     "heightM": 1,
+     "massKg": 0
+    },
+    "materials": [
+     {
+      "id": "steel",
+      "title": {
+       "en": "steel",
+       "de": "steel"
+      },
+      "emissivity": 0.9,
+      "solarAbsorptivity": 0.1,
+      "source": "literature"
+     }
+    ],
+    "thermal": {
+     "environment": {
+      "airTempC": 21,
+      "meanRadiantTempC": 21,
+      "relativeHumidity": 0.5,
+      "windMS": 0.1,
+      "windDirectionDeg": 0,
+      "solarWM2": 0,
+      "diffuseFraction": 0.1,
+      "pressurePa": 101325
+     },
+     "passengers": [],
+     "operating": [
+      {
+       "id": "cooling",
+       "title": {
+        "en": "cooling",
+        "de": "cooling"
+       },
+       "levels": [
+        {
+         "v": 0,
+         "title": {
+          "en": "off",
+          "de": "aus"
+         }
+        },
+        {
+         "v": 1,
+         "title": {
+          "en": "rated",
+          "de": "Nennlast"
+         }
+        }
+       ]
+      }
+     ],
+     "emitters": [],
+     "assumptions": [],
+     "regions": [
+      {
+       "id": "plate",
+       "title": {
+        "en": "plate",
+        "de": "plate"
+       },
+       "kind": "heater",
+       "model": "hydronic",
+       "material": "steel",
+       "areaM2": 0.2,
+       "characteristicLengthM": 0.6,
+       "geometry": "vertical-plate",
+       "skyViewFactor": 0.5,
+       "layers": [],
+       "heatCapacityJM2K": 22000.0,
+       "source": "illustrative",
+       "hydronic": {
+        "key": "cooling",
+        "rows": [
+         {
+          "v": 0.5,
+          "supplyTempC": 10,
+          "returnTempC": 14
+         },
+         {
+          "v": 1,
+          "supplyTempC": 7,
+          "returnTempC": 12
+         }
+        ],
+        "flowPosition": 0.16666666666666666,
+        "filmM2KW": 0.003
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "chilled-outlet",
+   "level": 1.0,
+   "flowPosition": 0.8333333333333334,
+   "waterC": 11.166666666666668,
+   "supplyC": 7,
+   "steadyC": 11.408445928493899,
+   "heatW": -16.118617455148748,
+   "responseC": [
+    17.425379656782503,
+    12.891808070218463,
+    11.498491055859645,
+    11.408453839393017
+   ],
+   "asset": {
+    "dimensions": {
+     "heightM": 1,
+     "massKg": 0
+    },
+    "materials": [
+     {
+      "id": "steel",
+      "title": {
+       "en": "steel",
+       "de": "steel"
+      },
+      "emissivity": 0.9,
+      "solarAbsorptivity": 0.1,
+      "source": "literature"
+     }
+    ],
+    "thermal": {
+     "environment": {
+      "airTempC": 21,
+      "meanRadiantTempC": 21,
+      "relativeHumidity": 0.5,
+      "windMS": 0.1,
+      "windDirectionDeg": 0,
+      "solarWM2": 0,
+      "diffuseFraction": 0.1,
+      "pressurePa": 101325
+     },
+     "passengers": [],
+     "operating": [
+      {
+       "id": "cooling",
+       "title": {
+        "en": "cooling",
+        "de": "cooling"
+       },
+       "levels": [
+        {
+         "v": 0,
+         "title": {
+          "en": "off",
+          "de": "aus"
+         }
+        },
+        {
+         "v": 1,
+         "title": {
+          "en": "rated",
+          "de": "Nennlast"
+         }
+        }
+       ]
+      }
+     ],
+     "emitters": [],
+     "assumptions": [],
+     "regions": [
+      {
+       "id": "plate",
+       "title": {
+        "en": "plate",
+        "de": "plate"
+       },
+       "kind": "heater",
+       "model": "hydronic",
+       "material": "steel",
+       "areaM2": 0.2,
+       "characteristicLengthM": 0.6,
+       "geometry": "vertical-plate",
+       "skyViewFactor": 0.5,
+       "layers": [],
+       "heatCapacityJM2K": 22000.0,
+       "source": "illustrative",
+       "hydronic": {
+        "key": "cooling",
+        "rows": [
+         {
+          "v": 0.5,
+          "supplyTempC": 10,
+          "returnTempC": 14
+         },
+         {
+          "v": 1,
+          "supplyTempC": 7,
+          "returnTempC": 12
+         }
+        ],
+        "flowPosition": 0.8333333333333334,
+        "filmM2KW": 0.003
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "chilled-part",
+   "level": 0.75,
+   "flowPosition": 0.5,
+   "waterC": 10.75,
+   "supplyC": 8.5,
+   "steadyC": 11.002906692263243,
+   "heatW": -16.8604461508829,
+   "responseC": [
+    17.273957806032442,
+    12.548687382310026,
+    11.096712221787003,
+    11.002914925132126
+   ],
+   "asset": {
+    "dimensions": {
+     "heightM": 1,
+     "massKg": 0
+    },
+    "materials": [
+     {
+      "id": "steel",
+      "title": {
+       "en": "steel",
+       "de": "steel"
+      },
+      "emissivity": 0.9,
+      "solarAbsorptivity": 0.1,
+      "source": "literature"
+     }
+    ],
+    "thermal": {
+     "environment": {
+      "airTempC": 21,
+      "meanRadiantTempC": 21,
+      "relativeHumidity": 0.5,
+      "windMS": 0.1,
+      "windDirectionDeg": 0,
+      "solarWM2": 0,
+      "diffuseFraction": 0.1,
+      "pressurePa": 101325
+     },
+     "passengers": [],
+     "operating": [
+      {
+       "id": "cooling",
+       "title": {
+        "en": "cooling",
+        "de": "cooling"
+       },
+       "levels": [
+        {
+         "v": 0,
+         "title": {
+          "en": "off",
+          "de": "aus"
+         }
+        },
+        {
+         "v": 1,
+         "title": {
+          "en": "rated",
+          "de": "Nennlast"
+         }
+        }
+       ]
+      }
+     ],
+     "emitters": [],
+     "assumptions": [],
+     "regions": [
+      {
+       "id": "plate",
+       "title": {
+        "en": "plate",
+        "de": "plate"
+       },
+       "kind": "heater",
+       "model": "hydronic",
+       "material": "steel",
+       "areaM2": 0.2,
+       "characteristicLengthM": 0.6,
+       "geometry": "vertical-plate",
+       "skyViewFactor": 0.5,
+       "layers": [],
+       "heatCapacityJM2K": 22000.0,
+       "source": "illustrative",
+       "hydronic": {
+        "key": "cooling",
+        "rows": [
+         {
+          "v": 0.5,
+          "supplyTempC": 10,
+          "returnTempC": 14
+         },
+         {
+          "v": 1,
+          "supplyTempC": 7,
+          "returnTempC": 12
+         }
+        ],
+        "flowPosition": 0.5,
+        "filmM2KW": 0.003
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "chilled-quarter",
+   "level": 0.25,
+   "flowPosition": 0.5,
+   "waterC": 16.5,
+   "supplyC": 15.5,
+   "steadyC": 16.604095577198596,
+   "heatW": -6.9397051465730435,
+   "responseC": [
+    19.36384482944837,
+    17.28621625097012,
+    16.645724532739482,
+    16.604099300659158
+   ],
+   "asset": {
+    "dimensions": {
+     "heightM": 1,
+     "massKg": 0
+    },
+    "materials": [
+     {
+      "id": "steel",
+      "title": {
+       "en": "steel",
+       "de": "steel"
+      },
+      "emissivity": 0.9,
+      "solarAbsorptivity": 0.1,
+      "source": "literature"
+     }
+    ],
+    "thermal": {
+     "environment": {
+      "airTempC": 21,
+      "meanRadiantTempC": 21,
+      "relativeHumidity": 0.5,
+      "windMS": 0.1,
+      "windDirectionDeg": 0,
+      "solarWM2": 0,
+      "diffuseFraction": 0.1,
+      "pressurePa": 101325
+     },
+     "passengers": [],
+     "operating": [
+      {
+       "id": "cooling",
+       "title": {
+        "en": "cooling",
+        "de": "cooling"
+       },
+       "levels": [
+        {
+         "v": 0,
+         "title": {
+          "en": "off",
+          "de": "aus"
+         }
+        },
+        {
+         "v": 1,
+         "title": {
+          "en": "rated",
+          "de": "Nennlast"
+         }
+        }
+       ]
+      }
+     ],
+     "emitters": [],
+     "assumptions": [],
+     "regions": [
+      {
+       "id": "plate",
+       "title": {
+        "en": "plate",
+        "de": "plate"
+       },
+       "kind": "heater",
+       "model": "hydronic",
+       "material": "steel",
+       "areaM2": 0.2,
+       "characteristicLengthM": 0.6,
+       "geometry": "vertical-plate",
+       "skyViewFactor": 0.5,
+       "layers": [],
+       "heatCapacityJM2K": 22000.0,
+       "source": "illustrative",
+       "hydronic": {
+        "key": "cooling",
+        "rows": [
+         {
+          "v": 0.5,
+          "supplyTempC": 10,
+          "returnTempC": 14
+         },
+         {
+          "v": 1,
+          "supplyTempC": 7,
+          "returnTempC": 12
          }
         ],
         "flowPosition": 0.5,

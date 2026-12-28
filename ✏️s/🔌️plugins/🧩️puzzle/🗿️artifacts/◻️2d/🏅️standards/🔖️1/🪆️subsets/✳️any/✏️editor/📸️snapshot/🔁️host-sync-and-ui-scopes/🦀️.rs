@@ -4,6 +4,16 @@ use super::*;
 use semio_os_infinite_board_normal_focus::set_selection_ids;
 use semio_os_infinite_board_normal_gestures::set_transform_flags;
 
+fn puzzle2d_host_catalogs_json(snapshot: &Value) -> String {
+    let mut catalogs = board_kind_catalogs_or_inferred(snapshot).unwrap_or_else(|| json!({}));
+    for key in ["handleKinds", "wireKinds", "nodeKinds", "edgeKinds"] {
+        if catalogs.get(key).is_none() {
+            set_member(&mut catalogs, key, Value::Array(Vec::new()));
+        }
+    }
+    catalogs.to_string()
+}
+
 /// 🧱️ The expensive half of syncing `host` from `envelope`: a full `clear_scene()` + rebuild of
 /// every node/handle/edge plus the kind-catalog/kind-compat re-push. Only needed when the snapshot
 /// content actually changed — gated by `last_synced_fixture` in `handle`.
@@ -12,14 +22,11 @@ pub fn sync_host_fixture_content(host: &mut BoardHost, envelope: &Puzzle2dScene)
     let mut accepted = |_| true;
     let mut control = semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(64 * 1024 * 1024, &mut accepted);
     let _ = semio_os_infinite::board::io::text::snapshot_assembly::load_board_snapshot_json(&mut host.scene, &mut host.focus, &mut host.style, &mut host.outbox, &snapshot_json, &mut control);
-    if let Some(json) = board_kind_catalogs_json_or_inferred(&envelope.board_snapshot) {
-        let _ = host.style.set_board_kind_catalogs_from_json(&json);
-    }
-    if let Some(compat) = envelope.board_snapshot.get("meta").and_then(|value| value.get("kindCompatibility")).or_else(|| envelope.board_snapshot.get("kindCompatibility")) {
-        let json = semio_framework_pack_json::to_json_string(compat); {
-            let _ = host.style.set_handle_link_compat_from_json(&json);
-        }
-    }
+    let snapshot = &envelope.board_snapshot;
+    let _ = host.style.set_board_kind_catalogs_from_json(&puzzle2d_host_catalogs_json(snapshot));
+    let compatibility = snapshot.get("meta").and_then(|meta| meta.get("kindCompatibility"))
+        .or_else(|| snapshot.get("kindCompatibility")).map_or_else(|| "[]".to_string(), Value::to_string);
+    let _ = host.style.set_handle_link_compat_from_json(&compatibility);
 }
 
 /// 🪶️ The cheap half of syncing `host` from `envelope`: plain setters mirroring ephemeral view state

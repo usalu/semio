@@ -2,7 +2,7 @@
 
 use super::*;
 use semio_s_artifact_puzzle_2d_snapshot::editor::puzzle2d::terminology::puzzle2d_localized;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 fn manifest_catalog_rows(kinds: &[semio_framework_graph_manifest::KindDef]) -> Value {
     Value::Array(
@@ -23,23 +23,46 @@ fn manifest_catalog_rows(kinds: &[semio_framework_graph_manifest::KindDef]) -> V
     )
 }
 
-/// 🗂️ Board engine catalogs for a manifest id. Every shipped puzzle2d document names a
-/// `meta.manifestId` and carries no catalogs of its own, so this — not `meta.kindCatalogs` — is where
-/// their node/handle kinds actually come from. Each row is the manifest row's `id`/`name` merged with
-/// its flattened `presentation`. Port kinds without a `presentation.color` are dropped because the
-/// engine rejects a colourless handle kind outright, which would discard the whole catalog push.
-pub fn manifest_board_kind_catalogs_json(manifest_id: &str) -> Option<String> {
+fn manifest_board_kind_catalogs(manifest_id: &str) -> Option<Value> {
     let manifest = crate::standards::v1::subsets::any::schema::graph_manifest::manifest_by_id(manifest_id)?;
     let visual_port_kinds: Vec<semio_framework_graph_manifest::KindDef> = manifest.port_kinds.iter().filter(|kind| kind.presentation.as_ref().is_some_and(|p| p.get("color").is_some())).cloned().collect();
-    Some(
-        json!({
-            "handleKinds": manifest_catalog_rows(&visual_port_kinds),
-            "wireKinds": manifest_catalog_rows(&manifest.wire_kinds),
-            "nodeKinds": manifest_catalog_rows(&manifest.node_kinds),
-            "edgeKinds": manifest_catalog_rows(&manifest.edge_kinds),
-        })
-        .to_string(),
-    )
+    Some(json!({
+        "handleKinds": manifest_catalog_rows(&visual_port_kinds),
+        "wireKinds": manifest_catalog_rows(&manifest.wire_kinds),
+        "nodeKinds": manifest_catalog_rows(&manifest.node_kinds),
+        "edgeKinds": manifest_catalog_rows(&manifest.edge_kinds),
+    }))
+}
+
+pub fn manifest_board_kind_catalogs_json(manifest_id: &str) -> Option<String> {
+    manifest_board_kind_catalogs(manifest_id).map(|catalogs| catalogs.to_string())
+}
+
+fn snapshot_manifest_catalogs(snapshot: &Value) -> Option<Value> {
+    manifest_board_kind_catalogs(snapshot.get("meta")?.get("manifestId")?.as_str()?)
+}
+
+fn kind_overlay_key(row: &Value) -> Option<(Option<String>, String)> {
+    let owner = row.get("nodeKind").and_then(Value::as_str).map(str::to_owned);
+    Some((owner, row.get("id")?.as_str()?.to_owned()))
+}
+
+fn overlay_kind_rows(base: &mut Vec<Value>, authored: Vec<Value>) {
+    if authored.is_empty() {
+        return;
+    }
+    let mut positions: BTreeMap<_, _> = base.iter().enumerate().filter_map(|(index, row)| {
+        Some((kind_overlay_key(row)?, index))
+    }).collect();
+    for row in authored {
+        let Some(key) = kind_overlay_key(&row) else { continue };
+        let index = *positions.entry(key).or_insert(base.len());
+        if index == base.len() {
+            base.push(row);
+        } else {
+            base[index] = row;
+        }
+    }
 }
 
 fn catalog_row_subset(row: &Value, keys: &[&str]) -> Value {
@@ -60,32 +83,58 @@ fn catalog_rows_subset(catalogs: &Value, slice: &str, keys: &[&str]) -> Option<V
     Some(Value::Array(rows.iter().map(|row| catalog_row_subset(row, keys)).collect()))
 }
 
-/// 🗂️ Projects the document's `meta.kindCatalogs` onto the board engine's catalog contract. The
-/// document owns `nodes`/`🐙️handles`/`edges`/`wires` ([`Puzzle2dKindCatalogs`]) while
-/// `BoardHost::set_board_kind_catalogs_from_json` reads `nodeKinds`/`handleKinds`/`edgeKinds`/`wireKinds`
-/// and rejects any row still carrying the document's `label`, so each row is narrowed to the keys the
-/// engine actually reads. Without this the engine's `node_kinds` map stays empty and every
-/// brush/fill candidate lookup silently yields nothing. A slice absent from the document is left out
-/// entirely rather than emitted empty, because the engine reads an omitted array as "leave that
-/// slice alone" and an empty one as "clear it".
-///
-/// Documents that carry no `meta.kindCatalogs` of their own — which is every shipped example, they
-/// name a `meta.manifestId` instead — resolve their catalogs from the compile-time manifest registry
-/// via [`manifest_board_kind_catalogs_json`].
-pub fn board_kind_catalogs_json(snapshot: &Value) -> Option<String> {
-    let meta = snapshot.get("meta");
-    meta.and_then(|meta| meta.get("kindCatalogs")).and_then(document_board_kind_catalogs_json).or_else(|| meta.and_then(|meta| meta.get("manifestId")).and_then(Value::as_str).and_then(manifest_board_kind_catalogs_json))
+fn resolved_board_kind_catalogs(snapshot: &Value) -> Option<Value> {
+    let manifest = snapshot_manifest_catalogs(snapshot);
+    let authored = snapshot.get("meta").and_then(|meta| meta.get("kindCatalogs")).and_then(document_board_kind_catalogs);
+    let (mut manifest, mut authored) = match (manifest, authored) {
+        (Some(Value::Object(manifest)), Some(Value::Object(authored))) => (manifest, authored),
+        (manifest, authored) => return authored.or(manifest),
+    };
+    for key in ["nodeKinds", "handleKinds", "wireKinds", "edgeKinds"] {
+        let Some(Value::Array(rows)) = authored.remove(key) else { continue };
+        if let Some(Value::Array(base)) = manifest.get_mut(key) {
+            overlay_kind_rows(base, rows);
+        } else {
+            manifest.insert(key, Value::Array(rows));
+        }
+    }
+    Some(Value::Object(manifest))
 }
 
-/// 🗂️ The `meta.kindCatalogs` half of [`board_kind_catalogs_json`]. Returns `None` when the document
-/// contributes no node kinds, so a document carrying an empty catalog bundle still falls through to
-/// its manifest rather than clearing the engine's catalogs.
-fn document_board_kind_catalogs_json(catalogs: &Value) -> Option<String> {
+/// 🗂️ Projects the shipped manifest and document overlays onto the engine's kind catalog contract.
+pub fn board_kind_catalogs_json(snapshot: &Value) -> Option<String> {
+    resolved_board_kind_catalogs(snapshot).map(|catalogs| catalogs.to_string())
+}
+
+fn document_handle_kind(row: &Value) -> Value {
+    let mut projected = catalog_row_subset(row, &["id", "name", "color", "defaultWireKind", "scale"]);
+    if let Some(owner) = row.get("catalogId").and_then(Value::as_str).filter(|id| !id.is_empty()) {
+        set_member(&mut projected, "nodeKind", json!(owner));
+    }
+    if projected.get("name").and_then(Value::as_str).is_none_or(|name| name.trim().is_empty()) {
+        if let Some(label) = row.get("label").and_then(Value::as_str) {
+            set_member(&mut projected, "name", json!(label));
+        }
+    }
+    projected
+}
+
+fn document_board_kind_catalogs(catalogs: &Value) -> Option<Value> {
     let node_kinds = catalogs.get("nodes").and_then(Value::as_array).map(|rows| {
         Value::Array(
             rows.iter()
                 .map(|row| {
                     let mut node = catalog_row_subset(row, &["id", "name", "icon", "color", "shape", "scale"]);
+                    if let Some(presentation) = row.get("presentation") {
+                        for field in ["shape", "radius", "width", "height", "color"] {
+                            if let Some(value) = presentation.get(field).filter(|value| !value.is_null()) {
+                                set_member(&mut node, field, value.clone());
+                            }
+                        }
+                        if let Some(icon) = presentation.get("iconKind").filter(|value| !value.is_null()) {
+                            set_member(&mut node, "icon", icon.clone());
+                        }
+                    }
                     let handles: Vec<Value> = row.get("handles").and_then(Value::as_array).map_or_else(Vec::new, |templates| {
                         templates.iter().filter(|template| template.get("handleKind").and_then(Value::as_str).is_some_and(|kind| !kind.trim().is_empty())).map(|template| catalog_row_subset(template, &["handleKind", "angle", "radius"])).collect()
                     });
@@ -95,9 +144,10 @@ fn document_board_kind_catalogs_json(catalogs: &Value) -> Option<String> {
                 .collect(),
         )
     });
+    let handle_kinds = catalogs.get("handles").and_then(Value::as_array).map(|rows| Value::Array(rows.iter().map(document_handle_kind).collect()));
     let mut out = semio_framework_pack_json::Object::new();
     for (key, rows) in [
-        ("handleKinds", catalog_rows_subset(catalogs, "handles", &["id", "name", "color", "defaultWireKind", "scale"])),
+        ("handleKinds", handle_kinds),
         ("wireKinds", catalog_rows_subset(catalogs, "wires", &["id", "name", "defaultEdgeKind"])),
         ("nodeKinds", node_kinds),
         ("edgeKinds", catalog_rows_subset(catalogs, "edges", &["id", "name", "color", "stroke", "pattern", "sourceTip", "targetTip", "directed"])),
@@ -106,38 +156,47 @@ fn document_board_kind_catalogs_json(catalogs: &Value) -> Option<String> {
             out.insert(key.to_string(), rows);
         }
     }
-    let contributes_node_kinds = out.get("nodeKinds").and_then(Value::as_array).is_some_and(|rows| !rows.is_empty());
-    contributes_node_kinds.then(|| Value::Object(out).to_string())
+    let contributes_rows = out.iter().any(|(_, rows)| rows.as_array().is_some_and(|rows| !rows.is_empty()));
+    contributes_rows.then_some(Value::Object(out))
 }
 
-/// 🗂️ [`board_kind_catalogs_json`] under the SAME node-kind resolution law the fill run already uses
-/// (`precompute::fill::fill_kind_rows`): a brush or suggestion candidate can only be built from a node
-/// kind that carries handle templates, so a resolved catalog whose `nodeKinds` are all template-less —
-/// Concrete Forest's manifest rows are presentation only — falls back to the kinds the document itself
-/// implies ([`inferred_node_kind_rows`]), and a document resolving no catalog at all uses them outright.
-/// Without this the engine's usable `node_kinds` map stays empty and every candidate lookup silently
-/// yields nothing: a picker that opens on a free handle and lists nothing forever.
+/// 🧩️ Resolves placement kinds and supplies inferred templates when the catalog has none.
 pub fn board_kind_catalogs_json_or_inferred(snapshot: &Value) -> Option<String> {
-    let inferred = || {
-        let rows = inferred_node_kind_rows(snapshot);
-        (!rows.is_empty()).then_some(rows)
+    board_kind_catalogs_or_inferred(snapshot).map(|catalogs| catalogs.to_string())
+}
+
+/// 🧮️ Supplies the same resolved rows to fill without serializing them through JSON.
+pub fn board_kind_catalogs_or_inferred(snapshot: &Value) -> Option<Value> {
+    let mut catalogs = resolved_board_kind_catalogs(snapshot).unwrap_or_else(|| json!({}));
+    let object = catalogs.as_object_mut()?;
+    let mut rows = match object.remove("nodeKinds") {
+        Some(Value::Array(rows)) => rows,
+        _ => Vec::new(),
     };
-    let Some(json) = board_kind_catalogs_json(snapshot) else {
-        return inferred().map(|rows| json!({ "nodeKinds": Value::Array(rows) }).to_string());
-    };
-    let Some(mut catalogs) = semio_framework_pack_json::parse(&json,semio_framework_pack_json::JsonMemberPolicy::Reject).ok().filter(|value| value.as_object().is_some()) else {
-        return Some(json);
-    };
-    let templated = catalogs.get("nodeKinds").and_then(Value::as_array).is_some_and(|rows| rows.iter().any(|row| row.get("handles").and_then(Value::as_array).is_some_and(|handles| !handles.is_empty())));
-    if templated {
-        return Some(json);
-    }
-    match inferred() {
-        Some(rows) => {
-            set_member(&mut catalogs, "nodeKinds", Value::Array(rows));
-            Some(catalogs.to_string())
+    if !rows.iter().any(|row| row.get("handles").and_then(Value::as_array).is_some_and(|handles| !handles.is_empty())) {
+        let mut inferred = inferred_node_kind_rows(snapshot);
+        let positions: BTreeMap<String, usize> = inferred.iter().enumerate().filter_map(|(index, row)| {
+            Some((row.get("id")?.as_str()?.to_owned(), index))
+        }).collect();
+        for row in &mut rows {
+            let Some(id) = row.get("id").and_then(Value::as_str) else { continue };
+            let Some(&index) = positions.get(id) else { continue };
+            let Value::Object(mut observed) = std::mem::replace(&mut inferred[index], Value::Null) else { continue };
+            let Some(authored) = row.as_object() else { continue };
+            for (field, value) in authored.iter() {
+                if field != "handles" {
+                    observed.insert(field, value.clone());
+                }
+            }
+            *row = Value::Object(observed);
         }
-        None => Some(json),
+        rows.extend(inferred.into_iter().filter(|row| !row.is_null()));
+    }
+    if !rows.is_empty() || !object.is_empty() {
+        object.insert("nodeKinds", Value::Array(rows));
+        Some(catalogs)
+    } else {
+        None
     }
 }
 
@@ -170,24 +229,20 @@ pub fn inferred_kind_entries(snapshot: &Value, field: &str) -> Vec<Value> {
     ids.into_iter().map(|id| json!({ "id": id, "name": id })).collect()
 }
 
-/// 🧬️ The node kind rows a catalog-less document IMPLIES: one row per distinct `nodeKind`, shaped like
-/// the first node carrying it — shape, size (as the engine's `scale` of its 96-unit kind footprint),
-/// icon and that node's handles as templates. A document that came from no manifest (Concrete Forest,
-/// or any board a user drew) has exactly the kinds it shows, so the catalogue panel offers them and
-/// the fill can place them; a document whose meta carries `kindCatalogs` never reaches this.
+/// 🧬️ Infers kind rows from the first placed node of each kind, in document order.
 pub fn inferred_node_kind_rows(snapshot: &Value) -> Vec<Value> {
-    let mut rows: Vec<Value> = Vec::new();
+    let mut rows = Vec::new();
+    let mut seen = BTreeSet::new();
     for node in board_snapshot_nodes(snapshot) {
         let Some(kind) = node.get("nodeKind").and_then(Value::as_str).filter(|kind| !kind.is_empty()) else { continue };
-        if rows.iter().any(|row| row.get("id").and_then(Value::as_str) == Some(kind)) {
+        if !seen.insert(kind) {
             continue;
         }
         let rectangle = node.get("shape").and_then(Value::as_str) == Some("rectangle");
-        let size = if rectangle {
-            node.get("width").and_then(Value::as_f64).unwrap_or(48.0).max(node.get("height").and_then(Value::as_f64).unwrap_or(48.0))
-        } else {
-            node.get("radius").and_then(Value::as_f64).unwrap_or(24.0) * 2.0
-        };
+        let width = node.get("width").and_then(Value::as_f64).unwrap_or(48.0);
+        let height = node.get("height").and_then(Value::as_f64).unwrap_or(48.0);
+        let radius = node.get("radius").and_then(Value::as_f64).unwrap_or(24.0);
+        let size = if rectangle { width.max(height) } else { radius * 2.0 };
         let handles: Vec<Value> = node
             .get("handles")
             .and_then(Value::as_array)
@@ -204,7 +259,7 @@ pub fn inferred_node_kind_rows(snapshot: &Value) -> Vec<Value> {
                     .collect()
             })
             .unwrap_or_default();
-        let mut row = json!({ "id": kind, "name": kind, "shape": if rectangle { "rectangle" } else { "circle" }, "scale": size / 96.0, "radius": size * 0.5, "width": size, "height": size, "handles": handles });
+        let mut row = json!({ "id": kind, "name": kind, "shape": if rectangle { "rectangle" } else { "circle" }, "scale": size / 96.0, "radius": radius, "width": width, "height": height, "handles": handles });
         if let Some(icon) = node.get("iconKind").and_then(Value::as_str) {
             set_member(&mut row, "iconKind", json!(icon));
         }
@@ -213,26 +268,15 @@ pub fn inferred_node_kind_rows(snapshot: &Value) -> Vec<Value> {
     rows
 }
 
-/// 🗂️ The node-kind rows a document actually offers: its own `meta.kindCatalogs.nodes` when it
-/// declares them, else the rows its `meta.manifestId` declares, else the rows its own nodes imply.
-/// One seam so the catalogue panel, the `addNode` arg form and the Add Node dialog can never drift
-/// onto different kind sets.
+/// 🗂️ Lists shipped and authored kinds in catalog order for the picker and Add Node dialog.
 pub fn puzzle2d_node_kind_rows(snapshot: &Value) -> Vec<Value> {
-    if let Some(rows) = kind_catalog_entries(snapshot, "nodes").filter(|rows| !rows.is_empty()) {
-        return rows.to_vec();
-    }
-    let manifest_rows = snapshot
-        .get("meta")
-        .and_then(|meta| meta.get("manifestId"))
-        .and_then(Value::as_str)
-        .and_then(manifest_board_kind_catalogs_json)
-        .and_then(|json| semio_framework_pack_json::parse(&json,semio_framework_pack_json::JsonMemberPolicy::Reject).ok())
+    let mut rows = snapshot_manifest_catalogs(snapshot)
         .and_then(|catalogs| catalogs.get("nodeKinds").and_then(Value::as_array).cloned())
         .unwrap_or_default();
-    if !manifest_rows.is_empty() {
-        return manifest_rows;
+    if let Some(authored) = kind_catalog_entries(snapshot, "nodes") {
+        overlay_kind_rows(&mut rows, authored.to_vec());
     }
-    inferred_kind_entries(snapshot, "nodes")
+    if rows.is_empty() { inferred_kind_entries(snapshot, "nodes") } else { rows }
 }
 
 /// 🗂️ The `kind` options the `addNode` arg form and the Add Node dialog offer. `AppDefinition` is

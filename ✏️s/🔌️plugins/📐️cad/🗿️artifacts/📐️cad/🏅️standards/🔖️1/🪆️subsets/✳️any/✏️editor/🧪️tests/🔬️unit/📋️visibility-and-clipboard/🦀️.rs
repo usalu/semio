@@ -344,7 +344,10 @@ fn an_unpublished_child_emission_is_dropped_without_a_panic() {
 
 /// ⌨️ One action as the page sends it, settled; a refusal comes back as its text.
 async fn press(app: &mut CadFixtureApp, action: &str, args: Option<semio_framework_value::DslValue>) -> Result<(), String> {
-    let meta = window_meta(WINDOW, building::WINDOW_KIND_ID);
+    press_in(app, action, args, window_meta(WINDOW, building::WINDOW_KIND_ID)).await
+}
+
+async fn press_in(app: &mut CadFixtureApp, action: &str, args: Option<semio_framework_value::DslValue>, meta: semio_plugin::ActionMeta) -> Result<(), String> {
     let dispatched = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, action, args, &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.map(drop).map_err(|fault| format!("{fault:?}"));
     if dispatched.is_ok() {
         settle(app).await;
@@ -444,6 +447,137 @@ async fn select_all_takes_what_a_click_could_take() {
     assert!(refused.as_ref().is_err_and(|fault| fault.contains("app.selection.nothing-to-select")), "{refused:?}");
     undo(&mut app).await;
     assert_eq!(shown(&app).await, takeable, "one undo brings them all back");
+    close(&mut app);
+}
+
+/// 🪟️ Show All clears the addressed isolation and leaves one ordinary document visibility edit.
+#[semio_framework_async_macros::async_test]
+async fn show_all_clears_the_window_and_undoes_document_visibility() {
+    let manifest = semio_s_artifact_cad_cad_manifest::create_cad_app();
+    let command = manifest.commands.iter().find(|command| command.id == "showAll").expect("Show All command");
+    assert_eq!(command.kind, semio_plugin::ActionKind::Mutation);
+    let wire = semio_framework_value::ToValue::to_value(command);
+    let writes = wire.get("semantics").and_then(|value| value.get("effects")).and_then(|value| value.get("writes"))
+        .and_then(semio_framework_value::DslValue::as_array).expect("descriptor writes");
+    assert_eq!(writes.iter().filter_map(semio_framework_value::DslValue::as_str).collect::<Vec<_>>(), ["artifact:{self}", "config:{window}"]);
+    let mut app = new_app().await;
+    let ids = walls(&mut app).await;
+    act(&mut app, "patchObject", json!({ "objectId": ids[1], "field": "hidden", "value": "true" })).await;
+    let targets = semio_framework_pack_json::to_json_string(&semio_framework_value::DslValue::Array(vec![semio_framework_value::DslValue::object([
+        ("id".into(), semio_framework_value::DslValue::String(ids[0].clone())),
+        ("granularity".into(), semio_framework_value::DslValue::String("object".into())),
+    ])]));
+    let select = [("domainId", semio_s_artifact_cad_cad_kit::CAD_INTERACTION_DOMAIN), ("targets", targets.as_str()), ("merge", "replace"), ("method", "pick")];
+    let pick = semio_framework_value::DslValue::object(select.map(|(key, value)| (key.to_string(), semio_framework_value::DslValue::String(value.into()))));
+    press(&mut app, "interactionSelect", Some(pick)).await.expect("select the first wall");
+    act(&mut app, "isolateSelection", json!({})).await;
+    act(&mut app, "showAll", json!({})).await;
+    assert!(shown(&app).await.contains(&ids[1]), "Show All restores the document’s hidden wall");
+    press(&mut app, "selectAll", None).await.expect("select the shown walls");
+    assert!(selection(&app).await.contains(&ids[1]), "Show All also clears the window isolation");
+    undo(&mut app).await;
+    assert!(!shown(&app).await.contains(&ids[1]), "one undo restores the hidden document state");
+    redo(&mut app).await;
+    assert!(shown(&app).await.contains(&ids[1]), "redo restores document visibility");
+    close(&mut app);
+}
+
+/// 🎯️ The addressed viewport gates its two view commands independently of document selection.
+#[semio_framework_async_macros::async_test]
+async fn pane_view_commands_require_a_shown_selection_in_that_window() {
+    let fixture = semio_framework_pack_json::from_json_str(include_str!("pane-view-selection.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("pane view selection fixture");
+    let mut app = new_app().await;
+    let ids = walls(&mut app).await;
+    let shape_meta = window_meta(shape::WINDOW_KIND_ID, shape::WINDOW_KIND_ID);
+    press_in(&mut app, "selectAll", None, shape_meta).await.expect("select Shape objects");
+    let shape_id = selection(&app).await.first().expect("a Shape object").clone();
+    let known = [("shape", &shape_id), ("wall-a", &ids[0]), ("wall-b", &ids[1])];
+    fn menu_row<'a>(items: &'a [semio_plugin::ContextMenuItemSpec], id: &str) -> Option<&'a semio_plugin::ContextMenuItemSpec> {
+        items.iter().find_map(|item| {
+            if item.id == id { Some(item) } else { item.children.as_deref().and_then(|children| menu_row(children, id)) }
+        })
+    }
+    for case in annotation_layer_lock_rows(&fixture, "cases") {
+        let pane = case.get("pane").and_then(semio_framework_value::DslValue::as_str).expect("pane");
+        if !annotation_layer_lock_rows(case, "hidden").is_empty() {
+            let targets = format!(r#"[{{"id":"{}","granularity":"object"}}]"#, ids[0]);
+            let pick = [("domainId", semio_s_artifact_cad_cad_kit::CAD_INTERACTION_DOMAIN), ("targets", targets.as_str()), ("merge", "replace"), ("method", "pick")];
+            press_in(&mut app, "interactionSelect", Some(semio_framework_value::DslValue::object(pick.map(|(key, value)| (key.to_string(), semio_framework_value::DslValue::String(value.into()))))), window_meta(pane, pane)).await.expect("pick first wall for isolate");
+            let command = command_from_action("isolateSelection", Some(&json!({})));
+            dispatch_original_fixture_command(&mut app.0, &command, &window_meta(pane, pane), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("isolate first wall");
+            settle(&mut app).await;
+        }
+        let targets = annotation_layer_lock_rows(case, "selected").iter().map(|name| {
+            let id = known.iter().find(|(key, _)| Some(*key) == name.as_str()).expect("known object").1;
+            semio_framework_value::DslValue::object([("id".into(), semio_framework_value::DslValue::String(id.clone())), ("granularity".into(), semio_framework_value::DslValue::String("object".into()))])
+        }).collect::<Vec<_>>();
+        let window = window_meta(pane, pane);
+        if targets.is_empty() {
+            press_in(&mut app, "clearSelection", None, window).await.expect("clear selection");
+        } else {
+            let targets = semio_framework_pack_json::to_json_string(&semio_framework_value::DslValue::Array(targets));
+            let select = [("domainId", semio_s_artifact_cad_cad_kit::CAD_INTERACTION_DOMAIN), ("targets", targets.as_str()), ("merge", "replace"), ("method", "pick")];
+            press_in(&mut app, "interactionSelect", Some(semio_framework_value::DslValue::object(select.map(|(key, value)| (key.to_string(), semio_framework_value::DslValue::String(value.into()))))), window).await.expect("select fixture objects");
+        }
+        let engagements = app.window_engagements(&four_pane_view()).await;
+        let engagement = engagements.get(pane).expect("window engagement");
+        let disabled = engagement.controls.iter().flatten().find_map(|control| match control {
+            semio_plugin::WindowEngagementControl::CatalogueState { disabled, .. } => Some(disabled),
+            _ => None,
+        }).expect("Actions state");
+        let request = semio_plugin::ContextMenuRequest { menu: semio_plugin::UiMenuRef { id: "world3d".into(), args: None }, surface: None, window_instance_id: Some(pane.into()), point: None };
+        let view = ViewModel { window_id: Some(pane.into()), active_window_kind_id: Some(pane.into()), ..four_pane_view() };
+        let menu = semio_plugin::PluginApp::context_menu(&mut app.0, &request, &view).await;
+        let expected = annotation_layer_lock_rows(case, "disabled");
+        for id in ["zoomSelection", "isolateSelection", "deleteObject", "cut"] {
+            let expected = expected.iter().any(|entry| entry.as_str() == Some(id));
+            assert_eq!(disabled.contains(&edit::catalogue::cad_catalogue_row_id(id)), expected, "{pane}/{id} in Actions");
+            assert_eq!(menu_row(&menu, id).expect("context menu command").disabled == Some(true), expected, "{pane}/{id} in the context menu");
+        }
+    }
+    close(&mut app);
+}
+
+/// 🔍️ Select All sees the addressed window's isolation even after the selection has been cleared.
+#[semio_framework_async_macros::async_test]
+async fn select_all_respects_only_the_invoking_windows_isolation() {
+    let fixture = semio_framework_pack_json::from_json_str(include_str!("select-all-isolation.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("selection fixture");
+    let cases = annotation_layer_lock_rows(&fixture, "cases");
+    let mut app = new_app().await;
+    let ids = walls(&mut app).await;
+    let shape_meta = || window_meta("cad-window-shape", shape::WINDOW_KIND_ID);
+    press_in(&mut app, "selectAll", None, shape_meta()).await.expect("select all in Shape");
+    let shape_selection = selection(&app).await;
+    let shape_a = shape_selection.first().expect("shape object");
+    let known = [("wall-a", &ids[0]), ("wall-b", &ids[1]), ("shape-a", shape_a)];
+    let isolate_id = annotation_layer_lock_rows(&fixture, "isolate")[0].as_str().expect("isolate id");
+    let isolated = known.iter().find(|(name, _)| *name == isolate_id).expect("isolate object").1;
+    let targets = semio_framework_pack_json::to_json_string(&semio_framework_value::DslValue::Array(vec![semio_framework_value::DslValue::object([
+        ("id".into(), semio_framework_value::DslValue::String(isolated.clone())),
+        ("granularity".into(), semio_framework_value::DslValue::String("object".into())),
+    ])]));
+    let pick = semio_framework_value::DslValue::object([("domainId", semio_s_artifact_cad_cad_kit::CAD_INTERACTION_DOMAIN), ("targets", targets.as_str()), ("merge", "replace"), ("method", "pick")].map(|(key, value)| (key.to_string(), semio_framework_value::DslValue::String(value.into()))));
+    press(&mut app, "interactionSelect", Some(pick)).await.expect("pick one wall");
+    act(&mut app, "isolateSelection", json!({})).await;
+    press(&mut app, "clearSelection", None).await.expect("clear the prior pick");
+    for case in cases {
+        let in_shape = case.get("window").and_then(semio_framework_value::DslValue::as_str) == Some("shape");
+        let isolated_window = case.get("isolation").and_then(semio_framework_value::DslValue::as_bool) == Some(true);
+        if !isolated_window {
+            act(&mut app, "endIsolation", json!({})).await;
+        }
+        let meta = if in_shape { shape_meta() } else { window_meta(WINDOW, building::WINDOW_KIND_ID) };
+        press_in(&mut app, "selectAll", None, meta).await.expect("select all in the addressed window");
+        let selected = selection(&app).await;
+        let selected_known: Vec<_> = known.iter().filter(|(_, id)| selected.contains(id)).map(|(name, _)| *name).collect();
+        let expected: Vec<_> = annotation_layer_lock_rows(case, "selected").iter().map(|id| id.as_str().expect("expected selection id")).collect();
+        assert_eq!(selected_known, expected);
+        if in_shape {
+            assert_eq!(selected, shape_selection);
+        } else if isolated_window {
+            assert_eq!(selected, vec![isolated.clone()]);
+        }
+    }
     close(&mut app);
 }
 

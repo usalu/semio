@@ -1,4 +1,4 @@
-/** 🔁️ The re-exec of a TypeScript client that meets a stale binary (a ledger row of a newer format): it runs the original command line again, published by the native launcher in the argv variable, in the binary of the generation `current.json` names, with a counter in the environment so it can never spin; the native door (`reinstall::heal`) does the same for native callers.
+/** 🔁️ The re-exec of a TypeScript client that meets a stale binary (a contract of the checkout newer than it reads; a ledger row of a newer format is none, it is counted as a foreign row): it runs the original command line again, published by the native launcher in the argv variable, in the binary of the generation `current.json` names, with a counter in the environment so it can never spin; the native door (`reinstall::heal`) does the same for native callers.
  * @see ../../🧬️schema/🔣️.json (`Protocol`)
  * @see ../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/🦀️.rs */
 import {spawnSync} from "node:child_process";

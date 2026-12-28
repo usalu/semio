@@ -4,25 +4,44 @@ use semio_framework_3d_mesh_contract::{MeshKernelError, MeshResult, Vec3};
 use semio_framework_mesh_engine::face_triangulation::{face_is_collinear, outline_defect, triangulate_face, TriangulationRefusal};
 
 //#region Polygon
+/// 🧮️ Accumulates a polygon's Newell direction one edge at a time in double precision.
+pub struct NewellNormal {
+    origin: [f64; 3],
+    sum: [f64; 3],
+}
+
+impl NewellNormal {
+    pub fn new(origin: Vec3) -> Self {
+        Self { origin: origin.0.map(f64::from), sum: [0.0; 3] }
+    }
+
+    pub fn add_edge(&mut self, a: Vec3, b: Vec3) {
+        let [ax, ay, az] = std::array::from_fn(|axis| f64::from(a.0[axis]) - self.origin[axis]);
+        let [bx, by, bz] = std::array::from_fn(|axis| f64::from(b.0[axis]) - self.origin[axis]);
+        self.sum[0] += (ay - by) * (az + bz);
+        self.sum[1] += (az - bz) * (ax + bx);
+        self.sum[2] += (ax - bx) * (ay + by);
+    }
+
+    pub fn finish(self) -> Vec3 {
+        let [x, y, z] = self.sum;
+        let length = x.hypot(y).hypot(z);
+        if length == 0.0 {
+            return Vec3::ZERO;
+        }
+        Vec3::new((x / length) as f32, (y / length) as f32, (z / length) as f32)
+    }
+}
+
 /// 🧭️ Unit Newell normal evaluated relative to the first corner in double precision.
 pub fn newell_normal(positions: &[Vec3]) -> Vec3 {
-    let n = positions.len();
-    let Some(origin) = positions.first() else { return Vec3::ZERO; };
-    let mut nx = 0.0f64;
-    let mut ny = 0.0f64;
-    let mut nz = 0.0f64;
-    for i in 0..n {
-        let a = positions[i];
-        let b = positions[(i + 1) % n];
-        let (ax, ay, az) = (a.x() as f64 - origin.x() as f64, a.y() as f64 - origin.y() as f64, a.z() as f64 - origin.z() as f64);
-        let (bx, by, bz) = (b.x() as f64 - origin.x() as f64, b.y() as f64 - origin.y() as f64, b.z() as f64 - origin.z() as f64);
-        nx += (ay - by) * (az + bz);
-        ny += (az - bz) * (ax + bx);
-        nz += (ax - bx) * (ay + by);
+    let Some(&origin) = positions.first() else { return Vec3::ZERO };
+    let mut normal = NewellNormal::new(origin);
+    let edges = positions.iter().copied().zip(positions.iter().copied().cycle().skip(1));
+    for (a, b) in edges {
+        normal.add_edge(a, b);
     }
-    let length = nx.hypot(ny).hypot(nz);
-    if length == 0.0 { return Vec3::ZERO; }
-    Vec3::new((nx / length) as f32, (ny / length) as f32, (nz / length) as f32)
+    normal.finish()
 }
 
 pub type Vec3f64 = (f64, f64, f64);

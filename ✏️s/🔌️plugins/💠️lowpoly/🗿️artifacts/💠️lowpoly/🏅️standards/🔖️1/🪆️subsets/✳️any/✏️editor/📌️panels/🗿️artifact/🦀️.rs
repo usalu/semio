@@ -5,7 +5,7 @@
 //! objects, each object row windows its three component groups, and each group row windows one leaf per
 //! raw mesh element id. A real lowpoly mesh has hundreds of vertices per object; building one row each
 //! used to overflow the fixed child list and fail the whole panel with `ui.fixed-capacity`. Only the
-//! entry ids are materialised eagerly (a `Vec<u32>` per group) — the row closure runs once per row the
+//! Component groups declare their logical lengths and provide one indexed row per element the
 //! host's window actually asks for. Picks cost zero argument arena: the tree carries ONE
 //! `interactionSelect` binding and each row names only its granularity.
 
@@ -18,7 +18,7 @@ use semio_plugin::plugin_app_close_prelude::{BuiltNode, RowActionPlacement};
 use semio_plugin::{Buildable, HasBase};
 use semio_plugin::row_action;
 use semio_plugin::row_target;
-use semio_plugin::tree_window_item;
+use semio_plugin::{tree_window_indexed_item, tree_window_item};
 use semio_ui_locale::LabelText;
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::PanelGroup;
@@ -72,48 +72,49 @@ fn pick_item(id: &str, label: impl AsRef<str>, icon: &str, granularity: &str) ->
         .granularity(ui_key(granularity, "lowpoly row granularity admission failed")?))
 }
 
-/// 🧩️ One object's component group: the mesh granularity it picks at, and the raw element ids a window
-/// indexes into. Only the ids are materialised here — a row is built per element the host asks for.
+/// 🧩️ One object's component group and the number of indexed mesh elements it exposes.
 struct ComponentGroup {
     mode: &'static str,
     label: LabelText,
     icon: &'static str,
-    ids: Vec<u32>,
+    count: usize,
 }
 
 fn component_groups(object: &LowpolyObject, doc: &LowpolyDocument, labels: &LowpolyLabels) -> [ComponentGroup; 3] {
     let mesh = doc.object_index(&object.id).ok().and_then(|index| doc.mesh_at(index));
-    let ids = |count: usize| (0..count as u32).collect::<Vec<u32>>();
     [
-        ComponentGroup { mode: "vertex", label: labels.vertices, icon: "circle", ids: ids(mesh.map_or(0, |entry| entry.vertex_count())) },
-        ComponentGroup { mode: "edge", label: labels.edges, icon: "minus", ids: ids(mesh.map_or(0, |entry| entry.edge_count())) },
-        ComponentGroup { mode: "face", label: labels.faces, icon: "square", ids: ids(mesh.map_or(0, |entry| entry.face_count())) },
+        ComponentGroup { mode: "vertex", label: labels.vertices, icon: "circle", count: mesh.map_or(0, |entry| entry.vertex_count()) },
+        ComponentGroup { mode: "edge", label: labels.edges, icon: "minus", count: mesh.map_or(0, |entry| entry.edge_count()) },
+        ComponentGroup { mode: "face", label: labels.faces, icon: "square", count: mesh.map_or(0, |entry| entry.face_count()) },
     ]
 }
 
-/// 🔁️ A face row keeps its own `flipFaces` menu action on the row's ONE target `{faceIds}` — a row action is not a pick,
-/// so it survives the domain migration untouched.
-fn with_flip_normal(item: ui::TreeItemBuilder, id: u32, labels: &LowpolyLabels) -> UiAssemblyResult<ui::TreeItemBuilder> {
+/// 🔁️ The row's flip action carries the source mesh revision and that mesh's local face ID.
+fn with_flip_normal(item: ui::TreeItemBuilder, object: &LowpolyObject, id: u32, labels: &LowpolyLabels) -> UiAssemblyResult<ui::TreeItemBuilder> {
+    let Some(mesh) = object.mesh.as_ref() else { return Ok(item); };
     let face_ids = ui_value_list([ui_value_number(f64::from(id))])?;
-    let target = row_target(lowpoly_controller_id(), Some(ui_value_map([("faceIds", face_ids)])?), None)?;
+    let target = row_target(lowpoly_controller_id(), Some(ui_value_map([("objectId", ui_value_text(&object.id)?), ("meshRevision", ui_value_text(&mesh.child_id)?), ("faceIds", face_ids)])?), None)?;
     item.target(target).try_row_action(row_action("flip-vertical", labels.flip_normal.as_str(), "flipFaces", RowActionPlacement::Menu)?).map_err(|_| admission("lowpoly face row action admission failed"))
 }
 
-fn element_row(object_id: &str, group: &ComponentGroup, id: u32, labels: &LowpolyLabels) -> UiAssemblyResult<BuiltNode> {
-    let row_id = document_target_row_id(object_id, group.mode, id);
+fn element_row(object: &LowpolyObject, group: &ComponentGroup, id: u32, labels: &LowpolyLabels) -> UiAssemblyResult<BuiltNode> {
+    let row_id = document_target_row_id(&object.id, group.mode, id);
     let item = pick_item(&row_id, format!("{} {id}", group.label.as_str()), group.icon, group.mode)?;
-    let item = if group.mode == "face" { with_flip_normal(item, id, labels)? } else { item };
+    let item = if group.mode == "face" { with_flip_normal(item, object, id, labels)? } else { item };
     item.try_build().map_err(|_| admission("lowpoly component row admission failed"))
 }
 
-fn group_row(object_id: &str, group: &ComponentGroup, labels: &LowpolyLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
-    let id = format!("lowpoly-document.{object_id}.{}.group", group.mode);
+fn group_row(object: &LowpolyObject, group: &ComponentGroup, labels: &LowpolyLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+    let id = format!("lowpoly-document.{}.{}.group", object.id, group.mode);
     let item = ui::tree_item(ui_label(group.label.as_str())?)
         .try_id(&id)
         .map_err(|_| admission("lowpoly component group id admission failed"))?
         .icon(ui_key(group.icon, "lowpoly component group icon admission failed")?)
-        .description(UiText::try_from_string(group.ids.len().to_string()).map_err(|_| admission("lowpoly component count admission failed"))?);
-    tree_window_item(windows, item, &id, false, &group.ids, |element| element_row(object_id, group, *element, labels))
+        .description(UiText::try_from_string(group.count.to_string()).map_err(|_| admission("lowpoly component count admission failed"))?);
+    tree_window_indexed_item(windows, item, &id, false, group.count, |element| {
+        let id = u32::try_from(element).map_err(|_| admission("lowpoly component index exceeds mesh ID range"))?;
+        element_row(object, group, id, labels)
+    })
 }
 
 /// 🚩️ Visibility, lock and the flag icons of one row, read off the objects the row stands for.
@@ -179,7 +180,7 @@ fn object_row(view: LowpolyView<'_>, object: &LowpolyObject, doc: &LowpolyDocume
     let item = draggable(item, &object.id, false)?;
     let item = renamable(item, "patchObject", ui_value_map([("objectId", ui_value_text(&object.id)?), ("field", ui_value_text("name")?), ("value", ui_value_text(&object.name)?)])?)?;
     let groups = component_groups(object, doc, labels);
-    tree_window_item(windows, item, &row_id, view.snapshot.objects.len() == 1, &groups, |group| group_row(&object.id, group, labels, windows))
+    tree_window_item(windows, item, &row_id, view.snapshot.objects.len() == 1, &groups, |group| group_row(object, group, labels, windows))
 }
 
 /// 🌿️ One row of the object outline.

@@ -1,0 +1,16 @@
+{
+  "navigation": [
+    { "order": ["a", "b", "c"], "key": "PageUp", "expected": "b" },
+    { "order": ["c", "a", "b"], "key": "Home", "expected": "c" },
+    { "order": ["a", "b", "c"], "hiddenGroup": true, "key": "Home", "expected": "b" },
+    { "order": ["a", "b", "c"], "hiddenGroup": true, "key": "Enter", "expected": "b" }
+  ],
+  "sizes": [[780, 600], [320, 240], [240, 200], [390, 540]],
+  "groupSize": 12,
+  "seam": 0,
+  "touchMinimum": 44,
+  "labels": {
+    "en": ["Document", "Configure", "DocumentSelectionAndCollaborationPreferences"],
+    "de": ["Dokument", "Konfigurieren", "DokumentauswahlundZusammenarbeitseinstellungen"]
+  }
+}

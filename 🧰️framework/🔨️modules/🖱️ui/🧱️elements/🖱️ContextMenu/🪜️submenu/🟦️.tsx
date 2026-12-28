@@ -1,17 +1,22 @@
 import * as React from "react";
+import { isControlActivationClick } from "../../../🔨️modules/👂️dom-event-binding/🟦️.ts";
 import { reactHostPort } from "../../🔌️Ports/⚛️react/🟦️.ts";
 import { sharedBorderlessBoxProps } from "../../🗂️WindowChrome/shared-border.ts";
 import { type ContextMenuItem, contextMenuItemClassName, contextMenuShortcutClassName, renderContextMenuLeading } from "../🎨️item-render/🟦️.tsx";
 import { contextMenuItemAtPath, contextMenuOrdinals, contextMenuPathKey, contextMenuPathsEqual, contextMenuReasonId, renderContextMenuOrdinalBadge, renderContextMenuReason } from "../🧭️navigation/🟦️.tsx";
 
 export type FixedContextMenuRenderOptions = {
+  readonly keyboardFocus: React.RefObject<boolean>;
+  readonly menuOwner: () => HTMLElement | null;
   readonly rootItems: readonly ContextMenuItem[];
   readonly activePath: readonly number[];
   readonly submenuCollapsedAt: readonly number[] | null;
   readonly setActivePath: (path: number[], collapseSubmenuAt?: readonly number[] | null) => void;
+  readonly preview: (item: ContextMenuItem) => () => boolean;
+  readonly endPreview: (item: ContextMenuItem) => void;
   readonly onClose: () => void;
   /** 🎯️ Every rendered row hands its element in under {@link contextMenuPathKey}, so the controller can move real DOM focus onto the active row wherever that row was portaled to. */
-  readonly registerRow: (pathKey: string, node: HTMLButtonElement | null) => void;
+  readonly registerRow: (pathKey: string, node: HTMLElement | null) => void;
 };
 
 export function contextMenuWingPlacementsEqual(a: ReadonlyMap<string, ContextMenuWingPlacement>, b: ReadonlyMap<string, ContextMenuWingPlacement>): boolean {
@@ -72,7 +77,7 @@ export function contextMenuOpenWings(
   for (let depth = 0; depth < activePath.length; depth += 1) {
     const parentPath = activePath.slice(0, depth + 1);
     const item = contextMenuItemAtPath(root, parentPath);
-    if (!item?.children?.length) {
+    if (item?.disabled || !item?.children?.length) {
       break;
     }
     const submenuOpen =
@@ -106,7 +111,23 @@ export function contextMenuSubmenuPlacement(input: {
   return { left, top, flipped };
 }
 
+/** 🖱️ Scrolling can move a row under a stationary pointer without changing input devices. */
+function pointerPreview(keyboard: React.RefObject<boolean>, enter: () => void, leave: () => void) {
+  const resume = () => {
+    if (!keyboard.current) return;
+    keyboard.current = false;
+    enter();
+  };
+  return {
+    onPointerEnter: () => { if (!keyboard.current) enter(); },
+    onPointerMove: resume,
+    onPointerDown: resume,
+    onPointerLeave: () => { if (!keyboard.current) leave(); },
+  };
+}
+
 type ContextMenuSubmenuRowProps = {
+  readonly keyboardFocus: React.RefObject<boolean>;
   readonly item: ContextMenuItem;
   readonly rowPath: readonly number[];
   readonly ordinal: number | undefined;
@@ -114,10 +135,12 @@ type ContextMenuSubmenuRowProps = {
   readonly submenuOpen: boolean;
   readonly setActivePath: FixedContextMenuRenderOptions["setActivePath"];
   readonly registerRow: FixedContextMenuRenderOptions["registerRow"];
+  readonly preview: FixedContextMenuRenderOptions["preview"];
+  readonly endPreview: FixedContextMenuRenderOptions["endPreview"];
 };
 
-/** 🔘️ Parent-row button for a submenu: click toggles it open/closed; hover opens it after a short delay. Child rows render in the wing frame beside this row. */
-function ContextMenuSubmenuRow({ item, rowPath, ordinal, isActive, submenuOpen, setActivePath, registerRow }: ContextMenuSubmenuRowProps): React.ReactElement {
+/** 🌿 Parent menuitem toggles its wing on click and opens on delayed hover. The menu controller owns keyboard activation. */
+function ContextMenuSubmenuRow({ keyboardFocus, item, rowPath, ordinal, isActive, submenuOpen, setActivePath, registerRow, preview, endPreview }: ContextMenuSubmenuRowProps): React.ReactElement {
   const hoverTimerRef = reactHostPort.useRef<number | undefined>(undefined);
   const pathKey = contextMenuPathKey(rowPath);
   const clearHoverTimer = reactHostPort.useCallback((): void => {
@@ -126,28 +149,34 @@ function ContextMenuSubmenuRow({ item, rowPath, ordinal, isActive, submenuOpen, 
       hoverTimerRef.current = undefined;
     }
   }, []);
-  reactHostPort.useEffect(() => clearHoverTimer, [clearHoverTimer]);
+  reactHostPort.useLayoutEffect(() => clearHoverTimer, [clearHoverTimer, pathKey, item.disabled]);
   const toggleSubmenu = (): void => {
+    clearHoverTimer();
     if (item.disabled) return;
     setActivePath([...rowPath], submenuOpen ? [...rowPath] : null);
   };
   return (
     <div
       className="relative"
-      onPointerEnter={() => {
+      {...pointerPreview(keyboardFocus, () => {
         clearHoverTimer();
+        const pending = preview(item);
+        if (item.disabled) return;
         hoverTimerRef.current = window.setTimeout(() => {
           hoverTimerRef.current = undefined;
-          setActivePath([...rowPath], null);
+          if (!keyboardFocus.current && pending()) setActivePath([...rowPath], null);
         }, CONTEXT_MENU_SUBMENU_HOVER_DELAY_MS);
-      }}
-      onPointerLeave={clearHoverTimer}
+      }, () => {
+        clearHoverTimer();
+        endPreview(item);
+      })}
     >
-      <button
+      <div
         {...sharedBorderlessBoxProps}
         data-shared-border-cell=""
         id={item.id}
         ref={(node) => registerRow(pathKey, node)}
+        aria-keyshortcuts={item.keyshortcuts}
         aria-disabled={item.disabled || undefined}
         aria-describedby={contextMenuReasonId(item)}
         aria-expanded={submenuOpen}
@@ -159,11 +188,8 @@ function ContextMenuSubmenuRow({ item, rowPath, ordinal, isActive, submenuOpen, 
         data-selected={item.checked ? "true" : undefined}
         data-menu-action={item.action}
         onClick={toggleSubmenu}
-        onPointerEnter={() => item.onHover?.()}
-        onPointerLeave={() => item.onHoverEnd?.()}
         role="menuitem"
         tabIndex={-1}
-        type="button"
       >
         {renderContextMenuOrdinalBadge(ordinal)}
         {renderContextMenuLeading(item)}
@@ -177,14 +203,14 @@ function ContextMenuSubmenuRow({ item, rowPath, ordinal, isActive, submenuOpen, 
         <span aria-hidden className="ms-auto shrink-0 ps-tiny text-xs text-muted-foreground">
           ›
         </span>
-      </button>
+      </div>
     </div>
   );
 }
 
 export function renderFixedContextMenuItems(items: readonly ContextMenuItem[], pathPrefix: readonly number[], options: FixedContextMenuRenderOptions): React.ReactNode {
   const ordinals = contextMenuOrdinals(items);
-  const { activePath, submenuCollapsedAt, setActivePath, onClose, registerRow } = options;
+  const { activePath, submenuCollapsedAt, setActivePath, onClose, registerRow, preview, endPreview } = options;
   return items.map((item, index) => {
     const rowPath = [...pathPrefix, index];
     if (item.separator) {
@@ -203,25 +229,27 @@ export function renderFixedContextMenuItems(items: readonly ContextMenuItem[], p
       setActivePath(rowPath, null);
     };
     if (item.children?.length) {
-      const submenuOpen =
+      const submenuOpen = !item.disabled && (
         isContextMenuSubmenuOpen(activePath, rowPath) ||
-        (isActive && !(submenuCollapsedAt && contextMenuPathsEqual(submenuCollapsedAt, rowPath)));
+        (isActive && !(submenuCollapsedAt && contextMenuPathsEqual(submenuCollapsedAt, rowPath)))
+      );
       return (
-        <ContextMenuSubmenuRow key={item.id} item={item} rowPath={rowPath} ordinal={ordinal} isActive={isActive} submenuOpen={submenuOpen} setActivePath={setActivePath} registerRow={registerRow} />
+        <ContextMenuSubmenuRow keyboardFocus={options.keyboardFocus} key={item.id} item={item} rowPath={rowPath} ordinal={ordinal} isActive={isActive} submenuOpen={submenuOpen} setActivePath={setActivePath} registerRow={registerRow} preview={preview} endPreview={endPreview} />
       );
     }
     const role = item.checked === undefined ? "menuitem" : "menuitemcheckbox";
     return (
-      <button
+      <div
         {...sharedBorderlessBoxProps}
         data-shared-border-cell=""
         key={item.id}
         id={item.id}
         ref={(node) => {
           registerRow(contextMenuPathKey(rowPath), node);
-          if (node) Object.assign(node, { [Symbol.for("semio.menu-activation")]: item.disabled ? undefined : { run: () => item.onSelect?.(new Event("select")), close: onClose } });
+          if (node) Object.assign(node, { [Symbol.for("semio.menu-activation")]: item.disabled ? undefined : { owner: options.menuOwner, accepts: isControlActivationClick, run: () => item.onSelect?.(new Event("select")), close: onClose } });
         }}
         aria-checked={item.checked}
+        aria-keyshortcuts={item.keyshortcuts}
         aria-disabled={item.disabled || undefined}
         aria-describedby={contextMenuReasonId(item)}
         className={contextMenuItemClassName(item)}
@@ -235,14 +263,9 @@ export function renderFixedContextMenuItems(items: readonly ContextMenuItem[], p
           item.onSelect?.(event.nativeEvent);
           onClose();
         }}
-        onPointerEnter={() => {
-          activateRow();
-          item.onHover?.();
-        }}
-        onPointerLeave={() => item.onHoverEnd?.()}
+        {...pointerPreview(options.keyboardFocus, activateRow, () => endPreview(item))}
         role={role}
         tabIndex={-1}
-        type="button"
       >
         {renderContextMenuOrdinalBadge(ordinal)}
         {renderContextMenuLeading(item)}
@@ -253,7 +276,7 @@ export function renderFixedContextMenuItems(items: readonly ContextMenuItem[], p
             {item.shortcut}
           </span>
         ) : null}
-      </button>
+      </div>
     );
   });
 }

@@ -33,8 +33,51 @@ impl RetainedHistorySourceFrames{
  pub fn frame_is_receivable(&self)->bool{self.pending.is_some()&&self.receipt.is_none()&&!self.closing&&!self.closed}
  pub fn demands<S:RetainedWireByteSource+?Sized>(&self,source:&S,control:&dyn NativeDecodeCloseControl,body:usize)->Result<RetirementDemand,ValueError>{self.validate(source,control)?;if self.closed||self.receipt.is_some(){return Ok(Default::default())}Ok(RetirementDemand{copy_bytes:if self.closing||self.verified{0}else{body.min(self.range.1-self.position).max(usize::from(self.position<self.range.1))},depth:1,..Default::default()})}
  pub fn step<S:RetainedWireByteSource+?Sized>(&mut self,source:&S,control:&mut NativeDecodeControl<'_>,g:RetainedCloneGrant)->Result<RetainedHistorySourceFramesStep,ValueError>{self.validate(source,control)?;if self.closed||self.closing||self.receipt.is_some(){return Ok(RetainedHistorySourceFramesStep::Blocked)}if self.is_ready(){return Ok(RetainedHistorySourceFramesStep::Ready)}if self.pending.is_some(){return Ok(RetainedHistorySourceFramesStep::Frame)}let d=self.demands(source,control,g.maximum_copy_bytes)?;if !permits(g,d){return Ok(RetainedHistorySourceFramesStep::Blocked)}control.checkpoint()?;
-  if !self.verified{let initial=self.verifier.as_ref().unwrap().consumed();let result=(||{let verifier=self.verifier.as_mut().unwrap();for position in self.position..self.position+d.copy_bytes{let byte=source.byte_at(position).ok_or_else(||fault("original History verification source byte is absent"))?;let mut fuel=1;verifier.push(&[byte],&mut fuel).map_err(|_|fault("original History frame or commit verification failed"))?;self.position=position+1;}if self.position==self.range.1{let span=verifier.finish().map_err(|_|fault("original History frame verification is incomplete"))?;if span.sequence()==0||span.end()!=(self.range.1-self.range.0)as u64||span.tail()!=0{return Err(fault("original History requires one exact committed span"))}self.sequence=span.sequence();self.verifier=None;self.verified=true;self.position=self.range.0+32;}Ok(())})();let copied_bytes=self.verifier.as_ref().map_or(d.copy_bytes,|verifier|(verifier.consumed()-initial)as usize);let progress=RetainedCloneProgress{copied_items:1,copied_bytes,..Default::default()};self.publish(g,progress)?;if let Err(error)=result{self.cancel();return Err(error.with_retained_progress(progress))}return Ok(RetainedHistorySourceFramesStep::Progress)}
+  if !self.verified {
+      let initial = self.verifier.as_ref().unwrap().consumed();
+      let result = self.verify_range(source, d.copy_bytes);
+      let copied_bytes = self.verifier.as_ref().map_or(d.copy_bytes, |verifier| (verifier.consumed() - initial) as usize);
+      let progress = RetainedCloneProgress { copied_items: 1, copied_bytes, ..Default::default() };
+      self.publish(g, progress)?;
+      if let Err(error) = result {
+          self.cancel();
+          return Err(error.with_retained_progress(progress));
+      }
+      return Ok(RetainedHistorySourceFramesStep::Progress);
+  }
   let start=self.position;let mut position=start;let length=usize::try_from(scalar(source,&mut position,self.range.1)?).map_err(|_|fault("original verified frame extent exceeds platform"))?;if length<2||length>self.limits.frame_body_bytes as usize{return Err(fault("original verified frame body exceeds declared policy"))}let payload_end=position.checked_add(length).ok_or_else(||fault("original verified frame body overflows"))?;let end=payload_end.checked_add(8).filter(|end|*end<=self.range.1).ok_or_else(||fault("original verified frame escaped committed source"))?;let kind=source.byte_at(position).ok_or_else(||fault("original verified frame kind is absent"))?;let flags=source.byte_at(position+1).ok_or_else(||fault("original verified frame flags are absent"))?;position+=2;let raw_bytes=if flags&1!=0{Some(scalar(source,&mut position,payload_end)?)}else{None};if position>payload_end{return Err(fault("original verified frame payload range is invalid"))}if self.records>=self.limits.records as usize{return Err(fault("original verified frame count exceeds declared policy"))}self.pending=Some(RetainedHistorySourceFrame{start,end,payload:(position,payload_end),kind,flags,raw_bytes});self.records+=1;self.publish(g,RetainedCloneProgress{copied_items:1,..Default::default()})?;Ok(RetainedHistorySourceFramesStep::Frame)
+ }
+ /// 🧾️ Verifies the paid source range in original page slices and leaves a rejected byte outside the accepted cursor.
+ fn verify_range<S: RetainedWireByteSource + ?Sized>(&mut self, source: &S, copy_bytes: usize) -> Result<(), ValueError> {
+     let verifier = self.verifier.as_mut().unwrap();
+     let end = self.position + copy_bytes;
+     while self.position < end {
+         let remaining = end - self.position;
+         let scalar;
+         let bytes = match source.contiguous_prefix(self.position, remaining).filter(|bytes| !bytes.is_empty()) {
+             Some(bytes) => &bytes[..bytes.len().min(remaining)],
+             None => {
+                 scalar = [source.byte_at(self.position).ok_or_else(|| fault("original History verification source byte is absent"))?];
+                 &scalar
+             }
+         };
+         let mut fuel = bytes.len();
+         let result = verifier.push(bytes, &mut fuel);
+         let consumed = bytes.len() - fuel;
+         self.position += consumed.saturating_sub(usize::from(result.is_err()));
+         result.map_err(|_| fault("original History frame or commit verification failed"))?;
+     }
+     if self.position == self.range.1 {
+         let span = verifier.finish().map_err(|_| fault("original History frame verification is incomplete"))?;
+         if span.sequence() == 0 || span.end() != (self.range.1 - self.range.0) as u64 || span.tail() != 0 {
+             return Err(fault("original History requires one exact committed span"));
+         }
+         self.sequence = span.sequence();
+         self.verifier = None;
+         self.verified = true;
+         self.position = self.range.0 + 32;
+     }
+     Ok(())
  }
  pub fn take_frame_into<S:RetainedWireByteSource+?Sized>(&mut self,source:&S,control:&NativeDecodeControl<'_>,recipient:&mut Option<RetainedHistorySourceFrame>,g:RetainedCloneGrant)->Result<bool,ValueError>{self.validate(source,control)?;if !self.frame_is_receivable()||recipient.is_some()||g.maximum_items==0||g.maximum_depth==0{return Ok(false)}let original=self.pending.take().unwrap();self.position=original.end;*recipient=Some(original);self.publish(g,RetainedCloneProgress{copied_items:1,..Default::default()})?;Ok(true)}
  pub fn cancel(&mut self){self.closing=true;if let Some(verifier)=self.verifier.as_mut(){verifier.cancel()}}

@@ -349,3 +349,116 @@ export function blobLinks(link: TileLink, bytes: Uint8Array): readonly TileLink[
     return [{ hash: entry.hash, holds: { kind: "tile" as const, bytes: pixels.width * pixels.height * 4 } }];
   });
 }
+
+/** 🖼️ An upright preview averaged as decoded rows arrive. */
+export type RowPreview = Readonly<{ width: number; height: number; pixels: Uint8Array }>;
+
+/** 🌊️ Files one bounded band of stored rows at a time into an upright tile tree. */
+export class RowEncodeJob {
+  private readonly layout: Grid;
+  private readonly tiles: Entry[];
+  private readonly root: Entry[] = [];
+  private readonly band: Uint8Array;
+  private readonly sums: Float64Array;
+  private readonly counts: Uint32Array;
+  private readonly scale: number;
+  private readonly previewWidth: number;
+  private readonly previewHeight: number;
+  private top = 0;
+  private filled = 0;
+  private placed = 0;
+  private completed = 0;
+  result: TiledImageRefV1 | undefined;
+
+  constructor(private readonly width: number, private readonly height: number, private readonly orientation: number, previewSide: number) {
+    if (!Number.isInteger(orientation) || orientation < 1 || orientation > 8 || !Number.isInteger(previewSide) || previewSide < 1) throw new TileError("region");
+    this.layout = orientation >= 5 ? grid(height, width) : grid(width, height);
+    this.tiles = Array.from({ length: this.layout.across * this.layout.down }, () => EMPTY);
+    this.band = new Uint8Array(width * Math.min(height, TILE_SIDE) * 4);
+    this.scale = Math.max(1, Math.ceil(Math.max(this.layout.width, this.layout.height) / previewSide));
+    this.previewWidth = Math.ceil(this.layout.width / this.scale);
+    this.previewHeight = Math.ceil(this.layout.height / this.scale);
+    this.sums = new Float64Array(this.previewWidth * this.previewHeight * 4);
+    this.counts = new Uint32Array(this.previewWidth * this.previewHeight);
+  }
+
+  get progress(): TileProgress {
+    return { completed: this.completed, total: this.tiles.length + this.layout.blocks + 1, done: this.result !== undefined };
+  }
+  get wantsRow(): boolean {
+    return this.filled < this.bandRows();
+  }
+  private get reversed(): boolean {
+    return this.orientation === 3 || this.orientation === 4 || this.orientation === 6 || this.orientation === 7;
+  }
+  private bandRows(): number {
+    const left = this.height - this.top;
+    return left === 0 ? 0 : this.reversed ? left - Math.floor((left - 1) / TILE_SIDE) * TILE_SIDE : Math.min(left, TILE_SIDE);
+  }
+  accept(row: Uint8Array): void {
+    if (row.length !== this.width * 4 || !this.wantsRow) throw new TileError("samples");
+    this.band.set(row, this.filled * row.length);
+    const sy = this.top + this.filled;
+    for (let sx = 0; sx < this.width; sx++) {
+      const x = this.orientation === 1 || this.orientation === 4 ? sx : this.orientation === 2 || this.orientation === 3 ? this.width - 1 - sx : this.orientation === 5 || this.orientation === 8 ? sy : this.height - 1 - sy;
+      const y = this.orientation === 1 || this.orientation === 2 ? sy : this.orientation === 3 || this.orientation === 4 ? this.height - 1 - sy : this.orientation === 5 || this.orientation === 6 ? sx : this.width - 1 - sx;
+      const cell = Math.floor(y / this.scale) * this.previewWidth + Math.floor(x / this.scale);
+      const alpha = row[sx * 4 + 3]!;
+      for (let channel = 0; channel < 3; channel++) this.sums[cell * 4 + channel]! += row[sx * 4 + channel]! * alpha;
+      this.sums[cell * 4 + 3]! += alpha;
+      this.counts[cell]!++;
+    }
+    this.filled++;
+  }
+  step(blobs: TileBlobs, units: number): TileProgress {
+    for (let unit = 0; unit < units && !this.result; unit++) {
+      if (this.top < this.height) {
+        if (this.wantsRow) break;
+        this.place(blobs);
+      } else this.close(blobs);
+      this.completed++;
+    }
+    return this.progress;
+  }
+  preview(): RowPreview {
+    const pixels = new Uint8Array(this.counts.length * 4);
+    for (let cell = 0; cell < this.counts.length; cell++) {
+      const alpha = this.sums[cell * 4 + 3]!;
+      if (!alpha) continue;
+      for (let channel = 0; channel < 3; channel++) pixels[cell * 4 + channel] = Math.floor((this.sums[cell * 4 + channel]! + Math.floor(alpha / 2)) / alpha);
+      pixels[cell * 4 + 3] = Math.floor((alpha + Math.floor(this.counts[cell]! / 2)) / this.counts[cell]!);
+    }
+    return { width: this.previewWidth, height: this.previewHeight, pixels };
+  }
+  private place(blobs: TileBlobs): void {
+    const rows = this.bandRows(), swapped = this.orientation >= 5;
+    const from = this.reversed ? this.height - this.top - rows : this.top;
+    const line = Math.floor(from / TILE_SIDE);
+    const column = swapped ? line : this.placed, row = swapped ? this.placed : line;
+    const tile = tileRect(this.layout, column, row);
+    const bytes = new Uint8Array(tile.width * tile.height * 4);
+    for (let y = tile.y; y < tile.y + tile.height; y++) for (let x = tile.x; x < tile.x + tile.width; x++) {
+      const sx = this.orientation === 1 || this.orientation === 4 ? x : this.orientation === 2 || this.orientation === 3 ? this.width - 1 - x : this.orientation === 5 || this.orientation === 6 ? y : this.width - 1 - y;
+      const sy = this.orientation === 1 || this.orientation === 2 ? y : this.orientation === 3 || this.orientation === 4 ? this.height - 1 - y : this.orientation === 5 || this.orientation === 8 ? x : this.height - 1 - x;
+      const source = ((sy - this.top) * this.width + sx) * 4;
+      bytes.set(this.band.subarray(source, source + 4), offset(tile, x, y));
+    }
+    this.tiles[row * this.layout.across + column] = classify(blobs, bytes);
+    this.placed++;
+    if (this.placed === (swapped ? this.layout.down : this.layout.across)) {
+      this.top += rows;
+      this.filled = 0;
+      this.placed = 0;
+    }
+  }
+  private close(blobs: TileBlobs): void {
+    if (this.root.length === this.layout.blocks) {
+      this.result = { width: this.layout.width, height: this.layout.height, root: fileRoot(blobs, this.layout, this.root) };
+      return;
+    }
+    const bounds = block(this.layout, this.root.length);
+    const entries: Entry[] = [];
+    for (let y = 0; y < bounds.height; y++) for (let x = 0; x < bounds.width; x++) entries.push(this.tiles[(bounds.y + y) * this.layout.across + bounds.x + x]!);
+    this.root.push(seal(blobs, entries));
+  }
+}

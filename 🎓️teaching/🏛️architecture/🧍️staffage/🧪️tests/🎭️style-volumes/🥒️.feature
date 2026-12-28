@@ -92,6 +92,14 @@ Feature: A style has its own handcrafted 3D body
     When its fills, edges and raster are read
     Then a lit style is banded, an unlit style flat in the swatch colours, the outline has the width of the look and the ink of the style, and MuPDF paints the swatch colours
 
+  @id-styled-roles
+  @level-quick
+  @mode-differential
+  Scenario: The pens of the style, not the realistic ones, draw the styled body
+    Given a styled body with a role that the realistic scale, or the style itself, has no pen for
+    When the axonometric depiction of the styled state is drawn from four cameras
+    Then every solid is filled, the realistic pens change no outline and a role without a style pen only lacks its outline
+
   @id-schema-verdicts
   @level-quick
   @mode-differential

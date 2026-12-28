@@ -1,3 +1,4 @@
+import "../../../🧪️tests/🧹️react-environment/🟦️.ts";
 import * as React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
@@ -94,7 +95,6 @@ describe("🫳️ the tab rows of a stack while a window travels", () => {
 });
 
 it("keeps tab ownership separate from named dock actions while preserving keyboard and drag", async () => {
-  if (!globalThis.ResizeObserver) vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   const activate = vi.fn(), close = vi.fn(), maximize = vi.fn(), drag = vi.fn();
   const value: ModeDockContextValue = { dragState: null, tabInsertPreview: null, draggedInsertTabs: [], registerStackDropTargets: () => undefined, startTabDrag: drag, clearPendingDrag: () => undefined, closeWindow: close, activateWindow: activate, deactivateActiveWindow: () => undefined, maximizedStackPath: null, canMaximize: true, toggleMaximize: maximize };
   const node = { kind: "stack" as const, activeWindowId: "a", children: ["a", "b"].map(windowKindId => ({ kind: "window" as const, windowKindId })) };
@@ -113,7 +113,6 @@ it("keeps tab ownership separate from named dock actions while preserving keyboa
   expect(focus.getAttribute("aria-label")).toBeTruthy(); expect(dismiss.getAttribute("aria-label")).toBeTruthy(); expect(grip.getAttribute("aria-label")).toBeTruthy();
   fireEvent.click(focus); fireEvent.click(dismiss); fireEvent.pointerDown(grip, {button: 0});
   expect(maximize).toHaveBeenCalled(); expect(close).toHaveBeenCalledWith("a"); expect(drag).toHaveBeenCalled();
-  const audit = await axe.run(view.container, {runOnly: {type: "rule", values: dockAria.rules.values}});
+  const audit = await axe.run(view.container, {runOnly: {type: "rule", values: dockAria.rules}});
   expect(audit.violations).toEqual([]);
-  vi.unstubAllGlobals();
 });

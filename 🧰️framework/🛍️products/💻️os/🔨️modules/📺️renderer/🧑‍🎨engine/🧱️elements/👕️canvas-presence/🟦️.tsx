@@ -2,6 +2,7 @@
  * Domain-neutral; Board2d / World3d / TextEditor hosts mount this over their surface.
  */
 import { useCallback, useContext, useMemo, useSyncExternalStore, type CSSProperties, type ReactElement } from "../⚛️react-port/🟦️.ts";
+import { useTranslation } from "@semio-tech/ui-react";
 import { LocalDocumentOwnerContext } from "../🗣️Interpreter/🧭️local-document-owner/🟦️.ts";
 import {
   canvasPeerViewportRect,
@@ -81,7 +82,9 @@ export function useLocalPresenceActorIdV1(runtimeKey: string | null | undefined)
 export function CanvasPresenceOverlayV1(props: CanvasPresenceSurfaceV1): ReactElement | null {
   const roster = useArtifactRoster(props.runtimeKey);
   const myActor = useLocalPresenceActor(props.runtimeKey, props.myActor);
-  const labels = peerOverlayLabels(props.locale);
+  const { i18n } = useTranslation();
+  const locale = props.locale ?? i18n.language;
+  const labels = peerOverlayLabels(locale);
   const spec = useMemo(
     () => (myActor ? peersForWindow(roster, props.windowId, props.space, props.mySurface, myActor, props.localColor ?? 0) : { windowId: props.windowId, localColor: props.localColor ?? 0, artifactPeers: [], marks: {} }),
     [roster, props.windowId, props.space, props.mySurface, myActor, props.localColor],
@@ -89,13 +92,13 @@ export function CanvasPresenceOverlayV1(props: CanvasPresenceSurfaceV1): ReactEl
   const scenePath = props.scenePath ?? "scene";
   const domainMarks = useMemo(() => {
     if (props.domain === undefined) return [];
-    if (props.domainWideMarks === true) return Object.entries(peerMarksByTargetV1(roster, myActor, props.domain, props.locale)).flatMap(([id, marks], index) => marks.map((mark) => ({ id, index, mark })));
+    if (props.domainWideMarks === true) return Object.entries(peerMarksByTargetV1(roster, myActor, props.domain, locale)).flatMap(([id, marks], index) => marks.map((mark) => ({ id, index, mark })));
     return Object.entries(spec.marks[props.domain] ?? {}).flatMap(([id, marks], index) => marks.map((mark) => {
       const name = mark.label;
       const kind = mark.selected ? ("selection" as const) : ("hover" as const);
       return { id, index, mark: { actor: mark.actor, label: name, kind, color: presenceColorCss(mark.color), slot: mark.color ?? 0, description: mark.selected ? labels.selection(name) : labels.hover(name) } };
     }));
-  }, [roster, spec, myActor, props.domain, props.domainWideMarks, props.locale, labels]);
+  }, [roster, spec, myActor, props.domain, props.domainWideMarks, locale, labels]);
   if (!myActor) return null;
   if (spec.artifactPeers.length === 0 && domainMarks.length === 0) return null;
 
@@ -279,7 +282,9 @@ export function TextPeerCaretsOverlayV1(props: {
   const runtimeKey = usePresenceRuntimeKeyV1();
   const roster = useArtifactRoster(runtimeKey);
   const myActor = useLocalPresenceActor(runtimeKey, "");
-  const labels = peerOverlayLabels(props.locale);
+  const { i18n } = useTranslation();
+  const locale = props.locale ?? i18n.language;
+  const labels = peerOverlayLabels(locale);
   const { project, frame } = props;
   const carets = useMemo(
     () =>

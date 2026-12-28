@@ -3,6 +3,7 @@
 extern crate semio_os_kernel as dsl;
 extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
+extern crate semio_framework_schema as framework_schema;
 
 pub use semio_s_artifact_note_note_schema::NoteSnapshot;
 pub use crate::standards::v1::subsets::any::schema;

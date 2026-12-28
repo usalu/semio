@@ -12,7 +12,7 @@ test("prepared-close messages follow the neutral schema and the native wire vari
     if (!row.valid) { expect(() => parseCloseWireV1(row.message)).toThrow(); continue; }
     const parsed = parseCloseWireV1(row.message);
     expect(parsed, row.name).toEqual(row.message);
-    const roundTrip = parsed.kind === "prepareClose" ? decodeBackboneWorkerRequest(encodeBackboneWorkerRequest(parsed)) : decodeBackboneWorkerResponse(encodeBackboneWorkerResponse(parsed));
+    const roundTrip = parsed.kind !== "closeReceipt" ? decodeBackboneWorkerRequest(encodeBackboneWorkerRequest(parsed)) : decodeBackboneWorkerResponse(encodeBackboneWorkerResponse(parsed));
     expect(roundTrip, row.name).toEqual(row.message);
   }
 });

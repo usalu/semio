@@ -1,4 +1,5 @@
 import {createTestFileProgramHoldV1,testFileVerdictKindV1} from "../../../../🔬️test-file/🩺️program-end/🟦️.ts";
+import {TEST_FILE_PLACE_VARIABLE_V1} from "../../../../🔬️test-file/🚫️banned/🟦️.ts";
 import {remoteExecutionAvailableMegabytesV1} from "../../../🌡️load/🟦️.ts";
 import {launcherFleetReaderV1} from "../../../../🚢️fleet-status/📥️readers/🦀️native/🟦️.ts";
 import {mkdtempSync,readFileSync,rmSync} from "node:fs";
@@ -152,7 +153,7 @@ const wantedOf=(value:unknown):string|undefined=>{const named=(value as{implemen
    let built:Awaited<ReturnType<CheckoutTestOverlayPortV1>>;
    try{built=await input.overlay!({nonce:request.nonce,entries:overlay.entries,read:after=>inputs!(checkoutTestOverlayInputV1(after))});}
    catch(error){return{kind:"refuse",reason:"not-ready",message:checkoutTestBothV1("refusal.overlay",{detail:String((error as Error)?.message??error).slice(0,200)})};}
-   const typecheck=overlay.gate.kind==="typecheck",cargo=overlay.gate.kind==="cargo",environment={...Object.fromEntries(Object.entries(input.environment).filter((row):row is [string,string]=>row[1]!==undefined)),[policy.environment.mode]:policy.environment.workerMode,SEMIO_LANGUAGE:request.language,SEMIO_WORKSPACE_ROOT:built.directory,SEMIO_MACHINE_STATE_DIRECTORY:machinePathV1(input.root,".cache"),...request.environment};
+   const typecheck=overlay.gate.kind==="typecheck",cargo=overlay.gate.kind==="cargo",environment={...Object.fromEntries(Object.entries(input.environment).filter((row):row is [string,string]=>row[1]!==undefined)),[policy.environment.mode]:policy.environment.workerMode,[TEST_FILE_PLACE_VARIABLE_V1]:"worker",SEMIO_LANGUAGE:request.language,SEMIO_WORKSPACE_ROOT:built.directory,SEMIO_MACHINE_STATE_DIRECTORY:machinePathV1(input.root,".cache"),...request.environment};
    let command:readonly string[];
    try{command=input.argv?.(input.repo,overlay.gate.paths[0]!)??(typecheck?[input.repo,"typecheck","--",...overlay.gate.paths]:cargo?await cargoArgumentsV1(input.repo,built.directory,overlay.gate.paths,overlay.gate.family):[input.repo,"test-file","--json","--",...overlay.gate.paths]);}
    catch(error){built.dispose();return fail(String((error as Error)?.message??error).slice(0,120));}
@@ -175,7 +176,7 @@ const wantedOf=(value:unknown):string|undefined=>{const named=(value as{implemen
   const verdictDirectory=mkdtempSync(join(input.scratch??tmpdir(),"semio-checkout-verdict-")),verdict=join(verdictDirectory,"verdict.json"),dispose=():void=>{rmSync(verdictDirectory,{recursive:true,force:true});};
   return{
    kind:"run",argv:input.argv?.(input.repo,request.file)??[input.repo,"test-file","--json","--",request.file],cwd:input.root,nonce:request.nonce,origin:input.replica.origin,
-   env:{...Object.fromEntries(Object.entries(input.environment).filter((row):row is [string,string]=>row[1]!==undefined)),[policy.environment.mode]:policy.environment.workerMode,[verdictVariable]:verdict,SEMIO_LANGUAGE:request.language,...request.stretchBasisPoints===undefined?{}:stretchEnvironmentV1(request.stretchBasisPoints),...request.environment},
+   env:{...Object.fromEntries(Object.entries(input.environment).filter((row):row is [string,string]=>row[1]!==undefined)),[policy.environment.mode]:policy.environment.workerMode,[TEST_FILE_PLACE_VARIABLE_V1]:"worker",[verdictVariable]:verdict,SEMIO_LANGUAGE:request.language,...request.stretchBasisPoints===undefined?{}:stretchEnvironmentV1(request.stretchBasisPoints),...request.environment},
    dispose,
    async finish(streams){
     let text:string|undefined;

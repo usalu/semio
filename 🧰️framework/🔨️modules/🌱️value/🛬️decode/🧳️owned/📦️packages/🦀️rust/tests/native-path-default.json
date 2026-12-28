@@ -1,0 +1,56 @@
+{
+  "cases": [
+    {
+      "input": {},
+      "expected": {
+        "factor": 1,
+        "vector": [
+          1,
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "input": {
+        "factor": 1,
+        "vector": [
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "expected": {
+        "factor": 1,
+        "vector": [
+          1,
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "input": {
+        "factor": 0.25,
+        "vector": [
+          0,
+          2,
+          3,
+          4
+        ]
+      },
+      "expected": {
+        "factor": 0.25,
+        "vector": [
+          0,
+          2,
+          3,
+          4
+        ]
+      }
+    }
+  ]
+}

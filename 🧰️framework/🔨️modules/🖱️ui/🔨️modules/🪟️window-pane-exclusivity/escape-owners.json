@@ -1,0 +1,11 @@
+[
+  { "name": "a page popup guards the addressed pane", "target": "right", "popup": "page", "kind": "popover", "claimed": false },
+  { "name": "local popover takes Escape", "target": "left", "popup": "left", "kind": "popover", "claimed": false },
+  { "name": "sibling select leaves the panel reachable", "target": "right", "popup": "left", "kind": "select", "claimed": true },
+  { "name": "local select takes Escape", "target": "right", "popup": "right", "kind": "select", "claimed": false },
+  { "name": "nested menu leaves the parent reachable", "target": "left", "popup": "nested", "kind": "menu", "claimed": true },
+  { "name": "parent menu leaves the nested editor reachable", "target": "nested", "popup": "left", "kind": "menu", "claimed": true },
+  { "name": "nested menu takes Escape", "target": "nested", "popup": "nested", "kind": "menu", "claimed": false },
+  { "name": "page follows active left shell", "target": "page", "popup": "right", "kind": "popover", "claimed": true },
+  { "name": "page respects active menu", "target": "page", "popup": "left", "kind": "menu", "claimed": false }
+]

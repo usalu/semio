@@ -5,6 +5,7 @@ import type { ReservationHub } from "../🧩️hub/🟦️.ts";
 import { createShardCommandIngressPages } from "@semio-tech/framework-actor/shard-client";
 import { createNaturalSourceReceiptsV1, parseBrowserActorHostEffectBytesV1, type BrowserActorMountedDownloadRequestV1, type BrowserActorActionRequestV1, type BrowserActorActionResultV1, parseBrowserActorActionRequestV1, BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION, parseBrowserActorHistoryPatchBytesV1, browserActorGuestRefusalReasonV1, browserActorAdmissionRefusalReasonV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
 import { documentActorRecoveryStepV1 } from "../../🚑️actor-recovery/🟦️.ts";
+import type { ActorMutationHoldV1 } from "../🛑️mutation-barrier/🟦️.ts";
 import { browserActorTurnResult, type BrowserActorActionPublication, BrowserActorGuestRefusalV1, browserActorActionDisposition, browserActorAppCommandV1, browserActorCommandIngressStatus, browserActorMountedDownloadAckV1, browserActorSettledRevisionRefusalV1, browserActorUiIntentV1 } from "../../🧩️actor-wire-helpers/🟦️.ts";
 import { requestDocumentActorRecoveryV1 } from "../../📥️execution-target-read/🟦️.ts";
 import { documentCatchingUpV1 } from "../../🛰️hub-relay/🟦️.ts";
@@ -119,10 +120,33 @@ export class ReservationActionDispatch {
     });
   }
 
+  /** 🧾️ Admit the action once and retain each dependent publication before releasing the turn. */
+  async dispatchAction(raw: BrowserActorActionRequestV1, clientInstanceId?: string): Promise<BrowserActorActionResultV1> {
+    const hold = this.session.mutationBarrier.admit();
+    if (hold === null) return browserActorActionDisposition(raw, "rejected", 0, null, [], "action-busy");
+    let confirmed = false;
+    const session = this.session;
+    const child = raw.publicationReceipt ? session.child : null;
+    try {
+      const result = await this.dispatchAdmitted(raw, hold);
+      if (result.outcome === "rejected" || result.reason !== undefined) {
+        if (result.outcome !== "rejected" || result.reason === undefined || result.mutationCount !== 0 || result.commit !== null || result.started !== undefined || result.hostEffects.length !== 0 || result.historyPatches.length !== 0) session.mutationBarrier.invalidate();
+      } else if (raw.publicationReceipt && !session.closed && !session.abort.signal.aborted) {
+        try {
+          const publication = hold.hold();
+          if (child === null || session.child !== child || clientInstanceId === undefined || session.artifact.openClientInstanceId !== clientInstanceId) publication.finish(false);
+          else session.publicationReceipts.begin(child, raw, clientInstanceId, publication);
+        } catch { session.mutationBarrier.invalidate(); }
+      }
+      confirmed = true;
+      return result;
+    } finally { hold.finish(confirmed); }
+  }
+
   /** 🎯️ Applies one authenticated action in issue order: the turn lane is the FIFO (L5 — an early input queues, it is
    * never refused as `action-busy`), a patch still being acknowledged is awaited rather than refused, and the
    * action is accepted against any revision this lifetime painted. */
-  async dispatchAction(raw: BrowserActorActionRequestV1): Promise<BrowserActorActionResultV1> {
+  private async dispatchAdmitted(raw: BrowserActorActionRequestV1, hold: ActorMutationHoldV1): Promise<BrowserActorActionResultV1> {
     const request = parseBrowserActorActionRequestV1(raw);
     let invoked = false;
     const issuedPicker: {current:{child:object; sequence:number} | null} = {current:null};
@@ -134,6 +158,7 @@ export class ReservationActionDispatch {
       await this.awaitUiQuiescence();
       const result = await this.hub.lanes.enqueueTurn(async () => {
         if (this.session.pendingUiPatch !== null) await this.session.pendingUiPatch.settled;
+        if (!hold.current()) throw new Error("action-owner-mismatch");
         const fields = this.session.lease.fields();
         this.hub.backbone.assertDocumentOwnerCurrent();
         const payload = request.payload;
@@ -202,7 +227,7 @@ export class ReservationActionDispatch {
             downloadChunk: { operationId: payload.operationId, bytes: bytes === undefined ? null : Array.from(bytes) },
           };
         }
-        const publication: BrowserActorActionPublication = { ...(request.operationCompletion === true ? { owner: request } : {}), selectionRequested: !!request.windowSelectionReceipt, kind: payload.kind, sequence: request.actionSequence, frames: 0, commit: null, refusals: [], hostEffects: [], historyPatches: [] };
+        const publication: BrowserActorActionPublication = { accounting: hold, ...(request.operationCompletion === true ? { owner: request } : {}), selectionRequested: !!request.windowSelectionReceipt, kind: payload.kind, sequence: request.actionSequence, frames: 0, commit: null, refusals: [], hostEffects: [], historyPatches: [] };
         if (witness !== null) witness.publication = publication;
         let mutationCount = 0;
         if (intent !== null) {

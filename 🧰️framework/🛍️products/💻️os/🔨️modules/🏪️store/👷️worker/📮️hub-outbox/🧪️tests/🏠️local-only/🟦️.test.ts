@@ -40,7 +40,8 @@ afterAll(() => {
   Object.defineProperty(navigator, "locks", { configurable: true, value: original.locks });
 });
 
-const row = (edit: (typeof fixture.edits)[number]) => ({ mutation_id: edit.id, document_id: "document", actor: "hub.v1.person", dependencies: edit.dependencies as string[], observed: null, target: [], diff: { schema: "fixture.schema", payload: new Uint8Array(edit.payloadBytes).fill(7) }, inverse: { schema: "fixture.schema", payload: new Uint8Array() }, timestamp: { actor: 1n, physical_ms: 1n, logical: 0n }, transaction: null, verb: null, line: null });
+const documentId = "large-operation-document";
+const row = (edit: (typeof fixture.edits)[number]) => ({ mutation_id: edit.id, document_id: documentId, actor: "hub.v1.person", dependencies: edit.dependencies as string[], observed: null, target: [], diff: { schema: "fixture.schema", payload: new Uint8Array(edit.payloadBytes).fill(7) }, inverse: { schema: "fixture.schema", payload: new Uint8Array() }, timestamp: { actor: 1n, physical_ms: 1n, logical: 0n }, transaction: null, verb: null, line: null });
 const author = (state: ArtifactState, edit: (typeof fixture.edits)[number]) => handleLocalMsg(state, { kind: "documentBackbone", message: encodeBackboneMessage({ kind: "mutations", envelopes: encodeDocumentBackboneEnvelopeBatchExact([row(edit)]) }) });
 const turn = () => new Promise((resolve) => setTimeout(resolve, 20));
 const everyEdit = fixture.edits.map((edit) => edit.id);
@@ -66,15 +67,16 @@ test("writer and readers hold the same limit", () => {
 });
 
 test("others receive every edit, the imported image among them, and nothing is withheld", async () => {
-  const tab = openTab();
-  await tab.online();
-  for (const edit of fixture.edits) await author(tab.state, edit);
-  await tab.settled();
-  await turn();
+  const tab = openTab(documentId);
+  try {
+    await tab.online();
+    for (const edit of fixture.edits) await author(tab.state, edit);
+    await tab.settled();
+    await turn();
 
-  expect(await drain(tab)).toEqual(everyEdit);
-  expect([...tab.state.localOnly.keys()]).toEqual([]);
-  expect(tab.state.pendingMutations).toHaveLength(0);
-  expect(tab.state.pendingDocumentBackboneBytes).toBe(0);
-  await tab.close();
+    expect(await drain(tab)).toEqual(everyEdit);
+    expect([...tab.state.localOnly.keys()]).toEqual([]);
+    expect(tab.state.pendingMutations).toHaveLength(0);
+    expect(tab.state.pendingDocumentBackboneBytes).toBe(0);
+  } finally { await tab.close(); }
 });

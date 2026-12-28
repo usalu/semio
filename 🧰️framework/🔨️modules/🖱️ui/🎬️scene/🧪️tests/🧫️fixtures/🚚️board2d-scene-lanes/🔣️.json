@@ -99,9 +99,9 @@
     "traceDeltaFixture": "deltas[0]"
   },
   "traceShapes": {
-    "$comment": "🔷️ How a board renders the placement2d subjects of its toolRunTrace lane: a subject's shape index is the index into glyphCatalogsJson.nodeKinds (the order the fill run captured its kinds in), and the footprint is kindSize × scale (scale absent, non-finite or not positive reads 1) — a square for shape \"rectangle\", else a circle of that diameter — centered on the subject position. Rust pins board2d_tool_run_trace_shapes (♾️infinite/🌍️world/⏯️tool-run-trace), TypeScript pins board2dToolRunTraceShapes (🖥️Board2dHost/⏯️tool-run-trace).",
+    "$comment": "🔷️ How a board renders the placement2d subjects of its toolRunTrace lane: a subject's shape index is the index into glyphCatalogsJson.nodeKinds (the order the fill run captured its kinds in), and the footprint is kindSize × scale (scale absent, non-finite or not positive reads 1) — a square for shape \"rectangle\", else a circle of that diameter, unless positive width, height or radius are provided in board units — centered on the subject position. Rust pins board2d_tool_run_trace_shapes (♾️infinite/🌍️world/⏯️tool-run-trace), TypeScript pins board2dToolRunTraceShapes (🖥️Board2dHost/⏯️tool-run-trace).",
     "kindSize": 96,
-    "glyphCatalogsJson": "{\"nodeKinds\":[{\"id\":\"capsule\",\"shape\":\"circle\",\"scale\":1},{\"id\":\"slab\",\"shape\":\"rectangle\",\"scale\":0.5},{\"id\":\"plain\"},{\"id\":\"broken\",\"shape\":\"rectangle\",\"scale\":-2}]}",
+    "glyphCatalogsJson": "{\"nodeKinds\":[{\"id\":\"capsule\",\"shape\":\"circle\",\"scale\":1},{\"id\":\"slab\",\"shape\":\"rectangle\",\"scale\":0.5},{\"id\":\"plain\"},{\"id\":\"broken\",\"shape\":\"rectangle\",\"scale\":-2},{\"id\":\"bracket\",\"shape\":\"rectangle\",\"width\":37,\"height\":14,\"scale\":2},{\"id\":\"bearing\",\"shape\":\"circle\",\"radius\":7},{\"id\":\"invalid-width\",\"shape\":\"rectangle\",\"width\":0,\"height\":22}]}",
     "shapes": [
       {
         "kind": "circle",
@@ -120,6 +120,20 @@
         "kind": "rectangle",
         "width": 96,
         "height": 96
+      },
+      {
+        "kind": "rectangle",
+        "width": 37,
+        "height": 14
+      },
+      {
+        "kind": "circle",
+        "radius": 7
+      },
+      {
+        "kind": "rectangle",
+        "width": 96,
+        "height": 22
       }
     ],
     "malformed": [

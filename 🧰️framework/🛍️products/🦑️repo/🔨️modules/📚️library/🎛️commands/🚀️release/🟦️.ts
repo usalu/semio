@@ -4,6 +4,7 @@
  */
 import { scriptCompilerAdmissionControlV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
 import { Script } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import type {ArtifactPublicationOptions} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/📤️publication/🟦️.ts";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -24,8 +25,9 @@ export function parseComponentIterationV1(args: string[]): { pluginId: string; s
  * `--facet model|browser` (default `model`) selects the facet the describe stage builds.
  * @see ./🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🧩️component-stage/🟦️.ts */
 export class ComponentsScript extends Script {
-  async run(segments: string[]): Promise<void> {
+  async run(segments: string[],onPublished?:ArtifactPublicationOptions["onPublished"]): Promise<void> {
     const [subcommand, ...rest] = segments;
+    if(onPublished&&subcommand!=="describe")throw Error("Browser support callback requires describe");
     const iteration = subcommand === "iterate" ? parseComponentIterationV1(rest) : undefined;
     if (subcommand !== "describe" && subcommand !== "profile-independence" && !iteration) {
       throw new Error("usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] | components iterate <plugin-id> [--snapshot-sources|--source-snapshot <path>] | components profile-independence [--sample <n>] [--seed <n>]|<plugin-id…> [--snapshot-root <absolute-path>]");
@@ -46,7 +48,7 @@ export class ComponentsScript extends Script {
       const network = repositoryCargoNetworkV1(invocation, this.repoRoot);
       if (subcommand === "describe") {
         const { describeComponentsV1 } = await import("../../../../../💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust/🏗️build/🧩️driver-stages/🟦️.ts");
-        return describeComponentsV1(this.repoRoot, invocation, rest, control, network);
+        return describeComponentsV1(this.repoRoot, invocation, rest, control, network,onPublished);
       }
       const { iterateComponentV1 } = await import("../../../../../💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust/🏗️build/📦️materialization/🟦️.ts");
       return iterateComponentV1(this.repoRoot, invocation, iteration!.pluginId, control, network, iteration!.snapshotSources);

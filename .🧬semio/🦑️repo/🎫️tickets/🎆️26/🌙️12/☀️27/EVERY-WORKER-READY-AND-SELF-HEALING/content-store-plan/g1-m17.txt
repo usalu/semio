@@ -1,0 +1,1 @@
+no worker could take the operation: No compatible worker can accept this action (14 workers, 12 compatible (pinned to g1-m17), 1 with headroom, 0 eligible; g1-m17 excluded by memory: 47 of 1024 MB)

@@ -1,6 +1,9 @@
 /** 🧪️ A saved document gets a small picture: bounded, one at a time, once per revision, cancellable. */
 import { describe, expect, it, vi } from "vitest";
+import { PNG } from "pngjs";
 import { createThumbnailKeeperV1, pictureOutputV1, THUMBNAIL_POLICY_V1, thumbnailV1, type PicturePainterV1, type ThumbnailPortsV1 } from "../../../🖼️thumbnail/🟦️.ts";
+import { paintPictureV1 } from "../../../🖼️thumbnail/🎨️paint/🟦️.ts";
+import { createDocumentPictureTrackerV1 } from "../../../🖼️thumbnail/🌐️browser/🟦️.ts";
 import fixtures from "../../🧫️fixtures/🖼️thumbnail/🔣️.json" with { type: "json" };
 
 const signal = new AbortController().signal;
@@ -10,6 +13,23 @@ const picture = bytes(fixtures.pictures[0]!.svg!);
 describe("pictureOutputV1", () => {
   it.each(fixtures.ports)("$name", ({ ports, output }) => {
     expect(pictureOutputV1({ io: { ports } } as never)).toEqual(output);
+  });
+});
+
+describe("browser thumbnail tracking", () => {
+  it.each(fixtures.ports)("$name opens the thumbnail store only when a picture is offered", async ({ ports, output }) => {
+    const savedSnapshot = vi.fn(async () => null);
+    const openStore = vi.fn(async () => ({ savedSnapshot, setThumbnailForHead: vi.fn(), subscribe: vi.fn() } as never));
+    const track = createDocumentPictureTrackerV1({ snapshot: () => ({ activeId: "workbook" }), captureRevision: vi.fn() }, openStore);
+    track("workbook", { instanceId: 7, app: { id: "editor", io: { ports } } as never, handle: { exportAppMedia: vi.fn() } as never });
+    if (output === null) {
+      expect(openStore).not.toHaveBeenCalled();
+      expect(savedSnapshot).not.toHaveBeenCalled();
+    } else {
+      await vi.waitFor(() => expect(savedSnapshot).toHaveBeenCalledWith("workbook"));
+      expect(openStore).toHaveBeenCalledTimes(1);
+      expect(savedSnapshot).toHaveBeenCalledTimes(1);
+    }
   });
 });
 
@@ -24,6 +44,28 @@ describe("thumbnailV1", () => {
     expect([root.nodeName, root.getAttribute("width"), root.getAttribute("height"), root.getAttribute("viewBox")]).toEqual(["svg", String(row.size[0]), String(row.size[1]), row.viewBox]);
   });
 
+  it.each(fixtures.rasters)("$name", async ({width, height, size}) => {
+    const png = PNG.sync.write(new PNG({width: 64, height: 32}));
+    const independent = PNG.sync.read(png);
+    if (size === null) {
+      png.writeUInt32BE(width, 16);
+      png.writeUInt32BE(height, 20);
+    } else {
+      expect([independent.width, independent.height]).toEqual([width, height]);
+    }
+    const paint = vi.fn<PicturePainterV1>(async () => new Uint8Array(8));
+    const result = await thumbnailV1(png, paint, signal);
+    if (size === null) {
+      expect(result).toBeNull();
+      expect(paint).not.toHaveBeenCalled();
+      return;
+    }
+    expect(result).not.toBeNull();
+    const [image, bounds] = paint.mock.calls[0]!;
+    expect(image.type).toBe("image/png");
+    expect([bounds.width, bounds.height]).toEqual(size);
+  });
+
   it("tries the smaller edge, then gives up", async () => {
     const paint = vi.fn<PicturePainterV1>(async () => new Uint8Array(THUMBNAIL_POLICY_V1.maximumBytes + 1));
     expect(await thumbnailV1(picture, paint, signal)).toBeNull();
@@ -35,6 +77,37 @@ describe("thumbnailV1", () => {
     expect(await thumbnailV1(new Uint8Array(THUMBNAIL_POLICY_V1.maximumSourceBytes + 1), paint, signal)).toBeNull();
     expect(paint).not.toHaveBeenCalled();
   });
+});
+
+it("releases the image while a cancelled thumbnail is still decoding", async () => {
+  const controller = new AbortController();
+  const url = "blob:thumbnail";
+  const revoke = vi.fn(), remove = vi.fn();
+  let finish: (() => void) | undefined;
+  const decoded = new Promise<void>(resolve => { finish = resolve; });
+  const mockUrl = class extends URL {
+    static createObjectURL() { return url; }
+    static revokeObjectURL = revoke;
+  };
+  vi.stubGlobal("URL", mockUrl);
+  vi.stubGlobal("Image", class {
+    decode() { return decoded; }
+    removeAttribute = remove;
+  });
+  const reason = new DOMException("Switched documents", "AbortError");
+  let error: unknown;
+  try {
+    const outcome = paintPictureV1({type: "image/svg+xml", bytes: picture}, {width: 160, height: 80}, controller.signal)
+      .catch(cause => { error = cause; });
+    controller.abort(reason);
+    await vi.waitFor(() => expect(revoke).toHaveBeenCalledExactlyOnceWith(url), {timeout: 100});
+    expect(remove).toHaveBeenCalledExactlyOnceWith("src");
+    await outcome;
+    expect(error).toBe(reason);
+  } finally {
+    finish?.();
+    vi.unstubAllGlobals();
+  }
 });
 
 const keeping = (picturing: ThumbnailPortsV1["picture"] = async () => picture) => {

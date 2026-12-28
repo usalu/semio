@@ -2259,6 +2259,22 @@
           "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/gltf/2.0/any/mutation/remove-buffer-bytes/schema.json#/$defs/RemoveBufferBytesMutation"
         }
       }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mutation",
+        "payload"
+      ],
+      "properties": {
+        "mutation": {
+          "const": "changeAnimationTrack"
+        },
+        "payload": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/gltf/2.0/any/mutation/change-animation-track/schema.json#/$defs/ChangeAnimationTrackMutation"
+        }
+      }
     }
   ]
 }

@@ -1,186 +1,235 @@
-"""🎨 Hillside badminton house in aquarell: four white boxes step into a 40 % slope, each reaching further over the valley with glazed loggias and rows of tiny windows; on the roof a badminton court under seven lopsided emerald arches with a net."""
+"""🎨 Hillside badminton house in aquarell: three dark basalt boxes stepping out of a steep lawn over the street, painted in lying strokes with the pale first wash left open between them, and on the roof a green court under seven green arches."""
 import sys
 from h_kit import *
 
 PALETTE = {
-    "render": ("concrete", "paper", 0.95), "shade": ("concrete", "neutral-tint-pale", 0.75), "cool": ("concrete", "shadow-blue", 0.7), "deep": ("concrete", "neutral-tint", 0.45), "wall": ("concrete", "neutral-tint-pale", 0.85),
-    "roof": ("concrete", "neutral-tint-pale", 0.8), "court": ("sports-floor", "yellow-ochre-pale", 0.8), "court-d": ("sports-floor", "yellow-ochre", 0.6), "glass": ("glass", "ultramarine-pale", 0.75), "glint": ("glass", "ultramarine", 0.5), "plate": ("glass", "ultramarine-pale", 0.9), "light": ("concrete", "paper", 0.97),
-    "door": ("frame", "neutral-tint-pale", 0.7), "larch": ("larch", "yellow-ochre-pale", 0.8), "steel": ("steel", "neutral-tint", 0.45), "pipe": ("emerald-steel", "sap-green", 0.45), "net": ("net", "shadow-blue", 0.9),
-    "lawn": ("soil", "sap-green-pale", 0.8), "lawn-d": ("soil", "sap-green", 0.55), "soil": ("soil", "burnt-sienna-pale", 0.7), "soil-d": ("soil", "sepia", 0.3), "soil-m": ("soil", "burnt-sienna", 0.5),
-    "paving": ("paving", "paper", 0.92), "asphalt": ("asphalt", "neutral-tint", 0.4),
+    "skin": ("skin", "neutral-tint", 0.6), "mark": ("skin", "neutral-tint-pale", 0.8), "shade": ("skin", "sepia", 0.4), "cool": ("concrete", "shadow-blue", 0.6), "rim": ("coping", "paper", 0.95),
+    "stone": ("concrete", "neutral-tint-pale", 0.7), "paving": ("paving", "paper", 0.92), "pavers": ("paving", "neutral-tint-pale", 0.85), "court": ("sports-floor", "sap-green", 0.6), "chalk": ("line-paint", "paper", 0.97),
+    "glass": ("glass", "ultramarine-pale", 0.75), "glint": ("glass", "ultramarine", 0.5), "plate": ("safety-glass", "ultramarine-pale", 0.9),
+    "larch": ("larch", "burnt-sienna-pale", 0.75), "larch-d": ("larch", "burnt-sienna", 0.5), "pipe": ("emerald-steel", "sap-green", 0.6), "steel": ("steel", "neutral-tint", 0.45), "unit": ("unit", "neutral-tint", 0.45), "net": ("net", "paper", 0.9),
+    "lawn": ("lawn", "sap-green-pale", 0.8), "lawn-d": ("lawn", "sap-green", 0.55), "soil": ("soil", "burnt-sienna-pale", 0.7), "soil-d": ("soil", "sepia", 0.3), "street": ("asphalt", "neutral-tint", 0.4),
+    "room": ("drywall", "sepia", 0.35), "floor": ("finish", "burnt-sienna-pale", 0.7),
 }
-NOTES = ("Painted by hand for the aquarell style on the rig of the hillside badminton house; the realistic model was only read for the slope, the forecourt cut and its retaining walls, the levels and lengths of the four boxes, the openings, the roof court, its stair and veranda and the course of the seven green arches. The fixed cantilever bones are turned towards the valley, so their parts are bound to the house bone they are rigid with; the sliding panes are on their own bones.",
-         "Von Hand für den Aquarell-Stil auf dem Rig des Hanghauses mit Badmintonfeld gemalt; das realistische Modell wurde nur für den Hang, den Vorplatzeinschnitt und seine Stützmauern, die Höhen und Längen der vier Kästen, die Öffnungen, das Dachspielfeld, seine Treppe und Veranda und den Verlauf der sieben grünen Bögen gelesen. Die festen Auskragungsknochen sind zum Tal gedreht, ihre Teile sind daher an den Hausknochen gebunden, mit dem sie starr verbunden sind; die Schiebescheiben sitzen an ihren eigenen Knochen.")
-ARCH = ((4.35, 12.45), (4.24, 14.0), (3.9, 15.45), (3.37, 16.69), (2.67, 17.65), (1.87, 18.25), (1.0, 18.45), (-0.38, 18.25), (-1.67, 17.65), (-2.78, 16.69), (-3.63, 15.45), (-4.17, 14.0), (-4.35, 12.45))
-ARCHES = (-11.0, -8.1, -5.2, -2.3, 0.6, 3.5, 6.4)
-BOXES = (("ground", 2.7, 5.7, -2.5, -0.4, -2.4, 9.0), ("upper", 5.7, 8.7, -5.5, -3.4, -5.4, 12.0), ("top", 8.7, 11.7, -11.5, -9.4, -11.4, 12.0))
-PANES = ((-4.1, -2.14), (-2.11, -0.12), (0.06, 2.05), (2.11, 4.07))
-EAST = {"ground": ((1.25,), (1.25,), (1.25,), ()), "upper": ((-1.75, -0.25, 1.25, 2.75, 7.25, 8.75), (-1.75, 1.25, 8.0), (-1.0, 8.0), (-1.0, 8.0)), "top": (tuple(-7.75 + 1.5 * i for i in range(13)), tuple(-7.75 + 3.0 * i for i in range(7)), tuple(-7.75 + 4.5 * i for i in range(5)), (-7.0, -1.25, 4.5, 10.25))}
-WEST = {"ground": ((1.05,), (1.05,), (1.05,), ()), "upper": ((-1.95, -0.45, 1.05, 2.55, 4.05, 7.05, 8.55), (-1.95, 2.55, 7.8), (-0.45, 7.8), (-0.45, 7.8)), "top": ((-7.95, -6.45, -4.95, -3.45, -1.95, -0.45, 2.55, 4.05, 5.55, 8.55, 10.05), (-7.95, -3.45, 4.05, 9.3), (-7.95, -2.7, 4.05, 9.3), (-7.95, -2.7, 4.05, 9.3))}
-SILL = {"ground": 4.85, "upper": 7.85, "top": 10.85}
-HILL = [(-18.5, -2), (18.5, -2), (18.5, 10.8), (-8.5, 0), (-14.5, 0), (-14.5, -0.2), (-18.5, -0.2)]
-G = (0.01, 0.008, -0.008, 0.008)
-# ✂️ The generalisation named by hand (ceiling of the houses: 75 % of the 1:50 sheet at 1:100, 60 % at 1:200, 40 % at 1:500, per view and for the solids): what each coarser scale leaves out on top of the cuts written into `paint`.
-LEFT_OUT = {
-    100: {E_: "garage-line-? ground-glint upper-glint top-glint ground-light upper-light top-light slope-contour-?", F_: "soil-deep top-shade", P_: "heat-pump", "model": "heat-pump court-shade parapet-*"},
-    200: {F_: "soil-drop top-shade", "model": "parapet-* forecourt-paving garden-path garden-glass stair ground-railing upper-railing top-railing"},
-    500: {E_: "cast-garage ground-railing upper-railing top-railing", P_: "slope-shade", "model": "parapet forecourt-paving"},
-}
+NOTES = ("Painted by hand for the aquarell style on the rig of the hillside badminton house; the realistic model was only read for the slope, the levels, the outlines of the stepped boxes, the lying ribs, the chosen windows, veranda, stairs, court and its green arches.",
+         "Von Hand für den Aquarell-Stil auf dem Rig des Hanghauses mit Badmintonfeld gemalt; das realistische Modell wurde nur für den Hang, die Höhen, die Umrisse der gestuften Kästen, die liegenden Rippen, die gewählten Fenster, Veranda, Treppen, Spielfeld und seine grünen Bögen gelesen.")
+EAST = [(-1.9, -1.3, 3.9, 4.5), (-0.1, 0.7, 6.9, 8.1), (2.61, 3.41, 7.5, 8.1), (4.36, 4.96, 6.9, 8.1), (-10.9, -10.3, 9.9, 10.5), (-7.4, -6.8, 10.2, 10.8), (-0.9, 1.5, 9.8, 11.1), (4.36, 4.96, 9.9, 11.1)]
+WEST = [(-4.9, -4.3, 6.9, 7.5), (-1.2, -0.8, 7.3, 7.7), (0.1, 0.9, 6.9, 8.1), (5.9, 6.5, 7.5, 8.1), (7.35, 7.95, 7.5, 8.1), (-10.9, -10.3, 9.9, 10.5), (-7.4, -6.8, 9.9, 10.5), (-2.1, 0.9, 10.15, 11.15)]
+HILL = [(-1.3, -0.3, 9.1, 11.2), (-3.12, -2.52, 10.5, 11.1)]
+SIDE = [(0.5, -0.35), (9.0, -0.35), (9.0, 12.6), (-11.5, 12.6), (-11.5, 8.58), (-5.5, 8.58), (-5.5, 5.58), (-2.5, 5.58), (-2.5, 2.58), (0.5, 2.58)]
+ARCHES = [-11.1 + 2.7 * i for i in range(7)]
+hill = lambda z: 0.4 * (z + 8.5)
+
+
+def lying(front, back, y0, y1, openings, L, beat=0):
+    """🪵 The open joints between the lying ribs of one wall: hand-set uneven steps upward, every joint broken into strokes of uneven length and lifted off before a window; `front(y)` is where the wall begins at a height."""
+    rise, open_, run = ((0.36, 0.52, 0.3, 0.44, 0.6), (0.09, 0.14, 0.08, 0.11), (3.3, 2.1, 4.4, 2.7, 1.7)) if L == 3 else ((0.78, 1.05, 0.68), (0.17, 0.22, 0.15), (4.2, 2.8, 5.4))
+    out, y, i = [], y0, beat
+    while y + open_[i % len(open_)] < y1:
+        h = open_[i % len(open_)]
+        a = max(front(y - 0.09), front(y + h + 0.09)) + 0.18 + 0.12 * (i % 3)
+        k = i
+        while a < back - 0.5:
+            c = min(a + run[k % len(run)], back - 0.16 - 0.1 * (i % 2))
+            parts = [(a, c)]
+            for o in openings:
+                if y + h + 0.07 > o[2] and y - 0.07 < o[3]: parts = [s for p0, p1 in parts for s in ((p0, min(p1, o[0] - 0.09)), (max(p0, o[1] + 0.09), p1)) if s[1] - s[0] > 0.3]
+            out += [[(p0, y), (p1, y + 0.012), (p1 - 0.01, y + h), (p0 + 0.01, y + h - 0.01)] for p0, p1 in parts]
+            a, k = c + (0.3 if L == 3 else 0.45), k + 1
+        y += rise[i % len(rise)]
+        i += 1
+    return out
 
 
 def paint(scale):
+    """🖌️ One scale of the house."""
     p = House("hillside-badminton-house", scale, PALETTE)
-    p.brush, at, grain = True, p.at, "granulation" if scale <= 100 else None
-    p.terrain += ("forecourt", "garden", "hill")
-    k, r = 4 - p.level, (0.2, 0.12, 0.09, 0.08)[p.level]
-    arches = ARCHES if at(1) else ARCHES[::2]
-    eye, rank = (0.25, 0.3, 0.3, 0.4)[k - 1], k - 1
-    # ---- elevation, from the valley: the stacked loggia fronts
-    p.rect(E_, "slope-far", "site", "lawn", -11, 0, 11, 10.8, ((0.03, -0.03, 0.02), (0.03, -0.03), 0, (0.03, -0.03)), -18.5)
-    p.touch(E_, "slope-west", "site", "lawn-d", [(-11, 0.0, K), (-6.5, 0.0, K), (-6.5, 3.4), (-8.0, 4.4), (-11, 5.0, K)], -18.4)
-    p.touch(E_, "slope-east", "site", "lawn-d", [(6.5, 0.0, K), (11, 0.0, K), (11, 5.0, K), (9.0, 4.4), (6.5, 3.4)], -18.4)
-    if at(1): p.touch(E_, "garden-path", "site", "paving", [(7.0, 0.05, K), (8.2, 0.05, K), (8.2, 9.0, K), (7.0, 9.0, K)], -8.4)
-    if at(2):
-        for i, y in enumerate((6.4, 8.6) if not at(3) else (5.6, 7.2, 8.8, 10.2)): p.line(E_, f"slope-contour-{i + 1}", "site", [(-10.8, y), (-8.5, y + 0.06), (-6.0, y - 0.03), (-4.7, y)], -18.3)
-    p.rect(E_, "soil", "site", "soil", -11, -2, 11, -0.2, (0, (0.03, -0.03), (0.04, -0.04, 0.03), (0.03, -0.03)), 18.5, hatch=grain)
-    p.touch(E_, "street", "site", "asphalt", [(-11, -0.2, K), (0, -0.19), (11, -0.2, K), (11, -0.35 - 0.03 * k, K), (0, -0.36 - 0.03 * k), (-11, -0.35 - 0.03 * k, K)], 18.6)
-    p.rect(E_, "forecourt", "site", "paving", -6.1, -0.2, 6.1, 0.0, (0.004, 0, 0, 0), 14.5)
-    if at(1): p.touch(E_, "soil-drop", "site", "soil-d", [(6, -1.97), (11, -1.97, K), (11, -1.1), (9.6, -1.45), (7.8, -1.8)], 18.7)
-    for name, x0, x1 in (("wall-retaining-west", -6.5, -4.5), ("wall-retaining-east", 4.5, 6.5)): p.rect(E_, name, "house", "wall", x0, 0.0, x1, 3.8, (0.008, 0.008, 0, 0.008), -0.3)
-    p.rect(E_, "cellar", "house", "render", -4.5, 0, 4.5, 2.75, (0, 0, 0, 0), -0.5)
-    p.rect(E_, "garage-door", "house", "door", -4.1, 0.1, 4.1, 2.7, (0.008, 0.008, 0, 0.008), -0.49, "texture")
-    p.touch(E_, "cast-garage", "house", "cool", [(-4.47, 2.72, K), (4.47, 2.72, K), (4.47, 1.0 if at(1) else 1.6, K), (1.5, 1.5 if at(1) else 1.9), (-2.0, 1.75 if at(1) else 2.1), (-4.47, 1.9 if at(1) else 2.2, K)], -0.47)
-    if at(2):
-        for i, y in enumerate((0.75, 1.4, 2.05)): p.line(E_, f"garage-line-{i + 1}", "house", [(-4.0, y), (0.0, y + 0.008), (4.0, y)], -0.48)
-        p.rect(E_, "heat-pump", "house", "steel", 4.8, 0.0, 5.9, 0.9, (0.008, 0.008, 0, 0.008), 0.5, "texture")
-    for name, y0, y1, zf, zg, zr, zb in BOXES:
-        top = y1 + (0.75 if name == "top" else 0.0)
-        p.rect(E_, name, "house", "render", -4.5, y0, 4.5, top, ((0.012, -0.01), (0.01, -0.01), (0.01, -0.01), (0.01, -0.01)), -zf)
-        p.rect(E_, name + "-loggia", "house", "deep", -4.1, y0 + 0.4, 4.1, y1, (0.006, 0.006, 0.006, 0.006), -zf + 0.005, "texture")
-        for i, (x0, x1) in enumerate(PANES if at(2) else ((-4.1, 4.07),)):
-            sliding = name == "top" and i == 1 and at(2)
-            p.rect(E_, f"{name}-glass-{i + 1}", "slide-top" if sliding else "house", "glass", x0 + 0.02, y0 + 0.4, x1 - 0.02, y1 - 0.05, G, -zf + 0.01 + (0.005 if sliding else 0), "glazing")
-        p.rect(E_, name + "-railing", "house", "plate", -4.1, y0 + 0.4, 4.1, y0 + 1.5, (0.01, 0, 0, 0), -zf + 0.03, "glazing")
-        if at(2):
-            p.touch(E_, name + "-glint", "house", "glint", [(2.6, y0 + 1.55, K), (4.03, y0 + 1.55, K), (4.03, y1 - 0.2, K), (3.5, y0 + 2.3)], -zf + 0.02)
-            p.wash(E_, name + "-light", "house", "light", [(-3.8, y0 + 1.9), (-3.45, y1 - 0.15), (-3.2, y1 - 0.15), (-3.55, y0 + 1.8)], -zf + 0.04, role="detail")
-        if at(1): p.touch(E_, name + "-shade", "house", "shade", [(4.14, y0 + 0.05), (4.48, y0 + 0.05, K), (4.48, top - 0.05, K), (4.2, top - 0.1), (4.16, y0 + 1.5)], -zf + 0.02)
-    if at(3): p.line(E_, "roof-line", "house", [(-4.4, 12.16), (0.0, 12.17), (4.4, 12.16)], 11.6)
-    p.wash(E_, "net", "house", "net", [(x, y, K) if y == 12.45 else (x, y) for x, y in ARCH], 10.9, role="glazing")
-    for i, z in enumerate(arches): p.pipe(f"arch-{i + 1}", "house", "pipe", [(x * 1.005, y, z, r) for x, y in (ARCH if at(2) else ARCH[::2])], views=(E_,) if i == 0 else ())
-    p.cast(E_, "ground-dash", "site", [(-4.8, 0.0), (0.0, 0.012 * k), (5.2, 0.0), (4.7, -0.045 * k), (-4.2, -0.045 * k)])
-    # ---- front, from the east: the long section of the hill with the boxes stepping out
-    for name, y0, y1, zf, zg, zr, zb in BOXES:
-        ye = SILL[name]
-        top = y1 + (0.75 if name == "top" else 0.0)
-        zi, zt = y0 / 0.4 - 8.5, min(zb, top / 0.4 - 8.5)
-        if zi >= zb: p.rect(F_, name, "house", "render", zf, y0, zb, top, ((0.012, -0.01, 0.012), 0, (0.012, -0.01), (0.012, -0.01)), 4.5)
-        else: p.wash(F_, name, "house", "render", [(zf, y0, K), (zi, y0 - 0.05, K)] + ([(zb, 0.4 * (zb + 8.5) - 0.05, K), (zb, top, K)] if zt == zb else [(zt, top, K)]) + [((zf + zt) / 2, top + 0.012), (zf, top, K)], 4.5)
-        for i, z in enumerate(EAST[name][rank]):
-            if ye - eye < 0.4 * (z + eye + 8.5) + 0.15: continue
-            p.rect(F_, f"{name}-eye-{i + 1:02d}", "house", "glint", z - eye, ye - eye + 0.01 * (i % 3), z + eye, ye + eye + 0.01 * (i % 3), (0.008, 0.006, 0.008, 0.006), 4.51, "glazing")
-        if at(1): p.touch(F_, name + "-soffit", "house", "deep", [(zf + 0.03, y0 + 0.01, K), ((-2.5 if name == "top" else zf + 3), y0 + 0.01, K), ((-2.5 if name == "top" else zf + 3), y0 + 0.17, K), (zf + 1.5, y0 + 0.2), (zf + 0.08, y0 + 0.16)], 4.52)
-        if at(2): p.rect(F_, name + "-railing", "house", "glint", zr - 0.04, y0 + 0.4, zr + 0.04, y0 + 1.5, (0, 0, 0, 0), 4.4, "glazing")
-    if at(1):
-        p.rect(F_, "stair", "house", "steel", 12.0, 9.0, 13.0, 12.15, (0.006, 0.006, 0, 0), 1.66, "texture")
-        p.touch(F_, "top-shade", "house", "shade", [(11.3, 8.75), (11.98, 8.75, K), (11.98, 12.4, K), (11.5, 12.3), (11.4, 10.5)], 4.52)
-    if at(3):
-        p.line(F_, "roof-line", "house", [(-11.4, 12.16), (0.0, 12.17), (11.9, 12.16)], 4.53)
-        p.wash(F_, "top-light", "house", "light", [(-11.0, 11.3), (-10.5, 12.2), (-10.1, 12.2), (-10.6, 11.2)], 4.53, role="detail")
-    p.wash(F_, "net", "house", "net", [(-11.0, 12.45, K), (-11.02, 17.0), (-10.8, 18.1), (-10.0, 18.45), (-2.3, 18.47), (5.4, 18.45), (6.2, 18.1), (6.42, 17.0), (6.4, 12.45, K)], 4.3, role="glazing")
-    for i, z in enumerate(arches): p.rect(F_, f"arch-{i + 1}", "house", "pipe", z - r, 12.45, z + r, 18.5, (0, 0.006, 0, -0.006), 4.35 + 0.001 * i)
-    p.wash(F_, "soil", "site", "soil", [(-18.5, -2, K), (0, -2.02), (18.5, -2, K), (18.5, 10.8, K), (5.0, 5.42), (-8.5, 0, K), (-14.5, 0, K), (-14.5, -0.2, K), (-18.5, -0.2, K)], 11, hatch=grain)
-    d = 0.12 + 0.06 * k
-    p.touch(F_, "lawn", "site", "lawn-d", [(-8.5, 0, K), (5.0, 5.42), (18.5, 10.8, K), (18.5, 10.8 - d, K), (5.0, 5.42 - d), (-8.5, -d, K)], 11.1)
-    p.touch(F_, "street", "site", "asphalt", [(-18.5, -0.2, K), (-14.5, -0.2, K), (-14.5, -0.35 - 0.03 * k, K), (-18.5, -0.35 - 0.03 * k, K)], 11.1)
-    if at(1): p.touch(F_, "soil-drop", "site", "soil-d", [(11, -1.97), (18.5, -1.97, K), (18.5, -0.6), (16.5, -1.2), (14.0, -1.7)], 11.2)
-    if at(2): p.touch(F_, "soil-deep", "site", "soil-m", [(-18.5, -1.98, K), (-18.5, -1.45), (-8, -1.3), (2, -0.9), (10, -0.2), (18.5, 0.6), (18.5, -1.98, K)], 11.05)
-    if at(3):
-        p.line(F_, "lawn-blade-a", "site", [(0.0, 3.42), (0.05, 3.56)], 11.3)
-        p.line(F_, "lawn-blade-b", "site", [(14.0, 9.02), (14.05, 9.16)], 11.3)
-    p.cast(F_, "ground-dash", "site", [(-11.8, 0.0), (-10.0, 0.012 * k), (-8.4, 0.0), (-8.8, -0.045 * k), (-11.3, -0.045 * k)])
-    # ---- plan (valley at the bottom, hill at the top)
-    p.rect(P_, "lawn", "site", "lawn", -11, -18.5, 11, 18.5, ((0.03, -0.03, 0.03), (0.04, -0.04, 0.03, -0.03), (0.03, -0.03, 0.03), (0.04, -0.03, 0.04, -0.04)), -3)
-    p.touch(P_, "slope-shade", "site", "lawn-d", [(-10.95, 4.0), (-5.0, 9.0), (5.0, 12.5), (10.95, 9.0), (10.95, 18.45, K), (-10.95, 18.45, K)], -2.9)
-    p.touch(P_, "street", "site", "asphalt", [(-11, -18.45, K), (11, -18.45, K), (11, -14.5, K), (0, -14.52), (-11, -14.5, K)], -2.9)
-    p.wash(P_, "forecourt", "site", "paving", [(-6.1, -14.5, K), (6.1, -14.5, K), (6.1, 0.5, K), (-6.1, 0.5, K)], 0.0, curve=False)
-    p.cast(P_, "ground-house", "site", [(4.5, -11.5, K), (6.4, -13.0), (7.2, -11.8), (7.2, 9.6), (4.5, 12, K)])
-    for name, x0, x1, z0, z1 in (("wall-retaining-west", -6.5, -6.1, -8.5, 0.5), ("wall-retaining-east", 6.1, 6.5, -8.5, 0.5)): p.rect(P_, name, "house", "wall", x0, z0, x1, z1, (0, 0.004, 0, 0.004), 3.8)
-    if at(1):
-        p.rect(P_, "garden-path", "site", "paving", 7.0, -8.5, 8.2, 13.55, (0, 0.008, 0, 0.008), 0.2)
-    if at(2):
-        for i, z in enumerate((-4.0, 3.0, 10.0, 15.5) if at(3) else (3.0, 12.0)): p.line(P_, f"slope-contour-{i + 1}", "site", [(-10.8, z), (-8.4, z + 0.3), (-6.7, z + 0.1)], -2.8)
-        for i, z in enumerate((-6.0, -3.5, -1.0, 1.5, 4.0, 6.5, 9.0, 11.5) if at(3) else (-5.0, 0.0, 5.0, 10.0)): p.line(P_, f"path-tread-{i + 1}", "site", [(7.05, z), (7.6, z + 0.01), (8.15, z)], 0.21)
-        p.rect(P_, "heat-pump", "house", "steel", 4.8, -0.5, 5.9, 0.1, (0.006, 0.006, 0.006, 0.006), 0.9, "texture")
-    p.rect(P_, "veranda", "house", "larch", -4.5, 12.0, 2.0, 14.1, (0, 0.008, 0.01, 0.008), 9.04)
-    if at(1): p.rect(P_, "stair", "house", "steel", -4.2, 12.0, 1.66, 13.0, (0, 0.006, 0.006, 0.006), 12.15, "texture")
-    p.rect(P_, "roof", "house", "render", -4.5, -11.5, 4.5, 12, ((0.012, -0.01), (0.012, -0.012, 0.01), (0.01, -0.01), (0.012, -0.01, 0.012)), 12.45)
-    p.touch(P_, "court", "house", "court", [(-4.2, -11.2, K), (4.2, -11.2, K), (4.21, -2.4), (4.2, 6.4, K), (-4.2, 6.4, K), (-4.21, -2.4)], 12.46)
-    p.touch(P_, "court-shade", "house", "court-d", [(1.2, -11.15), (4.15, -11.15, K), (4.15, -1.0), (3.2, -6.0), (2.2, -9.6)], 12.47)
-    p.touch(P_, "roof-pavers", "house", "roof", [(-4.2, 6.5, K), (4.2, 6.5, K), (4.2, 11.7, K), (-4.2, 11.7, K)], 12.46, hatch=grain)
-    if at(2):
-        p.line(P_, "court-lines", "house", [(-3.05, -9.0, K), (3.05, -9.0, K), (3.05, 4.4, K), (-3.05, 4.4, K)], 12.48, closed=True)
-        p.wash(P_, "court-net", "house", "light", [(-3.3, -2.36, K), (3.3, -2.36, K), (3.3, -2.24, K), (-3.3, -2.24, K)], 12.49, role="detail", curve=False)
-    if at(3):
-        p.line(P_, "court-centre", "house", [(0.0, -9.0), (0.01, -2.3), (0.0, 4.4)], 12.48)
-        p.wash(P_, "roof-light", "house", "light", [(-3.6, 7.2), (-3.0, 9.6), (-1.8, 9.8), (-2.4, 7.4)], 12.48, role="detail")
-        p.line(P_, "parapet-line", "house", [(-4.2, 11.7), (-4.19, 0.0), (-4.2, -11.2, K), (0.0, -11.21), (4.2, -11.2)], 12.5)
-    for i, z in enumerate(arches): p.rect(P_, f"arch-{i + 1}", "house", "pipe", -4.4, z - r, 4.4, z + r, (0.006, 0, -0.006, 0), 18.45)
-    # ---- the model
-    e = 0.2 if at(2) else 0.1
-    for name, X in (("hill-west", (-11, -6.5)), ("hill-east", (6.5, 11))): p.section(name, "site", "lawn", HILL, X, role="ground", radius=e)
-    for name, X in (("hill-flank-west", (-6.5, -4.5)), ("hill-flank-east", (4.5, 6.5))): p.section(name, "site", "lawn", [(0.5, -2), (18.5, -2), (18.5, 10.8), (0.5, 3.6)], X, role="ground", radius=0.05)
-    p.section("hill-core", "site", "lawn", [(0.5, -2), (18.5, -2), (18.5, 10.8), (12, 8.2), (12, 5.7), (9, 5.7), (9, 2.7), (7.5, 2.7), (7.5, -0.35), (0.5, -0.35)], (-4.5, 4.5), role="ground", radius=0)
-    p.lump("forecourt", "site", "soil", (-6.5, 6.5), (-2, -0.2), (-18.5, 0.5), role="ground", ease=0.05)
-    p.lid("forecourt-paving", "site", "paving", (-6.1, 6.1), (-14.5, 0.5), 0.0, proud=0.0, thick=0.2, solid="ground")
-    p.lid("street", "site", "asphalt", (-6.5, 6.5), (-18.5, -14.5), -0.2, proud=0.02, thick=0.06, solid="ground")
-    if at(1): p.section("garden-path", "site", "paving", [(-8.5, -0.1), (13.55, 8.72), (13.55, 9.02), (-8.5, 0.2)], (7.0, 8.2), role="ground", radius=0)
-    for name, X in (("wall-retaining-west", (-6.5, -6.1)), ("wall-retaining-east", (6.1, 6.5))): p.section(name, "house", "wall", [(-8.5, -0.2), (0.5, -0.2), (0.5, 3.8), (-8.5, 0.2)], X, radius=0.03)
-    for name, X in (("wall-retaining-front-west", (-6.1, -4.5)), ("wall-retaining-front-east", (4.5, 6.1))): p.lump(name, "house", "wall", X, (-0.2, 3.8), (0.1, 0.5), role="body", ease=0.03)
-    p.lump("cellar", "house", "render", (-4.5, 4.5), (-0.35, 2.75), (0.5, 7.5), role="body", ease=0.05)
-    thick, proud = (0.2, 0.12, 0.08, 0.08)[p.level], (0.1, 0.05, 0.03, 0.03)[p.level]
-    p.pane("garage-door", "house", "door", "s", -4.1, 4.1, 0.1, 2.7, 0.5, proud=proud, thick=thick, solid="body")
-    for name, y0, y1, zf, zg, zr, zb in BOXES:
-        ye = SILL[name]
-        if at(1):
-            p.lump(name, "house", "render", (-4.5, 4.5), (y0, y1), (zg, zb), role="body", ease=0.06)
-            p.lump(name + "-floor", "house", "render", (-4.5, 4.5), (y0, y0 + 0.4), (zf, zg + 0.1), role="body", ease=0.04)
-            for side, X in (("west", (-4.5, -4.1)), ("east", (4.1, 4.5))): p.lump(f"{name}-wall-{side}", "house", "render", X, (y0 + 0.35, y1), (zf, zg + 0.1), role="body", ease=0.03)
-            for i, (x0, x1) in enumerate(PANES if at(2) else ((-4.1, 4.07),)):
-                sliding = name == "top" and i == 1
-                p.pane(f"{name}-glass-{i + 1}", "slide-top" if sliding else "house", "glass", "s", x0 + 0.02, x1 - 0.02, y0 + 0.4, y1, zg, proud=0.03 + (0.05 if sliding else 0), thick=0.08)
-            p.pane(name + "-railing", "house", "plate", "s", -4.1, 4.1, y0 + 0.4, y0 + 1.5, zr, proud=0.0, thick=0.05)
-        else:
-            p.lump(name, "house", "render", (-4.5, 4.5), (y0, y1), (zf, zb), role="body", ease=0.06)
-            p.pane(name + "-glass-1", "house", "glass", "s", -4.1, 4.07, y0 + 0.4, y1 - 0.05, zf, proud=proud, thick=thick)
-        for face, x, row in (("e", 4.5, EAST), ("w", -4.5, WEST)):
-            for i, z in enumerate(row[name][rank]): p.pane(f"{name}-eye-{face}-{i + 1:02d}", "house", "glint", face, z - eye, z + eye, ye - eye, ye + eye, x, proud=proud, thick=thick)
-    p.lump("roof", "house", "render", (-4.5, 4.5), (11.7, 12.15), (-11.5, 12), role="body", ease=0.05)
-    if at(1):
-        for name, X, Z in (("parapet-west", (-4.5, -4.2), (-11.5, 12)), ("parapet-east", (4.2, 4.5), (-11.5, 12)), ("parapet-south", (-4.25, 4.25), (-11.5, -11.2)), ("parapet-north", (-4.25, 0.5), (11.7, 12))): p.lump(name, "house", "render", X, (12.1, 12.45), Z, role="body", ease=0.03)
-        p.face("stair", "house", "steel", [(-4.2, 9.04), (-3.8, 9.04), (0.56, 11.9), (1.66, 11.9), (1.66, 12.15), (0.56, 12.15)], (12.0, 13.0), radius=0)
-        p.pane("garden-glass", "house", "glass", "n", 0.97, 1.91, 9.2, 11.4, 12.0, proud=proud, thick=thick)
-        p.pane("garden-slide", "slide-garden", "glass", "n", 0.0, 0.95, 9.2, 11.4, 12.0, proud=proud + 0.04, thick=thick)
-    else: p.lump("parapet", "house", "render", (-4.5, 4.5), (12.1, 12.45), (-11.5, -11.2), role="body", ease=0.03)
-    p.lid("court", "house", "court", (-4.2, 4.2), (-11.2, 6.4), 12.15, proud=0.1, thick=0.12)
-    p.lid("roof-pavers", "house", "roof", (-4.2, 4.2), (6.45, 11.7), 12.15, proud=0.08, thick=0.1)
-    p.lump("veranda", "house", "larch", (-4.5, 2.0), (8.84, 9.04), (12.0, 14.1), role="body", ease=0.03)
-    if at(2):
-        p.lump("heat-pump", "house", "steel", (4.8, 5.9), (0, 0.9), (-0.5, 0.1), role="body", ease=0.04)
-        p.lid("court-shade", "house", "court-d", (1.5, 4.15), (-11.1, -4.0), 12.26, proud=0.012, thick=0.04)
-    rich = at(2)
-    p.leave(LEFT_OUT.get(scale, {}))
-    p.finish(
-        {"essence": ("Four white boxes of bare paper inside a light pencil line step up a green slope, each reaching further over the valley; from the valley the fronts stack as three shaded loggias with ultramarine panes behind pale railing plates over a grey garage door, a cool blue shadow under each box. From the side the hill is a sienna section with a green edge that buries the backs of the boxes, and the bridge walls carry rows of small deep-blue touches. On the roof the court is an ochre field under a pale veil, held by sap-green strokes of the seven lopsided arches.", "Vier weisse Kästen aus blankem Papier in leichter Bleistiftlinie steigen einen grünen Hang hinauf, jeder reicht weiter über das Tal; vom Tal her stapeln sich die Fronten als drei verschattete Loggien mit Ultramarinscheiben hinter hellen Brüstungsplatten über einem grauen Garagentor, ein kühler blauer Schatten unter jedem Kasten. Von der Seite ist der Hang ein Siena-Schnitt mit grünem Rand, der die Rücken der Kästen begräbt, und die Brückenwände tragen Reihen kleiner tiefblauer Tupfer. Auf dem Dach ist das Spielfeld ein Ockerfeld unter einem blassen Schleier, gehalten von den saftgrünen Strichen der sieben schiefen Bögen."),
-         "proportions": (f"Plot 22 x 37 m on a 40 % slope; boxes 9 m wide, 3 m high each, 11.5, 17.5 and 23.5 m long, reaching 3, 3 and 6 m; arches 6 m high with the apex 1 m east of the axis, {len(arches)} of them, painted {round(2 * r, 2)} m thick; tiny windows painted " + ("0.5 m, placed as the walls hold them (east 13, 6 and 1, west 11, 7 and 1)." if rank == 0 else "0.6 m, about every second one, the gaps of the rows kept." if rank < 3 else "0.8 m, four in each top row and two in each upper row."), f"Grundstück 22 x 37 m an 40 % Gefälle; Kästen 9 m breit, je 3 m hoch, 11,5, 17,5 und 23,5 m lang, 3, 3 und 6 m auskragend; Bögen 6 m hoch mit dem Scheitel 1 m östlich der Achse, {len(arches)} Stück, {str(round(2 * r, 2)).replace('.', ',')} m dick gemalt; winzige Fenster " + ("0,5 m gemalt, gesetzt wie in den Wänden (Ost 13, 6 und 1, West 11, 7 und 1)." if rank == 0 else "0,6 m gemalt, etwa jedes zweite, die Lücken der Reihen bleiben." if rank < 3 else "0,8 m gemalt, vier je oberster Reihe und zwei je oberer Reihe.")),
-         "simplified": ("Wall build-ups are one wash; each loggia is one dark field with four panes and a plate; the hill is one section wash with a green edge; the net is one veil in elevation and front and none in the plan; the court markings are one graphite outline and a paper stroke for the net." if rich else "Each box is one wash; each loggia is one dark field with glass and a plate; the hill is one section with a green edge; the net is one veil; the arches are straight strokes from the side and above.", "Wandaufbauten sind eine Lavierung; jede Loggia ist ein dunkles Feld mit vier Scheiben und einer Platte; der Hang ist eine Schnittlavierung mit grünem Rand; das Netz ist ein Schleier in Ansicht und Front und keiner im Grundriss; die Spielfeldlinien sind ein Graphitumriss und ein Papierstrich für das Netz." if rich else "Jeder Kasten ist eine Lavierung; jede Loggia ist ein dunkles Feld mit Glas und einer Platte; der Hang ist ein Schnitt mit grünem Rand; das Netz ist ein Schleier; die Bögen sind gerade Striche von der Seite und von oben."),
-         "omitted": ("Glazing frames, stair treads and railing, veranda posts, net posts, the uphill garden door (seen in none of the three views), interior." if rich else "Frames, stair treads, veranda posts, court markings, heat pump" + ("." if at(1) else ", the garden path, the roof stair, three of the seven arches."), "Verglasungsrahmen, Treppenstufen und Geländer, Verandapfosten, Netzpfosten, die hangseitige Gartentür (in keiner der drei Ansichten sichtbar), Innenräume." if rich else "Rahmen, Treppenstufen, Verandapfosten, Spielfeldlinien, Wärmepumpe" + ("." if at(1) else ", der Gartenweg, die Dachtreppe, drei der sieben Bögen."))},
-        {"essence": ("The hill is two long soft wedges beside a stepped soil core, the forecourt a flat cut between retaining walls; on the core the cellar and the three boxes" + (", each ending in an open loggia frame with panes set back and a railing plate at the edge" if at(1) else " closed with one pane at the valley end") + "; rows of tiny blue pads on both bridge walls; the court is an ochre lid between the parapets, the arches are soft green loops over it" + (", the roof stair a grey ramp beside the larch veranda." if at(1) else "."), "Der Hang besteht aus zwei langen weichen Keilen neben einem gestuften Erdkern, der Vorplatz ist ein ebener Einschnitt zwischen Stützmauern; auf dem Kern der Keller und die drei Kästen" + (", jeder endet in einem offenen Loggiarahmen mit zurückgesetzten Scheiben und einer Brüstungsplatte an der Kante" if at(1) else ", am Talende mit einer Scheibe geschlossen") + "; Reihen winziger blauer Felder an beiden Brückenwänden; das Spielfeld ist ein Ockerdeckel zwischen den Brüstungen, die Bögen sind weiche grüne Schlaufen darüber" + (", die Dachtreppe eine graue Rampe neben der Lärchenveranda." if at(1) else ".")),
-         "proportions": (f"As the drawing of this scale; panes {thick} m thick and {proud} m proud; arches {round(2 * r, 2)} m thick.", f"Wie die Zeichnung dieses Massstabs; Scheiben {thick} m dick und {proud} m vorstehend; Bögen {round(2 * r, 2)} m dick.".replace("0.", "0,")),
-         "simplified": ("No net body, so that the arches read; the stair is a ramp; the garden path is a ramp on the slope.", "Kein Netzkörper, damit die Bögen lesbar sind; die Treppe ist eine Rampe; der Gartenweg ist eine Rampe auf dem Hang."),
-         "omitted": ("Graphite strokes as bodies, the net, frames, treads, posts, interior.", "Graphitstriche als Körper, das Netz, Rahmen, Stufen, Pfosten, Innenräume.")},
-        NOTES)
+    L = p.level
+    p.brush = True
+    g = (6, 2.6, 1.6, 1)[L]
+    b = 0.012 * g
+    hatch = "granulation" if L >= 2 else None
+    least = (1.2, 0.8, 0.6, 0.0)[L]
+    r = (0.13, 0.1, 0.08, 0.07)[L]
+    tiny = lambda o: o[1] - o[0] < 0.7 and o[3] - o[2] < 0.7
+    n = (10, 14, 20, 26)[L]
+    arch = [(-4.3, 12.6)] + [(-4.3 * math.cos(math.radians(180 * k / n)), 13.2 + 4.3 * math.sin(math.radians(180 * k / n))) for k in range(n + 1)] + [(4.3, 12.6)]
+
+    twin = {("e", 3): (7, (0, 3.0, 0)), ("e", 4): (5, (0, 0.3, 3.5)), ("w", 3): (4, (0, 0, 1.45)), ("w", 5): (6, (0, 0, 3.5))} if L in (1, 2) else {}  # equal openings of one wall share one pane set twice
+    twice = lambda side, i: (2, twin[side, i][1]) if (side, i) in twin else None
+    second = lambda side, i: any(k[0] == side and v[0] == i for k, v in twin.items())
+
+    # elevation from the street
+    p.lay(E_, "hill", "site", "lawn", -11, 0.0, 11, 10.24, -17)
+    if L >= 1: p.touch(E_, "hill-shade", "site", "lawn-d", [(8.6, 0.1, K), (10.95, 0.1, K), (10.95, 9.0), (10.2, 7.2), (9.6, 3.4)], -16.9)
+    if L >= 1: p.touch(E_, "hill-west", "site", "lawn-d", [(-10.95, 0.1, K), (-9.0, 0.1, K), (-9.8, 1.5), (-10.95, 2.6, K)], -16.9)
+    p.lay(E_, "garden-stair", "site", "paving", 7.0, 0.0, 8.2, 8.9, 8.4)
+    for i, y in enumerate((0.8, 1.6, 2.4, 3.2, 4.0, 4.8, 5.6, 6.4, 7.2, 8.0) if L == 3 else (1.8, 3.6, 5.4, 7.2) if L == 2 else ()): p.line(E_, f"tread-{i + 1}", "site", [(7.05, y), (7.6, y + 0.008), (8.15, y)], 8.41)
+    p.lay(E_, "landing", "site", "paving", 4.5, 8.9, 8.2, 9.1, -12.7)
+    if L >= 1: p.form(E_, "court-stair", "house", "steel", [(4.52, 9.04, K), (5.6, 9.04, K), (5.6, 13.2, K), (4.52, 13.2, K)], -9, role="texture")
+    p.pipe("arch", "house", "pipe", [(x, y, ARCHES[0], r) for x, y in arch], views=(E_,), again=(7, (0, 0, 2.7)))
+    if L >= 1: p.form(E_, "net", "house", "cool", [(-4.2, 12.6, K)] + [(x * 0.98, 12.6 + (y - 12.6) * 0.985) for x, y in arch[1:-1]] + [(4.2, 12.6, K)], 10.0, role="texture")
+    if L >= 1: p.many(E_, "badminton-net", "house", "steel", [[(-3.08, 12.6), (-3.0, 12.6), (-3.0, 13.8), (-3.08, 13.8)], [(3.0, 12.6), (3.08, 12.6), (3.08, 13.8), (3.0, 13.8)], [(-3.0, 13.7), (3.0, 13.7), (3.0, 13.8), (-3.0, 13.8)]], 10.5)
+    p.lay(E_, "entrance", "house", "skin", -4.1, 0.0, 4.1, 2.7, -0.5)
+    p.window("garage", "house", "s", -3.85, -0.25, 0.1, 2.4, 0.5, ink="larch-d", solid="body")
+    p.window("entrance-door", "house", "s", 2.15, 3.25, 0.1, 2.4, 0.5, ink="larch-d", solid="body")
+    p.window("sidelight", "house", "s", 3.25, 4.0, 0.1, 2.4, 0.5)
+    p.touch(E_, "entrance-shade", "house", "shade", [(-4.08, 2.55, K), (4.08, 2.55, K), (4.08, 1.2), (3.8, 1.9), (1.0, 2.15), (-4.08, 2.1, K)], -0.4)
+    boxes = (("ground", 2.58, 5.62, -2.5, 3.1, 5.5, -0.42), ("upper", 5.58, 8.62, -5.5, 6.1, 8.5, -3.42), ("top", 8.58, 12.6, -11.5, 9.1, 11.7, -9.42))
+    for i, (name, y0, y1, z0, h0, h1, zg) in enumerate(boxes):
+        d = -z0
+        p.lay(E_, name, "house", "skin", -4.5, y0, 4.5, y1, d, cover=True)
+        p.window(name + "-glass", "house", "s", -4.1, 4.1, h0, h1, z0 - 0.01, model=False)
+        if name == "top": p.window("top-slide", "slide-top", "s", -2.1, 0.0, h0, h1, z0 - 0.02, model=False, glint=L >= 1)
+        if L >= 1:
+            p.touch(E_, name + "-cool", "house", "glint", [(-4.08, h1 - 0.02, K), (4.08, h1 - 0.02, K), (4.08, h1 - 0.42), (0.5, h1 - 0.3), (-3.5, h1 - 0.48), (-3.82, h1 - 1.3), (-4.08, h1 - 1.4, K)], d + 0.05)
+            p.lay(E_, name + "-railing", "house", "plate", -4.1, h0, 4.1, h0 + 1.1, d + 0.06, role="body" if L >= 2 else "glazing")
+        if L >= 2: p.many(E_, name + "-ribs", "house", "mark", [[(a, y), (c, y + 0.01), (c, y + h), (a, y + h)] for a, c, y, h in (((-4.3, -1.6, y0 + 0.2, 0.08), (-1.2, 4.1, y0 + 0.22, 0.08)) if name != "top" else ((-4.3, -1.9, 8.78, 0.08), (-1.5, 4.0, 8.8, 0.08), (-4.2, 0.6, 11.92, 0.09), (1.0, 4.3, 11.94, 0.09), (-3.9, -0.8, 12.28, 0.07), (-0.4, 4.1, 12.27, 0.07)))], d + 0.04, role="glazing")
+        p.touch(E_, name + "-shade", "house", "shade", [(-4.45, y0 + 0.03, K), (4.47, y0 + 0.03, K), (4.47, y1 - 0.1, K), (4.25, y1 - 0.5), (4.22, y0 + 0.9), (3.9, y0 + 0.24), (-4.45, y0 + 0.16, K)], d + 0.07)
+    p.form(E_, "retaining", "site", "stone", [(-4.5, 0.0, K), (-4.5, 2.58, K), (-4.1, 2.58, K), (-4.1, 0.0, K)], 8.5)
+    p.form(E_, "retaining-east", "site", "stone", [(4.1, 0.0, K), (4.1, 2.58, K), (4.5, 2.58, K), (4.5, 0.0, K)], 8.5)
+    p.lay(E_, "soil", "site", "soil", -11, -0.85, 11, -0.05, 18, sway=((0.012, -0.012, 0.01), (0.01, -0.01), (-0.02, 0.016, -0.02), (0.01, -0.01)), hatch=hatch)
+    p.touch(E_, "street", "site", "street", [(-11, 0.0, K), (0.0, b), (11, 0.0, K), (11, -0.3 - b, K), (2.0, -0.29 - 1.5 * b), (-11, -0.3 - b, K)], 18.1)
+    p.cast(E_, "ground-dash", "site", [(-4.6, 0.0), (0.0, b), (4.9, 0.0), (4.4, -0.05 - 1.5 * b), (-4.0, -0.05 - 1.5 * b)])
+
+    # front along the slope
+    wall = [(-11.5, 8.58, K), (-11.5, 12.6, K), (-1.0, 12.6 + b), (9.0, 12.6, K), (9.0, 6.6, K), (-2.5, 2.0, K), (-2.5, 5.58, K), (-5.5, 5.58, K), (-5.5, 8.58, K)]
+    p.many(F_, "arches", "house", "pipe", [[(z - r, 12.6), (z + r, 12.6), (z + r, 17.55), (z - r, 17.55)] for z in ARCHES], 4.3)
+    p.many(F_, "purlins", "house", "pipe", [[(-11.1, y - 0.6 * r), (5.1, y - 0.6 * r), (5.1, y + 0.6 * r), (-11.1, y + 0.6 * r)] for y in (13.2, 16.18, 17.42)], 4.31)
+    if L >= 2: p.lay(F_, "net", "house", "cool", -11.1, 12.6, 5.1, 17.4, 4.0, role="texture")
+    if L >= 1: p.lay(F_, "roof-guard", "house", "plate", 5.1, 12.6, 8.6, 13.3, 4.0, role="glazing")
+    if L >= 1: p.lay(F_, "lift", "house", "skin", 5.26, 12.6, 7.31, 12.9, 1.9, role="texture")
+    p.form(F_, "wall", "house", "skin", wall, 4.5, cover=L >= 1)
+    front = lambda y: -11.5 if y > 8.58 else -5.5 if y > 5.58 else -2.5
+    east_, west_, hill_ = grown(EAST, least), grown(WEST, least), grown(HILL, least)
+    if L >= 2: p.facade("skin-east", "house", "skin", "e", 4.5, SIDE, (), lying(front, 9.0, 2.85, 12.15, east_, L), role="glazing")
+    for i, o in enumerate(EAST):
+        if L or i in (1, 4, 6, 7): p.window(f"east-{i + 1}", "house", "e", *o, 4.5, ink="glint" if tiny(o) else "glass", least=least, glint=i == 6 and L >= 1, again=twice("e", i), model=not second("e", i))
+    for i, (z0, z1, y0, y1) in enumerate(((-11.45, -5.5, 8.6, 12.5), (-5.45, -2.5, 5.6, 8.5))): p.touch(F_, f"step-shade-{i + 1}", "house", "shade", [(z0, y0, K), (z1, y0, K), (z1, y0 + 0.5), ((z0 + z1) / 2, y0 + 0.24), (z0, y0 + 0.16, K)], 4.56)
+    p.touch(F_, "wall-shade", "house", "shade", [(8.4, 7.0), (8.97, 7.0, K), (8.97, 12.5, K), (8.74, 12.1), (8.62, 9.8)], 4.56)
+    p.form(F_, "court-stair", "house", "steel", [(13.1, 9.04, K), (13.1, 9.24, K), (8.24, 12.25, K), (7.14, 12.25, K), (7.14, 12.0, K), (8.2, 12.0, K), (12.75, 9.04, K)], 5.6, role="texture")
+    if L >= 2: p.form(F_, "court-stair-guard", "house", "plate", [(13.0, 9.24, K), (13.0, 10.2, K), (8.24, 13.25, K), (7.14, 13.25, K), (7.14, 12.25, K), (8.24, 12.25, K)], 5.5, role="glazing")
+    p.lay(F_, "veranda", "house", "larch", 9.0, 8.84, 14.1, 9.06, 4.4)
+    if L >= 1: p.lay(F_, "veranda-guard", "house", "plate", 9.0, 9.06, 12.7, 10.04, 4.4, role="glazing")
+    if L >= 2: p.lay(F_, "veranda-post", "house", "larch-d", 10.6, 7.4, 10.8, 8.84, 4.35, role="texture")
+    land = [(-18.5, 0.0, K), (-8.5, 0.0, K), (17.1, 10.24, K)]
+    p.form(F_, "soil", "site", "soil", land + [(17.1, -0.85, K), (0.0, -0.85 - b), (-18.5, -0.85, K)], 11, cover=True, hatch=hatch)
+    p.touch(F_, "lawn", "site", "lawn-d", land + [(17.1, 10.0 - b, K), (4.0, 4.78 - 1.6 * b), (-8.4, -0.22 - b, K), (-14.5, -0.22 - b, K), (-14.5, 0.0, K)], 11.1)
+    p.touch(F_, "street", "site", "street", [(-18.5, 0.0, K), (-14.5, 0.0, K), (-14.5, -0.3 - b, K), (-18.5, -0.3 - b, K)], 11.1)
+    if L >= 1: p.touch(F_, "soil-drop", "site", "soil-d", [(8.0, -0.8, K), (17.0, -0.8, K), (17.0, 1.2, K), (14.2, 0.3), (11.0, -0.4)], 11.2)
+    if L >= 2: p.many(F_, "stair-rail", "site", "steel", [[(-8.5, 1.05), (12.7, 9.85), (12.7, 9.92), (-8.5, 1.12)]] + [[(z, hill(z)), (z + 0.06, hill(z)), (z + 0.06, hill(z) + 1.08), (z, hill(z) + 1.08)] for z in (-8.4, -4.2, 0.0, 4.2, 8.4, 12.6)], 11.3)
+    p.cast(F_, "ground-dash", "site", [(-13.6, 0.0), (-11.0, b), (-8.6, 0.0), (-9.2, -0.05 - 2 * b), (-12.8, -0.05 - 2 * b)])
+
+    # plan
+    p.lay(P_, "lawn", "site", "lawn", -11, -14.5, 11, 17.1, 0, sway=((0.03, -0.03, 0.02), (-0.03, 0.03), (0.03, -0.03, 0.03), (0.03, -0.02)))
+    p.lay(P_, "street", "site", "street", -11, -18.5, 11, -14.5, 0.01, role="texture")
+    p.touch(P_, "lawn-drop", "site", "lawn-d", [(10.9, -14.3, K), (10.9, -3.0, K), (10.0, -6.4), (9.2, -10.0), (8.6, -14.3, K)], 0.01)
+    if L >= 1: p.touch(P_, "lawn-west", "site", "lawn-d", [(-10.6, 4.0), (-9.6, 11.0), (-7.2, 15.4), (-6.0, 14.6), (-7.6, 9.4), (-8.8, 4.6)], 0.01)
+    p.form(P_, "forecourt", "site", "paving", [(-3.95, -14.5, K), (-0.15, -14.5, K), (-0.15, -8.5, K), (1.8, -8.5, K), (1.8, -14.5, K), (4.1, -14.5, K), (4.1, -9.8, K), (8.2, -9.8, K), (8.2, -8.5, K), (4.1, -8.5, K), (4.1, 0.0, K), (-4.1, 0.0, K), (-4.1, -8.5, K), (-3.95, -8.5, K)], 0.02)
+    p.lay(P_, "garden-stair", "site", "paving", 7.0, -8.5, 8.2, 14.2, 0.03)
+    for i, z in enumerate((-6.8, -5.1, -3.4, -1.7, 0.0, 1.7, 3.4, 5.1, 6.8, 8.5, 10.2, 11.9) if L == 3 else (-5.0, -1.5, 2.0, 5.5, 9.0) if L == 2 else ()): p.line(P_, f"tread-{i + 1}", "site", [(7.05, z), (7.6, z + 0.008), (8.15, z)], 0.04)
+    p.cast(P_, "ground-pool", "site", [(4.5, 9.0, K), (6.0, 7.6), (6.1, -10.4), (5.0, -12.6), (-3.2, -12.7), (-4.5, -11.5, K), (4.5, -11.5, K)])
+    p.lay(P_, "veranda", "house", "larch", -4.5, 9.0, 4.5, 14.1, 9.04)
+    p.lay(P_, "landing", "house", "stone", 4.5, 12.7, 8.2, 14.2, 9.04)
+    for i, z in enumerate((9.8, 10.6, 11.4, 12.2, 13.0) if L == 3 else (10.6, 12.4) if L == 2 else ()): p.line(P_, f"board-{i + 1}", "house", [(-4.4, z), (0.0, z + 0.008), (4.4, z)], 9.05)
+    p.lay(P_, "court-stair", "house", "steel", 4.5, 7.14, 5.6, 13.1, 12.25, role="texture")
+    p.lay(P_, "roof", "house", "rim", -4.5, -11.5, 4.5, 9.0, 12.6)
+    p.lay(P_, "roof-deck", "house", "pavers", -4.1, 5.1, 4.1, 8.6, 12.61, role="glazing")
+    p.lay(P_, "court", "house", "court", -4.1, -11.1, 4.1, 5.1, 12.61, role="texture")
+    if L >= 1:
+        w = 0.05 if L == 3 else 0.08 if L == 2 else 0.14
+        frame = lambda x0, z0, x1, z1: [[(x0, z0), (x1, z0), (x1, z0 + w), (x0, z0 + w)], [(x0, z1 - w), (x1, z1 - w), (x1, z1), (x0, z1)], [(x0, z0 + w), (x0 + w, z0 + w), (x0 + w, z1 - w), (x0, z1 - w)], [(x1 - w, z0 + w), (x1, z0 + w), (x1, z1 - w), (x1 - w, z1 - w)]]
+        p.many(P_, "court-lines", "house", "chalk", frame(-3.05, -9.7, 3.05, 3.7) + ([[(-3.0, z), (3.0, z), (3.0, z + w), (-3.0, z + w)] for z in (-5.0, -1.05)] + [[(-w / 2, a), (w / 2, a), (w / 2, c), (-w / 2, c)] for a, c in ((-9.6, -5.0), (-1.0, 3.6))] if L >= 2 else []), 12.62, role="glazing")
+        p.touch(P_, "court-shade", "house", "shade", [(-1.0, -11.05, K), (4.07, -11.05, K), (4.07, -2.0), (3.5, -6.0), (2.2, -9.4)], 12.63)
+    p.lay(P_, "lift", "house", "skin", -0.08, 5.26, 1.9, 7.31, 12.85, role="texture")
+    if L == 3: p.lay(P_, "heat-pump", "house", "unit", -4.0, 8.0, -2.9, 8.45, 13.1, role="texture")
+    p.many(P_, "arches", "house", "pipe", [[(-4.37, z - r), (4.37, z - r), (4.37, z + r), (-4.37, z + r)] for z in ARCHES], 17.5)
+    p.many(P_, "purlins", "house", "pipe", [[(x - 0.6 * r, -11.1), (x + 0.6 * r, -11.1), (x + 0.6 * r, 5.1), (x - 0.6 * r, 5.1)] for x in (-2.98, 0.0, 2.98)], 17.51)
+
+    # model
+    both = (2, (15.5, 0, 0))
+    p.push("hill", "site", "soil", "front", [(-18.5, -0.85), (17.1, -0.85), (17.1, 9.94), (-8.5, -0.3), (-18.5, -0.3)], -11, -4.5, role="ground", again=both)
+    p.push("hill-lawn", "site", "lawn", "front", [(-8.5, 0.0), (17.1, 10.24), (17.1, 9.94), (-8.5, -0.3)], -11, -4.5, role="ground", again=both)
+    p.push("pit", "site", "soil", "front", [(-18.5, -0.85), (17.1, -0.85), (17.1, 9.94), (9.0, 6.7), (9.0, -0.3), (-18.5, -0.3)], -4.52, 4.52, role="ground")
+    p.push("back-lawn", "site", "lawn", "front", [(8.98, 7.0), (17.1, 10.24), (17.1, 9.94), (8.98, 6.7)], -4.52, 4.52, role="ground")
+    p.cube("front-lawn", "site", "lawn", (-11, 11), (-0.3, 0.0), (-14.55, -8.45), role="ground", r=0.02)
+    p.cube("street", "site", "street", (-11, 11), (-0.3, -0.01), (-18.5, -14.5), role="ground", r=0.02)
+    p.push("forecourt", "site", "paving", "plan", [(-3.95, -14.5), (-0.15, -14.5), (-0.15, -8.5), (1.8, -8.5), (1.8, -14.5), (4.1, -14.5), (4.1, -9.8), (8.2, -9.8), (8.2, -8.45), (4.1, -8.45), (4.1, 0.55), (-4.1, 0.55), (-4.1, -8.45), (-3.95, -8.45)], -0.3, 0.03, role="ground")
+    p.push("retaining", "site", "stone", "front", [(-8.5, -0.3), (0.55, -0.3), (0.55, 2.58), (-2.5, 2.58), (-8.5, 0.2)], -4.5, -4.1, again=(2, (8.6, 0, 0)))
+    m = {3: 30, 2: 18, 1: 10, 0: 1}[L]
+    rise = [(-8.5 + 21.2 * k / m + d * 21.2 / m, 0.14 + 8.8 * (k + 1) / m) for k in range(m) for d in (0, 1)] if m > 1 else [(-8.5, 0.12), (12.7, 8.6)]
+    p.push("garden-stair", "site", "paving", "front", [(-8.5, -0.2)] + rise + [(14.2, 9.02), (14.2, 8.5), (12.7, 7.9)], 7.0, 8.2, role="ground")
+    p.cube("landing", "site", "paving", (4.5, 7.05), (8.4, 9.02), (12.7, 14.2), role="ground", r=0.02)
+    t = 0.05 if L >= 2 else 0.0
+    core, over = ("mark", 0.0) if L >= 2 else ("skin", 0.05)
+    head = 12.22 if L else 12.6
+    side = [(0.86, -0.35), (9 - t, -0.35), (9 - t, head), (-11.5 + t, head), (-11.5 + t, 8.58), (-5.5 + t, 8.58), (-5.5 + t, 5.58), (-2.5 + t, 5.58), (-2.5 + t, 2.58), (0.86, 2.58)]
+    for name, face, at in (("east", "e", 4.5 - t), ("west", "w", -4.5 + t)): p.facade("wall-" + name, "house", core, face, at, side, thick=0.4 - t, draw=False, role="body")
+    p.facade("wall-hill", "house", core, "n", 9 - t, box2(-4.1, -0.35, 4.1, head), thick=0.35, draw=False, role="body")
+    p.facade("wall-foot", "house", "skin", "s", 0.5, box2(-4.5 + t, -0.35, 4.5 - t, 2.6), thick=0.36, draw=False, role="body")
+    p.cube("slabs", "house", core, (-4.12, 4.12), (2.58, 3.1), (-2.5 + t, 8.7), r=0.0, again=(2, (0, 3.0, -3.0)))
+    p.cube("slab-top", "house", core, (-4.12, 4.12), (8.58, 9.1), (-11.5 + t, 8.7), r=0.0)
+    p.cube("slab-roof", "house", core, (-4.12, 4.12), (11.7, head), (-11.5 + t, -9.0), r=0.0)
+    low, middle, high = ((0.35, -2.65, -8.5), (0.3, -2.7, -8.65), (0.2, -2.8, -8.75), (0.2, -2.8, -8.8))[L]
+    p.push("rooms", "house", "room", "front", [(1.3, 0.05), (8.1, 0.05), (8.1, 12.2), (high, 12.2), (high, 9.08), (middle, 9.08), (middle, 6.08), (low, 6.08), (low, 3.08), (1.3, 3.08)], *((-3.9, 3.9) if L >= 2 else (-3.7, 3.7)), role="detail")
+    if L: p.cube("floor-top", "house", "floor", (-4.12, 4.12), (9.04, 9.13), (-9.4, -8.0), role="texture", r=0.0)
+    for name, y0, y1, z0, h0, h1, zg in boxes:
+        if L >= 2: p.facade(name + "-frame", "house", "skin", "s", z0, box2(-4.5 + t, y0, 4.5 - t, y1), [(-4.1, 4.1, h0, h1)], [[(a, y), (c, y), (c, y + 0.08), (a, y + 0.08)] for a, c, y in (((-4.3, -1.6, y0 + 0.2), (-1.2, 4.1, y0 + 0.22)) if name != "top" else ((-4.3, -1.9, 8.78), (-1.5, 4.0, 8.8), (-4.2, 0.6, 11.92), (1.0, 4.3, 11.94)))], draw=False)
+        if name == "ground" or name == "upper" and L == 3: p.window(name + "-glass", "house", "s", -4.1, 4.1, h0, h1 + 0.08, zg, draw=False, again=(2, (0, 3.0, -3.0)) if L < 3 else None)
+        if L >= 1: p.cube(name + "-railing", "house", "plate", (-4.1, 4.1), (h0 - 0.02, h0 + 1.1), (z0 + 0.1, z0 + 0.16), role="glazing", r=0.01)
+    for name, x0, x1 in (("a", -4.1, -2.1), ("b", 0.0, 4.1)): p.window("top-glass-" + name, "house", "s", x0, x1, 9.1, 11.7, -9.42, draw=False, back=1)
+    p.window("top-slide", "slide-top", "s", -2.1, 0.0, 9.1, 11.7, -9.42, draw=False, glint=L >= 2)
+    if L >= 1: p.push("parapet", "house", "rim" if t else "skin", "plan", box2(-4.5 + t, -11.5 + t, 4.5 - t, 9.0 - t), 12.2, 12.6, holes=(box2(-4.1, -11.1, 4.1, 8.6),))
+    lift = (12.18, 12.3) if L else (12.56, 12.66)
+    p.cube("court", "house", "court", (-4.12, 4.12), lift, (-11.12, 5.1), role="texture", r=0.0)
+    p.cube("roof-deck", "house", "pavers", (-4.12, 4.12), lift, (5.1, 8.62), role="texture", r=0.0)
+    p.cube("lift", "house", "skin", (-0.08, 1.9), (12.1, 12.9), (5.26, 7.31))
+    if L >= 1:
+        w = 0.07 if L >= 2 else 0.14
+        p.push("court-line", "house", "chalk", "plan", box2(-3.05, -9.7, 3.05, 3.7), 12.28, 12.315, holes=[box2(-3.05 + w, -5.0 + w, 3.05 - w, -1.05 - w), box2(-3.05 + w, -9.7 + w, -w / 2, -5.0), box2(w / 2, -9.7 + w, 3.05 - w, -5.0), box2(-3.05 + w, -1.05, -w / 2, 3.7 - w), box2(w / 2, -1.05, 3.05 - w, 3.7 - w)] if L >= 2 else (box2(-3.05 + w, -9.7 + w, 3.05 - w, 3.7 - w),), role="detail")
+        p.push("badminton-net", "house", "net", "side", [(-3.08, 12.25), (-3.02, 12.25), (-3.02, 13.0), (3.02, 13.0), (3.02, 12.25), (3.08, 12.25), (3.08, 13.8), (-3.08, 13.8)], -3.03, -2.97, role="detail")
+        p.push("roof-guard", "house", "plate", "plan", band([(4.15, 0, 7.14), (4.15, 0, -11.15), (-4.15, 0, -11.15), (-4.15, 0, 8.65), (4.15, 0, 8.65)], 0.02), 12.55, 13.3, role="glazing")
+    s_ = {3: 12, 2: 8, 1: 5, 0: 1}[L]
+    flight = [q for k in range(s_) for q in ((13.1 - 4.86 * k / s_, 9.04 + 3.21 * (k + 1) / s_), (13.1 - 4.86 * (k + 1) / s_, 9.04 + 3.21 * (k + 1) / s_))] if s_ > 1 else [(13.1, 9.2), (8.24, 12.25)]
+    p.push("court-stair", "house", "steel", "front", [(13.1, 9.02)] + flight + [(7.14, 12.25), (7.14, 12.05), (8.2, 12.0), (12.7, 9.02)], 4.5, 5.6)
+    if L >= 1: p.push("court-stair-guard", "house", "plate", "front", [(13.0, 9.22), (8.24, 12.25), (7.14, 12.25), (7.14, 13.25), (8.24, 13.25), (13.0, 10.22)], 5.54, 5.6, role="glazing")
+    p.cube("veranda", "house", "larch", (-4.5, 4.5), (8.84, 9.04), (8.98, 14.1), r=0.02)
+    if L >= 1: p.push("veranda-guard", "house", "plate", "front", box2(9.0, 9.0, 12.7, 10.04), -4.46, -4.4, role="glazing", again=(2, (8.86, 0, 0)))
+    if L >= 2:
+        p.cube("veranda-posts", "house", "larch-d", (-4.4, -4.2), (7.3, 8.86), (10.6, 10.8), r=0.02, again=(3, (4.3, 0, 0)))
+        p.push("retaining-guard", "site", "plate", "front", [(-8.5, 0.18), (-2.5, 2.56), (-2.5, 3.6), (-8.5, 1.2)], -4.17, -4.12, role="glazing", again=(2, (8.29, 0, 0)))
+        p.cube("heat-pump", "house", "unit", (-4.0, -2.9), (12.25, 13.15), (8.0, 8.45))
+        p.push("stair-rail", "site", "steel", "front", [(-8.5, 1.1), (12.7, 9.9), (12.7, 9.98), (-8.5, 1.18)], 7.02, 7.08, role="detail", again=(2, (1.08, 0, 0)))
+        for side, x in (("west", 7.02), ("east", 8.1)): p.cube("stair-posts-" + side, "site", "steel", (x, x + 0.06), (0.05, 1.12), (-8.4, -8.34), role="detail", r=0.01, again=(6, (0, 1.68, 4.2)))
+        p.facade("skin-west", "house", "skin", "w", -4.5, SIDE, (), lying(front, 9.0, 2.85, 12.15, west_, L, 2))
+        p.facade("skin-north", "house", "skin", "n", 9.0, box2(-4.45, 6.0, 4.45, 12.6), (), lying(lambda y: -4.45, 4.45, 6.9, 12.15, hill_, L, 3))
+    for i, o in enumerate(WEST):
+        if L or i in (2, 5, 7): p.window(f"west-{i + 1}", "house", "w", *o, -4.5, ink="glint" if tiny(o) else "glass", least=least, again=twice("w", i), model=not second("w", i))
+    p.window("garden-door", "house", "n", *HILL[0], 9.0)
+    p.window("garden-window", "house", "n", *HILL[1], 9.0, ink="glint", least=least)
+    if L >= 1:
+        for name, x, y, k in (("low", 4.21, 13.2, 1), ("mid", 2.98, 16.18, 1)): p.cube("purlins-" + name, "house", "pipe", (-x - 0.6 * r, -x + 0.6 * r), (y - 0.6 * r, y + 0.6 * r), (-11.1, 5.1), r=0.02, again=(2, (2 * x, 0, 0)))
+    p.cube("ridge", "house", "pipe", (-0.6 * r, 0.6 * r), (17.42 - 0.6 * r, 17.42 + 0.6 * r), (-11.1, 5.1), r=0.02)
+
+    if L == 2: p.leave({"model": "*-glint heat-pump stair-posts-* retaining-guard veranda-guard veranda-posts purlins-low garden-window ground-railing upper-railing court-stair-guard landing sidelight", E_: "hill-west landing top-slide-glint tread-[24] ground-cool upper-cool", F_: "soil-drop net veranda-post lift court-stair-guard east-7-glint roof-guard wall-shade"})
+    if L == 1: p.leave({"model": "*-glint landing sidelight garden-window court-stair-guard roof-guard *-railing purlins-low veranda-guard west-1 west-2", E_: "hill-west hill-shade landing top-slide-glint *-cool badminton-net", F_: "soil-drop lift roof-guard east-7-glint wall-shade veranda-guard wall-paper step-shade-2"})
+    if L == 0: p.leave({"model": "landing sidelight garden-window garden-door west-3 west-6 lift entrance-door east-2 west-8 ridge", E_: "retaining retaining-east ground-dash landing sidelight entrance-shade top-slide", F_: "ground-dash purlins wall-shade step-shade-2 soil-paper", P_: "lawn-drop"})
+    p.tell(
+        (("A dark basalt house in watercolour: the pale first wash is left open in uneven lying lines, and between them each rib is one long stroke of neutral tint round the whole house; three boxes step out of the steep lawn, each further over the street than the one below, with a sepia edge under every step and a broad blue loggia in front; the few windows of the long walls are small and stand where a room looks out; on top the green court with its paper lines lies under seven sap green arches.", "Ein dunkles Basalthaus in Aquarell: Die helle erste Lavierung bleibt in ungleichen liegenden Linien offen, und dazwischen ist jede Rippe ein langer Strich Neutraltinte um das ganze Haus; drei Kästen treten aus dem steilen Rasen, jeder weiter über die Strasse als der untere, mit einer Kante Sepia unter jeder Stufe und einer breiten blauen Loggia davor; die wenigen Fenster der langen Wände sind klein und stehen, wo ein Raum hinausschaut; obenauf liegt das grüne Feld mit seinen Papierlinien unter sieben saftgrünen Bögen."),
+         ("The same three steps with a wider brush: fewer and broader lying lines, the windows at their places, the blue loggias, the shade under each step, court and arches.", "Dieselben drei Stufen mit breiterem Pinsel: weniger und breitere liegende Linien, die Fenster an ihren Orten, die blauen Loggien, der Schatten unter jeder Stufe, Feld und Bögen."),
+         ("One dark wash for the stepped wall on the green slope, the windows as blue touches, three blue loggias one above the other, the court and the green arches.", "Eine dunkle Lavierung für die gestufte Wand am grünen Hang, die Fenster als blaue Tupfer, drei blaue Loggien übereinander, das Feld und die grünen Bögen."),
+         ("A dark stepped blot leaning out of a green slope, three blue bands on its front and a row of green arches on its back.", "Ein dunkler gestufter Fleck, der sich aus einem grünen Hang lehnt, drei blaue Bänder an seiner Stirn und eine Reihe grüner Bögen auf seinem Rücken.")),
+        (("Three pale cores stepping out of the hill, each with dark plates of skin on its walls in which the joints between the lying ribs and the windows are cut open; every box ends in an open loggia behind its frame; the slope is a wedge on both sides of the forecourt; the arches are one smooth curve set down seven times, joined by five straight purlins.", "Drei helle Kerne treten aus dem Hang, jeder mit dunklen Hautplatten an den Wänden, in die die Fugen zwischen den liegenden Rippen und die Fenster geschnitten sind; jeder Kasten endet in einer offenen Loggia hinter ihrem Rahmen; der Hang ist ein Keil zu beiden Seiten des Vorplatzes; die Bögen sind eine glatte Kurve, siebenmal gesetzt, verbunden durch fünf gerade Pfetten."),
+         ("The same cores and plates with fewer and wider joints, the open loggias, court, stairs and arches.", "Dieselben Kerne und Platten mit weniger und breiteren Fugen, die offenen Loggien, Feld, Treppen und Bögen."),
+         ("Three smooth dark blocks with their open loggias on the slope, the panes at their places, court and arches.", "Drei glatte dunkle Blöcke mit offenen Loggien am Hang, die Scheiben an ihren Orten, Feld und Bögen."),
+         ("The three stepped blocks, their loggias, the court and its arches on the slope.", "Die drei gestuften Blöcke, ihre Loggien, das Feld und seine Bögen am Hang.")),
+        (f"Site block 22 x 35.6 m rising 40 %; boxes 9 m wide, 11.5, 14.5 and 20.5 m long, roof edge at 12.6 m, top cantilever 6 m; court 16.2 x 8.2 m; arches 8.6 m wide and 4.9 m high, painted {2 * r:.2f} m thick; edges sway by 1 to 2 % of the form.", f"Geländeblock 22 x 35,6 m mit 40 % Steigung; Kästen 9 m breit, 11,5, 14,5 und 20,5 m lang, Dachrand auf 12,6 m, oberste Auskragung 6 m; Feld 16,2 x 8,2 m; Bögen 8,6 m breit und 4,9 m hoch, {f'{2 * r:.2f}'.replace('.', ',')} m dick gemalt; Kanten schwanken um 1 bis 2 % der Form."),
+        (("Furniture and interior, window frames, the cords of the ball net in the model, gravel strips, coping sheets.", "Möbel und Innenausbau, Fensterrahmen, die Schnüre des Ballnetzes im Modell, Kiesstreifen, Abdeckbleche."),
+         ("As 1:50, and the handrails and the heat pump, most treads and boards.", "Wie 1:50, dazu Handläufe und Wärmepumpe, die meisten Stufen und Dielen."),
+         ("As 1:100, and the lying joints, all pencil lines, the posts of the veranda, the glass on the retaining walls.", "Wie 1:100, dazu die liegenden Fugen, alle Bleistiftlinien, die Pfosten der Veranda, das Glas auf den Stützmauern."),
+         ("As 1:200, and the lines and the net of the court, the glass plates, the purlins, half of the small windows.", "Wie 1:200, dazu Linien und Netz des Felds, die Glasplatten, die Pfetten, die Hälfte der kleinen Fenster.")),
+        NOTES, marks=("The lying ribs are read by the open joints between them: strokes " + ("0.08 to 0.14" if L == 3 else "0.15 to 0.22") + " m high at uneven steps, broken before every window.", "Die liegenden Rippen liest man an den offenen Fugen dazwischen: Striche von " + ("0,08 bis 0,14" if L == 3 else "0,15 bis 0,22") + " m Höhe in ungleichen Schritten, vor jedem Fenster unterbrochen."))
 
 
 if __name__ == "__main__":
-    for scale in sys.argv[1:] or ["50", "100", "200", "500"]: paint(int(scale))
+    for scale in sys.argv[1:] or ["50", "100", "200", "500"]:
+        paint(int(scale))

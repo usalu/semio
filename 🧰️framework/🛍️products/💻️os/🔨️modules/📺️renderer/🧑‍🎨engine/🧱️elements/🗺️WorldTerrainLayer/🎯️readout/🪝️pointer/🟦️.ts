@@ -9,7 +9,7 @@ type Vector = { toArray(): [number, number, number] };
 
 export function useTerrainReadout(store: TerrainReadoutStore | undefined, grid: TerrainMeasureGrid | null, pick: (origin: readonly number[], direction: readonly number[]) => TerrainMeasurePoint | undefined): void {
   const canvas = sceneHostPort.fiber.useThree((state) => state.gl.domElement);
-  const target = sceneHostPort.fiber.useThree((state) => (state.events.connected as HTMLElement | undefined) ?? state.gl.domElement);
+  const target = sceneHostPort.fiber.useThree((state) => (state.events?.connected as HTMLElement | undefined) ?? state.gl.domElement);
   const camera = sceneHostPort.fiber.useThree((state) => state.camera);
   const raycaster = sceneHostPort.fiber.useThree((state) => state.raycaster);
 

@@ -22,9 +22,15 @@ test("a new blank document starts in the explicitly selected IFC edition", async
     await page.locator("#entity").selectOption("16");
     await page.locator("#name").fill("Previous session");
     await page.locator("#apply").click();
+    let replacesEditedSample = true;
     for (const { schema, title } of vector.editions) {
       await edition.selectOption(schema);
       await create.click();
+      if (replacesEditedSample) {
+        await page.locator("#replace-model").waitFor({ state: "visible" });
+        await page.locator("#replace-model-confirm").click();
+        replacesEditedSample = false;
+      }
       await page.waitForFunction(expected => document.querySelector("h1")?.textContent === expected && document.querySelector("#status")?.textContent?.startsWith("No supported geometry"), title);
       expect(await page.locator("#entity option").count()).toBe(0);
       expect(await page.locator("#undo").isDisabled()).toBe(true);
@@ -33,7 +39,7 @@ test("a new blank document starts in the explicitly selected IFC edition", async
       const bytes = await readFile((await saved.path())!);
       expect(bytes.toString()).toContain(`FILE_SCHEMA(('${schema}'));`);
       expect(bytes.toString()).not.toContain("Previous session");
-      await writeFile(join(import.meta.dirname, "🗑️generated", "ifc-blank-" + schema + ".ifc"), bytes);
+      await writeFile(join(process.env.IFC_CAPTURE_DIR ?? join(import.meta.dirname, "🗑️generated"), "ifc-blank-" + schema + ".ifc"), bytes);
     }
   } finally {
     await browser.close();

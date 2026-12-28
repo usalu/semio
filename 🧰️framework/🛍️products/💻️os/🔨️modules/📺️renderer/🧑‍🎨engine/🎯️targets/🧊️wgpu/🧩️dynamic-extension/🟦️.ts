@@ -79,7 +79,7 @@ function parseWgpuDynamicExtensionJson(recordJson: string): WgpuDynamicExtension
   return parseWgpuDynamicExtensionRecord(decoded);
 }
 
-type WgpuDynamicExtensionLeaseV1 = {
+export type WgpuDynamicExtensionLeaseV1 = {
   readonly handle: unknown;
   commit(): void;
   cancel(): Promise<void>;

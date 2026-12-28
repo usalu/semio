@@ -1,0 +1,43 @@
+{
+  "variant": "demo",
+  "components": [
+    {
+      "pluginId": "alpha",
+      "cratePath": "crate/a",
+      "dependsOn": [
+        "beta"
+      ],
+      "consumes": [
+        "topic-1"
+      ]
+    },
+    {
+      "pluginId": "beta",
+      "cratePath": "crate/b",
+      "dependsOn": [],
+      "consumes": []
+    },
+    {
+      "pluginId": "unused",
+      "cratePath": "crate/c",
+      "dependsOn": [],
+      "consumes": []
+    }
+  ],
+  "contributions": {
+    "alpha": [],
+    "beta": [
+      "topic-1"
+    ],
+    "unused": []
+  },
+  "playground": {
+    "variant": "demo",
+    "pluginId": "alpha",
+    "app": "viewer"
+  },
+  "expected": [
+    "alpha",
+    "beta"
+  ]
+}

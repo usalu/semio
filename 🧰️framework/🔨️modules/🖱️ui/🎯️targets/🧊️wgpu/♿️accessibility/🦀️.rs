@@ -459,6 +459,29 @@ fn icon_select_accessibility_nodes(tree: &UiTree, selector: semio_ui_arena::Node
 /// 🔌️ A hosted extension's rows as [`cell_accessibility_nodes`], so what its host renders is reachable like any control.
 fn extension_accessibility_nodes(tree: &UiTree, slot: semio_ui_arena::NodeId, depth: usize, owner: &AccessibilityProjectionNode) -> Vec<AccessibilityProjectionNode> {
     let Some(semio_ui_declaration::ui::UiNode::ExternalSlot(external)) = tree.node(slot).map(|node| &node.spec.0) else { return Vec::new() };
+    if external.body_key == semio_ui_point_plot::POINT_PLOT_EXTENSION_ID {
+        let Some(props) = semio_ui_wgpu_controls::point_plot::plot_props(&external.params_json) else { return Vec::new() };
+        let Some(state) = tree.node(slot).map(|node| &node.state.plot) else { return Vec::new() };
+        let points = state.points(&props.points);
+        return (0..points.len())
+            .map(|index| {
+                let mut node = owner.clone();
+                node.key = format!("{}.point.{index}", owner.key);
+                node.depth = depth.saturating_add(1);
+                node.role = "listitem".to_string();
+                node.label = Some(props.name(points, index));
+                node.description = (index == 0).then(|| props.instructions.clone());
+                node.shortcut = None;
+                node.value_text = None;
+                node.selected = Some(index == state.selected);
+                node.focused = false;
+                node.focusable = false;
+                node.tabbable = false;
+                node.actionable = false;
+                node
+            })
+            .collect();
+    }
     let keys: Vec<String> = (0..semio_ui_retained_tree::reconcile::extension_host_rows(&external.body_key, &external.params_json).len()).map(|index| semio_ui_retained_tree::reconcile::extension_row_key(&external.body_key, index)).collect();
     cell_accessibility_nodes(tree, slot, &keys, depth, owner)
 }

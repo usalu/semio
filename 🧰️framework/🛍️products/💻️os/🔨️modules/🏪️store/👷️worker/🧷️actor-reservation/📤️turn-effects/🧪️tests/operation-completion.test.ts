@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
 import { BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION, type BrowserActorActionResultV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
 import { OperationCompletionRegistry } from "../operation-completions.ts";
+import { ActorMutationBarrierV1 } from "../../🛑️mutation-barrier/🟦️.ts";
+import holdFixture from "./operation-hold.json";
 import { ReservationUiPatches } from "../../🩹️ui-patch-reconciliation/🟦️.ts";
 
 const owner = { scope: { spaceId: "s", documentId: "d" }, verifiedSurfaceId: "surface", appChannelVersion: BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION, activationGeneration: "2", instanceId: 0, surfaceRevision: 3, actionSequence: 4 } as const;
@@ -52,4 +54,30 @@ test("worker publishes only after the actual acknowledgement poll succeeds", asy
     if (fails) await expect(result).rejects.toThrow("ack failed"); else await expect(result).resolves.toMatchObject({ moreWork: false });
     expect(emitted).toHaveLength(fails ? 0 : 1);
   }
+});
+
+
+test("started operation holds its actor until both exact reply and guest acknowledgement",async()=>{
+ for(const order of holdFixture.orders){
+  const ackFirst=order[0]==="guest-ack";
+  const barrier=new ActorMutationBarrierV1(8),action=barrier.admit()!,childHold=action.hold(),registry=new OperationCompletionRegistry(),child={},ack={};
+  registry.started(child,owner,started,childHold);const pause=barrier.pause()!,done=pause.wait(new AbortController().signal);let ready=false;void done.then(v=>{ready=v});action.finish(true);
+  expect(registry.observe(child,token,ack)).toBe(true);
+  if(ackFirst)registry.confirm(child,ack);else registry.markPosted(child,reply);
+  await Promise.resolve();expect(ready).toBe(false);
+  if(ackFirst)registry.markPosted(child,reply);else registry.confirm(child,ack);
+  expect(await Promise.race([done,new Promise(resolve=>setTimeout(()=>resolve("pending"),100))])).toBe(true);pause.release();
+ }
+});
+test("rejected start and registry retirement cannot certify the child hold",async()=>{
+ for(const disposition of holdFixture.abortCases){
+  const retired=disposition==="retired";
+  const barrier=new ActorMutationBarrierV1(8),action=barrier.admit()!,childHold=action.hold(),registry=new OperationCompletionRegistry(),child={};registry.started(child,owner,started,childHold);action.finish(true);const pause=barrier.pause()!;
+  if(retired)registry.close();else registry.markPosted(child,{...reply,outcome:"rejected",started:undefined});
+  expect(await Promise.race([pause.wait(new AbortController().signal),new Promise(resolve=>setTimeout(()=>resolve("pending"),100))])).toBe(false);pause.release();
+ }
+});
+
+test("unobserved operations drain internally without emitting renderer completion",async()=>{
+ for(const order of holdFixture.orders){const barrier=new ActorMutationBarrierV1(8),root=barrier.admit()!,childHold=root.hold(),registry=new OperationCompletionRegistry(),child={},ack={};registry.started(child,owner,started,childHold,false);root.finish(true);const pause=barrier.pause()!,wait=pause.wait(new AbortController().signal);let ready=false;void wait.then(v=>{ready=v});expect(registry.observe(child,token,ack,"original fault")).toBe(false);if(order[0]==="guest-ack")expect(registry.confirm(child,ack)).toBeUndefined();else expect(registry.markPosted(child,reply)).toBeUndefined();await Promise.resolve();expect(ready).toBe(false);if(order[0]==="guest-ack")expect(registry.markPosted(child,reply)).toBeUndefined();else expect(registry.confirm(child,ack)).toBeUndefined();expect(await Promise.race([wait,new Promise(resolve=>setTimeout(()=>resolve("pending"),100))])).toBe(true);pause.release();}
 });

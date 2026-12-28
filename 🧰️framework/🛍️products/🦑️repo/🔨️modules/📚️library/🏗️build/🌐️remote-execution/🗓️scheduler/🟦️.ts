@@ -1,6 +1,7 @@
 import {randomUUID} from "node:crypto";
 import {decodeProtobufV1,REAPI_V1} from "../📡️wire/📦️protobuf/🟦️.ts";
 import type {RemoteExecutionContentV1} from "../🗄️content/🟦️.ts";
+import {schedulerDrainBothV1,schedulerDrainTextV1,schedulerDrainTimeV1,type SchedulerDrainV1,type SchedulerDrainsV1} from "./🚰️drain/🟦️.ts";
 import {placementReplacedV1,placementAnyCandidateV1,placementFreeInMillisecondsV1,placementWidthV1,placementChargeMegabytesV1,placementHasHeadroomV1,placementIdleCountV1,placementCompatibleV1,placementIdleElsewhereV1,placementKeyV1,placementNeedWhyV1,placementRequiredV1,planDispatchV1,RemoteExecutionLoadTableV1,type PlacementOperationV1,type PlacementRunV1,type PlacementWorkerV1} from "./⚖️placement/🟦️.ts";
 import type {RemoteExecutionLoadReportV1,RemoteExecutionWorkerStateV1} from "../🌡️load/🟦️.ts";
 import {remoteExecutionWorkerWhyV1} from "../🌡️load/🔎️why/🟦️.ts";
@@ -45,7 +46,7 @@ export type RemoteExecutionSnapshotV1=Readonly<{name:string;instance:string;acti
 export type RemoteExecutionSchedulerEventV1=Readonly<{stage:"submitted"|"cached"|"assigned"|"completed"|"retried"|"worker-joined"|"worker-left"|"worker-lost"|"worker-replaced"|"unmatched"|"refused"|"declined"|"restored";detail:string}>;
 
 /** ⚙️ Bounds of the scheduler; all durations are seconds. */
-export type RemoteExecutionSchedulerOptionsV1=Readonly<{content:RemoteExecutionContentV1;unmatchedSeconds:number;lingerSeconds:number;operationLingerSeconds?:number;busyLeaseFactor?:number;leaseSeconds:number;maximumAttempts:number;defaultActionSeconds:number;maximumActionSeconds:number;maximumPreparing?:number;maximumQueued:number;completedReplay?:CompletedReplayPolicyV1;resultPublication?:ResultPublicationPolicyV1;heartbeatSeconds:number;pollSeconds:number;loadExpireSeconds:number;refusalCooldownSeconds:number;refusalMaximumSeconds?:number;refusalRevalidateSeconds?:number;refusalFactor?:number;replicaWaitSeconds?:number;refusalScopes?:RefusalCooldownPolicyV1["scopes"];keepAliveSeconds?:number;cancelGraceSeconds?:number;stuckSeconds?:number;chargeRampSeconds?:number;resumeGraceSeconds?:number;inputLeaseRenewSeconds?:number;restore?:readonly SchedulerJournalRowV1[];ledger?:CounterLedgerV1;onChange?:()=>void;cache:Readonly<{url:string;relative:boolean}>;language:"en"|"de"|"none";sweepMilliseconds?:number;now?:()=>number;onEvent?:(event:RemoteExecutionSchedulerEventV1)=>void}>;
+export type RemoteExecutionSchedulerOptionsV1=Readonly<{content:RemoteExecutionContentV1;drains?:SchedulerDrainsV1;unmatchedSeconds:number;lingerSeconds:number;operationLingerSeconds?:number;busyLeaseFactor?:number;leaseSeconds:number;maximumAttempts:number;defaultActionSeconds:number;maximumActionSeconds:number;maximumPreparing?:number;maximumQueued:number;completedReplay?:CompletedReplayPolicyV1;resultPublication?:ResultPublicationPolicyV1;heartbeatSeconds:number;pollSeconds:number;loadExpireSeconds:number;refusalCooldownSeconds:number;refusalMaximumSeconds?:number;refusalRevalidateSeconds?:number;refusalFactor?:number;replicaWaitSeconds?:number;refusalScopes?:RefusalCooldownPolicyV1["scopes"];keepAliveSeconds?:number;cancelGraceSeconds?:number;stuckSeconds?:number;chargeRampSeconds?:number;resumeGraceSeconds?:number;inputLeaseRenewSeconds?:number;restore?:readonly SchedulerJournalRowV1[];ledger?:CounterLedgerV1;onChange?:()=>void;cache:Readonly<{url:string;relative:boolean}>;language:"en"|"de"|"none";sweepMilliseconds?:number;now?:()=>number;onEvent?:(event:RemoteExecutionSchedulerEventV1)=>void}>;
 
 type CompletedReplayPolicyV1=RemoteExecutionPolicyV1["server"]["completedReplay"];
 type CompletedReplayEntryV1=Readonly<{snapshot:RemoteExecutionSnapshotV1;expiresAt:number;bytes:number;owner?:string}>;
@@ -69,6 +70,9 @@ type Worker={
 
 /** ⏳️ How long the answer "another machine is idle" holds for the machine that was told: its next units are queued instead of declined while the headroom that was promised may have been taken by someone else in between (the queue limit of the requester still bounds the wait). */
 const RESERVATION_SECONDS=20;
+
+/** 🚰️ A drain mark as the worker state of the fleet table shows it: the sentences are its own, the code is the closed one for a worker the scheduler holds back, which every reader of the table knows. */
+const drainWhyV1=(mark:SchedulerDrainV1)=>{const variables={until:schedulerDrainTimeV1(mark.untilMs),reason:mark.reason};return {code:"cooling-down" as const,en:schedulerDrainTextV1("en","drained",variables),de:schedulerDrainTextV1("de","drained",variables)};};
 
 /** 📏️ How many finished runs of a class the scheduler keeps to predict when a running one ends, and how few it needs before it predicts at all. */
 const DURATION_SAMPLES=32,DURATION_MINIMUM=3;
@@ -230,6 +234,7 @@ export class RemoteExecutionSchedulerV1{
    }
    if(operation.stage!=="CACHE_CHECK")return;
    const now=this.clock();
+   if(this.declinedByDrain(operation))return;
    if(operation.offload&&(this.reserved.get(operation.requester??"")??0)<=now){
     const view=this.view(operation),workers=this.views(),idle=placementIdleCountV1(view,workers,this.load,now);
     if(idle.candidates===0){
@@ -258,6 +263,34 @@ export class RemoteExecutionSchedulerV1{
   }
  }
 
+ /** 🚰️ The drain mark of the worker `key` that holds now (see `🚰️drain`). */
+ private drainOf(key:string):SchedulerDrainV1|undefined{return this.options.drains?.(this.clock()).get(key);}
+
+ /** 🚰️ Work tied to a drained worker is told so at once, with the end and the reason of the mark; `true` when the operation ended so. */
+ private declinedByDrain(operation:Operation):boolean{
+  const pin=this.pinOf(operation),drain=pin===undefined?undefined:this.drainOf(pin);
+  if(pin===undefined||drain===undefined)return false;
+  const variables={until:schedulerDrainTimeV1(drain.untilMs),reason:drain.reason},why=schedulerDrainBothV1("drained",variables);
+  this.emit("declined",`${this.label(operation)}: ${pin} ${why}`);
+  this.finish(operation,{status:{...DECLINED,message:`No compatible worker can accept this action (pinned to ${pin}; ${pin} excluded by drained): ${why}`},actionResult:null,cached:false,worker:"",refusal:refusalOfV1("excluded","drained",{worker:pin,said:why})});
+  return true;
+ }
+
+ /** 🚰️ A queued job that any worker may take keeps waiting while every compatible worker is drained, and its requester reads that in the reasons of the operation, with the earliest end; the rows leave with the marks. */
+ private statingDrains(operation:Operation):void{
+  if(this.options.drains===undefined)return;
+  const view=this.view(operation,false),required=placementRequiredV1(view.platform,view.requester===undefined?undefined:this.load.get(view.requester)),fit=this.views().filter(worker=>placementCompatibleV1(view,worker,required,this.clock()));
+  const marks=fit.length>0&&fit.every(worker=>worker.drained!==undefined)?fit.map(worker=>[placementKeyV1(worker),worker.drained!] as const):[],earliest=Math.min(...marks.map(([,mark])=>mark.untilMs));
+  const wanted=new Map(marks.map(([key,mark])=>{const variables={earliest:schedulerDrainTimeV1(earliest),until:schedulerDrainTimeV1(mark.untilMs),reason:mark.reason};return [key,schedulerDrainBothV1("allDrained",variables)] as const;}));
+  const last=operation.lastRefusals??new Map<string,SchedulingRefusalV1>(),stale=[...last].filter(([key,row])=>row.predicate==="drained"&&!wanted.has(key)),fresh=[...wanted].filter(([key,said])=>last.get(key)?.said!==said);
+  if(stale.length===0&&fresh.length===0)return;
+  for(const [key] of stale)last.delete(key);
+  for(const [key,said] of fresh)last.set(key,refusalOfV1("excluded","drained",{worker:key,said},true));
+  operation.lastRefusals=last;
+  if(fresh.length>0)this.emit("declined",`${this.label(operation)} waits: ${fresh[0]![1]}`);
+  this.touch(operation);
+ }
+
  /** 📌️ The machine an operation is pinned to (the value of its pin property), `undefined` when any compatible worker may take it. */
  private pinOf(operation:Operation):string|undefined{return operation.platform.find(row=>row.name===OFFLOAD_POLICY_V1.property.pin)?.value;}
 
@@ -265,7 +298,7 @@ export class RemoteExecutionSchedulerV1{
   * @see ./📣️demand/🟦️.ts */
  demandOf(workerId:string):RemoteExecutionDemandV1|undefined{
   const worker=this.workers.get(workerId);
-  if(worker===undefined)return undefined;
+  if(worker===undefined||this.workerView(worker).drained!==undefined)return undefined;
   const now=this.clock(),origin=worker.registration.origin,mine=this.workerView(worker);
   const queued=this.queue.filter(operation=>operation.stage==="QUEUED").map(operation=>({...operation.requester===undefined?{}:{requester:operation.requester},...this.pinOf(operation)===undefined?{}:{pin:this.pinOf(operation)!},eligible:placementStandingV1(this.view(operation,false),[mine],this.load,now).rows.some(row=>row.key===placementKeyV1(mine)&&row.state!=="platform"&&row.state!=="requester"&&row.state!=="tried"&&row.state!=="absent")?[origin]:[]}));
   const counts=remoteDemandOfV1(origin,{nowMs:now,windowMilliseconds:this.demand.window,declined:this.demand.live(now),queued});
@@ -465,7 +498,12 @@ export class RemoteExecutionSchedulerV1{
  }
 
  private workerView(worker:Worker):PlacementWorkerV1{
-  return {id:worker.id,name:worker.registration.name,origin:worker.registration.origin,properties:worker.registration.properties,concurrency:worker.registration.concurrency,running:worker.running.size,waiting:worker.waiter!==undefined,draining:worker.draining,...this.cooled(worker),committedMegabytes:this.committedMegabytes(worker)};
+  return {id:worker.id,name:worker.registration.name,origin:worker.registration.origin,properties:worker.registration.properties,concurrency:worker.registration.concurrency,running:worker.running.size,waiting:worker.waiter!==undefined,draining:worker.draining,...this.drained(worker),...this.cooled(worker),committedMegabytes:this.committedMegabytes(worker)};
+ }
+ /** 🚰️ A drain mark as the placement reads it: the worker is draining for a cause of its own, which neither drops it nor ends when it registers anew. */
+ private drained(worker:Worker):Readonly<{draining?:true;drained?:NonNullable<PlacementWorkerV1["drained"]>}>{
+  const mark=this.drainOf(placementKeyV1({origin:worker.registration.origin,name:worker.registration.name}));
+  return mark===undefined?{}:{draining:true,drained:{untilMs:mark.untilMs,reason:mark.reason}};
  }
  /** 🧊️ The refusal cool-downs of a worker as the placement reads them: the end of the worker-wide ones and the memory-class ones. */
  private cooled(worker:Worker):Pick<PlacementWorkerV1,"refusedUntilMs"|"cooldowns">{
@@ -542,6 +580,7 @@ export class RemoteExecutionSchedulerV1{
    this.queue.splice(this.queue.indexOf(operation),1);
    const task:RemoteExecutionTaskV1={id:`${operation.id}.${operation.attempt}`,instance:operation.instance,action:operation.action,timeoutSeconds:operation.timeoutSeconds,attempt:operation.attempt,...operation.peakMegabytes?{peakMegabytes:operation.peakMegabytes}:{},...gateOf(operation)===undefined?{}:{needClass:gateOf(operation)!}};
    const waited=this.clock()-operation.queuedAt;this.waits.push(waited);if(this.waits.length>512)this.waits.shift();
+   for(const [key,row] of operation.lastRefusals??[])if(row.predicate==="drained")operation.lastRefusals!.delete(key);
    operation.stage="EXECUTING";operation.worker=worker.id;operation.startedAt=this.clock();this.counters.executing++;worker.running.add(task.id);this.load.count(worker.registration.origin,"offloadedIn");
    this.emit("assigned",`${this.label(operation)} -> ${worker.registration.name}`);
    this.touch(operation);
@@ -666,6 +705,7 @@ export class RemoteExecutionSchedulerV1{
     if(operation.cancelRequested&&operation.cancelRequestedAt!==undefined&&now-operation.cancelRequestedAt>this.cancelGraceMilliseconds){worker?.running.delete(task);this.finish(operation,{status:{code:1,message:"Cancelled: the worker did not acknowledge in time"},actionResult:null,cached:false,worker:worker?.registration.name??""});continue;}
     if((worker===undefined||!worker.running.has(task))&&now-operation.startedAt>lease&&!grace&&operation.restored!==true){if(worker)operation.tried.add(placementKeyV1(this.workerView(worker)));this.requeue(operation,"The worker of the action no longer holds it",true);continue;}
    }
+   if(operation.stage==="QUEUED"){if(this.declinedByDrain(operation))continue;if(!this.pinned(operation))this.statingDrains(operation);}
    if(operation.stage==="QUEUED"&&now-operation.queuedAt>this.options.unmatchedSeconds*1000&&!placementAnyCandidateV1(this.view(operation,false),this.views(),this.load)){
     this.emit("unmatched",`${this.label(operation)}: ${remoteExecutionPlatformKeyV1(remoteExecutionMatchPropertiesV1(operation.platform))}`);
     this.finish(operation,{refusal:refusalOfV1("excluded","platform",{}),status:{code:9,message:`No worker offers the platform ${remoteExecutionPlatformKeyV1(remoteExecutionMatchPropertiesV1(operation.platform))||"(any)"}; ${this.workers.size} worker(s) are registered`},actionResult:null,cached:false,worker:""});
@@ -718,7 +758,7 @@ export class RemoteExecutionSchedulerV1{
   const workers=[...this.workers.values()].map(worker=>{
    for(const key of new Set([...platforms.keys()].filter(key=>remoteExecutionPlatformMatchesV1(key===""?[]:key.split(";").map(part=>({name:part.slice(0,part.indexOf("=")),value:part.slice(part.indexOf("=")+1)})),worker.registration.properties))))row(key).workers++;
    const entry=this.load.get(worker.registration.origin);
-   return {id:worker.id,name:worker.registration.name,host:worker.registration.host,platform:worker.registration.platform,properties:worker.registration.properties,concurrency:worker.registration.concurrency,running:worker.running.size,sandbox:worker.registration.sandbox,lastSeenSeconds:Math.max(0,Math.round((now-worker.lastSeen)/1000)),draining:worker.draining,origin:worker.registration.origin,confinement:worker.registration.confinement,network:worker.registration.network,headroom:placementHasHeadroomV1(this.workerView(worker),entry,now),offloadedIn:totals[`offload.${worker.registration.origin}`]?.offloadedIn??entry?.offloadedIn??0,refused:worker.refused};
+   return {id:worker.id,name:worker.registration.name,host:worker.registration.host,platform:worker.registration.platform,properties:worker.registration.properties,concurrency:worker.registration.concurrency,running:worker.running.size,sandbox:worker.registration.sandbox,lastSeenSeconds:Math.max(0,Math.round((now-worker.lastSeen)/1000)),draining:this.workerView(worker).draining,origin:worker.registration.origin,confinement:worker.registration.confinement,network:worker.registration.network,headroom:placementHasHeadroomV1(this.workerView(worker),entry,now),offloadedIn:totals[`offload.${worker.registration.origin}`]?.offloadedIn??entry?.offloadedIn??0,refused:worker.refused};
   });
   let running=0;for(const worker of this.workers.values())running+=worker.running.size;
   return {counters:{...this.counters,...this.waitStats(),queued:this.queue.length,executing:running},workers,platforms:[...platforms.values()],queued:this.queue.length,running};
@@ -749,7 +789,7 @@ export class RemoteExecutionSchedulerV1{
 
  /** 🪑️ Whether the scheduler can give a worker an action now, by the very test the placement uses: `idle` (it waits, a slot is free, not draining), `claimable` (idle and no cool-down or headroom check stops an action of the default size), its free slots and the active refusal cool-downs by cause. */
  private claim(worker:Worker,entry:ReturnType<RemoteExecutionLoadTableV1["get"]>,now:number){
-  const view=this.workerView(worker),slots=Math.max(0,worker.registration.concurrency-worker.running.size),idle=worker.waiter!==undefined&&!worker.draining&&slots>0;
+  const view=this.workerView(worker),slots=Math.max(0,worker.registration.concurrency-worker.running.size),idle=worker.waiter!==undefined&&!view.draining&&slots>0;
   return {idle,claimable:idle&&placementHasHeadroomV1(view,entry,now),slots,width:placementWidthV1(view,entry,entry?.report.need?.learned?.["test-file"]??BUILD_HOST_CAPACITY_POLICY_V1.kinds.test.megabytes,REMOTE_EXECUTION_ADMISSION_POLICY_V1.loadPerCoreCeilingPermille),cooldowns:this.cooldowns.active(placementKeyV1(view)).map(row=>({cause:row.cause,scope:row.scope,secondsLeft:Math.max(0,Math.ceil((row.untilMs-now)/1000)),streak:row.streak,peakMegabytes:row.peakMegabytes}))};
  }
 
@@ -761,8 +801,8 @@ export class RemoteExecutionSchedulerV1{
   const now=this.clock(),totals=this.cumulative(),workers=new Map([...this.workers.values()].map(worker=>[worker.registration.origin,worker]));
   const machines=this.load.all().map(entry=>{
    const report=entry.report,worker=workers.get(report.origin),state=worker===undefined?{...report.worker,state:"absent" as const,running:0,why:report.worker.state==="absent"&&report.worker.why!==undefined?report.worker.why:remoteExecutionWorkerWhyV1("not-registered")}:{...(report.worker.state==="refusing"?report.worker:withoutWhyV1(report.worker)),running:worker.running.size,concurrency:worker.registration.concurrency,sandbox:worker.registration.sandbox,confinement:worker.registration.confinement,network:worker.registration.network,state:report.worker.state==="refusing"||this.cooldowns.blocking(placementKeyV1({origin:worker.registration.origin,name:worker.registration.name}),0).length>0?"refusing" as const:worker.running.size>0?"busy" as const:"idle" as const};
-   const claim=worker===undefined?undefined:this.claim(worker,entry,now),cooling=claim?.cooldowns??[];
-   return {origin:report.origin,platform:report.platform,capacity:report.capacity,running:report.running,queued:report.queued,pressure:report.pressure,freeMegabytes:report.freeMegabytes,...report.need===undefined?{}:{availableMegabytes:report.need.availableMegabytes},load:report.load,headroom:report.headroom,ageSeconds:Math.max(0,Math.round((now-entry.receivedAtMs)/1000)),worker:claim!==undefined&&claim.idle&&!claim.claimable&&cooling.length>0?{...state,why:remoteExecutionWorkerWhyV1("cooling-down",cooling.map(row=>`${row.cause} ${row.secondsLeft}s, ${row.streak} in a row, ${row.scope}`).join("; "))}:state,...claim===undefined?{}:{claim},offloadedIn:totals[`offload.${report.origin}`]?.offloadedIn??entry.offloadedIn,offloadedOut:totals[`offload.${report.origin}`]?.offloadedOut??entry.offloadedOut,refused:totals[`offload.${report.origin}`]?.refused??entry.refused,counters:report.counters,refusals:this.refusalRows(placementKeyV1({origin:report.origin,name:worker?.registration.name??report.origin}))};
+   const claim=worker===undefined?undefined:this.claim(worker,entry,now),cooling=claim?.cooldowns??[],mark=this.drainOf(report.origin);
+   return {origin:report.origin,platform:report.platform,capacity:report.capacity,running:report.running,queued:report.queued,pressure:report.pressure,freeMegabytes:report.freeMegabytes,...report.need===undefined?{}:{availableMegabytes:report.need.availableMegabytes},load:report.load,headroom:report.headroom,ageSeconds:Math.max(0,Math.round((now-entry.receivedAtMs)/1000)),worker:mark!==undefined?{...state,state:state.state==="absent"?state.state:state.running>0?"busy" as const:"refusing" as const,why:drainWhyV1(mark)}:claim!==undefined&&claim.idle&&!claim.claimable&&cooling.length>0?{...state,why:remoteExecutionWorkerWhyV1("cooling-down",cooling.map(row=>`${row.cause} ${row.secondsLeft}s, ${row.streak} in a row, ${row.scope}`).join("; "))}:state,...claim===undefined?{}:{claim},offloadedIn:totals[`offload.${report.origin}`]?.offloadedIn??entry.offloadedIn,offloadedOut:totals[`offload.${report.origin}`]?.offloadedOut??entry.offloadedOut,refused:totals[`offload.${report.origin}`]?.refused??entry.refused,counters:report.counters,refusals:this.refusalRows(placementKeyV1({origin:report.origin,name:worker?.registration.name??report.origin}))};
   });
   const owner=(id:string|undefined)=>id===undefined?null:this.workers.get(id)?.registration.origin??null;
   const tasks=[...this.operations.values()].filter(operation=>operation.stage==="QUEUED"||operation.stage==="EXECUTING").map(operation=>({id:operation.id,action:operation.action.hash.slice(0,12),stage:operation.stage as "QUEUED"|"EXECUTING",worker:owner(operation.worker),requester:operation.requester??null,elapsedSeconds:Math.max(0,Math.round((now-(operation.startedAt??operation.queuedAt))/1000))}));

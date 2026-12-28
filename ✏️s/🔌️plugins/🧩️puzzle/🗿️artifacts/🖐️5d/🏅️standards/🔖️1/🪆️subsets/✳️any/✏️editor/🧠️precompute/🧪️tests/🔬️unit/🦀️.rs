@@ -69,3 +69,81 @@ fn a_tick_over_one_payload_page_splits_into_in_order_pages() {
     let small = ToolRunTick { identity, sequence: 1, progress: None, steps: Vec::new(), trace: vec![ToolRunTracePage { identity, page: 0, ops: vec![upsert(1)] }], append_ops: Vec::new(), append_entities: Vec::new(), retract_to: None, payload: None,payload_update:None };
     assert_eq!(puzzle5d_planner_tick_pages(small.clone()).expect("small"), vec![small.encode().expect("small encodes")]);
 }
+
+#[test]
+fn planner_adopts_imported_geometry_with_board_extents_and_connector_identity() {
+    use crate::editor::puzzle5d::entities::empty_document;
+    use crate::editor::puzzle5d::session::geometry::prepare_block5d_geometry_catalog;
+    use semio_framework_pack_json::{JsonMemberPolicy, from_dsl_value, parse};
+    use semio_framework_value::ToValue;
+
+    let fixture = parse(include_str!("../../../../../../../../../../../🧱️block/🔨️modules/🔀️exchange/🖐️5d/🧪️tests/🔣️catalog-geometry.json"), JsonMemberPolicy::Reject).unwrap();
+    let authored = prepare_block5d_geometry_catalog(&fixture["wire"].to_string()).unwrap();
+    let mut document = empty_document();
+    document.kind_catalogs = Some(from_dsl_value(&authored.to_value()));
+    let index = super::planner_footprint_index(document.kind_catalogs.as_ref(), Some("part-a"));
+    assert_eq!(index, 1);
+    assert_eq!(super::planner_footprint_index(document.kind_catalogs.as_ref(), Some("unknown")), 0);
+    let glyphs = crate::editor::puzzle5d::modes::edit::windows::board2d::board_glyph_catalogs_value(&document);
+    let footprint = &glyphs["nodeKinds"][index as usize];
+    assert_eq!(footprint["id"].as_str(), Some("part-a"));
+    assert_eq!(footprint["width"].as_f64(), Some(48.0));
+    assert_eq!(footprint["height"].as_f64(), fixture["placement"]["height"].as_f64());
+    let mut host = Puzzle5dPart {
+        id: "host".into(), anchor: Default::default(), part_kind: Some("host-kind".into()),
+        part_2d: Puzzle5dPart2d { shape: Some("rectangle".into()), width: Some(30.0), height: Some(20.0), ..Default::default() },
+        part_3d: Default::default(), grips: Vec::new(),
+    };
+    host.grips.push(Puzzle5dGrip {
+        id: "rim".into(), grip_kind: Some("gk-a".into()),
+        grip_2d: Puzzle5dGrip2d { angle: 0.0, ..Default::default() }, grip_3d: Default::default(),
+    });
+    let mut object = puzzle3d_object(&host, None);
+    document.parts.push(host);
+    let engine = puzzle3d_kind_catalogs(&document, Some(authored)).expect("geometry catalog projects to the 3D planner");
+    let kind = engine.objects.iter().find(|row| row.id == "part-a").expect("engine kind");
+    assert_eq!(kind.representations.len(), 1);
+    assert_eq!(kind.representations[0].url, fixture["placement"]["meshUrl"].as_str().unwrap());
+    object.id = "new".into();
+    object.object_kind = Some(kind.id.clone());
+    object.orientation = None;
+    object.mesh_url = None;
+    object.vortices = kind.vortices.iter().map(|grip| Puzzle3dVortex {
+        id: grip.id.clone(), vortex_kind: grip.vortex_kind.clone(), label: None, position: grip.point,
+        direction: Some(grip.direction), radius: grip.radius, hidden: false, locked: false,
+    }).collect();
+    let link = ConnectVortices {
+        id: "link".into(), attracting: "host:rim".into(), attracted: "new:g-asym".into(), gap: 0.0,
+        shift: 0.0, rise: 0.0, rotation: 0.0, turn: 0.0, tilt: 0.0, x: 0.0, y: 0.0, index: None,
+    };
+    let mut board = Puzzle5dPlannerBoard::new(&document, &[]).unwrap();
+    let mesh = fixture["placement"]["meshUrl"].as_str().unwrap();
+    let preview = &fixture["placement"]["plannerFootprint"];
+    let lane = [PUZZLE5D_FALLBACK_MESH_KIND.into(), "marker".into(), mesh.into(), "/missing.glb".into()];
+    board.preview_footprints = super::planner_mesh_footprints(document.kind_catalogs.as_ref(), &lane);
+    let slot_shapes = |slots: &[(u32, f64, Option<[f64; 2]>)]| slots.iter().map(|slot| u64::from(slot.0)).collect::<Vec<_>>();
+    let expected_slots = |name: &str| preview[name].as_array().unwrap().iter().map(|slot| slot.as_u64().unwrap()).collect::<Vec<_>>();
+    assert_eq!(slot_shapes(&board.preview_footprints), expected_slots("previewSlots"));
+    let row = &document.kind_catalogs.as_ref().unwrap()["parts"][0];
+    let collisions = semio_framework_pack_json::json!({"parts": [row, {"id": "shared", "representations": [{"url": mesh}]}]});
+    assert_eq!(slot_shapes(&super::planner_mesh_footprints(Some(&collisions), &lane)), expected_slots("sharedMeshSlots"));
+    let identity = ToolRunIdentity::new(ToolRunId { app_instance_id: 1, run: 8 }, [3; 32]);
+    let op = ToolRunTraceOp::Upsert { key: 0, verdict: ToolRunVerdict::Testing, reason: 0, subject: ToolRunTraceSubject::Instance3d { mesh: 2, position: [0.0; 3], rotation: [0.0, 0.0, 0.0, 1.0], scale: 1.0 } };
+    let tick = ToolRunTick { identity, sequence: 1, progress: None, steps: vec![], trace: vec![ToolRunTracePage { identity, page: 0, ops: vec![op] }], append_ops: vec![], append_entities: vec![], retract_to: None, payload: None, payload_update: None };
+    let translated = board.translate(tick).expect("testing candidate reaches the board");
+    let center = preview["center"].as_array().unwrap();
+    assert!(matches!(translated.trace[0].ops[1],
+        ToolRunTraceOp::Upsert { verdict: ToolRunVerdict::Testing, subject: ToolRunTraceSubject::Placement2d { shape: 1, position, .. }, .. }
+        if position == [center[0].as_f64().unwrap() as f32, center[1].as_f64().unwrap() as f32]));
+    let (placed, _) = board.adopt(&object, &link).expect("adopt exact catalog geometry");
+    assert_eq!(placed.part_2d.shape.as_deref(), Some("rectangle"));
+    assert_eq!(placed.part_2d.width.unwrap().to_bits(), (-0.0_f64).to_bits());
+    let center = fixture["placement"]["plannerFootprint"]["center"].as_array().unwrap();
+    assert_eq!([placed.part_2d.x, placed.part_2d.y], [center[0].as_f64().unwrap(), center[1].as_f64().unwrap()]);
+    assert_eq!(placed.part_2d.icon_kind.as_deref(), fixture["placement"]["icon"].as_str());
+    assert_eq!(placed.part_3d.mesh_url.as_deref(), fixture["placement"]["meshUrl"].as_str());
+    assert_eq!(placed.part_3d.orientation.unwrap()[2].to_bits(), 0x3fe6_a09e_667f_3bcd);
+    assert_eq!(crate::editor::puzzle5d::entities::part_scale_json(&placed), [2.0, 3.0, 4.0]);
+    assert_eq!(placed.grips[0].id, fixture["placement"]["gripId"].as_str().unwrap());
+    assert_eq!(placed.grips[0].grip_2d.angle, 0.3);
+}

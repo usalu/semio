@@ -1,0 +1,58 @@
+{
+  "cases": [
+    {
+      "wire": "{\"attributes\":{\"TEXCOORD_0\":7,\"POSITION\":3,\"NORMAL\":1},\"targets\":[{\"NORMAL\":4,\"POSITION\":9}]}",
+      "attributes": [
+        [
+          "TEXCOORD_0",
+          7
+        ],
+        [
+          "POSITION",
+          3
+        ],
+        [
+          "NORMAL",
+          1
+        ]
+      ],
+      "targets": [
+        [
+          [
+            "NORMAL",
+            4
+          ],
+          [
+            "POSITION",
+            9
+          ]
+        ]
+      ]
+    },
+    {
+      "wire": "{\"attributes\":{}}",
+      "attributes": [],
+      "targets": []
+    },
+    {
+      "wire": "{\"attributes\":{\"POSITION\":3,\"POSITION\":4}}",
+      "attributes": [
+        [
+          "POSITION",
+          3
+        ],
+        [
+          "POSITION",
+          4
+        ]
+      ],
+      "targets": []
+    }
+  ],
+  "invalid": [
+    "{\"attributes\":{\"POSITION\":null}}",
+    "{\"attributes\":{\"POSITION\":-1}}",
+    "{\"attributes\":{\"POSITION\":1.5}}",
+    "{\"attributes\":{\"POSITION\":{\"unexpected\":1}}}"
+  ]
+}

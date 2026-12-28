@@ -28,24 +28,34 @@ Refuses a live owner session, a mount, a held lock. Under the lock: compare, res
 
 A file is safe when it equals the live file, the stage folder's `tree/<path>`, or any git blob. Others are copied to `~/.l/.r/<6 hex>/{f,a}` (area `stage-rescue`, 4 GiB, never collected) with `record.json` including counts per reason (`after-sync`, `unproven`, `incomparable`).
 
-## Untouched rule
+## Untouched rule (28 December: content, not times alone)
 
-With a sync record and a known checkout, a file is not read when `ctime <= at + 2 s` and `|ctime - mtime| > 2 s` (`stageUntouchedV1`, 9 vectors, oracle). Without a record, or with the checkout gone, every file is compared.
+`stageStandingV1` (12 vectors, python oracle) against the live file of the same path: no such file or another size = `foreign`; same size and modification time (under 2 ms) and `ctime <= last refresh + 2 s` = `untouched`, not read; everything else = `compare`. A time that cannot be read is never `untouched`. Last refresh: `at` of the sync record, without one the time of the overlay marker, without both every file is read. A file that is read is safe only when its bytes equal the live file, the stage folder's `tree/<path>`, or a git blob (`foreign`: the last two only); all others are rescued.
 
-Slips through: a write that restores an older mtime before a later sync (`cp -p`, `rsync -t`, an unpacked archive), also for a file added that way. I know no cheap catch: size and mtime against live cannot separate it from an older clone, and birth time behaves differently per file system. The test pins this behaviour.
+Cost, per overlay (policy): `compareFilesMax` 20000, `compareBytesMax` 1 GiB, `compareMillisecondsMax` 120 s from the first read (also cuts `git cat-file`). A bound reached = the overlay stays, journal `refused` / `comparison`. It is then not compared again for `compareRetryMilliseconds` (24 h), or until its last refresh changes: journal `refused` / `comparison-deferred`, `compared` 0, with `until` and `note` (en, de). The memory is `~/.l/.r/<base>.<overlay>.uncompared.json`; lost, damaged or from the future = one more comparison; it can only keep, never remove. Every journal row has `compared` (files read, `null` when nothing was compared). Two `lstat` per file of the overlay; before, an untouched file cost one.
+
+Still counts as untouched: a file laid in **before** the last refresh with exactly the size and modification time of the live file (the sync itself calls that the same file).
+
+Stricter than asked: an equal-size file whose modification time differs from live is read even when its `ctime` is older than the refresh (so `cp -p` over a file before a later refresh is saved). The price: a file live changed since without changing its size is read, and rescued when its old content was never committed.
 
 ## Consequences
 
 - An orphaned base (checkout gone) cannot be compared: its overlays do not fit the rescue budget and stay.
 - The bound counts `.real` folders among the "2 newest", unchanged.
 
-## State of the tests (28 December, 00:15)
+## State, 28 December
 
-- **32 of 32 green** in the proven sandbox (`trial-59-41/box.sh`, box `sweep`, profile unchanged; script `overlay-collector-box-run.sh`): stage-sweep 26, idle 1, orphans 4, stages 1. Before it in the same box: writing to the real `~/.l` refused, `~` is the box's own home.
-- Run of 27 December, 09:13: 15 red, see the end of this file; the ten faults of the tests are repaired and green now.
-- Not run: type check (queued), the disk-recovery, ledger and pressure-adoption tests of `overlay-collector-tests.sh`.
-- **Known gap, pinned by a test:** a file laid into a stage folder with its old time kept (`cp -p`, an unpacked archive) counts as untouched and is not saved. See "Untouched rule".
-- Lands only after `cache-gc-unknown-stays-2-stage`, rebased onto it.
+- **Rebased** onto live after `image-room-and-unknown-stays-stage`. Four files had moved: ledger `policy.json`, ledger `🟦️.ts`, cache-gc command (merged without conflict; live's and the stage's changed lines are each carried exactly), stage-sweep test (replaced by the stage, live's `{}` line kept). `stage.json`: bases = live of this time, `after` empty. `taken-back.py`: 0 questions.
+- Live: `cacheHomeDirectoryV1` added and `cacheRootDirectoryV1` takes an environment (the stage now uses the former wherever it used `homedir()`), `nxToolingReclaim` exported and answers busy, `giveImageSpaceBack` in the command, ledger areas `checkout-records` and `ticket-build-leases`, native root 9579790336 bytes (the stage changes no root size), stray reason text.
+- `our-stage-folders-still-go-stage`: nothing to take over, its law landed with the image-room stage in a larger form; it is green with this stage.
+- The gap is closed as described under "Untouched rule"; the pinning test is turned round (before and after the last refresh: `cp -p` over a file and new, unpacked archive, hard link; renamed folder; same size and time; bounds; no record).
+- **Tests, all inside the sandbox** (`trial-59-41/box.sh`, box `sweep2`; write to the real `~/.l` refused, `~` is the box's home): stage **42 of 42** (stage-sweep 36, idle 1, orphans 4, stages 1). Banned outside the box: `🪣️stage-sweep/🧪️tests/🟦️.ts`, `🧹️cache-gc/🧪️tests/🟦️.ts`. Nothing ran outside.
+- Neighbours, with the stage and on pure live, identical: disk-recovery 33/1 (run records and ticket output), pressure-adoption 3/4, `🧭️callers` 2/1 (only because the mirror has no `.git`; its `git grep` finds nothing on live), ledger 18/0, test-home 10/0, our-stage-folders 1/0, host-pressure 1/0, cache-gc 34/0, unknown-stays 1/0, empty-folders 8/0.
+- Red on live too: stage-sweep "the host root is the directory under ~/.l" still expects `collect.stages` and `.checkout` in the area `source-snapshots`, which `checkout-records` replaced; the stage drops those two expectations.
+- Type check (`type-check-stage.ts`): **0 new**, 43 old, 0 moved. Two of the old ones are in changed files and on live too: disk-recovery `🔌️real/🟦️.ts:262` (retired overlay volume) and `🧹️orphans/🟦️.ts:60` (`fs-extra` without types); the script exits 1 for them.
+- Not run: give-back and busy-image tests (they need disk images, which the box denies). Not measured: what the comparison costs on a real overlay.
+- An overlay that hits a bound costs up to the bound once a day.
+- Lands after nothing else; then `overlay-speed-2-stage`, `slot-retire-stage`.
 
 ## Overlays released by their owners (27 December)
 
@@ -76,3 +86,15 @@ Slips through: a write that restores an older mtime before a later sync (`cp -p`
 - 1 in `orphans`: wrong expectation. A closed lock file stays and the base is then not empty, on live and with the stage. Fixed; also the second red of the red check.
 - 4 in `pressure-adoption` (not ours): the test passes `pressureBytes` to `runCacheDedupePhaseV1` and `runCasCollectionPhasesV1` (lines 57, 76, 77), live `cache-gc/⌨️command/🟦️.ts` (lines 140, 148) takes no such argument; test lines came with `eb2e735fa3c`. The two "Cannot find module": `🧪️testing/🧩️extracted-function` rewrites only static imports, so the `await import(…🏊️pool/🧩️image…)` inside `runCacheLedgerCommandV1` (command line 193) resolves from the loader's folder; the module exists on live. The stage changes only the `--idle` branch of that file, not these functions.
 - 1 in `leases/…/🧭️callers` line 14 (not ours): `git grep` in an overlay without `.git`. The stage changes no `tryLock` call.
+
+## Afterwards: `overlays` in the clean-up by pressure (asked by worker-readiness, 28 December, 06:00)
+
+A worker below its disk floor cleans only the class `cache-images` by itself (`pressure.classes` in `🧺️fleet-collect/🧬️schema/🔣️.json`). Dry runs: 2.6 GB of old overlays on g1-m10, 2.6 on g1-m18, 0 on g1-m20.
+
+**Yes, when all of this holds:**
+1. `overlay-collector-stage` is live AND the worker runs its text (not only: the hub has it).
+2. Two ordinary collections on that worker have run with it, and their rows show what was compared, saved and kept; read once by a person or session.
+3. What was saved (`stage-rescue`) has a place that is not cleaned under pressure itself.
+4. First g1-m10 and g1-m18, one day; then all.
+
+Not before: the present rules would then run more often just where unsaved folders lie. The gain is small (about 2.6 GB each), so nothing is lost by waiting.

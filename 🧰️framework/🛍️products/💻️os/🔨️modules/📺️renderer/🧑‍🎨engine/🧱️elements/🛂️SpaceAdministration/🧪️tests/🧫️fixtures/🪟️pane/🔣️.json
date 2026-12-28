@@ -1,0 +1,15 @@
+{
+  "spaceIds": [
+    "first",
+    "second"
+  ],
+  "members": 8,
+  "invites": 4,
+  "expected": [
+    {
+      "kind": "set-role",
+      "userId": "member0",
+      "role": "author"
+    }
+  ]
+}

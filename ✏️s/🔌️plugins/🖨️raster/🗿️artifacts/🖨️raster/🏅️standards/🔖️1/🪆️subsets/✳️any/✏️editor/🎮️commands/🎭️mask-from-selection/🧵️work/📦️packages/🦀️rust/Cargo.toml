@@ -4,7 +4,7 @@ name = "semio-s-artifact-raster-raster-editor-mask-work"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "Raster retained mask from selection work"
+description = "Raster retained layer mask creation from the pixel selection"
 
 [package.metadata.semio]
 role = "library"

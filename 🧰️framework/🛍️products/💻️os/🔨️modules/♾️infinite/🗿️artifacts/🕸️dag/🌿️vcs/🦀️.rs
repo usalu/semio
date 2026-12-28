@@ -17,10 +17,6 @@ use crate::os_spr::{ApplyCapability, DiffAlgebra, ColdDiffAlgebra, Identified, M
 
 pub const DAG_DOCUMENT_SCHEMA: &str = "dag.host_snapshot";
 
-fn dag_artifact_schema() -> String {
-    DAG_DOCUMENT_SCHEMA.into()
-}
-
 /// 🧾️ The persistent DAG projection — nodes and edges only. Camera/viewport and selection are
 /// ephemeral view state kept in the plugin runtime, never recorded in the document's undo history.
 #[derive(semio_framework_dsl_record_derive::DslRecord, Clone, Debug, PartialEq, ToValue, FromValue, semio_os_kernel::DslArtifact, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
@@ -29,7 +25,7 @@ fn dag_artifact_schema() -> String {
 #[dsl(layout="lines")]
 #[artifact(id="dag.dag")]
 pub struct DagSnapshot {
-    #[value(default = "dag_artifact_schema")]
+    #[value(default_text = "dag.host_snapshot")]
     pub schema: String,
     #[value(default)]
     pub nodes: Vec<DagNodeSpec>,

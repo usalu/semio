@@ -1,3 +1,4 @@
+import utilityPrograms from "../🎯️requested-utility/programs.json";
 import { actionStageKey } from "../../🧱️elements/🐚️Shell/🗃️state-shapes/🟦️.ts";
 /** 🗃 Shell store reducer and generic Shell peer interaction. */
 import { createElement } from "react";
@@ -151,7 +152,7 @@ describe("shell store reducer", () => {
     interaction.observe(read());
     expect(notifications).toBe(2);
     expect(shellReducer(state, { type: "SET_SPAWNED_WINDOW_ACTIVITY", value: (current) => current })).toBe(state);
-    expect(shellReducer(state, { type: "SET_SPAWNED_WINDOW_ACTIVITY", value: (current) => current, fault: null })).toBe(state);
+    expect(shellReducer(state, { type: "SET_SPAWNED_WINDOW_ACTIVITY", value: (current) => current, faults: (current) => current })).toBe(state);
     const opened = shellReducer(state, { type: "SET_SPAWNED_WINDOW_ACTIVITY", value: { "puzzle-2::puzzle3d-main": "idle" } });
     expect(opened.spawnedWindow.spawnedWindowActivityByWindowId).toEqual({ "puzzle-2::puzzle3d-main": "idle" });
     expect(shellReducer(opened, { type: "SET_SPAWNED_WINDOW_ACTIVITY", value: (current) => mergeRecordPreservingIdentity(current, [["puzzle-2::puzzle3d-main", "idle"]]) })).toBe(opened);
@@ -651,6 +652,18 @@ describe("Shell peer interaction (generic, app-agnostic)", () => {
   });
 
   const retirementBaseState = () => initialShellState({ locale: "en", plugins: [], storage: createMemoryStoragePort() });
+
+  it("isolates refresh faults by window through another program's success and retirement", () => {
+    const fault = { class: "unknown", message: "offline", code: undefined, origin: undefined } as const;
+    const faults = Object.fromEntries(utilityPrograms.live.map(id => [id, fault]));
+    const failed = shellReducer(retirementBaseState(), { type: "SET_SPAWNED_WINDOW_ACTIVITY", value: {}, faults });
+    const stillFailed = shellReducer(failed, { type: "SET_SPAWNED_WINDOW_ACTIVITY", value: { "other::main": "idle" } });
+    expect(stillFailed.spawnedWindow.spawnedWindowFaults).toEqual(faults);
+    const retired = shellReducer(stillFailed, { type: "WINDOWS_RETIRED", windowIds: [], programIds: ["left"] });
+    expect(Object.keys(retired.spawnedWindow.spawnedWindowFaults)).toEqual(utilityPrograms.afterLoss);
+    const recovered = shellReducer(retired, { type: "SET_SPAWNED_WINDOW_ACTIVITY", value: {}, faults: {} });
+    expect(recovered.spawnedWindow.spawnedWindowFaults).toEqual({});
+  });
 
   it("WINDOWS_RETIRED keeps the per-window slices bounded across 100 opened and closed programs", () => {
     const kinds = ["sheet", "details"];

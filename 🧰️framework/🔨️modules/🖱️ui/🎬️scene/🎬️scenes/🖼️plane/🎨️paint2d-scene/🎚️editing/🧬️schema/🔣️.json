@@ -10,7 +10,7 @@
     "filterAmount": {"type": "number"},
     "paintTools": {
       "type": "object", "additionalProperties": false,
-      "required": ["gradientShape", "gradientDither", "gradientStops", "tonalRange", "shapeKind", "shapeSides", "eyedropperSampleAll", "eyedropperSampleSize"],
+      "required": ["gradientShape", "gradientDither", "gradientStops", "tonalRange", "shapeKind", "shapeSides", "magicContiguous", "eyedropperSampleAll", "eyedropperSampleSize"],
       "properties": {
         "gradientShape": {"enum": ["linear", "radial"]},
         "gradientDither": {"type": "boolean"},
@@ -21,6 +21,7 @@
         "tonalRange": {"enum": ["shadows", "midtones", "highlights", "all"]},
         "shapeKind": {"enum": ["rectangle", "roundedRectangle", "ellipse", "line", "polygon"]},
         "shapeSides": {"type": "integer", "minimum": 3, "maximum": 64},
+        "magicContiguous": {"type": "boolean"},
         "eyedropperSampleAll": {"type": "boolean"},
         "eyedropperSampleSize": {"enum": [1, 3, 5]}
       }

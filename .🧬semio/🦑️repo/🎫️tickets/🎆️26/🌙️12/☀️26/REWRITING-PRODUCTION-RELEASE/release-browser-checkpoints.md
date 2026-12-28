@@ -1,0 +1,9 @@
+# Browser release save checks and editing handover
+
+The staged-site suite now covers the same document opened in two tabs of one browser context. The first opens the Demo and holds its writer. The second observes follower status, uses the visible takeover control, applies the demo rule after custody transfers, observes a new committed checkpoint and reloads the applied graph. The former writer must report follower status. This runs the actual page shell, library and rewriting plugin when a candidate URL is supplied.
+
+The active shell persists its chosen ID under `semio-local-documents:last`. The library's strict IndexedDB transaction commits `heads[[id]].revision` together with the corresponding checkpoint. Chromium, WebKit and the stock Firefox runner now use that active document revision alongside the intended UI change and reload. The durable counter makes the check depend on a new commit. Reload still establishes which edits were in the committed data, and the reported timing is observation latency to the new checkpoint. The save label alone can briefly show the previous clean state.
+
+The independent real browser fixture used native IndexedDB in separate Chromium and WebKit contexts. Both observed zero with no active document, revision 1 for the selected document, the same result from the serialized probe used by Firefox, and revision 3 after selecting the other document. Receipt `20261228T043306283Z-50126-64o4ax`. Firefox harness parsing and relative dependency resolution passed in `20261228T043244206Z-48568-1xo7of`. The staged-site suite discovered 14 cases with no candidate URL, so all 14 were skipped in `20261228T043244212Z-48567-pnq16n`. The new handover and the update to the Firefox smoke runner await the actual verified release.
+
+These are acceptance harness changes. The single running retained-source build remains suitable for these checks.

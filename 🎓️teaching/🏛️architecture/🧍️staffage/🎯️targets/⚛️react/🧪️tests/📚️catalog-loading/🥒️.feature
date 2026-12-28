@@ -82,3 +82,19 @@ Feature: Lazy, validated catalog
     Given eight requested preview assets with the first four still pending
     When the overview closes
     Then at most four requests have started and queued requests do not start afterwards
+  Scenario: Opening the archive leaves the alternate styles index unloaded
+    When the catalog manifest is opened
+    Then the alternate styles file index has not been requested
+    When the whole catalog is checked
+    Then its alternate styles index is requested once
+  Scenario: Intent preloading warms one asset document
+    Given the manifest lists an asset that has not opened
+    When the catalog warms the asset
+    Then it requests the exact asset document
+    And its row stays pending until the asset opens
+
+  Scenario: Validate a custom catalog on demand
+    Given a custom catalog without embedded findings
+    When its assets and categories are loaded
+    Then asset and manifest findings match the authoritative validator
+    And asset revisions remain available

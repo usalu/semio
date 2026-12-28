@@ -1,4 +1,5 @@
 /** 🟠️ The switch plugin app phase of useSpawnedSession. */
+import { markRetirementV1 } from "../../../🔌️PluginRuntime/🧺️handle-ui-intake/🔍️retirement-trace/🟦️.ts";
 import { createInstanceUnderActorV1 } from "../../🪪️hub-actor/🟦️.ts";
 import { DOCUMENT_SERVICE_TOPIC_V1 } from "@semio-tech/framework/inference/service";
 import { admitDocumentServiceWireDeclarationV1 } from "@semio-tech/framework/inference/service/io";
@@ -55,6 +56,9 @@ export function useSwitchPluginAppState({ pluginOpInFlightRef, admitProgramRetir
           retirement = await admitProgramRetirementRef.current(owners, current, prepared?.retirement);
           if (retirement === null || !retirement.current()) return null;
         }
+        const admitted = retirement;
+        let createdHandle: PluginWasmHandle | undefined;
+        const noteRetirement = (retired: ActiveSession) => markRetirementV1("semio.session.predecessor.retiring", retired.pluginId, retired.instanceId);
         try {
           const outcome = await sessionSwitchGateRef.current.run(
             {
@@ -66,8 +70,8 @@ export function useSwitchPluginAppState({ pluginOpInFlightRef, admitProgramRetir
                 if (!quiet.settled) console.warn(`surface-switch draining ${retiring.pluginId}#${retiring.instanceId} ${sessionWorkRef.current.outstanding(retiring.pluginId, retiring.instanceId)}`);
                 return quiet;
               },
-              seal: (retiring) => { if (!predecessorHandle) throw new Error("program-retirement.owner-unavailable"); sealedInstancesRef.current.seal(predecessorHandle, retiring.pluginId, retiring.instanceId); },
-              unseal: (kept) => { if (predecessorHandle) sealedInstancesRef.current.unseal(predecessorHandle, kept.pluginId, kept.instanceId); },
+              seal: (retiring) => { if (admitted !== null) return; if (!predecessorHandle) throw new Error("program-retirement.owner-unavailable"); sealedInstancesRef.current.seal(predecessorHandle, retiring.pluginId, retiring.instanceId); },
+              unseal: (kept) => { if (admitted === null && predecessorHandle) sealedInstancesRef.current.unseal(predecessorHandle, kept.pluginId, kept.instanceId); },
               createInstance: async (targetPluginId, app) => {
                 if (retirement !== null && !retirement.current()) throw new Error("program-retirement.owner-stale");
                 const handle = loadedPluginsRef.current.find((entry) => entry.handle.pluginId === targetPluginId)?.handle;
@@ -77,7 +81,10 @@ export function useSwitchPluginAppState({ pluginOpInFlightRef, admitProgramRetir
                   if (handle !== prepared.handle || !prepared.current()) throw new Error("archive-file.owner-retired");
                   return prepared.instanceId;
                 }
-                if (documentSource === undefined) return handle.createApp(app.id);
+                if (documentSource === undefined) {
+                  createdHandle = handle;
+                  return handle.createApp(app.id);
+                }
                 const current = documentSourceCurrent;
                 const readArchive = handle.readAppDocumentArchive;
                 const loadArchive = handle.loadAppDocumentArchive;
@@ -108,7 +115,28 @@ export function useSwitchPluginAppState({ pluginOpInFlightRef, admitProgramRetir
                   },
                 });
               },
-              retire: async retired => { try { if (globalThis.localStorage?.getItem("SEMIO_RUNTIME_DIAGNOSTICS") === "1" || globalThis.localStorage?.getItem("SEMIO_RUNTIME_DIAGNOSTICS_INSTANCE_RETIREMENT") === "1") { const name = "semio.session.predecessor.retiring"; if (performance.getEntriesByName(name, "mark").length >= 128) performance.clearMarks(name); performance.mark(name, { detail: { pluginId: retired.pluginId, instanceId: retired.instanceId } }); } } catch {} if (retirement === null) return retireSessionInstance(retired as ActiveSession); if (!await retirement.retire()) throw new Error("program-retirement.owner-stale"); },
+              retire: async retired => {
+                noteRetirement(retired as ActiveSession);
+                await retireSessionInstance(retired as ActiveSession);
+              },
+              ...(admitted === null ? {} : { retirementPublication: {
+                start: (retired, publish) => {
+                  noteRetirement(retired as ActiveSession);
+                  let synchronous = true, published = false;
+                  const cleanup = admitted.retire(() => {
+                    if (!synchronous) throw new Error("program-retirement.publication-late");
+                    publish();
+                    published = true;
+                  }).then(retired => {
+                    if (!retired) throw new Error("program-retirement.owner-stale");
+                  });
+                  synchronous = false;
+                  return { published, cleanup };
+                },
+                discard: async next => {
+                  await createdHandle?.destroyApp(next.instanceId);
+                },
+              } as NonNullable<Parameters<typeof sessionSwitchGateRef.current.run>[0]["retirementPublication"]> }),
               defaultViewState,
               publish: (next) => {
                 dispatch({ type: "SET_SESSION", value: { ...next, documentInitialized: documentSource !== undefined || prepared !== undefined } });
@@ -135,6 +163,7 @@ export function useSwitchPluginAppState({ pluginOpInFlightRef, admitProgramRetir
             showTransientNoticeRef.current(surfaceSwitchBusyTextV1(uiLocale), "info");
             return null;
           }
+          if (outcome.status === "refused") return null;
           return outcome.session === null || (documentSource === undefined && prepared === undefined) ? outcome.session : { ...outcome.session, documentInitialized: true };
         } catch (switchError) {
           if (documentSource === undefined || !documentLoadCancelledV1(switchError)) throw switchError;

@@ -304,6 +304,23 @@ async fn undo_redo_round_trips_through_the_wrapper() {
     assert_eq!(app.snapshot().expect("snapshot").handle_kinds.len(), kinds + 1);
 }
 
+#[test]
+fn export_snapshot_offers_a_portable_puzzle2d_catalog_file() {
+    use semio_s_plugin_block_exchange::Publication;
+    let mut block = Block2dSnapshot::default();
+    block.node_kind.name = "Stair".into();
+    block.presentation.shape = Some("rectangle".into());
+    block.presentation.width = Some(73.875);
+    let publication = export_snapshot::export_publication(&block, "puzzle-catalog", "en").expect("portable catalog export");
+    let Publication::Inline(effects) = publication else { panic!("small catalog should download inline") };
+    let data = effects.iter().find_map(|effect| match effect {
+        semio_framework::kernel::Effect::DownloadMediaExport { filename, data, .. } if filename == "Stair.puzzle2d-catalog.json" => Some(data),
+        _ => None,
+    }).expect("Puzzle 2D JSON file");
+    let expected = semio_s_artifact_block_2d_io_write::puzzle_catalog::puzzle2d_manifest_fragment(&block).to_string();
+    assert_eq!(data.as_str(), expected);
+}
+
 /// 🌉️ `puzzle2d_manifest_fragment`'s new caller round-trips through the `"catalog:out"` media port.
 #[semio_framework_async_macros::async_test]
 async fn export_media_catalog_out_wraps_the_puzzle2d_fragment() {

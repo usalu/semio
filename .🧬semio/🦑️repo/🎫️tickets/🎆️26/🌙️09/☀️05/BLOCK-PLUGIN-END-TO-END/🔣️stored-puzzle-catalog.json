@@ -1,0 +1,34 @@
+[
+  {
+    "url": "semio-blob:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef:100b",
+    "jsonError": "unavailable-catalog-byte-file"
+  },
+  {
+    "url": "semio-blob:bad",
+    "jsonError": "unavailable-catalog-byte-file"
+  },
+  {
+    "url": "SEMIO-BLOB:bad",
+    "jsonError": "unavailable-catalog-byte-file"
+  },
+  {
+    "url": "semio-catalog:meshes/1.glb",
+    "jsonError": "unbound-catalog-asset-reference"
+  },
+  {
+    "url": "semio-catalog:meshes/01.glb",
+    "jsonError": "invalid-catalog-asset-reference"
+  },
+  {
+    "url": "/mesh/shared.glb",
+    "jsonError": null
+  },
+  {
+    "url": "https://example.test/mesh.glb?ref=semio-blob:bad",
+    "jsonError": null
+  },
+  {
+    "url": "",
+    "jsonError": null
+  }
+]

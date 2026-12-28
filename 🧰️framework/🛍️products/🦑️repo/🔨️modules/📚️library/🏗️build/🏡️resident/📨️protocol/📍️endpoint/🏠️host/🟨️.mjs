@@ -51,7 +51,7 @@ export class HostRuntimePathErrorV1 extends Error{
 export function validateHostPartitionIdentityV1(group,claimedGroup,door,claimedDoor,implementation){
  if(group!==claimedGroup)throw Error("The sealed host partition digest disagrees");
  if(door!==claimedDoor)throw Error("The sealed host door digest disagrees");
- if(door!==implementation)throw Error("The sealed host implementation digest disagrees");
+ if(group!==implementation)throw Error("The sealed host implementation digest disagrees");
 }
 
 /** 🧬️ The utility snapshot and loader actually executed by a sealed host. */

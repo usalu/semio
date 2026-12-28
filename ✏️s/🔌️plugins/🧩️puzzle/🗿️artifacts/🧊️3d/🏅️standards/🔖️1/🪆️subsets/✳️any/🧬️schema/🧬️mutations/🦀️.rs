@@ -19,6 +19,10 @@ use protocol::ColdDiffAlgebra;
 use protocol::{DiffAlgebra};
 use protocol::{Mutation};
 
+#[path = "📥️catalog-import/🦀️.rs"]
+mod catalog_import;
+pub use catalog_import::catalog_import_operations;
+
 //#region 🔖️Mutations
 /// 🧮️ Semantic puzzle-3d document mutation vocabulary: id-keyed object/target-volume/reference
 /// create-delete plus per-field edits, vortex membership, a vortex-to-vortex attraction connect/

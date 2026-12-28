@@ -3,7 +3,7 @@
 import { readdirSync } from "node:fs";
 import { resolve, sep } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { revisionOfText, type Asset, type Issue, type Manifest, type ManifestEntry } from "@teaching/staffage";
+import { revisionOfText, validateAsset, validateManifest, type Asset, type Issue, type Manifest, type ManifestEntry } from "@teaching/staffage";
 import { atTestLevel, testLevelBudgetMs } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import walkerDocument from "../../../../🧫️fixtures/🚶️reference-walker/🔣️.json";
 import { bundledCatalog, CatalogStore, FINDINGS_AT_ONCE, streamedFindings, type AssetCheck, type CatalogSource, type CategoryDocument } from "../../🔨️modules/📚️catalog/🟦️.ts";
@@ -25,6 +25,12 @@ const source = (reads: string[], gate?: Promise<void>): CatalogSource => ({
 const reasons = (asset: Asset): readonly Issue[] => (asset.id === "bad-one" ? [{ path: "$.rig", code: "broken", message: { en: "Broken rig", de: "Defektes Modell" } }] : []);
 
 describe("catalog store", () => {
+  it("derives bundled bootstrap titles exactly from the manifest", async () => {
+    const store = new CatalogStore(bundledCatalog);
+    expect(store.bootstrapCategories).toEqual((await bundledCatalog.manifest()).categories.map(({ id, title, folder }) => ({ id, title, folder })));
+    expect(new CatalogStore(source([])).bootstrapCategories).toBeUndefined();
+  });
+
   it("limits competing first-frame requests and skips cancelled cards", async () => {
     const store = new CatalogStore({ manifest: async () => manifest, category: async () => null });
     let finish!: () => void;
@@ -54,6 +60,19 @@ describe("catalog store", () => {
     expect(byId["bad-one"]!.status).toBe("invalid");
     expect(byId["bad-one"]!.issues![0]!.message.de).toBe("Defektes Modell");
     expect(byId["never-authored"]!.status).toBe("missing");
+  });
+
+  it("matches the authoritative checks for a custom catalog without embedded findings", async () => {
+    const assets = [{ ...walker, id: "good-one" }, { ...walker, id: "bad-one" }];
+    const store = new CatalogStore(source([]));
+    await store.loadAll();
+    const snapshot = store.getSnapshot();
+    expect(snapshot.manifestIssues).toEqual(validateManifest(manifest, assets));
+    for (const asset of assets) {
+      const row = snapshot.rows.find(({ entry }) => entry.id === asset.id)!;
+      expect(row.issues ?? []).toEqual(validateAsset(asset));
+      if (row.status === "ready") expect(row.revision).toBe(revisionOfText(asset.id));
+    }
   });
 
   it("loads a category once however often it is asked", async () => {
@@ -132,11 +151,50 @@ describe("catalog store", () => {
   it("knows the style files the catalog folder holds", async () => {
     const root = resolve(import.meta.dirname, "../../../../🗂️catalog");
     const onDisk = readdirSync(root, { recursive: true, encoding: "utf8" }).map((path) => path.split(sep)).filter((parts) => parts.length === 5 && parts[2] === "🎭️styles" && parts[4] === "🔣️.json").map((parts) => `${parts[1]}/${parts[3]}`);
-    const bundled = [...bundledCatalog.renditions!()].flatMap(([id, styles]) => styles.map((style) => `${id}/${style}`));
+    const bundled = [...await bundledCatalog.renditions!()].flatMap(([id, styles]) => styles.map((style) => `${id}/${style}`));
     expect(onDisk.length).toBeGreaterThan(0);
     expect(bundled.sort()).toEqual(onDisk.sort());
     const declared = (await bundledCatalog.manifest()).entries.flatMap(({ id, styles }) => styles.filter((style) => style !== "realistic").map((style) => `${id}/${style}`));
     expect(declared.sort()).toEqual(bundled);
+  });
+
+  it("defers the rendition index until the complete catalog is checked", async () => {
+    const renditions = vi.fn(async () => new Map());
+    const store = new CatalogStore({ ...source([]), renditions }, reasons);
+    await store.loadManifest();
+    expect(renditions).not.toHaveBeenCalled();
+    await store.loadAll();
+    expect(renditions).toHaveBeenCalledOnce();
+    expect(store.getSnapshot().manifestIssues).not.toBeNull();
+  });
+
+  it("warms a bundled asset from its category before loading the manifest", async () => {
+    const manifest = vi.spyOn(bundledCatalog, "manifest");
+    const documents = await import("../../🔨️modules/📚️catalog/📦️documents/🟦️.ts");
+    const read = vi.spyOn(documents, "readDocument");
+    const store = new CatalogStore(bundledCatalog);
+    try {
+      await store.warmAsset("city-bicycle", new AbortController().signal, "vehicles");
+      expect(read).toHaveBeenCalledOnce();
+      expect(read.mock.calls[0]![0]).toContain("city-bicycle");
+      expect(manifest).not.toHaveBeenCalled();
+      expect(store.getSnapshot().manifest).toBeNull();
+      const category = store.bootstrapCategories!.find(({ id }) => id === "vehicles")!;
+      expect(category.folder).toBe("🚜️vehicles");
+      expect(store.getSnapshot().rows).toEqual([]);
+    } finally { manifest.mockRestore(); read.mockRestore(); }
+  });
+
+  it("warms the exact document without publishing an asset row", async () => {
+    const warm = vi.fn(async () => undefined);
+    const category = vi.fn(async () => null);
+    const store = new CatalogStore({ manifest: async () => manifest, category, warm }, reasons);
+    const signal = new AbortController().signal;
+    await store.loadManifest();
+    await store.warmAsset("good-one", signal);
+    expect(warm).toHaveBeenCalledWith(expect.objectContaining({ id: "humans" }), "good-one", signal);
+    expect(category).not.toHaveBeenCalled();
+    expect(store.getSnapshot().rows.find((row) => row.entry.id === "good-one")?.status).toBe("pending");
   });
 
   atTestLevel(it, "long")("loads the authored archive as one ready row per manifest entry with an empty manifest check", async () => {

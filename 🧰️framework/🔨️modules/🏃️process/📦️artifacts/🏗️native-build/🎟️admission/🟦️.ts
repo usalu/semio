@@ -10,6 +10,7 @@ import { compilerAdmissionBudgetV1, type CompilerAdmissionControl } from "../../
 import { checkResourceLeaseControl, watchResourceLeaseControlDeadlineV1, requireMaterializedPathV1 } from "../../../🔒️leases/🟦️.ts";
 import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
+import { skipOverheadGrowthV1, type OverheadGrowthTimeoutV1 } from "./⏱️overhead-cooldown/🟦️.ts";
 import {admissionDiagnosticV1} from "./🔎️diagnostic/🟦️.ts";
 import { existsSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { mkdir, open, readFile, readdir, rename, stat, writeFile, rm } from "node:fs/promises";
@@ -810,6 +811,7 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
     const input={ requirePhysicalRoom, strictPhysicalRoom, forced: entry.forced === true, granted, alone, wardenTrigger, wardenShedding, predictedBytes: entry.predictedBytes, availableBytes, totalBytes, runningUnrealizedBytes: unrealized, runningUnits: running.size, waitedMilliseconds: atMs - entry.requestMs, wardenLevel, swapOutBytesPerSecond, cancelled: entry.cancelled, policy: availablePolicy };return {...availableAdmissionV1(input),spendableBytes:admissionSpendableBytesV1(input)};
   };
   let guardHeld = false, endHeldWait: (() => void) | undefined;
+  let overheadTimeout: OverheadGrowthTimeoutV1 | undefined;
   let width: Readonly<{ extraBytes: number; release: () => void }> | undefined, widthTimer: ReturnType<typeof setTimeout> | undefined, widthIdleSinceMs: number | undefined, widthDeclinedMs = -Infinity, widening = false;
   const calm = (): boolean => { try { return !frozen && readLevel() === "calm"; } catch { return false; } };
   const giveBackWidth = (): void => {
@@ -1214,12 +1216,20 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
           if (grown !== undefined) leaveHint(request, predictedBytes);
           if (!fleetOnly && options.growth && refusal === undefined && grown === undefined && parentAllowance !== undefined && parentAllowance > 0 && predictedBytes <= parentAllowance && predictedBytes + nonCompiler() > parentAllowance) {
             overheadGrowthTried = true;
-            const outcome = await growParent(request.crate === buildScriptCrateV1 ? key : request.crate, predictedBytes + nonCompiler(), gone.signal, () => verdict(socket, false), growthPolicy.overheadWaitMilliseconds);
-            if (outcome.kind === "cancelled") { finished = true; socket.destroy(); return; }
-            if (outcome.kind === "grown") {
-              if (gone.signal.aborted) { outcome.release(); finished = true; return; }
-              grown = { extraBytes: outcome.extraBytes, release: outcome.release };
-              parentAllowance = (parentAllowance ?? 0) + outcome.extraBytes;
+            const allowance = parentAllowance, need = predictedBytes + nonCompiler(), extra = Math.ceil(need / 1048576) - Math.floor(allowance / 1048576);
+            let host: GrowthHostV1 | undefined; try { host = options.growth.local(); } catch {}
+            const room = host === undefined ? undefined : host.availableMegabytes - host.floorMegabytes - host.interactiveReserveMegabytes;
+            const skip = !strictNativeLinkV1(request) && !strictWasmLinkV1(request) && (room === undefined || room < extra) && skipOverheadGrowthV1(overheadTimeout, now(), allowance, extra, growthPolicy.retryWaitMilliseconds);
+            if (!skip) {
+              const outcome = await growParent(request.crate === buildScriptCrateV1 ? key : request.crate, need, gone.signal, () => verdict(socket, false), growthPolicy.overheadWaitMilliseconds);
+              if (outcome.kind === "cancelled") { finished = true; socket.destroy(); return; }
+              if (outcome.kind === "refused" && outcome.timedOut === true) overheadTimeout = { at: now(), allowance, extra };
+              if (outcome.kind === "grown") {
+                overheadTimeout = undefined;
+                if (gone.signal.aborted) { outcome.release(); finished = true; return; }
+                grown = { extraBytes: outcome.extraBytes, release: outcome.release };
+                parentAllowance = (parentAllowance ?? 0) + outcome.extraBytes;
+              }
             }
           }
           if (!await grow()) return;

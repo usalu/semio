@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "none",
+      "mutation": "none",
+      "accepted": true
+    },
+    {
+      "id": "receipt",
+      "mutation": "receipt",
+      "accepted": false
+    },
+    {
+      "id": "source",
+      "mutation": "source",
+      "accepted": false
+    },
+    {
+      "id": "descriptor",
+      "mutation": "descriptor",
+      "accepted": false
+    },
+    {
+      "id": "pack",
+      "mutation": "pack",
+      "accepted": false
+    },
+    {
+      "id": "raw",
+      "mutation": "raw",
+      "accepted": false
+    },
+    {
+      "id": "core",
+      "mutation": "core",
+      "accepted": false
+    },
+    {
+      "id": "profile",
+      "mutation": "profile",
+      "accepted": false
+    }
+  ]
+}

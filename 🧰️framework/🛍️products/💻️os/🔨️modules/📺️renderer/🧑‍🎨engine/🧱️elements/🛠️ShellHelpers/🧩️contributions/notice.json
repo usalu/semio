@@ -1,0 +1,55 @@
+{
+  "code": "extension.contributions.failed",
+  "labels": {
+    "en": "Extension contributions could not be applied.",
+    "de": "Erweiterungsbeiträge konnten nicht angewendet werden."
+  },
+  "cases": [
+    {
+      "status": "failed",
+      "current": true,
+      "locale": "en",
+      "expected": "Extension contributions could not be applied."
+    },
+    {
+      "status": "failed",
+      "current": true,
+      "locale": "de-DE",
+      "expected": "Erweiterungsbeiträge konnten nicht angewendet werden."
+    },
+    {
+      "status": "failed",
+      "current": false,
+      "locale": "en",
+      "expected": null
+    },
+    {
+      "status": "retired",
+      "current": true,
+      "locale": "en",
+      "expected": null
+    },
+    {
+      "status": "installed",
+      "current": true,
+      "locale": "en",
+      "expected": null
+    },
+    {
+      "status": "failed",
+      "current": true,
+      "locale": "fr",
+      "expected": "Extension contributions could not be applied. | Erweiterungsbeiträge konnten nicht angewendet werden."
+    },
+    {
+      "status": "failed",
+      "current": true,
+      "locale": "en",
+      "diagnostic": {
+        "code": "app.refused",
+        "message": "Capacity reached"
+      },
+      "expected": "Extension contributions could not be applied. (app.refused): Capacity reached"
+    }
+  ]
+}

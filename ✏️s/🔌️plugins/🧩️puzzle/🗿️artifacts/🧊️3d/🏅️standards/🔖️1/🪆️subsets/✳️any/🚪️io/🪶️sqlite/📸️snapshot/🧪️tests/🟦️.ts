@@ -1,3 +1,5 @@
+import {parsePuzzle3dKindCompatibilityPatch} from "../../../../🧬️schema/🔺️diff/🟦️.ts";
+import exchange from "../../../../../../../../../../../🧱️block/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🧩️puzzle/📋️catalog.json";
 import * as artifactSqlite0 from "../🟦️.ts";
 import { valueSchema as binary64Schema } from "@semio-tech/framework/value/schema";
 /** 🧊️ Actual native Puzzle3d fields share independent neutral scalar and owning parser laws. */
@@ -16,16 +18,16 @@ import {exportSqliteDatabase,importSqliteDatabase,type SqliteDatabase} from "@se
 import type {ArtifactSqliteOptions} from "@semio-tech/framework/io/sqlite-snapshot/artifact";
 function specimen(bits:bigint):snapshot.Puzzle3dSnapshot {
  const word={bits};
- const kind:snapshot.Puzzle3dCatalogObjectKind={id:'',name:'',label:'',description:'',icon:'',image:'',unit:'',abstract:false,baseKinds:['',''],representations:[{id:'',name:'',url:'',mime:'',tags:['',''],lod:null,description:''}],vortices:[{id:'',name:'',label:'',description:'',icon:'',vortexKind:null,point:[word,word,word],direction:[word,word,word],t:word,mandatory:false,radius:null}],attributes:[{id:'',key:'',value:'',definition:null}],authors:[{id:'',name:'',email:'',role:null,rank:-2147483648}]};
- return{schema:'literal\0世界',domain:'',meta:{kindCatalogs:{objects:[kind],vortices:[{id:'',code:null,label:'',order:2147483647,compatibleWith:['',''],description:'',icon:'',color:'',defaultCableKind:'unresolved'}],cables:[{id:'',label:'',name:'',defaultAttractionKind:'unresolved'}],attractions:[{id:'',label:'',name:''}]},kindCompatibility:[{source:'unresolved',target:'',bidirectional:false,important:true,specificity:'cable'}]},objects:[{id:'',label:null,objectKind:'unresolved',anchor:'derived',origin:[word,word,word],orientation:[word,word,word,word],scale:word,meshUrl:'',vortices:[{id:'',vortexKind:null,label:'',position:[word,word,word],direction:null,radius:word,hidden:false,locked:true}],hidden:true,locked:false}],attractions:[{id:'',attracting:'unresolved',attracted:'',gap:word,shift:word,rise:word,rotation:word,turn:word,tilt:word,x:word,y:word}],targetVolumes:[{id:'',origin:[word,word,word],orientation:null,scale:[word,word,word],hidden:false,locked:true}],references:[{id:'',source:{url:'literal\0not-a-uri',mediaKind:null},origin:[word,word,word],widthWorld:word,locked:false,hidden:true}]};
+ const kind:snapshot.Puzzle3dCatalogObjectKind={id:'',name:'',label:'',description:'',icon:'',image:'',unit:'',abstract:false,variant:null,baseKinds:['',''],representations:[{id:'',name:'',url:'',mime:'',tags:['',''],lod:null,description:'',attributes:[]}],vortices:[{id:'',name:'',label:'',description:'',icon:'',vortexKind:null,point:[word,word,word],direction:[word,word,word],t:word,mandatory:false,radius:null}],attributes:[{id:'',key:'',value:'',definition:null}],authors:[{id:'',name:'',email:'',role:null,rank:-2147483648}]};
+ return{schema:'literal\0世界',domain:'',meta:{kindCatalogs:{objects:[kind],vortices:[{id:'',name:null,code:null,label:'',order:2147483647,compatibleWith:['',''],description:'',icon:'',color:'',defaultCableKind:'unresolved'}],cables:[{id:'',label:'',name:'',defaultAttractionKind:'unresolved'}],attractions:[{id:'',label:'',name:''}]},kindCompatibility:[{id:null,source:'unresolved',target:'',bidirectional:false,important:true,specificity:'cable'}]},objects:[{id:'',label:null,objectKind:'unresolved',anchor:'derived',origin:[word,word,word],orientation:[word,word,word,word],scale:word,meshUrl:'',vortices:[{id:'',vortexKind:null,label:'',position:[word,word,word],direction:null,radius:word,hidden:false,locked:true}],hidden:true,locked:false}],attractions:[{id:'',attracting:'unresolved',attracted:'',gap:word,shift:word,rise:word,rotation:word,turn:word,tilt:word,x:word,y:word}],targetVolumes:[{id:'',origin:[word,word,word],orientation:null,scale:[word,word,word],hidden:false,locked:true}],references:[{id:'',source:{url:'literal\0not-a-uri',mediaKind:null},origin:[word,word,word],widthWorld:word,locked:false,hidden:true}]};
 }
 function providers(){
  const project=Reflect.get(artifactSqlite0,'puzzle3dSnapshotToSqliteDatabase') as ((snapshot:snapshot.Puzzle3dSnapshot,options?:ArtifactSqliteOptions)=>Promise<SqliteDatabase>)|undefined;
  const restore=Reflect.get(artifactSqlite0,'puzzle3dSnapshotFromSqliteDatabase') as ((db:SqliteDatabase,options?:ArtifactSqliteOptions)=>Promise<snapshot.Puzzle3dSnapshot>)|undefined;
  expect(typeof project).toBe('function');expect(typeof restore).toBe('function');return{project:project!,restore:restore!};
 }
-test('SQLite Puzzle3d authored twenty-three tables have independent valid relational DDL',()=>{
- const db=new Database(':memory:');try{db.exec(PUZZLE3D_SQLITE_SCHEMA);expect(db.query("SELECT count(*) AS n FROM sqlite_schema WHERE type='table'").get()).toEqual({n:23});expect(db.query('PRAGMA integrity_check').values()).toEqual([['ok']]);expect(db.query('PRAGMA foreign_key_check').values()).toEqual([]);}finally{db.close()}
+test('SQLite Puzzle3d authored twenty-four tables have independent valid relational DDL',()=>{
+ const db=new Database(':memory:');try{db.exec(PUZZLE3D_SQLITE_SCHEMA);expect(db.query("SELECT count(*) AS n FROM sqlite_schema WHERE type='table'").get()).toEqual({n:24});expect(db.query('PRAGMA integrity_check').values()).toEqual([['ok']]);expect(db.query('PRAGMA foreign_key_check').values()).toEqual([]);}finally{db.close()}
 });
 test('SQLite Puzzle3d complete typed state remains independently queryable for every IEEE word',async()=>{
  const {project,restore}=providers();
@@ -101,7 +103,7 @@ test('SQLite Puzzle3d distinguishes absent and present empty native catalogs',as
 });
 test('SQLite Puzzle3d consistently renumbered surrogate identities preserve the logical state',async()=>{
  const {project,restore}=providers(),expected=specimen(0n),relational=await project(expected),db=Database.deserialize(await exportSqliteDatabase(relational));
- const links=[['puzzle3_meta','document_id'],['puzzle3_catalog','meta_id'],['puzzle3_object_kind','catalog_id'],['puzzle3_object_kind_base','kind_id'],['puzzle3_representation','kind_id'],['puzzle3_representation_tag','representation_id'],['puzzle3_vortex_template','kind_id'],['puzzle3_attribute','kind_id'],['puzzle3_author','kind_id'],['puzzle3_vortex_kind','catalog_id'],['puzzle3_vortex_kind_compatible','kind_id'],['puzzle3_cable_kind','catalog_id'],['puzzle3_attraction_kind','catalog_id'],['puzzle3_compatibility','meta_id'],['puzzle3_object','document_id'],['puzzle3_object_scale','object_id'],['puzzle3_vortex','object_id'],['puzzle3_attraction','document_id'],['puzzle3_target','document_id'],['puzzle3_target_scale','target_id'],['puzzle3_reference','document_id'],['puzzle3_reference_source','reference_id']] as const;
+ const links=[['puzzle3_meta','document_id'],['puzzle3_catalog','meta_id'],['puzzle3_object_kind','catalog_id'],['puzzle3_object_kind_base','kind_id'],['puzzle3_representation','kind_id'],['puzzle3_representation_tag','representation_id'],['puzzle3_representation_attribute','representation_id'],['puzzle3_vortex_template','kind_id'],['puzzle3_attribute','kind_id'],['puzzle3_author','kind_id'],['puzzle3_vortex_kind','catalog_id'],['puzzle3_vortex_kind_compatible','kind_id'],['puzzle3_cable_kind','catalog_id'],['puzzle3_attraction_kind','catalog_id'],['puzzle3_compatibility','meta_id'],['puzzle3_object','document_id'],['puzzle3_object_scale','object_id'],['puzzle3_vortex','object_id'],['puzzle3_attraction','document_id'],['puzzle3_target','document_id'],['puzzle3_target_scale','target_id'],['puzzle3_reference','document_id'],['puzzle3_reference_source','reference_id']] as const;
  try{db.exec('PRAGMA foreign_keys=OFF');for(const table of relational.tables)db.exec('UPDATE "'+table.name+'" SET id=id+1000');for(const [table,column] of links)db.exec('UPDATE "'+table+'" SET "'+column+'"="'+column+'"+1000');expect(db.query('PRAGMA integrity_check').values()).toEqual([['ok']]);expect(db.query('PRAGMA foreign_key_check').values()).toEqual([]);expect(await restore(await importSqliteDatabase(db.serialize()))).toEqual(expected)}finally{db.close()}
 });
 for(let batch=0;batch<12;batch++)test('SQLite Puzzle3d actual declared neutral snapshot assets batch '+batch,async()=>{
@@ -126,4 +128,51 @@ test("Puzzle3d borrowed Scale and diff metadata preserve the authored neutral re
  const diff=await Bun.file(new URL("../../../../🧬️schema/🔺️diff/🦀️.rs",import.meta.url)).text();
  for(const name of laws.diffRecordOwners){expect(diff).toMatch(new RegExp("#\\[derive\\([^\\]]*semio_framework_dsl_record_derive::DslRecord[^\\]]*\\)\\][^#]*?(?:#\\[[^\\]]*\\][^#]*?)*pub struct "+name+"\\b"))}
  for(const name of laws.deltaOwners)expect(diff).toContain("protocol::list_delta! { pub "+name+" {");
+});
+
+test("SQLite Puzzle3d preserves Block catalog metadata in JSON and owned SQLite rows", async () => {
+  const { project, restore } = providers();
+  const expected = specimen(0n);
+  const catalog = expected.meta.kindCatalogs!;
+  const metadata = exchange.metadataTransfer;
+  const attributes = metadata.representationAttributes.map(attribute => ({ id: "", ...attribute }));
+  Object.assign(catalog.objects[0]!, { variant: metadata.variant });
+  Object.assign(catalog.objects[0]!.representations[0]!, { attributes });
+  Object.assign(catalog.vortices[0]!, { name: metadata.vortexKindName });
+  const json = io.puzzle3dSnapshotToJsonText(expected);
+  expect(new Ajv({ strict: false }).compile(artifactSchema)(JSON.parse(json))).toBe(true);
+  expect(io.puzzle3dSnapshotFromJsonText(json)).toEqual(expected);
+  const database = Database.deserialize(await exportSqliteDatabase(await project(expected)));
+  try {
+    expect(database.query("SELECT variant FROM puzzle3_object_kind").values()).toEqual([[metadata.variant]]);
+    expect(database.query("SELECT name FROM puzzle3_vortex_kind").values()).toEqual([[metadata.vortexKindName]]);
+    const rows = database.query<{ key: string; value: string; definition: string | null }, []>(
+      "SELECT key, value, definition FROM puzzle3_representation_attribute ORDER BY ordinal",
+    ).all();
+    expect(rows).toEqual(attributes.map(({ key, value, definition }) => ({ key, value, definition })));
+    expect(database.query("PRAGMA foreign_key_check").values()).toEqual([]);
+    expect(await restore(await importSqliteDatabase(database.serialize()))).toEqual(expected);
+  } finally { database.close(); }
+});
+
+test("Puzzle3d authored compatibility IDs survive JSON, SQLite and sparse edits", async () => {
+  const snapshot = specimen(0n);
+  const witness = exchange.source.compatibility[0]!;
+  const rule = snapshot.meta.kindCompatibility[0]!;
+  Object.assign(rule, { id: witness.id });
+  const json = io.puzzle3dSnapshotToJsonText(snapshot);
+  const transport = JSON.parse(json);
+  expect(new Ajv({ strict: false }).compile(artifactSchema)(transport)).toBe(true);
+  expect(transport.meta.kindCompatibility[0].id).toBe(witness.id);
+  expect(io.puzzle3dSnapshotFromJsonText(json).meta.kindCompatibility[0]).toEqual(rule);
+  const { project, restore } = providers();
+  const database = Database.deserialize(await exportSqliteDatabase(await project(snapshot)));
+  try {
+    expect(database.query("SELECT native_id FROM puzzle3_compatibility").values()).toEqual([[witness.id]]);
+    expect((await restore(await importSqliteDatabase(database.serialize()))).meta.kindCompatibility[0]).toEqual(rule);
+  } finally { database.close(); }
+  for (const id of [witness.id, "", null]) {
+    expect(parsePuzzle3dKindCompatibilityPatch({ id }).id).toBe(id);
+  }
+  expect(parsePuzzle3dKindCompatibilityPatch({}).id).toBeUndefined();
 });

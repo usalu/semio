@@ -15,7 +15,7 @@
       "required": ["stage", "predicate", "momentary"],
       "properties": {
         "stage": {"type": "string", "enum": ["excluded", "refused"]},
-        "predicate": {"type": "string", "enum": ["open", "requester", "tried", "platform", "not-serving", "draining", "slots", "cooling", "need", "silent", "pressure", "headroom", "memory", "reserved", "generation", "physical", "absent", "swap", "swap-activity", "pressure-critical", "pressure-warn", "files", "load", "queue-order", "ramp", "quiet-limit", "occupied", "disk", "not-ready", "warden-cancelled", "replica-behind", "implementation-behind", "input-differs"]},
+        "predicate": {"type": "string", "enum": ["open", "requester", "tried", "platform", "not-serving", "drained", "draining", "slots", "cooling", "need", "silent", "pressure", "headroom", "memory", "reserved", "generation", "physical", "absent", "swap", "swap-activity", "pressure-critical", "pressure-warn", "files", "load", "queue-order", "ramp", "quiet-limit", "occupied", "disk", "not-ready", "warden-cancelled", "replica-behind", "implementation-behind", "input-differs"]},
         "momentary": {"type": "boolean"},
         "worker": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$"},
         "measured": {"type": "integer", "minimum": 0},

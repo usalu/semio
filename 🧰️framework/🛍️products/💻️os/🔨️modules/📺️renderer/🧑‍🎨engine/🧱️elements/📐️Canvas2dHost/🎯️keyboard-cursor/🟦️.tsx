@@ -46,10 +46,11 @@ export const CANVAS_KEYBOARD_ANNOUNCE_INTERVAL_MS = 700;
 const DIRECTIONS: Readonly<Record<string, readonly [number, number]>> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
 /** 🔎️ What the meta layer asks for, `null` when the active tool wants no keyboard cursor. */
-export function canvasKeyboardCursorRecordV1(layersJson: string | undefined): CanvasKeyboardCursorRecordV1 | null {
+export function canvasKeyboardCursorRecordV1(layersJson: string | undefined, activeUtility?: string): CanvasKeyboardCursorRecordV1 | null {
   const declared = canvasMetaValueV1<CanvasKeyboardCursorMetaV1>(layersJson, "keyboardCursor");
   if (declared?.mode !== "click" && declared?.mode !== "drag") return null;
   const gesture = canvasInteractionV1(layersJson);
+  if (activeUtility !== undefined && gesture.utility !== undefined && gesture.utility !== activeUtility) return null;
   return {
     mode: declared.mode,
     finish: declared.finish ?? null,
@@ -60,7 +61,7 @@ export function canvasKeyboardCursorRecordV1(layersJson: string | undefined): Ca
     ...(typeof declared.announcement === "string" ? { announcement: declared.announcement } : {}),
     drafting: gesture.running,
     cycles: gesture.cycle,
-    utility: gesture.utility ?? "",
+    utility: activeUtility ?? gesture.utility ?? "",
   };
 }
 
@@ -225,8 +226,8 @@ function CanvasKeyboardCrosshair({ cursor, camera }: Readonly<{ cursor: CanvasKe
 }
 
 /** 🪝️ Binds the cursor to a canvas: the key handler of its surface, the crosshair to draw and its speech. */
-export function useCanvasKeyboardCursorV1(props: Readonly<{ layersJson: string | undefined; camera: ObservedCameraRefV1; pointer(): CanvasKeyboardPointerV1 | null; onFinish(action: string): void }>) {
-  const record = canvasKeyboardCursorRecordV1(props.layersJson);
+export function useCanvasKeyboardCursorV1(props: Readonly<{ layersJson: string | undefined; readUtility?: () => string; camera: ObservedCameraRefV1; pointer(): CanvasKeyboardPointerV1 | null; onFinish(action: string): void }>) {
+  const record = canvasKeyboardCursorRecordV1(props.layersJson, props.readUtility?.());
   const [cursor, setCursor] = useState<CanvasKeyboardCursorV1 | null>(null);
   const held = useRef<CanvasKeyboardCursorV1 | null>(null);
   const [announcer] = useState(() => createCanvasKeyboardAnnouncerV1(announceV1));
@@ -245,7 +246,7 @@ export function useCanvasKeyboardCursorV1(props: Readonly<{ layersJson: string |
   }, [speech, announcer]);
   useEffect(() => () => announcer.stop(), [announcer]);
   const onKeyDown = (event: KeyboardEvent<HTMLElement>): boolean => {
-    if (!record || event.nativeEvent.isComposing || event.target !== event.currentTarget || event.ctrlKey || event.metaKey || event.defaultPrevented) return false;
+    if (!record || (props.readUtility && props.readUtility() !== record.utility) || event.nativeEvent.isComposing || event.target !== event.currentTarget || event.ctrlKey || event.metaKey || event.defaultPrevented) return false;
     const pointer = props.pointer();
     const box = event.currentTarget.getBoundingClientRect();
     const camera = props.camera.current;
@@ -270,5 +271,5 @@ export function useCanvasKeyboardCursorV1(props: Readonly<{ layersJson: string |
     return true;
   };
   const crosshair = record && cursor ? <CanvasKeyboardCrosshair cursor={cursor} camera={props.camera} /> : null;
-  return { onKeyDown, crosshair };
+  return { onKeyDown, crosshair, utility };
 }

@@ -1,10 +1,11 @@
 /** 🚦️ Pointer input that follows an unsettled command is delivered after it, in order and unchanged; a failed command drops it with a notice. */
 // @vitest-environment jsdom
+import owners from "../../../⌨️editor-input/🧪️tests/🧫️fixtures/viewport-owner.json";
 import { act, cleanup, render } from "@testing-library/react";
 import { useRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createHeldInputV1, createInputBarrierV1, createSendLaneV1, type InputBarrierV1 } from "../../../🚦️input-order/🟦️.ts";
-import { useWorld3dHeldInputV1 } from "../../🚦️held-input/🟦️.ts";
+import { useHeldViewportInputV1 } from "../../../🚦️input-order/🖱️viewport/🟦️.ts";
 import { TransientNoticePortContext } from "../../../🏛️ShellHost/🍞️transient-notice/📣️port/🟦️.ts";
 
 const deferred = () => {
@@ -92,7 +93,7 @@ type Seen = [string, number, number, boolean, number];
 
 function Viewport({ barrier, seen, camera }: { readonly barrier: InputBarrierV1; readonly seen: Seen[]; readonly camera: { current: { at: number; clone: () => any } | null } }) {
   const host = useRef<HTMLDivElement>(null);
-  useWorld3dHeldInputV1(host, camera, "de", barrier);
+  useHeldViewportInputV1(host, camera, "de", barrier);
   const note = (event: { type: string; clientX: number; clientY: number; shiftKey: boolean }) => seen.push([event.type, event.clientX, event.clientY, event.shiftKey, camera.current!.at]);
   return (
     <div ref={host} onPointerDown={note} onPointerUp={note} onPointerMove={note} onClick={note}>
@@ -131,6 +132,49 @@ describe("world viewport behind a command", () => {
     expect(camera.current.at).toBe(2);
     canvas.dispatchEvent(pointer("pointerdown", 30));
     expect(seen.at(-1)).toEqual(["pointerdown", 30, 7, false, 2]);
+  });
+
+  it.each(owners.destinations)("checks $change before delivering a held viewport press", async ({ change, deliver }) => {
+    const barrier = createInputBarrierV1();
+    const seen: Seen[] = [];
+    const camera = { current: cameraAt(1) };
+    const raise = vi.fn();
+    const view = render(<TransientNoticePortContext.Provider value={raise}><div data-slot="window" data-surface-window-id="original">
+      <Viewport barrier={barrier} seen={seen} camera={camera} />
+    </div></TransientNoticePortContext.Provider>);
+    const canvas = view.container.querySelector("canvas")!;
+    const host = canvas.parentElement!;
+    const owner = change.startsWith("surface-") && change !== "surface-id" ? host.parentElement! : host;
+    owner.setAttribute("data-" + change, "original");
+    const command = deferred();
+    barrier.track("startTool", "user", command.promise);
+    canvas.dispatchEvent(pointer("pointerdown", 10));
+    expect(seen).toEqual([]);
+    if (change === "canvas") canvas.replaceWith(document.createElement("canvas"));
+    else owner.setAttribute("data-" + change, "other");
+    camera.current = cameraAt(2);
+    await act(async () => { command.resolve({ kind: "applied" }); await command.promise; });
+    await act(async () => void (await new Promise(done => setTimeout(done, 5))));
+    expect(seen).toEqual(deliver ? [["pointerdown", 10, 7, false, 1]] : []);
+    expect(camera.current.at).toBe(2);
+    expect(raise).toHaveBeenCalledTimes(deliver ? 0 : 1);
+  });
+
+  it.each(owners.controls)("leaves nested %s interaction to the control", (role) => {
+    const barrier = createInputBarrierV1();
+    const view = render(<Viewport barrier={barrier} seen={[]} camera={{ current: cameraAt(1) }} />);
+    const control = view.container.querySelector("canvas")!.parentElement!.appendChild(document.createElement("div"));
+    control.setAttribute("role", role);
+    const child = control.appendChild(document.createElement("span"));
+    barrier.track("startTool", "user", deferred().promise);
+    expect(child.dispatchEvent(pointer("pointerdown", 10))).toBe(true);
+  });
+
+  it("avoids copying the camera for live hover", () => {
+    const camera = { current: { at: 1, clone: vi.fn(() => cameraAt(1)) } };
+    const view = render(<Viewport barrier={createInputBarrierV1()} seen={[]} camera={camera} />);
+    view.container.querySelector("canvas")!.dispatchEvent(pointer("pointermove", 1));
+    expect(camera.current.clone).not.toHaveBeenCalled();
   });
 
   it("drops them and says so when the command is refused", async () => {

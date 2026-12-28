@@ -69,17 +69,22 @@ pub fn finish_paths(instance: u32, ticket: u64, outlines: Vec<Vec<PathSegment>>)
     })
 }
 
-/// 🖊️ One closed polyline per ring, keeping every n-th point once the rings exceed `limit`.
+/// 🖊️ Samples closed polylines within one point budget, retaining at least two points per painted ring.
 pub fn outline_segments(rings: &[Vec<[f64; 2]>], limit: usize) -> Vec<Vec<PathSegment>> {
     let stride = rings.iter().map(Vec::len).sum::<usize>().div_ceil(limit.max(1)).max(1);
-    rings.iter().filter(|ring| ring.len() > 1).map(|ring| {
-        let mut points = ring.iter().step_by(stride);
-        let mut segments = Vec::new();
-        if let Some(first) = points.next() { segments.push(PathSegment::Move { to: *first }); }
-        segments.extend(points.map(|point| PathSegment::Line { to: *point }));
+    let mut budget = limit;
+    let mut outlines = Vec::new();
+    for ring in rings {
+        if budget < 2 { break; }
+        if ring.len() < 2 { continue; }
+        let ring_stride = stride.min(((ring.len() - 1) / 2).max(1));
+        let mut segments = vec![PathSegment::Move { to: ring[0] }];
+        segments.extend(ring.iter().step_by(ring_stride).skip(1).take(budget - 1).map(|point| PathSegment::Line { to: *point }));
+        budget -= segments.len();
         segments.push(PathSegment::Close);
-        segments
-    }).collect()
+        outlines.push(segments);
+    }
+    outlines
 }
 
 /// 🧭️ The preview that still belongs to this document revision.

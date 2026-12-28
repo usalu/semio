@@ -53,6 +53,8 @@ pub struct WindowState {
     /// 🧰️ Per-window Utilities-rail fold state — React's `Window` `utilityBarFolded`
     /// (`useState(true)`, `🪟️Window/🟦️.tsx:176`), so absent = folded.
     pub utility_bar_folded: HashMap<String, bool>,
+    pub utility_page_start: HashMap<String, usize>,
+    pub utility_generations: HashMap<String, u64>,
     /// 🔀️ Per-window Projection-pane fold state — React's `WorldOrbitProjectionSwitchPane`
     /// `useState(true)` (`🌐️World3dHost/🟦️.tsx:5190`), so absent = folded.
     pub projection_pane_folded: HashMap<String, bool>,

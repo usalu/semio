@@ -1,0 +1,38 @@
+[
+  {
+    "name": "original document",
+    "captured": "0",
+    "live": "0",
+    "publication": true
+  },
+  {
+    "name": "ordinary edit retains scope",
+    "captured": "6",
+    "live": "6",
+    "publication": true
+  },
+  {
+    "name": "same-content replacement rejects prior operation",
+    "captured": "6",
+    "live": "7",
+    "publication": false
+  },
+  {
+    "name": "two replacements reject prior operation",
+    "captured": "6",
+    "live": "8",
+    "publication": false
+  },
+  {
+    "name": "new operation uses replacement",
+    "captured": "7",
+    "live": "7",
+    "publication": true
+  },
+  {
+    "name": "maximum incarnation remains valid",
+    "captured": "18446744073709551615",
+    "live": "18446744073709551615",
+    "publication": true
+  }
+]

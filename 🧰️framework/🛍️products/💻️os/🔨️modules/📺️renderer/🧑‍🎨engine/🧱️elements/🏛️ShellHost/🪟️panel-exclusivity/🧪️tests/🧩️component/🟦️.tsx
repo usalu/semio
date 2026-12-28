@@ -4,7 +4,9 @@ import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { ANCHORS, Panel, singleTreeLeaf, type Anchor, type PanelTabNode } from "@semio-tech/ui-react";
 import { resolveUpdatable } from "../../../../🐚️Shell/🗃️state-shapes/🟦️.ts";
 import type { ShellAction } from "../../../../🐚️Shell/🎛️shell-actions/🟦️.ts";
-import { useExclusivePanelDispatchV1 } from "../../🟦️.ts";
+import { measureOpenPanelWidthsV1, useExclusivePanelDispatchV1 } from "../../🟦️.ts";
+
+import { registerShellActivityRoot } from "../../../../../../../../../../🔨️modules/🖱️ui/🧱️elements/🐚️ShellScope/🟦️.tsx";
 
 const widthsPx: Partial<Record<Anchor, number>> = { "bottom-right": 321, "bottom-middle": 512, "bottom-left": 200 };
 const hostWidthPx = 1024;
@@ -25,7 +27,7 @@ const tab = (id: string, name: string): PanelTabNode => ({ kind: "branch", id, i
 const footer: Partial<Record<Anchor, PanelTabNode>> = { "bottom-right": tab("history", "History"), "bottom-middle": tab("command", "Command"), "bottom-left": tab("tool", "Tool") };
 
 type Panels = Record<Anchor, { visible: boolean; size: number; path: readonly string[] }>;
-const initial = (): Panels => Object.fromEntries(ANCHORS.map((anchor) => [anchor, { visible: false, size: 280, path: [] }])) as Panels;
+const initial = (): Panels => Object.fromEntries<Panels[Anchor]>(ANCHORS.map((anchor) => [anchor, { visible: false, size: 280, path: [] }])) as Panels;
 const reduce = (state: Panels, action: ShellAction): Panels => {
   if (action.type === "SET_PANEL_VISIBLE") return { ...state, [action.anchor]: { ...state[action.anchor], visible: resolveUpdatable(action.value, state[action.anchor].visible) } };
   if (action.type === "SET_PANEL_PATH") return { ...state, [action.anchor]: { ...state[action.anchor], path: resolveUpdatable(action.value, state[action.anchor].path) } };
@@ -51,6 +53,35 @@ const openPanels = (container: HTMLElement) => [...container.querySelectorAll<HT
 const chip = (container: HTMLElement, id: string) => container.querySelector<HTMLElement>(`button[id="${id}"]`)!;
 
 describe("footer panel exclusivity through the real chip open path", () => {
+  it("excludes nested panels from available width and exclusivity calculations", () => {
+    const { container } = render(<div data-shell="true"><div data-slot="panel" data-anchor="bottom-left" data-panel-visible="true" />
+      <div data-shell="true"><div data-slot="panel" data-anchor="bottom-right" data-panel-visible="true" /></div>
+    </div>);
+    const [outer, nested] = Array.from(container.querySelectorAll<HTMLElement>("[data-shell]"));
+    const release = [outer!, nested!].map(registerShellActivityRoot);
+    try {
+      expect(measureOpenPanelWidthsV1(outer!)).toEqual({ "bottom-left": 200 });
+      expect(measureOpenPanelWidthsV1(nested!)).toEqual({ "bottom-right": 321 });
+    } finally {
+      release.forEach(dispose => dispose());
+    }
+  });
+
+  it("prefers the addressed editor over a sibling that was active earlier", () => {
+    const { container } = render(<><Footer /><Footer /></>);
+    const [left, right] = Array.from(container.querySelectorAll<HTMLElement>("[data-shell]"));
+    const release = [left!, right!].map(registerShellActivityRoot);
+    try {
+      fireEvent.click(chip(left!, "tool"));
+      fireEvent.click(chip(right!, "history"));
+      fireEvent.focusIn(left!);
+      fireEvent.keyDown(right!, { key: "Escape" });
+      expect([openPanels(left!), openPanels(right!)]).toEqual([["bottom-left"], []]);
+    } finally {
+      release.forEach(dispose => dispose());
+    }
+  });
+
   it("closes History when the content-sized Command panel opens over it", () => {
     const { container } = render(<Footer />);
     act(() => { fireEvent.click(chip(container, "history")); });

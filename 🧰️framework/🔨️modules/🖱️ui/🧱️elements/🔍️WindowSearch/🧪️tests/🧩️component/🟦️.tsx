@@ -1,7 +1,10 @@
 /** 🔍️ A text left in an unfocused command line is not what Enter in the viewport means, and Escape empties the line. */
+import confirmation from "./confirmation.json";
+import ownership from "./ownership.json";
+import navigation from "./navigation.json";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { filterSearchPossibles, routeEngagementKey, routeWindowSearchEscape, Search, type SearchSpec } from "../../🟦️.tsx";
+import { searchConfirmedRow, filterSearchPossibles, routeEngagementKey, routeWindowSearchEscape, routeWindowSearchKeydown, routeWindowSearchSpace, focusActiveSearchInput, queryWindowSearchInput, Search, type SearchSpec } from "../../🟦️.tsx";
 
 const line = (value: string): HTMLInputElement => {
   document.body.innerHTML = `<div data-slot="window" data-active="true"><div data-slot="search" data-active="true"><input data-slot="input" /></div><div data-engagement-viewport tabindex="0"></div></div>`;
@@ -141,5 +144,177 @@ describe("the ranking of command rows", () => {
     expect(filterSearchPossibles("", rows).map((row) => row.id)).toEqual(["shape.move", "command.moveSelection", "command.group"]);
     expect(filterSearchPossibles("group", rows).map((row) => row.id)).toEqual(["command.group"]);
     expect(filterSearchPossibles("election", rows)).toEqual([]);
+  });
+});
+
+describe("one active suggestion in each editor", () => {
+  afterEach(cleanup);
+
+  it.each(navigation.arrows)("announces and executes the same row after $key", async ({ key, selected }) => {
+    const onSelect = vi.fn();
+    const rows = navigation.rows.map(row => ({ ...row, onSelect: () => onSelect(row.id) }));
+    const view = render(<Search active input={{ id: "shape" }} possibles={rows} />);
+    const field = view.container.querySelector("input")!;
+    fireEvent.click(view.container.querySelector('[data-slot="search-possibles-toggle"]')!);
+    const list = await view.findByRole("listbox");
+    fireEvent.keyDown(field, { key });
+    const chosen = view.getByRole("option", { selected: true });
+    expect(chosen.getAttribute("data-value")).toBe(selected);
+    expect(field.getAttribute("aria-controls")).toBe(list.id);
+    expect(field.getAttribute("aria-activedescendant")).toBe(chosen.id);
+    expect(field.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(onSelect.mock.calls).toEqual([[selected]]);
+    expect(field.getAttribute("aria-expanded")).toBe("false");
+    expect(field.hasAttribute("aria-activedescendant")).toBe(false);
+  });
+
+  it("keeps the active row visible within the list and reports a query without results", async () => {
+    const view = render(<Search active input={{ id: "shape" }} possibles={navigation.rows} />);
+    const field = view.container.querySelector("input")!;
+    fireEvent.keyDown(field, { key: "ArrowDown", altKey: true });
+    const list = await view.findByRole("listbox");
+    const options = view.getAllByRole("option");
+    list.style.overflowY = "auto";
+    Object.defineProperties(list, {
+      clientWidth: { value: 100 }, clientHeight: { value: 40 },
+      scrollWidth: { value: 100 }, scrollHeight: { value: options.length * 30 },
+    });
+    list.getBoundingClientRect = () => new DOMRect(0, 40, 100, 40);
+    options[1]!.getBoundingClientRect = () => new DOMRect(0, 70 - list.scrollTop, 100, 30);
+    fireEvent.keyDown(field, { key: "ArrowDown" });
+    expect(list.scrollTop).toBe(20);
+    fireEvent.change(field, { target: { value: "zzz" } });
+    expect(field.hasAttribute("aria-activedescendant")).toBe(false);
+    expect(view.getByRole("status").textContent).toBeTruthy();
+    fireEvent.keyDown(field, { key: "Escape" });
+    expect(field.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("retires the idle draft when a window starts and ends a tool", () => {
+    const idle = <Search active input={{ id: "search-input" }} possibles={navigation.rows} />;
+    const view = render(idle);
+    const field = () => view.container.querySelector("input")!;
+    fireEvent.change(field(), { target: { value: navigation.draft } });
+    view.rerender(<Search active sessionActive input={{ id: "search-input", value: "", onChange: vi.fn() }} />);
+    fireEvent.change(field(), { target: { value: navigation.typed } });
+    view.rerender(idle);
+    expect(field().value).toBe("");
+  });
+
+  it("keeps a chosen identity when the available tools reorder", () => {
+    const selected = vi.fn();
+    const rows = navigation.rows.map(row => ({ ...row, label: "Line", onSelect: () => selected(row.id) }));
+    const view = render(<Search active input={{ id: "draw" }} possibles={rows} />);
+    const field = view.container.querySelector("input")!;
+    fireEvent.change(field, { target: { value: navigation.draft } });
+    fireEvent.keyDown(field, { key: "ArrowDown" });
+    view.rerender(<Search active input={{ id: "draw" }} possibles={[rows[1]!, rows[0]!, rows[2]!]} />);
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(selected.mock.calls).toEqual([[navigation.arrows[0]!.selected]]);
+  });
+});
+
+describe("concurrent editor search lines", () => {
+  afterEach(() => { document.body.innerHTML = ""; });
+
+  function pair() {
+    const peer = line(ownership.peer);
+    const root = peer.closest("div[data-slot=window]")!.cloneNode(true) as HTMLElement;
+    document.body.append(root);
+    const field = root.querySelector("input")!;
+    field.value = ownership.owner;
+    const target = root.querySelector<HTMLElement>("[data-engagement-viewport]")!;
+    target.focus();
+    const writes: string[] = [];
+    for (const input of [field, peer]) input.addEventListener("ui-search-line-draft", (event) => {
+      writes.push((event.target === field ? "owner:" : "peer:") + (event as CustomEvent).detail.text);
+    }, { once: true });
+    return { peer, root, field, target, writes, ...spec() };
+  }
+
+  it("uses the focused editor for confirmation", () => {
+    const { field, target, search, taken } = pair();
+    field.focus();
+    routeEngagementKey(search, press("Enter", target));
+    expect(taken.submit.mock.calls).toEqual([[ownership.owner]]);
+  });
+
+  it("routes Space using only the local draft", () => {
+    const { target, taken } = pair();
+    routeWindowSearchSpace({ input: { id: "local", onSubmit: taken.submit } }, press(" ", target));
+    expect(taken.submit.mock.calls).toEqual([[ownership.owner]]);
+  });
+
+  it("types into the owning line", () => {
+    const { target, search, writes } = pair();
+    routeWindowSearchKeydown(search, press(ownership.key, target));
+    expect(writes).toEqual(["owner:"+ownership.appended]);
+  });
+
+  it("clears only the owning line", () => {
+    const { target, search, writes } = pair();
+    routeWindowSearchEscape(search, press("Escape", target), { chromeVisible: true, actionActive: true });
+    expect(writes).toEqual(["owner:"]);
+  });
+
+  it("keeps a folded editor draft out of its peer", () => {
+    const { target, field, search, writes, taken } = pair();
+    field.remove();
+    routeWindowSearchKeydown(search, press(ownership.key, target));
+    expect(writes).toEqual([]);
+    expect(taken.change.mock.calls).toEqual([[ownership.folded]]);
+  });
+
+  it("never redirects deferred focus from an inactive owner to its peer", () => {
+    const { root, target } = pair();
+    root.removeAttribute("data-active");
+    expect(focusActiveSearchInput(root)).toBe(false);
+    expect(document.activeElement).toBe(target);
+  });
+
+  it("focuses only the current editor and declines an ambiguous lookup", () => {
+    const { field } = pair();
+    expect(focusActiveSearchInput()).toBe(true);
+    expect(document.activeElement).toBe(field);
+    field.blur();
+    expect(queryWindowSearchInput()).toBeNull();
+  });
+});
+
+describe("shared keyboard confirmation", () => {
+  afterEach(cleanup);
+
+  it("preserves app command names beside compact tool names", async () => {
+    const view = render(<Search active input={{ id: "labels" }} possibles={confirmation.rows} />);
+    fireEvent.keyDown(view.container.querySelector("input")!, { key: "ArrowDown", altKey: true });
+    const options = await view.findAllByRole("option");
+    const order = [...confirmation.rows.keys()].sort((a, b) => Number(!!confirmation.rows[a]!.command) - Number(!!confirmation.rows[b]!.command));
+    expect(options.map(row => row.textContent)).toEqual(order.map(i => confirmation.labels[i]));
+  });
+
+  it.each(confirmation.filters)("ranks command and tool results for $draft", ({ draft, order }) => {
+    expect(filterSearchPossibles(draft, confirmation.rows).map(row => row.id)).toEqual(order.map(i => confirmation.rows[i]!.id));
+  });
+
+  it.each(confirmation.cases)("confirms only the intended result for $draft and $order", test => {
+    const matches = test.order.map(i => confirmation.rows[i]!);
+    const chosen = test.query === test.draft ? matches.findIndex(row => row.id === test.choice) : -1;
+    const active = Math.max(0, chosen);
+    expect(active).toBe(test.active);
+    expect(searchConfirmedRow(test.draft, matches, active, chosen >= 0)?.id ?? null).toBe(test.enter);
+    expect(searchConfirmedRow(test.draft, matches, active, chosen >= 0, test.open ? "confirm" : "closed-space")?.id ?? null).toBe(test.space);
+  });
+
+  it("keeps a space in a multiword command even with a similar tool in the results", () => {
+    const selected = vi.fn();
+    const rows = confirmation.rows.slice(2, 4).map(row => ({ ...row, onSelect: () => selected(row.id) }));
+    const view = render(<Search active input={{ id: "search" }} possibles={rows} />);
+    const field = view.container.querySelector("input")!;
+    fireEvent.change(field, { target: { value: "Line" } });
+    expect(fireEvent.keyDown(field, { key: " " })).toBe(true);
+    expect(selected).not.toHaveBeenCalled();
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(selected.mock.calls).toEqual([["command.line"]]);
   });
 });

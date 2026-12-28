@@ -10,7 +10,7 @@
  * a moving one is. An expendable chrome note is refused at the stall bound, and every turn of a retired document at once.
  * Each rejects like a cancelled turn, so the lane goes on. */
 
-import { localizedLabelTextV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
+import { localizedLabelTextV1 as text } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import contract from "./🔣️.json" with { type: "json" };
 
 //#region 🧬️Contract
@@ -89,7 +89,7 @@ export function createCommandStallWatchV1(clock: CommandStallClockV1, boundMs: n
       };
       let timer = clock.setTimer(() => {
         if (!cancellers.has(stall.id)) return;
-        console.warn(`[os-shell] command stalled: ${stall.programId} ${stall.commandId ?? "interaction"} has held ${stall.actorId}'s lane for ${boundMs} ms (operation: ${stall.commandId ?? stall.operation ?? "unnamed"}, stage: ${stall.stage?.() ?? "unreported"})`);
+        console.info(`[os-shell] slow operation: ${stall.programId} ${stall.commandId ?? "interaction"} has held ${stall.actorId}'s lane for ${boundMs} ms (operation: ${stall.commandId ?? stall.operation ?? "unnamed"}, stage: ${stall.stage?.() ?? "unreported"})`);
         if (expendable) return cancellers.get(stall.id)!();
         publish([...current, stall]);
         seen = standing();
@@ -144,12 +144,9 @@ export function createNoProgressWatchV1(now: () => number, boundMs: number = con
 
 /** 🛑️ The bilingual fault text of a turn chain that made no visible progress, naming the step it was stopped at. */
 export function commandNoProgressMessageV1(program: string, operation: string, step: string, quietMs: number): string {
-  const sentence = (locale: string): string =>
-    text(contract.labels.noProgressFault, locale)
-      .replace("{program}", program)
-      .replace("{operation}", operation)
-      .replace("{seconds}", new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(quietMs / 1_000))
-      .replace("{step}", step);
+  const sentence = (locale: string) => text(contract.labels.noProgressFault, locale, language => ({
+    program, operation, step, seconds: new Intl.NumberFormat(language, { maximumFractionDigits: 0 }).format(quietMs / 1_000),
+  }));
   return `${contract.noProgressFaultCode}: ${sentence("en")} / ${sentence("de")}`;
 }
 //#endregion 🥀️NoProgress
@@ -162,21 +159,19 @@ export function commandStallHeldSecondsV1(stall: Pick<CommandStallV1, "startedAt
   return Math.max(boundMs, nowMs - stall.startedAtMs) / 1_000;
 }
 
-type FrozenText = Readonly<{ en: string; de: string }>;
-const text = (label: FrozenText, locale: string): string => localizedLabelTextV1(label, locale);
-
 /** 🔤️ The band line for one stall, in the person's language; `commandLabel` is the program's own label of the command
  * (null for an input that is no declared command). */
 export function commandStallBandTextV1(programLabel: string, commandLabel: string | null, seconds: number, locale: string): string {
-  return text(contract.labels.band, locale)
-    .replace("{program}", programLabel)
-    .replace("{command}", commandLabel ?? text(contract.labels.interaction, locale))
-    .replace("{seconds}", new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(seconds));
+  return text(contract.labels.band, locale, language => ({
+    program: programLabel,
+    command: commandLabel ?? text(contract.labels.interaction, language),
+    seconds: new Intl.NumberFormat(language, { maximumFractionDigits: 0 }).format(seconds),
+  }));
 }
 
 /** 🛑️ The localized sentence for the reactor's `plugin.command-stalled` fault (a command that stayed pending without consuming work or changing stage for the contract's turn bound). The turn pump has no display locale, so its thrown message carries the code and both languages; the shell renders [`commandStalledTextV1`] in the person's own language. */
 export function commandStalledTextV1(program: string, operation: string, locale: string): string {
-  return text(contract.labels.stalledFault, locale).replace("{program}", program).replace("{operation}", operation);
+  return text(contract.labels.stalledFault, locale, () => ({ program, operation }));
 }
 
 export function commandStalledMessageV1(program: string, operation: string): string {
@@ -189,8 +184,10 @@ export function isCommandStalledFaultV1(display: string): boolean {
 
 /** 📶️ The localized sentence that names a stall's progress; it is the accessible name and the visible text of its bar. */
 export function commandStallProgressTextV1(progress: CommandStallProgressV1, locale: string): string {
-  const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
-  return text(progress.phase === "pages" ? contract.labels.progressPages : contract.labels.progressWork, locale).replace("{done}", format.format(progress.done)).replace("{total}", format.format(progress.total ?? 0));
+  return text(progress.phase === "pages" ? contract.labels.progressPages : contract.labels.progressWork, locale, language => {
+    const format = new Intl.NumberFormat(language, { maximumFractionDigits: 0 });
+    return { done: format.format(progress.done), total: format.format(progress.total ?? 0) };
+  });
 }
 
 export function commandStallCancelTextV1(locale: string): string {

@@ -4695,6 +4695,76 @@
       "rationale": "shapely builds the cut line of a section marker, cuts its thick ends with substring and moves the end points along the viewing direction, for the hand-computed object and for the evaluated extents of the curtain wall bay and the cooking pot; python reads the authored sections, planes and labels of the catalog assets with its own code and states the captions, so the owned depiction and validator answer against a geometry library and an independent reader."
     },
     {
+      "id": "shapely-staffage-house-layout",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "shapely",
+      "version": "2.1.2",
+      "source": {
+        "repository": "https://github.com/shapely/shapely",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "shapely",
+        "implementation": "shapely (GEOS), python-jsonschema Draft7Validator",
+        "version": "2.1.2"
+      },
+      "capabilities": [
+        "staffage-house-layout"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://shapely.readthedocs.io",
+      "rationale": "shapely measures the rooms, overlaps, widest inscribed circles and door sweeps of the layout vectors and python walks the openings with its own graph code; python-jsonschema judges the building blocks, so the owned layout rules answer against a geometry library."
+    },
+    {
+      "id": "shapely-staffage-house-model",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "shapely",
+      "version": "2.1.2",
+      "source": {
+        "repository": "https://github.com/shapely/shapely",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "shapely",
+        "implementation": "shapely (GEOS), numpy, scipy.sparse.csgraph",
+        "version": "2.1.2"
+      },
+      "capabilities": [
+        "staffage-house-model"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://shapely.readthedocs.io",
+      "rationale": "shapely cuts the sections and footprints of the box houses of the vectors and scipy joins the touching boxes, so the owned rays, walker and triangle contacts of the house model rules answer against a geometry library."
+    },
+    {
       "id": "shapely-staffage-house-drawings",
       "kind": "third-party-library",
       "ecosystem": "python",
@@ -4728,6 +4798,41 @@
       ],
       "homepage": "https://shapely.readthedocs.io",
       "rationale": "shapely mirrors the reverse elevation of a hand-made box house with affinity.scale, places the cut-line markers that the floor plan and the section host of each other with substring and translate, and measures the point to region distance of the cut agreement rule with Polygon.distance, so the owned drawing depiction answers against a geometry library."
+    },
+    {
+      "id": "shapely-staffage-material-paint",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "shapely",
+      "version": "2.1.2",
+      "source": {
+        "repository": "https://github.com/shapely/shapely",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "shapely",
+        "implementation": "shapely",
+        "version": "2.1.2"
+      },
+      "capabilities": [
+        "staffage-material-paint"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://shapely.readthedocs.io",
+      "rationale": "shapely unions the boxes of one surface and measures their outlines while numpy mixes the themed, cut and beyond colours and projects the isometric box, so the owned material paint answers against a geometry library."
     },
     {
       "id": "pyav-staffage-frame-timing",

@@ -19,11 +19,11 @@ test("the selected example exposes its latest committed input", () => {
   const view = render(renderExample());
   try {
     const trigger = view.getByRole("combobox");
-    expect(trigger.getAttribute("data-example-commit-sequence")).toBeNull();
+    expect(trigger.getAttribute("data-commit-sequence")).toBeNull();
     view.rerender(renderExample(4));
-    expect(trigger.getAttribute("data-example-commit-sequence")).toBe("4");
+    expect(trigger.getAttribute("data-commit-sequence")).toBe("4");
     view.rerender(renderExample(8));
-    expect(trigger.getAttribute("data-example-commit-sequence")).toBe("8");
+    expect(trigger.getAttribute("data-commit-sequence")).toBe("8");
   } finally {
     view.unmount();
     disposeShellI18nInstance(instance);

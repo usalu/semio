@@ -2,7 +2,7 @@
 
 use crate::viewer::gltf::surface::faults::refuse;
 use super::records::{lights, member, set_lights, with_member};
-use super::{index_arg, linear_of_hex, number, string, Fault, GltfMutation};
+use super::{composed, index_arg, linear_of_hex, number, string, Fault, GltfMutation};
 use crate::viewer::gltf::surface::entity_index;
 use semio_framework_value::DslValue;
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::*;
@@ -10,6 +10,13 @@ use semio_s_artifact_stdio_gltf_mutations::standards::v2_0::subsets::any::schema
 
 fn positive(args: &DslValue) -> Result<f64, Fault> {
     number(args, "value").filter(|value| *value > 0.0).ok_or_else(|| refuse("a positive number is required"))
+}
+
+fn optional_positive(args: &DslValue) -> Result<Option<f64>, Fault> {
+    if string(args, "value").is_some_and(|text| text.trim().is_empty()) {
+        return Ok(None);
+    }
+    positive(args).map(Some)
 }
 
 fn reference(args: &DslValue, count: usize) -> Result<Option<usize>, Fault> {
@@ -58,10 +65,11 @@ fn camera(document: &GltfDocument, index: usize, field: &str, args: &DslValue) -
         (_, "name") => name = optional_text(args),
         (GltfCameraProjection::Perspective(lens), "yfov") => lens.yfov = positive(args)?.min(179.0).to_radians(),
         (GltfCameraProjection::Perspective(lens), "znear") => lens.znear = positive(args)?,
-        (GltfCameraProjection::Perspective(lens), "zfar") => lens.zfar = if string(args, "value").is_some_and(|text| text.trim().is_empty()) { None } else { Some(positive(args)?) },
+        (GltfCameraProjection::Perspective(lens), "zfar") => lens.zfar = optional_positive(args)?,
+        (GltfCameraProjection::Perspective(lens), "aspectRatio") => lens.aspect_ratio = optional_positive(args)?,
         (GltfCameraProjection::Orthographic(lens), "xmag") => lens.xmag = positive(args)?,
         (GltfCameraProjection::Orthographic(lens), "ymag") => lens.ymag = positive(args)?,
-        (GltfCameraProjection::Orthographic(lens), "znear") => lens.znear = positive(args)?,
+        (GltfCameraProjection::Orthographic(lens), "znear") => lens.znear = number(args, "value").filter(|value| *value >= 0.0).ok_or_else(|| refuse("a number of zero or more is required"))?,
         (GltfCameraProjection::Orthographic(lens), "zfar") => lens.zfar = positive(args)?,
         _ => return Err(refuse("unknown camera field")),
     }
@@ -102,37 +110,75 @@ fn light(document: &GltfDocument, index: usize, field: &str, args: &DslValue) ->
     Ok(set_lights(document, all))
 }
 
-fn animation(document: &GltfDocument, index: usize, field: &str, args: &DslValue) -> Result<GltfMutation, Fault> {
+fn animation(snapshot: &GltfSnapshot, index: usize, field: &str, args: &DslValue) -> Result<Vec<GltfMutation>, Fault> {
+    let document = &snapshot.document;
     let current = document.animations.get(index).ok_or_else(|| refuse("the animation does not exist"))?;
     if field == "name" {
-        return Ok(kinds::change_animation_name::mutation(kinds::change_animation_name::GltfChangeAnimationNamePayload { animation: index, value: optional_text(args) }));
+        return Ok(vec![kinds::change_animation_name::mutation(kinds::change_animation_name::GltfChangeAnimationNamePayload { animation: index, value: optional_text(args) })]);
     }
     let row = index_arg(args, "row")?.ok_or_else(|| refuse("a row is required"))?;
     match field {
         "interpolation" => {
-            let sampler = current.samplers.get(row).ok_or_else(|| refuse("the sampler does not exist"))?;
             let interpolation = match string(args, "value") {
                 Some("LINEAR") => GltfInterpolation::Linear,
                 Some("STEP") => GltfInterpolation::Step,
                 Some("CUBICSPLINE") => GltfInterpolation::CubicSpline,
                 _ => return Err(refuse("unknown interpolation")),
             };
-            Ok(kinds::change_animation_sampler::mutation(kinds::change_animation_sampler::GltfChangeAnimationSamplerPayload { restoring: false, animation: index, sampler: row, input: sampler.input, output: sampler.output, interpolation }))
+            composed(kinds::composite::set_animation_interpolation(snapshot, index, row, interpolation))
         }
         "target" => {
             let channel = current.channels.get(row).ok_or_else(|| refuse("the channel does not exist"))?;
             let node = reference(args, document.nodes.len())?;
+            if channel.target.node == node {
+                return Ok(Vec::new());
+            }
+            if let Some(target) = node {
+                let record = &document.nodes[target];
+                if record.matrix.is_some() {
+                    return Err(refuse("convert the target node's matrix to TRS before animating it"));
+                }
+                if channel.target.path == GltfAnimationPath::Weights {
+                    let width = kinds::composite::animation_track_layout(document, index, channel.sampler)
+                        .map_err(|_| refuse("the morph animation has invalid samples"))?.components;
+                    let mesh = record.mesh.and_then(|mesh| document.meshes.get(mesh))
+                        .ok_or_else(|| refuse("the target node has no morph targets"))?;
+                    if mesh.primitives.is_empty() || mesh.primitives.iter().any(|primitive| primitive.targets.len() != width) {
+                        return Err(refuse("the target mesh has a different number of morph targets"));
+                    }
+                }
+            }
             if node.is_some() && current.channels.iter().enumerate().any(|(other, entry)| other != row && entry.target.node == node && entry.target.path == channel.target.path) {
                 return Err(refuse("another channel already animates that property of the node"));
             }
-            Ok(kinds::change_animation_channel::mutation(kinds::change_animation_channel::GltfChangeAnimationChannelPayload { restoring: false, animation: index, channel: row, sampler: channel.sampler, node, path: channel.target.path }))
+            Ok(vec![kinds::change_animation_channel::mutation(kinds::change_animation_channel::GltfChangeAnimationChannelPayload { restoring: false, animation: index, channel: row, sampler: channel.sampler, node, path: channel.target.path })])
+        }
+        "keyTime" | "keyValue" | "keyIncomingTangent" | "keyOutgoingTangent" => {
+            use kinds::composite::GltfAnimationKeyframeField::*;
+            let edit = match field {
+                "keyTime" => Time,
+                "keyValue" => Value,
+                "keyIncomingTangent" => IncomingTangent,
+                _ => OutgoingTangent,
+            };
+            let key = index_arg(args, "key")?.ok_or_else(|| refuse("a keyframe is required"))?;
+            let component = if edit == Time { 0 } else { index_arg(args, "component")?.ok_or_else(|| refuse("a component is required"))? };
+            let value = number(args, "value").ok_or_else(|| refuse("a number is required"))?;
+            composed(kinds::composite::set_animation_keyframe(snapshot, index, row, key, component, edit, value))
+        }
+        "keyDuplicate" | "keyRemove" => {
+            use kinds::composite::GltfAnimationKeyframeChange::{Duplicate, Remove};
+            let key = index_arg(args, "key")?.ok_or_else(|| refuse("a keyframe is required"))?;
+            let change = if field == "keyDuplicate" { Duplicate } else { Remove };
+            composed(kinds::composite::change_animation_key_count(snapshot, index, row, key, change))
         }
         _ => Err(refuse("unknown animation field")),
     }
 }
 
 /// 🎚️ Sets `field` of the entity `id` names.
-pub fn set_property(document: &GltfDocument, args: &DslValue) -> Result<Vec<GltfMutation>, Fault> {
+pub fn set_property(snapshot: &GltfSnapshot, args: &DslValue) -> Result<Vec<GltfMutation>, Fault> {
+    let document = &snapshot.document;
     let id = string(args, "id").ok_or_else(|| refuse("an id is required"))?;
     let field = string(args, "field").ok_or_else(|| refuse("a field is required"))?;
     if let Some(index) = entity_index(id, "texture") {
@@ -148,7 +194,7 @@ pub fn set_property(document: &GltfDocument, args: &DslValue) -> Result<Vec<Gltf
         return Ok(vec![light(document, index, field, args)?]);
     }
     if let Some(index) = entity_index(id, "animation") {
-        return Ok(vec![animation(document, index, field, args)?]);
+        return animation(snapshot, index, field, args);
     }
     if entity_index(id, "asset").is_some() {
         let asset = &document.asset;

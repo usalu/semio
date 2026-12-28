@@ -1,0 +1,19 @@
+{
+ "version": 1,
+ "full": {
+  "floorMegabytes": 3276,
+  "headroomMegabytes": 1178
+ },
+ "host": {
+  "totalMegabytes": 16384
+ },
+ "least": 2048,
+ "waitedMilliseconds": 1800000,
+ "reshaped": {
+  "operation": "run-direct",
+  "seconds": 180,
+  "available": 1987,
+  "asked": 8256,
+  "floor": 3276
+ }
+}

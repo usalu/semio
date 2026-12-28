@@ -29,6 +29,14 @@ function substituted(template: string, replacement: (id: string) => string | und
   return parts.map(part => part.before + (replacement(part.id) ?? part.raw)).join("") + rest;
 }
 
+/** 🏷️ Replaces only answer placeholders that name a copied question. */
+export function renamePlaceholders(template: string, names: ReadonlyMap<string, string>): string {
+  return substituted(template, id => {
+    const name = names.get(id);
+    return name === undefined ? undefined : "{{" + name + "}}";
+  });
+}
+
 function clipped(text: string): string {
   const characters = Array.from(text);
   return characters.length <= PIPED_ANSWER_CHARS ? text : `${characters.slice(0, PIPED_ANSWER_CHARS - 1).join("")}…`;

@@ -8,6 +8,7 @@
  *
  * 🎭️ Only the WebGL seam is replaced, exactly as in `🧪️tests/🖱️world3d-interaction`: `@react-three/fiber` hands out a real
  * renderer-free camera and records the `useFrame` callbacks so a test can play a frame. */
+import "../🧊️scene-refs/🟦️.ts";
 import { act, cleanup, render } from "@semio-tech/ui-react/test";
 import { createElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -26,7 +27,7 @@ vi.mock("@react-three/fiber", async (importOriginal) => {
   camera.updateMatrixWorld(true);
   camera.updateProjectionMatrix();
   recorded.camera = camera;
-  const state = { camera, gl: { domElement: { clientWidth: 800, clientHeight: 600 }, localClippingEnabled: false }, scene: new three.Scene(), size: recorded.size, raycaster: new three.Raycaster(), invalidate: () => {}, setEvents: () => {}, clock: { elapsedTime: 0 }, get: () => ({ camera, controls: null, events: {} }) };
+  const state = { events: { connected: document.createElement("canvas") }, camera, gl: { domElement: { clientWidth: 800, clientHeight: 600 }, localClippingEnabled: false }, scene: new three.Scene(), size: recorded.size, raycaster: new three.Raycaster(), invalidate: () => {}, setEvents: () => {}, clock: { elapsedTime: 0 }, get: () => ({ camera, controls: null, events: {} }) };
   return {
     ...actual,
     useFrame: (callback: (frameState: unknown, delta: number) => void) => {
@@ -477,8 +478,10 @@ describe("🧭️ the host mounts the modelling lanes", () => {
     const rail = view.container.querySelector("[data-world-lower-overlay-rail]")!;
     const legend = view.getByRole("group", { name: /legend/i });
     const link = view.getByRole("link", { name: attribution.label });
-    expect(rail.hasAttribute("data-shared-border-frame")).toBe(true);
-    expect(rail.hasAttribute("data-glass-chip")).toBe(true);
+    const terrain = rail.closest('[data-slot="terrain-hud"]')!;
+    expect(rail.hasAttribute("data-shared-border-cell")).toBe(true);
+    expect(rail.hasAttribute("data-shared-border-frame")).toBe(false);
+    expect(rail.closest("[data-shared-border-frame]") === terrain.firstElementChild).toBe(true);
     expect(rail.querySelectorAll("[data-glass-chip]")).toHaveLength(0);
     expect(rail.contains(legend)).toBe(true);
     expect(rail.contains(link)).toBe(true);

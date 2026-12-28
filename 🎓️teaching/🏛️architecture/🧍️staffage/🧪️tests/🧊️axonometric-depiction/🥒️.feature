@@ -30,7 +30,7 @@ Feature: The axonometric view depicts the 3D volume in the seven representations
     Given the authored pens and the individually authored volume of each preset scale
     When lines and fills are drawn
     Then every line has the pen of its solid's role times 1, 1/2 or none by view and scale
-    And each scale draws its own body solids, the thermal view the thermal solids and the forces view the structure solids of the scale, the tessellation chord follows the scale, the overall dimension is the true height and the ground outline is to scale along the axes
+    And each scale draws its own body solids, the thermal view the thermal solids and the forces view the structure solids of the scale, the tessellation chord follows the scale, the overall dimension is the true height and the ground outline is to scale along the axes, and ground modelled over the whole footprint replaces it
 
   @id-pose
   @level-quick

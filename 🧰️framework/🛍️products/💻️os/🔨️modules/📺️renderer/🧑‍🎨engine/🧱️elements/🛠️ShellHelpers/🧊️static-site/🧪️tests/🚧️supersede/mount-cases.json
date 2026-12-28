@@ -1,0 +1,22 @@
+[
+  {
+    "choice": "cancel",
+    "save": "saved",
+    "allowed": false
+  },
+  {
+    "choice": "continue",
+    "save": "saved",
+    "allowed": true
+  },
+  {
+    "choice": "save",
+    "save": "saved",
+    "allowed": true
+  },
+  {
+    "choice": "save",
+    "save": "failed",
+    "allowed": false
+  }
+]

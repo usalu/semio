@@ -65,3 +65,53 @@ test("the original cross-tab fallback still works without a signal", async () =>
     expect(closed).toBe(1);
   } finally { globalThis.fetch = originalFetch; globalThis.BroadcastChannel = originalChannel; }
 });
+
+test("each wanted blob observes the fetch extent before returning verified bytes", async () => {
+  const cases = (await import("./bounded-responses.json")).default;
+  const { blake3 } = await import("@noble/hashes/blake3.js");
+  const originalFetch = globalThis.fetch, originalChannel = globalThis.BroadcastChannel;
+  try {
+    globalThis.BroadcastChannel = undefined as never;
+    for (const row of cases) {
+      const expected = Uint8Array.from({ length: row.parts.reduce((sum, size) => sum + size, 0) }, (_, index) => index % 251);
+      let offset = 0, pulls = 0;
+      const body = new ReadableStream<Uint8Array>({
+        pull(controller) {
+          const length = row.parts[pulls++];
+          if (length === undefined) controller.close();
+          else {
+            controller.enqueue(expected.subarray(offset, offset + length));
+            offset += length;
+          }
+        },
+      }, { highWaterMark: 0 });
+      globalThis.fetch = (async () => new Response(body, {
+        headers: row.declared === null ? {} : { "content-length": String(row.declared) },
+      })) as typeof fetch;
+      const hash = Buffer.from(blake3(expected)).toString("hex");
+      const received = await fetchWantedBlobBytes(hash, async () => undefined);
+      expect(received === undefined ? undefined : Buffer.from(blake3(received)).toString("hex"), row.name)
+        .toEqual(row.accepted ? hash : undefined);
+      if (row.declared !== null && row.declared > 65536) expect(pulls).toBe(0);
+    }
+  } finally { globalThis.fetch = originalFetch; globalThis.BroadcastChannel = originalChannel; }
+});
+
+test("abort retires a wanted blob with a stalled response body", async () => {
+  const originalFetch = globalThis.fetch;
+  const abort = new AbortController(), reason = new Error("cancelled while receiving blob");
+  let receiving!: () => void;
+  const active = new Promise<void>(resolve => { receiving = resolve; });
+  let cancellations = 0;
+  try {
+    globalThis.fetch = (async () => new Response(new ReadableStream<Uint8Array>({
+      pull() { receiving(); },
+      cancel() { cancellations += 1; },
+    }))) as typeof fetch;
+    const pending = fetchWantedBlobBytes("a".repeat(64), async () => undefined, abort.signal);
+    await active;
+    abort.abort(reason);
+    await expect(pending).rejects.toBe(reason);
+    expect(cancellations).toBe(1);
+  } finally { globalThis.fetch = originalFetch; }
+}, 1_000);

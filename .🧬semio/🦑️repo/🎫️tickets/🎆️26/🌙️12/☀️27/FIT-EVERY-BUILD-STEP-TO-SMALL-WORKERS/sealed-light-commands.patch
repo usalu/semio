@@ -1,0 +1,172 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts
+index 754fb83..f5f56da 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts
+@@ -96,7 +96,7 @@ export interface TrampolineDemandV1{readonly current?:true;readonly signal:Abort
+ export interface TrampolineOptionsV1{readonly entry?:string;readonly backgroundAdmission?:<T>(environment:NodeJS.ProcessEnv,stageMegabytes:number,body:(environment:NodeJS.ProcessEnv)=>Promise<T>)=>Promise<T>;readonly promote?:(root:string,entry:string,environment:NodeJS.ProcessEnv,write:(text:string)=>void,stage?:boolean,generation?:NxAuthorizerReadSessionV1,demand?:TrampolineDemandV1,startedAtMs?:number)=>Promise<TrampolinePromotionV1>;readonly commit?:(root:string,entry:string,staged:SealedStagedV1,environment:NodeJS.ProcessEnv,write:(text:string)=>void,tested:Readonly<Record<string,unknown>>|null,signal?:AbortSignal)=>Promise<SealedStagedV1>;readonly discard?:(root:string,entry:string,staged:SealedStagedV1)=>unknown;readonly refresh?:(argv:readonly string[],environment:NodeJS.ProcessEnv)=>number|undefined;readonly refreshIdle?:(environment:NodeJS.ProcessEnv)=>boolean;readonly promotionCapacity?:(environment:NodeJS.ProcessEnv,write:(text:string)=>void,signal:AbortSignal|undefined,work:(admitted:NodeJS.ProcessEnv,signal:AbortSignal,due?:()=>Promise<void>)=>Promise<number>,ports?:Readonly<{phased?:boolean;asked?:boolean}>)=>Promise<number>;readonly groupRefresh?:(root:string,entry:string,kernels:readonly string[],environment:NodeJS.ProcessEnv)=>number|undefined;readonly policy?:SealedPolicyV1}
+ /** ⏳️ What a start does with the pointer it found. Under explicit promotion (the policy's `promotion.rule`) every command runs the promoted snapshot and a drift is only announced (`changed`), unless the snapshot is aged or this start is the restart of a command whose implementation yielded to a moved format stamp, see `sealedExplicitActionV1`. Under `drift` a heavy command promotes a drifted tree (or a snapshot without a receipt); a light command never waits for the stat walk while its snapshot is fresh, checks the tree once it is older, and then promotes before it runs only when the snapshot is old enough that running it would be wrong, or starts a detached promotion while it runs the snapshot. The facts of a check are kept in the store, so the next light commands skip it.
+  * @see ../🟦️.ts the policy `light` and the plan, ../🧪️tests/🗂️store/🟦️.ts the laws */
+-export function startVerdictV1(root:string,store:SealedEntryV1,mode:ImplementationModeV1,pointer:SealedPointerV1|undefined,light:boolean,policy:SealedPolicyV1,restarted:boolean,current=false,stage=false,now=Date.now(),environment:Readonly<Record<string,string|undefined>>=process.env):Readonly<{action:"run"|"promote"|"refresh";start:boolean;changed:readonly string[]}>{
++export function startVerdictV1(root:string,store:SealedEntryV1,mode:ImplementationModeV1,pointer:SealedPointerV1|undefined,light:boolean,policy:SealedPolicyV1,restarted:boolean,current=false,stage=false,now=Date.now(),environment:Readonly<Record<string,string|undefined>>=process.env):Readonly<{action:"run"|"promote"|"refresh";start:boolean;changed:readonly string[];behind?:true}>{
+  if(mode==="promote"||!pointer)return{action:"promote",start:false,changed:[]};
+  if(current)return{action:sealedExactSourceV1(root,readSealedReceiptV1(store,pointer.digest),policy,environment)?"run":"promote",start:false,changed:[]};
+  if(policy.promotion.rule==="explicit"){
+@@ -104,7 +104,8 @@ export function startVerdictV1(root:string,store:SealedEntryV1,mode:Implementati
+   const checked=readSealedCheckedV1(store,pointer.digest),plan=sealedExplicitActionV1({now,promotedAtMs:pointer.promotedAtMs,checked,restarted,drifted:()=>{const receipt=readSealedReceiptV1(store,pointer.digest);changed=receipt?.tree?sealedTreeDriftV1(root,receipt.tree).changed:["."];return changed.length>0;},changedAtMs:()=>sealedChangedAtV1(root,changed),blocked:()=>{const known=readSealedBlockedV1(store);return known!==undefined&&!known.transient&&known.tree!=null&&sealedTreeDriftV1(root,known.tree).fresh;},current,stage,spread:publicationSpreadV1(hostname(),policy.promotion.spreadMilliseconds)},policy);
+   if(plan.probed)writeSealedCheckedV1(store,{version:1,entry:store.entry,digest:pointer.digest,atMs:now,drifted:plan.drifted,refreshedAtMs:checked?.refreshedAtMs??null,...plan.drifted?{driftedSinceMs:checked?.drifted===true?checked.driftedSinceMs??checked.atMs:now}:{}});
+   const background=plan.action==="promote"&&!restarted&&!current&&!stage&&now-pointer.promotedAtMs<policy.promotion.agedMilliseconds;
+-  return{action:background?"refresh":plan.action,start:background,changed:plan.notice?changed:[]};
++  const behind=background||light&&!restarted&&plan.action==="promote"&&readSealedLoaderV1(store,pointer)!==undefined;
++  return{action:behind?"refresh":plan.action,start:behind,changed:plan.notice?changed:[],...behind&&!background?{behind:true as const}:{}};
+  }
+  if(!light){const receipt=readSealedReceiptV1(store,pointer.digest);return{action:!receipt?.tree||now-pointer.promotedAtMs>=policy.coalesceMilliseconds&&!sealedTreeDriftV1(root,receipt.tree).fresh?"promote":"run",start:false,changed:[]};}
+  const checked=readSealedCheckedV1(store,pointer.digest),plan=sealedLightActionV1({now,promotedAtMs:pointer.promotedAtMs,checked,drifted:()=>{const receipt=readSealedReceiptV1(store,pointer.digest);return!receipt?.tree||!sealedTreeDriftV1(root,receipt.tree).fresh;},blocked:()=>{const known=readSealedBlockedV1(store);return known!==undefined&&!known.transient&&known.tree!=null&&sealedTreeDriftV1(root,known.tree).fresh;}},policy);
+@@ -164,7 +165,7 @@ async function startOnceV1(root:string,argv:readonly string[],environment:NodeJS
+   }catch(error){say(sealedTextV1(languages,"promoter",{reason:sealedErrorTextV1(error,languages).replace(/\s+/gu," ").slice(0,200)})+"\n");process.exitCode=1;}
+   return;
+  }
+- let backgroundStarted=false,foregroundStarted=false,refreshPointer:SealedPointerV1|undefined;
++ let backgroundStarted=false,foregroundStarted=false,refreshPointer:SealedPointerV1|undefined,behindPointer:SealedPointerV1|undefined;
+  let groupRefreshRequested=false;
+  const requestGroupRefreshV1=async(pointer:SealedPointerV1,incoherent:boolean)=>{
+   if(groupRefreshRequested||mode!=="sealed"||currentCommand||storedOnly||deferDrift||inheritedGroup||allKernels.length===0||Date.now()-pointer.promotedAtMs<policy.promotion.group.debounceMilliseconds)return;groupRefreshRequested=true;
+@@ -255,7 +256,7 @@ async function startOnceV1(root:string,argv:readonly string[],environment:NodeJS
+    say(sealedTextV1(languages,"refused",{digest:pointer.digest.slice(0,12),hours:Math.floor((Date.now()-pointer.promotedAtMs)/3600000),rows:shown,variable:policy.modeVariable},policy)+"\n");releaseSignals();process.exitCode=75;return;
+   }
+  }else if(!inheritedGroup&&verdict.action==="refresh"&&verdict.start&&pointer){
+-  refreshPointer=pointer;
++  refreshPointer=pointer;if(verdict.behind)behindPointer=pointer;
+  }else if(!inheritedGroup&&verdict.changed.length&&pointer)say(sealedTextV1(languages,"unpromoted",{count:verdict.changed.length,first:verdict.changed[0]!,digest:pointer.digest.slice(0,12),promoted:new Date(pointer.promotedAtMs).toTimeString().slice(0,8),variable:policy.modeVariable},policy)+"\n");
+  if(stop.signal.aborted){releaseSignals();process.exitCode=130;return;}
+  const selectedPointers:SealedPointerV1[]=[],due:string[]=[];
+@@ -263,6 +264,7 @@ async function startOnceV1(root:string,argv:readonly string[],environment:NodeJS
+   const kernelStore=sealedEntryOfV1(root,selectedEntry,policy),selected=readSealedPointerV1(kernelStore);
+   const kernelVerdict=storedOnly||deferDrift&&selected?{action:"run" as const,start:false}:startVerdictV1(root,kernelStore,mode,selected,light,policy,restarted,currentCommand,stageCommand,startedAtMs,environment);
+   if(kernelVerdict.action==="refresh"&&kernelVerdict.start&&selected&&!inheritedGroup)refreshPointer??=selected;
++  if("behind" in kernelVerdict&&selected&&!inheritedGroup)behindPointer??=selected;
+   if((kernelVerdict.action==="promote"||kernelVerdict.action==="refresh"&&!kernelVerdict.start)&&(!selected||!promoted.has(selectedEntry)))due.push(selectedEntry);
+  }
+  if(stageReason!==undefined)due.length=0;
+@@ -279,7 +281,8 @@ async function startOnceV1(root:string,argv:readonly string[],environment:NodeJS
+   pointer=readSealedPointerV1(store);selectedPointers.length=0;
+   for(const selectedEntry of allKernels){const selected=readSealedPointerV1(sealedEntryOfV1(root,selectedEntry,policy));if(selected)selectedPointers.push(selected);}
+  }
+- if(refreshPointer&&!foregroundStarted&&!groupRefreshRequested&&!stop.signal.aborted)await startBackgroundV1(refreshPointer);
++ if(behindPointer&&!foregroundStarted&&!stop.signal.aborted)await requestGroupRefreshV1(behindPointer,false);
++ else if(refreshPointer&&!foregroundStarted&&!groupRefreshRequested&&!stop.signal.aborted)await startBackgroundV1(refreshPointer);
+  releaseSignals();
+  if(stop.signal.aborted){process.exitCode=130;return;}
+  if(currentCommand&&!inheritedGroup&&promotionAccepted){
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🧪️tests/deferral.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🧪️tests/deferral.json
+deleted file mode 100644
+index e5b0898..0000000
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🧪️tests/deferral.json
++++ /dev/null
+@@ -1,3 +0,0 @@
+-{
+- "argv": ["repo", "--help"]
+-}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🧪️tests/deferral.test.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🧪️tests/deferral.test.ts
+deleted file mode 100644
+index 439a8b9..0000000
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🧪️tests/deferral.test.ts
++++ /dev/null
+@@ -1,17 +0,0 @@
+-/** ☝️ Contract: a deferred publication is not asked for twice in one command.
+- * @see ../🟦️.ts */
+-import{expect,test}from"bun:test";
+-import{rmSync}from"node:fs";
+-import{makeFixtureWorkspaceV1,testPolicyV1}from"../../🧪️tests/🧫️fixtures/🟦️.ts";
+-import{startImplementationV1}from"../🟦️.ts";
+-import table from"./deferral.json"with{type:"json"};
+-
+-const policy={...testPolicyV1,promotion:{...testPolicyV1.promotion,rule:"explicit"as const,agedMilliseconds:1,settleMilliseconds:0}};
+-
+-test("after a deferral the same command does not ask for the memory again",async()=>{
+- const root=makeFixtureWorkspaceV1(),prior=process.exitCode??0;let asked=0;
+- try{
+-  await startImplementationV1(root,table.argv,{[policy.modeVariable]:"sealed",SEMIO_LANGUAGE:"en"},{policy,refresh:()=>undefined,promotionCapacity:async()=>{asked++;throw Object.assign(Error("deferred"),{code:"SEMIO_PUBLICATION_DEFERRED"});},promote:async()=>{throw Error("never");}});
+-  expect(asked).toBe(1);
+- }finally{process.exitCode=prior;rmSync(root,{recursive:true,force:true});}
+-});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🧪️tests/light-and-deferral.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🧪️tests/light-and-deferral.json
+new file mode 100644
+index 0000000..720fd14
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🧪️tests/light-and-deferral.json
+@@ -0,0 +1,11 @@
++{
++ "argv": ["repo", "--help"],
++ "verdicts": [
++  { "name": "a heavy command builds old tools first", "light": false, "usable": true, "restarted": false, "current": false, "stage": false, "expect": ["promote", false, false] },
++  { "name": "a light command runs them and builds behind", "light": true, "usable": true, "restarted": false, "current": false, "stage": false, "expect": ["refresh", true, true] },
++  { "name": "a light command of a readiness stage too", "light": true, "usable": true, "restarted": false, "current": false, "stage": true, "expect": ["refresh", true, true] },
++  { "name": "without usable tools it builds", "light": true, "usable": false, "restarted": false, "current": false, "stage": false, "expect": ["promote", false, false] },
++  { "name": "after a format stamp moved it builds", "light": true, "usable": true, "restarted": true, "current": false, "stage": false, "expect": ["promote", false, false] },
++  { "name": "a command that needs the current tools gets them", "light": true, "usable": true, "restarted": false, "current": true, "stage": false, "expect": ["promote", false, false] }
++ ]
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🧪️tests/light-and-deferral.test.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🧪️tests/light-and-deferral.test.ts
+new file mode 100644
+index 0000000..f7d67c0
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🧪️tests/light-and-deferral.test.ts
+@@ -0,0 +1,30 @@
++/** 🪶️ Contract: a light command never builds in the foreground while usable tools exist, and a deferred publication is not asked for twice in one command.
++ * @see ../🟦️.ts */
++import{expect,test}from"bun:test";
++import{mkdirSync,rmSync,writeFileSync}from"node:fs";
++import{sealedEntryOfV1,sealedHashV1}from"../../🟦️.ts";
++import{fixtureEntryV1,makeFixtureWorkspaceV1,testPolicyV1}from"../../🧪️tests/🧫️fixtures/🟦️.ts";
++import{startVerdictV1,startImplementationV1}from"../🟦️.ts";
++import table from"./light-and-deferral.json"with{type:"json"};
++
++const policy={...testPolicyV1,promotion:{...testPolicyV1.promotion,rule:"explicit"as const,agedMilliseconds:1,settleMilliseconds:0}};
++
++test("an old snapshot is never built in the foreground for a light command that has a loader, and always for a current one",()=>{
++ for(const row of table.verdicts){
++  const root=makeFixtureWorkspaceV1(),store=sealedEntryOfV1(root,fixtureEntryV1,policy),text="export {};\n",loader=sealedHashV1(text),pointer={version:1 as const,entry:fixtureEntryV1,digest:"a".repeat(64),loader,bytes:1,files:1,promotedAtMs:Date.now()-3_600_000,previous:[]};
++  try{
++   mkdirSync(store.directory,{recursive:true});writeFileSync(store.pointer,JSON.stringify(pointer));
++   if(row.usable)writeFileSync(store.loader(loader),text);
++   const got=startVerdictV1(root,store,"sealed",pointer,row.light,policy,row.restarted,row.current,row.stage,Date.now(),{});
++   expect([got.action,got.start,got.behind===true],row.name).toEqual(row.expect as [string,boolean,boolean]);
++  }finally{rmSync(root,{recursive:true,force:true});}
++ }
++});
++
++test("after a deferral the same command does not ask for the memory again",async()=>{
++ const root=makeFixtureWorkspaceV1(),prior=process.exitCode??0;let asked=0;
++ try{
++  await startImplementationV1(root,table.argv,{[policy.modeVariable]:"sealed",SEMIO_LANGUAGE:"en"},{policy,refresh:()=>undefined,promotionCapacity:async()=>{asked++;throw Object.assign(Error("deferred"),{code:"SEMIO_PUBLICATION_DEFERRED"});},promote:async()=>{throw Error("never");}});
++  expect(asked).toBe(1);
++ }finally{process.exitCode=prior;rmSync(root,{recursive:true,force:true});}
++});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🚦️trampoline/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🚦️trampoline/🟦️.ts
+index 7895532..d49e6ac 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🚦️trampoline/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🚦️trampoline/🟦️.ts
+@@ -186,15 +186,16 @@ test("explicit promotion: a valid live edit never moves the snapshot a heavy or
+  }
+ },300_000);
+ 
+-test("explicit promotion: a light command whose aged self-healing promotion leaves the snapshot where it was (a blocked tree, a promoter that fails) runs the last good snapshot like a heavy command and is never refused",async()=>{
++test("explicit promotion: a light command of an old snapshot builds nothing in the foreground, whatever the tree or the promoter would do, runs the last good snapshot and is never refused",async()=>{
+  const root=await fresh(),explicit={SEMIO_REPO_SEAL:"sealed",FIXTURE_PROMOTION:"explicit"},entry=sealedEntryOfV1(root,fixtureEntryV1);
+  expect(await run(root,["x"],explicit)).toMatchObject({code:0,out:"DOOR A x\n"});
+- setFixtureTreeV1(root,"X");backdateV1(root,25*60);removeTrampolineFileV1(entry.blocked,{force:true});
+- const blocked=await run(root,["leases","status"],explicit);
+- expect(blocked,"a blocked aged tree").toMatchObject({code:0,out:"DOOR A leases,status\n"});expect(blocked.err).toContain("tool/helper.ts:2:7");
+- setFixtureTreeV1(root,"B");backdateV1(root,25*60);removeTrampolineFileV1(entry.blocked,{force:true});
+- const broken=await run(root,["leases","status"],{...explicit,FIXTURE_PROMOTER:"broken"});
+- expect(broken,"a promoter that fails").toMatchObject({code:0,out:"DOOR A leases,status\n"});expect(broken.err).toContain("the promoter does not load");
++ const held=readSealedPointerV1(entry)!.digest;
++ for(const[tree,environment]of[["X",explicit],["B",{...explicit,FIXTURE_PROMOTER:"broken"}],["B",explicit]]as const){
++  setFixtureTreeV1(root,tree);backdateV1(root,25*60);removeTrampolineFileV1(entry.blocked,{force:true});
++  const answer=await run(root,["leases","status"],environment);
++  expect(answer,tree).toMatchObject({code:0,out:"DOOR A leases,status\n"});expect(answer.err).not.toContain("Promoted the sealed snapshot");
++  expect(readSealedPointerV1(entry)?.digest).toBe(held);
++ }
+ },300_000);
+ 
+ test("explicit promotion: a snapshot hours old (past the aged window, far short of a day) promotes a drifted tree, and a blocked marker of a tree that has since changed does not veto it, while a marker that still describes the live tree does",async()=>{

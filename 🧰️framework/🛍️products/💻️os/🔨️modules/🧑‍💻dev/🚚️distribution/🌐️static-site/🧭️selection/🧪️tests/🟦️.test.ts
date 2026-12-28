@@ -16,7 +16,12 @@ test("the distribution passes the managed products root to the local-site select
   const visit = (node: ts.Node) => { if (ts.isCallExpression(node) && node.expression.getText(tree) === "localSiteCatalogRootV1") calls.push(node); ts.forEachChild(node, visit); };
   visit(tree);
   expect(calls).toHaveLength(1);
-  const root = calls[0]!.arguments[0]!;
-  expect(ts.isCallExpression(root) && root.expression.getText(tree)).toBe("repositoryCachePartitionRootV1");
-  expect(ts.isCallExpression(root) && root.arguments.map(arg => arg.getText(tree))).toEqual(["workspace", '"products"']);
+  const argument=calls[0]!.arguments[0]!;
+  const initializer=(node:ts.Node):ts.Expression|undefined=>{
+    if(ts.isVariableDeclaration(node)&&node.name.getText(tree)===argument.getText(tree))return node.initializer;
+    return ts.forEachChild(node,initializer);
+  };
+  const root=ts.isIdentifier(argument)?initializer(tree):argument;
+  expect(root&&ts.isCallExpression(root)&&root.expression.getText(tree)).toBe("repositoryCachePartitionRootV1");
+  expect(root&&ts.isCallExpression(root)&&root.arguments.map(arg=>arg.getText(tree))).toEqual(["workspace",'"products"']);
 });

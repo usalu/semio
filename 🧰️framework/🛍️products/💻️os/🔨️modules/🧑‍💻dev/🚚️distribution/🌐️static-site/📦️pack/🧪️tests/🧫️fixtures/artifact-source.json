@@ -1,0 +1,34 @@
+{
+  "owner": "fixture:site",
+  "files": [
+    "a/entry.js",
+    "index.html"
+  ],
+  "cases": [
+    {
+      "name": "unchanged source",
+      "mutation": "none",
+      "outcome": "accepted"
+    },
+    {
+      "name": "wrong owner",
+      "mutation": "owner",
+      "outcome": "owner mismatch"
+    },
+    {
+      "name": "missing file",
+      "mutation": "missing",
+      "outcome": "inventory mismatch"
+    },
+    {
+      "name": "extra file",
+      "mutation": "extra",
+      "outcome": "inventory mismatch"
+    },
+    {
+      "name": "edited file",
+      "mutation": "edited",
+      "outcome": "changed"
+    }
+  ]
+}

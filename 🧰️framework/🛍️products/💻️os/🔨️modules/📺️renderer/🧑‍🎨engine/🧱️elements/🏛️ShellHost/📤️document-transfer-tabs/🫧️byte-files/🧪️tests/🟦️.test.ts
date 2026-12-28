@@ -27,7 +27,7 @@ test("canonical portable archive verifies independent hash and rejects unauthori
   expect(opened.archive).toEqual(new Uint8Array([1]));
   let releases = 0, pins = 0;
   const store = { pin: async () => { pins++; }, get: async () => undefined, acknowledge: async () => { releases++; return { released: 0, retained: 0 }; } };
-  await expect(restoreArchiveByteFilesV1(store, "holder", port => opened.restore([], BYTE_CONTENT_TREE, port, signal()))).rejects.toThrow();
+  await expect(restoreArchiveByteFilesV1(store, "holder", signal(), port => opened.restore([], BYTE_CONTENT_TREE, port, signal()))).rejects.toThrow();
   expect(pins).toBe(0); expect(releases).toBe(1);
   await expect(stagePortableArchiveBlobV1(new Uint8Array([1]), roots, BYTE_CONTENT_TREE, async () => new TextEncoder().encode(other.text), { signal: signal() })).rejects.toThrow();
   await expect(stagePortableArchiveBlobV1(new Uint8Array([1]), roots, BYTE_CONTENT_TREE, async () => undefined, { signal: signal() })).rejects.toThrow();

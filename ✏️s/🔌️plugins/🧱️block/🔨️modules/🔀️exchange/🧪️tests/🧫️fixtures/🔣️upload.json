@@ -1,4 +1,67 @@
 {
   "payload": "data:application/json;base64,eyJ2YWx1ZSI6NDJ9",
-  "decoded": "{\"value\":42}"
+  "decoded": "{\"value\":42}",
+  "base64Transport": [
+    {
+      "id": "zip-signature",
+      "payload": "data:application/zip;base64,UEs=",
+      "decoded": [
+        80,
+        75
+      ]
+    },
+    {
+      "id": "glb-signature",
+      "payload": "data:model/gltf-binary;base64,Z2xURg==",
+      "decoded": [
+        103,
+        108,
+        84,
+        70
+      ]
+    },
+    {
+      "id": "trimmed-body",
+      "payload": "data:application/zip;base64, \tUEs=\n",
+      "decoded": [
+        80,
+        75
+      ]
+    },
+    {
+      "id": "empty",
+      "payload": "data:application/zip;base64,",
+      "decoded": []
+    },
+    {
+      "id": "missing-comma",
+      "payload": "data:application/zip;base64",
+      "refusal": "Unreadable"
+    },
+    {
+      "id": "overpadding",
+      "payload": "data:application/zip;base64,UEs==",
+      "refusal": "Unreadable"
+    },
+    {
+      "id": "discarded-tail-bits",
+      "payload": "data:application/zip;base64,UEt=",
+      "refusal": "Unreadable"
+    },
+    {
+      "id": "internal-space",
+      "payload": "data:application/zip;base64,U Es=",
+      "refusal": "Unreadable"
+    },
+    {
+      "id": "plain",
+      "payload": "PK",
+      "plain": true
+    },
+    {
+      "id": "percent-data",
+      "payload": "data:application/zip,PK%03%04",
+      "plain": true
+    }
+  ]
 }

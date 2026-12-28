@@ -39,7 +39,7 @@ use semio_s_artifact_cad_cad_kit::{cad_active_plane, cad_attach_scene_on, editor
 use semio_s_artifact_cad_cad_mutations::CadMutation;
 use semio_s_artifact_cad_cad_model::{geometry::cad_object_from_model_element, geometry::model_element_from_cad_object, geometry::objects_from_model_snapshot, geometry::CadObject, geometry::CAD_OBJECT_PSET};
 use semio_s_artifact_cad_cad_io::CadSolidExport;
-use semio_s_artifact_cad_cad_inferences::{cad_camera_projection_config, ensure_object_solid_handle, forest_play_scene, next_cad_id, CAD_EXAMPLE_FOREST_LEFT, CAD_MODEL_DEFINITION_BUILDING, CAD_MODEL_DEFINITION_ENERGY, CAD_MODEL_DEFINITION_SHAPE, CAD_MODEL_DEFINITION_STRUCTURE_CLASSIC};
+use semio_s_artifact_cad_cad_inferences::{accepted_cad_computer_stat_ids, cad_camera_projection_config, ensure_object_solid_handle, forest_play_scene, next_cad_id, CAD_EXAMPLE_FOREST_LEFT, CAD_MODEL_DEFINITION_BUILDING, CAD_MODEL_DEFINITION_ENERGY, CAD_MODEL_DEFINITION_SHAPE, CAD_MODEL_DEFINITION_STRUCTURE_CLASSIC};
 use semio_s_artifact_cad_cad_model::{snapshot::artifact_kind, snapshot::CadCamera, snapshot::CadPaneId, snapshot::CadSnapshot, snapshot::CadWorkingScene, snapshot::CAD_DOCUMENT_SCHEMA};
 use semio_s_artifact_cad_cad_play::CadComposedPanes;
 use {semio_s_artifact_stdio_semio_model::schema::mutations::remove_element::RemoveElement, semio_s_artifact_stdio_semio_model::schema::mutations::set_element::SetElement, semio_s_artifact_stdio_semio_model::schema::mutations::SemioModelMutation};
@@ -65,6 +65,9 @@ use semio_plugin::ArtifactToolPublicationContract;
 use semio_plugin::ArtifactToolPublicationLane;
 use semio_plugin::ArtifactView;
 use semio_plugin::ChildContentView;
+
+#[path = "📤️native-brep-pack/🦀️.rs"]
+mod native_brep_pack;
 use semio_plugin::CommandDefinition;
 use semio_plugin::ConfigView;
 use semio_plugin::ContextMenuItemSpec;
@@ -252,12 +255,21 @@ fn attach_result(runtime: &mut CadPlayRuntime, doc: &ArtifactView<'_, CadSnapsho
 impl CadPlayApp {
     /// 🪟️ The one window-chrome implementation both trait entry points share — `interaction` is the
     /// live `"cad"` domain for the request-context twin and empty for the interaction-less one.
-    fn window_engagements_body(doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, view_state: &ViewModel, transient: &CadWorldWindowTransient, selected_count: usize) -> HashMap<String, WindowEngagement> {
+    fn window_engagements_body(doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, view_state: &ViewModel, transient: &CadWorldWindowTransient, selected: &[String]) -> HashMap<String, WindowEngagement> {
         let mut runtime = runtime_of(cfg, transient);
         attach_result(&mut runtime, doc, view_state);
         let labels = cad_labels(view_state);
         let panes = CadComposedPanes::compose(doc.snapshot, &doc.children);
-        let chrome = |engagement, pane| with_group_rows(with_plane_options(engagement, &runtime, &doc.snapshot.construction_planes, &doc.snapshot.layers, pane, labels), &runtime, &panes.pane(pane).objects, pane, view_state.terminology, view_state.locale);
+        let addressed_pane = edit::windows::config::cad_pane_from_view(view_state).ok();
+        let selected_count = selected.len();
+        let chrome = |mut engagement: WindowEngagement, pane| {
+            let objects = &panes.pane(pane).objects;
+            if selected_count != 0 && addressed_pane == Some(pane)
+                && !semio_s_artifact_cad_cad_kit::cad_has_visible_selection(doc.snapshot, objects, &runtime.view, selected) {
+                editor_and_interaction_scope::gate_window_view_catalogue(&mut engagement, view_state);
+            }
+            with_group_rows(with_plane_options(engagement, &runtime, &doc.snapshot.construction_planes, &doc.snapshot.layers, pane, labels), &runtime, objects, pane, view_state.terminology, view_state.locale)
+        };
         HashMap::from([
             (shape::WINDOW_KIND_ID.to_string(), chrome(shape::engagement(&runtime, selected_count, labels, view_state.terminology, view_state.locale), CadPaneId::Shape)),
             (building::WINDOW_KIND_ID.to_string(), chrome(building::engagement(&runtime, selected_count, labels, view_state.terminology, view_state.locale), CadPaneId::Building)),
@@ -310,7 +322,8 @@ impl CadPlayApp {
                 catalogue::build_catalogue_tree(labels, &TreeWindows::for_body(view_state, catalogue::CAD_PLAY_BODY_CATALOGUE), &views).map(semio_plugin::built_to_component_tree)
             }
             inspection::CAD_PLAY_BODY_PROPERTIES => {
-                inspection::build_properties_panel(&view, labels, active_utility, &TreeWindows::for_body(view_state, inspection::CAD_PLAY_BODY_PROPERTIES)).map(semio_plugin::built_to_component_tree)
+                let active_computers = accepted_cad_computer_stat_ids(&cfg.snapshot.contributions_json);
+                inspection::build_properties_panel_with_computers(&view, labels, active_utility, &TreeWindows::for_body(view_state, inspection::CAD_PLAY_BODY_PROPERTIES), &active_computers).map(semio_plugin::built_to_component_tree)
             }
             _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
         }

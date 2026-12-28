@@ -6,29 +6,21 @@
 // #endregion 🧲️Header
 
 // #region 🔌️Adapters
-import { useCallback, useContext, useMemo, useState, type MouseEvent } from "../⚛️react-port/🟦️.ts";
+import { useContext, useMemo } from "../⚛️react-port/🟦️.ts";
 import { type ComponentSceneHostProps } from "@semio-tech/framework";
-import { childElementId, ContextMenuController, HistoryTable, useLabel, type ContextMenuItem, type HistoryColumn } from "@semio-tech/ui-react";
-import { openSurfaceContextMenu, useShellContextMenuFallback, type SurfaceContextMenuResult, useMapContextMenuSpecs } from "../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
+import { childElementId, ContextMenuController, Scrollable, HistoryTable, useLabel, type HistoryColumn } from "@semio-tech/ui-react";
+import { useReviewMenu } from "../🗣️Interpreter/🖱️surface-menu/review.ts";
 import { parseSceneJsonField, WindowInstanceIdContext } from "../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
 // #endregion 🔌️Adapters
 
 //#region 🔖️GraphTimelineHost
 //#region GraphTimelineHost
-export function GraphTimelineHost({ node, onAction, requestContextMenu }: ComponentSceneHostProps) {
+export function GraphTimelineHost(props: ComponentSceneHostProps) {
+  const { node, onAction } = props;
   const scene = node.graphTimeline;
   const windowInstanceId = useContext(WindowInstanceIdContext);
+  const { label, trigger, controller } = useReviewMenu("graphTimeline", props);
   const emptySceneLabel = useLabel("ui.host.emptyScene");
-  const [contextMenu, setContextMenu] = useState<(SurfaceContextMenuResult & { readonly x: number; readonly y: number }) | null>(null);
-  const contextMenuTitleLabel = useLabel(contextMenu?.titleKey ?? "ui.surfaceContextMenu.history");
-  const dispatch = useCallback(
-    (action: string, args?: Record<string, unknown>) => {
-      onAction({ controllerId: node.controllerId, action, args: { surfaceId: node.surfaceId, ...args } });
-    },
-    [node.controllerId, node.surfaceId, onAction],
-  );
-  const mapContextMenu = useMapContextMenuSpecs(dispatch);
-  const shellContextMenuFallback = useShellContextMenuFallback();
   const columns = useMemo(() => {
     if (!scene) return [] as HistoryColumn[];
     try {
@@ -38,38 +30,12 @@ export function GraphTimelineHost({ node, onAction, requestContextMenu }: Compon
     }
   }, [scene]);
 
-  //#region ContextMenu
-  /** 🖱️ `GraphTimelineScene` carries only `columnsJson` — no per-row pick/selection state reaches this host (`HistoryTable` doesn't expose a row-context-menu hook either) — so `hits`/`selection` stay empty per surface convention. */
-  const onContextMenu = useCallback(
-    (event: MouseEvent<HTMLDivElement>): void => {
-      if (!requestContextMenu) return;
-      event.preventDefault();
-      event.stopPropagation();
-      void (async () => {
-        const menu = await openSurfaceContextMenu(
-          requestContextMenu,
-          {
-            menu: { id: "graphTimeline", args: null },
-            surface: { surfaceId: node.surfaceId, kind: "graphTimeline", hits: [], selection: [] },
-            windowInstanceId: windowInstanceId ?? undefined,
-            point: { x: event.clientX, y: event.clientY },
-          },
-          mapContextMenu,
-          shellContextMenuFallback,
-        );
-        setContextMenu({ x: event.clientX, y: event.clientY, ...menu });
-      })();
-    },
-    [mapContextMenu, node.surfaceId, requestContextMenu, shellContextMenuFallback, windowInstanceId],
-  );
-  //#endregion ContextMenu
-
   if (!scene) return <div className="semio-graph-timeline-empty">{emptySceneLabel}</div>;
 
   return (
-    <div className="semio-graph-timeline-host h-full min-h-0 w-full overflow-auto p-single" data-surface-id={node.surfaceId} onContextMenu={onContextMenu}>
+    <Scrollable orientation="both" className="semio-graph-timeline-host h-full min-h-0 min-w-0 w-full overflow-auto overscroll-contain" role="region" aria-label={label} data-surface-id={node.surfaceId} {...trigger()}>
       <HistoryTable
-        id={childElementId(node.surfaceId, "table")}
+        id={childElementId(windowInstanceId ?? node.surfaceId, "table")}
         columns={columns}
         onSelectCheckpoint={(checkpointId) =>
           onAction({
@@ -79,16 +45,8 @@ export function GraphTimelineHost({ node, onAction, requestContextMenu }: Compon
           })
         }
       />
-      <ContextMenuController
-        title={contextMenuTitleLabel}
-        open={contextMenu != null}
-        position={contextMenu ?? { x: 0, y: 0 }}
-        items={contextMenu?.items ?? []}
-        onOpenChange={(open) => {
-          if (!open) setContextMenu(null);
-        }}
-      />
-    </div>
+      <ContextMenuController {...controller} />
+    </Scrollable>
   );
 }
 //#endregion GraphTimelineHost

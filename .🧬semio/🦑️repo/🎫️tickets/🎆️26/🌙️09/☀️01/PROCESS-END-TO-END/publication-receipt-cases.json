@@ -1,0 +1,40 @@
+{
+  "valid": {
+    "kind": "browser-actor-publication-receipt",
+    "scope": {
+      "spaceId": "s",
+      "documentId": "d"
+    },
+    "verifiedSurfaceId": "surface",
+    "appChannelVersion": 28,
+    "activationGeneration": "1",
+    "instanceId": 0,
+    "surfaceRevision": 1,
+    "actionSequence": 1,
+    "status": "applied"
+  },
+  "invalid": [
+    {
+      "status": "other"
+    },
+    {
+      "activationGeneration": "01"
+    },
+    {
+      "appChannelVersion": 27
+    },
+    {
+      "actionSequence": 0
+    },
+    {
+      "extra": true
+    },
+    {
+      "scope": {
+        "spaceId": "s",
+        "documentId": "d",
+        "extra": true
+      }
+    }
+  ]
+}

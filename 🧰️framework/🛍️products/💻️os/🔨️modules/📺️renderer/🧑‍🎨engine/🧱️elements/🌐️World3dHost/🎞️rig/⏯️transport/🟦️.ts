@@ -40,11 +40,11 @@ export function reduceRigTransport(state: RigTransport, event: RigTransportEvent
     case "clips": {
       const playable = event.clips.filter((clip) => !clip.disabled);
       const kept = playable.find((clip) => clip.id === state.clip);
-      if (kept) return kept.duration === state.duration ? state : { ...state, duration: kept.duration, time: clamp(state.time, kept.duration) };
+      if (kept) return kept.duration === state.duration ? state : { ...state, duration: kept.duration, time: clamp(state.time, kept.duration), playing: state.playing && kept.duration > 0 };
       return { ...state, clip: playable[0]?.id ?? null, duration: playable[0]?.duration ?? 0, time: 0, playing: false, posed: false };
     }
     case "select":
-      return event.clip.disabled ? state : { ...state, clip: event.clip.id, duration: event.clip.duration, time: 0, posed: state.posed || state.playing };
+      return event.clip.disabled ? state : { ...state, clip: event.clip.id, duration: event.clip.duration, time: 0, playing: state.playing && event.clip.duration > 0, posed: state.posed || state.playing };
     case "toggle":
       if (state.clip === null) return state;
       if (state.playing) return { ...state, playing: false };

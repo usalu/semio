@@ -1510,6 +1510,12 @@
               "minimum": 0
             }
           }
+        },
+        "creaseDeg": {
+          "description": "The largest angle in degrees at which two faces are shaded as one surface; a sharper edge stays an edge. Without it every edge is shaded smoothly.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 180
         }
       }
     }

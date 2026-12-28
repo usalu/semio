@@ -49,8 +49,13 @@ mod canonical;
 mod source_form_and_json;
 pub use source_form_and_json::{GltfJson, GltfSourceForm};
 
+#[path = "🧵️source-form-and-json/presence.rs"]
+mod presence;
+pub use presence::GltfJsonPresence;
+
 #[path = "🔢️attribute-map-and-defaults/🦀️.rs"]
 mod attribute_map_and_defaults;
+pub use attribute_map_and_defaults::{GltfAttributeMap, GltfAttributeTree};
 use attribute_map_and_defaults::{is_default_alpha_cutoff, is_default_wrap, is_false, is_one_f64, is_vec3_zero, is_vec4_one, is_zero_u64, is_zero_usize};
 
 #[path = "🌳️scene-graph/🦀️.rs"]

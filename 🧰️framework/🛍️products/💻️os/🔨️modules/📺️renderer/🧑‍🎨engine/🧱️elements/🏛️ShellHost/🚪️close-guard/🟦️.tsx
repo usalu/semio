@@ -1,9 +1,8 @@
-import { Surface } from "@semio-tech/ui-react";
+import { SharedBorderRow, Surface, useSharedBorderFrameRef } from "@semio-tech/ui-react";
 import * as React from "../../⚛️react-port/🟦️.ts";
 import { localizedLabelTextV1 } from "../📣️replay-refusal/🟦️.ts";
 import { isUnsavedV1, saveFailureTextV1, type SavedStateV1 } from "../../🛠️ShellHelpers/💾️saved-state/🟦️.ts";
 
-import { SharedBorderRow, sharedBorderlessBoxProps, useSharedBorderFrameRef } from "@semio-tech/ui-react";
 export const CLOSE_GUARD_LABELS_V1 = {
   title: { en: "Unsaved changes", de: "Nicht gespeicherte Änderungen" },
   body: { en: "“{name}” has changes that were not saved. Close anyway and lose them?", de: "„{name}“ hat Änderungen, die nicht gespeichert wurden. Trotzdem schließen und sie verlieren?" },
@@ -61,12 +60,18 @@ export function UnsavedMarker(props: Readonly<{ saved: SavedStateV1; locale: str
   if (!isUnsavedV1(props.saved) || props.saved.kind !== "unsaved") return null;
   const failure = props.saved.failure;
   return (
-    <span data-semio-unsaved-marker="" role="status" aria-live="polite">
-      <span aria-hidden="true">●</span>
-      <span className="sr-only">{closeGuardTextV1("unsaved", props.locale)}</span>
-      {failure === null ? null : <span className="ml-single text-xs">{saveFailureTextV1(failure, props.locale)}</span>}
-      {failure === null || props.onRetry === undefined ? null : <button {...sharedBorderlessBoxProps} type="button" className="ml-single underline" onClick={props.onRetry}>{closeGuardTextV1("retry", props.locale)}</button>}
-    </span>
+    <>
+      <span data-semio-unsaved-marker="" data-shared-border-cell="" role="status" aria-live="polite" className="inline-flex items-center whitespace-nowrap px-single text-xs">
+        <span aria-hidden="true">●</span>
+        <span className="sr-only">{closeGuardTextV1("unsaved", props.locale)}</span>
+        {failure === null ? null : <span className="ps-single">{saveFailureTextV1(failure, props.locale)}</span>}
+      </span>
+      {failure !== null && props.onRetry ? (
+        <button data-shared-border-cell="" type="button" className="min-h-medium whitespace-nowrap px-single text-xs underline" onClick={props.onRetry}>
+          {closeGuardTextV1("retry", props.locale)}
+        </button>
+      ) : null}
+    </>
   );
 }
 

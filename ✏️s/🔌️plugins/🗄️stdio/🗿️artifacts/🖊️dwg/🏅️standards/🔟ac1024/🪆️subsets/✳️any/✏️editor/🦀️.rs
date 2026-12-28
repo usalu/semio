@@ -139,9 +139,9 @@ impl ArtifactEditor for $editor {
         $crate::editor::dwg_ac1024::clipboard::cut(doc.snapshot, &interaction.selection($crate::editor::dwg_ac1024::commands::DOMAIN).ids).unwrap_or_default()
     }
 
-    fn paste_placement(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, interaction: &semio_plugin::app::InteractionView<'_>, placement: semio_plugin::kernel::PastePlacement) -> semio_plugin::kernel::PastePlacement {
+    fn paste_placement(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, interaction: &semio_plugin::app::InteractionView<'_>, placement: semio_plugin::kernel::PastePlacement) -> Result<semio_plugin::kernel::PastePlacement, semio_plugin::kernel::ClipboardError> {
         let shown = interaction.selection($crate::editor::dwg_ac1024::commands::SPACE_DOMAIN).ids.first().and_then(|id| id.parse().ok());
-        $crate::editor::dwg_ac1024::clipboard::place(doc.snapshot, &interaction.selection($crate::editor::dwg_ac1024::commands::DOMAIN).ids, shown, placement)
+        Ok($crate::editor::dwg_ac1024::clipboard::place(doc.snapshot, &interaction.selection($crate::editor::dwg_ac1024::commands::DOMAIN).ids, shown, placement))
     }
 
     fn paste_operations(doc: &ArtifactView<'_, Self::Snapshot>, fragment: &semio_plugin::kernel::ClipboardFragment, placement: &semio_plugin::kernel::PastePlacement) -> Result<Vec<Self::Mutation>, semio_plugin::kernel::ClipboardError> {

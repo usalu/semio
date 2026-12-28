@@ -66,10 +66,10 @@ pub struct PdfCcittParameters {
 }
 
 impl PdfCcittParameters {
-    fn default_columns() -> u32 {
+    const fn default_columns() -> u32 {
         1728
     }
-    fn default_end_of_block() -> bool {
+    const fn default_end_of_block() -> bool {
         true
     }
 }

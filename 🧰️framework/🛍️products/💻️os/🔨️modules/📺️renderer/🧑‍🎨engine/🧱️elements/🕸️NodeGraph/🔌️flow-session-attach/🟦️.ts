@@ -3,6 +3,7 @@
  * 🧱️ Child hook module of {@link ../🟦️.tsx | FlowGraphCanvasHost}: `useFlowSessionAttach` runs the original statements in order and returns the bindings later hooks and the render read; the component merges them into the shared core object.
  */
 
+import { useShellScopeOptional } from "@semio-tech/ui-react";
 import { useCallback, useEffect, useState } from "../../⚛️react-port/🟦️.ts";
 import { EASED_SURFACE_TRAILING_WINDOW_MS, createDemandFrameScheduler } from "@semio-tech/framework/canvas/react-renderer";
 import { nodeGraphActions } from "@semio-tech/framework";
@@ -28,6 +29,7 @@ import type { FlowCoreAfterFlowInteractionPublication } from "../🧾️flow-int
 export type FlowCoreAfterFlowSessionAttach = FlowCoreAfterFlowInteractionPublication & ReturnType<typeof useFlowSessionAttach>;
 
 export function useFlowSessionAttach(core: FlowCoreAfterFlowInteractionPublication) {
+  const scope = useShellScopeOptional();
   const {
     scene, surfaceId, sessionRef, schedulerRef, surfaceReadyRef, gpuCanvasRef, containerRef,
     canvasGeneration, framedGraphSignatureRef, attachedSurfaceRef, sessionReady, setSessionReady, appCatalogueRef,
@@ -118,7 +120,7 @@ export function useFlowSessionAttach(core: FlowCoreAfterFlowInteractionPublicati
         if (opening.fitted) {
           dispatchRef.current(nodeGraphActions.viewport, nodeGraphViewportActionArgs(opening.camera));
         }
-        syncFlowCanvasTheme(session);
+        syncFlowCanvasTheme(session, scope?.rootRef.current ?? undefined);
         syncSurfaceSize();
         renderFlow();
         paintOverlays();
@@ -147,7 +149,7 @@ export function useFlowSessionAttach(core: FlowCoreAfterFlowInteractionPublicati
       attachment.cancel();
       cleanupAttached?.();
     };
-  }, [applySceneHover, sessionReady, isGestureActive, paintOverlays, renderFlow, surfaceId, syncSurfaceSize, canvasGeneration]);
+  }, [applySceneHover, sessionReady, isGestureActive, paintOverlays, renderFlow, surfaceId, syncSurfaceSize, canvasGeneration, scope]);
 
   /** 🎬️ Hands the session the current scene and re-frames only when the graph left the view. Held as a
    * callback rather than inlined in the effect so a gesture that deferred a scene can run the very

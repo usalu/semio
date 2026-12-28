@@ -1,0 +1,5 @@
+[
+  { "end": "producer-close", "disposition": "retry" },
+  { "end": "packet-close", "disposition": "retry" },
+  { "end": "packet-commit", "disposition": "presented" }
+]

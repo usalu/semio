@@ -16,7 +16,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [features]
-brep = ["dep:semio-framework-job", "dep:semio-framework-mesh-engine", "dep:semio-os-channel", "dep:semio-os-store-text-io", "dep:semio-os-store-space", "dep:semio-os-store-envelope", "dep:semio-os-spr", "dep:semio-s-artifact-stdio-binary-snapshot", "dep:semio-s-artifact-stdio-semio-brep-schema", "semio-s-artifact-stdio-semio-brep-schema/owned-receiving", "dep:semio-framework-3d-brep-representation", "dep:semio-framework-3d-brep-tessellation"]
+brep = ["dep:semio-framework-job", "dep:semio-framework-mesh-engine", "dep:semio-os-channel", "dep:semio-os-store-text-io", "dep:semio-os-store-space", "dep:semio-os-store-envelope", "dep:semio-os-spr", "dep:semio-s-artifact-stdio-binary-snapshot", "dep:semio-s-artifact-stdio-semio-brep-schema", "dep:semio-s-artifact-stdio-semio-brep-snapshot", "semio-s-artifact-stdio-semio-brep-schema/owned-receiving", "dep:semio-framework-3d-brep-representation", "dep:semio-framework-3d-brep-tessellation"]
 mesh = ["dep:semio-framework-async", "dep:semio-framework-io-base64", "dep:semio-plugin", "dep:semio-s-artifact-stdio-gltf-model", "dep:semio-s-artifact-stdio-semio-mesh", "dep:semio-s-artifact-stdio-semio-mesh-export", "dep:semio-s-artifact-stdio-semio-mesh-import"]
 
 [dependencies]
@@ -43,6 +43,7 @@ semio-s-artifact-stdio-semio-mesh-export = { path = "../../../../🗄️stdio/�
 semio-s-artifact-stdio-semio-mesh-import = { path = "../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📥️import/📦️packages/🦀️rust", default-features = false, optional = true }
 
 semio-s-artifact-stdio-semio-brep-schema = { path = "../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🧬️schema/📦️packages/🦀️rust", optional = true }
+semio-s-artifact-stdio-semio-brep-snapshot = { path = "../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🧬️schema/📸️snapshot/📦️packages/🦀️rust", optional = true }
 
 semio-framework-3d-brep-representation = { path = "../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/📦️packages/🦀️rust", optional = true }
 

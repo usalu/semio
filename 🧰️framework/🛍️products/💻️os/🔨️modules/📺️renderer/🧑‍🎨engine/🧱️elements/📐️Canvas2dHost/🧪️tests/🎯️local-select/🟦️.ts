@@ -65,11 +65,10 @@ describe("the local region test", () => {
 });
 
 describe("the session's pending selection", () => {
-  const scene = (overlayIds: readonly string[]) => JSON.stringify([{ id: "meta:utility", role: "meta", utility: "selectDirect", localSelect: true }, node("node-a", 10, 10), line("el-a", 10, 10, 90, 10), ...overlayIds.map((id) => ({ ...node(id, 10, 10), overlay: true }))]);
+  const scene = (overlayIds: readonly string[], localDrag?: "rectangle") => JSON.stringify([{ id: "meta:utility", role: "meta", utility: "selectDirect", localSelect: true, localDrag }, node("node-a", 10, 10), line("el-a", 10, 10, 90, 10), ...overlayIds.map((id) => ({ ...node(id, 10, 10), overlay: true }))]);
   const mounted = (json: () => string) => {
     const live = new JsonLayersCanvasSession(json, { x: 0, y: 0, zoom: 1 }, () => undefined, () => Promise.resolve());
     live.setSize(640, 480, 1);
-    (live as any).localSelect = true;
     return live;
   };
 
@@ -99,8 +98,7 @@ describe("the session's pending selection", () => {
   });
 
   it("marks a marquee's covered layers when the drag is released", () => {
-    const live = mounted(() => scene([]));
-    (live as any).localDrag = "rectangle";
+    const live = mounted(() => scene([], "rectangle"));
     live.pointerDown(300, 220, 0, false, none);
     live.pointerMove(420, 300, none);
     live.pointerUp(420, 300, none);

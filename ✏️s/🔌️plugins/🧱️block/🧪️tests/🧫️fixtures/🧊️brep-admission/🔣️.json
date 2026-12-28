@@ -75,6 +75,145 @@
       0
     ]
   ],
+  "facePreviews": [
+    {"outline": "squarePositions", "area": 2, "minimumTriangles": 2},
+    {"outline": "concavePositions", "area": 1.5, "minimumTriangles": 3}
+  ],
+  "crossedPositions": [[0, 0, 0], [3, 2, 0], [0, 2, 0], [2, 0, 0]],
+  "flatPositions": [[0, 0, 0], [1, 0, 0], [2, 0, 0]],
+  "openingFaces": [
+    {"name": "window", "outer": [[0, 0, 0], [4, 0, 0], [4, 4, 0], [0, 4, 0]], "inner": [[1, 1, 0], [1, 3, 0], [3, 3, 0], [3, 1, 0]], "area": 12, "vertices": 8, "triangles": 8},
+    {"name": "outside", "outer": [[0, 0, 0], [4, 0, 0], [4, 4, 0], [0, 4, 0]], "inner": [[5, 1, 0], [5, 3, 0], [6, 3, 0], [6, 1, 0]], "area": null},
+    {"name": "touching", "outer": [[0, 0, 0], [4, 0, 0], [4, 4, 0], [0, 4, 0]], "inner": [[0, 1, 0], [0, 3, 0], [2, 3, 0], [2, 1, 0]], "area": null}
+  ],
+  "circularTrims": {
+    "radius": 1,
+    "center": [0, 0, 0],
+    "axis": [0, 0, 1],
+    "anchor": [1, 0, 0],
+    "deflection": 0.01,
+    "cases": [
+      {"end": [1, 0, 0], "closed": true, "sweepTurns": 1, "segments": 23},
+      {"end": [0, 1, 0], "closed": false, "sweepTurns": 0.25, "segments": 6},
+      {"end": [0, -1, 0], "closed": false, "sweepTurns": 0.75, "segments": 17},
+      {"end": [0, 1, 0.1], "closed": false, "sweepTurns": null, "segments": null},
+      {"end": [0, 2, 0], "closed": false, "sweepTurns": null, "segments": null}
+    ],
+    "diskPreviewArea": 3.1026628683057793
+  },
+  "ellipticTrims": {
+    "center": [0, 0, 0],
+    "axis": [0, 0, 1],
+    "anchor": [0, 2, 0],
+    "majorRadius": 2,
+    "minorRadius": 1,
+    "deflection": 0.01,
+    "cases": [
+      {"end": [0, 2, 0], "closed": true, "sweepTurns": 1, "segments": 32},
+      {"end": [-1, 0, 0], "closed": false, "sweepTurns": 0.25, "segments": 8},
+      {"end": [1, 0, 0], "closed": false, "sweepTurns": 0.75, "segments": 24},
+      {"end": [-1, 0, 0.1], "closed": false, "sweepTurns": null, "segments": null},
+      {"end": [-2, 0, 0], "closed": false, "sweepTurns": null, "segments": null}
+    ],
+    "diskPreviewArea": 6.242890304516104
+  },
+  "splineTrim": {
+    "degree": 2,
+    "controls": [[0, 0, 0], [0.5, -0.8, 0], [1, -1, 0], [1.5, -0.6, 0], [2, 0, 0]],
+    "weights": [1, 0.7, 1.3, 0.8, 1],
+    "knots": [0, 0, 0, 0.3, 0.7, 1, 1, 1],
+    "partialRange": [0.2, 0.76],
+    "deflection": 0.01,
+    "maximumPoints": 64
+  },
+  "axialSheets": [
+    {"name": "quarter-cylinder", "kind": "cylinder", "height": [0, 1], "sweepTurns": 0.25, "radius": 0.25},
+    {"name": "quarter-cone", "kind": "cone", "height": [1, 1.05], "sweepTurns": 0.25, "halfAngle": 0.03}
+  ],
+  "periodicCylinder": {
+    "kind": "cylinder",
+    "radius": 0.051,
+    "sweepTurns": 1,
+    "height": [0, 1],
+    "subdivisions": 24,
+    "sideVertices": 48,
+    "solidVertices": 96,
+    "solidTriangles": 92
+  },
+  "expandedAxialPreview": {
+    "radiusFactor": 6,
+    "subdivisions": 18,
+    "vertices": 86,
+    "triangles": 76
+  },
+  "cappedAxialShell": {
+    "shellId": "capped-shell",
+    "solidId": "capped-quarter-cylinder",
+    "radius": 0.1,
+    "height": 1,
+    "sweepTurns": 0.25,
+    "expectedVolume": 0.007853981633974483,
+    "vertices": [[0, 0.1, 0], [-0.1, 0, 0], [-0.1, 0, 1], [0, 0.1, 1], [0, 0, 0], [0, 0, 1]],
+    "faces": [
+      {"id": "curved", "vertices": [0, 1, 2, 3]},
+      {"id": "base", "vertices": [1, 0, 4]},
+      {"id": "cap", "vertices": [3, 2, 5]},
+      {"id": "radial-start", "vertices": [0, 3, 5, 4]},
+      {"id": "radial-end", "vertices": [2, 1, 4, 5]}
+    ]
+  },
+  "doubleAxialShell": {
+    "shellId": "capped-shell",
+    "solidId": "capped-half-cylinder",
+    "radius": 0.025,
+    "height": 1,
+    "sweepTurns": 0.5,
+    "expectedVolume": 0.0009817477042468104,
+    "vertices": [[0, 0.025, 0], [-0.025, 0, 0], [-0.025, 0, 1], [0, 0.025, 1], [0, -0.025, 0], [0, -0.025, 1]],
+    "faces": [
+      {"id": "curved-a", "vertices": [0, 1, 2, 3]},
+      {"id": "curved-b", "vertices": [1, 4, 5, 2]},
+      {"id": "base", "vertices": [4, 1, 0]},
+      {"id": "cap", "vertices": [3, 2, 5]},
+      {"id": "radial", "vertices": [0, 3, 5, 4]}
+    ]
+  },
+  "cylinderConeShell": {
+    "shellId": "capped-shell",
+    "solidId": "cylinder-cone-quarter",
+    "radius": 0.0225,
+    "height": 1.09,
+    "sweepTurns": 0.25,
+    "expectedVolume": 0.00043670976608384954,
+    "expectedMesh": {"vertices": 48, "triangles": 36},
+    "vertices": [[0, 0.0225, 0], [-0.0225, 0, 0], [0, 0.0225, 1], [-0.0225, 0, 1], [0, 0.024525, 1.09], [-0.024525, 0, 1.09], [0, 0, 0], [0, 0, 1.09]],
+    "faces": [
+      {"id": "curved-cylinder", "vertices": [0, 1, 3, 2]},
+      {"id": "curved-cone", "halfAngle": 0.022496204277883902, "vertices": [2, 3, 5, 4]},
+      {"id": "base", "vertices": [1, 0, 6]},
+      {"id": "cap", "vertices": [4, 5, 7]},
+      {"id": "radial-start", "vertices": [0, 2, 4, 7, 6]},
+      {"id": "radial-end", "vertices": [5, 3, 1, 6, 7]}
+    ]
+  },
+  "throughHole": {
+    "shellId": "through-hole-shell",
+    "solidId": "through-hole-solid",
+    "vertices": [[0, 0, 0], [4, 0, 0], [4, 4, 0], [0, 4, 0], [1, 1, 0], [3, 1, 0], [3, 3, 0], [1, 3, 0], [0, 0, 2], [4, 0, 2], [4, 4, 2], [0, 4, 2], [1, 1, 2], [3, 1, 2], [3, 3, 2], [1, 3, 2]],
+    "expectedVolume": 24,
+    "faces": [
+      {"id": "lower", "vertices": [3, 2, 1, 0], "holes": [[4, 5, 6, 7]]},
+      {"id": "upper", "vertices": [8, 9, 10, 11], "holes": [[15, 14, 13, 12]]},
+      {"id": "outer-0", "vertices": [0, 1, 9, 8]},
+      {"id": "inner-0", "vertices": [5, 4, 12, 13]},
+      {"id": "outer-1", "vertices": [1, 2, 10, 9]},
+      {"id": "inner-1", "vertices": [6, 5, 13, 14]},
+      {"id": "outer-2", "vertices": [2, 3, 11, 10]},
+      {"id": "inner-2", "vertices": [7, 6, 14, 15]},
+      {"id": "outer-3", "vertices": [3, 0, 8, 11]},
+      {"id": "inner-3", "vertices": [4, 7, 15, 12]}
+    ]
+  },
   "secondFacePositions": [
     [
       4,

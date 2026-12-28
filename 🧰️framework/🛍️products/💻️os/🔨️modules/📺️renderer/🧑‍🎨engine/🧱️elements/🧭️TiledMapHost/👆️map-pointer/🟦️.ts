@@ -1,9 +1,9 @@
 /** 👆️ TiledMapHost pointer: the pointer state, the marquee reset, the feature selection emitter and the canvas pointer, context menu and gesture effect. */
-import { WindowInstanceIdContext } from "../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
-import { useContext, useCallback, useEffect, useRef, useState } from "../../⚛️react-port/🟦️.ts";
+import { capturePointerIfDownV1, editorOwnsEscape } from "../../⌨️editor-input/🟦️.ts";
+import { useCallback, useEffect, useRef, useState } from "../../⚛️react-port/🟦️.ts";
 import { marqueeCoverageFromGesture, marqueeModeFromModifiers, screenRectFromPoints, type SelectionMarqueePoint, type SelectionMarqueeMethod } from "@semio-tech/ui-react";
 import { GestureRecognizer, applyPinchToCamera, type MergeMode } from "@semio-tech/framework";
-import { openSurfaceContextMenu } from "../../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
+import { useWindowSurfaceMenuV1 } from "../../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
 import { asPersonChoice } from "../../🗣️Interpreter/🙋️person-choice/🟦️.ts";
 import { getTiledMapCameraLimits, parseMapClusterCamera, MAP_MARQUEE_THRESHOLD_PX, mapFeatureHoverActionArgs, mapFeatureSelectionActionArgs, mapLayerIdsFlat, parseMapHoveredFeature, parseMapLayerIds, parseMapLonLat, parseMapScreenHoles, parseMapScreenShape, type MapCamera, type MapLonLat } from "../📐️map-parsing/🟦️.ts";
 import { mapMoveArgs, resolveMapMoveTarget, type MapMoveTarget } from "../🚚️feature-move/🟦️.ts";
@@ -19,10 +19,11 @@ type FeatureMove = { target: MapMoveTarget; start: SelectionMarqueePoint; from: 
 // #region TiledMapHost
 /** 👆️ Wires the canvas pointer gestures, marquee selection, hover and context menu. */
 export function useMapPointer(core: MapCore2) {
-  const windowInstanceId = useContext(WindowInstanceIdContext);
+  const { editing, windowInstanceId } = core;
+  const startMenu = useWindowSurfaceMenuV1(core.node.controllerId, core.node.surfaceId, !!core.scene && !!core.requestContextMenu, core.setContextMenu);
   const { canvasRef, clientToLocal, dispatch, editingRef, mapTiledContextMenu, mirrorSessionCameraToReact, node, overlayIndex, panningRef, queryFeatureHits, queryHit, queryHitFeature, renderAttempt, rendererRef, rendererUnavailable, requestContextMenu, scene, selectionMethod, setContextMenu, setMarqueeOverlay, setMovePreview, shellContextMenuFallback, shellScope, userAdjustedCameraRef } = core;
   const pointer = useRef({
-    leftDown: false,
+    leftPointer: null as number | null,
     middlePan: null as MiddlePan | null,
     marqueeTracking: false,
     marqueeActive: false,
@@ -77,10 +78,33 @@ export function useMapPointer(core: MapCore2) {
   const touchContact = useRef<TouchContact | null>(null);
 
   useEffect(() => {
+    cancelHover();
+    const canvas = canvasRef.current;
+    const release = (id: number) => {
+      if (canvas?.hasPointerCapture?.(id)) canvas.releasePointerCapture(id);
+    };
+    if (pointer.current.leftPointer !== null) {
+      release(pointer.current.leftPointer);
+      pointer.current.leftPointer = null;
+      resetMarquee();
+      endMove();
+    }
+    if (touchContact.current && !touchContact.current.panning) {
+      for (const { pointerId } of gestureRecognizer.pointers) {
+        gestureRecognizer.up(pointerId);
+        release(pointerId);
+      }
+      touchContact.current = null;
+      endMove();
+    }
+    if (!panningRef.current && canvasRef.current) canvasRef.current.style.cursor = "";
+  }, [editing.tool, selectionMethod, gestureRecognizer, cancelHover, resetMarquee, endMove, panningRef, canvasRef]);
+
+  useEffect(() => {
     if (rendererUnavailable) {
       for (const contact of gestureRecognizer.pointers) gestureRecognizer.up(contact.pointerId);
       touchContact.current = null;
-      pointer.current.leftDown = false;
+      pointer.current.leftPointer = null;
       pointer.current.middlePan = null;
       pointer.current.marqueeTracking = false;
       pointer.current.marqueeActive = false;
@@ -235,10 +259,10 @@ export function useMapPointer(core: MapCore2) {
       cancelHover();
       const point = clientToLocal(event.clientX, event.clientY);
       if (event.pointerType === "touch") {
-        if (pointer.current.leftDown || pointer.current.middlePan) return;
+        if (pointer.current.leftPointer !== null || pointer.current.middlePan) return;
         event.preventDefault();
         const verdict = gestureRecognizer.down({ pointerId: event.pointerId, ...point });
-        canvas.setPointerCapture?.(event.pointerId);
+        capturePointerIfDownV1(canvas, event.pointerId);
         if (verdict.kind === "single") {
           touchContact.current = { start: point, position: point, panning: false, move: beginMove(point, event) };
         } else if (verdict.kind === "pinchBegin") {
@@ -251,28 +275,33 @@ export function useMapPointer(core: MapCore2) {
         }
         return;
       }
-      if (gestureRecognizer.pointers.length > 0) return;
+      if (gestureRecognizer.pointers.length > 0 || pointer.current.leftPointer !== null || pointer.current.middlePan) return;
       if (event.button === 0) {
-        pointer.current.leftDown = true;
+        pointer.current.leftPointer = event.pointerId;
         pointer.current.move = beginMove(point, event);
         pointer.current.marqueeTracking = pointer.current.move === null && !editingRef.current?.captures;
         pointer.current.marqueeActive = false;
         pointer.current.start = point;
         pointer.current.points = [point];
-        canvas.setPointerCapture?.(event.pointerId);
+        capturePointerIfDownV1(canvas, event.pointerId);
         return;
       }
       if (event.button === 1) {
         event.preventDefault();
         pointer.current.middlePan = { pointerId: event.pointerId, button: 1, position: point };
-        canvas.setPointerCapture?.(event.pointerId);
+        capturePointerIfDownV1(canvas, event.pointerId);
         beginPan(point);
       }
     };
     const onPointerMove = (event: PointerEvent): void => {
-      const point = clientToLocal(event.clientX, event.clientY);
       if (event.pointerType === "touch") {
         if (!gestureRecognizer.pointers.some(({ pointerId }) => pointerId === event.pointerId)) return;
+      } else {
+        const owner = pointer.current.leftPointer ?? pointer.current.middlePan?.pointerId;
+        if (owner === undefined ? event.target !== canvas : event.pointerId !== owner) return;
+      }
+      const point = clientToLocal(event.clientX, event.clientY);
+      if (event.pointerType === "touch") {
         event.stopPropagation();
         const verdict = gestureRecognizer.move({ pointerId: event.pointerId, ...point });
         if (verdict.kind === "pinch") {
@@ -300,10 +329,10 @@ export function useMapPointer(core: MapCore2) {
         dragMove(pointer.current.move, point);
         return;
       }
-      if (pointer.current.leftDown && editingRef.current?.captures) {
+      if (pointer.current.leftPointer !== null && editingRef.current?.captures) {
         const { start } = pointer.current;
         if (Math.hypot(point.x - start.x, point.y - start.y) < MAP_MARQUEE_THRESHOLD_PX) return;
-        pointer.current.leftDown = false;
+        pointer.current.leftPointer = null;
         pointer.current.middlePan = { pointerId: event.pointerId, button: 0, position: start };
         beginPan(start);
         movePan(pointer.current.middlePan, point);
@@ -329,15 +358,16 @@ export function useMapPointer(core: MapCore2) {
     const onPointerUp = (event: PointerEvent): void => {
       if (event.pointerType === "touch") return finishTouch(event);
       if (gestureRecognizer.pointers.length > 0) return;
-      event.stopPropagation();
       const pan = pointer.current.middlePan;
       if (pan?.button === event.button && pan.pointerId === event.pointerId) {
+        event.stopPropagation();
         finishMiddlePan(event, pan);
         return;
       }
-      if (event.button !== 0 || !pointer.current.leftDown) return;
+      if (event.button !== 0 || pointer.current.leftPointer !== event.pointerId) return;
+      event.stopPropagation();
       const point = clientToLocal(event.clientX, event.clientY);
-      pointer.current.leftDown = false;
+      pointer.current.leftPointer = null;
       if (canvas.hasPointerCapture?.(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
       const distance = Math.hypot(point.x - pointer.current.start.x, point.y - pointer.current.start.y);
       const mode = marqueeModeFromModifiers(event, shellScope?.selection(windowInstanceId).get());
@@ -370,8 +400,8 @@ export function useMapPointer(core: MapCore2) {
       if (gestureRecognizer.pointers.length > 0) return;
       const pan = pointer.current.middlePan;
       if (pan && pan.pointerId !== event.pointerId) return;
-      if (!pan && !pointer.current.leftDown) return;
-      pointer.current.leftDown = false;
+      if (!pan && pointer.current.leftPointer !== event.pointerId) return;
+      pointer.current.leftPointer = null;
       setCursor("");
       resetMarquee();
       endMove();
@@ -379,10 +409,10 @@ export function useMapPointer(core: MapCore2) {
       else if (canvas.hasPointerCapture?.(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
     };
     const onEscape = (event: KeyboardEvent): void => {
-      if (event.key !== "Escape" || !(pointer.current.move || touchContact.current?.move)) return;
+      if (!(pointer.current.move || touchContact.current?.move) || !editorOwnsEscape(canvas, event)) return;
       event.preventDefault();
       event.stopPropagation();
-      pointer.current.leftDown = false;
+      pointer.current.leftPointer = null;
       if (touchContact.current?.move) touchContact.current = null;
       setCursor("");
       endMove();
@@ -392,17 +422,17 @@ export function useMapPointer(core: MapCore2) {
       event.stopPropagation();
       if (!requestContextMenu || !scene) return;
       touchContact.current = null;
-      pointer.current.leftDown = false;
+      pointer.current.leftPointer = null;
       endMove();
       resetMarquee();
-      void (async () => {
+      void startMenu(canvas, async (openMenu) => {
         const point = clientToLocal(event.clientX, event.clientY);
         const feature = queryHitFeature(point);
         const place = parseMapLonLat(rendererRef.current?.session.lonLatAtScreenJson(point.x, point.y));
         const hits = [...(feature ? [{ domain: feature.kind, id: feature.id }] : []), ...(place ? [{ domain: "coordinate", id: `${place[0]},${place[1]}` }] : [])];
         const selection = parseMapLayerIds(scene.selectionJson);
         const selectionGroups=overlayIndex.layers.flatMap(layer=>{const ids=selection[layer.id];return layer.granularity&&ids&&ids.length>0?[{domain:layer.granularity,ids:[...ids]}]:[];});
-        const menu = await openSurfaceContextMenu(
+        const menu = await openMenu(
           requestContextMenu,
           {
             menu: { id: "tiledMap", args: null },
@@ -412,8 +442,9 @@ export function useMapPointer(core: MapCore2) {
           mapTiledContextMenu,
           shellContextMenuFallback,
         );
-        setContextMenu({ open: menu.items.length > 0, position: { x: event.clientX, y: event.clientY }, ...menu });
-      })();
+        if (!menu) return;
+        setContextMenu({ position: { x: event.clientX, y: event.clientY }, ...menu });
+      });
     };
     canvas.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("pointermove", onPointerMove);
@@ -431,7 +462,7 @@ export function useMapPointer(core: MapCore2) {
       canvas.removeEventListener("contextmenu", onContextMenu);
       window.removeEventListener("keydown", onEscape, true);
     };
-  }, [clientToLocal, dispatch, emitFeatureSelection, gestureRecognizer, mapTiledContextMenu, mirrorSessionCameraToReact, overlayIndex, queryFeatureHits, queryHit, queryHitFeature, renderAttempt, rendererUnavailable, requestContextMenu, resetMarquee, scene, selectionMethod, shellContextMenuFallback, shellScope, windowInstanceId]);
+  }, [startMenu, clientToLocal, dispatch, emitFeatureSelection, gestureRecognizer, mapTiledContextMenu, mirrorSessionCameraToReact, overlayIndex, queryFeatureHits, queryHit, queryHitFeature, renderAttempt, rendererUnavailable, requestContextMenu, resetMarquee, scene, selectionMethod, shellContextMenuFallback, shellScope, windowInstanceId]);
   return { emitFeatureSelection };
 }
 

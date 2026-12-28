@@ -20,7 +20,7 @@ extern crate semio_framework_value_derive as value_derive;
 use semio_s_artifact_block_3d_mutations::Block3dMutation;
 use semio_s_artifact_block_3d_model::{artifact_kind, Block3dSnapshot, BLOCK3D_DIALECT, BLOCK_3D_SCHEMA};
 use semio_s_artifact_block_3d_editor_commands::patch_object_kind;
-use semio_s_artifact_block_3d_editor_commands::{export_snapshot, import_snapshot, open_import_snapshot};
+use semio_s_artifact_block_3d_editor_commands::{export_brep_source, export_puzzle_catalog, export_snapshot, import_snapshot, open_import_snapshot};
 use semio_s_plugin_block_exchange::Publication;
 use semio_s_artifact_block_3d_editor_commands::set_camera;
 use semio_s_artifact_block_3d_editor_commands::{add_representation, patch_representation, remove_representation};
@@ -180,6 +180,14 @@ pub fn block3d_io() -> semio_plugin::AppIo {
 //#endregion 🔖️Io
 
 //#region 🔖️Commands
+#[path = "🎮️commands/🗂️open-import-brep/🦀️.rs"]
+mod open_import_brep;
+fn brep_surface_selection(state: &crate::protocol::InteractionState) -> &[String] {
+    state.selection.get(crate::BLOCK3D_INTERACTION_VORTEX)
+        .filter(|selection| selection.granularity == crate::BLOCK3D_GRANULARITY_SURFACE)
+        .map_or(&[], |selection| selection.ids.as_slice())
+}
+
 semio_plugin::app_commands! {
     /// 🎯️ `Block3dPlayApp::Command` — the SOLE dispatch surface for block3d's own behavior, covering
     /// every action `create_block3d_app` declares. Row order is the binary variant ordinal: appending
@@ -212,6 +220,9 @@ semio_plugin::app_commands! {
         "exportSnapshot" as "exportSnapshot" => export_snapshot::ExportSnapshot,
         "openImportSnapshot" as "openImportSnapshot" => open_import_snapshot::OpenImportSnapshot,
         "importSnapshot" as "importSnapshot" => import_snapshot::ImportSnapshot,
+        "openImportBrep" as "openImportBrep" => open_import_brep::OpenImportBrep,
+        "exportBrepSource" as "exportBrepSource" => export_brep_source::ExportBrepSource,
+        "exportPuzzleCatalog" as "exportPuzzleCatalog" => export_puzzle_catalog::ExportPuzzleCatalog,
     }
 }
 //#endregion 🔖️Commands
@@ -221,6 +232,10 @@ mod retained_commands;
 use self::retained_commands::*;
 #[path = "📂️brep-import/🦀️.rs"]
 mod brep_import;
+#[path = "🧊️mesh-verifier.rs"]
+mod mesh_verifier;
+#[path = "📂️mesh-import/🦀️.rs"]
+mod mesh_import;
 
 #[path = "📬️store-preparation/🦀️.rs"]
 mod store_preparation;

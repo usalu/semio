@@ -1,0 +1,43 @@
+{
+  "waiter": {
+    "arrival": 1000000,
+    "minimum": 2112
+  },
+  "steps": [
+    {
+      "at": 1001000,
+      "observedRoom": 1110,
+      "reachable": 1350,
+      "reason": "queue-order",
+      "since": 1001000
+    },
+    {
+      "at": 1010000,
+      "observedRoom": 1200,
+      "reachable": 1500,
+      "reason": "memory",
+      "since": 1001000
+    },
+    {
+      "at": 1011000,
+      "observedRoom": 1200,
+      "reachable": 4000,
+      "reason": "memory",
+      "since": null
+    },
+    {
+      "at": 1030000,
+      "observedRoom": 1400,
+      "reachable": 1900,
+      "reason": "memory",
+      "since": 1030000
+    },
+    {
+      "at": 1050000,
+      "observedRoom": 2112,
+      "reachable": 2600,
+      "reason": "fits",
+      "since": null
+    }
+  ]
+}

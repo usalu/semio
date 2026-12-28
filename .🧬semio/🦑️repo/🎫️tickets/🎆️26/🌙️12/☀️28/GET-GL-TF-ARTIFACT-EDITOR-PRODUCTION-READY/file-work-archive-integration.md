@@ -1,0 +1,11 @@
+# Test-mounted FileWork archive preflight
+
+The editor test fixture now uses the model-owned `StableSource` nominal type through the model `testing` feature. A Source-bound, owner-address-bound `SourceExclusive` permit is acquired under the original operation and paid before the direct path can move its released vector. The model-local neutral custody test exercises a real original operation, denial, a foreign owner, cancellation, and paid retirement. No normal runtime dependency or live command routing was added.
+
+For a single archive, the test-only `FileWork` drives the actual `SourcePreflight` against the same immutable Source, ordinal and epoch, reports actual work as progress, and closes the cursor before its source. Its next phase remains honestly pending at `gltf-import-archive-members`: preflight provides aggregate admission only, not a member frontier or assembled snapshot. Mixed/multiple archive cases remain pending at their previous stage. Production import modes and live activation are untouched. Full cancellation requires connecting verified member conversion, snapshot assembly, parser/publication and the registered job; none is claimed here.
+
+Changed model files, relative to `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any`: `🧬️schema/📦️packages/🦀️rust/Cargo.toml`; `🚪️io/🎬️scene-assembly/🦀️.rs`; `🚪️io/🎬️scene-assembly/📦️package/🦀️.rs`; `🚪️io/🎬️scene-assembly/📦️package/🧵️intake/🦀️.rs`; `🧵️intake/🧺️source/🦀️.rs`; `🧵️intake/🧺️source/🧪️tests/🦀️.rs` and `exclusive.json`; `🧵️intake/🧭️preflight/🦀️.rs`. The latter three paths are under `🚪️io/🎬️scene-assembly/📦️package`.
+
+Changed editor files under `✏️editor`: `📦️packages/🦀️rust/Cargo.toml`; `🎞️retained-import/🪨️stable-source/🦀️.rs`; `🎞️retained-import/👷️file-work/🦀️.rs`; `🎞️retained-import/👷️file-work/🧪️tests/🦀️.rs` and `archive-work.json`.
+
+Independent Python `zipfile` validates the stored and deflated archive fixtures, sizes, CRC through reads, compression methods, path, and JSON content: `file-work-archive-oracle.py` passed. Both Cargo manifests parse and confirm feature gating. Tree-sitter parsed nine changed Rust files. Native Rust type checking and the model/editor fixture tests have not run: these are required before treating the seam as verified. No build was started by this worker.

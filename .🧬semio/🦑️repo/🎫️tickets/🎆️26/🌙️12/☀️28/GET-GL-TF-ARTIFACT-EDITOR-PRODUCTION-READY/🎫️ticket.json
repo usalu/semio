@@ -1,0 +1,20 @@
+{
+  "title": "Get glTF artifact editor production ready",
+  "emoji": "🧊",
+  "status": "open",
+  "description": "Deliver a robust and interactive glTF artifact editor with rich previews and verified performance. Build and verify the static GitHub Pages deliverable in the local gltf.semio-tech.com checkout for the user to commit and push.",
+  "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-OS/RUNNING-S/RUNNING-PLUGINS/RUNNING-STDIO/RUNNING-GLTF",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-28 03:45:15",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "5b95ae54f99c58879f2de4f040639aa7ec776a0c",
+      "prompt": "Deliver a robust and interactive glTF artifact editor with rich previews and verified performance. Build and verify the static GitHub Pages deliverable in the local gltf.semio-tech.com checkout for the user to commit and push.",
+      "llm": "codex",
+      "effort": "medium"
+    }
+  ]
+}

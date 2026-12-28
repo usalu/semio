@@ -254,6 +254,8 @@ pub struct PendingBoundedEmission<A: ArtifactApp> {
     pub refusal: Option<semio_plugin_decl_app::tool_contract::ArtifactBoundedToolFault>,
 }
 
+pub use semio_plugin_decl_views::CapturedDocumentIncarnation;
+
 #[doc(hidden)]
 pub struct PendingLatestWinsCommand<A: ArtifactApp> {
     pub mounted_origin: Option<semio_framework::kernel::MountedUiActionOrigin>,
@@ -278,6 +280,7 @@ pub struct PendingLatestWinsCommand<A: ArtifactApp> {
     pub retain_composed_result:bool,
     pub operation: semio_framework_job::Operation,
     pub admission_generation: u64,
+    pub document_incarnation: CapturedDocumentIncarnation,
     pub source_identity:semio_framework_job::OriginalSourceBinding,
     pub revision: [u8; 32],
     pub lease: Option<ToolCancellationLease>,

@@ -1,0 +1,24 @@
+[package]
+name = "semio-framework-holder-census"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The one census of who holds a file, a mount or a tree: held, free or unknown with the reason."
+workspace = "../../../../../.."
+
+[package.metadata.semio]
+role = "tool"
+id = "holder-census"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-io-ordered-json = { path = "../../../../🚪️io/📐️ordered-json/📦️packages/🦀️rust" }
+
+[[test]]
+name = "cases"
+path = "../../🧪️tests/🦀️.rs"

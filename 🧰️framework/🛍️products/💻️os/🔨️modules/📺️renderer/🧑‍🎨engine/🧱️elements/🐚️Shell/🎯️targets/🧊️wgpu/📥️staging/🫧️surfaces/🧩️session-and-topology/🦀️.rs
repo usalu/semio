@@ -39,6 +39,23 @@ impl SettleState {
         self.shell_io_pending.push_back(pending);
     }
 
+    /// 📏️ Whether another shell operation can be retained.
+    pub fn can_submit_shell_io(&self) -> bool { self.shell_io_pending.len() < Self::MAX_PENDING_SHELL_IO }
+
+    /// 🖱️ Starts a gesture-owned browser operation in this turn, then parks its pending continuation.
+    #[cfg(target_arch = "wasm32")]
+    pub fn submit_shell_io_future_immediate(&mut self, operation: impl std::future::Future<Output = ShellIoCompletion> + 'static) {
+        if self.shell_io_pending.len() >= Self::MAX_PENDING_SHELL_IO { return; }
+        let (pending, answer) = PendingShellIo::channel();
+        let mut operation = Box::pin(operation);
+        let mut context = std::task::Context::from_waker(std::task::Waker::noop());
+        match std::future::Future::poll(operation.as_mut(), &mut context) {
+            std::task::Poll::Ready(result) => answer.send(result),
+            std::task::Poll::Pending => semio_renderer_wgpu_host_base::spawn_app_task(async move { answer.send(operation.await) }),
+        }
+        self.shell_io_pending.push_back(pending);
+    }
+
     /// 📥️ Takes the oldest answered operation; one still waiting on a person never blocks a later one.
     pub fn take_shell_io_answer(&mut self) -> Option<ShellIoCompletion> {
         let index = self.shell_io_pending.iter().position(PendingShellIo::is_answered)?;

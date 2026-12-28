@@ -1,0 +1,6 @@
+[
+  {"owner":true,"flag":"1","directory":"/@browser","visible":["undo"]},
+  {"owner":false,"flag":"1","directory":"/@browser","visible":["framework.history.checkin","framework.history.commitCheckpoint","undo"]},
+  {"owner":true,"flag":"1","directory":"/local","visible":["framework.history.checkin","framework.history.commitCheckpoint","undo"]},
+  {"owner":true,"flag":"0","directory":"/@browser","visible":["framework.history.checkin","framework.history.commitCheckpoint","undo"]}
+]

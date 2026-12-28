@@ -1,0 +1,49 @@
+[
+  {
+    "expected": [
+      "a",
+      "b"
+    ],
+    "received": [
+      "a",
+      "b"
+    ],
+    "valid": true
+  },
+  {
+    "expected": [
+      "a",
+      "b"
+    ],
+    "received": [
+      "a"
+    ],
+    "valid": false
+  },
+  {
+    "expected": [
+      "a",
+      "b"
+    ],
+    "received": [
+      "a",
+      "a"
+    ],
+    "valid": false
+  },
+  {
+    "expected": [
+      "a"
+    ],
+    "received": [
+      "a",
+      "b"
+    ],
+    "valid": false
+  },
+  {
+    "expected": [],
+    "received": [],
+    "valid": false
+  }
+]

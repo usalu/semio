@@ -49,3 +49,9 @@ impl FrameDemand {
 pub fn frame_build_admitted_line(generation: u64, demand: FrameDemand) -> String {
     format!("[TRACE] frame build admitted generation={generation} reason={}", demand.reasons())
 }
+
+/// 🔒️ Admits detached World3d retirement after the creating frame has fully returned.
+/// An owned GPU return finishes before a competing component close claims that table.
+pub fn detached_world_retirement_ready(live_build: bool, presentation_pending: bool, component_close: bool, gpu_return_pending: bool) -> bool {
+    !live_build && !presentation_pending && (!component_close || gpu_return_pending)
+}

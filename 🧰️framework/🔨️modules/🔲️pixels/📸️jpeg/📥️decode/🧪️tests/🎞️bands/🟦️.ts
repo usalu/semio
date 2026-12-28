@@ -61,3 +61,36 @@ test("the buffers of a banded decoding do not grow with the height", async () =>
 test("a progressive picture is refused at its frame header", () => {
   expect(() => banded(bytes(fixture.progressive), 1)).toThrow(/sequential/);
 });
+
+test("band ownership survives denied grants and cancellation", () => {
+  const data = bytes(fixture.cases[0]!.base64), job = new JpegDecodeJob(request(data));
+  job.banded();
+  while (!job.band()) {
+    const before = job.progress();
+    expect(job.advance({ ...grant(job), maximumItems: 0 }).receipt.copiedItems).toBe(0);
+    expect(job.advance({ ...grant(job), maximumDepth: 0 }).receipt.copiedItems).toBe(0);
+    if (job.nextCopyBytes() > 0) expect(job.advance({ ...grant(job), maximumCopyBytes: job.nextCopyBytes() - 1 }).receipt.copiedItems).toBe(0);
+    if (job.nextCapacityBytes() > 0) expect(job.advance({ ...grant(job), maximumCapacityBytes: job.nextCapacityBytes() - 1 }).receipt.copiedItems).toBe(0);
+    expect(job.progress()).toEqual(before);
+    job.advance(grant(job));
+  }
+  const band = job.band()!, snapshot = band.pixels.slice();
+  expect(job.advance(grant(job)).receipt.copiedItems).toBe(0);
+  expect(job.band()!.pixels).toEqual(snapshot);
+  job.cancel();
+  expect(() => job.band()).toThrow();
+  expect(() => job.resume()).toThrow();
+  expect(() => job.advance(grant(job))).toThrow();
+});
+
+test("a missing end marker never completes after the final band", () => {
+  const original = bytes(fixture.cases[0]!.base64), job = new JpegDecodeJob(request(original.subarray(0, original.length - 2)));
+  job.banded();
+  expect(() => {
+    for (;;) {
+      const progress = job.advance(grant(job)).progress;
+      if (job.band()) job.resume();
+      else if (progress.done) throw Error("truncated JPEG completed");
+    }
+  }).toThrow(/Truncated JPEG/);
+});

@@ -11,7 +11,7 @@ import { decodeDagHoverJson } from "@semio-tech/framework/infinite/board/io/text
 import { useCallback, useEffect, useRef, type DragEvent, type MouseEvent } from "../../⚛️react-port/🟦️.ts";
 import {
   CATALOGUE_DRAG_MIME,
-  getActiveCatalogueDragPayload,
+  useCatalogueDrag,
   useCanvasAppearanceSync,
   useCanvasPickInteraction,
   useShellScopeOptional,
@@ -47,6 +47,7 @@ import type { FlowCoreAfterFlowSessionAttach } from "../🔌️flow-session-atta
 export type FlowCoreAfterFlowPickAndSpotlight = FlowCoreAfterFlowSessionAttach & ReturnType<typeof useFlowPickAndSpotlight>;
 
 export function useFlowPickAndSpotlight(core: FlowCoreAfterFlowSessionAttach) {
+  const transfer = useCatalogueDrag();
   const {
     scene, editable, onOpenCluster, sessionRef, schedulerRef, containerRef, labelStateJson, sessionReady, spotlight, setSpotlight,
     setSpotlightSections, appCatalogue, sceneRef, dispatch, paintOverlays, renderFlow, interactionLedger,
@@ -56,7 +57,8 @@ export function useFlowPickAndSpotlight(core: FlowCoreAfterFlowSessionAttach) {
   const flowGraphCanvasHostShellScope = useShellScopeOptional();
   useCanvasAppearanceSync(
     () => {
-      if (sessionRef.current) syncFlowCanvasTheme(sessionRef.current);
+      core.labelPalette.current = null;
+      if (sessionRef.current) syncFlowCanvasTheme(sessionRef.current, flowGraphCanvasHostShellScope?.rootRef.current ?? undefined);
       renderFlow();
       paintOverlays();
       schedulerRef.current?.invalidate();
@@ -197,12 +199,12 @@ export function useFlowPickAndSpotlight(core: FlowCoreAfterFlowSessionAttach) {
 
   const onDragOverCanvas = useCallback(
     (event: DragEvent<HTMLDivElement>) => {
-      if (!editable) return;
+      if (!editable || !transfer.acceptsNative()) return;
       event.preventDefault();
       const session = sessionRef.current;
       const container = containerRef.current;
       if (!session || !container) return;
-      const encoded = getActiveCatalogueDragPayload();
+      const encoded = transfer.payload();
       if (!encoded) return;
       const catalogueApp = parseCatalogueAppDragPayload(encoded);
       if (!catalogueApp) return;
@@ -221,7 +223,7 @@ export function useFlowPickAndSpotlight(core: FlowCoreAfterFlowSessionAttach) {
       renderFlow();
       paintOverlays();
     },
-    [editable, labelStateJson, paintOverlays, renderFlow],
+    [transfer, editable, labelStateJson, paintOverlays, renderFlow],
   );
 
   const insertAt = useCallback(
@@ -260,14 +262,14 @@ export function useFlowPickAndSpotlight(core: FlowCoreAfterFlowSessionAttach) {
 
   const onDrop = useCallback(
     (event: DragEvent<HTMLDivElement>) => {
-      if (!editable) return;
+      if (!editable || !transfer.acceptsNative()) return;
       clearGhostPreview();
-      const raw = event.dataTransfer.getData(CATALOGUE_DRAG_MIME) || event.dataTransfer.getData("text/plain") || getActiveCatalogueDragPayload() || "";
+      const raw = event.dataTransfer.getData(CATALOGUE_DRAG_MIME) || event.dataTransfer.getData("text/plain") || transfer.payload() || "";
       if (!raw) return;
       event.preventDefault();
       insertAt(raw, event.clientX, event.clientY);
     },
-    [clearGhostPreview, editable, insertAt],
+    [transfer, clearGhostPreview, editable, insertAt],
   );
 
   const onCanvasDoubleClick = useCallback(

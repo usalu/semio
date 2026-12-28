@@ -828,7 +828,9 @@ pub fn asset(mut self, declaration: AssetDeclaration) -> Self {
         plugin.manifest.topic_contributions = topic_contributions;
         for declaration in &hosted_artifacts {
             let rows = declaration.hosted_kinds()?;
-            plugin.manifest.hosted_artifact_kinds.extend(rows);
+            plugin.manifest.hosted_artifact_kinds.extend(rows.into_iter().filter(|row| {
+                !artifact_kinds.iter().any(|kind| kind.id == row.id && kind.schema == row.schema)
+            }));
         }
         for capability in artifacts.into_iter().chain(hosted_artifacts).flat_map(|declaration| declaration.capabilities).chain(capabilities) {
             plugin = plugin.capability(capability);

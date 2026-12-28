@@ -1,4 +1,5 @@
 import {createMcpTemporaryOwnerV1} from "./📦️binary/🧹️temporary/🟦️.ts";
+import {mcpPublishedExecutableV1,readMcpModelHeadStampV1,type McpModelHeadV1} from "./📡️stdio/📦️component-models/🔖️head/🟦️.ts";
 import {publicationAdmissionErrorV1} from "./📡️stdio/🩺️publication-error/🟦️.ts";
 import { MCP_BINARY_NAME, MCP_BINARY_TARGET, MCP_STDIO_BUILD_MODE_V1, mcpBinaryFreshness, requireMcpBinary, resolveMcpBinaryPath, stageMcpBinaryAsync } from "./📦️binary/🟦️.ts";
 import {mcpStagingTargetV1} from "./📦️binary/🎯️staging/🟦️.ts";
@@ -200,7 +201,7 @@ export async function servePublishedMcpStdioV1(repoRoot:string,extra:readonly st
   env={...env,SEMIO_PLUGIN_CATALOG:resolve(root,catalogPath)};
  };
  if(sourceRoot)selectSourceCatalog(sourceRoot);
- const stopped=new AbortController(),launchEnv:NodeJS.ProcessEnv={},publications:Promise<unknown>[]=[],attempts:Promise<unknown>[]=[];
+ const stopped=new AbortController(),launchEnv:NodeJS.ProcessEnv={},publications:Promise<unknown>[]=[],attempts=new Set<Promise<unknown>>();
  const observation = new AbortController();
  const capacity=servicePort===undefined?undefined:createMcpServingCapacityV1(servicePort);
  const active=async<T>(signal:AbortSignal,run:()=>Promise<T>):Promise<T>=>{
@@ -219,9 +220,10 @@ export async function servePublishedMcpStdioV1(repoRoot:string,extra:readonly st
  const catalogGate=catalogTarget&&!sourceRoot&&!prepareCheckout?createMcpCatalogStageGateV1():undefined;
  let refreshCatalog:ReturnType<typeof createMcpCatalogRefreshV1>|undefined;
  const closed=new Promise<void>(resolve=>{release=resolve;});
+ let seenHeads:McpModelHeadV1[]=[];
  const hold=<T>(read:(consume:(value:T)=>Promise<void>)=>Promise<unknown>,until:Promise<void>=closed,attempt=false):Promise<T>=>new Promise((ready,refuse)=>{
   const publication=read(async value=>{stopped.signal.throwIfAborted();ready(value);await until;});
-  (attempt?attempts:publications).push(publication);
+  if(attempt){attempts.add(publication);const drop=()=>void attempts.delete(publication);void publication.then(drop,drop);}else publications.push(publication);
   void publication.catch(refuse);
  });
  let componentAdmissions:Promise<void>|undefined;
@@ -232,15 +234,16 @@ export async function servePublishedMcpStdioV1(repoRoot:string,extra:readonly st
   void settled.then(()=>{if(componentAdmissions===settled)componentAdmissions=undefined;});
   return result;
  };
- const admit=async(until:Promise<void>,componentsUntil:Promise<void>=until,attempt=false):Promise<{path:string;receipt?:PublishedCargoExecutableReceiptV1;prepared:NodeJS.ProcessEnv}>=>{
+ const admit=async(until:Promise<void>,componentsUntil:Promise<void>=until,attempt=false):Promise<{path:string;receipt?:PublishedCargoExecutableReceiptV1;prepared:NodeJS.ProcessEnv;heads:McpModelHeadV1[]}>=>{
+  const heads:McpModelHeadV1[]=[];
   const binary=env.SEMIO_OS_MCP_BIN?{path:requireMcpBinary(repoRoot,env)}:hold<PublishedCargoExecutableV1>(consume=>withAdmittedPublishedCargoExecutableV1(
    sourceRoot===undefined?MCP_MANIFEST_REL:resolve(sourceRoot,MCP_MANIFEST_REL),MCP_BINARY_NAME+(process.platform==="win32"?".exe":""),repoRoot,mode,invocation,phase(),artifact=>consume(artifact),sourceRoot===undefined?undefined:{sourceRoot}),until,attempt);
   const components=hold<NodeJS.ProcessEnv>(async consume=>{
    const {withMcpComponentEnvironmentV1}=await import("./📡️stdio/📦️component-models/🟦️.ts");
-   return withMcpComponentEnvironmentV1(repoRoot,invocation,phase(),env,consume,checkout);
+   return withMcpComponentEnvironmentV1(repoRoot,invocation,phase(),env,consume,checkout,path=>heads.push({path,stamp:readMcpModelHeadStampV1(path)??""}));
   },componentsUntil,attempt);
   const [artifact,prepared]=await Promise.all([binary,components]);
-  return {path:artifact.path,...("receipt" in artifact?{receipt:artifact.receipt}:{}),prepared};
+  return {path:artifact.path,...("receipt" in artifact?{receipt:artifact.receipt}:{}),prepared,heads};
  };
  let settleExpected:(expected:boolean)=>void=()=>{};
  const expected=!prepareCheckout&&probe?.usable()?new Promise<boolean>(resolve=>{settleExpected=resolve;}):undefined;
@@ -258,13 +261,13 @@ export async function servePublishedMcpStdioV1(repoRoot:string,extra:readonly st
    servingCatalog=await verifyMcpSnapshotCatalogV1(repoRoot,sourceRoot,env.SEMIO_PLUGIN_CATALOG,signal);
   }
   let before:string|undefined;
-  const serveUsable=():Promise<boolean>=>admitComponents(async()=>{
-   if(observation.signal.aborted||!probe?.usable())return false;
+  const serveUsable=(outcome:{refused:boolean}={refused:false}):Promise<boolean>=>admitComponents(async()=>{
+   if(observation.signal.aborted||!probe?.usable()){outcome.refused=true;return false;}
    const retirePrevious=retireComponents;
    let retireBinary=()=>{},retireNext=()=>{};
    const binaryHeld=new Promise<void>(resolve=>{retireBinary=resolve;}),componentsHeld=new Promise<void>(resolve=>{retireNext=resolve;});
    try{
-    const next=await admit(binaryHeld,componentsHeld,true);observation.signal.throwIfAborted();if(probe.snapshotVerified&&!probe.complete?.(next.path)){retireNext();if(probe.publication)progress(probe.publication.incompleteLine);return false;}const stamp=sourceRoot&&next.receipt?next.receipt.digest:probe.fingerprint(next.path);
+    const next=await admit(binaryHeld,componentsHeld,true);seenHeads=next.heads;observation.signal.throwIfAborted();if(probe.snapshotVerified&&!probe.complete?.(next.path)){outcome.refused=true;retireNext();if(probe.publication)progress(probe.publication.incompleteLine);return false;}const stamp=sourceRoot&&next.receipt?next.receipt.digest:probe.fingerprint(next.path);
     if(stamp===before&&next.prepared[MCP_COMPONENT_MODELS_ENV]===modelsBefore){retireNext();return false;}
     if(!env.SEMIO_OS_MCP_BIN&&probe.snapshotVerified&&!next.receipt)throw Error("Published executable receipt required");
     selected=env.SEMIO_OS_MCP_BIN?next.path:next.receipt&&probe.snapshotVerified?await probe.snapshotVerified(next.path,next.receipt,signal):probe.snapshot(next.path);probe.select?.(selected);
@@ -275,7 +278,7 @@ export async function servePublishedMcpStdioV1(repoRoot:string,extra:readonly st
     retirePrevious();
     usableServed=true;
     serving();return true;
-   }catch(error){retireNext();progress(`[semio-os-mcp] the published server could not be admitted: ${publicationAdmissionErrorV1(error)}`);return false;}
+   }catch(error){outcome.refused=true;retireNext();progress(`[semio-os-mcp] the published server could not be admitted: ${publicationAdmissionErrorV1(error)}`);return false;}
    finally{retireBinary();}
   });
   await serveUsable();
@@ -292,6 +295,7 @@ export async function servePublishedMcpStdioV1(repoRoot:string,extra:readonly st
   void closed.then(releaseBinary);
   const {held,previous}=await admitComponents(async()=>{
    const held=await admit(binaryHeld,finalComponents);
+   seenHeads=held.heads;
    const previous = before === undefined ? undefined : selected;
    selected=held.path;
    Object.assign(launchEnv,held.prepared);
@@ -314,9 +318,28 @@ export async function servePublishedMcpStdioV1(repoRoot:string,extra:readonly st
    before=stamp;modelsBefore=launchEnv[MCP_COMPONENT_MODELS_ENV];
    probe.select?.(selected);
    releaseBinary();
+   const published=mcpPublishedExecutableV1(binary,held.receipt?.digest,resolve(repoRoot,MCP_MANIFEST_REL),mode);
+   const program=():string=>{const found=probe.fingerprint(published??binary);return found.startsWith("unreadable:")?"unreadable":found;},observed=():string=>{return JSON.stringify([program(),seenHeads.map(head=>readMcpModelHeadStampV1(head.path)??head.stamp)]);};
+   let settled="",tried="",failures=0,retryAt=0,admitting=false,restarted=false;
    restage = restart => {
     if (observation.signal.aborted) return;
-    if(probe.snapshotVerified){void active(observation.signal,serveUsable).then(changed=>{if(changed)progress(restart?policy.restagedLine:policy.swappedLine);},error=>{if(!observation.signal.aborted)progress(String(error));});return;}
+    if(probe.snapshotVerified){
+     restarted||=restart;
+     if(admitting)return;
+     const wanted=observed();
+     if(published!==undefined&&wanted===settled){restarted=false;return;}
+     if(wanted===tried&&Date.now()<retryAt)return;
+     if(published!==undefined&&!probe.complete?.(published)){progress(policy.incompleteLine);return;}
+     const before=program(),outcome={refused:false},line=restarted?policy.restagedLine:policy.swappedLine;
+     restarted=false;admitting=true;
+     void active(observation.signal,()=>serveUsable(outcome)).then(changed=>{if(changed)progress(line);},error=>{outcome.refused=true;if(!observation.signal.aborted)progress(String(error));}).finally(()=>{
+      admitting=false;
+      if(outcome.refused){tried=wanted;retryAt=Date.now()+policy.retryMilliseconds[Math.min(failures++,policy.retryMilliseconds.length-1)]!;return;}
+      failures=0;tried="";settled=JSON.stringify([before,seenHeads.map(head=>head.stamp)]);
+      if(published!==undefined||restarted||program()!==before)restage(false);
+     });
+     return;
+    }
     if (!probe.complete?.(binary)) {
      if (!restart) progress(policy.incompleteLine);
      return;
@@ -336,7 +359,7 @@ export async function servePublishedMcpStdioV1(repoRoot:string,extra:readonly st
      if (!restart) serving();
     } catch (error) { progress(String(error)); }
    };
-   probe.watch(binary, () => restage(false), observation.signal);
+   probe.watch(published ?? binary, () => restage(false), observation.signal);
   }
   return 0;
  };

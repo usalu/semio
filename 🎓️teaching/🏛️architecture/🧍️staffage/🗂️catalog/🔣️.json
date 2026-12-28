@@ -16624,8 +16624,8 @@
         "en": "Slope Cantilever House",
         "de": "Hanghaus mit Auskragung"
       },
-      "heightM": 11.15,
-      "widthM": 28,
+      "heightM": 10.53,
+      "widthM": 25,
       "powerW": 4150,
       "poses": [
         "self-weight",
@@ -16687,7 +16687,7 @@
         "en": "Twin Cantilever House",
         "de": "Haus mit Doppelauskragung"
       },
-      "heightM": 10.65,
+      "heightM": 11.35,
       "widthM": 28,
       "powerW": 3730,
       "poses": [
@@ -16750,7 +16750,7 @@
         "en": "Street House with Rooftop Court",
         "de": "Stadthaus mit Dachsportfeld"
       },
-      "heightM": 15.5,
+      "heightM": 14.65,
       "widthM": 40,
       "powerW": 3400,
       "poses": [
@@ -16791,8 +16791,8 @@
         "model-zip"
       ],
       "distinction": {
-        "en": "The only house flush to a street on a narrow plain plot: its dark top storey is shifted 4 m out over the entrance as two storey-high bridge walls, and the whole flat roof is a basketball half-court under seven cobalt-blue pipe arches with a net.",
-        "de": "Das einzige Haus bündig an einer Strasse auf einer schmalen ebenen Parzelle: Sein dunkles Obergeschoss ist als zwei geschosshohe Brückenwände 4 m über den Eingang hinausgeschoben, und das ganze Flachdach ist ein Basketball-Halbfeld unter sieben kobaltblauen Rohrbögen mit Netz."
+        "en": "The only house flush to a street on a narrow plain plot: its top storey is shifted 4 m out over the entrance on two storey-high bridge walls, thick irregular larch timbers are cast into the light grey concrete of all storeys, and the whole flat roof is a basketball half-court under seven sky-blue pipe arches with a net.",
+        "de": "Das einzige Haus bündig an einer Strasse auf einer schmalen ebenen Parzelle: Sein Obergeschoss ist auf zwei geschosshohen Brückenwänden 4 m über den Eingang hinausgeschoben, dicke unregelmässige Lärchenhölzer sind in den hellgrauen Beton aller Geschosse eingegossen, und das ganze Flachdach ist ein Basketball-Halbfeld unter sieben himmelblauen Rohrbögen mit Netz."
       },
       "completion": "authored"
     },
@@ -16811,8 +16811,8 @@
         "en": "Garden Veranda House",
         "de": "Gartenhaus mit Veranda"
       },
-      "heightM": 7.23415,
-      "widthM": 32,
+      "heightM": 6.62,
+      "widthM": 34,
       "powerW": 3400,
       "poses": [
         "self-weight",
@@ -16852,8 +16852,8 @@
         "model-zip"
       ],
       "distinction": {
-        "en": "The only L-shaped bungalow: a single storey on a plain garden plot whose living bar cantilevers 5 m over the lawn, with a larch veranda that follows both inner faces of the L down to its steps and one traffic-yellow curved pipe that is the column under the cantilever tip and then the railing of the roof balcony above it.",
-        "de": "Der einzige L-förmige Bungalow: ein Geschoss auf ebenem Gartengrundstück, dessen Wohnriegel 5 m über den Rasen auskragt, mit einer Lärchenveranda, die beiden Innenseiten des L bis zu ihren Stufen folgt, und einem verkehrsgelben gebogenen Rohr, das Stütze unter der Kragarmspitze und danach Geländer des Dachbalkons darüber ist."
+        "en": "The only L-shaped bungalow: a single storey on a plain garden plot whose living bar cantilevers 5 m over the lawn, with a larch veranda that follows both inner faces of the L down to its steps and one traffic-yellow curved pipe that rises as a column beside the cantilever tip and then runs on as the railing of the roof balcony above it.",
+        "de": "Der einzige L-förmige Bungalow: ein Geschoss auf ebenem Gartengrundstück, dessen Wohnriegel 5 m über den Rasen auskragt, mit einer Lärchenveranda, die beiden Innenseiten des L bis zu ihren Stufen folgt, und einem verkehrsgelben gebogenen Rohr, das als Stütze neben der Kragarmspitze aufsteigt und als Geländer des Dachbalkons darüber weiterläuft."
       },
       "completion": "authored"
     },
@@ -16872,8 +16872,8 @@
         "en": "Courtyard Pool House",
         "de": "Patiohaus mit Pool"
       },
-      "heightM": 8.8,
-      "widthM": 32,
+      "heightM": 8.305,
+      "widthM": 33,
       "powerW": 4350,
       "poses": [
         "self-weight",
@@ -16913,8 +16913,8 @@
         "model-zip"
       ],
       "distinction": {
-        "en": "A one-storey U-shaped house on a plain plot wraps a wooden veranda and curved magenta pipe columns around a pool courtyard, with its east arm cantilevering 4 m over the pool end under a railed roof balcony and a cellar under the west arm only.",
-        "de": "Ein eingeschossiges U-förmiges Haus auf ebenem Grundstück legt eine Holzveranda und geschwungene magentafarbene Rohrstützen um einen Poolhof, sein Ostflügel kragt 4 m über das Poolende unter einem Dachbalkon mit Rohrgeländer aus, und nur der Westflügel ist unterkellert."
+        "en": "A one-storey U-shaped house on a plain plot in ivory concrete with tall pressed hexagons wraps a wooden veranda under a column-free canopy around a pool courtyard, with its east arm cantilevering 4 m over the pool end under a roof terrace, one magenta pipe running round it as handrail, an outside stair climbing to it from the morning terrace, and a cellar under the west arm and the west end of the bar only.",
+        "de": "Ein eingeschossiges U-förmiges Haus auf ebenem Grundstück aus elfenbeinfarbenem Beton mit hohen gedrückten Sechsecken legt eine Holzveranda unter einem stützenfreien Vordach um einen Poolhof, sein Ostflügel kragt 4 m über das Poolende unter einem Dachbalkon aus, ein magentafarbenes Rohr läuft als Handlauf um ihn, eine Aussentreppe steigt von der Morgenterrasse zu ihm auf, und nur der Westflügel und das Westende des Riegels sind unterkellert."
       },
       "completion": "authored"
     },
@@ -16933,7 +16933,7 @@
         "en": "Hillside House with Badminton Roof",
         "de": "Hanghaus mit Badmintondach"
       },
-      "heightM": 20.52,
+      "heightM": 18.42,
       "widthM": 22,
       "powerW": 3600,
       "poses": [
@@ -16994,8 +16994,8 @@
         "en": "Corner House with Football Roof",
         "de": "Eckhaus mit Fussballdach"
       },
-      "heightM": 13.75,
-      "widthM": 49.569,
+      "heightM": 12.9,
+      "widthM": 46.167,
       "powerW": 4950,
       "poses": [
         "self-weight",
@@ -17037,8 +17037,8 @@
         "model-zip"
       ],
       "distinction": {
-        "en": "A two-storey house on a street corner with a 75 degree plan carries a five-a-side football pitch of 20 x 12 m on its roof inside a cage of curved turquoise pipes and a net, its bridge-walled upper storey with tiny square windows cantilevers 8 m over carport and entrance with a swing hanging under it, and a plunge pool lies in the side garden.",
-        "de": "Ein zweigeschossiges Haus an einer Strassenecke mit 75-Grad-Grundriss trägt auf dem Dach ein Kleinfeld-Fussballfeld von 20 x 12 m in einem Käfig aus gebogenen türkisfarbenen Rohren mit Netz, sein Obergeschoss aus Brückenwänden mit winzigen quadratischen Fenstern kragt 8 m über Carport und Eingang aus, darunter hängt eine Schaukel, und im Seitengarten liegt ein Tauchbecken."
+        "en": "A two-storey house on a street corner with a 75 degree plan carries a five-a-side football pitch of 20 x 12 m on its roof inside a cage of curved turquoise pipes and a net, its bridge-walled upper storey with two rows of tiny square windows cantilevers 8 m over carport and entrance with a swing hanging under it, open at both ends to a children's loggia and to a corner terrace with the stair to the pitch, and a plunge pool lies in the south garden.",
+        "de": "Ein zweigeschossiges Haus an einer Strassenecke mit 75-Grad-Grundriss trägt auf dem Dach ein Kleinfeld-Fussballfeld von 20 x 12 m in einem Käfig aus gebogenen türkisfarbenen Rohren mit Netz, sein Obergeschoss aus Brückenwänden mit zwei Reihen winziger quadratischer Fenster kragt 8 m über Carport und Eingang aus, darunter hängt eine Schaukel, an beiden Enden öffnet es sich zu einer Kinderloggia und zu einer Eckterrasse mit der Treppe zum Platz, und im Südgarten liegt ein Tauchbecken."
       },
       "completion": "authored"
     },
@@ -17057,7 +17057,7 @@
         "en": "Stacked Box House",
         "de": "Haus aus gestapelten Boxen"
       },
-      "heightM": 15.85,
+      "heightM": 15.1,
       "widthM": 32,
       "powerW": 4150,
       "poses": [
@@ -17098,8 +17098,8 @@
         "model-zip"
       ],
       "distinction": {
-        "en": "Three white boxes on a 15 % slope, each turned 15 degrees against the one below about one stair, with a signal-violet pipe that is the railing of the middle balcony before it props the top box, a pool parallel to the bottom box and a larch veranda cut to the angle of the middle box.",
-        "de": "Drei weisse Boxen an einem 15-%-Hang, jede um 15 Grad gegen die untere um eine Treppe gedreht, mit einem signalvioletten Rohr, das Geländer des mittleren Balkons ist, bevor es die obere Box stützt, einem Pool parallel zur unteren Box und einer Lärchenveranda im Winkel der mittleren Box."
+        "en": "Three boxes of ochre yellow concrete on a 15 % slope, each turned 15 degrees against the one below about one stair, with one signal-violet pipe that is the handrail of the roof terrace and rises in one bend to the underside of the top box, a pool parallel to the bottom box and a larch veranda cut to the angle of the middle box.",
+        "de": "Drei Boxen aus ockergelbem Beton an einem 15-%-Hang, jede um 15 Grad gegen die untere um eine Treppe gedreht, mit einem signalvioletten Rohr, das der Handlauf der Dachterrasse ist und in einem Bogen zur Untersicht der oberen Box steigt, einem Pool parallel zur unteren Box und einer Lärchenveranda im Winkel der mittleren Box."
       },
       "completion": "authored"
     },

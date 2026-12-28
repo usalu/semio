@@ -1,0 +1,11 @@
+const fs = require("node:fs");
+const assert = require("node:assert/strict");
+const Ajv = require("ajv");
+const base = "🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🫴️receiving/📥️owned/📋️vector/🧪️tests/🧫️fixtures/";
+const fixture = JSON.parse(fs.readFileSync(base + "shared-utf8.json", "utf8"));
+const schema = JSON.parse(fs.readFileSync(base + "shared-utf8.schema.json", "utf8"));
+assert.ok(new Ajv().validate(schema, fixture));
+assert.deepEqual(JSON.parse(JSON.stringify(fixture.entries)), fixture.entries);
+assert.equal(fixture.entries[1], fixture.entries[3]);
+assert.notEqual(Buffer.byteLength(fixture.entries[1]), fixture.entries[1].length);
+console.log("Ajv and JSON validated four independent UTF-8 vector entries");

@@ -1,0 +1,23 @@
+{
+  "base": {"id":"service_1","operation":"interactive-service","priority":"interactive","admittedAtMs":1000,"reservedMegabytes":4096},
+  "now": 2000,
+  "modified": 1500,
+  "cases": [
+    {"name":"resident enters serving after admission","wire":"{\"servingSinceMs\":1200}","accepted":true,"overlay":{"servingSinceMs":1200}},
+    {"name":"acknowledged rebuild removes serving and keeps declared facts","wire":"{\"pausable\":true,\"heavy\":true}","accepted":true,"overlay":{"pausable":true,"heavy":true}},
+    {"name":"booked rebuild does not take the serving overlay","grant":{"rebuildBookedAtMs":1450},"wire":"{\"servingSinceMs\":1200,\"heavy\":true}","accepted":true,"overlay":{"heavy":true}},
+    {"name":"rebuild phase keeps the full build reservation","grant":{"phase":"rebuild"},"wire":"{\"servingSinceMs\":1200}","accepted":true,"overlay":{}},
+    {"name":"lent service is not assigned serving twice","grant":{"lentSinceMs":1450},"wire":"{\"servingSinceMs\":1200}","accepted":true,"overlay":{}},
+    {"name":"speculative priority overlays its stored batch priority","grant":{"priority":"batch"},"wire":"{\"priority\":\"speculative\",\"pausable\":true}","accepted":true,"overlay":{"priority":"speculative","pausable":true}},
+    {"name":"speculative priority cannot replace an interactive grant","wire":"{\"priority\":\"speculative\"}","accepted":false,"overlay":{}},
+    {"name":"stale physical sidecar cannot be inherited by a new grant","modified":999,"wire":"{\"pausable\":true}","accepted":false,"overlay":{}},
+    {"name":"serving timestamp predates this grant","wire":"{\"servingSinceMs\":999}","accepted":false,"overlay":{}},
+    {"name":"serving timestamp cannot postdate its publication","wire":"{\"servingSinceMs\":1501}","accepted":false,"overlay":{}},
+    {"name":"future publication cannot reduce the current reservation","modified":2001,"wire":"{\"servingSinceMs\":1200}","accepted":false,"overlay":{}},
+    {"name":"ordinary work cannot become a resident service","grant":{"operation":"command"},"wire":"{\"servingSinceMs\":1200}","accepted":false,"overlay":{}},
+    {"name":"sidecar cannot forge a rebuild booking or a reservation","wire":"{\"rebuildBookedAtMs\":1300,\"reservedMegabytes\":1}","accepted":false,"overlay":{}},
+    {"name":"repeated physical keys are not an owned overlay","wire":"{\"servingSinceMs\":1250,\"servingSinceMs\":1200}","accepted":false,"overlay":{}},
+    {"name":"wrong field type leaves the authenticated grant intact","wire":"{\"pausable\":1}","accepted":false,"overlay":{}},
+    {"name":"absent sidecar preserves the booking","wire":null,"accepted":false,"overlay":{}}
+  ]
+}

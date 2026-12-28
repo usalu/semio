@@ -19,6 +19,13 @@
     }
   ],
   "fuelGrants": [1, 7, 4096],
+  "bodySlices": {
+    "payloadLengths": [0, 1, 63, 64, 65, 4095, 4096, 4097, 65536],
+    "bodyCrc32c": ["ef4dc121", "2f3298f1", "53086f8d", "b8347ce5", "6a094d2b", "5730d74f", "590b34aa", "34fb4e47", "4131cb4b"],
+    "chunks": [1, 3, 64, 4096, 65536],
+    "fuel": [1, 7, 257, 4096, 65536],
+    "mutations": ["none", "first-payload", "last-payload", "commit", "back-length"]
+  },
   "resume": {
     "cuts": [32, 165, 166, 180, 254, 255],
     "record": { "kind": 64, "flags": 2, "payloadHex": "020304" },

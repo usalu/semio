@@ -1,0 +1,18 @@
+{
+  "wrapperKilobytes": 380000,
+  "maximumWrapperKilobytes": 500000,
+  "wrapperStartMs": 1000,
+  "childStartMs": 2000,
+  "cases": [
+    {"name":"exact explicit child", "child":"explicit", "wrapperExact":true, "childExact":true, "children":1, "waiting":false, "expected":true},
+    {"name":"exact queued child", "child":null, "wrapperExact":true, "childExact":true, "children":1, "waiting":true, "expected":true},
+    {"name":"synthetic child is not an explicit grant", "child":"synthetic", "wrapperExact":true, "childExact":true, "children":1, "waiting":false, "expected":false},
+    {"name":"child has no admission", "child":null, "wrapperExact":true, "childExact":true, "children":1, "waiting":false, "expected":false},
+    {"name":"child birth changed", "child":"explicit", "wrapperExact":true, "childExact":false, "children":1, "waiting":false, "expected":false},
+    {"name":"queued child birth changed", "child":null, "wrapperExact":true, "childExact":false, "children":1, "waiting":true, "expected":false},
+    {"name":"wrapper birth changed", "child":"explicit", "wrapperExact":false, "childExact":true, "children":1, "waiting":false, "expected":false},
+    {"name":"two children", "child":"explicit", "wrapperExact":true, "childExact":true, "children":2, "waiting":false, "expected":false},
+    {"name":"wrapper at limit", "child":"explicit", "wrapperExact":true, "childExact":true, "children":1, "waiting":false, "wrapperKilobytes":500000, "expected":true},
+    {"name":"wrapper over limit", "child":"explicit", "wrapperExact":true, "childExact":true, "children":1, "waiting":false, "wrapperKilobytes":500001, "expected":false}
+  ]
+}

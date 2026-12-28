@@ -556,7 +556,7 @@ pub struct Puzzle5dAuthor {
     pub name: String,
     #[cfg_attr(any(test, feature = "testkit"), serde(default))]
     #[value(default)]
-    pub email: String,
+    pub email: Option<String>,
     #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Option::is_none"))]
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub role: Option<String>,
@@ -593,6 +593,9 @@ pub struct Puzzle5dRepresentation {
     #[cfg_attr(any(test, feature = "testkit"), serde(default))]
     #[value(default)]
     pub description: String,
+    #[cfg_attr(any(test, feature = "testkit"), serde(default))]
+    #[value(default)]
+    pub attributes: Vec<Puzzle5dAttribute>,
 }
 
 fn default_grip_direction() -> [f64; 3] {
@@ -698,6 +701,32 @@ pub struct Puzzle5dKindPresentation3d {
     pub scale: Option<[f64; 3]>,
 }
 
+/// 📷️ The saved Block camera and document description carried with one imported part.
+#[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_dsl_record_derive::DslReceiving)]
+#[canonical_json(owner=semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "testkit"), derive(serde::Serialize, serde::Deserialize))]
+#[value(rename_all = "camelCase")]
+pub struct Puzzle5dBlockSource {
+    pub camera2d: [f64; 3],
+    pub camera3d: [f64; 7],
+    pub description: String,
+    pub variant: Option<String>,
+    #[cfg_attr(any(test, feature = "testkit"), serde(default))]
+    #[value(default)]
+    pub compatibility: Vec<Puzzle5dBlockRule>,
+}
+
+/// 📎️ Preserves the Block rule identity associated with a Puzzle grip-kind pair.
+#[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_dsl_record_derive::DslReceiving)]
+#[canonical_json(owner=semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "testkit"), derive(serde::Serialize, serde::Deserialize))]
+pub struct Puzzle5dBlockRule {
+    pub id: String,
+    pub source: String,
+    pub target: String,
+    pub bidirectional: bool,
+}
+
 /// 🧱️ One part-kind catalog row (compose Type analogue).
 #[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_dsl_record_derive::DslReceiving)]
 #[canonical_json(owner=semio_framework_pack_json)]
@@ -749,6 +778,9 @@ pub struct Puzzle5dCatalogPartKind {
     #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Option::is_none"))]
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub presentation_3d: Option<Puzzle5dKindPresentation3d>,
+    #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub block_source: Option<Puzzle5dBlockSource>,
 }
 
 /// 🔘️ One grip-kind catalog row (compose Port analogue).

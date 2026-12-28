@@ -1,7 +1,7 @@
 [
-  { "command": "setActiveExample", "kind": "view", "funnel": true },
-  { "command": "addRegion", "kind": "mutation", "funnel": true },
-  { "command": "paste", "kind": "clipboard", "funnel": true },
-  { "command": "copy", "kind": "clipboard", "funnel": true },
-  { "command": "setStock", "kind": "view", "funnel": false }
+  { "command": "setActiveExample", "kind": "view", "trackCompletion": true },
+  { "command": "addRegion", "kind": "mutation", "trackCompletion": false },
+  { "command": "paste", "kind": "clipboard", "trackCompletion": false },
+  { "command": "copy", "kind": "clipboard", "trackCompletion": false },
+  { "command": "setStock", "kind": "view", "trackCompletion": false }
 ]

@@ -45,5 +45,10 @@
   "order": [
     "assets",
     "canvas:release"
+  ],
+  "forwarded": [
+    "assets",
+    "canvas:release",
+    "published"
   ]
 }

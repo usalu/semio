@@ -5,10 +5,10 @@
 
 import * as React from "../../⚛️react-port/🟦️.ts";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type ComponentProps } from "../../⚛️react-port/🟦️.ts";
-import { clearColorResolveCache, resolveColorHex, tokenVar } from "@semio-tech/ui-styling";
+import { WorldBrandContext } from "./🖌️mesh-style-palette/🟦️.ts";
 
 // #region 🔌️Adapters
-import { sceneHostPort, Box3, BufferGeometry, DoubleSide, Group, Mesh, MeshStandardMaterial, OrthographicCamera, ShaderMaterial, TextureLoader, Vector3 } from "@semio-tech/ui-react";
+import { sceneHostPort, Box3, BufferGeometry, DoubleSide, Group, Mesh, MeshStandardMaterial, OrthographicCamera, TextureLoader, Vector3 } from "@semio-tech/ui-react";
 import { DEFAULT_LOD_GRID_FACTOR, DEFAULT_MANUAL_LOD, frameWorldProjectionPose, lodFromCameraDistance, lodGridStepWorld, lodOrbitDistanceForCamera, WORLD_REFERENCE_DEFAULT_WIDTH, worldProjectionModeFov, worldSceneContentBoundsKey, type WorldCameraState, type WorldProjectionSpec, type WorldSceneContentBounds } from "@semio-tech/framework/infinite/world/r3f";
 
 // #endregion 🔌️Adapters
@@ -16,7 +16,7 @@ import { runtimeDiagnosticsEnabled } from "../../🏛️ShellHost/🔌️extensi
 import { fitCameraFromBounds, world3dBoundsRadius, type WorldInstanceRecord, type WorldLodRecord, type WorldMeshRecord, type WorldParsedCameraState, type WorldReferenceRecord } from "../🔭️scene-schema/🟦️.ts";
 import { WORLD_AUTO_FIT_PATIENCE_MS, type WorldAutoFitMemoryV1, worldAutoFitAppliedV1, worldAutoFitBoundsV1, worldAutoFitDueV1, worldAutoFitWholeV1 } from "../⏳️fit-arrival/🟦️.ts";
 import { type MeshStyleColors, type MeshStyleKind, type MeshStylePalette } from "./🖌️mesh-style-palette/🟦️.ts";
-import { CELEBRATE_CONIC_FRAGMENT_SHADER, CELEBRATE_CONIC_VERTEX_SHADER, celebrateConicAngleRadians, hexToRgb01 } from "./🎊️instance-celebration/🟦️.ts";
+import { celebrateConicAngleRadians, createCelebratingConicMaterial } from "./🎊️instance-celebration/🟦️.ts";
 import type { WorldMeshAppearance } from "./🔺️mesh-geometry-and-appearance/🟦️.ts";
 import { worldFaceOrientationMaterialV1 } from "./🧭️face-orientation/🟦️.ts";
 import { worldShadingMaterial, worldWireOverlayMaterial } from "./🌓️shading-materials/🟦️.ts";
@@ -33,33 +33,12 @@ export const { useFrame, useLoader, useThree } = sceneHostPort.fiber;
 /** 🎉️ Spinning primary/secondary/tertiary conic fill — the 3D counterpart of `[data-celebrated="true"]`'s CSS ring. */
 function CelebratingConicMaterial({ opacity = 1 }: { readonly opacity?: number }) {
   const invalidate = useThree((state) => state.invalidate);
-  const colors = useMemo(() => {
-    clearColorResolveCache();
-    return {
-      a: hexToRgb01(resolveColorHex(tokenVar("primary"))),
-      b: hexToRgb01(resolveColorHex(tokenVar("secondary"))),
-      c: hexToRgb01(resolveColorHex(tokenVar("tertiary"))),
-    };
-  }, []);
-  const material = useMemo(
-    () =>
-      new ShaderMaterial({
-        vertexShader: CELEBRATE_CONIC_VERTEX_SHADER,
-        fragmentShader: CELEBRATE_CONIC_FRAGMENT_SHADER,
-        uniforms: {
-          uColorA: { value: colors.a },
-          uColorB: { value: colors.b },
-          uColorC: { value: colors.c },
-          uAngle: { value: 0 },
-          uOpacity: { value: opacity },
-        },
-        transparent: opacity < 1,
-        side: DoubleSide,
-        depthWrite: opacity >= 1,
-        ...WORLD_SURFACE_DEPTH_OFFSET,
-      }),
-    [colors, opacity],
-  );
+  const brand = React.useContext(WorldBrandContext);
+  const material = useMemo(() => {
+    const next = createCelebratingConicMaterial(opacity, brand);
+    next.setValues(WORLD_SURFACE_DEPTH_OFFSET);
+    return next;
+  }, [brand, opacity]);
   useEffect(() => () => material.dispose(), [material]);
   useFrame(() => {
     const angleUniform=material.uniforms.uAngle;if(!angleUniform)throw Error("Owned rotating texture uniform required");

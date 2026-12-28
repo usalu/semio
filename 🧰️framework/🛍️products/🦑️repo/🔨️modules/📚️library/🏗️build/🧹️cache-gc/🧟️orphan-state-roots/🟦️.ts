@@ -1,3 +1,6 @@
+import {readLandCheckoutRecordV1,landCheckoutGoneV1,landCheckoutIdentityV1} from "../../🚉️land/🏷️checkout/🟦️.ts";
+import {formatDiskBytesV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/💽️disk/🟦️.ts";
+import {existsSync,readFileSync} from "node:fs";
 import{closeSync,constants,lstatSync,openSync,readSync,readdirSync,readlinkSync,renameSync,statSync}from"node:fs";
 import{open}from"node:fs/promises";
 import{homedir}from"node:os";
@@ -9,7 +12,7 @@ import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 
 export const ORPHAN_STATE_ROOT_POLICY_V1=schema.policy;
 const P=ORPHAN_STATE_ROOT_POLICY_V1;
-export type OrphanStateRootReasonV1="young"|"referenced"|"table-unknown"|"own"|"consumers-unknown"|"linked"|"pointed"|"leased";
+export type OrphanStateRootReasonV1="unproven"|"checkout-present"|"young"|"referenced"|"table-unknown"|"own"|"consumers-unknown"|"linked"|"pointed"|"leased";
 export type OrphanStateRootVerdictV1=Readonly<{action:"remove"|"keep";reason:OrphanStateRootReasonV1|"stale"}>;
 
 /** 🧟️ The consumers of a state root that the inventory counted: symbolic links into it, fresh pointers to it, leases that name it; `null` when the place could not be read. */
@@ -29,6 +32,17 @@ export function orphanStateRootVerdictV1(facts:Readonly<{own:boolean;table:boole
  return{action:"remove",reason:"stale"};
 }
 
+/** 📏️ The bytes of the files below a root without following links, `undefined` when the entry budget cuts the walk short. */
+function treeBytesV1(root:string,budget:number):number|undefined{
+ let total=0,left=budget;const stack=[root];
+ while(stack.length>0){
+  const current=stack.pop()!;let stats;try{stats=lstatSync(current);}catch{continue;}
+  if(!stats.isDirectory()){total+=stats.size;continue;}
+  try{for(const name of readdirSync(current)){if(left--<=0)return undefined;stack.push(join(current,name));}}catch{}
+ }
+ return total;
+}
+
 /** 🧟️ The newest modification time below a root, down to `depth` levels (`null`: unbounded) and within the entry budget; a walk the budget cut short answers `Infinity` (the root counts as young: what was not seen is never judged old); `0` for an empty root. */
 export function newestWriteV1(root:string,budget:number=P.entryBudget,depth:number|null=null):number{
  let newest=0,left=budget;const stack:[string,number][]=[[root,0]];
@@ -43,7 +57,9 @@ export function newestWriteV1(root:string,budget:number=P.entryBudget,depth:numb
 }
 
 export type OrphanStateRootPortsV1=Readonly<{
- bases():readonly Readonly<{base:string;pattern:string;depth:number|null}>[];
+ bases():readonly Readonly<{base:string;pattern:string;depth:number|null;proof?:boolean}>[];
+ proof?(root:string):OrphanStateRootProofV1;
+ bytes?(root:string):number|undefined;
  roots(base:string):readonly string[];
  commands():Promise<readonly string[]|null>;
  consumers(root:string):OrphanStateRootConsumersV1;
@@ -54,7 +70,56 @@ export type OrphanStateRootPortsV1=Readonly<{
  own():string|undefined;
  now():number;
 }>;
-export type OrphanStateRootRowV1=Readonly<{root:string;result:"removed"|"kept"|"failed"|"would-remove";reason:string;inventory?:Readonly<{referenced:boolean;links:number|null;pointers:number|null;leases:number|null}>}>;
+export type OrphanStateRootRowV1=Readonly<{root:string;result:"removed"|"kept"|"failed"|"would-remove";reason:string;bytes?:number;ageDays?:number;inventory?:Readonly<{referenced:boolean;links:number|null;pointers:number|null;leases:number|null}>}>;
+
+/** 🪪️ What the records inside a root say: `gone` when every top entry has a known shape and every record names a checkout that is gone or replaced, `present` when one names a checkout that is still there, `unproven` otherwise (no record, an unknown entry, an unreadable record). */
+export type OrphanStateRootProofV1="gone"|"present"|"unproven";
+
+/** 🔌️ Whether a checkout at this path may only be unconnected right now: it lies below a place where disks and network volumes are mounted, on a network share or on another drive than the home directory. Such a checkout is never proven gone. Pure. */
+export function checkoutMayBeUnmountedV1(root:string,home:string):boolean{
+ const drive=(path:string)=>/^([a-z]):/iu.exec(path)?.[1]?.toLowerCase();
+ if(drive(root)!==undefined)return drive(root)!==drive(home);
+ return root.startsWith("\\\\")||root.startsWith("//")||P.proof.removable.some(place=>root===place||root.startsWith(place+"/"));
+}
+
+/** 💾️ The volume of the nearest existing folder above a path, `undefined` when there is none to read or something else stands there. */
+function parentVolumeV1(path:string):number|undefined{
+ for(let at=dirname(path);;at=dirname(at)){
+  try{const row=statSync(at);return row.isDirectory()?row.dev:undefined;}catch(error){if(!missing(error)||dirname(at)===at)return undefined;}
+ }
+}
+
+/** 🪪️ Reads the proof of a retired lane store: its top entries may only be checkout folders (`<4 hex>`), their records (`<4 hex>.checkout`), the chosen folder `o` of the same shape and the usual markers; every checkout folder needs a record beside it or lane receipts inside it, and every record and receipt must name a checkout that is gone. Gone is never the same as not mounted: a checkout that may only be unconnected proves nothing, a record needs the volume it was made on where the checkout or its nearest existing parent stands, and a receipt needs such a parent to be a folder.
+ * @see ../🏗️build/🚉️land/🏷️checkout/🟦️.ts */
+export function orphanStateRootProofV1(root:string):OrphanStateRootProofV1{
+ const shape=P.proof;let records=0,present=false;
+ const judge=(folder:string,nested:boolean):boolean=>{
+  const entries=readdirSync(folder,{withFileTypes:true}),names=new Set(entries.map(entry=>entry.name)),checkout=new RegExp(shape.checkoutPattern,"u");
+  return entries.every(entry=>{
+   if(shape.ignored.includes(entry.name))return true;
+   if(!nested&&entry.name===shape.chosenDirectory)return entry.isDirectory()&&judge(join(folder,entry.name),true);
+   const stem=entry.name.endsWith(shape.recordSuffix)?entry.name.slice(0,-shape.recordSuffix.length):undefined;
+   if(stem!==undefined){
+    const record=entry.isFile()&&checkout.test(stem)?readLandCheckoutRecordV1(join(folder,stem)):null;
+    if(record===null)return false;
+    const identity=landCheckoutIdentityV1(record.root);records++;
+    if(!landCheckoutGoneV1(record,identity)){present=true;return true;}
+    return!checkoutMayBeUnmountedV1(record.root,homedir())&&(identity?.dev??parentVolumeV1(record.root))===record.dev;
+   }
+   if(!entry.isDirectory()||!checkout.test(entry.name))return false;
+   const lanes=join(folder,entry.name,shape.laneDirectory);let receipts:string[]=[];
+   try{receipts=readdirSync(lanes).filter(name=>name.endsWith(shape.receiptSuffix));}catch(error){if(!missing(error))throw error;}
+   for(const name of receipts){
+    const live=(JSON.parse(readFileSync(join(lanes,name),"utf8")) as {liveRoot?:unknown}).liveRoot;
+    if(typeof live!=="string"||live==="")return false;
+    records++;
+    if(existsSync(live))present=true;else if(checkoutMayBeUnmountedV1(live,homedir())||parentVolumeV1(live)===undefined)return false;
+   }
+   return receipts.length>0||names.has(entry.name+shape.recordSuffix);
+  });
+ };
+ try{return!judge(root,false)||records===0?"unproven":present?"present":"gone";}catch{return"unproven";}
+}
 
 /** 🧟️ Collects the orphan machine state roots: every directory of the state base named like an identity is judged; a stale one is removed with everything below it. At most `maximumRoots` per sweep; a dry run only names them.
  * @see ./🧪️tests/🟦️.ts */
@@ -62,7 +127,7 @@ export async function sweepOrphanStateRootsV1(ports:OrphanStateRootPortsV1,optio
  const rows:OrphanStateRootRowV1[]=[];
  const commands=await ports.commands();
  let taken=0;
- for(const{base,pattern:source,depth}of ports.bases()){
+ for(const{base,pattern:source,depth,proof}of ports.bases()){
  const pattern=new RegExp(source,"u");
  if(!options.dryRun)for(const leftover of ports.trash(base,P.trashPrefix,P.trashMinutes)){options.signal?.throwIfAborted();try{await ports.purge(leftover);}catch(error){options.signal?.throwIfAborted();rows.push({root:leftover,result:"failed",reason:String((error as Error)?.message??error).slice(0,120)});}}
  for(const name of ports.roots(base)){
@@ -72,6 +137,8 @@ export async function sweepOrphanStateRootsV1(ports:OrphanStateRootPortsV1,optio
   const consumers=ports.consumers(root),referenced=(commands??[]).some(line=>line.includes(root)),inventory={referenced,...consumers};
   const verdict=orphanStateRootVerdictV1({own:ports.own()===root||ports.own()?.startsWith(prefix)===true,table:commands!==null,referenced,...consumers,ageMs:ports.now()-ports.newestWrite(root,depth)});
   if(verdict.action==="keep"){rows.push({root,result:"kept",reason:verdict.reason,inventory});continue;}
+  const proven=proof?ports.proof?.(root)??"unproven":"gone";
+  if(proven!=="gone"){rows.push({root,result:"kept",reason:proven==="present"?"checkout-present":"unproven",inventory,bytes:ports.bytes?.(root),ageDays:Math.max(0,Math.floor((ports.now()-ports.newestWrite(root,depth))/86400000))});continue;}
   if(taken>=P.maximumRoots){rows.push({root,result:"kept",reason:"limit"});continue;}
   taken++;
   if(options.dryRun){rows.push({root,result:"would-remove",reason:"stale"});continue;}
@@ -148,9 +215,10 @@ export function leasesNamingV1(root:string,directories:readonly string[],now:num
 export function orphanStateRootLineV1(row:OrphanStateRootRowV1,language:"en"|"de"|"both"):string|undefined{
  const t=P.texts,i=row.inventory,count=(value:number|null|undefined)=>value===null||value===undefined?"?":String(value);
  const consumers=i===undefined?"-":`processes ${i.referenced?1:0}, links ${count(i.links)}, pointers ${count(i.pointers)}, leases ${count(i.leases)}`;
- const template=row.result==="removed"?t.removed:row.result==="would-remove"?t.wouldRemove:row.result==="failed"?t.failed:row.reason==="young"||row.reason==="limit"?undefined:t.kept;
+ const named=row.reason==="unproven"||row.reason==="checkout-present";
+ const template=named?t.named:row.result==="removed"?t.removed:row.result==="would-remove"?t.wouldRemove:row.result==="failed"?t.failed:row.reason==="young"||row.reason==="limit"?undefined:t.kept;
  if(template===undefined)return undefined;
- const values={root:row.root,reason:row.reason,consumers};
+ const values={root:row.root,reason:row.reason,consumers,size:row.bytes===undefined?"?":formatDiskBytesV1(row.bytes),days:row.ageDays??"?"};
  return language==="both"?fill(template.en,values)+" / "+fill(template.de,values):fill(template[language],values);
 }
 
@@ -167,7 +235,9 @@ const read=(program:string,args:readonly string[],signal?:AbortSignal):Promise<s
 /** 🧟️ The machine as the sweep asks it: the state base below the home directory and the process table by `ps`. */
 export function realOrphanStateRootPortsV1(options:Readonly<{signal?:AbortSignal;own?:string;home?:string;checkout?:string;capacity?:string}>={}):OrphanStateRootPortsV1{
  return Object.freeze({
-  bases:()=>{const home=options.home??homedir();return P.bases.map(row=>({base:row.name==="state"?join(home,PROTECTION.stateFolder):place(row.path,{home}),pattern:row.pattern,depth:row.depth}));},
+  bases:()=>{const home=options.home??homedir();return P.bases.map(row=>({base:row.name==="state"?join(home,PROTECTION.stateFolder):place(row.path,{home}),pattern:row.pattern,depth:row.depth,proof:row.proof}));},
+  proof:orphanStateRootProofV1,
+  bytes:root=>treeBytesV1(root,P.entryBudget),
   roots:base=>{try{return readdirSync(base);}catch{return[];}},
   commands:async()=>{const out=await read("ps",["-axww","-o","command="],options.signal);return out===null?null:out.split("\n");},
   consumers:root=>{

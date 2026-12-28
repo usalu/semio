@@ -306,6 +306,10 @@ fn mutations(base: &GltfSnapshot) -> Vec<GltfMutation> {
     for channel in 0..document.animations[0].channels.len() {
         list.push(m!(change_animation_channel, GltfChangeAnimationChannelPayload { restoring: false, animation: 0, channel, sampler: 1, node: Some(3), path: GltfAnimationPath::Rotation }));
     }
+    if let Some(sampler) = document.animations[0].samplers.first() {
+        let channel = GltfAnimationChannel { sampler: document.animations[0].samplers.len(), target: GltfAnimationChannelTarget { node: Some(3), path: GltfAnimationPath::Scale, extensions: None, extras: None }, extensions: None, extras: None };
+        list.push(m!(change_animation_track, GltfChangeAnimationTrackPayload { animation: 0, sampler: Box::new(sampler.clone()), channel: Box::new(channel), remove: false }));
+    }
     let twin = &document.animations[0].samplers[1];
     list.push(m!(change_animation_sampler, GltfChangeAnimationSamplerPayload { restoring: false, animation: 0, sampler: 0, input: twin.input, output: twin.output, interpolation: twin.interpolation }));
     list.push(m!(change_animation_sampler, GltfChangeAnimationSamplerPayload { restoring: false, animation: 0, sampler: 0, input: 0, output: 4, interpolation: GltfInterpolation::CubicSpline }));

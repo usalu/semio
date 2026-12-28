@@ -128,6 +128,8 @@ puzzle2d_command_variants! {
     RotateSelection = "rotateSelection",
     ScaleSelection = "scaleSelection",
     ExportSnapshot = "exportSnapshot",
+    OpenImportCatalog = "openImportCatalog",
+    ImportCatalog = "importCatalog",
     ImportSnapshot = "importSnapshot",
     OpenImportSnapshot = "openImportSnapshot",
 }

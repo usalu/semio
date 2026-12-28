@@ -11,7 +11,7 @@ const config = createFrameworkOsDevConfig({
   brands: [],
   browserSessionFactories: [],
   referencedAssets: true,
-  omitUndeclaredGraph: true,
+  omitUndeclaredGraph: contribution.omitUndeclaredGraph,
   browserEntry: "/@fs/" + resolve(workspace, contribution.browserEntry).replaceAll("\\", "/"),
 });
 

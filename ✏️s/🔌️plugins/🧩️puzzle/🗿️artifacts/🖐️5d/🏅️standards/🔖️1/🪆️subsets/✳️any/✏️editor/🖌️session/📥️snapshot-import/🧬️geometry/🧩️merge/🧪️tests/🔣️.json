@@ -1,0 +1,39 @@
+[
+  {
+    "id": "append",
+    "base": "unrelated",
+    "outcome": "changed"
+  },
+  {
+    "id": "same",
+    "base": "same",
+    "outcome": "unchanged"
+  },
+  {
+    "id": "partial",
+    "base": "sameGrip",
+    "outcome": "changed"
+  },
+  {
+    "id": "signedZero",
+    "base": "same",
+    "edit": "signedZero",
+    "outcome": "conflict"
+  },
+  {
+    "id": "gripConflict",
+    "base": "sameGrip",
+    "edit": "gripLabel",
+    "outcome": "conflict"
+  },
+  {
+    "id": "duplicateStored",
+    "base": "duplicate",
+    "outcome": "conflict"
+  },
+  {
+    "id": "cancel",
+    "base": "unrelated",
+    "outcome": "cancel"
+  }
+]

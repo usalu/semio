@@ -1,0 +1,18 @@
+# Release component snapshot proof
+
+The ordinary canonical BuildScript does not automatically invoke the local-site held-model collector. Paths or receipt hashes alone do not prove which generations its Stage consumed. This is a source-contract investigation, not verification of run 20261228T102612440Z-28045-f28toy. No build, product access or Pages access was performed.
+
+The repository supplies the necessary source and browser validators but no path-only CLI that issues artifact authority. readRetainedComponentModelV1 requires an issued artifact task, checks the complete roster, component bytes and header, descriptor pair, receipt, source evidence, host-guest identity, generation name and custody recheck. withRetainedBrowserModelV1 explicitly permits prototype only. A path-only wrapper that fabricates an artifact object would bypass custody and is not a valid proof.
+
+The Release withLocalSiteBrowserGroupV1 retains models and browser artifacts, validates their byte receipts, compares receipt, sources and descriptor pack bytes, checks the finalized descriptor and transpile binding, and rechecks custody. It belongs to the local-site route. Its source proof can allow reachable Cargo.lock equivalence, so its success alone does not establish exact source-row equality to the sealed snapshot. The ordinary browser byte receipt identity records sourceTreeDigest and provenanceSha256, with sourceCutDigest null for that path. It does not record a model generation identifier. The transpile receipt binds raw-component and component-receipt hashes; these are not the global source-cut digest. The retained prototype completion contract has modelGeneration and sourceCutDigest, but cannot be presumed for the ordinary Release Stage.
+
+For exact verification inside an issued retained consumer:
+
+1. Admit the explicit snapshot with withExistingCheckoutSnapshotV1(workspace, snapshotRoot, signal, callback), and require its full digest to equal the canonical run's recorded full digest. Retain the holder through the checks.
+2. For each of the exact five selected identities obtain a genuine Release ComponentModelV1 under artifact custody. Call assertComponentCheckoutProvenanceV1(snapshot.root, {sources: model.sources.rows, sourceTreeDigest: model.sources.sourceTreeDigest}, signal) and require that digest to equal model.receipt.sourceTreeDigest. This checks canonical source rows against the admitted ledger, including absences. It does not issue artifact custody or prove producer execution.
+3. While holding the matching browser artifacts and inspected byte receipts, validate their identity with verifyInspectedBrowserReceiptV1 and use verifyOrdinaryBrowserBindingV1 with actual model and browser evidence, transpile receipt and inspected core hashes, as withLocalSiteBrowserGroupV1 does. Independently establish that the actual canonical Stage consumed those exact artifacts. A later selection alone is not proof of Stage consumption.
+4. Recheck all live holders before and after the consuming operation. Run browser-pages-receipt.ts against the actual Stage products and Pages root to verify published packed bytes.
+
+Source: 📦️model/👓️reading/🟦️.ts, 📦️model/📸️provenance/🟦️.ts and 🌐️browser-bundle/🏗️materialization/👓️local-site/🟦️.ts under 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin; checkout admission is 🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts.
+
+At inspection, the canonical run log still reported dependency store staging and contained no catalog or component completion record. Its run directory exposed only output.log and run.json; this observation does not rule out unrelated pre-existing receipts elsewhere.

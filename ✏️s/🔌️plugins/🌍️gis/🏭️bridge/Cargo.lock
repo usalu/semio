@@ -9174,6 +9174,7 @@ dependencies = [
  "semio-framework",
  "semio-framework-async",
  "semio-framework-diagnostic",
+ "semio-framework-io-base64",
  "semio-framework-job",
  "semio-framework-job-fault-publication",
  "semio-framework-job-publication",
@@ -10060,6 +10061,7 @@ dependencies = [
  "semio-s-artifact-gis-gismap-config",
  "semio-s-artifact-gis-gismap-demo-asset",
  "semio-s-artifact-gis-gismap-gis2d-features",
+ "semio-s-artifact-gis-gismap-gis2d-transfer",
  "semio-s-artifact-gis-gismap-gismap",
  "semio-s-artifact-gis-gismap-inferences",
  "semio-s-artifact-gis-gismap-mut-any",
@@ -10097,6 +10099,28 @@ dependencies = [
  "semio-s-artifact-gis-gismap-tile-coordinates",
  "semio-ui-locale",
  "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-gis-gismap-gis2d-transfer"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-diagnostic",
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-io-base64",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-gis-gismap-gis2d-features",
+ "semio-s-artifact-gis-gismap-gismap",
+ "semio-s-artifact-gis-gismap-inferences",
+ "semio-s-artifact-gis-gismap-mutations",
+ "semio-s-artifact-gis-gismap-snapshot",
+ "semio-s-artifact-stdio-semio-drawing-pdf-export",
+ "semio-ui-locale",
 ]
 
 [[package]]

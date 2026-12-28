@@ -64,7 +64,7 @@ pub fn handle_positions_json(scene: &BoardSceneState, style: &BoardStyleState) -
 
 fn effective_handle_scale(scene: &BoardSceneState, style: &BoardStyleState, h: &HandleData) -> f64 {
     let node_scale = scene.nodes.get(h.node_id.as_str()).map_or(1.0, |n| style.effective_node_scale(n));
-    (node_scale * h.scale * style.handle_kind_scale(h.handle_kind.as_str())).max(1e-9)
+    (node_scale * h.scale * style.handle_kind_scale(scene.nodes.get(h.node_id.as_str()).map_or("", |n| n.node_kind.as_str()), h.handle_kind.as_str())).max(1e-9)
 }
 
 pub fn effective_handle_radius(scene: &BoardSceneState, style: &BoardStyleState, h: &HandleData) -> f64 {
@@ -104,6 +104,6 @@ pub fn indirect_handle_marker_radius_world(scene: &BoardSceneState, style: &Boar
     let Some(n) = scene.nodes.get(&h.node_id) else {
         return (effective_handle_radius(scene, style, h) * INDIRECT_HANDLE_MARKER_NODE_SCALE).max(1e-9);
     };
-    let handle_local_scale = (h.scale * style.handle_kind_scale(h.handle_kind.as_str())).max(1e-9);
+    let handle_local_scale = (h.scale * style.handle_kind_scale(scene.nodes.get(h.node_id.as_str()).map_or("", |n| n.node_kind.as_str()), h.handle_kind.as_str())).max(1e-9);
     (style.indirect_node_half_extent(n) * INDIRECT_HANDLE_MARKER_NODE_SCALE * handle_local_scale).max(1e-9)
 }

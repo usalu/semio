@@ -15,6 +15,23 @@ export type KeptConfigProgramV1 = Readonly<{
 const INDEX = "documents";
 const keyOf = (document: string): string => `document/${document}`;
 const STORE = "configs";
+type WindowConfigCapture = "capture" | "changed";
+
+/** 📥️ A settled view action or a declared mixed mutation can persist its window configuration. */
+export function keptWindowConfigCaptureV1(kind: string | undefined, writes: readonly string[] | undefined, outcome: string): WindowConfigCapture | null {
+  if (outcome !== "applied") return null;
+  if (kind === "view") return "capture";
+  return kind === "mutation" && writes?.includes("config:{window}") ? "changed" : null;
+}
+
+function sameEntries(left: readonly WindowConfigPackEntry[], right: readonly WindowConfigPackEntry[]): boolean {
+  return left.length === right.length && left.every((entry, index) => {
+    const other = right[index]!;
+    return entry.window_id === other.window_id && entry.window_kind_id === other.window_kind_id &&
+      entry.envelope_pack.length === other.envelope_pack.length &&
+      entry.envelope_pack.every((byte, offset) => byte === other.envelope_pack[offset]);
+  });
+}
 
 /** 🗃️ The shelf in its own database, `null` where the page may not keep one. */
 export function indexedDbKeptConfigShelfV1(factory: IDBFactory | undefined = globalThis.indexedDB): KeptConfigShelfV1 | null {
@@ -82,16 +99,18 @@ export function createKeptWindowConfigsV1(shelf: KeptConfigShelfV1 | null = inde
     await shelf!.put(INDEX, next.slice(0, KEPT_VIEW_DOCUMENTS));
   };
   /** 🧷️ The captured packs, together with the kept ones of window kinds this program does not have: the editor and the viewer of a document keep theirs side by side. */
-  const beside = async (document: string, entries: readonly WindowConfigPackEntry[]): Promise<readonly WindowConfigPackEntry[]> => {
+  const beside = async (document: string, entries: readonly WindowConfigPackEntry[], mode: WindowConfigCapture): Promise<readonly WindowConfigPackEntry[] | null> => {
     const kept = held.get(document) ?? (await shelf!.get(keyOf(document)));
-    const others = Array.isArray(kept) ? kept.filter(isEntry).filter((entry) => !entries.some((own) => own.window_kind_id === entry.window_kind_id)) : [];
-    return [...others, ...entries];
+    const previous = Array.isArray(kept) ? kept.filter(isEntry) : [];
+    const others = previous.filter((entry) => !entries.some((own) => own.window_kind_id === entry.window_kind_id));
+    const next = [...others, ...entries];
+    return mode === "changed" && sameEntries(previous, next) ? null : next;
   };
   const cancel = (program: KeptConfigProgramV1, instanceId: number): void => {
     const running = pending.get(program)?.get(instanceId);
     if (running) running.next = null;
   };
-  const touch = (program: KeptConfigProgramV1, instanceId: number, documentOf: () => string | null): void => {
+  const touch = (program: KeptConfigProgramV1, instanceId: number, documentOf: () => string | null, mode: WindowConfigCapture = "capture"): void => {
     if (shelf === null || opening.get() !== null) return;
     const document = documentOf();
     if (document === null) return void (unnamed.get(program) ?? unnamed.set(program, new Set()).get(program)!).add(instanceId);
@@ -99,7 +118,9 @@ export function createKeptWindowConfigsV1(shelf: KeptConfigShelfV1 | null = inde
     const capture = async () => {
       if (!current()) return;
       const entries = await program.readWindowConfigPacks(instanceId);
-      if (current()) await store(document, await beside(document, entries.map((entry) => ({ ...entry, envelope_pack: Uint8Array.from(entry.envelope_pack) as unknown as readonly number[] }))));
+      if (!current()) return;
+      const next = await beside(document, entries.map((entry) => ({ ...entry, envelope_pack: Uint8Array.from(entry.envelope_pack) as unknown as readonly number[] })), mode);
+      if (current() && next !== null) await store(document, next);
     };
     const instances = pending.get(program) ?? pending.set(program, new Map()).get(program)!;
     const existing = instances.get(instanceId);

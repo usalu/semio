@@ -1,0 +1,16 @@
+{
+  "cases": [
+    {"orientation":"vertical","wrap":false,"axis":"y"},
+    {"orientation":"horizontal","wrap":false,"axis":"x"},
+    {"orientation":"horizontal","wrap":true,"axis":"y"}
+  ],
+  "width": 156,
+  "height": 108,
+  "cellWidth": 78,
+  "cellHeight": 36,
+  "count": 32,
+  "ratios": [1, 1.5, 2],
+  "positions": [0, 0.41, 1, 0],
+  "seams": 1,
+  "gap": 0
+}

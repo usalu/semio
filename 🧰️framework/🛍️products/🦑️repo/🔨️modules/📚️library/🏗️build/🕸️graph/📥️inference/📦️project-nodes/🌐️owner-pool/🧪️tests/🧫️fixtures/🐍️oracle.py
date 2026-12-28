@@ -6,7 +6,7 @@ def clamp(v, lo, hi):
 def sizing(case, p):
     h = case["host"]
     total = h["totalMegabytes"]
-    floor = clamp(total * p["floorShareBasisPoints"] // 10000, p["floorMinimumMegabytes"], p["floorMaximumMegabytes"])
+    floor = floor_of(total, p)
     cm = case["childMegabytes"]
     fg = h["foreground"]
     ask = fg.get("ask")
@@ -88,6 +88,31 @@ def child_megabytes(samples, p, live=()):
         return p["childMegabytesDefault"]
     return math.ceil(recent[max(0, math.ceil(len(recent) * p["peakPercentile"] / 100) - 1)] * (100 + p["peakMarginPercent"]) / 100)
 
+def floor_of(total, p):
+    return clamp(total * p["floorShareBasisPoints"] // 10000, p["floorMinimumMegabytes"], p["floorMaximumMegabytes"])
+
+def price(case, p):
+    samples, live = case["samples"], case.get("live", [])
+    measured = child_megabytes(samples, p, live)
+    if len([s for s in samples if s > 0]) >= p["priceSamplesMinimum"]:
+        return {"megabytes": measured, "measured": True}
+    room = case["total"] - floor_of(case["total"], p)
+    assumed = min(max(p["childMegabytesDefault"], case.get("remembered", 0)), room * p["priceRoomShareBasisPoints"] // 10000)
+    return {"megabytes": max(assumed, measured if any(s > 0 for s in [*samples, *live]) else 0), "measured": False}
+
+def remembered(record, now, hard, p):
+    if not isinstance(record, dict) or record.get("version") != 1:
+        return None
+    value, samples, age = record["childMegabytes"], record["samples"], now - record["measuredMs"]
+    fresh = 0 <= age <= p["priceMaximumAgeMilliseconds"]
+    return value if fresh and samples >= p["priceSamplesMinimum"] and p["childMegabytesDefault"] <= value <= hard else None
+
+def keep(case, now, hard, p):
+    count = len([s for s in case["samples"] if s > 0])
+    if count < p["priceSamplesMinimum"]:
+        return None
+    return {"version": 1, "childMegabytes": min(child_megabytes(case["samples"], p), hard), "samples": count, "measuredMs": now}
+
 def recycle(case, p):
     return case["rss"] > case["recycleMegabytes"] and case["rss"] >= case["readyRss"] + p["recycleGrowthMegabytes"]
 
@@ -115,6 +140,9 @@ print(json.dumps({
     "target": [target(c, p) for c in doc["target"]],
     "limit": [sizing(c, p)["limit"] for c in doc["target"]],
     "limits": [limits(c["total"], p) for c in doc["limits"]],
+    "price": [price(c, p) for c in doc["price"]],
+    "remembered": [remembered(c["record"], doc["clock"], doc["hardMegabytes"], p) for c in doc["remembered"]],
+    "keep": [keep(c, doc["clock"], doc["hardMegabytes"], p) for c in doc["keep"]],
     "childMegabytes": [child_megabytes(c["samples"], p, c.get("live", [])) for c in doc["childMegabytes"]],
     "recycle": [recycle(c, p) for c in doc["recycle"]],
     "walk": [walk(c) for c in doc["walk"]],

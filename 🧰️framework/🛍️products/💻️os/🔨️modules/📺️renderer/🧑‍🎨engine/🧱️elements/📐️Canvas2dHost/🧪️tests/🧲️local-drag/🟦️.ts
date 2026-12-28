@@ -29,9 +29,9 @@ function frames() {
 }
 
 function localSession(shape: "rectangle" | "lasso", dispatch: CanvasPointerDispatch) {
-  const live = new JsonLayersCanvasSession(() => "[]", { x: 0, y: 0, zoom: 1 }, () => undefined, dispatch);
+  const picture = JSON.stringify([{ role: "meta", localDrag: shape }]);
+  const live = new JsonLayersCanvasSession(() => picture, { x: 0, y: 0, zoom: 1 }, () => undefined, dispatch);
   live.setSize(640, 480, 1);
-  (live as any).localDrag = shape;
   return live;
 }
 

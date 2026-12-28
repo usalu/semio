@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "outcome": {
+        "kind": "applied",
+        "inputSeq": 1
+      },
+      "error": null
+    },
+    {
+      "outcome": {
+        "kind": "refused",
+        "inputSeq": 1,
+        "reason": "dispatch-failed",
+        "retryable": false
+      },
+      "error": "natural-file.bind-refused: dispatch-failed"
+    },
+    {
+      "outcome": {
+        "kind": "superseded",
+        "inputSeq": 1,
+        "by": 2
+      },
+      "error": "natural-file.bind-superseded"
+    }
+  ]
+}

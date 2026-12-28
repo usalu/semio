@@ -1,0 +1,4 @@
+[
+  {"first":"one","second":"one","shared":true,"events":["one","two"]},
+  {"first":"one","second":"two","shared":false,"events":["two"]}
+]

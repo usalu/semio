@@ -40,7 +40,7 @@ pub fn blockers(policy: &Value, ledger: &[Value], waiters: &[Value], evaluation:
     let before = &decisions[..position];
     let ahead = before.iter().filter(|row| row.text("verdict") == "wait").filter_map(request_of).map(waiting);
     let admitted: Vec<(Blocker, bool)> = before.iter().filter(|row| row.text("verdict") == "admit" && !ledger.iter().any(|grant| grant["id"] == row["id"]))
-        .filter_map(|row| request_of(row).map(|request| (Blocker { label: named(request, request.text("operation"), request.text("id")), state: "running", jobs: row.number("jobs") as u64, megabytes: row.number("reservedMegabytes") }, request.yes("rampSlot")))).collect();
+        .filter_map(|row| request_of(row).map(|request| (Blocker { label: named(request, request.text("operation"), request.text("id")), state: "projected", jobs: row.number("jobs") as u64, megabytes: row.number("reservedMegabytes") }, request.yes("rampSlot")))).collect();
     let others: Vec<&Value> = active.iter().copied().filter(|grant| grant.text("id") != id).collect();
     let reason = mine.text("reason");
     let mut rows: Vec<Blocker> = match reason {

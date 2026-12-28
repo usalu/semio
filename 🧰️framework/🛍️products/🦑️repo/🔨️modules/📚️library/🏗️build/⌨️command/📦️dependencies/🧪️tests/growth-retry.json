@@ -1,0 +1,38 @@
+[
+  {
+    "name": "repaired",
+    "refusal": true,
+    "remedy": true,
+    "secondFails": false,
+    "runs": 2,
+    "grows": 1,
+    "success": true
+  },
+  {
+    "name": "growth refused",
+    "refusal": true,
+    "remedy": false,
+    "secondFails": false,
+    "runs": 1,
+    "grows": 1,
+    "success": false
+  },
+  {
+    "name": "unrelated failure",
+    "refusal": false,
+    "remedy": true,
+    "secondFails": false,
+    "runs": 1,
+    "grows": 0,
+    "success": false
+  },
+  {
+    "name": "second refusal",
+    "refusal": true,
+    "remedy": true,
+    "secondFails": true,
+    "runs": 2,
+    "grows": 1,
+    "success": false
+  }
+]

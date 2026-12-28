@@ -103,3 +103,43 @@ fn changed_choice_filters_reset_only_their_own_offset() {
     for (key, value) in member(&fixture, "answers").as_object().unwrap().iter() { assert_eq!(state.try_values.value(key).as_ref(), Some(value)); }
     same_facets(&state.view_values.value("r").unwrap(), member(&fixture, "otherView"));
 }
+
+#[test]
+fn referenced_choices_preserve_values_and_refuse_stale_edits() {
+    let fixture = semio_framework_pack_json::parse(include_str!("../../../../../✍️answering/🔣️references.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let cases = member(&fixture, "cases").as_array().unwrap();
+    let options = cases.iter().map(|case| format!("{{\"value\":{},\"label\":\"Choice\"}}", semio_framework_pack_json::to_string(member(case, "value")))).collect::<Vec<_>>().join(",");
+    let definition = format!("{{\"steps\":[{{\"id\":\"s\",\"title\":\"\",\"blocks\":[{{\"id\":\"single\",\"kind\":\"single\",\"allowOther\":true,\"label\":\"Single\",\"options\":[{options}]}},{{\"id\":\"multi\",\"kind\":\"multi\",\"label\":\"Multi\",\"options\":[{options}]}},{{\"id\":\"rank\",\"kind\":\"ranking\",\"label\":\"Rank\",\"options\":[{options}]}},{{\"id\":\"matrix\",\"kind\":\"matrix\",\"label\":\"Matrix\",\"options\":[{options}],\"rows\":[{options}]}}]}}]}}");
+    let mut snapshot = FormsSnapshot::default();
+    snapshot.definition = semio_framework_pack_json::from_json_str(&definition, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let reference = member(&cases[1], "reference").as_str().unwrap();
+    let value = member(&cases[1], "value");
+    let encoded = semio_framework_pack_json::to_string(&Value::from(reference));
+    let mut state = FormsTryWindowTransient::default();
+    let single = SetTryValue { key: "single".into(), operation: Some("selectRef".into()), ..Default::default() };
+    state = apply_single(&snapshot, &state, &single, &encoded).unwrap();
+    assert_eq!(state.try_values.value("single").as_ref(), Some(value));
+    let multi = SetTryValue { key: "multi".into(), operation: Some("toggleRef".into()), option_value: Some(reference.into()), ..Default::default() };
+    state = apply_single(&snapshot, &state, &multi, "null").unwrap();
+    assert_eq!(state.try_values.value("multi").unwrap().as_array().unwrap()[0], *value);
+    let rank = SetTryValue { key: "rank".into(), operation: Some("rankUpRef".into()), option_value: Some(reference.into()), ..Default::default() };
+    state = apply_single(&snapshot, &state, &rank, "null").unwrap();
+    assert_eq!(state.try_values.value("rank").unwrap().as_array().unwrap()[0], *value);
+    let matrix = SetTryValue { key: "matrix".into(), operation: Some("matrixRef".into()), param_key: Some(reference.into()), ..Default::default() };
+    state = apply_single(&snapshot, &state, &matrix, &encoded).unwrap();
+    assert_eq!(state.try_values.value("matrix").unwrap().as_object().unwrap().get(value.as_str().unwrap()), Some(value));
+    let stale = SetTryValue { key: "single".into(), operation: Some("selectRef".into()), ..Default::default() };
+    let bad = semio_framework_pack_json::to_string(&Value::from(format!("0.{}", reference.split_once('.').unwrap().1)));
+    assert!(apply_single(&snapshot, &state, &stale, &bad).is_err());
+    assert_eq!(state.try_values.value("single").as_ref(), Some(value));
+    let reserved = member(&cases[4], "reference").as_str().unwrap();
+    let encoded_reserved = semio_framework_pack_json::to_string(&Value::from(reserved));
+    state = apply_single(&snapshot, &state, &single, &encoded_reserved).unwrap();
+    assert_eq!(state.try_values.value("single").and_then(|value| value.as_str().map(str::to_string)).as_deref(), Some("__other__"));
+    let explicit_other = semio_framework_pack_json::to_string(&Value::from("__other__"));
+    state = apply_single(&snapshot, &state, &single, &explicit_other).unwrap();
+    assert!(state.try_values.value("single").unwrap().as_object().is_some());
+    let reserved_multi = SetTryValue { key: "multi".into(), operation: Some("toggleRef".into()), option_value: Some(reserved.into()), ..Default::default() };
+    state = apply_single(&snapshot, &state, &reserved_multi, "null").unwrap();
+    assert!(state.try_values.value("multi").unwrap().as_array().unwrap().iter().any(|value| value.as_str() == Some("__other__")));
+}

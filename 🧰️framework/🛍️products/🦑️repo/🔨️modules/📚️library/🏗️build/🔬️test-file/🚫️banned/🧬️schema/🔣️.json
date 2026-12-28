@@ -1,0 +1,95 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "https://semio.tech/repo/build/test-file/banned/v1",
+ "$comment": "EN: the test files nobody starts, read from the live checkout at the moment of the start. A row names a file, or a folder with everything below it, says why in both languages and where the file IS allowed: `never`, or the places of a run (`testFile`, plain `repo test-file`; `stageRun`, a run in an overlay: `repo stage test` and the landing's tests gate; `worker`, a fleet worker), with variables the run must hold, and a text the version that would run must hold (the protection an old version lacks), also for a supervised run. The variable `SEMIO_TEST_FILE_SUPERVISED` holds `<file>: <reason>` and lets exactly that file through, shown in the output; there is no general switch. A list that is missing, unreadable or outside this schema starts nothing. DE: die Testdateien, die niemand startet, gelesen aus dem Live-Checkout im Moment des Starts. Eine Zeile nennt eine Datei oder einen Ordner mit allem darunter, begründet in beiden Sprachen und sagt, wo die Datei erlaubt IST: `never` oder die Orte eines Laufs (`testFile`, ein bloßes `repo test-file`; `stageRun`, ein Lauf in einem Overlay: `repo stage test` und das Test-Tor der Landung; `worker`, ein Flotten-Worker), mit Variablen, die der Lauf setzen muss, und einen Text, den die Fassung, die laufen würde, enthalten muss (den Schutz, der einer alten fehlt), auch bei einem beaufsichtigten Lauf. Die Variable `SEMIO_TEST_FILE_SUPERVISED` enthält `<Datei>: <Grund>` und lässt genau diese Datei durch, in der Ausgabe sichtbar; einen allgemeinen Schalter gibt es nicht. Fehlt die Liste, ist sie nicht lesbar oder entspricht sie diesem Schema nicht, startet nichts.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "version",
+  "rows"
+ ],
+ "properties": {
+  "version": {
+   "const": 1
+  },
+  "rows": {
+   "type": "array",
+   "items": {
+    "$ref": "#/definitions/Row"
+   }
+  }
+ },
+ "definitions": {
+  "Row": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "path",
+    "reason",
+    "allowed"
+   ],
+   "properties": {
+    "path": {
+     "type": "string",
+     "minLength": 1,
+     "pattern": "^[^/\\\\].*[^/\\\\]$"
+    },
+    "reason": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "en",
+      "de"
+     ],
+     "properties": {
+      "en": {
+       "type": "string",
+       "minLength": 1
+      },
+      "de": {
+       "type": "string",
+       "minLength": 1
+      }
+     }
+    },
+    "allowed": {
+     "anyOf": [
+      {
+       "const": "never"
+      },
+      {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "places"
+       ],
+       "properties": {
+        "places": {
+         "type": "array",
+         "minItems": 1,
+         "items": {
+          "enum": [
+           "testFile",
+           "stageRun",
+           "worker"
+          ]
+         }
+        },
+        "withEnvironment": {
+         "type": "object",
+         "additionalProperties": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     ]
+    },
+    "requiresText": {
+     "type": "string",
+     "minLength": 1
+    }
+   }
+  }
+ }
+}

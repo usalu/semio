@@ -13,6 +13,22 @@ use crate::{FormQuestion, FormStep};
 use semio_framework_pack_json::{Object, Value};
 
 pub const OTHER: &str = "__other__";
+
+/// 🪪️ A bounded option identity tied to both its current index and complete value.
+pub fn option_reference(index: usize, value: &str) -> String {
+    use std::fmt::Write;
+    let mut reference = format!("{index}.");
+    for byte in semio_framework_pack::content_hash(value.as_bytes()).0 { let _ = write!(reference, "{byte:02x}"); }
+    reference
+}
+
+/// 🔎️ Resolves only an identity still naming the same option at the same position.
+pub fn resolve_option_reference<'a>(options: &'a [crate::FormQuestionOption], reference: &str) -> Option<&'a str> {
+    let (index, _) = reference.split_once('.')?;
+    let index = index.parse::<usize>().ok()?;
+    let value = options.get(index)?.value.as_str();
+    (option_reference(index, value) == reference).then_some(value)
+}
 pub const MAX_ANSWER_BYTES: usize = 900_000;
 /// 📦️ All unfinished answers travel in one state publication, which the framework caps at one mebibyte.
 pub const MAX_ANSWERS_BYTES: usize = 960_000;
@@ -316,6 +332,15 @@ fn edited(question: &FormQuestion, current: Value, change: Change) -> Edit {
             let mut cells = match current { Value::Object(object) => object, _ => Object::new() };
             cells.remove(change.param_key.as_deref().unwrap());
             return Edit::Value(Value::Object(cells));
+        }
+        Some("selectExact") => return Edit::Value(change.value.unwrap_or(Value::Null)),
+        Some("chooseExact") => return Edit::Value(Value::from(change.option.unwrap_or_default())),
+        Some("toggleExact") => {
+            let option = change.option.unwrap_or_default();
+            let mut items = current.as_array().map(|items| items.to_vec()).unwrap_or_default();
+            if items.iter().any(|item| item.as_str() == Some(option.as_str())) { items.retain(|item| item.as_str() != Some(option.as_str())); }
+            else { items.push(Value::from(option)); }
+            return Edit::Value(Value::Array(items));
         }
         Some("choose") => {
             let chosen = change.option.as_deref().unwrap_or("");

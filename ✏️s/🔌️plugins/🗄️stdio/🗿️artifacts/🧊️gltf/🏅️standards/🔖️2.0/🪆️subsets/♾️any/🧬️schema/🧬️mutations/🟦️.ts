@@ -17,6 +17,7 @@ import { parseChangeImageMutation, type ChangeImageMutation } from "./🖼️ima
 import { parseChangeCameraMutation, type ChangeCameraMutation } from "./🎥️camera/📝️change/🟦️.ts";
 import { parseChangeAnimationNameMutation, type ChangeAnimationNameMutation } from "./🎞️animation/🏷️rename/🟦️.ts";
 import { parseChangeAnimationChannelMutation, type ChangeAnimationChannelMutation } from "./🎞️animation/🛤️change-channel/🟦️.ts";
+import { parseChangeAnimationTrackMutation, type ChangeAnimationTrackMutation } from "./🎞️animation/➕️track/🟦️.ts";
 import { parseChangeAnimationSamplerMutation, type ChangeAnimationSamplerMutation } from "./🎞️animation/📈️change-sampler/🟦️.ts";
 import { parseChangeSkinMutation, type ChangeSkinMutation } from "./🦴️skin/📝️change/🟦️.ts";
 import { parseChangeAccessorNameMutation, type ChangeAccessorNameMutation } from "./📐️accessor/🏷️rename/🟦️.ts";
@@ -280,6 +281,7 @@ export type GltfMutation =
   | { readonly mutation: "changeCamera"; readonly payload: ChangeCameraMutation }
   | { readonly mutation: "changeAnimationName"; readonly payload: ChangeAnimationNameMutation }
   | { readonly mutation: "changeAnimationChannel"; readonly payload: ChangeAnimationChannelMutation }
+  | { readonly mutation: "changeAnimationTrack"; readonly payload: ChangeAnimationTrackMutation }
   | { readonly mutation: "changeAnimationSampler"; readonly payload: ChangeAnimationSamplerMutation }
   | { readonly mutation: "changeSkin"; readonly payload: ChangeSkinMutation }
   | { readonly mutation: "changeAccessorName"; readonly payload: ChangeAccessorNameMutation }
@@ -423,6 +425,7 @@ const payloads: { readonly [K in GltfMutation["mutation"]]: GltfWireReader<Extra
   changeCamera: parseChangeCameraMutation,
   changeAnimationName: parseChangeAnimationNameMutation,
   changeAnimationChannel: parseChangeAnimationChannelMutation,
+  changeAnimationTrack: parseChangeAnimationTrackMutation,
   changeAnimationSampler: parseChangeAnimationSamplerMutation,
   changeSkin: parseChangeSkinMutation,
   changeAccessorName: parseChangeAccessorNameMutation,

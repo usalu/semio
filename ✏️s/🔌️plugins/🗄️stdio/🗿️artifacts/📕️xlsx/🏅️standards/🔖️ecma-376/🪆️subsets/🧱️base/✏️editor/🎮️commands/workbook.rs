@@ -6,6 +6,7 @@ use semio_plugin::{ActionArgDef, ActionKind, ArgSchema, CommandDefinition, Fault
 use semio_plugin::app::EditorBuilder;
 use semio_s_artifact_stdio_contract::{window_kit_required_index_argument, window_kit_required_text_argument};
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::{inferences::workbook::{WorksheetNameError, project_worksheet_index, project_worksheet_visibility, validate_worksheet_name}, snapshot::XlsxSheet};
+use semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::inventory::is_workbook_structure_locked;
 use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::{insert_sheet::InsertSheet, move_sheet::MoveSheet, remove_sheet::RemoveSheet, rename_sheet::RenameSheet};
 use semio_ui_locale::LocalizedLabel;
 
@@ -18,12 +19,15 @@ const INVALID_POSITION: WorksheetFault = ("stdio.xlsx.worksheet-position", "Ente
 const LAST_WORKSHEET: WorksheetFault = ("stdio.xlsx.worksheet-last", "A workbook must contain at least one worksheet.", "Eine Arbeitsmappe muss mindestens ein Arbeitsblatt enthalten.");
 const LAST_VISIBLE_WORKSHEET: WorksheetFault = ("stdio.xlsx.worksheet-last-visible", "A workbook must contain at least one visible worksheet.", "Eine Arbeitsmappe muss mindestens ein sichtbares Arbeitsblatt enthalten.");
 
-pub(super) const FAULT_NOTICES: [WorksheetFault; 6] = [MISSING_WORKSHEET, INVALID_NAME, DUPLICATE_NAME, INVALID_POSITION, LAST_WORKSHEET, LAST_VISIBLE_WORKSHEET];
+const PROTECTED_STRUCTURE: WorksheetFault = ("stdio.xlsx.workbook-structure-protected", "The workbook structure is protected.", "Die Struktur der Arbeitsmappe ist geschützt.");
+
+pub(super) const FAULT_NOTICES: [WorksheetFault; 7] = [MISSING_WORKSHEET, INVALID_NAME, DUPLICATE_NAME, INVALID_POSITION, LAST_WORKSHEET, LAST_VISIBLE_WORKSHEET, PROTECTED_STRUCTURE];
 
 /// 🎛️ Installs localized workbook mutations in the app command palette.
 pub fn with_commands(builder: EditorBuilder) -> EditorBuilder {
     let name = || ActionArgDef::text("name", LocalizedLabel::native("Worksheet name", "Arbeitsblattname")).min_length(1).required();
     let command = |id, en, de, args| CommandDefinition::bounded_catalog(id, LocalizedLabel::native(en, de), "document", ActionKind::Mutation).with_args(args);
+    let pane = |id, en, de| CommandDefinition::bounded_catalog(id, LocalizedLabel::native(en, de), "view", ActionKind::Mutation).with_args(vec![name()]);
     [
         ("add-worksheet", command("add-worksheet", "Add Worksheet", "Arbeitsblatt hinzufügen", vec![name()]).describe(LocalizedLabel::native("Adds a new empty worksheet with the given unique name to the workbook.", "Fügt der Arbeitsmappe ein neues leeres Arbeitsblatt mit dem angegebenen eindeutigen Namen hinzu."))),
         ("rename-worksheet", command("rename-worksheet", "Rename Worksheet", "Arbeitsblatt umbenennen", vec![
@@ -36,6 +40,8 @@ pub fn with_commands(builder: EditorBuilder) -> EditorBuilder {
             ).required(),
         ]).describe(LocalizedLabel::native("Moves the named worksheet to the given one-based position in the worksheet list.", "Verschiebt das benannte Arbeitsblatt an die angegebene, ab eins gezählte Position in der Blattliste."))),
         ("remove-worksheet", command("remove-worksheet", "Remove Worksheet", "Arbeitsblatt entfernen", vec![name()]).destructive().describe(LocalizedLabel::native("Deletes the named worksheet with all its cells; the last remaining worksheet cannot be deleted.", "Löscht das benannte Arbeitsblatt mit allen Zellen; das letzte verbleibende Arbeitsblatt kann nicht gelöscht werden."))),
+        ("freeze-top-row", pane("freeze-top-row", "Freeze top row", "Oberste Zeile fixieren")),
+        ("unfreeze-panes", pane("unfreeze-panes", "Unfreeze panes", "Fixierung aufheben")),
     ].into_iter().fold(builder, |builder, (id, command)| {
         builder.command(command).action_interactive_job(id, InteractiveJobClassification::Migrated)
     })
@@ -50,6 +56,8 @@ pub fn from_action(action: &str, args: Option<&DslValue>) -> Result<XlsxEditorCo
         "rename-worksheet" => RenameWorksheet { sheet_name, new_name: window_kit_required_text_argument(args, "value")? },
         "move-worksheet" => MoveWorksheet { sheet_name, position: window_kit_required_index_argument(args, "position")? },
         "remove-worksheet" => RemoveWorksheet { sheet_name },
+        "freeze-top-row" => SetWorksheetPane { sheet_name, freeze: true },
+        "unfreeze-panes" => SetWorksheetPane { sheet_name, freeze: false },
         _ => return Err(Fault::new(FaultOrigin::App, FaultCode::new("stdio.xlsx.unhandled-action"), format!("unknown workbook command '{action}'"))),
     })
 }
@@ -57,12 +65,17 @@ pub fn from_action(action: &str, args: Option<&DslValue>) -> Result<XlsxEditorCo
 /// 🧾️ Resolves worksheet gestures against the current workbook and uses its reversible mutations.
 pub(super) fn plan(snapshot: &XlsxSnapshot, command: &XlsxEditorCommand, locale: Option<Locale>) -> Result<Vec<XlsxMutation>, Fault> {
     use XlsxEditorCommand::*;
-    let worksheets = project_worksheet_index(snapshot).map_err(|error| Fault::from(error.to_string()))?;
     let fault = |(code, en, de): WorksheetFault| Fault::new(FaultOrigin::App, FaultCode::new(code), match locale {
         Some(Locale::En) => en,
         Some(Locale::De) => de,
         None => code,
     });
+    if matches!(command, AddWorksheet { .. } | RenameWorksheet { .. } | MoveWorksheet { .. } | RemoveWorksheet { .. })
+        && is_workbook_structure_locked(snapshot).map_err(Fault::from)?
+    {
+        return Err(fault(PROTECTED_STRUCTURE));
+    }
+    let worksheets = project_worksheet_index(snapshot).map_err(|error| Fault::from(error.to_string()))?;
     let existing = |name: &str| worksheets.iter().position(|(_, title)| title == name).ok_or_else(|| {
         fault(MISSING_WORKSHEET)
     });
@@ -104,6 +117,11 @@ pub(super) fn plan(snapshot: &XlsxSnapshot, command: &XlsxEditorCommand, locale:
                 return Err(fault(LAST_VISIBLE_WORKSHEET));
             }
             Ok(vec![XlsxMutation::RemoveSheet(RemoveSheet { name: sheet_name.clone() })])
+        }
+        SetWorksheetPane { sheet_name, freeze } => {
+            existing(sheet_name)?;
+            use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::set_worksheet_pane::SetWorksheetPane as PaneMutation;
+            Ok(vec![XlsxMutation::SetWorksheetPane(PaneMutation::minted(snapshot, sheet_name, *freeze).map_err(Fault::from)?)])
         }
         _ => Err(Fault::from("stdio-xlsx-workbook-command-mismatch")),
     }

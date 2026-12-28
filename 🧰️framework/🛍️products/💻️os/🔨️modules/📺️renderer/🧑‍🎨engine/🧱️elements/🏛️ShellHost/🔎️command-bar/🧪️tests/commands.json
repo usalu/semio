@@ -1,0 +1,10 @@
+[
+  {"key":",","chord":"mod+,","expected":"plugin"},
+  {"key":"k","chord":"mod+k","expected":"plugin"},
+  {"key":"k","chord":"mod+k","composing":true,"expected":null},
+  {"key":"k","chord":"mod+k","handled":true,"expected":null},
+  {"key":"s","chord":"mod+s","reserved":true,"expected":"os"},
+  {"key":"s","chord":"mod+s","reserved":true,"handled":true,"expected":null},
+  {"key":"s","chord":"mod+s","reserved":true,"composing":true,"expected":null},
+  {"key":"s","chord":"mod+s","reserved":true,"repeat":true,"expected":null}
+]

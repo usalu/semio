@@ -6,6 +6,40 @@ Feature: Three playgrounds over one scene, each placed figure and the whole time
     Then it offers Section, Floor plan and 3D at "#/playground", "#/playground/plan" and "#/playground/3d" in the reader's language
     And a figure placed in the section is at the same place in the floor plan and still there after going back
 
+  Scenario: Quick formats leave the detailed export setup intact
+    Given the floor plan contains an authored figure and Detailed export has a format selected
+    When the reader opens the quick formats menu with the keyboard
+    Then PDF is available without changing the detailed format
+    And Escape restores focus to the menu button
+    When the reader chooses quick PDF
+    Then the downloaded file is a PDF of the scene
+    And the detailed format stays selected
+
+  Scenario: Every scene style and scale fits a narrow phone
+    Given the floor plan at a viewport width of 320 CSS pixels
+    When the reader opens Scene settings in English or German
+    Then every style and scale option is within the viewport horizontally
+    And tapping Retro and Custom selects each option
+    And the custom scale denominator is available
+
+  Scenario: Quick formats report format limits
+    Given the floor plan is showing a thermal colour field
+    When the reader opens the quick formats menu
+    Then DXF and DWG explain that they cannot preserve the thermal colours
+    And activating those entries does not start a download
+
+  Scenario: Quick DWG reports an unavailable encoder
+    Given the floor plan contains an authored figure and the DWG encoder cannot be loaded
+    When the reader chooses quick DWG
+    Then the reason from the encoder appears in the reader's language
+    And no drawing is downloaded
+
+  Scenario: The palette loads previews as they come into view
+    Given the floor plan and a palette with entries outside its visible area
+    When the palette scrolls to a new entry
+    Then the visible entry starts loading its preview
+    And pending preview work for entries leaving the visible area is cancelled
+
   Scenario: The section chooses between the side and the front elevation
     Given the section playground
     Then the viewpoint is one radio group of side elevation and front elevation, and the floor plan and the 3D playground offer none
@@ -119,6 +153,7 @@ Feature: Three playgrounds over one scene, each placed figure and the whole time
     Given a catalog with more than one page of assets
     When the playground opens
     Then the palette lists the first page from the manifest
+    And each place button includes the visible name and height of its asset
     And only visible or placed assets are loaded
     When the reader turns the page
     Then its assets load without loading the whole catalog
@@ -141,3 +176,8 @@ Feature: Three playgrounds over one scene, each placed figure and the whole time
     Given a house with a basement and sloping terrain
     When I fit the section and floor plan
     Then the drawing remains inside each stage including the terrain below ground
+  Scenario: An artist styles a floor plan
+    Given a placed figure has authored alternate styles
+    When the artist chooses an alternate style in the scene settings
+    Then only the selected rendition is requested
+    And the plan and its SVG export contain the authored artwork

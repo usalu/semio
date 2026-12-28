@@ -143,6 +143,8 @@ pub mod remove_sheet;
 pub mod move_sheet;
 #[path = "🏷️rename-sheet/🦀️.rs"]
 pub mod rename_sheet;
+#[path = "🧊️set-worksheet-pane/🦀️.rs"]
+pub mod set_worksheet_pane;
 
 #[path = "🔤️set-shared-string/🦀️.rs"]
 pub mod set_shared_string;
@@ -168,6 +170,8 @@ pub enum XlsxMutation {
     SetCell(set_cell::SetCell),
     /// 🔢️ Replaces existing numeric text on one revision-bound worksheet.
     SetNumericCells(set_numeric_cells::SetNumericCells),
+    /// 🧊️ Changes or restores the revision-bound frozen pane of a worksheet.
+    SetWorksheetPane(set_worksheet_pane::SetWorksheetPane),
     /// ➕️ Inserts one cell into a revision-bound canonical SpreadsheetML vacancy.
     InsertCell(insert_cell::InsertCell),
     /// ➖️ Removes the cell at `(row, col)` in sheet `sheet_name`.
@@ -279,6 +283,7 @@ mod history_target {
                 }
                 SetArrayAnchor(operation) => ConflictPath::worksheet(&operation.worksheet.part_path, &[], None),
                 SetNumericCells(operation) => ConflictPath::worksheet(&operation.worksheet.part_path, &[], None),
+                SetWorksheetPane(operation) => ConflictPath::worksheet(&operation.worksheet.part_path, &[], None),
                 CreateArrayFormula(_) => return None,
                 SetCell(operation) => ConflictPath::worksheet(&operation.address.part_path, &operation.address.node_path, None),
                 RemoveCell(operation) => ConflictPath::worksheet(&operation.address.part_path, &operation.address.node_path, None),
@@ -328,7 +333,7 @@ mod history_target {
 /// 🧾️ Kebab-case spelling of every `XlsxMutation` variant, in declaration order — the exhaustive
 /// mutation catalog `xlsx-ecma-376-base` (`../../🔣️oracle.json`) is measured against
 /// this exact list. `kinds_match_enum_and_catalog` proves it never drifts from either side.
-pub const KINDS: &[&str] = &["insert-sheet", "remove-sheet", "rename-sheet", "move-sheet", "set-cell", "set-numeric-cells", "insert-cell", "remove-cell", "insert-shared-string", "remove-shared-string", "set-shared-string", "set-relationship", "remove-relationship", "set-content-type", "remove-content-type", "set-calculation-properties", "replace-array-cells", "update-array-formula", "create-array-formula", "restore-shared-formula", "set-array-anchor"];
+pub const KINDS: &[&str] = &["insert-sheet", "remove-sheet", "rename-sheet", "move-sheet", "set-cell", "set-numeric-cells", "set-worksheet-pane", "insert-cell", "remove-cell", "insert-shared-string", "remove-shared-string", "set-shared-string", "set-relationship", "remove-relationship", "set-content-type", "remove-content-type", "set-calculation-properties", "replace-array-cells", "update-array-formula", "create-array-formula", "restore-shared-formula", "set-array-anchor"];
 //#endregion 🔖️Mutations
 
 //#region 🔖️Apply

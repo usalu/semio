@@ -65,6 +65,7 @@ impl PacketWriter {
             XlsxCellValue::Number(number) if number.is_finite() => serde_json::to_writer(self, number).map_err(invalid),
             XlsxCellValue::Number(_) => Err(invalid("invalid clipboard number")),
             XlsxCellValue::InlineString(text) => self.string(text),
+            XlsxCellValue::IsoDate(text) => self.tagged_text(b"{\"isoDate\":", text),
             XlsxCellValue::SharedString(index) => self.string(shared.get(*index).ok_or_else(|| invalid("invalid clipboard shared string"))?),
             XlsxCellValue::Error(error) => self.tagged_text(b"{\"error\":", error),
             XlsxCellValue::Formula { expr, .. } => self.tagged_text(b"{\"formula\":", expr),

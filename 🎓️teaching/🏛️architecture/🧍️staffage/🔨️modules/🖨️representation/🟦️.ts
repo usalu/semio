@@ -1,10 +1,10 @@
 /** 🖨️ Representation resolution and print suitability: which individually authored drawing an asset offers for a requested scale under a print profile, and whether it prints.
  *
  * {@link resolveRepresentation} picks the decision (exact preset, derived inside `validRange`, or unavailable with the supported scales and alternatives), then measures
- * {@link measureSuitability} on the evaluated paper geometry at the requested scale over **all named poses**: pens and hatch pens against `minStrokeMm`, hatch spacing against
+ * {@link measureSuitability} on the evaluated paper geometry at the requested scale over **all named poses** (a drawing of the architectural set in its rest pose only, the one it is drawn in, see `resolveDrawing`): pens and hatch pens against `minStrokeMm`, hatch spacing against
  * `minHatchSpacingMm`, the ink gap between separate outlines and negative-space slivers inside the inked silhouette against `minGapMm` (touching or overlapping ink is a join, never a gap), and the feature width of filled shapes against `minFeatureMm` (definitions in the measure module). Features are measured on the visible part of a shape: what a nearer filled shape covers (depth order of the prepared shapes) contributes nothing.
  * An authored representation that violates the profile resolves to `unsuitable` with every violation and alternatives; nothing is substituted silently. Results are cached per
- * (asset, scale, thresholds).
+ * (asset, scale, thresholds, poses).
  *
  * @see ./📐️measure/🟦️.ts — the measurements
  * @see ./🧭️pick/🟦️.ts — selection without a profile
@@ -12,7 +12,7 @@
  */
 import { PLANAR_VIEWPOINTS, type Asset, type AuthoredRepresentation, type PrintProfile, type Shape, type Slug, type SymbolRepresentation } from "../../🧬️schema/🟦️.ts";
 import type { DrawingScale, RepresentationResolution, RepresentationSelector, Suitability, Violation } from "../🔗️contracts/🟦️.ts";
-import { outlineRuns, penOfShape, prepare, sourceOf } from "../🎨️depiction/🧩️shapes/🟦️.ts";
+import { type Prepared, outlineRuns, penOfShape, prepare, sourceOf } from "../🎨️depiction/🧩️shapes/🟦️.ts";
 import { pointInside } from "../🎨️depiction/📐️geometry/🟦️.ts";
 import { evaluateDrawing } from "../🧮️evaluation/🟦️.ts";
 import { type PaperShape, featureWidthMm, gapsBetween, releaseMeasureScratch, visibleFeatureWidthMm, whiteSliver } from "./📐️measure/🟦️.ts";
@@ -50,15 +50,15 @@ function thresholdKey(requested: number, profile: PrintProfile): string {
 type Drawn = { readonly pens: AuthoredRepresentation["pens"]; readonly hatches: AuthoredRepresentation["hatches"]; readonly geometry: AuthoredRepresentation["geometry"] };
 
 /** 📏️ One suitability measurement; the retained raster buffers of the measure module are dropped when it ends, success or failure. */
-function measureOnce(asset: Asset, rep: Drawn, selector: RepresentationSelector, requested: number, profile: PrintProfile): Suitability {
+function measureOnce(asset: Asset, rep: Drawn, selector: RepresentationSelector, requested: number, profile: PrintProfile, poses?: readonly Slug[]): Suitability {
   try {
-    return measureDrawn(asset, rep, selector, requested, profile);
+    return measureDrawn(asset, rep, selector, requested, profile, poses);
   } finally {
     releaseMeasureScratch();
   }
 }
 
-function measureDrawn(asset: Asset, rep: Drawn, selector: RepresentationSelector, requested: number, profile: PrintProfile): Suitability {
+function measureDrawn(asset: Asset, rep: Drawn, selector: RepresentationSelector, requested: number, profile: PrintProfile, only?: readonly Slug[]): Suitability {
   const violations: Violation[] = [];
   let minStroke = Number.POSITIVE_INFINITY;
   let minGap = Number.POSITIVE_INFINITY;
@@ -75,7 +75,7 @@ function measureDrawn(asset: Asset, rep: Drawn, selector: RepresentationSelector
   const hatches = new Map(rep.hatches.map((hatch) => [hatch.id, hatch]));
   const hatchSeen = new Set<string>();
   for (const shape of [...rep.geometry.elevation, ...rep.geometry.front, ...rep.geometry.plan]) {
-    const pen = penOf(rep.pens, shape);
+    const pen = shape.mask === true ? null : penOf(rep.pens, shape);
     if (pen === null) continue;
     stroke([shape.id], pen);
     const hatch = shape.hatch === undefined ? undefined : hatches.get(shape.hatch);
@@ -93,16 +93,16 @@ function measureDrawn(asset: Asset, rep: Drawn, selector: RepresentationSelector
   const gapWorst = new Map<string, Violation>();
   const featureWorst = new Map<Slug, Violation>();
   const k = 1000 / requested;
-  const poses = asset.poses.filter((pose) => !pose.key);
+  const poses = asset.poses.filter((pose) => (only === undefined ? !pose.key : only.includes(pose.id)));
   for (const pose of poses) {
     const state = evaluateDrawing(asset, { kind: "pose", pose: pose.id }, selector);
     const source = sourceOf(state);
     for (const viewpoint of PLANAR_VIEWPOINTS) {
       const prepared = prepare(state, viewpoint, source, k);
-      const filled = prepared.filter((p) => p.closed && p.shape.filled && p.shape.role !== "ground");
+      const filled = prepared.filter((p) => p.closed && p.shape.filled && p.shape.role !== "ground" && p.shape.mask !== true);
       const byId = new Map(prepared.map((p) => [p.shape.id, p]));
       const boxMinOf = (p: (typeof prepared)[number]): number => Math.min(p.box.maxX - p.box.minX, p.box.maxY - p.box.minY);
-      const measured = profile.minFeatureMm > 0 ? prepared.filter((p) => p.closed && p.shape.filled && p.shape.role !== "ground") : [];
+      const measured = profile.minFeatureMm > 0 ? prepared.filter((p) => p.closed && p.shape.filled && p.shape.role !== "ground" && p.shape.mask !== true) : [];
       for (const p of measured.sort((a, b) => boxMinOf(a) - boxMinOf(b))) {
         const covers = prepared.flatMap((q) => (q.occluder !== null && q.order > p.order && q.box.minX <= p.box.maxX && p.box.minX <= q.box.maxX && q.box.minY <= p.box.maxY && p.box.minY <= q.box.maxY ? [{ rings: q.occluder.rings, penMm: q.weightMm }] : []));
         const atLeast = Math.max(minFeature, profile.minFeatureMm) - p.weightMm + 1e-9;
@@ -121,7 +121,10 @@ function measureDrawn(asset: Asset, rep: Drawn, selector: RepresentationSelector
         minFeature = Math.min(minFeature, width);
         if (width < profile.minFeatureMm - 1e-9) {
           const previous = featureWorst.get(p.shape.id);
-          if (previous === undefined || width < previous.measuredMm) featureWorst.set(p.shape.id, { check: "feature", shapes: [p.shape.id], measuredMm: width, requiredMm: profile.minFeatureMm });
+          if (previous === undefined || width < previous.measuredMm) {
+            const coveredBy = coveringShapes(p, prepared, profile.minFeatureMm);
+            featureWorst.set(p.shape.id, { check: "feature", shapes: [p.shape.id], measuredMm: width, requiredMm: profile.minFeatureMm, ...(coveredBy.length === 0 ? {} : { coveredBy }) });
+          }
         }
       }
       const grouped = new Map<Slug, { rings: (readonly { readonly x: number; readonly y: number }[])[]; penMm: number }>();
@@ -161,26 +164,42 @@ function measureDrawn(asset: Asset, rep: Drawn, selector: RepresentationSelector
   return { profile, suitable: violations.length === 0, violations, minStrokeMm: minStroke, minGapMm: minGap, minFeatureMm: minFeature };
 }
 
-/** ✅️ The suitability of an authored representation of the asset drawn at `requested` (paper size follows the requested scale) under a print profile, measured over all named poses; `minGapMm` and `minFeatureMm` are `Infinity` when there is nothing to measure. Cached. */
-export function measureSuitability(asset: Asset, representation: AuthoredRepresentation, requested: number, profile: PrintProfile): Suitability {
+/** 🫳️ The shapes painted over a feature that narrow it by themselves: each of them inks half its pen beyond its edge, onto the feature. */
+function coveringShapes(p: Prepared, prepared: readonly Prepared[], minFeatureMm: number): Slug[] {
+  const whole = featureWidthMm(p.rings, minFeatureMm);
+  const names = prepared.flatMap((q) => {
+    if (q.occluder === null || q.order <= p.order || q.box.minX > p.box.maxX || p.box.minX > q.box.maxX || q.box.minY > p.box.maxY || p.box.minY > q.box.maxY) return [];
+    const alone = visibleFeatureWidthMm(p.rings, [{ rings: q.occluder.rings, penMm: q.weightMm }], minFeatureMm);
+    return alone === null || alone.widthMm < whole - 0.002 ? [q.shape.id] : [];
+  });
+  return [...new Set(names)];
+}
+
+/** 🏷️ The words that name the covering shapes of a violation, empty without one. */
+export function coverNote(violation: Violation, language: "en" | "de"): string {
+  return violation.coveredBy === undefined ? "" : ` (${language === "de" ? "überdeckt von" : "covered by"} ${violation.coveredBy.join(", ")})`;
+}
+
+/** ✅️ The suitability of an authored representation of the asset drawn at `requested` (paper size follows the requested scale) under a print profile, measured over `poses` (default: all named poses); `minGapMm` and `minFeatureMm` are `Infinity` when there is nothing to measure. Cached. */
+export function measureSuitability(asset: Asset, representation: AuthoredRepresentation, requested: number, profile: PrintProfile, poses?: readonly Slug[]): Suitability {
   let byKey = CACHE.get(asset);
   if (byKey === undefined) CACHE.set(asset, (byKey = new Map()));
-  const key = `${representation.denominator}|${thresholdKey(requested, profile)}|${fingerprint(JSON.stringify([representation, asset.rig, asset.poses]))}`;
+  const key = `${representation.denominator}|${thresholdKey(requested, profile)}|${fingerprint(JSON.stringify([representation, asset.rig, asset.poses, poses]))}`;
   let result = byKey.get(key);
   if (result === undefined) {
     const denominator = representation.denominator;
     const drawingAsset = asset.representations[denominator] === representation ? asset : { ...asset, representations: { ...asset.representations, [denominator]: representation } };
-    result = measureOnce(drawingAsset, representation, { kind: "scale", scale: { denominator } }, requested, profile);
+    result = measureOnce(drawingAsset, representation, { kind: "scale", scale: { denominator } }, requested, profile, poses);
     byKey.set(key, result);
   }
   return result;
 }
 
 /** 🧾️ How a scale request resolves for the asset under the profile: `authored` (exact or derived, with its suitability), `unavailable` (the asset's decision or outside every valid range) or `unsuitable` (measured violations of the profile); see the module description. */
-export function resolveRepresentation(asset: Asset, scale: DrawingScale, profile: PrintProfile): RepresentationResolution {
+export function resolveRepresentation(asset: Asset, scale: DrawingScale, profile: PrintProfile, poses?: readonly Slug[]): RepresentationResolution {
   const picked = pickRepresentation(asset, scale.denominator);
   if (picked.kind === "unavailable") return picked;
-  const suitability = measureSuitability(asset, picked.representation, picked.requested, profile);
+  const suitability = measureSuitability(asset, picked.representation, picked.requested, profile, poses);
   if (suitability.suitable) return { ...picked, suitability };
   return {
     kind: "unsuitable",

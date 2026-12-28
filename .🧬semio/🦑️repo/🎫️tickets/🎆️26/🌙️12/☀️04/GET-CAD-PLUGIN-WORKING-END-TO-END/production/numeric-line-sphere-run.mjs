@@ -21,16 +21,13 @@ async function observe(s) {
   };
 }
 
-async function waitForGeometry(s, before, milliseconds = 6000) {
+async function waitForGeometry(s, before, milliseconds = 20000) {
   const end = Date.now() + milliseconds;
+  const existing = new Set(before.map(object => object.id));
   while (Date.now() < end) {
-    if (!await s.page.locator("#cad-play-shape .semio-world-3d-host[data-instances-json]").count()) {
-      await sleep(100);
-      continue;
-    }
-    const objects = await s.snap();
-    const added = objects.filter(object => !before.some(old => old.id === object.id));
-    if (added.length) return added;
+    const objects = await s.snap(undefined, { allowUnmounted: true });
+    const added = objects?.filter(object => !existing.has(object.id));
+    if (added?.length) return added;
     await sleep(100);
   }
   return [];
@@ -41,7 +38,8 @@ async function draw({ tool, key, value, second }) {
   try {
     await s.open();
     if (!process.argv.includes("--reuse-example")) await s.newDocument();
-    await s.search(tool);
+    await s.interaction(tool);
+    await s.page.locator("#cad-play-shape [data-slot=window-tool-step-text]").first().waitFor({ state: "visible", timeout: 10000 });
     const before = await s.snap();
     const started = await observe(s);
     const viewport = s.page.locator("#cad-play-shape [data-engagement-viewport]");
@@ -73,12 +71,17 @@ async function draw({ tool, key, value, second }) {
         await s.page.locator('#cad-play-shape [data-slot="window-tool-value"][aria-pressed="true"]')
           .filter({ hasText: /^Diameter:/u }).waitFor({ timeout: 3500 });
       }
-      await s.page.keyboard.type(value);
+      await s.page.keyboard.type(value, { delay: 120 });
+      await s.page.waitForFunction(expected => {
+        const field = document.querySelector("#cad-play-shape [data-slot=window-interaction-line] input");
+        return field?.value === expected;
+      }, value, { timeout: 10000 });
       await sleep(400);
       const readoutAfter = await observe(s);
       if (tool === "line") console.log(JSON.stringify({ tool, beforeLock: await shapeViewportHits(s.page, points[0], finishPoints) }));
       await s.page.keyboard.press("Enter");
-      await sleep(700);
+      if (tool === "line") await s.page.locator("#cad-play-shape").getByText(/locked at 37(?:[.,]0)?/u).first().waitFor({ state: "visible", timeout: 10000 });
+      else await sleep(700);
       numeric = { attempted: true, key, value, before: readoutBefore, afterTyping: readoutAfter, afterEnter: await observe(s) };
       console.log(JSON.stringify({ tool, numeric }));
     }
@@ -115,7 +118,7 @@ async function draw({ tool, key, value, second }) {
 }
 
 const cases = [
-  { tool: "line", key: "n", value: "37", second: [180, 330] },
+  { tool: "line", key: "l", value: "37", second: [180, 330] },
   { tool: "sphere", key: "d", value: "2.75", second: [145, 330] },
 ];
 for (const test of cases) {

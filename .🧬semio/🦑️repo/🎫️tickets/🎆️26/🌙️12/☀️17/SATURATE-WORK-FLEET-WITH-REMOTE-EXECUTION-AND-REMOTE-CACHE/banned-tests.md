@@ -1,13 +1,13 @@
 # Test files nobody starts (every machine, every way of starting)
 
-Only the main session changes this list. Look here before every run with a list of tests. State: 27 December 2026, 23:49.
+Only the main session changes this list. Look here before every run with a list of tests. State: 28 December 2026, 05:28.
 
 | Test file | Why | Allowed when |
 |---|---|---|
-| `🚢️fleet-status/🧪️tests/🟦️.ts` | emptied the live cache index on 26 Dec; repaired, supervised run 53 of 53 | hub: free, but only through `repo stage test`; workers and plain `repo test-file`: still banned |
+| `🚢️fleet-status/🧪️tests/🟦️.ts` | emptied the live cache index on 26 Dec; repaired, supervised run 53 of 53 | hub: free, plain `repo test-file` too (supervised 28 December, live stores unchanged), as soon as the runner's lists are changed; workers: still banned until one supervised run on one worker |
 | `📦️budget/🧪️tests/host-independent-fit.test.ts` | wrote live state; repaired, supervised run 1 of 1 | hub: free, but only through `repo stage test`; workers and plain `repo test-file`: still banned |
 | `🛰️remote-operation/🧪️tests/🔒️lock/lock.test.ts` | wrote live state; repaired, supervised run 15 of 15 | hub: free, but only through `repo stage test`; workers and plain `repo test-file`: still banned |
-| `🔒️lock/🧪️tests/🔐️custody/🟦️.test.ts` | wrote live state; repaired, supervised run 2 of 2 | hub: free, but only through `repo stage test`; workers and plain `repo test-file`: still banned |
+| `🔒️lock/🧪️tests/🔐️custody/🟦️.test.ts` | wrote live state; repaired, supervised run 2 of 2 | hub: free, plain `repo test-file` too (supervised 28 December, live stores unchanged), as soon as the runner's lists are changed; workers: still banned until one supervised run on one worker |
 | `🌐️remote-cache/🛰️fleet/🧪️tests` | care: talks to the live cache | after asking |
 | `🕸️mesh/🚨️emergency/🧪️tests/🟦️.ts` | real `tmutil thinlocalsnapshots` in texts before 19:44 | one supervised run by lean-builds on live's text |
 | `🕸️mesh/🧹️build-outputs/🧪️tests/🟦️.ts` | real `tmutil thinlocalsnapshots` in texts before 27 Dec 19:44; repaired, supervised run 10 green, 1 skipped on purpose | hub: free through `repo stage test`, the skipped case stays skipped; workers: still banned |

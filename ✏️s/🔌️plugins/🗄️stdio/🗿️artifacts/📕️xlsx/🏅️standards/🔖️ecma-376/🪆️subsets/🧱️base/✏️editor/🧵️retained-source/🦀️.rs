@@ -36,3 +36,5 @@ pub mod insertion_revision;
 
 #[path = "workbook-source.rs"]
 pub mod workbook_source;
+#[path = "workbook-epoch-owned.rs"]
+pub mod workbook_epoch_owned;

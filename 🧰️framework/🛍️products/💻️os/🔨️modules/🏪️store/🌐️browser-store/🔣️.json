@@ -1,0 +1,30 @@
+{
+  "conflict": {
+    "en": "This document was changed in another tab. Download a backup of your changes before reloading.",
+    "de": "Dieses Dokument wurde in einem anderen Tab geändert. Laden Sie vor dem Neuladen eine Sicherung Ihrer Änderungen herunter."
+  },
+  "follower": {
+    "en": "Another tab saves this document. This tab follows that saved copy.",
+    "de": "Ein anderer Tab speichert dieses Dokument. Dieser Tab folgt der gespeicherten Fassung."
+  },
+  "quota": {
+    "en": "Browser storage is full. Download a backup to keep your latest changes.",
+    "de": "Der Browserspeicher ist voll. Laden Sie eine Sicherung herunter, um Ihre letzten Änderungen zu behalten."
+  },
+  "unavailable": {
+    "en": "This browser cannot save the document. Download a backup to keep your changes.",
+    "de": "Dieser Browser kann das Dokument nicht speichern. Laden Sie eine Sicherung herunter, um Ihre Änderungen zu behalten."
+  },
+  "newer": {
+    "en": "The saved document was written by a newer version of this app. Open it with that version.",
+    "de": "Das gespeicherte Dokument wurde von einer neueren App-Version geschrieben. Öffnen Sie es mit dieser Version."
+  },
+  "outdated": {
+    "en": "This tab holds an older copy of the document. Download a backup of your changes before reloading.",
+    "de": "Dieser Tab enthält eine ältere Fassung des Dokuments. Laden Sie vor dem Neuladen eine Sicherung Ihrer Änderungen herunter."
+  },
+  "failed": {
+    "en": "The browser could not save your latest changes. Download a backup to keep them.",
+    "de": "Der Browser konnte Ihre letzten Änderungen nicht speichern. Laden Sie eine Sicherung herunter, um sie zu behalten."
+  }
+}

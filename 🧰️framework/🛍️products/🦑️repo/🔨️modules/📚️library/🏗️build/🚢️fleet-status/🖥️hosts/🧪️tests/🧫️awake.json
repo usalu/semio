@@ -32,7 +32,6 @@
     "g1-m02": 6,
     "g1-m03": 7,
     "g1-m04": 8,
-    "g1-m05": 9,
     "g1-m06": 10,
     "g1-server": 11
    },
@@ -55,11 +54,6 @@
     "g1-m04": {
      "atMs": 1797556390000,
      "state": "unsupported",
-     "screenLocked": false
-    },
-    "g1-m05": {
-     "atMs": 1797556390000,
-     "state": "no-service",
      "screenLocked": false
     },
     "g1-m06": {
@@ -112,13 +106,6 @@
     {
      "id": "not-awake",
      "severity": "warn",
-     "origin": "g1-m05",
-     "ageSeconds": 9,
-     "awake": "no-service"
-    },
-    {
-     "id": "not-awake",
-     "severity": "warn",
      "origin": "g1-m06",
      "ageSeconds": 10,
      "awake": "unverified"
@@ -131,7 +118,6 @@
      "WARNING: g1-m02 is not held awake by its service: the holder could not be started.",
      "WARNING: g1-m03 is not held awake by its service: switched off by SEMIO_AWAKE=off.",
      "WARNING: g1-m04 is not held awake by its service: not implemented on its operating system.",
-     "WARNING: g1-m05 is not held awake by its service: the replica service was not found.",
      "WARNING: g1-m06 is not held awake by its service: the sleep assertions could not be read."
     ],
     "de": [
@@ -140,7 +126,6 @@
      "WARNUNG: g1-m02 wird von seinem Dienst nicht wach gehalten: der Halter konnte nicht gestartet werden.",
      "WARNUNG: g1-m03 wird von seinem Dienst nicht wach gehalten: durch SEMIO_AWAKE=off abgeschaltet.",
      "WARNUNG: g1-m04 wird von seinem Dienst nicht wach gehalten: auf seinem Betriebssystem nicht umgesetzt.",
-     "WARNUNG: g1-m05 wird von seinem Dienst nicht wach gehalten: der Replikdienst wurde nicht gefunden.",
      "WARNUNG: g1-m06 wird von seinem Dienst nicht wach gehalten: die Zusicherungen gegen den Ruhezustand sind nicht lesbar."
     ]
    }

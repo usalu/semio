@@ -437,64 +437,7 @@
             },
             "kind": "mutation",
             "iconId": "sparkles",
-            "args": [
-              {
-                "id": "dx",
-                "label": {
-                  "native": {
-                    "en": "Offset X",
-                    "de": "Versatz X"
-                  },
-                  "reuse": {
-                    "en": "Offset X",
-                    "de": "Versatz X"
-                  }
-                },
-                "schema": {
-                  "kind": "number",
-                  "integer": false
-                },
-                "required": true,
-                "description": {
-                  "native": {
-                    "en": "Distance along x.",
-                    "de": "Strecke entlang x."
-                  },
-                  "reuse": {
-                    "en": "Distance along x.",
-                    "de": "Strecke entlang x."
-                  }
-                }
-              },
-              {
-                "id": "dy",
-                "label": {
-                  "native": {
-                    "en": "Offset Y",
-                    "de": "Versatz Y"
-                  },
-                  "reuse": {
-                    "en": "Offset Y",
-                    "de": "Versatz Y"
-                  }
-                },
-                "schema": {
-                  "kind": "number",
-                  "integer": false
-                },
-                "required": true,
-                "description": {
-                  "native": {
-                    "en": "Distance along y.",
-                    "de": "Strecke entlang y."
-                  },
-                  "reuse": {
-                    "en": "Distance along y.",
-                    "de": "Strecke entlang y."
-                  }
-                }
-              }
-            ],
+            "args": [],
             "inPalette": false,
             "semantics": {
               "effects": {
@@ -1004,91 +947,7 @@
             },
             "kind": "view",
             "iconId": "camera",
-            "args": [
-              {
-                "id": "camera",
-                "label": {
-                  "native": {
-                    "en": "Camera",
-                    "de": "Kamera"
-                  },
-                  "reuse": {
-                    "en": "Camera",
-                    "de": "Kamera"
-                  }
-                },
-                "schema": {
-                  "kind": "object",
-                  "fields": [
-                    {
-                      "id": "x",
-                      "label": {
-                        "native": {
-                          "en": "X",
-                          "de": "X"
-                        },
-                        "reuse": {
-                          "en": "X",
-                          "de": "X"
-                        }
-                      },
-                      "schema": {
-                        "kind": "number",
-                        "integer": false
-                      },
-                      "required": true
-                    },
-                    {
-                      "id": "y",
-                      "label": {
-                        "native": {
-                          "en": "Y",
-                          "de": "Y"
-                        },
-                        "reuse": {
-                          "en": "Y",
-                          "de": "Y"
-                        }
-                      },
-                      "schema": {
-                        "kind": "number",
-                        "integer": false
-                      },
-                      "required": true
-                    },
-                    {
-                      "id": "zoom",
-                      "label": {
-                        "native": {
-                          "en": "Zoom",
-                          "de": "Zoom"
-                        },
-                        "reuse": {
-                          "en": "Zoom",
-                          "de": "Zoom"
-                        }
-                      },
-                      "schema": {
-                        "kind": "number",
-                        "integer": false
-                      },
-                      "required": true
-                    }
-                  ]
-                },
-                "required": true,
-                "description": {
-                  "native": {
-                    "en": "The camera of the view.",
-                    "de": "Die Kamera der Ansicht."
-                  },
-                  "reuse": {
-                    "en": "The camera of the view.",
-                    "de": "Die Kamera der Ansicht."
-                  }
-                }
-              }
-            ],
+            "args": [],
             "inPalette": false,
             "semantics": {
               "effects": {
@@ -3568,22 +3427,23 @@
             }
           },
           {
-            "id": "clearSelection",
+            "id": "selectAll",
             "label": {
               "native": {
-                "en": "Clear Selection",
-                "de": "Auswahl aufheben"
+                "en": "Select All",
+                "de": "Alles auswählen"
               },
               "reuse": {
-                "en": "Clear Selection",
-                "de": "Auswahl aufheben"
+                "en": "Select All",
+                "de": "Alles auswählen"
               }
             },
             "kind": "interaction",
-            "iconId": "mouse-pointer-2",
+            "iconId": "maximize-2",
             "args": [],
-            "keys": "escape",
+            "keys": "mod+a",
             "inPalette": true,
+            "category": "selection",
             "semantics": {
               "effects": {
                 "reads": [
@@ -3614,22 +3474,23 @@
             }
           },
           {
-            "id": "selectAll",
+            "id": "clearSelection",
             "label": {
               "native": {
-                "en": "Select All",
-                "de": "Alles auswählen"
+                "en": "Clear Selection",
+                "de": "Auswahl aufheben"
               },
               "reuse": {
-                "en": "Select All",
-                "de": "Alles auswählen"
+                "en": "Clear Selection",
+                "de": "Auswahl aufheben"
               }
             },
             "kind": "interaction",
-            "iconId": "maximize-2",
+            "iconId": "mouse-pointer-2",
             "args": [],
-            "keys": "mod+a",
+            "keys": "escape",
             "inPalette": true,
+            "category": "selection",
             "semantics": {
               "effects": {
                 "reads": [
@@ -4022,6 +3883,96 @@
                 }
               }
             }
+          },
+          {
+            "id": "beginFileImportStaging",
+            "label": {
+              "native": {
+                "en": "Begin File Import Staging",
+                "de": "Dateiimport beginnen"
+              },
+              "reuse": {
+                "en": "Begin File Import Staging",
+                "de": "Dateiimport beginnen"
+              }
+            },
+            "kind": "view",
+            "iconId": "file",
+            "args": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
+          },
+          {
+            "id": "cancelFileImportStaging",
+            "label": {
+              "native": {
+                "en": "Cancel File Import Staging",
+                "de": "Dateiimport abbrechen"
+              },
+              "reuse": {
+                "en": "Cancel File Import Staging",
+                "de": "Dateiimport abbrechen"
+              }
+            },
+            "kind": "view",
+            "iconId": "square",
+            "args": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
           }
         ],
         "panelTabs": [
@@ -4202,17 +4153,17 @@
             }
           },
           {
-            "keys": "mod+c",
-            "action": {
-              "controllerId": "s.note.note@1/*#editor",
-              "action": "copy"
-            }
-          },
-          {
             "keys": "mod+x",
             "action": {
               "controllerId": "s.note.note@1/*#editor",
               "action": "cut"
+            }
+          },
+          {
+            "keys": "mod+c",
+            "action": {
+              "controllerId": "s.note.note@1/*#editor",
+              "action": "copy"
             }
           },
           {
@@ -4223,17 +4174,17 @@
             }
           },
           {
-            "keys": "escape",
-            "action": {
-              "controllerId": "s.note.note@1/*#editor",
-              "action": "clearSelection"
-            }
-          },
-          {
             "keys": "mod+a",
             "action": {
               "controllerId": "s.note.note@1/*#editor",
               "action": "selectAll"
+            }
+          },
+          {
+            "keys": "escape",
+            "action": {
+              "controllerId": "s.note.note@1/*#editor",
+              "action": "clearSelection"
             }
           }
         ],
@@ -6255,63 +6206,6 @@
             }
           },
           {
-            "id": "copy",
-            "label": {
-              "native": {
-                "en": "Copy",
-                "de": "Kopieren"
-              },
-              "reuse": {
-                "en": "Copy",
-                "de": "Kopieren"
-              }
-            },
-            "category": "edit",
-            "iconId": "copy",
-            "kind": "clipboard",
-            "args": [],
-            "keybindings": [
-              {
-                "chord": "mod+c"
-              }
-            ],
-            "inPalette": true,
-            "semantics": {
-              "effects": {
-                "external": false,
-                "destructive": false,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "shell.clipboard"
-                ],
-                "approval": "never"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": false,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Copies the current selection of the focused window onto the workspace clipboard.",
-                  "de": "Kopiert die aktuelle Auswahl des fokussierten Fensters in die Zwischenablage."
-                },
-                "reuse": {
-                  "en": "Copies the current selection of the focused window onto the workspace clipboard.",
-                  "de": "Kopiert die aktuelle Auswahl des fokussierten Fensters in die Zwischenablage."
-                }
-              }
-            }
-          },
-          {
             "id": "cut",
             "label": {
               "native": {
@@ -6364,6 +6258,63 @@
                 "reuse": {
                   "en": "Removes the current selection from the artifact and puts it on the workspace clipboard.",
                   "de": "Entfernt die aktuelle Auswahl aus dem Artefakt und legt sie in der Zwischenablage ab."
+                }
+              }
+            }
+          },
+          {
+            "id": "copy",
+            "label": {
+              "native": {
+                "en": "Copy",
+                "de": "Kopieren"
+              },
+              "reuse": {
+                "en": "Copy",
+                "de": "Kopieren"
+              }
+            },
+            "category": "edit",
+            "iconId": "copy",
+            "kind": "clipboard",
+            "args": [],
+            "keybindings": [
+              {
+                "chord": "mod+c"
+              }
+            ],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "shell.clipboard"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Copies the current selection of the focused window onto the workspace clipboard.",
+                  "de": "Kopiert die aktuelle Auswahl des fokussierten Fensters in die Zwischenablage."
+                },
+                "reuse": {
+                  "en": "Copies the current selection of the focused window onto the workspace clipboard.",
+                  "de": "Kopiert die aktuelle Auswahl des fokussierten Fensters in die Zwischenablage."
                 }
               }
             }
@@ -6738,6 +6689,7 @@
         },
         "terminologies": [],
         "terminologyBreadcrumbs": {},
+        "utilityGroups": {},
         "tutorials": [],
         "dialogs": [
           {
@@ -7497,6 +7449,96 @@
                 }
               }
             }
+          },
+          {
+            "id": "beginFileImportStaging",
+            "label": {
+              "native": {
+                "en": "Begin File Import Staging",
+                "de": "Dateiimport beginnen"
+              },
+              "reuse": {
+                "en": "Begin File Import Staging",
+                "de": "Dateiimport beginnen"
+              }
+            },
+            "kind": "view",
+            "iconId": "file",
+            "args": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
+          },
+          {
+            "id": "cancelFileImportStaging",
+            "label": {
+              "native": {
+                "en": "Cancel File Import Staging",
+                "de": "Dateiimport abbrechen"
+              },
+              "reuse": {
+                "en": "Cancel File Import Staging",
+                "de": "Dateiimport abbrechen"
+              }
+            },
+            "kind": "view",
+            "iconId": "square",
+            "args": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
           }
         ],
         "panelTabs": [
@@ -7694,6 +7736,7 @@
         },
         "terminologies": [],
         "terminologyBreadcrumbs": {},
+        "utilityGroups": {},
         "tutorials": [],
         "dialogs": [],
         "mediaInputs": [],
@@ -7779,7 +7822,7 @@
   ],
   "execution": "isolated",
   "executionProtocol": {
-    "appChannelVersion": 27
+    "appChannelVersion": 28
   },
   "quotas": {},
   "contributions": {
@@ -7882,160 +7925,228 @@
     ],
     "ioEntries": [
       {
-        "owner": {
+        "from": {
           "artifactKind": "s.note.note",
           "standard": "1",
           "subset": "*"
         },
-        "counterpart": {
+        "into": {
           "artifactKind": "s.stdio.dwg",
           "standard": "ac1018",
           "subset": "*"
         },
-        "direction": "export"
+        "fidelity": "Lossy",
+        "sniffs": false
       },
       {
-        "owner": {
+        "from": {
           "artifactKind": "s.note.note",
           "standard": "1",
           "subset": "*"
         },
-        "counterpart": {
+        "into": {
           "artifactKind": "s.stdio.dxf",
           "standard": "r12",
           "subset": "*"
         },
-        "direction": "export"
+        "fidelity": "Lossy",
+        "sniffs": false
       },
       {
-        "owner": {
+        "from": {
           "artifactKind": "s.note.note",
           "standard": "1",
           "subset": "*"
         },
-        "counterpart": {
+        "into": {
           "artifactKind": "s.stdio.json",
           "standard": "rfc8259",
           "subset": "*"
         },
-        "direction": "export"
+        "fidelity": "Exact",
+        "sniffs": false
       },
       {
-        "owner": {
+        "from": {
           "artifactKind": "s.note.note",
           "standard": "1",
           "subset": "*"
         },
-        "counterpart": {
+        "into": {
           "artifactKind": "s.stdio.pdf",
           "standard": "1.4",
           "subset": "*"
         },
-        "direction": "export"
+        "fidelity": "Lossy",
+        "sniffs": false
       },
       {
-        "owner": {
+        "from": {
           "artifactKind": "s.note.note",
           "standard": "1",
           "subset": "*"
         },
-        "counterpart": {
+        "into": {
           "artifactKind": "s.stdio.png",
           "standard": "1.2",
           "subset": "*"
         },
-        "direction": "export"
+        "fidelity": "Lossy",
+        "sniffs": false
       },
       {
-        "owner": {
+        "from": {
           "artifactKind": "s.note.note",
           "standard": "1",
           "subset": "*"
         },
-        "counterpart": {
+        "into": {
+          "artifactKind": "s.stdio.semio",
+          "standard": "v1",
+          "subset": "document"
+        },
+        "fidelity": "Lossy",
+        "sniffs": false
+      },
+      {
+        "from": {
+          "artifactKind": "s.note.note",
+          "standard": "1",
+          "subset": "*"
+        },
+        "into": {
+          "artifactKind": "s.stdio.semio",
+          "standard": "v1",
+          "subset": "drawing"
+        },
+        "fidelity": "Lossy",
+        "sniffs": false
+      },
+      {
+        "from": {
+          "artifactKind": "s.note.note",
+          "standard": "1",
+          "subset": "*"
+        },
+        "into": {
           "artifactKind": "s.stdio.svg",
           "standard": "1.1",
           "subset": "*"
         },
-        "direction": "export"
+        "fidelity": "Lossy",
+        "sniffs": false
       },
       {
-        "owner": {
-          "artifactKind": "s.note.note",
-          "standard": "1",
-          "subset": "*"
-        },
-        "counterpart": {
+        "from": {
           "artifactKind": "s.stdio.dwg",
           "standard": "ac1018",
           "subset": "*"
         },
-        "direction": "import"
-      },
-      {
-        "owner": {
+        "into": {
           "artifactKind": "s.note.note",
           "standard": "1",
           "subset": "*"
         },
-        "counterpart": {
+        "fidelity": "Lossy",
+        "sniffs": true
+      },
+      {
+        "from": {
           "artifactKind": "s.stdio.dxf",
           "standard": "r12",
           "subset": "*"
         },
-        "direction": "import"
-      },
-      {
-        "owner": {
+        "into": {
           "artifactKind": "s.note.note",
           "standard": "1",
           "subset": "*"
         },
-        "counterpart": {
+        "fidelity": "Lossy",
+        "sniffs": true
+      },
+      {
+        "from": {
           "artifactKind": "s.stdio.json",
           "standard": "rfc8259",
           "subset": "*"
         },
-        "direction": "import"
-      },
-      {
-        "owner": {
+        "into": {
           "artifactKind": "s.note.note",
           "standard": "1",
           "subset": "*"
         },
-        "counterpart": {
+        "fidelity": "Exact",
+        "sniffs": true
+      },
+      {
+        "from": {
           "artifactKind": "s.stdio.pdf",
           "standard": "1.4",
           "subset": "*"
         },
-        "direction": "import"
-      },
-      {
-        "owner": {
+        "into": {
           "artifactKind": "s.note.note",
           "standard": "1",
           "subset": "*"
         },
-        "counterpart": {
+        "fidelity": "Lossy",
+        "sniffs": true
+      },
+      {
+        "from": {
           "artifactKind": "s.stdio.png",
           "standard": "1.2",
           "subset": "*"
         },
-        "direction": "import"
-      },
-      {
-        "owner": {
+        "into": {
           "artifactKind": "s.note.note",
           "standard": "1",
           "subset": "*"
         },
-        "counterpart": {
+        "fidelity": "Lossy",
+        "sniffs": true
+      },
+      {
+        "from": {
+          "artifactKind": "s.stdio.semio",
+          "standard": "v1",
+          "subset": "document"
+        },
+        "into": {
+          "artifactKind": "s.note.note",
+          "standard": "1",
+          "subset": "*"
+        },
+        "fidelity": "Lossy",
+        "sniffs": true
+      },
+      {
+        "from": {
+          "artifactKind": "s.stdio.semio",
+          "standard": "v1",
+          "subset": "drawing"
+        },
+        "into": {
+          "artifactKind": "s.note.note",
+          "standard": "1",
+          "subset": "*"
+        },
+        "fidelity": "Lossy",
+        "sniffs": true
+      },
+      {
+        "from": {
           "artifactKind": "s.stdio.svg",
           "standard": "1.1",
           "subset": "*"
         },
-        "direction": "import"
+        "into": {
+          "artifactKind": "s.note.note",
+          "standard": "1",
+          "subset": "*"
+        },
+        "fidelity": "Lossy",
+        "sniffs": true
       }
     ]
   }

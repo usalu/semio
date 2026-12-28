@@ -1,0 +1,7 @@
+# Native late-phase preflight
+
+Read-only inspection found the current native coordinator, local-site session producer, Canvas runtime producer and distribution entrypoint present, with their direct literal relative imports present (`20261228T102314146Z-94293-4p49tu`). A bounded recursive literal-import scan visited 3,105 modules and reported eight apparent misses (`20261228T102326167Z-94778-qi9khk`); this simple scan includes strings and is not a full resolver. The two in the browser materialization path are generated text: `probe.mjs` is written into scratch before use, and the shard worker's `clocks.js` import is emitted into its staged vendor layout. The installed Preview2 `dist/browser/clocks.js` and `cli.js` inputs both exist (`20261228T102417645Z-96774-wd2znf`).
+
+All nine files named by the current repository script-provider designation exist (`20261228T102359839Z-96102-lmua26`). The distribution path continues to require the exact native Vite and support collectors and their held group checks. Focused native plan, Canvas asset and browser tool tests passed `20261228T102429763Z-97138-crc5hl`: 10 tests and 65 assertions, including the release renderer producer roster and cancellation/order cases.
+
+No concrete late-phase blocker was established by this inspection. The recursive text scan does not establish transitive package alias resolution, actual staged product availability, or that the live compiler's later phases will succeed. No Pages files or production sources were changed, and no build was started.

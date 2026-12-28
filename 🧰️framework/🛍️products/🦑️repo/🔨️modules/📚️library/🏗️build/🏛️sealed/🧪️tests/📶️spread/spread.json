@@ -1,0 +1,15 @@
+{
+ "windowMilliseconds": 600000,
+ "hosts": ["mini-16.local", "mini-24.local", "studio-32.local", "tower-64.local", "Büro-🖥️", ""],
+ "machines": [16384, 24576, 32768, 65536],
+ "actions": [
+  {"name": "a quiet drift waits the own time of the machine", "promotedAgo": 3600000, "changedAgo": 150000, "spread": 90000, "expect": "run"},
+  {"name": "and promotes once that time passed", "promotedAgo": 3600000, "changedAgo": 210000, "spread": 90000, "expect": "promote"},
+  {"name": "a machine at the front of the window does not wait", "promotedAgo": 3600000, "changedAgo": 150000, "spread": 0, "expect": "promote"},
+  {"name": "old tools wait the own time too", "promotedAgo": 86400000, "changedAgo": 30000, "spread": 90000, "expect": "run"},
+  {"name": "old tools promote after the own time, without the quiet time", "promotedAgo": 86400000, "changedAgo": 100000, "spread": 90000, "expect": "promote"},
+  {"name": "a command that needs the current tree does not wait", "promotedAgo": 3600000, "changedAgo": 1000, "spread": 599000, "current": true, "expect": "promote"},
+  {"name": "a restart after a format stamp moved does not wait", "promotedAgo": 3600000, "changedAgo": 1000, "spread": 599000, "restarted": true, "expect": "promote"},
+  {"name": "a readiness stage waits", "promotedAgo": 3600000, "changedAgo": 30000, "spread": 90000, "stage": true, "expect": "run"}
+ ]
+}

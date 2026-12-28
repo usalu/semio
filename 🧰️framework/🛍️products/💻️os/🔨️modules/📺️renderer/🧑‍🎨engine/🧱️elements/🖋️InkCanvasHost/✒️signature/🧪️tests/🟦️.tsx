@@ -87,6 +87,14 @@ describe("model", () => {
 describe("control", () => {
   afterEach(() => { cleanup(); vi.restoreAllMocks(); });
   const editable = fixture.documents[0]!.document;
+
+  test("the signature groups its drawing, status, edit and name controls in adjoining rows", () => {
+    const { view } = mount(editable);
+    const group = view.getByRole("group");
+    expect(group.hasAttribute("data-shared-border-cells")).toBe(true);
+    expect(group.querySelectorAll("[data-shared-border-wrap]")).toHaveLength(2);
+    expect(group.querySelector("form")?.hasAttribute("data-shared-border-cells")).toBe(true);
+  });
   const mount = (document: Record<string, unknown>, onAction = vi.fn()) => {
     const view = render(createElement(InkSignatureView, { documentJson: JSON.stringify(document), onAction }));
     const area = view.container.querySelector("svg")!;

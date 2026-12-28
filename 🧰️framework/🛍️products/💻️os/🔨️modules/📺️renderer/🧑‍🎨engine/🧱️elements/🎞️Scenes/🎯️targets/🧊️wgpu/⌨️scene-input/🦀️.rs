@@ -837,14 +837,17 @@ pub fn canvas_scroll_into(scene: &UiComponentSceneNode, inner: Rect, x: f32, y: 
     true
 }
 
-pub fn passive_scene_wheel(scene: &UiComponentSceneNode, bounds: Rect, x: f32, y: f32, delta: f32) -> bool {
+pub fn passive_scene_wheel(scene: &UiComponentSceneNode, bounds: Rect, x: f32, y: f32, delta_x: f32, delta: f32) -> bool {
     if !bounds.contains(x, y) {
         return false;
     }
     match scene.component_kind {
         SurfaceKind::Table => set_scroll_offset(&scene.host_id, "body", scroll_offset(&scene.host_id, "body") + delta * 0.5),
         SurfaceKind::VirtualFileSystem => set_scroll_offset(&scene.host_id, "vfs", scroll_offset(&scene.host_id, "vfs") + delta * 0.5),
-        SurfaceKind::GraphTimeline => set_scroll_offset(&scene.host_id, "history", scroll_offset(&scene.host_id, "history") + delta * 0.5),
+        SurfaceKind::GraphTimeline => {
+            set_scroll_offset(&scene.host_id, "history-x", scroll_offset(&scene.host_id, "history-x") + delta_x * 0.5);
+            set_scroll_offset(&scene.host_id, "history", scroll_offset(&scene.host_id, "history") + delta * 0.5);
+        }
         SurfaceKind::DiffView => set_scroll_offset(&scene.host_id, "diff", scroll_offset(&scene.host_id, "diff") + delta * 0.5),
         SurfaceKind::EventFeed => set_scroll_offset(&scene.host_id, "feed", scroll_offset(&scene.host_id, "feed") + delta * 0.5),
         SurfaceKind::BlockList => set_scroll_offset(&scene.host_id, "blockList", scroll_offset(&scene.host_id, "blockList") + delta * 0.5),

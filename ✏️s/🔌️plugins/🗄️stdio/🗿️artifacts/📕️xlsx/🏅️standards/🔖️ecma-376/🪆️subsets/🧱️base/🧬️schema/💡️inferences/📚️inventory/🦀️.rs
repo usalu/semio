@@ -4,7 +4,7 @@
 pub mod rectangle_scan;
 
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxSnapshot;
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::{attribute_index, attribute_value, element_matches, expanded_element_name, namespace_scope, namespace_scope_for, sheet_id, R_NS, R_NS_STRICT, SML_NS, SML_NS_STRICT};
+use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::{attribute_index, attribute_value, element_matches, expanded_element_name, namespace_scope, namespace_scope_for, sheet_id, workbook_structure_locked, R_NS, R_NS_STRICT, SML_NS, SML_NS_STRICT};
 use semio_s_artifact_stdio_xml::schema::snapshot::{XmlAttr, XmlNode};
 use semio_s_artifact_stdio_zip::opc::resolve_relationship_target;
 
@@ -87,6 +87,12 @@ pub fn collect_references(node: &XmlNode, scope: &[(String, String)], namespace:
         collect_references(child, &node_scope, namespace, out)?;
     }
     Ok(())
+}
+
+/// 🔐 Reports the authored workbook structure lock before allowing sheet changes.
+pub fn is_workbook_structure_locked(snapshot: &XlsxSnapshot) -> Result<bool, String> {
+    let path = workbook_path(snapshot)?;
+    workbook_structure_locked(part_root(snapshot, &path)?)
 }
 
 /// 📄️ One logical sheet with its physical child position.

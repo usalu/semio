@@ -1,0 +1,27 @@
+[
+  {
+    "point": null,
+    "visible": false
+  },
+  {
+    "point": {
+      "x": -1,
+      "y": 12
+    },
+    "visible": false
+  },
+  {
+    "point": {
+      "x": 10,
+      "y": 20
+    },
+    "visible": true
+  },
+  {
+    "point": {
+      "x": 3,
+      "y": 7
+    },
+    "visible": true
+  }
+]

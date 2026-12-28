@@ -1,50 +1,43 @@
 {
-  "windows": [
-    "canvas",
-    "inspector"
-  ],
-  "rows": [
-    {
-      "id": "command.group"
-    },
-    {
-      "id": "window-action.wall",
-      "ownerWindowId": "canvas"
-    },
-    {
-      "id": "window-action.inspect",
-      "ownerWindowId": "inspector"
-    },
-    {
-      "id": "panel.history"
-    }
-  ],
-  "expected": [
-    [
-      "command.group",
-      "canvas"
-    ],
-    [
-      "command.group",
-      "inspector"
-    ]
-  ],
   "peers": [
-    {
-      "windowId": "canvas",
-      "sessionActive": false,
-      "id": "wall",
-      "label": "Wall"
-    },
-    {
-      "windowId": "inspector",
-      "sessionActive": false,
-      "id": "inspect",
-      "label": "Inspect"
-    }
+    {"windowId":"canvas","sessionActive":true,"id":"angle","label":"Angle"},
+    {"windowId":"canvas.copy","sessionActive":false,"id":"line","label":"Line"}
   ],
-  "toolOwners": [
-    "canvas",
-    "inspector"
-  ]
+  "toolOwners":["canvas.copy"],
+  "tools": [
+    {"value":"line","label":{"en":"Line","de":"Linie"}},
+    {"value":"axis","label":{"en":"Line","de":"Achse"}},
+    {"value":"angle","label":{"en":"Angle","de":"Winkel"}}
+  ],
+  "mixed": [
+    {"id":"line","label":"Linie"},
+    {"id":"camera","label":"Camera"},
+    {"id":"axis","label":"Line"},
+    {"id":"value.next","label":"Next"},
+    {"id":"axis","label":"Achse"}
+  ],
+  "visible": ["line","command.save","window-action.zoom","tool.axis"],
+  "modes": [
+    {"id":"edit","tools":["axis"],"commands":[]},
+    {"id":"view","tools":[],"commands":[]}
+  ],
+  "sessionTransition": { "mode": "edit", "sessionActive": true, "peerTools": [], "staleActivations": 0 },
+  "axisWords": ["Line","Achse"],
+  "excludedActions": [
+    {"id":"undo","kind":"history","inPalette":true},
+    {"id":"setActiveTool","kind":"view","inPalette":true},
+    {"id":"setActiveUtility","kind":"view","inPalette":true},
+    {"id":"pointerMove","kind":"view","inPalette":false}
+  ],
+  "windows": ["canvas", "canvas.copy", "table"],
+  "rows": [
+    {"id":"command.save"},
+    {"id":"window-action.zoom","ownerWindowId":"canvas"},
+    {"id":"window-action.zoom","ownerWindowId":"canvas.copy"},
+    {"id":"window-action.sort","ownerWindowId":"table"},
+    {"id":"window-action.unowned"},
+    {"id":"command.disabled","disabled":true},
+    {"id":"panel.history"}
+  ],
+  "expected": [["command.save","canvas"],["command.save","canvas.copy"],["command.save","table"]]
 }

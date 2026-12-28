@@ -172,7 +172,17 @@ export async function boot(message: Extract<BrowserFrameUiMessage, { kind: "boot
       readDescriptor: (id, url, source, signal, heartbeat) => monitoredSuspension(`plugin-descriptor:${id}`, () => fetchPackageDescriptor(id, url, source, signal, heartbeat), suspensionLedger),
       progress: (id, index, count) => progress(`plugin-descriptor:${id}`, 0.25 + 0.025 * index / Math.max(1, count)),
     });
+    const planner = new PlaygroundBootPlanner(prepared.catalog, message.descriptor.pluginVariant, undefined, selection);
+    await driveChunks(planner, 0.25, 0.05);
+    const bootPlan = ownedStep("plugin-graph:finish", () => planner.finish());
+    assertWgpuPluginPlan(bootPlan, prepared, selection);
+    const pluginCredits = explicitPluginModules!.length;
+    if (bootPlan.plugins.length > pluginCredits) throw new Error(`plugin-credits: boot plan exceeds ${pluginCredits} plugins`);
+    for (const error of bootPlan.dependencyErrors) progress(pluginGraphErrorMessage(error, message.locale), 0.3);
+    const plugins = await mountPluginHandles(bootPlan.plugins, prepared.packages);
+    if (plugins.length === 0 && (selection !== "all" || explicitPluginModules!.length !== 0)) throw new Error(`no wasm plugin modules found for variant ${message.descriptor.pluginVariant}`);
     setOnDemandActivator(createWgpuOnDemandActivator(prepared, componentPackageReceiptSource, {
+      mounted: bootPlan.plugins,
       admittedModule: pluginId => admittedHubSourceSuppressed(pluginId) ? undefined : admittedPluginModules.get(pluginId),
       mount: async (pluginId, moduleUrl, descriptor, signal, source) => {
         if (closed || closing) throw new Error("plugin-install.closing: the frame Worker is closing");
@@ -186,15 +196,6 @@ export async function boot(message: Extract<BrowserFrameUiMessage, { kind: "boot
       },
       onStatus: (status) => { if (diagnosticsStamp === true) console.debug(`[TRACE] wgpu on-demand ${onDemandStatusLabel(status, message.locale)}`); },
     }));
-    const planner = new PlaygroundBootPlanner(prepared.catalog, message.descriptor.pluginVariant, undefined, selection);
-    await driveChunks(planner, 0.25, 0.05);
-    const bootPlan = ownedStep("plugin-graph:finish", () => planner.finish());
-    assertWgpuPluginPlan(bootPlan, prepared, selection);
-    const pluginCredits = explicitPluginModules!.length;
-    if (bootPlan.plugins.length > pluginCredits) throw new Error(`plugin-credits: boot plan exceeds ${pluginCredits} plugins`);
-    for (const error of bootPlan.dependencyErrors) progress(pluginGraphErrorMessage(error, message.locale), 0.3);
-    const plugins = await mountPluginHandles(bootPlan.plugins, prepared.packages);
-    if (plugins.length === 0 && (selection !== "all" || explicitPluginModules!.length !== 0)) throw new Error(`no wasm plugin modules found for variant ${message.descriptor.pluginVariant}`);
     const bootExample = await openExampleAfterActivation({
       examples: plugins.flatMap((mount) => mount.typedHandle.manifest.examples ?? []), exampleId: message.descriptor.appExample, activator: onDemandActivator ?? { request: async () => ({ requested: [], active: [], unavailable: [], cancelled: [] }) },
       locale: message.locale, signal: bootAbort.signal, handoff: ({ report }) => report,

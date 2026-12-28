@@ -1,0 +1,100 @@
+{
+  "png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAYAAAB/qH1jAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEklEQVR4nGMQSTnxHxkzoAsAACUVEfmMb7H7AAAAAElFTkSuQmCC",
+  "webp": "data:image/webp;base64,UklGRjwAAABXRUJQVlA4IDAAAADQAQCdASoEAAIAAUAmJaACdLoB+AADsAD+8JtD/2Dv5wH5wH9MH/5+ZfLfvjMAAAA=",
+  "unreadable": "data:image/webp;base64,AAECAw==",
+  "cases": [
+    {
+      "name": "prefer the readable WebP",
+      "core": 0,
+      "extension": 1,
+      "images": [
+        "png",
+        "webp"
+      ],
+      "expected": 1
+    },
+    {
+      "name": "fall back from an unreadable WebP",
+      "core": 0,
+      "extension": 1,
+      "images": [
+        "png",
+        "unreadable"
+      ],
+      "expected": 0
+    },
+    {
+      "name": "no readable image",
+      "core": 0,
+      "extension": 1,
+      "images": [
+        "unreadable",
+        "unreadable"
+      ],
+      "expected": null
+    },
+    {
+      "name": "extension-only asset",
+      "core": null,
+      "extension": 1,
+      "images": [
+        "unreadable",
+        "webp"
+      ],
+      "expected": 1
+    },
+    {
+      "name": "fall back from an absent image index",
+      "core": 0,
+      "extension": 5,
+      "images": [
+        "png",
+        "webp"
+      ],
+      "expected": 0,
+      "finding": "missing-reference"
+    },
+    {
+      "name": "fall back from a fractional image index",
+      "core": 0,
+      "extension": 0.5,
+      "images": [
+        "png",
+        "webp"
+      ],
+      "expected": 0,
+      "finding": "invalid-webp-source"
+    },
+    {
+      "name": "fall back when the extension source is absent",
+      "core": 0,
+      "extension": null,
+      "images": [
+        "png",
+        "webp"
+      ],
+      "expected": 0,
+      "finding": "invalid-webp-source"
+    },
+    {
+      "name": "a PNG offered as WebP yields to the core source",
+      "core": 0,
+      "extension": 1,
+      "images": [
+        "png",
+        "png"
+      ],
+      "expected": 0
+    },
+    {
+      "name": "a PNG offered as WebP needs a core fallback",
+      "core": null,
+      "extension": 1,
+      "images": [
+        "png",
+        "png"
+      ],
+      "expected": null
+    }
+  ]
+}

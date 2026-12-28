@@ -1,5 +1,10 @@
 // @vitest-environment jsdom
 
+import { applyUiThemeToRoot, clearUiThemeFromRoot, semioTheme } from "@semio-tech/ui-styling";
+import transitions from "./active-input.json";
+import canvasPointerOwner from "../🧫️fixtures/canvas-pointer-owner.json";
+import renderProgressReplay from "../🧫️fixtures/render-progress-replay.json";
+import heldOwners from "./held-owner.json";
 import Ajv2020 from "ajv/dist/2020.js";
 import { useContext } from "react";
 import { InterpretedUiNode } from "../../../🗣️Interpreter/🟦️.tsx";
@@ -7,14 +12,17 @@ import { registerComponentSceneHostV1 } from "../../../🗣️Interpreter/🗺�
 import { UiDocumentStore } from "../../../📃️UiDocumentStore/🟦️.tsx";
 import type { ComponentSceneHostProps } from "@semio-tech/framework";
 import { act, cleanup, render } from "@semio-tech/ui-react/test";
-import { uiI18n } from "@semio-tech/ui-react";
+import { createMemoryStoragePort } from "@semio-tech/framework";
+import { createShellScope, ShellScopeProvider, disposeShellI18nInstance, uiI18n } from "@semio-tech/ui-react";
 import { Matrix3, Vector3 } from "three";
 import { afterEach, expect, it, vi } from "vitest";
 import { beginActiveInput, readActiveInput, WindowActiveUtilityContext } from "../../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
 import { Paint2dHost } from "../../🟦️.tsx";
-import { HELD_PRESS_RESYNC_MS } from "../../🚦️held-press/🟦️.ts";
+import { PendingPictureTargetContext, showPendingImportV1 } from "../../../🛠️ShellHelpers/🫥️pending-picture/🟦️.tsx";
+import latePoll from "./late-poll.json";
+import { createHeldPressV1, HELD_PRESS_POLL_MS, HELD_PRESS_RESYNC_MS } from "../../🚦️held-press/🟦️.ts";
 import { TransientNoticePortContext } from "../../../🏛️ShellHost/🍞️transient-notice/📣️port/🟦️.ts";
-import { createToolRegistersV1 } from "../../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
+import { createToolRegistersV1, createVersionedRegisterV1 } from "../../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 import { focusedProgramKeyV1 } from "../../../🏛️ShellHost/🪟️spawned-program/🟦️.ts";
 import { windowInputReadersV1 } from "../../../🏛️ShellHost/📋️panel-hosting/🖱️input-registers/🟦️.ts";
 import { invokeProgramInputV1, withDeclaredCommandAddressV1 } from "../../../🏛️ShellHost/📨️program-invocation/🟦️.ts";
@@ -103,6 +111,110 @@ it("the resulting camera preserves the wheel anchor through Three matrix inversi
   }
 });
 
+function rasterSession(cameraJson: string, attached: Promise<void>): RasterWasmSession {
+  const noop = () => {};
+  return {
+    gpuReady: () => true, attachCanvas: vi.fn(() => attached), setSize: vi.fn(),
+    renderFrame: () => false, renderProgressJson: () => '{"pending":false,"completed":0,"total":0,"error":null}',
+    cancelRender: noop, setCamera: noop, wheelScreen: noop, pointerDownScreen: noop, pointerMoveScreen: noop,
+    pointerUpScreen: noop, pointerCancelScreen: noop, syncDocumentJson: noop, uploadLayerImage: noop,
+    uploadRasterImageKey: noop, shareRasterImageKey: () => false, releaseRasterImageKey: noop, holdsRasterImageKey: () => true, setActiveUtility: noop, setBrushSize: noop, setBrushOpacity: noop,
+    syncInteraction: noop, setCanvasThemeJson: noop, cameraJson: () => cameraJson, setViewMode: noop,
+    pickLayerAtScreenJson: () => "null", pickTargetsAtScreenJson: () => "[]", marqueeHitsJson: () => "[]", navigatorFitCameraJson: () => cameraJson,
+    navigatorViewportOverlayJson: () => "{}", free: noop,
+  };
+}
+
+const navigatorScene = { documentSyncJson: "{\"layers\":[]}", assetsJson: "{}", cameraJson: "{\"x\":0,\"y\":0,\"zoom\":1}", selectionJson: "[]", activeUtility: "brush", brushSize: 1, brushOpacity: 1, brushColor: "#000000", brushHardness: 1, paintTarget: "pixels" as const, maskValue: 255, fillTolerance: 24, editingOptions: { filterKind: "brightness" as const, filterAmount: 0, imageGrid: { x: 0, y: 0, width: 10, height: 10, bilinear: true } }, viewMode: "navigator" as const, compositeWindowId: "composite" };
+
+it("retains the owning shell palette through raster attachment and a same-id theme edit", async () => {
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  const scope = createShellScope({ storage: createMemoryStoragePort(), initialLocale: "en" });
+  const root = document.createElement("section");
+  scope.rootRef.current = root;
+  const apply = (hex: string) => {
+    const theme = semioTheme();
+    const light = theme.appearances.light;
+    applyUiThemeToRoot(root, { ...theme, appearances: { ...theme.appearances, light: { ...light, board: { ...light.board, labelFill: { hex } } } } });
+  };
+  const labels: number[][] = [];
+  const session = rasterSession(navigatorScene.cameraJson, Promise.resolve());
+  createRasterSession.mockResolvedValueOnce({ ...session, setCanvasThemeJson(json: string) { labels.push(JSON.parse(json).labelFill); } });
+  apply("#17b189");
+  const view = render(<ShellScopeProvider scope={scope}><Paint2dHost node={{ type: "componentScene", surfaceId: "palette", controllerId: "art", componentKind: "paint2d", paint2d: navigatorScene }} onAction={() => {}} /></ShellScopeProvider>);
+  try {
+    await act(async () => {});
+    expect(labels.length).toBeGreaterThanOrEqual(2);
+    for (const label of labels) expect(label).toEqual([23, 177, 137, 255]);
+    await act(async () => apply("#da6853"));
+    expect(labels.at(-1)).toEqual([218, 104, 83, 255]);
+    expect(createRasterSession).toHaveBeenCalledTimes(1);
+  } finally {
+    view.unmount();
+    clearUiThemeFromRoot(root);
+    disposeShellI18nInstance(scope.i18n);
+  }
+});
+
+it.each(["en","de"] as const)("keeps render cancellation available during pending utility input in %s", async locale => {
+  await uiI18n.changeLanguage(locale === "en" ? "de" : "en");
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  const scope = createShellScope({ storage: createMemoryStoragePort(), initialLocale: locale });
+  const utility = createVersionedRegisterV1<string | null>(null);
+  const { readWindowUtility } = windowInputReadersV1(utility, createVersionedRegisterV1<string | null>(null));
+  const settle = beginActiveInput(utility);
+  const labels = transitions.labels[locale];
+  const scene = navigatorScene;
+  const cancelRender = vi.fn();
+  const session = { ...rasterSession(scene.cameraJson, Promise.resolve()), cancelRender, renderProgressJson: () => JSON.stringify(transitions.progress) };
+  createRasterSession.mockResolvedValueOnce(session);
+  const view = render(<ShellScopeProvider scope={scope}><WindowActiveUtilityContext.Provider value={{ surfaceId: "render", utilityId: null, read: readWindowUtility }}>
+    <Paint2dHost node={{ type: "componentScene", surfaceId: "render", controllerId: "art", componentKind: "paint2d", paint2d: scene }} onAction={() => {}} />
+  </WindowActiveUtilityContext.Provider></ShellScopeProvider>);
+  try {
+    await act(async () => {});
+    const cancel = view.getByRole("button", { name: labels.cancel });
+    const down = new PointerEvent("pointerdown", { bubbles: true, cancelable: true, pointerId: 7 });
+    cancel.dispatchEvent(down);
+    expect(down.defaultPrevented).toBe(false);
+    act(() => cancel.click());
+    expect(cancelRender).toHaveBeenCalledTimes(1);
+    expect(view.container.textContent).toContain(labels.pending);
+    expect(view.container.querySelector("progress")?.value).toBe(transitions.progress.completed);
+    expect(cancel.closest("[data-shared-border-frame]")?.textContent).toContain(labels.pending);
+    act(settle);
+    expect(view.container.textContent).not.toContain(labels.pending);
+  } finally {
+    view.unmount();
+    settle();
+    disposeShellI18nInstance(scope.i18n);
+  }
+});
+
+it.each(["create","attach","render"])("announces a raster %s failure in a keyboard-scrollable frame", async phase => {
+  await uiI18n.changeLanguage("de");
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  const scene = { documentSyncJson: "{\"layers\":[]}", assetsJson: "{}", cameraJson: "{\"x\":0,\"y\":0,\"zoom\":1}", selectionJson: "[]", activeUtility: "brush", brushSize: 1, brushOpacity: 1, brushColor: "#000000", brushHardness: 1, paintTarget: "pixels" as const, maskValue: 255, fillTolerance: 24, editingOptions: { filterKind: "brightness" as const, filterAmount: 0, imageGrid: { x: 0, y: 0, width: 10, height: 10, bilinear: true } }, viewMode: "navigator" as const, compositeWindowId: "composite" };
+  const detail = "raster-" + phase;
+  const session = rasterSession(scene.cameraJson, Promise.resolve());
+  if (phase === "create") createRasterSession.mockRejectedValueOnce(new Error(detail));
+  else createRasterSession.mockResolvedValueOnce({
+    ...session,
+    attachCanvas: async () => { if (phase === "attach") throw new Error(detail); },
+    renderFrame: () => { if (phase === "render") throw new Error(detail); return false; },
+  });
+  const view = render(<Paint2dHost node={{ type: "componentScene", surfaceId: "failed", controllerId: "art", componentKind: "paint2d", paint2d: scene }} onAction={() => {}} />);
+  await act(async () => {});
+  const failure = view.getByRole("alert");
+  expect(failure.textContent).toContain(detail);
+  if (phase === "render") expect(failure.textContent).toContain(transitions.labels.de.failed);
+  expect(failure.closest("[data-shared-border-frame]")).toBeTruthy();
+  expect(failure.closest('[tabindex="0"]')).toBeTruthy();
+});
+
 it("keeps the raster backing store intact on identical observations and retired callbacks", async () => {
   await uiI18n.changeLanguage("en");
   let size = rasterBackingStore.initial;
@@ -120,17 +232,7 @@ it("keeps the raster backing store intact on identical observations and retired 
   const height = vi.spyOn(HTMLCanvasElement.prototype, "height", "set");
   const cameraJson = '{"x":0,"y":0,"zoom":1}';
   const attached = Promise.withResolvers<void>();
-  const noop = () => {};
-  const session: RasterWasmSession = {
-    gpuReady: () => true, attachCanvas: vi.fn(() => attached.promise), setSize: vi.fn(),
-    renderFrame: () => false, renderProgressJson: () => '{"pending":false,"completed":0,"total":0,"error":null}',
-    cancelRender: noop, setCamera: noop, wheelScreen: noop, pointerDownScreen: noop, pointerMoveScreen: noop,
-    pointerUpScreen: noop, pointerCancelScreen: noop, syncDocumentJson: noop, uploadLayerImage: noop,
-    uploadRasterImageKey: noop, shareRasterImageKey: () => false, releaseRasterImageKey: noop, holdsRasterImageKey: () => true, setActiveUtility: noop, setBrushSize: noop, setBrushOpacity: noop,
-    syncInteraction: noop, setCanvasThemeJson: noop, cameraJson: () => cameraJson, setViewMode: noop,
-    pickTargetsAtScreenJson: () => "[]", marqueeHitsJson: () => "[]", navigatorFitCameraJson: () => cameraJson,
-    navigatorViewportOverlayJson: () => "{}", free: noop,
-  };
+  const session = rasterSession(cameraJson, attached.promise);
   createRasterSession.mockResolvedValueOnce(session);
   const scene = {
     documentSyncJson: '{"schema":"raster.document","layers":[]}', assetsJson: "{}", cameraJson, selectionJson: "[]",
@@ -138,7 +240,7 @@ it("keeps the raster backing store intact on identical observations and retired 
     paintTarget: "pixels" as const, maskValue: 255, fillTolerance: 24, viewMode: "navigator" as const,
     editingOptions: { filterKind: "brightness" as const, filterAmount: 0, imageGrid: { x: 0, y: 0, width: 512, height: 512, bilinear: true } },
   };
-  const view = render(<Paint2dHost node={{ type: "componentScene", surfaceId: "raster-size", controllerId: "raster", componentKind: "paint2d", paint2d: scene }} onAction={noop} />);
+  const view = render(<Paint2dHost node={{ type: "componentScene", surfaceId: "raster-size", controllerId: "raster", componentKind: "paint2d", paint2d: scene }} onAction={() => {}} />);
   await act(async () => {});
   const canvas = view.container.querySelector("canvas")!;
   expect([width.mock.calls.length, height.mock.calls.length]).toEqual([0, 0]);
@@ -243,7 +345,7 @@ function fakeRasterSession(cameraJson: string): RasterWasmSession {
     pointerUpScreen: noop, pointerCancelScreen: noop, syncDocumentJson: noop, uploadLayerImage: noop,
     uploadRasterImageKey: noop, shareRasterImageKey: () => false, releaseRasterImageKey: noop, holdsRasterImageKey: () => true, setActiveUtility: noop, setBrushSize: noop, setBrushOpacity: noop,
     syncInteraction: noop, setCanvasThemeJson: noop, cameraJson: () => cameraJson, setViewMode: noop,
-    pickTargetsAtScreenJson: () => "[]", marqueeHitsJson: vi.fn(() => "[]"), navigatorFitCameraJson: () => cameraJson,
+    pickLayerAtScreenJson: () => "null", pickTargetsAtScreenJson: () => "[]", marqueeHitsJson: vi.fn(() => "[]"), navigatorFitCameraJson: () => cameraJson,
     navigatorViewportOverlayJson: () => "{}", free: noop,
   };
 }
@@ -295,22 +397,44 @@ it("blocks Navigator recenter while its Pan projection is pending", async () => 
 });
 
 
-it("delivers a Navigator press held for a pending tool once that tool has settled", async () => {
+it.each(heldOwners)("routes pending Navigator input across a $change change", async ({ change, targets }) => {
   await uiI18n.changeLanguage("en");
   const actions: any[] = [];
   let pending = true;
   const scene = { documentSyncJson: "{\"layers\":[]}", assetsJson: "{}", cameraJson: "{\"x\":0,\"y\":0,\"zoom\":1}", selectionJson: "[]", activeUtility: "brush", brushSize: 1, brushOpacity: 1, brushColor: "#000000", brushHardness: 1, paintTarget: "pixels" as const, maskValue: 255, fillTolerance: 24, editingOptions: { filterKind: "brightness" as const, filterAmount: 0, imageGrid: { x: 0, y: 0, width: 10, height: 10, bilinear: true } }, viewMode: "navigator" as const, compositeWindowId: "composite" };
   const register = { surfaceId: "navigator", utilityId: null, read: () => ({ value: null, generation: 1, revision: 1, pending }) };
-  const view = render(<WindowActiveUtilityContext.Provider value={register}><Paint2dHost node={{ type: "componentScene", surfaceId: "navigator", controllerId: "raster", componentKind: "paint2d", paint2d: scene }} onAction={action => { actions.push(action); }} /></WindowActiveUtilityContext.Provider>);
+  const display = (changed: boolean) => {
+    const id = (name: string) => changed && change === name ? name + "-other" : name;
+    return <div data-slot="window" data-active={changed && change === "focus" ? "false" : "true"} data-surface-window-id={id("window")} data-surface-document-id={id("document")} data-surface-app-id={id("app")} data-surface-session-instance-id={id("session")}>
+      <WindowActiveUtilityContext.Provider value={{ ...register, surfaceId: id("surface") }}><Paint2dHost node={{ type: "componentScene", surfaceId: id("surface"), controllerId: id("controller"), componentKind: "paint2d", paint2d: { ...scene, compositeWindowId: id("composite") } }} onAction={action => { actions.push(action); }} /></WindowActiveUtilityContext.Provider>
+    </div>;
+  };
+  const view = render(display(false));
   const input = view.getByRole("application", { name: "Raster navigator" });
   input.setPointerCapture = () => {}; input.hasPointerCapture = () => false;
   await act(async () => { for (const phase of ["pointerdown", "pointerup"]) input.dispatchEvent(new PointerEvent(phase, { bubbles: true, cancelable: true, pointerId: 1, button: 0, clientX: 10, clientY: 10 })); });
   expect(actions).toEqual([]);
   pending = false;
+  view.rerender(display(true));
   await act(async () => { await new Promise(resolve => setTimeout(resolve, 64)); });
-  expect(actions.map(action => action.action)).toContain("recenterComposite");
+  expect(actions.filter(action => action.action === "recenterComposite").map(action => action.args.targetWindowId)).toEqual(targets);
 });
 
+it("counts elapsed time when the host delays a held press poll", () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  let elapsed = 0;
+  const times: number[] = [];
+  vi.spyOn(performance, "now").mockImplementation(() => elapsed);
+  const held = createHeldPressV1({ blocked: () => true, overdue: () => times.push(elapsed), overflowed: vi.fn() });
+  try {
+    held.offer(vi.fn(), true);
+    for (elapsed of latePoll.pollTimes) vi.advanceTimersByTime(HELD_PRESS_POLL_MS);
+    expect(times).toEqual(latePoll.resyncTimes);
+  } finally {
+    held.dispose();
+    vi.useRealTimers();
+  }
+});
 
 it("keeps an unfocused primary window of a host paintable while a spawned program has the focus", async () => {
   await uiI18n.changeLanguage("en");
@@ -336,7 +460,7 @@ it("keeps an unfocused primary window of a host paintable while a spawned progra
   spawned.write("paintBrush", null);
   await press();
   expect(delivered, "a register nobody chose never gates").toBe(1);
-  primary.write("paintPencil", null);
+  act(() => { primary.write("paintPencil", null); });
   view.rerender(show("paintEraser"));
   await press();
   expect(delivered).toBe(1);
@@ -345,10 +469,71 @@ it("keeps an unfocused primary window of a host paintable while a spawned progra
   expect(delivered, "the press is kept and delivered").toBe(2);
   expect(host.dataset.sceneUtility).toBe("paintPencil");
   expect(notices).toEqual(["The canvas had not switched to your tool yet; it uses it now."]);
+  let settle!: () => void;
+  act(() => { settle = beginActiveInput(primary); });
+  expect(host.dataset.toolTransition).toBe("pending");
+  await press();
+  expect(delivered).toBe(2);
+  act(settle);
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 64)); });
+  expect(delivered).toBe(3);
+  act(() => { primary.write("paintBrush", null); });
+  expect(host.dataset.toolTransition).toBe("pending");
+  await press();
+  expect(delivered).toBe(3);
+  act(() => { primary.write("paintPencil", null); });
   view.rerender(show("paintPencil"));
   expect(host.dataset.sceneUtility).toBe("paintPencil");
 });
 
+
+it("reports each revision, committed choice and final settlement to the subscribed reader", () => {
+  const local = createVersionedRegisterV1<string | null>(null);
+  const { readWindowUtility } = windowInputReadersV1(local, createVersionedRegisterV1<string | null>(null));
+  const observed: unknown[] = [];
+  const unsubscribe = readWindowUtility.subscribe!(() => {
+    const { generation, revision, pending } = readWindowUtility();
+    observed.push([generation, revision, pending]);
+  });
+  const first = beginActiveInput(local), second = beginActiveInput(local);
+  first();
+  first();
+  local.write("panCanvas", null);
+  local.write("panCanvas", null);
+  second();
+  unsubscribe();
+  beginActiveInput(local)();
+  local.write(null, null);
+  expect(observed).toEqual(transitions.notifications);
+});
+
+it("shows pending input on exactly the mounted windows affected by each register without scene rerenders", async () => {
+  await uiI18n.changeLanguage("en");
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  const tools = createToolRegistersV1();
+  const cells = new Map(transitions.windows.map(row => [row.id, createVersionedRegisterV1<string | null>(null)]));
+  const cell = (key: string) => cells.get(key) ?? tools.forApp(key);
+  const finish: Array<() => void> = [];
+  const scene = { documentSyncJson: '{"layers":[]}', assetsJson: "{}", cameraJson: '{"x":0,"y":0,"zoom":1}', selectionJson: "[]", activeUtility: "paintBrush", brushSize: 1, brushOpacity: 1, brushColor: "#000000", brushHardness: 1, paintTarget: "pixels" as const, maskValue: 255, fillTolerance: 24, editingOptions: { filterKind: "brightness" as const, filterAmount: 0, imageGrid: { x: 0, y: 0, width: 10, height: 10, bilinear: true } }, viewMode: "composite" as const };
+  const view = render(<>{transitions.windows.map(row => {
+    const { readWindowUtility, readTool } = windowInputReadersV1(cell(row.id), tools.forApp(row.app));
+    const viewMode = row.mode as "composite" | "navigator" | "viewer";
+    return <WindowActiveUtilityContext.Provider key={row.id} value={{ surfaceId: row.register ?? row.id, utilityId: null, read: readWindowUtility, readTool }}>
+      <Paint2dHost node={{ type: "componentScene", surfaceId: row.id, controllerId: row.app, componentKind: "paint2d", paint2d: { ...scene, activeUtility: row.scene, viewMode, compositeWindowId: "left" } }} onAction={() => {}} />
+    </WindowActiveUtilityContext.Provider>;
+  })}</>);
+  for (const step of transitions.steps) {
+    act(() => {
+      if (step.begin) finish.push(beginActiveInput(cell(step.begin)));
+      if (step.end !== undefined) finish[step.end]!();
+      if (step.write) cell(step.write).write(step.value ?? null, null);
+    });
+    const waiting = [...view.container.querySelectorAll<HTMLElement>('[data-tool-transition="pending"]')];
+    expect(waiting.map(element => element.dataset.surfaceId), JSON.stringify(step)).toEqual(step.pending);
+    expect([...view.container.querySelectorAll('[role="status"]')].filter(el => el.textContent === "Switching tools…")).toHaveLength(step.pending.length);
+  }
+});
 
 it("keeps independent windows gated until each submitted utility settles", () => {
   const composite = { read: () => ({ value: null, generation: 0 }) };
@@ -482,5 +667,168 @@ it("gates keyboard activation until the selected tool reaches the scene", async 
     const event = new KeyboardEvent("keydown", { key: row.key, ctrlKey: "ctrl" in row && row.ctrl, bubbles: true, cancelable: true });
     act(() => input.dispatchEvent(event));
     expect(event.defaultPrevented, JSON.stringify(row)).toBe(row.blocked);
+  }
+});
+
+it("discards a pending editing menu when its mounted viewport changes mode", async () => {
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  const menu = Promise.withResolvers<readonly { id: string; label: string }[]>();
+  const requestContextMenu = vi.fn(() => menu.promise);
+  const scene = {
+    documentSyncJson: '{"layers":[]}', assetsJson: "{}", cameraJson: '{"x":0,"y":0,"zoom":1}', selectionJson: "[]",
+    activeUtility: "panCanvas", brushSize: 1, brushOpacity: 1, brushColor: "#000000", brushHardness: 1,
+    paintTarget: "pixels" as const, maskValue: 255, fillTolerance: 24,
+    editingOptions: { filterKind: "brightness" as const, filterAmount: 0, imageGrid: { x: 0, y: 0, width: 512, height: 512, bilinear: true } },
+  };
+  const host = (viewMode: "composite" | "navigator") => <Paint2dHost node={{ type: "componentScene", surfaceId: "raster-menu", controllerId: "raster", componentKind: "paint2d", paint2d: { ...scene, viewMode } }} onAction={() => {}} requestContextMenu={requestContextMenu} />;
+  const view = render(host("composite"));
+  const input = view.container.querySelector("[data-paint2d-input]")!;
+  input.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 16, clientY: 24 }));
+  expect(requestContextMenu).toHaveBeenCalledTimes(1);
+  const owner = view.container.querySelector<HTMLElement>("[data-surface-id=raster-menu]")!;
+  owner.dataset.viewMode = "navigator";
+  expect(input.isConnected).toBe(true);
+  await act(async () => menu.resolve([{ id: "editing", label: "Pending editing command" }]));
+  expect(document.body.textContent).not.toContain("Pending editing command");
+});
+
+it("repaints with unchanged progress without decoding and committing it again", async () => {
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  const scope = createShellScope({ storage: createMemoryStoragePort(), initialLocale: "en" });
+  const scene = navigatorScene;
+  const initial = JSON.stringify(renderProgressReplay.initial), later = JSON.stringify(renderProgressReplay.later);
+  let progressJson = initial;
+  const renderFrame = vi.fn(() => false);
+  const cancelRender = vi.fn();
+  const parse = vi.spyOn(JSON, "parse");
+  createRasterSession.mockResolvedValueOnce({ ...rasterSession(scene.cameraJson, Promise.resolve()), cancelRender, renderFrame, renderProgressJson: () => progressJson });
+  const view = render(<ShellScopeProvider scope={scope}><Paint2dHost node={{ type: "componentScene", surfaceId: "progress-replay", controllerId: "art", componentKind: "paint2d", paint2d: scene }} onAction={() => {}} /></ShellScopeProvider>);
+  try {
+    await act(async () => {});
+    const cancel = view.getByRole("button", { name: transitions.labels.en.cancel });
+    expect(view.container.querySelector("progress")?.value).toBe(renderProgressReplay.initial.completed);
+    const decoded = (text: string) => parse.mock.calls.filter(([candidate]) => candidate === text).length;
+    const initialDecodes = decoded(initial), initialFrames = renderFrame.mock.calls.length;
+    expect(initialDecodes).toBeGreaterThan(0);
+    for (let count = 0; count < renderProgressReplay.repeat; count++) act(() => cancel.click());
+    expect(cancelRender).toHaveBeenCalledTimes(renderProgressReplay.repeat);
+    expect(renderFrame.mock.calls.length).toBe(initialFrames + renderProgressReplay.repeat);
+    expect(decoded(initial)).toBe(initialDecodes);
+    progressJson = later;
+    act(() => cancel.click());
+    expect(decoded(later)).toBe(1);
+    expect(view.container.querySelector("progress")?.value).toBe(renderProgressReplay.later.completed);
+  } finally {
+    view.unmount();
+    disposeShellI18nInstance(scope.i18n);
+  }
+});
+
+it("leaves the inline import Cancel press available during a tool transition", async () => {
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  const scope = createShellScope({ storage: createMemoryStoragePort(), initialLocale: "en" });
+  const utility = createVersionedRegisterV1<string | null>(null);
+  const { readWindowUtility } = windowInputReadersV1(utility, createVersionedRegisterV1<string | null>(null));
+  const settle = beginActiveInput(utility);
+  const target = { shell: scope.rootRef, owner: { plugin: "raster", app: "editor", instance: 1, window: "pending-import" } };
+  const cancel = vi.fn();
+  const scene = { ...navigatorScene, viewMode: "composite" as const };
+  const view = render(<ShellScopeProvider scope={scope}>
+    <WindowActiveUtilityContext.Provider value={{ surfaceId: "pending-import", utilityId: null, read: readWindowUtility }}>
+      <PendingPictureTargetContext.Provider value={target}>
+        <Paint2dHost node={{ type: "componentScene", surfaceId: "pending-import", controllerId: "art", componentKind: "paint2d", paint2d: scene }} onAction={() => {}} />
+      </PendingPictureTargetContext.Provider>
+    </WindowActiveUtilityContext.Provider>
+  </ShellScopeProvider>);
+  try {
+    await act(async () => { showPendingImportV1({ ...target, name: "photo.png", current: () => true, cancel }); });
+    const button = view.getByRole("button", { name: "Cancel import · photo.png" });
+    const down = new PointerEvent("pointerdown", { bubbles: true, cancelable: true, pointerId: 7 });
+    act(() => button.dispatchEvent(down));
+    expect(down.defaultPrevented).toBe(false);
+    act(() => button.click());
+    expect(cancel).toHaveBeenCalledOnce();
+  } finally {
+    view.unmount();
+    settle();
+    disposeShellI18nInstance(scope.i18n);
+  }
+});
+
+it.each(canvasPointerOwner.cases)("$name", async sample => {
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  const scene = { ...navigatorScene, activeUtility: "selectLayers", viewMode: "composite" as const };
+  const pointerDownScreen = vi.fn(), pointerMoveScreen = vi.fn(), pointerUpScreen = vi.fn(), pointerCancelScreen = vi.fn();
+  const onAction = vi.fn();
+  createRasterSession.mockResolvedValueOnce({ ...rasterSession(scene.cameraJson, Promise.resolve()), pointerDownScreen, pointerMoveScreen, pointerUpScreen, pointerCancelScreen });
+  const view = render(<Paint2dHost node={{ type: "componentScene", surfaceId: "canvas-pointer-owner", controllerId: "art", componentKind: "paint2d", paint2d: scene }} onAction={onAction} />);
+  await act(async () => {});
+  const input = view.container.querySelector<HTMLElement>('[data-surface-id="canvas-pointer-owner"] .z-30')!;
+  const captured = new Set<number>();
+  input.setPointerCapture = id => { captured.add(id); };
+  input.hasPointerCapture = id => captured.has(id);
+  input.releasePointerCapture = id => {
+    captured.delete(id);
+    input.dispatchEvent(new PointerEvent("lostpointercapture", { bubbles: true, pointerId: id }));
+  };
+  for (const [phase, pointerId, x, y] of sample.events) {
+    act(() => input.dispatchEvent(new PointerEvent(String(phase), {
+      bubbles: true, cancelable: true, button: canvasPointerOwner.panButton, pointerId: Number(pointerId), clientX: Number(x), clientY: Number(y),
+    })));
+  }
+  expect(pointerDownScreen).toHaveBeenCalledOnce();
+  expect(pointerMoveScreen).toHaveBeenCalledTimes(sample.moves);
+  expect(pointerUpScreen).toHaveBeenCalledTimes(sample.releases);
+  expect(pointerCancelScreen).toHaveBeenCalledTimes(sample.cancels);
+  expect(onAction.mock.calls.filter(([action]) => action.action === "setCamera")).toHaveLength(sample.placements);
+});
+
+it("retires Navigator input whose held pointer loses capture before the tool is ready", async () => {
+  await uiI18n.changeLanguage("en");
+  const actions = vi.fn(), notify = vi.fn();
+  let pending = true;
+  const scene = navigatorScene;
+  const register = { surfaceId: "held-pointer-loss", utilityId: null, read: () => ({ value: null, generation: 1, revision: 1, pending }) };
+  const view = render(<TransientNoticePortContext.Provider value={notify}><WindowActiveUtilityContext.Provider value={register}>
+    <Paint2dHost node={{ type: "componentScene", surfaceId: "held-pointer-loss", controllerId: "raster", componentKind: "paint2d", paint2d: scene }} onAction={actions} />
+  </WindowActiveUtilityContext.Provider></TransientNoticePortContext.Provider>);
+  const input = view.getByRole("application", { name: "Raster navigator" });
+  const surface = input.closest<HTMLElement>('[data-surface-id="held-pointer-loss"]')!;
+  input.setPointerCapture = () => {};
+  input.hasPointerCapture = () => false;
+  const captures = new Set<number>();
+  surface.setPointerCapture = id => { captures.add(id); };
+  surface.hasPointerCapture = id => captures.has(id);
+  surface.releasePointerCapture = id => {
+    captures.delete(id);
+    surface.dispatchEvent(new PointerEvent("lostpointercapture", { bubbles: true, pointerId: id }));
+  };
+  const sample = canvasPointerOwner.heldLoss;
+  const dispatch = (phase: string, id: number, element: HTMLElement) => element.dispatchEvent(new PointerEvent(phase, {
+    bubbles: true, cancelable: true, pointerId: id, button: 0, clientX: sample.point[0], clientY: sample.point[1],
+  }));
+  try {
+    vi.useFakeTimers({ toFake: ["performance", "setTimeout", "clearTimeout"] });
+    await act(async () => {
+      dispatch("pointerdown", sample.owner, input);
+      expect(captures.has(sample.owner)).toBe(true);
+      dispatch("lostpointercapture", sample.foreign, surface);
+      surface.releasePointerCapture(sample.owner);
+      dispatch("pointerup", sample.owner, input);
+      await vi.advanceTimersByTimeAsync(sample.blockedMilliseconds);
+    });
+    expect(notify).not.toHaveBeenCalled();
+    pending = false;
+    await act(async () => { await vi.advanceTimersByTimeAsync(HELD_PRESS_POLL_MS); });
+    expect(actions.mock.calls.filter(([action]) => action.action === "recenterComposite")).toHaveLength(0);
+    await act(async () => { dispatch("pointerdown", sample.owner, input); dispatch("pointerup", sample.owner, input); });
+    expect(actions.mock.calls.filter(([action]) => action.action === "recenterComposite")).toHaveLength(1);
+  } finally {
+    view.unmount();
+    vi.useRealTimers();
   }
 });

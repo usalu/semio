@@ -1475,9 +1475,9 @@
           "minimum": 0
         },
         "notRun": {
-          "description": "Why a not-run row carries no verdict although nothing failed: no capacity grant within the bound (capacity), or a test program that ended without any test result (fault).",
+          "description": "Why a not-run row carries no verdict although nothing failed: no capacity grant within the bound (capacity), a test program that ended without any test result (fault), or a ban on starting the file (banned).",
           "enum": [
-            "capacity","fault"
+            "capacity","fault", "banned"
           ]
         },
         "fault": {"description": "How a test program without any test result ended: its exit code and signal, both null when it never started.", "type": "object", "additionalProperties": false, "required": ["exitCode", "signal"], "properties": {"exitCode": {"type": ["integer", "null"]}, "signal": {"type": ["string", "null"]}}},

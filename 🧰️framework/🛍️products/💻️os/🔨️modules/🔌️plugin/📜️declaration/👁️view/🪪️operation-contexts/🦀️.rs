@@ -2,6 +2,26 @@
 
 use super::*;
 
+/// 🪪️ A document incarnation captured at the original typed-command handoff.
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub struct CapturedDocumentIncarnation(u64);
+impl CapturedDocumentIncarnation{
+ /// 📸️ Records the observed instance-local replacement epoch.
+ pub const fn capture(value:u64)->Self{Self(value)}
+ /// 🔢️ Returns the captured epoch without re-reading the live instance.
+ pub const fn value(self)->u64{self.0}
+}
+
+#[cfg(test)]
+mod captured_incarnation_tests{
+ use super::CapturedDocumentIncarnation;
+ #[test]
+ fn capture_preserves_the_observed_value_when_live_changes(){
+  for initial in [0,6,u64::MAX]{let mut live=initial;let captured=CapturedDocumentIncarnation::capture(live);live=live.wrapping_add(1);assert_eq!(captured.value(),initial);assert_ne!(captured.value(),live);}
+ }
+}
+
+
 /// 🪪️ Durable authority captured once at public command admission and copied into every
 /// plugin continuation record.
 #[derive(Clone, Debug, PartialEq, Eq, semio_framework_value::RetireOwned)]

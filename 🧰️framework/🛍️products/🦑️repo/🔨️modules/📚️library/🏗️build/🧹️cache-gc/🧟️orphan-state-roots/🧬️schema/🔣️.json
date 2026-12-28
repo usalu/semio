@@ -19,7 +19,8 @@
     "texts",
     "bases",
     "trashPrefix",
-    "trashMinutes"
+    "trashMinutes",
+    "proof"
    ],
    "properties": {
     "minimumAgeMilliseconds": {
@@ -138,6 +139,30 @@
     "trashMinutes": {
      "const": 10,
      "description": "Minutes a trash directory must rest before the sweep deletes it again. / Minuten Ruhezeit, bevor der Sweep ein Trash-Verzeichnis erneut löscht."
+    },
+    "proof": {
+     "type": "object",
+     "description": "The known shapes and records of a retired lane store: a base row with `proof` is removed only when they prove its checkouts gone. / Die bekannten Formen und Vermerke eines ausgemusterten Lane-Speichers: eine Basis mit `proof` wird nur entfernt, wenn sie belegen, dass seine Checkouts fort sind.",
+     "const": {
+      "checkoutPattern": "^[0-9a-f]{4}$",
+      "recordSuffix": ".checkout",
+      "receiptSuffix": ".receipt.json",
+      "laneDirectory": "s",
+      "chosenDirectory": "o",
+      "ignored": [
+       ".DS_Store",
+       ".metadata_never_index",
+       ".snapshot-leases"
+      ],
+      "removable": [
+       "/Volumes",
+       "/mnt",
+       "/media",
+       "/run/media",
+       "/net",
+       "/Network"
+      ]
+     }
     }
    }
   }
@@ -183,6 +208,10 @@
    "kept": {
     "en": "Orphan state root {root} kept ({reason}): {consumers}",
     "de": "Verwaistes Zustandsverzeichnis {root} behalten ({reason}): {consumers}"
+   },
+   "named": {
+    "en": "Orphan state root {root} kept, never removed without a proof ({reason}; {size}, last written {days} days ago)",
+    "de": "Verwaistes Zustandsverzeichnis {root} behalten, ohne Nachweis nie entfernt ({reason}; {size}, zuletzt vor {days} Tagen beschrieben)"
    }
   },
   "bases": [
@@ -190,16 +219,38 @@
     "name": "state",
     "path": "{home}/Library/Caches/semio/state",
     "pattern": "^[0-9a-f]{8,64}$",
-    "depth": null
+    "depth": null,
+    "proof": false
    },
    {
     "name": "store",
     "path": "{home}",
     "pattern": "^\\.l-[A-Za-z0-9._-]{1,32}$",
-    "depth": 3
+    "depth": 3,
+    "proof": true
    }
   ],
   "trashPrefix": ".orphan-",
-  "trashMinutes": 10
+  "trashMinutes": 10,
+  "proof": {
+   "checkoutPattern": "^[0-9a-f]{4}$",
+   "recordSuffix": ".checkout",
+   "receiptSuffix": ".receipt.json",
+   "laneDirectory": "s",
+   "chosenDirectory": "o",
+   "ignored": [
+    ".DS_Store",
+    ".metadata_never_index",
+    ".snapshot-leases"
+   ],
+   "removable": [
+    "/Volumes",
+    "/mnt",
+    "/media",
+    "/run/media",
+    "/net",
+    "/Network"
+   ]
+  }
  }
 }

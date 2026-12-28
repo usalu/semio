@@ -1,0 +1,82 @@
+{
+  "cases": [
+    {
+      "name": "empty",
+      "paths": [],
+      "winner": null
+    },
+    {
+      "name": "depth",
+      "paths": [
+        "deep/a.gltf",
+        "a/b/model.glb",
+        "root.GLTF"
+      ],
+      "winner": 2
+    },
+    {
+      "name": "lexical-tie",
+      "paths": [
+        "z.gltf",
+        "B.GLB",
+        "a.gltf"
+      ],
+      "winner": 1
+    },
+    {
+      "name": "macos-case",
+      "paths": [
+        "__MACOSX/root.gltf",
+        "__macosx/root.glb",
+        "z/x.GLTF"
+      ],
+      "winner": 1
+    },
+    {
+      "name": "eligibility",
+      "paths": [
+        "folder/x.gltf.backup",
+        "model.GLB",
+        "x.glTF",
+        "file.gltf/",
+        "texture.bin"
+      ],
+      "winner": 1
+    },
+    {
+      "name": "prefix",
+      "paths": [
+        "foo.gltf",
+        "foo-2.GLTF",
+        "foo0.gltf"
+      ],
+      "winner": 1
+    },
+    {
+      "name": "unicode",
+      "paths": [
+        "🧊.gltf",
+        "ä.gltf",
+        "z.glb"
+      ],
+      "winner": 2
+    },
+    {
+      "name": "no-document",
+      "paths": [
+        "x.bin",
+        "__MACOSX/model.glb",
+        "a.gltf.tmp"
+      ],
+      "winner": null
+    },
+    {
+      "name": "suffix-only",
+      "paths": [
+        ".gltf",
+        "a.glb"
+      ],
+      "winner": 0
+    }
+  ]
+}

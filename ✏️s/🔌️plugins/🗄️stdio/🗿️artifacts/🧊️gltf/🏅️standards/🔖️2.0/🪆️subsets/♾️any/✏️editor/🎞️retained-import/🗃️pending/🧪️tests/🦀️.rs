@@ -1,0 +1,25 @@
+//! 🧪️ Staged multi-file owner retains and releases each admitted original.
+use super::*;
+use semio_plugin::artifact_app_laws::OriginalWorkFixture;
+
+#[test]
+fn stages_in_order_and_funds_a_single_final_owner(){
+ let fixture:serde_json::Value=serde_json::from_str(include_str!("pick.json")).unwrap();let mut caller=OriginalWorkFixture::new();let grant=OriginalWorkFixture::stock();let mut session=None;caller.work_turn(grant,4096,|cx|{session=PendingPickSession::new_funded(cx)?;Ok(())}).unwrap();let mut session=session.unwrap();caller.work_turn(grant,4096,|cx|{assert!(session.begin_sequence(fixture["sequence"].as_str().unwrap(),cx)?);Ok(())}).unwrap();
+ let mut start=Some(PickStart{identity:PickIdentity{sequence:Some(fixture["sequence"].as_str().unwrap().to_owned()),mode:Some(fixture["mode"].as_str().unwrap().to_owned()),id:None,slot:None},total:2,file_limit:1024,pick_limit:4096});let mut birth=BeginTurn::default();for _ in 0..1000{if start.is_none()&&birth.done(){break}caller.work_turn(grant,4096,|cx|{session.begin(&mut start,&mut birth,cx)?;Ok(())}).unwrap()}assert!(birth.done());
+ let key=PickKey{sequence:fixture["sequence"].as_str(),mode:fixture["mode"].as_str(),id:None,slot:None};let mut pointers=Vec::new();
+ for (index,row) in fixture["files"].as_array().unwrap().iter().enumerate(){let bytes:Vec<u8>=row["bytes"].as_array().unwrap().iter().map(|x|x.as_u64().unwrap() as u8).collect();pointers.push(bytes.as_ptr());let mut source=Some((row["name"].as_str().unwrap().to_owned(),bytes));let mut turn=StageTurn::default();caller.work_turn(grant,0,|cx|{assert!(!session.stage(index,2,key,&mut source,&mut turn,cx)?);Ok(())}).unwrap();assert!(source.is_some());for _ in 0..1000{if turn.done(){break}caller.work_turn(grant,4096,|cx|{session.stage(index,2,key,&mut source,&mut turn,cx)?;Ok(())}).unwrap()}assert!(turn.done());assert!(source.is_none());}
+ let mut turn=FinishTurn::default();caller.work_turn(grant,0,|cx|{assert!(!session.finish(key,&mut turn,cx)?);Ok(())}).unwrap();assert!(turn.files_mut().is_none());for _ in 0..1000{if turn.done(){break}caller.work_turn(grant,4096,|cx|{session.finish(key,&mut turn,cx)?;Ok(())}).unwrap()}let files=turn.files_mut().unwrap().take().unwrap();assert_eq!(files.len(),2);for(index,(_,bytes)) in files.iter().enumerate(){assert_eq!(bytes.as_ptr(),pointers[index]);}caller.retire_owned(files,grant);for _ in 0..10000{if session.empty(){break}caller.turn(grant,|cx|{session.abandon(cx)?;Ok(())}).unwrap()}assert!(session.empty());caller.finish();
+}
+
+#[test]
+fn wrong_sequence_does_not_take_a_staged_file(){
+ let mut caller=OriginalWorkFixture::new();let grant=OriginalWorkFixture::stock();let mut session=None;caller.work_turn(grant,4096,|cx|{session=PendingPickSession::new_funded(cx)?;Ok(())}).unwrap();let mut session=session.unwrap();caller.work_turn(grant,4096,|cx|{assert!(session.begin_sequence("1",cx)?);Ok(())}).unwrap();let mut start=Some(PickStart{identity:PickIdentity{sequence:Some("1".into()),mode:None,id:None,slot:None},total:1,file_limit:1024,pick_limit:4096});let mut birth=BeginTurn::default();for _ in 0..1000{if birth.done(){break}caller.work_turn(grant,4096,|cx|{session.begin(&mut start,&mut birth,cx)?;Ok(())}).unwrap()}let mut file=Some((String::from("scene.glb"),vec![1,2,3]));let pointer=file.as_ref().unwrap().1.as_ptr();let mut stage=StageTurn::default();let key=PickKey{sequence:Some("2"),mode:None,id:None,slot:None};assert!(caller.work_turn(grant,4096,|cx|{session.stage(0,1,key,&mut file,&mut stage,cx)?;Ok(())}).is_err());assert_eq!(file.as_ref().unwrap().1.as_ptr(),pointer);caller.retire_owned(file.take().unwrap(),grant);for _ in 0..10000{if session.empty(){break}caller.turn(grant,|cx|{session.abandon(cx)?;Ok(())}).unwrap()}assert!(session.empty());caller.finish();
+}
+
+#[test]
+fn lifecycle_rejects_stale_and_noncanonical_sequences(){
+ let fixture:serde_json::Value=serde_json::from_str(include_str!("lifecycle.json")).unwrap();let mut caller=OriginalWorkFixture::new();let grant=OriginalWorkFixture::stock();let mut session=None;caller.work_turn(grant,4096,|cx|{session=PendingPickSession::new_funded(cx)?;Ok(())}).unwrap();let mut session=session.unwrap();
+ for value in fixture["malformed"].as_array().unwrap(){assert!(caller.work_turn(grant,4096,|cx|{session.begin_sequence(value.as_str().unwrap(),cx)?;Ok(())}).is_err())}
+ caller.work_turn(grant,4096,|cx|{assert!(session.begin_sequence(fixture["first"].as_str().unwrap(),cx)?);Ok(())}).unwrap();assert!(caller.work_turn(grant,4096,|cx|{session.begin_sequence(fixture["older"].as_str().unwrap(),cx)?;Ok(())}).is_err());assert!(caller.work_turn(grant,4096,|cx|{session.end_sequence(fixture["next"].as_str().unwrap(),false,cx)?;Ok(())}).is_err());
+ caller.work_turn(grant,4096,|cx|{assert!(session.end_sequence(fixture["first"].as_str().unwrap(),false,cx)?);Ok(())}).unwrap();caller.work_turn(grant,4096,|cx|{assert!(session.begin_sequence(fixture["next"].as_str().unwrap(),cx)?);Ok(())}).unwrap();caller.work_turn(grant,4096,|cx|{assert!(session.end_sequence(fixture["next"].as_str().unwrap(),false,cx)?);Ok(())}).unwrap();caller.retire_owned(session,grant);caller.finish();
+}

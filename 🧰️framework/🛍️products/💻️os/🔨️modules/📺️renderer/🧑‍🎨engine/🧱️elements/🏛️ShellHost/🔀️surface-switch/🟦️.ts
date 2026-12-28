@@ -281,8 +281,9 @@ export type SessionAppSwitchStepV1 = "quiesce" | "seal" | "unseal" | "create" | 
  * - `republished` / `unchanged` — the request named the app that is already mounted.
  * - `unresolvable` — `(pluginId, appId)` names no declared app; nothing was created or retired.
  * - `busy` — another switch is still running (the gate refused this one).
- * - `draining` — the predecessor did not go quiet; nothing was created or retired. */
-export type SessionAppSwitchStatusV1 = "switched" | "mounted" | "republished" | "unchanged" | "unresolvable" | "busy" | "draining";
+ * - `draining` — the predecessor did not go quiet; nothing was created or retired.
+ * - `refused` — the successor was discarded because replacement lost its admission. */
+export type SessionAppSwitchStatusV1 = "switched" | "mounted" | "republished" | "unchanged" | "unresolvable" | "busy" | "draining" | "refused";
 
 export type SessionAppSwitchOutcomeV1<TApp, TViewState> = {
   readonly status: SessionAppSwitchStatusV1;
@@ -307,6 +308,11 @@ export type SessionAppSwitchPortsV1<TApp, TViewState> = {
   /** 🔁️ The single bounded command; transactional, so a throw leaves the session exactly as it was. */
   readonly switchInPlace?: (session: SessionAppSwitchSessionV1<TApp, TViewState>, app: TApp) => Promise<void>;
   readonly retire: (session: SessionAppSwitchSessionV1<TApp, TViewState>) => Promise<void>;
+  readonly retirementPublication?: Readonly<{
+    /** 📰️ Publishes synchronously under the predecessor's admission, before asynchronous cleanup. */
+    start(session: SessionAppSwitchSessionV1<TApp, TViewState>, publish: () => void): Readonly<{ published: boolean; cleanup: Promise<void> }>;
+    discard(session: SessionAppSwitchSessionV1<TApp, TViewState>): Promise<void>;
+  }>;
   readonly defaultViewState: (app: TApp) => TViewState;
   readonly publish: (session: SessionAppSwitchSessionV1<TApp, TViewState>) => void;
   readonly seedLayout: (app: TApp) => void;
@@ -389,7 +395,9 @@ export async function runSessionAppSwitchV1<TApp, TViewState>(
     ports.seal(current);
   }
   let instanceId: number;
+  let nextViewState: TViewState;
   try {
+    nextViewState = request.viewState ?? ports.defaultViewState(app);
     instanceId = await ports.createInstance(request.pluginId, app);
   } catch (createError) {
     trace("create-failed", ports.appId(app));
@@ -400,19 +408,31 @@ export async function runSessionAppSwitchV1<TApp, TViewState>(
     throw createError;
   }
   trace("create", `${ports.appId(app)}:${instanceId}`);
-  if (current !== null) {
+  const next: SessionAppSwitchSessionV1<TApp, TViewState> = { pluginId: request.pluginId, instanceId, app, viewState: nextViewState };
+  const publish = () => {
+    trace("publish", ports.appId(app));
+    ports.publish(next);
+  };
+  if (current === null) publish();
+  else {
     trace("retire-started", `${current.pluginId}#${current.instanceId}`);
-    void ports.retire(current).then(
+    const publication = ports.retirementPublication?.start(current, publish);
+    const cleanup = publication?.cleanup ?? ports.retire(current);
+    void cleanup.then(
       () => trace("retire", `${current.pluginId}#${current.instanceId}`),
       (retireError: unknown) => {
         trace("retire-failed", `${current.pluginId}#${current.instanceId}`);
         onRetireFailed?.(current, retireError);
       },
     );
+    if (publication === undefined) publish();
+    else if (!publication.published) {
+      trace("unseal", `${current.pluginId}#${current.instanceId}`);
+      ports.unseal(current);
+      await ports.retirementPublication!.discard(next);
+      return { status: "refused", session: current, pending: 0 };
+    }
   }
-  const next: SessionAppSwitchSessionV1<TApp, TViewState> = { pluginId: request.pluginId, instanceId, app, viewState: request.viewState ?? ports.defaultViewState(app) };
-  trace("publish", ports.appId(app));
-  ports.publish(next);
   trace("seed", ports.appId(app));
   ports.seedLayout(app);
   trace("refresh", ports.appId(app));

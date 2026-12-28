@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::standards::v2_0::subsets::any::io::export::encode_glb;
-use crate::standards::v2_0::subsets::any::io::import::{decode_glb, parse_gltf_document};
+use crate::standards::v2_0::subsets::any::io::import::{GlbChunkCursor, decode_glb, parse_gltf_document};
 use crate::standards::v2_0::subsets::any::io::{b64_decode, b64_encode, decode_data_uri, meshopt, view_bytes};
 use serde_json::{json, Value};
 use std::path::PathBuf;
@@ -174,15 +174,127 @@ fn a_glb_round_trip_assembles_identically() {
 }
 
 #[test]
+fn glb_refuses_an_incomplete_chunk_header_after_the_bin() {
+    let case = fixture("glb-chunks.json");
+    let mut snapshot = parse_gltf_document(case["document"].to_string().as_bytes()).expect("json");
+    let bin: Vec<u8> = case["bin"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u8).collect();
+    snapshot.buffers[0] = bin.clone();
+    let glb = encode_glb(&snapshot).expect("encode");
+    let mut cursor = GlbChunkCursor::start(&glb).expect("header");
+    assert!(!cursor.advance(&glb).expect("JSON chunk"));
+    let copied = glb.clone();
+    assert!(cursor.advance(&copied).is_err());
+    assert!(cursor.advance(&glb).expect("BIN chunk"));
+    let ranges = cursor.finish().expect("chunk ranges");
+    assert!(!ranges.json.is_empty());
+    let stored = &glb[ranges.bin.expect("BIN range")];
+    assert_eq!(&stored[..bin.len()], bin.as_slice());
+    assert_eq!(decode_glb(&glb).expect("glb").buffers[0], bin);
+    for count in case["invalidTrailingHeaderLengths"].as_array().unwrap() {
+        let mut malformed = glb.clone();
+        malformed.resize(malformed.len() + count.as_u64().unwrap() as usize, 0);
+        let size = malformed.len() as u32;
+        malformed[8..12].copy_from_slice(&size.to_le_bytes());
+        assert!(decode_glb(&malformed).is_err(), "{count} trailing bytes");
+    }
+}
+
+#[test]
+fn glb_enforces_standard_chunk_order_and_ignores_extensions() {
+    use crate::standards::v2_0::subsets::any::io::import::GlbChunkError;
+
+    let fixture = fixture("glb-chunks.json");
+    for case in fixture["orders"].as_array().unwrap() {
+        let chunks = case["chunks"].as_array().unwrap();
+        let document = if chunks.iter().any(|chunk| chunk == "BIN") {
+            fixture["document"].clone()
+        } else {
+            json!({"asset": {"version": "2.0"}})
+        };
+        let mut bytes = b"glTF\x02\0\0\0\0\0\0\0".to_vec();
+        for kind in chunks {
+            let (kind, mut payload) = match kind.as_str().unwrap() {
+                "JSON" => (*b"JSON", document.to_string().into_bytes()),
+                "BIN" => (*b"BIN\0", vec![1, 2, 3]),
+                "EXTR" => (*b"EXTR", Vec::new()),
+                _ => panic!("unknown test chunk kind"),
+            };
+            let padded = payload.len().next_multiple_of(4);
+            payload.resize(padded, if &kind == b"JSON" { b' ' } else { 0 });
+            bytes.extend_from_slice(&(padded as u32).to_le_bytes());
+            bytes.extend_from_slice(&kind);
+            bytes.extend_from_slice(&payload);
+        }
+        let length = bytes.len() as u32;
+        bytes[8..12].copy_from_slice(&length.to_le_bytes());
+        let mut cursor = GlbChunkCursor::start(&bytes).unwrap();
+        let mut result = cursor.advance(&bytes);
+        while result == Ok(false) {
+            result = cursor.advance(&bytes);
+        }
+        match case["error"].as_str() {
+            Some("DuplicateJson") => assert_eq!(result, Err(GlbChunkError::DuplicateJson)),
+            Some("DuplicateBin") => assert_eq!(result, Err(GlbChunkError::DuplicateBin)),
+            Some("BinNotSecond") => assert_eq!(result, Err(GlbChunkError::BinNotSecond)),
+            None => {
+                assert_eq!(result, Ok(true));
+                assert!(cursor.finish().is_ok());
+            }
+            Some(error) => panic!("unknown test error {error}"),
+        }
+        assert_eq!(decode_glb(&bytes).is_ok(), case["accepted"].as_bool().unwrap());
+    }
+}
+
+#[test]
+fn glb_layout_reads_only_fixed_headers_from_a_fragmented_member() {
+    use crate::standards::v2_0::subsets::any::io::import::{GlbChunkError, GlbLayoutCursor};
+
+    let law = fixture("glb-chunks.json");
+    let mut snapshot = parse_gltf_document(law["document"].to_string().as_bytes()).unwrap();
+    snapshot.buffers[0] = law["bin"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u8).collect();
+    let glb = encode_glb(&snapshot).unwrap();
+    let mut contiguous = GlbChunkCursor::start(&glb).unwrap();
+    while !contiguous.advance(&glb).unwrap() {}
+    let expected = contiguous.finish().unwrap();
+
+    for page_items in law["headerPageItems"].as_array().unwrap() {
+        let pages: Vec<_> = glb.chunks(page_items.as_u64().unwrap() as usize).collect();
+        let size = page_items.as_u64().unwrap() as usize;
+        let byte = |index: usize| pages[index / size][index % size];
+        let header = std::array::from_fn(|index| byte(index));
+        let mut layout = GlbLayoutCursor::start(header, glb.len()).unwrap();
+        let mut read = header.len();
+        while let Some(range) = layout.next_header().unwrap() {
+            let at = range.start;
+            let header = std::array::from_fn(|offset| byte(at + offset));
+            assert_eq!(layout.accept_header(at + 1, header), Err(GlbChunkError::SourceChanged));
+            layout.accept_header(at, header).unwrap();
+            read += header.len();
+        }
+        let decoded = layout.finish().unwrap();
+        assert_eq!(decoded.json, expected.json);
+        assert_eq!(decoded.bin, expected.bin);
+        assert_eq!(read, 12 + 2 * 8);
+        assert!(read < glb.len());
+    }
+}
+
+#[test]
 fn malformed_files_are_refused_or_reported() {
     let defects = fixture("malformed/defects.json");
     let mut failures = Vec::new();
     for defect in defects["fixtures"].as_array().unwrap() {
         let file = defect["file"].as_str().unwrap();
         let bytes = std::fs::read(folder().join("malformed").join(file)).expect(file);
-        let result = import_package(&[(file.to_string(), bytes)]);
+        let result = import_package([(file.to_string(), bytes)]);
         match (defect["expect"].as_str().unwrap(), result) {
-            ("refuse", Err(_)) => {}
+            ("refuse", Err(finding)) => {
+                let code = defect["code"].as_str().unwrap();
+                if finding.code != code {
+                    failures.push(format!("{file}: expected refusal {code}, got {}", finding.code));
+                }
+            }
             ("finding", Ok(snapshot)) => {
                 let assembly = exercise(&snapshot);
                 let code = defect["code"].as_str().unwrap();
@@ -232,25 +344,105 @@ fn packages_resolve_their_files_and_refuse_to_leave_themselves() {
         .into_bytes()
     };
     let files = |buffer: &str| vec![("model/scene.gltf".to_string(), gltf(buffer)), ("model/data.bin".to_string(), positions.clone()), ("textures/pixel one.png".to_string(), png.clone())];
-    let snapshot = import_package(&files("./data.bin")).expect("files");
+    let input = files("./data.bin");
+    let allocation = input[1].1.as_ptr();
+    let snapshot = import_package(input).expect("files");
     assert_eq!(snapshot.buffers[0], positions);
+    assert_eq!(snapshot.buffers[0].as_ptr(), allocation);
     assert!(snapshot.document.buffers[0].uri.is_none());
     assert_eq!(exercise(&snapshot).images[0].byte_length, png.len());
     assert_eq!(decode_glb(&encode_glb(&snapshot).unwrap()).unwrap().buffers[0], positions);
 
     let mut writer = semio_framework_deflate::zip_archive::ZipWriter::new();
+    writer.add("model/", &[]).unwrap();
+    writer.add("model/./", &[]).unwrap();
     for (name, bytes) in files("data.bin") {
         writer.add(&name, &bytes).unwrap();
     }
-    let zipped = import_package(&[("model.zip".to_string(), writer.finish().unwrap())]).expect("zip");
+    let zipped = import_package([("model.zip".to_string(), writer.finish().unwrap())]).expect("zip");
     assert_eq!(zipped, snapshot);
+    assert_eq!(import_package(files(r".\data.bin")).expect("Windows separators"), snapshot);
 
-    for outside in ["../../secret.bin", "/etc/passwd", "%2e%2e/%2e%2e/secret.bin"] {
-        assert_eq!(import_package(&files(outside)).map(|_| ()).map_err(|finding| finding.code), Err("package-unsafe-path"), "{outside}");
+    for outside in ["../../secret.bin", "/etc/passwd", "%2e%2e/%2e%2e/secret.bin", r"..\..\secret.bin"] {
+        assert_eq!(import_package(files(outside)).map(|_| ()).map_err(|finding| finding.code), Err("package-unsafe-path"), "{outside}");
     }
-    assert_eq!(import_package(&[("../a.gltf".to_string(), gltf("a.bin"))]).map(|_| ()).map_err(|finding| finding.code), Err("package-unsafe-path"));
-    let missing = import_package(&files("other.bin")).expect("opens");
+    assert_eq!(import_package([("../a.gltf".to_string(), gltf("a.bin"))]).map(|_| ()).map_err(|finding| finding.code), Err("package-unsafe-path"));
+    let missing = import_package(files("other.bin")).expect("opens");
     assert!(exercise(&missing).findings.iter().any(|finding| finding.code == "unresolved-uri"));
+}
+
+#[test]
+fn package_zip_limits_central_records_before_expanding_entries() {
+    let fixture = fixture("package-zip-limit.json");
+    for case in fixture["cases"].as_array().unwrap() {
+        let directories = case["directories"].as_u64().unwrap();
+        let mut writer = semio_framework_deflate::zip_archive::ZipWriter::new();
+        for index in 0..directories {
+            writer.add(&format!("directory-{index}/"), &[]).unwrap();
+        }
+        writer.add(fixture["manifest"].as_str().unwrap(), fixture["document"].to_string().as_bytes()).unwrap();
+        let result = import_package([("model.zip".into(), writer.finish().unwrap())]);
+        if case["accepted"].as_bool().unwrap() {
+            assert!(result.is_ok());
+        } else {
+            assert_eq!(result.map(|_| ()).map_err(|finding| finding.code), Err("package-too-large"));
+        }
+    }
+}
+
+#[test]
+fn package_zip_rejects_oversized_total_before_reading_members() {
+    let fixture = fixture("package-zip-limit.json");
+    let mut writer = semio_framework_deflate::zip_archive::ZipWriter::new();
+    writer.add("a.bin", b"a").unwrap();
+    writer.add("b.bin", b"b").unwrap();
+    let mut archive = writer.finish().unwrap();
+    let end = archive.len() - 22;
+    let mut entry = u32::from_le_bytes(archive[end + 16..end + 20].try_into().unwrap()) as usize;
+    for (index, size) in fixture["oversizedDeclaredBytes"].as_array().unwrap().iter().enumerate() {
+        archive[entry + 24..entry + 28].copy_from_slice(&(size.as_u64().unwrap() as u32).to_le_bytes());
+        if index == 0 { archive[entry + 16..entry + 20].fill(0); }
+        let name = u16::from_le_bytes(archive[entry + 28..entry + 30].try_into().unwrap()) as usize;
+        let extra = u16::from_le_bytes(archive[entry + 30..entry + 32].try_into().unwrap()) as usize;
+        let comment = u16::from_le_bytes(archive[entry + 32..entry + 34].try_into().unwrap()) as usize;
+        entry += 46 + name + extra + comment;
+    }
+    let result = import_package([("model.zip".into(), archive)]);
+    assert_eq!(result.map(|_| ()).map_err(|finding| finding.code), Err("package-too-large"));
+}
+
+#[test]
+fn camera_package_preserves_present_null_and_ordered_metadata() {
+    use crate::standards::v2_0::subsets::any::io::export::serialize_gltf_document;
+    use crate::standards::v2_0::subsets::any::schema::snapshot::{GltfCameraProjection, GltfJson};
+
+    let path = folder().join("camera-package.gltf");
+    let snapshot = import_package([("camera.gltf".into(), std::fs::read(path).unwrap())]).expect("camera package");
+    let cameras = &snapshot.document.cameras;
+    assert_eq!(cameras[0].extras, Some(GltfJson::Null));
+    assert!(matches!(&cameras[0].projection, GltfCameraProjection::Perspective(camera) if camera.extras == Some(GltfJson::Null)));
+    assert!(cameras[1].extensions.is_none());
+    assert!(matches!(&cameras[1].extras, Some(GltfJson::Object(entries)) if entries.iter().map(|(key, _)| key.as_str()).eq(["z", "a"])));
+    let text = serialize_gltf_document(&snapshot);
+    let encoded: Value = serde_json::from_slice(text.as_ref()).unwrap();
+    assert_eq!(encoded["cameras"][0].as_object().unwrap().get("extras"), Some(&Value::Null));
+    assert_eq!(encoded["cameras"][0]["perspective"].as_object().unwrap().get("extras"), Some(&Value::Null));
+}
+
+#[test]
+fn package_sidecar_storage_moves_to_its_last_buffer_reference() {
+    let case = fixture("package-buffers.json");
+    let bytes: Vec<u8> = case["positions"].as_array().unwrap().iter().flat_map(|value| (value.as_f64().unwrap() as f32).to_le_bytes()).collect();
+    let expected = bytes.clone();
+    let allocation = bytes.as_ptr();
+    let files = [
+        (case["manifest"].as_str().unwrap().into(), case["document"].to_string().into_bytes()),
+        (case["sidecar"].as_str().unwrap().into(), bytes),
+    ];
+    let snapshot = import_package(files).expect("package opens");
+    assert_eq!(snapshot.buffers, [expected.clone(), expected]);
+    assert_eq!(snapshot.buffers[1].as_ptr(), allocation);
+    assert!(snapshot.document.buffers.iter().all(|buffer| buffer.uri.is_none()));
 }
 
 #[test]
@@ -492,5 +684,100 @@ fn values_gltf_does_not_allow_are_reported_and_never_panic() {
     for expected in case["expected"].as_array().unwrap() {
         let (code, pointer) = (expected[0].as_str().unwrap(), expected[1].as_str().unwrap());
         assert!(findings.iter().any(|finding| finding.code == code && finding.pointer == pointer), "{code} {pointer}");
+    }
+}
+
+#[test]
+fn packages_refuse_ambiguous_normalized_paths_and_too_many_files() {
+    let document = br#"{"asset":{"version":"2.0"}}"#.to_vec();
+    let files = vec![("model.gltf".into(), document.clone()), ("data.bin".into(), vec![1]), ("./data.bin".into(), vec![2])];
+    assert_eq!(import_package(files).map(|_| ()).map_err(|finding| finding.code), Err("package-duplicate-path"));
+    let mut writer = semio_framework_deflate::zip_archive::ZipWriter::new();
+    writer.add("model.gltf", &document).unwrap();
+    writer.add("data.bin", &[1]).unwrap();
+    let files = vec![("model.zip".into(), writer.finish().unwrap()), ("./data.bin".into(), vec![2])];
+    assert_eq!(import_package(files).map(|_| ()).map_err(|finding| finding.code), Err("package-duplicate-path"));
+    let files: Vec<_> = (0..4097).map(|i| (format!("file-{i}.bin"), Vec::new())).collect();
+    assert_eq!(import_package(files).map(|_| ()).map_err(|finding| finding.code), Err("package-too-large"));
+}
+
+
+#[test]
+fn ktx2_texture_dimensions_reach_the_preview_metadata() {
+    let law = fixture("ktx2-dimensions.json");
+    for case in law["cases"].as_array().unwrap() {
+        let expected: Option<[u32; 2]> = serde_json::from_value(case["expected"].clone()).unwrap();
+        let mut bytes = vec![0; 80];
+        bytes[..12].copy_from_slice(b"\xabKTX 20\xbb\r\n\x1a\n");
+        for (start, name) in [(20, "width"), (24, "height")] {
+            let dimension = case[name].as_u64().unwrap() as u32;
+            bytes[start..start + 4].copy_from_slice(&dimension.to_le_bytes());
+        }
+        bytes.truncate(case["extent"].as_u64().unwrap() as usize);
+        let document = json!({
+            "asset": { "version": "2.0" },
+            "images": [{ "uri": format!("data:image/ktx2;base64,{}", b64_encode(&bytes)) }],
+            "textures": [{ "extensions": { "KHR_texture_basisu": { "source": 0 } } }],
+            "extensionsUsed": ["KHR_texture_basisu"],
+        });
+        let snapshot = parse_gltf_document(document.to_string().as_bytes()).unwrap();
+        let preview = assemble(&snapshot, None);
+        assert_eq!(preview.images[0].mime, "image/ktx2");
+        assert_eq!(preview.images[0].size, expected, "{}", case["name"]);
+    }
+}
+
+
+#[test]
+fn webp_textures_prefer_the_extension_and_keep_readable_fallbacks() {
+    let source = fixture("assembly.json")["document"].clone();
+    let law = fixture("webp-fallback.json");
+    for case in law["cases"].as_array().unwrap() {
+        let mut document = source.clone();
+        let texture = document["textures"][0].as_object_mut().unwrap();
+        texture.remove("source");
+        if let Some(core) = case["core"].as_u64() {
+            texture.insert("source".into(), json!(core));
+        }
+        let extension = if case["extension"].is_null() { json!({}) } else { json!({ "source": case["extension"] }) };
+        texture.insert("extensions".into(), json!({ "EXT_texture_webp": extension }));
+        document["extensionsUsed"].as_array_mut().unwrap().push(json!("EXT_texture_webp"));
+        document["images"] = json!(case["images"].as_array().unwrap().iter().map(|name| json!({"uri": law[name.as_str().unwrap()]})).collect::<Vec<_>>());
+
+        let snapshot = parse_gltf_document(document.to_string().as_bytes()).unwrap();
+        let preview = assemble(&snapshot, None);
+        let mesh = preview.meshes.iter().find(|mesh| mesh.id == "mesh-0-0").unwrap();
+        let texture = mesh.material.textures.iter().find(|texture| texture.slot == "baseColorTexture");
+        let expected = case["expected"].as_u64().map(|image| format!("image-{image}"));
+        assert_eq!(texture.map(|texture| texture.image.as_str()), expected.as_deref(), "{}", case["name"]);
+        let finding = preview.findings.iter().find(|finding| finding.pointer == "/textures/0/extensions/EXT_texture_webp/source");
+        assert_eq!(finding.map(|finding| finding.code), case["finding"].as_str(), "{}", case["name"]);
+        for image in &preview.images {
+            let name = case["images"][image.image].as_str().unwrap();
+            let uri = law[name].as_str().unwrap();
+            let (bytes, _) = body::image_bytes(&snapshot, image.image).unwrap();
+            assert!(matches!(bytes, body::ImageBytes::Inline(_)));
+            let body: Value = serde_json::from_str(&image_body_json(&snapshot, image.image).unwrap()).unwrap();
+            assert_eq!(body["image"]["mime"].as_str(), Some(image.mime.as_str()));
+            assert_eq!(body["image"]["base64"].as_str(), uri.split_once(',').map(|(_, encoded)| encoded));
+        }
+    }
+}
+
+
+#[test]
+fn jpeg_fill_bytes_keep_dimensions_in_the_preview_metadata() {
+    let law = fixture("jpeg-dimensions.json");
+    for case in law["cases"].as_array().unwrap() {
+        let expected: Option<[u32; 2]> = serde_json::from_value(case["expected"].clone()).unwrap();
+        let image = case["base64"].as_str().unwrap();
+        let document = json!({
+            "asset": { "version": "2.0" },
+            "images": [{ "uri": format!("data:image/jpeg;base64,{image}") }],
+        });
+        let snapshot = parse_gltf_document(document.to_string().as_bytes()).unwrap();
+        let preview = assemble(&snapshot, None);
+        assert_eq!(preview.images[0].mime, "image/jpeg");
+        assert_eq!(preview.images[0].size, expected, "{}", case["name"]);
     }
 }

@@ -4,6 +4,7 @@
  * canvas-space view paint nothing. */
 import { afterEach, describe, expect, it } from "vitest";
 import { createElement } from "react";
+import { UiI18nProvider, createShellI18nInstance, disposeShellI18nInstance } from "@semio-tech/ui-react/source";
 import { cleanup, render } from "@semio-tech/ui-react/test";
 import { TextPeerCaretsOverlayV1 } from "../../🟦️.tsx";
 import { clearArtifactPresenceRosterV1, publishArtifactPresenceRosterV1, publishLocalPresenceActorV1 } from "../../🟦️.ts";
@@ -13,8 +14,8 @@ const owners = new LocalDocumentOwnerRegistryV1();
 const owner = owners.acquire({ pluginId: "writer", appId: "writer", sessionInstanceId: 1, runtimeKey: "local", clientInstanceId: "text-presence" });
 
 afterEach(() => {
-  clearArtifactPresenceRosterV1("local");
   cleanup();
+  clearArtifactPresenceRosterV1("local");
 });
 
 describe("TextPeerCaretsOverlayV1", () => {
@@ -47,6 +48,21 @@ describe("TextPeerCaretsOverlayV1", () => {
       expect(typing).toEqual(fixture.expectedTyping.map((row) => ({ actor: row.actor, text: row.text, deleted: row.deleted, label: row.label[locale] })));
     });
   }
+
+  it("names peer carets in the nearest editor language", () => {
+    publishLocalPresenceActorV1("local", fixture.myActor);
+    publishArtifactPresenceRosterV1("local", fixture.roster as never);
+    const locales = ["en", "de"] as const;
+    const instances = locales.map(locale => createShellI18nInstance(locale));
+    try {
+      const view = render(<LocalDocumentOwnerContext.Provider value={owner}>{instances.map((instance, index) =>
+        <UiI18nProvider key={index} instance={instance}>
+          <TextPeerCaretsOverlayV1 windowId={fixture.windowId} project={([x, y]) => ({ x, y })} frame={0} lineHeightPx={fixture.lineHeightPx} />
+        </UiI18nProvider>)}</LocalDocumentOwnerContext.Provider>);
+      expect(Array.from(view.container.querySelectorAll("[data-peer-caret]"), caret => caret.getAttribute("aria-label")))
+        .toEqual(locales.flatMap(locale => fixture.expected.map(row => row.label[locale])));
+    } finally { instances.forEach(instance => disposeShellI18nInstance(instance)); }
+  });
 
   it("paints nothing without a caret projection", () => {
     publishLocalPresenceActorV1("local", fixture.myActor);

@@ -55,6 +55,24 @@ fn shared_report_fixture_matches_incrementally_and_at_once() {
 }
 
 #[test]
+fn shared_ordered_prefixes_preserve_stable_ties() {
+    let fixture = fixture();
+    let case = &fixture["orderedPrefixes"];
+    let definition: FormsDefinition = decode(&serde_json::json!({ "steps": [] }));
+    let responses: Vec<FormsResponse> = case["timestamps"].as_array().unwrap().iter().enumerate()
+        .map(|(index, at)| decode(&serde_json::json!({ "id": index.to_string(), "submittedAt": at, "definitionVersion": "v", "answers": [] })))
+        .collect();
+    let words = ReportWords { yes: "Yes", no: "No", signature: "Signed", day_first: false };
+    for (descending, name) in [(false, "ascending"), (true, "descending")] {
+        for (index, expected) in case[name].as_array().unwrap().iter().enumerate() {
+            let positions: Vec<u32> = expected.as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u32).collect();
+            let query = ReportQuery { descending, ..Default::default() };
+            assert_eq!(report(&definition, &responses[..=index], query, &words).matched, positions);
+        }
+    }
+}
+
+#[test]
 fn many_distinct_numbers_fall_into_equal_width_bins() {
     let fixture = fixture();
     let definition: FormsDefinition = semio_framework_pack_json::from_json_str(r#"{"steps":[{"id":"s","title":"S","blocks":[{"id":"n","label":"N","kind":"number"}]}]}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();

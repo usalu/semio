@@ -1,6 +1,6 @@
 /** 🧍 Prints the posed frame of every bone of an asset (origin and axes in standing metres: ahead, up, left) and, per bone, the rough local reach of the realistic 1:50 solids as a size guide for hand-placing props in the frame of their bone.
  *
- * Run: `repo capacity run --memory=1500 --cpu=1 -- repo tools exec --light bun -- e-posed.ts <category/slug> [pose|-] [frame-bones-regex] [reach-bones-regex]`; with `json` as the third argument it writes the posed frames to `../🗑️generated/goofy/frames/<slug>.posed.json` instead (read by `e_kit.py` to state the paint order as the figure is carried).
+ * Run: `repo tools exec --light bun -- e-posed.ts <category/slug> [pose|-] [frame-bones-regex] [reach-bones-regex]`; with `json` as the third argument it writes the posed frames to `../🗑️generated/goofy/frames/<slug>.posed.json` instead (read by `e_kit.py` to state the paint order as the figure is carried).
  * @see ./board.py
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";

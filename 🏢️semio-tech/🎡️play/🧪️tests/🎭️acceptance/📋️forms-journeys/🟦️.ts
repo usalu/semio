@@ -273,6 +273,17 @@ for (const { browser: locale, language } of journeys.locales as { browser: strin
     const [about, , finish] = form.definition.steps as [Step, Step, Step];
     const enter = async (button: string) => { await forms.tabTo(forms.node(`forms-try.${button}`)); await page.keyboard.press("Enter"); };
     await forms.step("open", () => forms.open());
+    await forms.step("open and close the documents dialog by keyboard", async () => {
+      const opener = forms.builder.getByRole("button", { name: forms.label("addStep"), exact: true }).first();
+      await forms.tabTo(opener);
+      await page.keyboard.press("ControlOrMeta+o");
+      const dialog = page.getByRole("dialog", { name: language === "de" ? "Dokumente auf diesem Gerät" : "Documents on this device" });
+      await expect(dialog).toBeVisible();
+      await expect(dialog.locator(":focus")).toHaveCount(1);
+      await page.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+      await expect(opener).toBeFocused();
+    });
     await forms.step("load form", async () => { await forms.restore(form); await forms.mode("fill"); });
     await forms.step("start", async () => { await enter("start"); await forms.expectStep(about.title); });
     await forms.step("answer", async () => {
@@ -329,7 +340,11 @@ for (const { browser: locale, language } of journeys.locales as { browser: strin
     await page.emulateMedia({ colorScheme });
     const forms = new Forms(page, language, info), form = journeyForm(language, {}, journeys.responses.length);
     const audit = () => forms.accessibility(journeys.accessibilityTags);
-    await forms.step("open", async () => { await forms.open(); await expect(page.locator("html")).toHaveAttribute("data-ui-appearance", colorScheme); });
+    await forms.step("open", async () => {
+      await forms.open();
+      await expect(page.locator("html")).toHaveAttribute("lang", language);
+      await expect(page.locator("html")).toHaveAttribute("data-ui-appearance", colorScheme);
+    });
     await forms.step("design", async () => { await forms.restore(form); await audit(); });
     await forms.step("welcome", async () => { await forms.mode("fill"); await audit(); });
     await forms.step("page with errors", async () => { await forms.press("start"); await forms.press("next"); await audit(); });
@@ -481,8 +496,12 @@ for (const { browser: locale, language } of journeys.locales as { browser: strin
     const budgets = journeys.budgets;
     await forms.step("open", () => forms.open());
     await forms.step("load", async () => {
+      const started = performance.now();
       await forms.restore(large);
       await forms.expectTotals(scale.expect.form.pages, scale.expect.form.questions);
+      const elapsed = performance.now() - started;
+      info.annotations.push({ type: "large form open", description: `${elapsed.toFixed(1)} ms` });
+      expect(elapsed).toBeLessThan(budgets.openLargeMs);
     });
     await forms.step("scroll the design", async () => {
       const frames = await forms.scrollFrames(forms.builder, 60);

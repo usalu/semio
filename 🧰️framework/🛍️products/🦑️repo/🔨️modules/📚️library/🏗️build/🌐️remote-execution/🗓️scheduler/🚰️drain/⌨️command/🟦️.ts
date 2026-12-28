@@ -1,0 +1,86 @@
+/** ⌨️ `drain set|show|clear`: the one writer of the drain marks, run on the hub through the remote-execution entry (`🏃️entry`).
+ * @see ../🟦️.ts, ../🧪️tests/🟦️.ts */
+import {mkdirSync,readdirSync,renameSync,writeFileSync} from "node:fs";
+import {userInfo} from "node:os";
+import {dirname,join} from "node:path";
+import {preparePersistentPhysicalLockV1} from "../../../../../../../../../🔨️modules/🏃️process/🔒️leases/📁️physical/🟦️.ts";
+import {remoteCacheLanguagesV1} from "../../../../🌐️remote-cache/⌨️command/🟦️.ts";
+import {readFleetMachineV1} from "../../../../🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
+import loadSchema from "../../../🌡️load/🧬️schema/🔣️.json" with {type:"json"};
+import {readSchedulerJournalV1} from "../../📓️journal/🟦️.ts";
+import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+import {readSchedulerDrainsV1,SCHEDULER_DRAIN_POLICY_V1,schedulerDrainBothV1,schedulerDrainPathV1,schedulerDrainProblemV1,schedulerDrainTextV1,schedulerDrainTimeV1,type SchedulerDrainV1} from "../🟦️.ts";
+
+/** ✍️ Changes the marks under the one writer lock and replaces the file with an atomic rename; rows past their end are dropped. */
+function changeSchedulerDrainsV1(path:string,nowMs:number,change:(rows:readonly SchedulerDrainV1[])=>readonly SchedulerDrainV1[]):Readonly<{replaced:boolean}>{
+ mkdirSync(dirname(path),{recursive:true});
+ const writer=preparePersistentPhysicalLockV1(`${path}.lock`);
+ try{
+  if(!writer.tryLock("exclusive"))throw Error(schedulerDrainBothV1("busy"));
+  const read=readSchedulerDrainsV1(path),file={version:1,rows:change(read.rows.filter(row=>row.untilMs>nowMs))},problem=schedulerDrainProblemV1(file),next=`${path}.${process.pid}.tmp`;
+  if(problem!==undefined)throw Error(schedulerDrainBothV1("invalid",{problem}));
+  writeFileSync(next,`${JSON.stringify(file,null,1)}\n`);renameSync(next,path);
+  return {replaced:read.problem!==undefined};
+ }finally{writer.close();}
+}
+
+/** 🎛️ What the drain command needs of its host; `path`, `machine` and `now` are injectable for tests. */
+export type SchedulerDrainCommandContextV1=Readonly<{root:string;environment:Readonly<Record<string,string|undefined>>;write:(line:string)=>void;path?:string;machine?:()=>Readonly<{originId:string;storeRoot?:string}>|undefined;now?:()=>number}>;
+
+/** 📇️ The machines the fleet store of the hub knows (one folder each under `v1/origins`), registered at the scheduler or not; `undefined` when the list cannot be read or names nobody. Local files only. */
+function knownOriginsV1(storeRoot:string|undefined):readonly string[]|undefined{
+ if(storeRoot===undefined)return undefined;
+ try{const names=readdirSync(join(storeRoot,"v1","origins"),{withFileTypes:true}).filter(entry=>entry.isDirectory()).map(entry=>entry.name).sort();return names.length>0?names:undefined;}catch{return undefined;}
+}
+
+/** 📏️ Whether two names differ by at most two inserted, removed or replaced characters. */
+function closeV1(left:string,right:string):boolean{
+ let row=Array.from({length:right.length+1},(_,index)=>index);
+ for(let i=1;i<=left.length;i++){const next=[i];for(let j=1;j<=right.length;j++)next.push(Math.min(row[j]!+1,next[j-1]!+1,row[j-1]!+(left[i-1]===right[j-1]?0:1)));row=next;}
+ return row[right.length]!<=2;
+}
+
+/** 🧭️ The known names a mistyped one may mean: those that hold it, are held by it or are close to it, else all of them. */
+const nearOriginsV1=(name:string,known:readonly string[]):readonly string[]=>{const near=known.filter(other=>other.includes(name)||name.includes(other)||closeV1(name,other));return (near.length>0?near:known).slice(0,12);};
+
+const UNITS_V1={m:60_000,h:3_600_000,d:86_400_000} as const;
+
+/** 🎬️ `drain set|show|clear`; `args` are the words after `drain`. `set` and `clear` run on the hub only. */
+export function runSchedulerDrainCommandV1(args:readonly string[],context:SchedulerDrainCommandContextV1):Readonly<{exitCode:number;result:Readonly<{version:1;rows:readonly SchedulerDrainV1[]}>}>{
+ const [operation,...rest]=args,flags=new Map<string,string>(),words:string[]=[];
+ for(let index=0;index<rest.length;index++){
+  const word=rest[index]!;
+  if(!word.startsWith("--")){words.push(word);continue;}
+  const cut=word.indexOf("="),name=cut<0?word:word.slice(0,cut),value=cut<0?rest[++index]:word.slice(cut+1);
+  if(!["--reason","--for","--until","--by","--language"].includes(name)||flags.has(name)||value===undefined||value==="")throw Error(schedulerDrainBothV1("syntax"));
+  flags.set(name,value);
+ }
+ const languages=remoteCacheLanguagesV1(flags.get("--language"),context.environment),path=context.path??schedulerDrainPathV1(context.root),now=(context.now??Date.now)();
+ const say=(key:keyof typeof schema.texts,variables:Readonly<Record<string,string|number>>={}):void=>{for(const language of languages)context.write(schedulerDrainTextV1(language,key,variables));};
+ const hub=():Readonly<{originId:string;storeRoot?:string}>=>{const machine=(context.machine??(()=>readFleetMachineV1(context.root)))();if(machine===undefined||!machine.originId.endsWith(loadSchema.definitions.Policy.const.coordinatorOriginSuffix))throw Error(schedulerDrainBothV1("notHub",{origin:machine?.originId??"?"}));return machine;};
+ if(operation==="set"&&words.length===1){
+  const reason=flags.get("--reason"),span=flags.get("--for"),until=flags.get("--until");
+  if(reason===undefined||(span===undefined)===(until===undefined))throw Error(schedulerDrainBothV1("syntax"));
+  const match=span===undefined?null:/^([0-9]{1,6})([mhd])$/u.exec(span),untilMs=span===undefined?Date.parse(until!):match===null?NaN:now+Number(match[1])*UNITS_V1[match[2] as keyof typeof UNITS_V1];
+  if(!Number.isSafeInteger(untilMs)||untilMs<=now||untilMs-now>SCHEDULER_DRAIN_POLICY_V1.maximumSeconds*1000)throw Error(schedulerDrainBothV1("end",{days:SCHEDULER_DRAIN_POLICY_V1.maximumSeconds/86_400}));
+  const machine=hub(),known=knownOriginsV1(context.environment.SEMIO_FLEET_STORE_ROOT||machine.storeRoot),origin=words[0]!;
+  if(known!==undefined&&!known.includes(origin))throw Error(schedulerDrainBothV1("unknown",{origin,near:nearOriginsV1(origin,known).join(", ")}));
+  const row:SchedulerDrainV1={origin:words[0]!,reason,setBy:flags.get("--by")??(userInfo().username.replace(/[^A-Za-z0-9._@-]+/gu,"-").slice(0,64)||"operator"),setAtMs:now,untilMs};
+  if(changeSchedulerDrainsV1(path,now,rows=>[...rows.filter(other=>other.origin!==row.origin),row]).replaced)say("replaced");
+  say("set",{origin:row.origin,until:schedulerDrainTimeV1(untilMs),by:row.setBy,reason});
+  if(known===undefined)say("unchecked",{origin});
+  const count=readSchedulerJournalV1(join(dirname(path),"build-scheduler.operations.json"),now,SCHEDULER_DRAIN_POLICY_V1.maximumSeconds*1000).filter(other=>other.stage==="EXECUTING"&&other.worker?.origin===origin).length;
+  if(count>0)say("running",{origin,count});
+ }else if(operation==="clear"&&words.length===1&&flags.size===(flags.has("--language")?1:0)){
+  hub();
+  const target=words[0]!,taken:string[]=[];
+  changeSchedulerDrainsV1(path,now,rows=>rows.filter(row=>{const hit=target==="all"||row.origin===target;if(hit)taken.push(row.origin);return !hit;}));
+  if(taken.length>0)say("cleared",{origins:taken.join(", ")});else if(target==="all")say("none");else say("nothing",{origin:target});
+ }else if(operation==="show"&&words.length===0){
+  const read=readSchedulerDrainsV1(path),rows=read.rows.filter(row=>row.untilMs>now);
+  if(read.problem!==undefined)say("damaged",{path,problem:read.problem});
+  if(rows.length===0)say("none");
+  for(const row of rows)say("row",{origin:row.origin,until:schedulerDrainTimeV1(row.untilMs),by:row.setBy,at:schedulerDrainTimeV1(row.setAtMs),reason:row.reason});
+ }else throw Error(schedulerDrainBothV1("syntax"));
+ return {exitCode:0,result:{version:1,rows:readSchedulerDrainsV1(path).rows.filter(row=>row.untilMs>now)}};
+}

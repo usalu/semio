@@ -1,0 +1,14 @@
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+import Ajv from 'ajv';
+import { playgroundReleaseSourceScopeV1 } from "/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🎮️playground-targets/🎯️release-source.mjs";
+const contribution=JSON.parse(readFileSync("/Users/ueli/Documents/semio/✏️s/🧑‍💻dev/🎭️variants/🏭️process/🧬️schema/🔣️.json",'utf8'));
+const cfg=readFileSync("/Users/ueli/Documents/semio/✏️s/🧑‍💻dev/🎭️variants/🏭️process/🏗️builder/🌐️vite/🟦️.ts",'utf8');
+const result=playgroundReleaseSourceScopeV1(contribution,'renderer-root');
+assert.deepEqual(contribution.browserSessionFactories,[]);
+assert.match(cfg,/browserSessionFactories:\s*\[\]/);
+assert.equal(result.metadata.semio.sourceInputObservation,'freshness');
+const schema={type:'array',items:{type:'string',pattern:'^\\{workspaceRoot\\}/'},minItems:3,maxItems:3};
+assert.ok(new Ajv().validate(schema,result.metadata.semio.runtimeSourceEntries));
+assert.deepEqual(result.metadata.semio.runtimeSourceEntries,['{workspaceRoot}/'+contribution.viteConfig,'{workspaceRoot}/'+contribution.browserEntry,'{workspaceRoot}/renderer-root/🖥️renderer/⚛️react.ts']);
+console.log('Process factory-free release source declaration and closure agree');

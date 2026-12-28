@@ -1,0 +1,72 @@
+{
+  "cases": [
+    {
+      "mask": 0,
+      "slots": []
+    },
+    {
+      "mask": 1,
+      "slots": [
+        "baseColorTexture"
+      ]
+    },
+    {
+      "mask": 16,
+      "slots": [
+        "emissiveTexture"
+      ]
+    },
+    {
+      "mask": 31,
+      "slots": [
+        "baseColorTexture",
+        "metallicRoughnessTexture",
+        "normalTexture",
+        "occlusionTexture",
+        "emissiveTexture"
+      ]
+    },
+    {
+      "mask": 32,
+      "slots": [
+        "clearcoatTexture"
+      ]
+    },
+    {
+      "mask": 87381,
+      "slots": [
+        "baseColorTexture",
+        "normalTexture",
+        "emissiveTexture",
+        "clearcoatRoughnessTexture",
+        "sheenColorTexture",
+        "transmissionTexture",
+        "specularTexture",
+        "iridescenceTexture",
+        "anisotropyTexture"
+      ]
+    },
+    {
+      "mask": 131071,
+      "slots": [
+        "baseColorTexture",
+        "metallicRoughnessTexture",
+        "normalTexture",
+        "occlusionTexture",
+        "emissiveTexture",
+        "clearcoatTexture",
+        "clearcoatRoughnessTexture",
+        "clearcoatNormalTexture",
+        "sheenColorTexture",
+        "sheenRoughnessTexture",
+        "transmissionTexture",
+        "thicknessTexture",
+        "specularTexture",
+        "specularColorTexture",
+        "iridescenceTexture",
+        "iridescenceThicknessTexture",
+        "anisotropyTexture"
+      ]
+    }
+  ]
+}

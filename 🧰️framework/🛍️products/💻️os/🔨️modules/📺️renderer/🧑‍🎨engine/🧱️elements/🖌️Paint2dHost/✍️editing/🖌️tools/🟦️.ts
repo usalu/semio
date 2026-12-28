@@ -12,6 +12,7 @@ export type PaintTools = {
   readonly tonalRange: TonalRange;
   readonly shapeKind: "rectangle" | "roundedRectangle" | "ellipse" | "line" | "polygon";
   readonly shapeSides: number;
+  readonly magicContiguous: boolean;
   readonly eyedropperSampleAll: boolean;
   readonly eyedropperSampleSize: 1 | 3 | 5;
 };
@@ -20,7 +21,7 @@ export type RetouchSource = { readonly layerId: string; readonly point: Point; r
 export type ToolRefusal = "locked" | "hidden" | "pixelsOnly" | "noSource" | "contentLayer" | "alphaLocked";
 
 /** 🎨️ The options a host paints with while the editor publishes none. */
-export const DEFAULT_PAINT_TOOLS: PaintTools = { gradientShape: "linear", gradientDither: false, gradientStops: [], tonalRange: "midtones", shapeKind: "rectangle", shapeSides: 3, eyedropperSampleAll: false, eyedropperSampleSize: 1 };
+export const DEFAULT_PAINT_TOOLS: PaintTools = { gradientShape: "linear", gradientDither: false, gradientStops: [], tonalRange: "midtones", shapeKind: "rectangle", shapeSides: 3, magicContiguous: true, eyedropperSampleAll: false, eyedropperSampleSize: 1 };
 
 /** 🧰️ The pixel tool each active utility id selects. */
 export const surfaceTools: ReadonlyMap<string, Tool> = new Map<string, Tool>([

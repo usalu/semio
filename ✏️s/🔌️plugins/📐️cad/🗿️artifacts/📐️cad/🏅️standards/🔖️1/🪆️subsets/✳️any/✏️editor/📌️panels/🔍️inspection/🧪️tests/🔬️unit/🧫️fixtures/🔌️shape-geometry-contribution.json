@@ -1,0 +1,6 @@
+{
+  "enabledContributions": "[{\"pluginId\":\"cad-extension-spatial-shape\",\"topicContribution\":{\"topic\":\"cad.computer\",\"payload\":{\"appId\":\"cad-play\",\"moduleId\":\"spatial-shape\",\"computersJson\":\"{\\\"modelDefinitionIds\\\":[\\\"spatial.shape\\\"],\\\"statComputers\\\":[\\\"spatial.shape.geometry\\\"],\\\"propertyComputers\\\":[\\\"spatial.shape.volume\\\"]}\"}}}]",
+  "disabledContributions": "[]",
+  "moduleId": "spatial-shape",
+  "statId": "spatial.shape.geometry"
+}

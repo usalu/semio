@@ -1,0 +1,27 @@
+import { readFile, realpath } from "node:fs/promises";
+import { resolve, dirname } from "node:path";
+import ts from "typescript";
+import Ajv from "ajv";
+const root = process.cwd();
+const owner = "✏️s/🧑‍💻dev/🎭️variants/💠️lowpoly";
+const config = "🏗️builder/🌐️vite";
+const current = resolve(root, owner, config);
+const retained = resolve("/Users/ueli/.l/3f08/s/repo-2", owner, config, "🟦️.ts");
+const parse = async (file: string) => { const tree = ts.createSourceFile(file, await readFile(file, "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TS); if (tree.parseDiagnostics.length) throw Error("Invalid TypeScript: " + file); return tree; };
+const old = await parse(retained), common = await parse(resolve(current, "🧩️common.ts"));
+const previous = old.statements.find(ts.isExportAssignment)?.expression;
+if (!previous || !ts.isCallExpression(previous) || previous.arguments.length !== 1) throw Error("Unexpected retained configuration");
+const fn = common.statements.find(row => ts.isFunctionDeclaration(row) && row.name?.text === "lowpolyViteOptions");
+const result = fn?.body?.statements.find(ts.isReturnStatement)?.expression;
+if (!result) throw Error("Missing shared options");
+const printer = ts.createPrinter({ removeComments: true });
+if (printer.printNode(ts.EmitHint.Expression, previous.arguments[0], old) !== printer.printNode(ts.EmitHint.Expression, result, common)) throw Error("Options differ from retained source");
+let imports = 0;
+for (const name of ["🟦️.ts", "🧩️common.ts", "📦️release.ts"]) { const file = resolve(current, name), tree = await parse(file); for (const row of tree.statements) if (ts.isImportDeclaration(row) && ts.isStringLiteral(row.moduleSpecifier) && row.moduleSpecifier.text.startsWith(".")) { await realpath(resolve(dirname(file), row.moduleSpecifier.text)); imports++; } }
+const declaration = JSON.parse(await readFile(resolve(root, owner, "🧬️schema/🔣️.json"), "utf8"));
+const schema = JSON.parse(await readFile(resolve(root, "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧩️contribution/🧬️schema/🔣️.json"), "utf8"));
+const contract = { ...schema.properties.releaseViteConfig, $defs: schema.$defs };
+const { validateJsonSchemaSubset } = await import(resolve(root, "🧰️framework/🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts"));
+const ours = validateJsonSchemaSubset(contract, declaration.releaseViteConfig), ajv = new Ajv({ strict: false });
+if (ours.length || !ajv.validate(contract, declaration.releaseViteConfig)) throw Error(JSON.stringify({ ours, ajv: ajv.errors }));
+console.log(JSON.stringify({ options: "identical AST", imports, schema: "repo and Ajv passed" }));

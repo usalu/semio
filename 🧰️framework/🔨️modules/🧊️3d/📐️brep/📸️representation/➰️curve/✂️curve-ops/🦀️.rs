@@ -348,7 +348,7 @@ fn bezier_spans(curve: &NurbsCurve3) -> Vec<(f64, f64, RationalBezier3)> {
 
 /// 📏️ The Bézier spans of `curve` that overlap `domain`. A curve whose interior knots all have full multiplicity (a chain of Bézier segments, as the intersection tracer emits) is read straight off its control polygon in `O(spans)`; any other curve is split knot by knot through [`bezier_spans`], which costs `O(spans²)`.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn bezier_spans_within(curve: &NurbsCurve3, domain: (f64, f64)) -> Vec<(f64, f64, RationalBezier3)> {
+pub fn bezier_spans_within(curve: &NurbsCurve3, domain: (f64, f64)) -> Vec<(f64, f64, RationalBezier3)> {
     let degree = curve.knots.degree;
     let mut breaks: Vec<(f64, usize)> = Vec::new();
     for &k in &curve.knots.knots {

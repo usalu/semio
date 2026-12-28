@@ -10,7 +10,10 @@
       "x": 2,
       "y": 3,
       "zoom": 1.25
-    }
+    },
+    "outline": [2,3,7,3,7,8,2,8],
+    "breaks": [],
+    "transform": [1,0,0,1,0,0]
   },
   "windowInstances": [
     {

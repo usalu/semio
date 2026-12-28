@@ -70,8 +70,8 @@ pub struct AnchoredPlacement {
 }
 
 impl AnchoredPlacement {
-    /// 🗨️ `PopoverContent`'s own prop defaults — `🧱️elements/🗨️Popover/🟦️.tsx:288-293`.
-    pub const POPOVER: Self = Self { side: OverlaySide::Bottom, align: OverlayAlign::Center, side_offset: 4.0, align_offset: 0.0, collision_padding: 8.0, avoid_collisions: true };
+    /// 🗨️ A popover touches its anchor unless the caller specifies an offset.
+    pub const POPOVER: Self = Self { side: OverlaySide::Bottom, align: OverlayAlign::Center, side_offset: 0.0, align_offset: 0.0, collision_padding: 8.0, avoid_collisions: true };
     /// 💡️ `ChromeControlHint`'s tooltip call — `🧱️elements/💡️ChromeControlHint/🟦️.tsx:69`.
     pub const TOOLTIP: Self = Self { side: OverlaySide::Top, align: OverlayAlign::Center, side_offset: 8.0, align_offset: 0.0, collision_padding: 8.0, avoid_collisions: true };
     /// 🔽️ A `Select` popup / context menu: flush under the trigger's start edge, no side gap.

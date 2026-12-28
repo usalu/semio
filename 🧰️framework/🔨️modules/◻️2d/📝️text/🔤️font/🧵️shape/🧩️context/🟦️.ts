@@ -4,7 +4,7 @@ import {RetainedWorkLedger,RetainedWorkBuffer,type RetainedWorkInputSequence} fr
 /** 🧩️ Original contextual lookup records match eligible glyph authority one bounded probe at a time. */
 import {FontReader,type FontFace,type FontProgress} from "../../🟦️.ts";
 import {FontIndexCursor} from "../../🤝️kerning/🟦️.ts";
-import type {FontLookup} from "../🟦️.ts";
+import {supportsSubstitutionFlags,type FontLookup} from "../🟦️.ts";
 import {RetainedWorkRetirement,type RetainedWorkRetirementCursor,retireRetainedWorkBuffer,retireRetainedWorkBuffers,retireRetainedWorkArchive,retireRetainedWorkChildren,retainedWorkChildRetirement,retireRetainedWorkMatcher} from "../../../../../🌱️value/📋️list/🔗️persistent/🎟️work/🟦️.ts";
 export type FontSequenceLookup={sequence:number;lookup:number};
 export type FontContextMatch={inputCount:number;records:RetainedWorkBuffer<FontSequenceLookup>};
@@ -13,7 +13,7 @@ export class FontContextJob{
  private producer=new RetainedWorkProducerRuntime();private probeReady=false;private pendingSequence=0;private pendingLookup=0;
  private reader:FontReader|null=null;private phase="subtable";private sub=0;private table=0;private format=0;private probe:FontIndexCursor|null=null;private coverage=0;private set=0;private setAt=0;private rules=0;private rule=0;private backtrackOffset=0;private inputOffset=0;private lookaheadOffset=0;private backtrackCount=0;private inputSectionCount=0;private lookaheadCount=0;private backtrackClass=0;private inputClass=0;private lookaheadClass=0;private inputCount=0;private recordOffset=0;private recordCount=0;private section=0;private index=0;private recordAt=0;private output:FontContextMatch|null=null;private work=0;private aborted=false;private transferred=false;private failure:unknown=null;
  private face:FontFace;private lookup:FontLookup;private start:number;private maxWork:number;
- constructor(face:FontFace,lookup:FontLookup,glyphs:RetainedWorkInputSequence<number>,start:number,maxWork:number){this.face=face;this.lookup=lookup;this.start=start;this.maxWork=maxWork;this.glyphs=glyphs;if(!face.gsub||(lookup.kind!==5&&lookup.kind!==6)||lookup.flags!==0&&lookup.flags!==8||start<0||start>=glyphs.length||!Number.isSafeInteger(maxWork)||maxWork<1||maxWork>1e9)this.failure=Error("Invalid original contextual lookup authority");else this.reader=new FontReader(face.bytes,face.gsub.offset,face.gsub.offset+face.gsub.length);}
+ constructor(face:FontFace,lookup:FontLookup,glyphs:RetainedWorkInputSequence<number>,start:number,maxWork:number){this.face=face;this.lookup=lookup;this.start=start;this.maxWork=maxWork;this.glyphs=glyphs;if(!face.gsub||(lookup.kind!==5&&lookup.kind!==6)||!supportsSubstitutionFlags(lookup.flags)||start<0||start>=glyphs.length||!Number.isSafeInteger(maxWork)||maxWork<1||maxWork>1e9)this.failure=Error("Invalid original contextual lookup authority");else this.reader=new FontReader(face.bytes,face.gsub.offset,face.gsub.offset+face.gsub.length);}
  private glyphInput():RetainedWorkInputSequence<number>{if(this.glyphs===null)throw Error("Contextual glyph source retired");return this.glyphs;}
  private miss():void{this.probe=null;if(this.format===3){this.sub++;this.phase="subtable";}else this.phase="rule";}
  private count(section:number):number{return section===0?this.backtrackCount:section===1?this.inputSectionCount:this.lookaheadCount;}

@@ -1,0 +1,5 @@
+[
+  { "name": "quick Space tap", "events": ["keydown", "keyup"], "paints": 1, "pans": 0 },
+  { "name": "Space drag before tool settles", "events": ["keydown", "pointerdown", "pointermove", "pointerup", "keyup"], "paints": 0, "pans": 1 },
+  { "name": "Space released during drag", "events": ["keydown", "pointerdown", "pointermove", "keyup", "pointerup"], "paints": 0, "pans": 1 }
+]

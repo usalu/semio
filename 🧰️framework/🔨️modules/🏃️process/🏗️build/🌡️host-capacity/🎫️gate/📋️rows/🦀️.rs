@@ -289,6 +289,20 @@ impl LedgerTransaction {
         self.replace(&self.root.join(&LAYOUT.queue), &name, bytes)
     }
 
+    /// ⏱️ Updates the reachability clock of the exact published arrival under the existing writer lock.
+    pub fn set_waiter_unreachable_since(&mut self, expected: &[u8], since: Option<u64>) -> io::Result<Option<(Value, Vec<u8>)>> {
+        let waiter = parse_record(expected)?;
+        let name = waiter_name(&waiter)?;
+        if self.read_row(&LAYOUT.queue, &name)?.as_ref() != Some(&waiter) { return Ok(None); }
+        let mut next = waiter;
+        if let Some(since) = since { next["unreachableSinceMs"] = since.into(); }
+        else { next.as_object_mut().ok_or_else(invalid)?.remove("unreachableSinceMs"); }
+        let bytes = serde_json::to_vec(&next).map_err(io::Error::other)?;
+        if bytes.len() > LAYOUT.limit || waiter_name(&next)? != name { return Err(invalid()); }
+        self.replace(&self.root.join(&LAYOUT.queue), &name, &bytes)?;
+        Ok(Some((next, bytes)))
+    }
+
     /// 💓 Refreshes the modification time of this process's own arrival row without the writer lock, so readers that reclaim silent waiters keep it while the lock is contended; `false` when the row is gone.
     pub fn keep_waiter(root: &Path, bytes: &[u8]) -> io::Result<bool> {
         let name = waiter_name(&parse_record(bytes)?)?;

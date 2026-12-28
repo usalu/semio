@@ -149,6 +149,13 @@ mod tests {
         let index=json["extensions"]["SEMIO_brep"]["bufferView"].as_u64().unwrap() as usize;
         let view=&json["bufferViews"][index]; let offset=view["byteOffset"].as_u64().unwrap() as usize; let length=view["byteLength"].as_u64().unwrap() as usize;
         assert_eq!(&parsed.blob.unwrap()[offset..offset+length],payload);
+        let recovered = super::super::glb_document::embedded_attachment(&bytes, "SEMIO_brep", payload.len()).unwrap().unwrap();
+        assert_eq!(recovered, payload);
+        assert!(bytes.as_ptr_range().contains(&recovered.as_ptr()));
+        assert!(super::super::glb_document::embedded_attachment(&bytes, "MISSING_extension", payload.len()).unwrap().is_none());
+        assert!(super::super::glb_document::embedded_attachment(&bytes, "SEMIO_brep", payload.len() - 1).is_err());
+        assert!(super::super::glb_document::embedded_attachment(&bytes[..bytes.len() - 1], "SEMIO_brep", payload.len()).is_err());
+
     }
 
     #[test]
@@ -263,11 +270,27 @@ pub struct GlbTurn { pub written: usize, pub copied_bytes: usize, pub complete: 
 pub struct GlbFailure { pub reason: &'static str, pub work: u64 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Stage { Positions, Indices, Normals, ClearNormals, AccumulateNormals, NormalizeNormals, Header, PositionBytes, NormalBytes, IndexBytes, UvBytes, AttachmentBytes, TextureBytes, Done }
+enum Stage { Positions, Indices, Normals, ClearNormals, AccumulateNormals, NormalizeNormals, Header, PositionBytes, NormalBytes, IndexBytes, IndexPadding, UvBytes, AttachmentBytes, TextureBytes, Done }
+
+#[derive(Clone, Copy)]
+enum IndexFormat { Byte = 1, Short = 2, Word = 4 }
+impl IndexFormat {
+    fn compact(vertices: usize) -> Self {
+        match vertices {
+            0..=255 => Self::Byte,
+            256..=65_535 => Self::Short,
+            _ => Self::Word,
+        }
+    }
+
+    fn component_type(self) -> u16 {
+        match self { Self::Byte => 5121, Self::Short => 5123, Self::Word => 5125 }
+    }
+}
 
 /// 🧭️ An allocation-free cursor; each funded turn inspects elements and writes bytes until its destination or its grant is spent.
 pub struct GlbCursor {
-    vertices: usize, indices: usize, supplied_normals: bool, uvs: bool, attachment: Option<(&'static str, usize)>, texture: usize, jpeg: bool, stage: Stage, at: usize,
+    vertices: usize, indices: usize, index_format: IndexFormat, supplied_normals: bool, uvs: bool, attachment: Option<(&'static str, usize)>, texture: usize, jpeg: bool, stage: Stage, at: usize,
     min: [f32; 3], max: [f32; 3], header: [u8; 2048], header_len: usize,
     word: [u8; 12], word_len: usize, word_at: usize,
 }
@@ -286,14 +309,27 @@ impl Write for FixedText<'_> {
 impl GlbCursor {
     /// 🌱️ Captures only dimensions; no source element is read or copied during construction.
     pub fn new(source: &impl GlbSource) -> Result<Self, &'static str> {
+        Self::with_index_format(source, IndexFormat::Word)
+    }
+
+    /// 🗜️ Chooses the narrowest unsigned index type that can address every vertex without using the reserved restart index.
+    pub fn new_compact(source: &impl GlbSource) -> Result<Self, &'static str> {
+        Self::with_index_format(source, IndexFormat::compact(source.vertices()))
+    }
+
+    fn with_index_format(source: &impl GlbSource, index_format: IndexFormat) -> Result<Self, &'static str> {
         let vertices = source.vertices(); let indices = source.indices(); let attachment = source.attachment().map(|value| (value.name, value.bytes.len()));
         if attachment.is_some_and(|(name, len)| name.is_empty() || name.len() > 64 || !name.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_') || len == 0 || len > 262_144 || vertices == 0) { return Err("invalid GLB attachment"); }
         let texture = source.texture_len();
         if texture != 0 && (vertices == 0 || !source.has_uvs()) { return Err("invalid GLB texture"); }
         if !source.valid_layout() || (vertices == 0) != (indices == 0) || indices % 3 != 0 || vertices > u32::MAX as usize || indices > u32::MAX as usize { return Err("invalid GLB mesh dimensions"); }
         let jpeg = texture != 0 && source.texture_byte(0).0 == Some(0xFF);
-        Ok(Self { jpeg, vertices, indices, supplied_normals: source.has_normals(), uvs: source.has_uvs(), attachment, texture, stage: if vertices == 0 { Stage::Header } else { Stage::Positions }, at: 0, min: [f32::INFINITY; 3], max: [f32::NEG_INFINITY; 3], header: [0; 2048], header_len: 0, word: [0; 12], word_len: 0, word_at: 0 })
+        Ok(Self { jpeg, vertices, indices, index_format, supplied_normals: source.has_normals(), uvs: source.has_uvs(), attachment, texture, stage: if vertices == 0 { Stage::Header } else { Stage::Positions }, at: 0, min: [f32::INFINITY; 3], max: [f32::NEG_INFINITY; 3], header: [0; 2048], header_len: 0, word: [0; 12], word_len: 0, word_at: 0 })
     }
+
+    fn index_padding(&self) -> usize { (4 - (self.indices % 4) * self.index_format as usize % 4) % 4 }
+
+    fn after_indices(&self) -> Stage { if self.uvs { Stage::UvBytes } else { self.after_uvs() } }
 
     fn after_uvs(&self) -> Stage { if self.attachment.is_some() { Stage::AttachmentBytes } else if self.texture != 0 { Stage::TextureBytes } else { Stage::Done } }
 
@@ -315,8 +351,9 @@ impl GlbCursor {
             self.header[12..16].copy_from_slice(&(json_len as u32).to_le_bytes()); self.header[16..20].copy_from_slice(b"JSON"); self.header[20..20 + json.len()].copy_from_slice(json); self.header[20 + json.len()..end].fill(b' '); self.header_len = end; return Ok(());
         }
         let position_bytes = self.vertices.checked_mul(12).ok_or("GLB length overflow")?;
-        let index_bytes = self.indices.checked_mul(4).ok_or("GLB length overflow")?;
-        let uv_start = position_bytes.checked_mul(2).and_then(|n| n.checked_add(index_bytes)).ok_or("GLB length overflow")?;
+        let index_bytes = self.indices.checked_mul(self.index_format as usize).ok_or("GLB length overflow")?;
+        let component_type = self.index_format.component_type();
+        let uv_start = position_bytes.checked_mul(2).and_then(|n| n.checked_add(index_bytes)).and_then(|n| n.checked_add(self.index_padding())).ok_or("GLB length overflow")?;
         let uv_bytes = if self.uvs { self.vertices.checked_mul(8).ok_or("GLB length overflow")? } else { 0 };
         let brep_start = uv_start.checked_add(uv_bytes).ok_or("GLB length overflow")?;
         let attachment_end = brep_start.checked_add(self.attachment.map_or(0, |(_, len)| len)).ok_or("GLB length overflow")?;
@@ -331,7 +368,7 @@ impl GlbCursor {
             write!(text, "{{\"asset\":{{\"version\":\"2.0\"}},\"scene\":0,\"scenes\":[{{\"nodes\":[0]}}],\"nodes\":[{{\"mesh\":0}}],\"meshes\":[{{\"primitives\":[{{\"attributes\":{{\"POSITION\":0,\"NORMAL\":1{texcoord}}},\"indices\":2{material},\"mode\":4}}]}}],")?;
             let image = if self.jpeg { "jpeg" } else { "png" };
             if self.texture != 0 { write!(text, "\"materials\":[{{\"pbrMetallicRoughness\":{{\"baseColorTexture\":{{\"index\":0}},\"metallicFactor\":0,\"roughnessFactor\":1}},\"doubleSided\":true}}],\"textures\":[{{\"source\":0}}],\"images\":[{{\"mimeType\":\"image/{image}\",\"bufferView\":{}}}],", 3 + usize::from(self.uvs) + usize::from(self.attachment.is_some()))?; }
-            write!(text, "\"accessors\":[{{\"bufferView\":0,\"componentType\":5126,\"count\":{},\"type\":\"VEC3\",\"min\":[{},{},{}],\"max\":[{},{},{}]}},{{\"bufferView\":1,\"componentType\":5126,\"count\":{},\"type\":\"VEC3\"}},{{\"bufferView\":2,\"componentType\":5125,\"count\":{},\"type\":\"SCALAR\"}}", self.vertices, self.min[0], self.min[1], self.min[2], self.max[0], self.max[1], self.max[2], self.vertices, self.indices)?;
+            write!(text, "\"accessors\":[{{\"bufferView\":0,\"componentType\":5126,\"count\":{},\"type\":\"VEC3\",\"min\":[{},{},{}],\"max\":[{},{},{}]}},{{\"bufferView\":1,\"componentType\":5126,\"count\":{},\"type\":\"VEC3\"}},{{\"bufferView\":2,\"componentType\":{component_type},\"count\":{},\"type\":\"SCALAR\"}}", self.vertices, self.min[0], self.min[1], self.min[2], self.max[0], self.max[1], self.max[2], self.vertices, self.indices)?;
             if self.uvs { write!(text, ",{{\"bufferView\":3,\"componentType\":5126,\"count\":{},\"type\":\"VEC2\"}}", self.vertices)?; }
             write!(text, "],\"bufferViews\":[{{\"buffer\":0,\"byteOffset\":0,\"byteLength\":{position_bytes}}},{{\"buffer\":0,\"byteOffset\":{position_bytes},\"byteLength\":{position_bytes}}},{{\"buffer\":0,\"byteOffset\":{},\"byteLength\":{index_bytes}}}", position_bytes * 2)?;
             if self.uvs { write!(text, ",{{\"buffer\":0,\"byteOffset\":{uv_start},\"byteLength\":{uv_bytes}}}")?; }
@@ -365,19 +402,31 @@ impl GlbCursor {
 
     /// ⏭️ Advances while the destination has room and the next step's quote is funded, without allocating. The bytes written do not depend on how the grants split the turns.
     pub fn advance(&mut self, source: &impl GlbSource, normals: &mut [[f32; 3]], output: &mut [u8], items: usize, copy_bytes: usize, depth: usize, fuel: u64) -> Result<GlbTurn, GlbFailure> {
-        if output.is_empty() || items == 0 || depth == 0 || copy_bytes < self.next_copy_demand() || fuel < self.next_work_demand(source) || self.stage == Stage::Done { return Ok(GlbTurn { written: 0, copied_bytes: 0, complete: self.stage == Stage::Done, work: 0 }); }
+        self.drive(source, normals, output, items, copy_bytes, depth, fuel, false)
+    }
+
+    /// 📦️ Validates the source and computes the exact GLB extent without emitting any bytes. Completion means the header is ready.
+    pub fn prepare(&mut self, source: &impl GlbSource, normals: &mut [[f32; 3]], items: usize, copy_bytes: usize, depth: usize, fuel: u64) -> Result<GlbTurn, GlbFailure> {
+        self.drive(source, normals, &mut [], items, copy_bytes, depth, fuel, true)
+    }
+
+    fn drive(&mut self, source: &impl GlbSource, normals: &mut [[f32; 3]], output: &mut [u8], items: usize, copy_bytes: usize, depth: usize, fuel: u64, prepare: bool) -> Result<GlbTurn, GlbFailure> {
+        let complete = |cursor: &Self| if prepare { cursor.header_len != 0 } else { cursor.stage == Stage::Done };
+        if (!prepare && output.is_empty()) || items == 0 || depth == 0 || copy_bytes < self.next_copy_demand() || fuel < self.next_work_demand(source) || complete(self) {
+            return Ok(GlbTurn { written: 0, copied_bytes: 0, complete: complete(self), work: 0 });
+        }
         if !source.valid_layout() || source.vertices() != self.vertices || source.indices() != self.indices || source.has_normals() != self.supplied_normals || source.has_uvs() != self.uvs || source.attachment().map(|value| (value.name, value.bytes.len())) != self.attachment || source.texture_len() != self.texture || (!self.supplied_normals && normals.len() != self.vertices) { return Err(GlbFailure { reason: "GLB source dimensions or normal storage changed", work: 1 }); }
         let (mut written, mut work, mut overhead) = (0, 0u64, TURN_BYTES);
         loop {
             let room = output.len().min(copy_bytes - overhead) - written;
-            if room == 0 || self.stage == Stage::Done || fuel - work < self.next_work_demand(source) || (self.stage == Stage::Header && self.header_len == 0 && copy_bytes - overhead - written < self.header.len()) { break; }
+            if (!prepare && room == 0) || complete(self) || fuel - work < self.next_work_demand(source) || (self.stage == Stage::Header && self.header_len == 0 && copy_bytes - overhead - written < self.header.len()) { break; }
             let building = self.stage == Stage::Header && self.header_len == 0;
             let turn = self.step(source, normals, &mut output[written..written + room]).map_err(|failure| GlbFailure { reason: failure.reason, work: work.saturating_add(failure.work) })?;
             written += turn.0;
             work = work.saturating_add(turn.1);
             if building { overhead += self.header_len; }
         }
-        Ok(GlbTurn { written, copied_bytes: overhead + written, complete: self.stage == Stage::Done, work })
+        Ok(GlbTurn { written, copied_bytes: overhead + written, complete: complete(self), work })
     }
 
     fn step(&mut self, source: &impl GlbSource, normals: &mut [[f32; 3]], output: &mut [u8]) -> Result<(usize, u64), GlbFailure> {
@@ -398,7 +447,27 @@ impl GlbCursor {
             Stage::NormalizeNormals => { let value = normals[self.at]; if !value.iter().all(|v| v.is_finite()) { return Err("non-finite generated GLB normal"); } let scale = value.iter().fold(0.0f32, |maximum, v| maximum.max(v.abs())); let scaled = if scale > 0.0 { value.map(|v| v / scale) } else { value }; let length = scaled.iter().map(|v| v*v).sum::<f32>().sqrt(); normals[self.at] = if length > 0.0 && scale > 1e-8 / length { scaled.map(|v| v / length) } else { value }; self.at += 1; if self.at == self.vertices { self.at = 0; self.stage = Stage::Header; } }
             Stage::PositionBytes => { if self.word_len == 0 { self.load_vector(Self::vertex(source, self.at, &mut observed)?); } written = self.emit_word(output); if self.word_len == 0 { self.finish_element(self.vertices, Stage::NormalBytes); } }
             Stage::NormalBytes => { if self.word_len == 0 { let value = if self.supplied_normals { Self::read(source,source.normal(self.at),&mut observed)? } else { normals[self.at] }; self.load_vector(value); } written = self.emit_word(output); if self.word_len == 0 { self.finish_element(self.vertices, Stage::IndexBytes); } }
-            Stage::IndexBytes => { if self.word_len == 0 { self.word[..4].copy_from_slice(&Self::read(source,source.index(self.at),&mut observed)?.to_le_bytes()); self.word_len = 4; self.word_at = 0; } written = self.emit_word(output); if self.word_len == 0 { let next = if self.uvs { Stage::UvBytes } else { self.after_uvs() }; self.finish_element(self.indices, next); } }
+            Stage::IndexBytes => {
+                if self.word_len == 0 {
+                    let index = Self::read(source, source.index(self.at), &mut observed)?;
+                    if index as usize >= self.vertices { return Err("invalid GLB index"); }
+                    self.word_len = self.index_format as usize;
+                    self.word[..self.word_len].copy_from_slice(&index.to_le_bytes()[..self.word_len]);
+                    self.word_at = 0;
+                }
+                written = self.emit_word(output);
+                if self.word_len == 0 {
+                    let next = if self.index_padding() == 0 { self.after_indices() } else { Stage::IndexPadding };
+                    self.finish_element(self.indices, next);
+                }
+            }
+            Stage::IndexPadding => {
+                let padding = self.index_padding();
+                written = output.len().min(padding - self.at);
+                output[..written].fill(0);
+                self.at += written;
+                if self.at == padding { self.at = 0; self.stage = self.after_indices(); }
+            }
             Stage::UvBytes => {
                 if self.word_len == 0 {
                     let mut uv = Self::read(source, source.uv(self.at), &mut observed)?;

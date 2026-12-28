@@ -4,6 +4,38 @@ import cases from "../../escape-surface.cases.json";
 import schema from "../../escape-surface.schema.json";
 import { ESCAPE_RANK_PANEL_V1, ESCAPE_RANK_PANE_V1, escapeSurfaceClaimV1, registerEscapeKeeperV1, registerEscapeSurfaceV1 } from "../../🟦️.ts";
 
+import { registerShellActivityRoot } from "../../../../🧱️elements/🐚️ShellScope/🟦️.tsx";
+import owners from "../../escape-owners.json";
+import ownerSchema from "../../escape-owners.schema.json";
+
+test("the shell ownership matrix conforms to its schema", () => expect(new Ajv().validate(ownerSchema, owners)).toBe(true));
+
+test.each(owners)("$name", ({ target, popup, kind, claimed }) => {
+  const left = document.createElement("section");
+  const right = document.createElement("section");
+  const nested = document.createElement("section");
+  document.body.append(left, right);
+  left.append(nested);
+  const roots: Record<string, HTMLElement> = { left, right, nested, page: document.body };
+  const layer = document.createElement("div");
+  if (kind === "menu") layer.setAttribute("role", "menu");
+  else layer.setAttribute(`data-${kind}-boundary`, "open");
+  roots[popup]!.append(layer);
+  const releases = [left, right, nested].map(registerShellActivityRoot);
+  const close = registerEscapeSurfaceV1(ESCAPE_RANK_PANEL_V1, () => true);
+  try {
+    const event = new KeyboardEvent("keydown", { key: "Escape", cancelable: true, bubbles: true });
+    roots[target]!.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(claimed);
+  } finally {
+    close();
+    releases.forEach(release => release());
+    layer.remove();
+    left.remove();
+    right.remove();
+  }
+});
+
 const ranks = { pane: ESCAPE_RANK_PANE_V1, panel: ESCAPE_RANK_PANEL_V1 };
 
 describe("escape surface", () => {
@@ -29,7 +61,7 @@ describe("escape surface", () => {
     document.body.append(field);
     let received = 0;
     field.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") received += 1;
+      if (event instanceof KeyboardEvent && event.key === "Escape") received += 1;
     });
     let closed = 0;
     const unregister = registerEscapeSurfaceV1(ESCAPE_RANK_PANEL_V1, () => { closed += 1; return true; });

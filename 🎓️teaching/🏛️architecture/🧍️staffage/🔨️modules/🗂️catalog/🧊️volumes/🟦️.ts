@@ -3,7 +3,7 @@
  * Analytic rules (availability, bones, feature, presence of thermal and structural solids, the per-solid `volume-*` rules) come from {@link ../🧱️rules/🟦️.ts} and `../🧊️volume/🟦️.ts`; the geometric rules tessellate with the owned kernel and
  * measure with the owned raster ({@link ../🌓️silhouette/🟦️.ts}), the owned column union and the owned ray parity: `volumes-silhouette` (IoU and Hausdorff of the body against the filled 2D shapes of the same scale in every viewpoint),
  * `volumes-bounds`, `volumes-monotonic` (expanded solids and triangles per list), `volumes-cross-scale` (IoU, Hausdorff and union volume against the finer authored scale), the area and box part of `volumes-thermal-coverage`
- * and the containment and ground part of `volumes-structure-coverage`, and `volumes-connected` ({@link connectedRule}: the body is one object in the default pose and every load path of the structure reaches a support, by the exact distances between the triangles of the parts). A thermal solid that is or references an `envelope: true` solid gives its region coverage but stands for a porous lattice, so its hull surface is left out of the exposed-area sums (C22); a solid tagged `emitter` (a plume, a breath) gives coverage but is no surface either, so it is left out of the sums too, and only its centre has to lie in the body box. The outer area of a region counts the faces the air from outside reaches through the thermal solids of the scale or that a solid of another region covers; the faces of a cavity those solids close off do not count when they are the inside of its closure, and a region that is contents of a closed cavity counts its whole surface, which exchanges with the enclosed air (C31, E3, `outsideOf`, `outerOfShares`; a solid of another region covers a face only when it stands between the face and the air, so a part that passes through a closed shell covers nothing inside it; `thermal.minimumAirPassageM` declares the narrowest real air passage of the asset, the cell of the flood is then at most a third of it at every scale and a flood whose budget cannot keep that cell is a finding (`airPassageCellM`); the cell of the flood is the measurement `info:floodCellM`, the share of the contents `info:cavityAreaM2:<region>`). A region that is not `hidden` and lies wholly in a closed cavity fails unless a glazing region (`VOLUME_LIMITS.transparentRegionKinds`) lets one see it (`seenFromOutside`). Every limit is in {@link VOLUME_LIMITS}. Expensive work reports progress and stops on cancellation.
+ * and the containment and ground part of `volumes-structure-coverage`, and `volumes-connected` ({@link connectedRule}: the body is one object in the default pose and every load path of the structure reaches a support, by the exact distances between the triangles of the parts). A thermal solid that is or references an `envelope: true` solid gives its region coverage but stands for a porous lattice, so its hull surface is left out of the exposed-area sums (C22); a solid tagged `emitter` (a plume, a breath) gives coverage but is no surface either, so it is left out of the sums too, and only its centre has to lie in the body box. The outer area of a region counts the faces the air from outside reaches through the thermal solids of the scale or that a solid of another region covers; the faces of a cavity those solids close off do not count when they are the inside of its closure, and a region that is contents of a closed cavity counts its whole surface, which exchanges with the enclosed air (C31, E3, `outsideOf`, `outerOfShares`; a solid of another region covers a face only when it stands between the face and the air, so a part that passes through a closed shell covers nothing inside it; `thermal.minimumAirPassageM` declares the narrowest real air passage of the asset, the cell of the flood is then at most a third of it at every scale and a flood whose budget cannot keep that cell is a finding (`airPassageCellM`); the cell of the flood is the measurement `info:floodCellM`, the share of the contents `info:cavityAreaM2:<region>`). A region that is not `hidden` and lies wholly in a closed cavity fails unless a glazing region (`VOLUME_LIMITS.transparentRegionKinds`) lets one see it (`seenFromOutside`) or another authored pose opens it to view (those poses are flooded only for a region that the measured pose encloses). Every limit is in {@link VOLUME_LIMITS}. Expensive work reports progress and stops on cancellation.
  *
  * THE REFERENCES are shapely and numpy (areas, silhouettes, Hausdorff) and trimesh (volumes) in `🧪️tests/🧊️volumes-rules`.
  *
@@ -72,11 +72,12 @@ export function compareGroups(ga: readonly Group[], gb: readonly Group[], featur
       for (const g of gb) b.fill(g, true);
       a.seal();
       b.seal();
+      if (!a.cells.includes(1) && !b.cells.includes(1)) continue;
       const range = { i0: Math.round(margin / cell), i1: Math.round((margin + core.maxX - core.minX) / cell), j0: Math.round(margin / cell), j1: Math.round((margin + core.maxY - core.minY) / cell) };
       for (let y = range.j0; y < range.j1; y++)
         for (let x = range.i0; x < range.i1; x++) {
           const k = y * a.width + x;
-          const [p, q] = [a.cells[k]!, b.cells[k]!];
+          const p = a.cells[k]!, q = b.cells[k]!;
           if (p & q) both++;
           if (p | q) either++;
           if (toleranceM > 0) {
@@ -362,6 +363,64 @@ function run(asset: Asset, options: VolumeOptions, operation: JobControl): { rea
       }
       return hit;
     };
+    const fine = (denominator: ScaleDenominator): AuthoredVolume | undefined => {
+      const index = volumes.findIndex((v) => v.denominator === denominator);
+      return index > 0 ? volumes[index - 1] : undefined;
+    };
+    const compareWithFiner = (volume: AuthoredVolume, finer: AuthoredVolume): void => {
+      const d = volume.denominator;
+      const feature = featureOf(d, minFeatureMm);
+      operation.signal?.throwIfAborted();
+      if (rules.has("volumes-monotonic"))
+        for (const list of ["body", "thermal", "structure"] as const) {
+          const [coarseCount, fineCount] = [expandedCount(solidsOf(volume, list)), expandedCount(solidsOf(finer, list))];
+          const [coarseTri, fineTri] = [fixedTriangleCount(solidsOf(volume, list)), fixedTriangleCount(solidsOf(finer, list))];
+          const count = mono.measure({ scale: d, list, name: "solidCountDelta", value: coarseCount - fineCount, limit: 0, bound: "max" });
+          const tri = mono.measure({ scale: d, list, name: "triangleCountDelta", value: coarseTri - fineTri, limit: 0, bound: "max" });
+          const minimal = volume.decisions.some((text) => text.en.startsWith(VOLUME_LIMITS.minimalDecision));
+          const drop = mono.measure({ scale: d, list, name: "strictDrop", value: coarseCount < fineCount || coarseTri < fineTri || minimal ? 1 : 0, limit: 1, bound: "min" });
+          const failing = [count, tri, drop].filter((x) => !x.ok);
+          if (failing.length > 0)
+            mono.fail(`volumes.${d}.${list}`, `The ${list} of 1:${d} (${coarseCount} solids, ${coarseTri} triangles) is not simpler than 1:${finer.denominator} (${fineCount}, ${fineTri}); a coarser scale never grows and one count must drop unless a decision starts with "${VOLUME_LIMITS.minimalDecision}".`, `Der ${list} von 1:${d} (${coarseCount} Körper, ${coarseTri} Dreiecke) ist nicht einfacher als 1:${finer.denominator} (${fineCount}, ${fineTri}); ein gröberer Maßstab wächst nie und eine Zahl muss sinken, außer eine Entscheidung beginnt mit "${VOLUME_LIMITS.minimalDecision}".`, { scale: d, list, measurements: failing });
+        }
+      if (rules.has("volumes-cross-scale")) {
+        const [coarseAll, fineAll] = [worldAt(volume, "body").filter((w) => w.texture !== true), worldAt(finer, "body").filter((w) => w.texture !== true)];
+        const [coarseBody, fineBody] = [coarseAll.filter((w) => w.slender !== true), fineAll.filter((w) => w.slender !== true)];
+        const hullBones = new Set(coarseAll.filter((w) => w.envelope === true).map((w) => w.bone ?? ""));
+        const compareDrawings = asset.representations[`${d}`]?.status === "authored" && asset.representations[`${finer.denominator}`]?.status === "authored";
+        const physicalProjection = (solids: readonly World[]) => compareDrawings ? solids : solids.map(solid => solid.slender ? { ...solid, slender: false } : solid);
+        const [projectedCoarse, projectedFine] = [physicalProjection(coarseAll), physicalProjection(fineAll)];
+        const [stateCoarse, stateFine] = [stateOf(d), stateOf(finer.denominator)];
+        const drawnGroups = (state: ReturnType<typeof evaluate>, view: Viewpoint): readonly Group[] =>
+          (state.shapes[view] as readonly { readonly shape: { readonly role: string; readonly filled?: boolean }; readonly rings: readonly (readonly { readonly x: number; readonly y: number }[])[]; readonly closed: boolean }[]).filter((item) => item.closed && item.shape.filled !== false && ["body", "detail", "glazing"].includes(item.shape.role)).map((item) => item.rings as Group);
+        for (const view of VIEWPOINTS) {
+          operation.signal?.throwIfAborted();
+          const pair = compareDrawings ? compareGroups(drawnGroups(stateCoarse, view), drawnGroups(stateFine, view), feature) : undefined;
+          const limitM = Math.max(VOLUME_LIMITS.crossDistanceFeatures * feature, (pair?.p95M ?? 0) + VOLUME_LIMITS.crossDistancePlus2DFeatures * feature);
+          const agreement = silhouetteAgreement(projectedCoarse, projectedFine, view, feature, VOLUME_LIMITS.crossToleranceFeatures * feature, { hullBones, limitM, ...(compareDrawings ? { drawnFirst: drawnFor(asset, stateCoarse, view, d), drawnSecond: drawnFor(asset, stateFine, view, finer.denominator) } : {}) });
+          const iou = cross.measure({ scale: d, list: "body", name: `iou:${view}`, value: agreement.iou, limit: pair ? Math.min(VOLUME_LIMITS.crossIou, pair.rawIou - VOLUME_LIMITS.crossIouMarginTo2D) : VOLUME_LIMITS.crossIou, bound: "min" });
+          const dist = cross.measure({ scale: d, list: "body", name: `p95M:${view}`, value: agreement.p95M, limit: limitM, bound: "max" });
+          cross.measure({ scale: d, list: "body", name: `hausdorffM:${view}`, value: agreement.hausdorffM, limit: Number.MAX_VALUE, bound: "max" });
+          if (pair) cross.measure({ scale: d, list: "body", name: `iou2D:${view}`, value: pair.rawIou, limit: 0, bound: "min" });
+          if (pair) cross.measure({ scale: d, list: "body", name: `p952DM:${view}`, value: pair.p95M, limit: Number.MAX_VALUE, bound: "max" });
+          if (!iou.ok || !dist.ok) cross.fail(`volumes.${d}.body`, `The body of 1:${d} disagrees with 1:${finer.denominator} in the ${view}: IoU ${iou.value.toFixed(3)} (at least ${iou.limit.toFixed(3)}), boundary distance p95 ${mm(dist.value)} (at most ${mm(dist.limit)}).`, `Der Body von 1:${d} weicht von 1:${finer.denominator} in der ${view} ab: IoU ${iou.value.toFixed(3)} (mindestens ${iou.limit.toFixed(3)}), Randabstand p95 ${mm(dist.value)} (höchstens ${mm(dist.limit)}).`, { scale: d, list: "body", measurements: [iou, dist].filter((x) => !x.ok) });
+        }
+        const [softCoarse, softFine] = [softIdsOf(asset, volume), softIdsOf(asset, finer)];
+        const fineKept = fineBody.filter((w) => !hullBones.has(w.bone ?? ""));
+        const coarseKept = coarseBody.filter((w) => w.envelope !== true);
+        const bandM = VOLUME_LIMITS.crossVolumeBandFeatures * feature;
+        const softM = Math.max(bandM, VOLUME_LIMITS.softMassExtentFraction * Math.max(...[0, 1, 2].map((k) => { const e = extentOf([...fineKept.filter((w) => softFine.has(w.id)), ...coarseKept.filter((w) => softCoarse.has(w.id))]); return Number.isFinite(e.min[k]) ? e.max[k]! - e.min[k]! : 0; })));
+        const [hard, soft] = [bandVolumes(fineKept.filter((w) => !softFine.has(w.id)), coarseKept.filter((w) => !softCoarse.has(w.id)), bandM), bandVolumes(fineKept.filter((w) => softFine.has(w.id)), coarseKept.filter((w) => softCoarse.has(w.id)), softM)];
+        const band = { fine: hard.fine + soft.fine, coarse: hard.coarse + soft.coarse, eroded: hard.eroded + soft.eroded, dilated: hard.dilated + soft.dilated };
+        const excess = band.fine === 0 ? 0 : Math.max(0, band.eroded - band.coarse, band.coarse - band.dilated) / band.fine;
+        const change = cross.measure({ scale: d, list: "body", name: "unionVolumeBandExcess", value: excess, limit: 0, bound: "max" });
+        if (!change.ok) cross.fail(`volumes.${d}.body`, `The union volume of 1:${d} (${band.coarse.toFixed(4)} m³) lies outside the band ${band.eroded.toFixed(4)} to ${band.dilated.toFixed(4)} m³ of 1:${finer.denominator} eroded and dilated by ${mm(VOLUME_LIMITS.crossVolumeBandFeatures * feature)}.`, `Das Vereinigungsvolumen von 1:${d} (${band.coarse.toFixed(4)} m³) liegt außerhalb des Bandes ${band.eroded.toFixed(4)} bis ${band.dilated.toFixed(4)} m³ von 1:${finer.denominator}, erodiert und gedehnt um ${mm(VOLUME_LIMITS.crossVolumeBandFeatures * feature)}.`, { scale: d, list: "body", measurements: [change] });
+      }
+    };
+    const release = (denominator: ScaleDenominator): void => {
+      for (const list of ["body", "thermal", "structure"] as const) cache.delete(`${denominator}:${list}`);
+      stateAt.delete(denominator);
+    };
     for (const volume of targets) {
       const d = volume.denominator;
       if (!usable(d)) continue;
@@ -409,12 +468,40 @@ function run(asset: Asset, options: VolumeOptions, operation: JobControl): { rea
         let outside = 0;
         const probe = Math.max(1e-4, 0.02 * feature);
         const seam = SEAM_FEATURES * feature;
-        let flooded: Outside | undefined;
-        const walls = worlds.filter((w) => !porous.has(w.id) && w.envelope !== true && w.emitter !== true);
-        const air = (): Outside => (flooded ??= outsideOf(walls, feature, probe, () => operation.signal?.throwIfAborted(), asset.thermal.minimumAirPassageM));
         const transparent = new Set(volume.thermal.filter((s) => (VOLUME_LIMITS.transparentRegionKinds as readonly string[]).includes(asset.thermal.regions.find((r) => r.id === (s as { region: Slug }).region)?.kind ?? "")).map((s) => s.id));
-        let lit: ((base: readonly [number, number, number], normal: readonly [number, number, number]) => Reach | undefined) | undefined;
-        const light = (): NonNullable<typeof lit> => (lit ??= seenFromOutside(walls, (w) => transparent.has(w.id), feature, probe, () => operation.signal?.throwIfAborted(), asset.thermal.minimumAirPassageM));
+        const sightOf = (solids: readonly World[]) => {
+          const walls = solids.filter((w) => !porous.has(w.id) && w.envelope !== true && w.emitter !== true);
+          let flooded: Outside | undefined;
+          let lit: ReturnType<typeof seenFromOutside> | undefined;
+          return {
+            air: (): Outside => (flooded ??= outsideOf(walls, feature, probe, () => operation.signal?.throwIfAborted(), asset.thermal.minimumAirPassageM)),
+            light: (): NonNullable<typeof lit> => (lit ??= seenFromOutside(walls, (w) => transparent.has(w.id), feature, probe, () => operation.signal?.throwIfAborted(), asset.thermal.minimumAirPassageM)),
+            cellM: (): number | undefined => flooded?.cellM,
+          };
+        };
+        const here = sightOf(worlds);
+        const reachedBy = (sight: ReturnType<typeof sightOf>, own: ReadonlySet<World>) => rememberedReach((base, normal) => sight.air().reach(base, normal, (solid) => own.has(solid)));
+        const closed = (picked: readonly World[], shares: Readonly<Record<Reach, number>>, sight: ReturnType<typeof sightOf>): boolean => {
+          const limit = VOLUME_LIMITS.enclosedOuterFraction * outerOfShares(shares);
+          if (!isContents(shares) || shares.air + shares.cover >= limit) return false;
+          return (transparent.size === 0 ? 0 : exposedArea(picked, picked, [], () => false, probe, seam, sight.light())) < limit;
+        };
+        const sights = new Map<Slug, { readonly worlds: readonly World[]; readonly sight: ReturnType<typeof sightOf> }>();
+        const closedInEveryPose = (ids: ReadonlySet<Slug>, pickedIds: ReadonlySet<Slug>): boolean =>
+          asset.poses.every(({ id }) => {
+            if (id === pose) return true;
+            operation.signal?.throwIfAborted();
+            operation.progress?.(done, total, PHASE(`1:${d} thermal, pose ${id}`, `1:${d} Thermik, Pose ${id}`));
+            let posed = sights.get(id);
+            if (posed === undefined) {
+              const { bones } = evaluate(asset, { kind: "pose", pose: id });
+              const solids = world(asset, bones, d, "thermal", world(asset, bones, d, "body"));
+              sights.set(id, (posed = { worlds: solids, sight: sightOf(solids) }));
+            }
+            const own = new Set(posed.worlds.filter((w) => ids.has(w.id)));
+            const picked = posed.worlds.filter((w) => pickedIds.has(w.id));
+            return closed(picked, exposedShares(picked, picked, [], () => false, probe, seam, reachedBy(posed.sight, own)), posed.sight);
+          });
         const perRegion = d >= 200;
         let [sumArea, sumDeclared] = [0, 0];
         for (const region of asset.thermal.regions) {
@@ -433,15 +520,12 @@ function run(asset: Asset, options: VolumeOptions, operation: JobControl): { rea
           const hidden = region.hidden !== undefined;
           const ownWorlds = new Set(own.map((s) => byId.get(s.id)).filter((w): w is World => w !== undefined));
           const against = hidden ? [] : (["body", "thermal", "structure"] as const).flatMap((list) => worldAt(volume, list)).filter((w) => !porous.has(w.id));
-          const reached = hidden ? undefined : rememberedReach((base, normal) => air().reach(base, normal, (solid) => ownWorlds.has(solid)));
+          const reached = hidden ? undefined : reachedBy(here, ownWorlds);
           const shares = exposedShares(picked, hidden ? [] : picked, [], () => false, probe, seam, reached);
           const area = outerOfShares(shares);
           const contents = isContents(shares);
-          if (!hidden && contents && shares.air + shares.cover < VOLUME_LIMITS.enclosedOuterFraction * area) {
-            const seen = transparent.size === 0 ? 0 : exposedArea(picked, picked, [], () => false, probe, seam, light());
-            if (seen < VOLUME_LIMITS.enclosedOuterFraction * area)
-              thermal.fail(`volumes.${d}.thermal`, `Thermal region "${region.id}" at 1:${d} lies wholly in a closed cavity that no glazing lets one see into: declare it \`hidden\` (B4, C31, E3).`, `Die thermische Region "${region.id}" liegt bei 1:${d} ganz in einem geschlossenen Hohlraum, in den keine Verglasung blicken lässt: sie ist als \`hidden\` zu deklarieren (B4, C31, E3).`, { scale: d, list: "thermal", measurements: [], data: { region: region.id } });
-          }
+          if (!hidden && closed(picked, shares, here) && closedInEveryPose(new Set([...ownWorlds].map((w) => w.id)), new Set(picked.map((w) => w.id))))
+              thermal.fail(`volumes.${d}.thermal`, `Thermal region "${region.id}" at 1:${d} lies wholly in a closed cavity that no glazing and no pose lets one see into: declare it \`hidden\` (B4, C31, E3).`, `Die thermische Region "${region.id}" liegt bei 1:${d} ganz in einem geschlossenen Hohlraum, in den keine Verglasung und keine Pose blicken lässt: sie ist als \`hidden\` zu deklarieren (B4, C31, E3).`, { scale: d, list: "thermal", measurements: [], data: { region: region.id } });
           const exposed = exposedArea(picked, against, planes, (other) => ownWorlds.has(other), probe, seam, reached === undefined ? undefined : (base, normal, sample) => {
             const why = reached(base, normal, sample);
             return why === "cavity" && !contents ? undefined : why;
@@ -463,11 +547,12 @@ function run(asset: Asset, options: VolumeOptions, operation: JobControl): { rea
           const deviation = thermal.measure({ scale: d, list: "thermal", name: `areaDeviation:${region.id}`, value: Math.abs(declaredSurface / region.areaM2 - 1), limit: perRegion || small ? Number.MAX_VALUE : (VOLUME_LIMITS.bodyAreaModels as readonly string[]).includes(region.model) ? VOLUME_LIMITS.thermalAreaCoarse : tolerance, bound: "max" });
           if (!deviation.ok) thermal.fail(`volumes.${d}.thermal`, `The ${region.areaBasis === "total" ? "total component surface" : "outer surface"} of region "${region.id}" at 1:${d} is ${declaredSurface.toFixed(3)} m² against areaM2 ${region.areaM2} m² (deviation ${(deviation.value * 100).toFixed(0)} %, limit ${(deviation.limit * 100).toFixed(0)} %).`, `Die ${region.areaBasis === "total" ? "gesamte Bauteiloberfläche" : "Außenfläche"} der Region "${region.id}" bei 1:${d} beträgt ${declaredSurface.toFixed(3)} m² gegen areaM2 ${region.areaM2} m² (Abweichung ${(deviation.value * 100).toFixed(0)} %, Grenze ${(deviation.limit * 100).toFixed(0)} %).`, { scale: d, list: "thermal", measurements: [deviation], data: { region: region.id } });
         }
-        if (flooded !== undefined) thermal.measure({ scale: d, list: "thermal", name: "info:floodCellM", value: flooded.cellM, limit: Number.MAX_VALUE, bound: "max" });
+        const cellM = here.cellM();
+        if (cellM !== undefined) thermal.measure({ scale: d, list: "thermal", name: "info:floodCellM", value: cellM, limit: Number.MAX_VALUE, bound: "max" });
         const passage = asset.thermal.minimumAirPassageM;
-        if (flooded !== undefined && passage !== undefined && passage > 0) {
-          const resolved = thermal.measure({ scale: d, list: "thermal", name: "airPassageCellM", value: flooded.cellM, limit: (passage / 3) * (1 + 1e-9), bound: "max" });
-          if (!resolved.ok) thermal.fail(`volumes.${d}.thermal`, `The flood of 1:${d} cannot resolve the declared thermal.minimumAirPassageM of ${mm(passage)}: its cell is ${mm(flooded.cellM)} (at most a third of the passage) because the asset is too large for a passage this narrow, so the outer areas of this scale are measured with that passage closed.`, `Die Flutung von 1:${d} kann die deklarierte thermal.minimumAirPassageM von ${mm(passage)} nicht auflösen: ihre Zelle misst ${mm(flooded.cellM)} (höchstens ein Drittel des Durchlasses), weil das Asset für einen so engen Durchlass zu groß ist; die Außenflächen dieses Maßstabs sind daher mit geschlossenem Durchlass gemessen.`, { scale: d, list: "thermal", measurements: [resolved] });
+        if (cellM !== undefined && passage !== undefined && passage > 0) {
+          const resolved = thermal.measure({ scale: d, list: "thermal", name: "airPassageCellM", value: cellM, limit: (passage / 3) * (1 + 1e-9), bound: "max" });
+          if (!resolved.ok) thermal.fail(`volumes.${d}.thermal`, `The flood of 1:${d} cannot resolve the declared thermal.minimumAirPassageM of ${mm(passage)}: its cell is ${mm(cellM)} (at most a third of the passage) because the asset is too large for a passage this narrow, so the outer areas of this scale are measured with that passage closed.`, `Die Flutung von 1:${d} kann die deklarierte thermal.minimumAirPassageM von ${mm(passage)} nicht auflösen: ihre Zelle misst ${mm(cellM)} (höchstens ein Drittel des Durchlasses), weil das Asset für einen so engen Durchlass zu groß ist; die Außenflächen dieses Maßstabs sind daher mit geschlossenem Durchlass gemessen.`, { scale: d, list: "thermal", measurements: [resolved] });
         }
         if (perRegion && sumDeclared > 0) {
           const total = thermal.measure({ scale: d, list: "thermal", name: "areaDeviationTotal", value: Math.abs(sumArea / sumDeclared - 1), limit: VOLUME_LIMITS.thermalAreaCoarse, bound: "max" });
@@ -556,62 +641,9 @@ function run(asset: Asset, options: VolumeOptions, operation: JobControl): { rea
         }
       }
       step(PHASE(`1:${d} counts`, `1:${d} Zählung`));
-    }
-    const fine = (denominator: ScaleDenominator): AuthoredVolume | undefined => {
-      const index = volumes.findIndex((v) => v.denominator === denominator);
-      return index > 0 ? volumes[index - 1] : undefined;
-    };
-    for (const volume of targets) {
-      const finer = fine(volume.denominator);
-      if (finer === undefined || !usable(volume.denominator) || !usable(finer.denominator)) continue;
-      const d = volume.denominator;
-      const feature = featureOf(d, minFeatureMm);
-      operation.signal?.throwIfAborted();
-      if (rules.has("volumes-monotonic"))
-        for (const list of ["body", "thermal", "structure"] as const) {
-          const [coarseCount, fineCount] = [expandedCount(solidsOf(volume, list)), expandedCount(solidsOf(finer, list))];
-          const [coarseTri, fineTri] = [fixedTriangleCount(solidsOf(volume, list)), fixedTriangleCount(solidsOf(finer, list))];
-          const count = mono.measure({ scale: d, list, name: "solidCountDelta", value: coarseCount - fineCount, limit: 0, bound: "max" });
-          const tri = mono.measure({ scale: d, list, name: "triangleCountDelta", value: coarseTri - fineTri, limit: 0, bound: "max" });
-          const minimal = volume.decisions.some((text) => text.en.startsWith(VOLUME_LIMITS.minimalDecision));
-          const drop = mono.measure({ scale: d, list, name: "strictDrop", value: coarseCount < fineCount || coarseTri < fineTri || minimal ? 1 : 0, limit: 1, bound: "min" });
-          const failing = [count, tri, drop].filter((x) => !x.ok);
-          if (failing.length > 0)
-            mono.fail(`volumes.${d}.${list}`, `The ${list} of 1:${d} (${coarseCount} solids, ${coarseTri} triangles) is not simpler than 1:${finer.denominator} (${fineCount}, ${fineTri}); a coarser scale never grows and one count must drop unless a decision starts with "${VOLUME_LIMITS.minimalDecision}".`, `Der ${list} von 1:${d} (${coarseCount} Körper, ${coarseTri} Dreiecke) ist nicht einfacher als 1:${finer.denominator} (${fineCount}, ${fineTri}); ein gröberer Maßstab wächst nie und eine Zahl muss sinken, außer eine Entscheidung beginnt mit "${VOLUME_LIMITS.minimalDecision}".`, { scale: d, list, measurements: failing });
-        }
-      if (rules.has("volumes-cross-scale")) {
-        const [coarseAll, fineAll] = [worldAt(volume, "body").filter((w) => w.texture !== true), worldAt(finer, "body").filter((w) => w.texture !== true)];
-        const [coarseBody, fineBody] = [coarseAll.filter((w) => w.slender !== true), fineAll.filter((w) => w.slender !== true)];
-        const hullBones = new Set(coarseAll.filter((w) => w.envelope === true).map((w) => w.bone ?? ""));
-        const compareDrawings = asset.representations[`${d}`]?.status === "authored" && asset.representations[`${finer.denominator}`]?.status === "authored";
-        const physicalProjection = (solids: readonly World[]) => compareDrawings ? solids : solids.map(solid => solid.slender ? { ...solid, slender: false } : solid);
-        const [projectedCoarse, projectedFine] = [physicalProjection(coarseAll), physicalProjection(fineAll)];
-        const [stateCoarse, stateFine] = [stateOf(d), stateOf(finer.denominator)];
-        const drawnGroups = (state: ReturnType<typeof evaluate>, view: Viewpoint): readonly Group[] =>
-          (state.shapes[view] as readonly { readonly shape: { readonly role: string; readonly filled?: boolean }; readonly rings: readonly (readonly { readonly x: number; readonly y: number }[])[]; readonly closed: boolean }[]).filter((item) => item.closed && item.shape.filled !== false && ["body", "detail", "glazing"].includes(item.shape.role)).map((item) => item.rings as Group);
-        for (const view of VIEWPOINTS) {
-          operation.signal?.throwIfAborted();
-          const pair = compareDrawings ? compareGroups(drawnGroups(stateCoarse, view), drawnGroups(stateFine, view), feature) : undefined;
-          const limitM = Math.max(VOLUME_LIMITS.crossDistanceFeatures * feature, (pair?.p95M ?? 0) + VOLUME_LIMITS.crossDistancePlus2DFeatures * feature);
-          const agreement = silhouetteAgreement(projectedCoarse, projectedFine, view, feature, VOLUME_LIMITS.crossToleranceFeatures * feature, { hullBones, limitM, ...(compareDrawings ? { drawnFirst: drawnFor(asset, stateCoarse, view, d), drawnSecond: drawnFor(asset, stateFine, view, finer.denominator) } : {}) });
-          const iou = cross.measure({ scale: d, list: "body", name: `iou:${view}`, value: agreement.iou, limit: pair ? Math.min(VOLUME_LIMITS.crossIou, pair.rawIou - VOLUME_LIMITS.crossIouMarginTo2D) : VOLUME_LIMITS.crossIou, bound: "min" });
-          const dist = cross.measure({ scale: d, list: "body", name: `p95M:${view}`, value: agreement.p95M, limit: limitM, bound: "max" });
-          cross.measure({ scale: d, list: "body", name: `hausdorffM:${view}`, value: agreement.hausdorffM, limit: Number.MAX_VALUE, bound: "max" });
-          if (pair) cross.measure({ scale: d, list: "body", name: `iou2D:${view}`, value: pair.rawIou, limit: 0, bound: "min" });
-          if (pair) cross.measure({ scale: d, list: "body", name: `p952DM:${view}`, value: pair.p95M, limit: Number.MAX_VALUE, bound: "max" });
-          if (!iou.ok || !dist.ok) cross.fail(`volumes.${d}.body`, `The body of 1:${d} disagrees with 1:${finer.denominator} in the ${view}: IoU ${iou.value.toFixed(3)} (at least ${iou.limit.toFixed(3)}), boundary distance p95 ${mm(dist.value)} (at most ${mm(dist.limit)}).`, `Der Body von 1:${d} weicht von 1:${finer.denominator} in der ${view} ab: IoU ${iou.value.toFixed(3)} (mindestens ${iou.limit.toFixed(3)}), Randabstand p95 ${mm(dist.value)} (höchstens ${mm(dist.limit)}).`, { scale: d, list: "body", measurements: [iou, dist].filter((x) => !x.ok) });
-        }
-        const [softCoarse, softFine] = [softIdsOf(asset, volume), softIdsOf(asset, finer)];
-        const fineKept = fineBody.filter((w) => !hullBones.has(w.bone ?? ""));
-        const coarseKept = coarseBody.filter((w) => w.envelope !== true);
-        const bandM = VOLUME_LIMITS.crossVolumeBandFeatures * feature;
-        const softM = Math.max(bandM, VOLUME_LIMITS.softMassExtentFraction * Math.max(...[0, 1, 2].map((k) => { const e = extentOf([...fineKept.filter((w) => softFine.has(w.id)), ...coarseKept.filter((w) => softCoarse.has(w.id))]); return Number.isFinite(e.min[k]) ? e.max[k]! - e.min[k]! : 0; })));
-        const [hard, soft] = [bandVolumes(fineKept.filter((w) => !softFine.has(w.id)), coarseKept.filter((w) => !softCoarse.has(w.id)), bandM), bandVolumes(fineKept.filter((w) => softFine.has(w.id)), coarseKept.filter((w) => softCoarse.has(w.id)), softM)];
-        const band = { fine: hard.fine + soft.fine, coarse: hard.coarse + soft.coarse, eroded: hard.eroded + soft.eroded, dilated: hard.dilated + soft.dilated };
-        const excess = band.fine === 0 ? 0 : Math.max(0, band.eroded - band.coarse, band.coarse - band.dilated) / band.fine;
-        const change = cross.measure({ scale: d, list: "body", name: "unionVolumeBandExcess", value: excess, limit: 0, bound: "max" });
-        if (!change.ok) cross.fail(`volumes.${d}.body`, `The union volume of 1:${d} (${band.coarse.toFixed(4)} m³) lies outside the band ${band.eroded.toFixed(4)} to ${band.dilated.toFixed(4)} m³ of 1:${finer.denominator} eroded and dilated by ${mm(VOLUME_LIMITS.crossVolumeBandFeatures * feature)}.`, `Das Vereinigungsvolumen von 1:${d} (${band.coarse.toFixed(4)} m³) liegt außerhalb des Bandes ${band.eroded.toFixed(4)} bis ${band.dilated.toFixed(4)} m³ von 1:${finer.denominator}, erodiert und gedehnt um ${mm(VOLUME_LIMITS.crossVolumeBandFeatures * feature)}.`, { scale: d, list: "body", measurements: [change] });
-      }
+      const finer = fine(d);
+      if (finer !== undefined && usable(finer.denominator)) compareWithFiner(volume, finer);
+      if (finer !== undefined) release(finer.denominator);
     }
     for (const result of [sil, bounds, mono, cross, thermal, structure, connected]) results.push(result);
     operation.progress?.(total, total, PHASE("Volumes checked", "Volumen geprüft"));

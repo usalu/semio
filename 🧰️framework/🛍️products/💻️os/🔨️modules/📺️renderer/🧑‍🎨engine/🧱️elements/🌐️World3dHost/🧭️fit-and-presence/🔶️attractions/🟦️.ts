@@ -1,9 +1,10 @@
 /** 🔶️ The attractions phase of useWorldFitAndPresence. */
 import type { WorldBoundsV1 } from "../../🔍️view-fit/🟦️.ts";
+import { usePreviewChannel } from "../../../🛠️ShellHelpers/👻️preview-peers/🟦️.ts";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "../../../⚛️react-port/🟦️.ts";
 import type { ThreeCamera } from "@semio-tech/ui-react";
 import { useChromePanelSafeArea, useLabel, uiSpacingPx, type SelectionMarqueePoint, Group } from "@semio-tech/ui-react";
-import { useToolRunTraceCursorEcho, useToolRunTraceStore } from "../../⏯️tool-run-trace/🟦️.tsx";
+import { useToolRunTraceCursorEcho, useToolRunTraceStore } from "../../../⏯️tool-run-trace/🟦️.tsx";
 import { world3dComputeStatusV1 } from "@semio-tech/framework";
 import { DEFAULT_MANUAL_LOD } from "@semio-tech/framework/infinite/world/r3f";
 import { declareSurfaceCancelAction } from "../../../🛠️ShellHelpers/🛑️extension-io/🟦️.ts";
@@ -17,7 +18,8 @@ import type { WorldCore1 } from "../../🌍️scene-lanes/🟦️.ts";
 
 /** 🔷 Builds attractions, cameraState, contentBounds, fit of useWorldFitAndPresence. */
 export function useAttractionsState({ core }: { readonly core: WorldCore1 }) {
-  const { attractions, cameraState, contentBounds, fit, instances, interaction, interactionDomainId, lastDispatchedWorldCameraRef, liveFitRevisionRef, lod, meshes, node, onAction, persistentSelectionMode, references, retainViewport, scene, sceneCamera, selection, setDetachEpoch, setViewportCamera, setViewportOwned, targetVolumes, vortices, windowInstanceId } = core;
+  const previewChannel = usePreviewChannel(core.node.controllerId);
+  const { attractions, cameraState, contentBounds, fit, instances, interaction, interactionDomainId, lastDispatchedWorldCameraRef, noteDispatchedWorldCamera, liveFitRevisionRef, lod, meshes, node, onAction, persistentSelectionMode, references, retainViewport, scene, sceneCamera, selection, setDetachEpoch, setViewportCamera, setViewportOwned, targetVolumes, vortices, windowInstanceId } = core;
   /** 📦️ The producer's OWN delivered extent, when it published one — the single thing this pane frames,
    * for the boot framing AND for the `Frame visible` button.
    *
@@ -142,13 +144,13 @@ export function useAttractionsState({ core }: { readonly core: WorldCore1 }) {
   const [voxelHoverOrigin, setVoxelHoverOrigin] = useState<readonly [number, number, number] | null>(null);
   const sharedSelectionPreview = useSyncExternalStore(
     subscribeWorldSelectionPreview,
-    () => getWorldSelectionPreview(node.controllerId),
-    () => getWorldSelectionPreviewServerSnapshot(node.controllerId),
+    () => getWorldSelectionPreview(previewChannel),
+    () => getWorldSelectionPreviewServerSnapshot(previewChannel),
   );
   const sharedGumballTransformPreview = useSyncExternalStore(
     subscribeWorldGumballTransformPreview,
-    () => getWorldGumballTransformPreview(node.controllerId),
-    () => getWorldGumballTransformPreviewServerSnapshot(node.controllerId),
+    () => getWorldGumballTransformPreview(previewChannel),
+    () => getWorldGumballTransformPreviewServerSnapshot(previewChannel),
   );
   const gumballOwnerPoses = useMemo(() => worldGumballOwnerPoses(instances), [instances]);
   const previewVortices = useMemo(
@@ -173,5 +175,5 @@ export function useAttractionsState({ core }: { readonly core: WorldCore1 }) {
   /** 🎉️ Pre-drop instance ids — when the scene gains new ids after {@link commitCatalogueDropAt}, those objects celebrate. */
   const pendingCelebrateCatalogueDropIdsRef = useRef<ReadonlySet<string> | null>(null);
   const instancesRef = useRef(instances);
-  return { instancesRef, instances, meshes, vortices, references, selection, lod, interaction, windowInstanceId, marqueePath, marqueeModifiers, persistentSelectionMode, onAction, node, setViewportCamera, cameraState, sceneCamera, retainViewport, setViewportOwned, setDetachEpoch, lastDispatchedWorldCameraRef, activeUtility, interactionDomainId, targetVolumes, autoFitBounds, brushMode, cameraRef, catalogueDragDepthRef, catalogueDragEncodedRef, computeStatus, connectDragHoverPosition, connectDragSource, contextMenu, contextMenuOpenEpochRef, contextMenuTitleLabel, dismissContextMenu, faceDragSession, gumballDragActive, gumballTransformPreviewSourceId, hostRef, instancesGroupRef, localPresenceActor, lodRef, overlayRailRef, overlayRailSafeArea, pendingCelebrateCatalogueDropIdsRef, presenceObjectWorldPositions, presenceWindowId, previewAttractions, previewVortices, publishWorldPresenceView, relocateMode, sectionExtent, setConnectDragHoverPosition, setConnectDragSource, setContextMenu, setFaceDragSession, setGumballDragActive, setMarqueeModifiers, setMarqueePath, setVortexPointerArm, setVoxelHoverOrigin, sharedGumballTransformPreview, sharedSelectionPreview, toolRunTrace, volumeBrushMode, volumeLayersInteractive, voxelHoverOrigin, presenceRuntimeKey };
+  return { instancesRef, instances, meshes, vortices, references, selection, lod, interaction, windowInstanceId, marqueePath, marqueeModifiers, persistentSelectionMode, onAction, node, setViewportCamera, cameraState, sceneCamera, retainViewport, setViewportOwned, setDetachEpoch, lastDispatchedWorldCameraRef, noteDispatchedWorldCamera, activeUtility, interactionDomainId, targetVolumes, autoFitBounds, brushMode, cameraRef, catalogueDragDepthRef, catalogueDragEncodedRef, computeStatus, connectDragHoverPosition, connectDragSource, contextMenu, contextMenuOpenEpochRef, contextMenuTitleLabel, dismissContextMenu, faceDragSession, gumballDragActive, gumballTransformPreviewSourceId, hostRef, instancesGroupRef, localPresenceActor, lodRef, overlayRailRef, overlayRailSafeArea, pendingCelebrateCatalogueDropIdsRef, presenceObjectWorldPositions, presenceWindowId, previewAttractions, previewVortices, publishWorldPresenceView, relocateMode, sectionExtent, setConnectDragHoverPosition, setConnectDragSource, setContextMenu, setFaceDragSession, setGumballDragActive, setMarqueeModifiers, setMarqueePath, setVortexPointerArm, setVoxelHoverOrigin, sharedGumballTransformPreview, sharedSelectionPreview, toolRunTrace, volumeBrushMode, volumeLayersInteractive, voxelHoverOrigin, presenceRuntimeKey };
 }

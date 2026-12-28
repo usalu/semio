@@ -1,0 +1,65 @@
+[
+  {
+    "width": 7,
+    "height": 5,
+    "maximumPixels": 4194304,
+    "fitted": {
+      "width": 7,
+      "height": 5
+    }
+  },
+  {
+    "width": 4096,
+    "height": 4096,
+    "maximumPixels": 4194304,
+    "fitted": {
+      "width": 2048,
+      "height": 2048
+    }
+  },
+  {
+    "width": 4294967295,
+    "height": 1,
+    "maximumPixels": 4194304,
+    "fitted": {
+      "width": 4194304,
+      "height": 1
+    }
+  },
+  {
+    "width": 1,
+    "height": 4294967295,
+    "maximumPixels": 4194304,
+    "fitted": {
+      "width": 1,
+      "height": 4194304
+    }
+  },
+  {
+    "width": 10000,
+    "height": 1,
+    "maximumPixels": 100,
+    "fitted": {
+      "width": 100,
+      "height": 1
+    }
+  },
+  {
+    "width": 1,
+    "height": 10000,
+    "maximumPixels": 100,
+    "fitted": {
+      "width": 1,
+      "height": 100
+    }
+  },
+  {
+    "width": 2000,
+    "height": 1000,
+    "maximumPixels": 500000,
+    "fitted": {
+      "width": 1000,
+      "height": 500
+    }
+  }
+]

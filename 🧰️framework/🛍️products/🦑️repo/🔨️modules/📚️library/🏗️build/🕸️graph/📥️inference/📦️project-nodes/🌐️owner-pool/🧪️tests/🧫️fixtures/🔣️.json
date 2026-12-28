@@ -14,7 +14,10 @@
   "childHardMinimumMegabytes": 3072,
   "peakSamples": 32,
   "peakMarginPercent": 15,
-  "childMegabytesDefault": 800,
+  "childMegabytesDefault": 2100,
+  "priceSamplesMinimum": 8,
+  "priceMaximumAgeMilliseconds": 604800000,
+  "priceRoomShareBasisPoints": 5000,
   "peakPercentile": 75,
   "recycleGrowthMegabytes": 600,
   "yieldAfterMilliseconds": 5000,
@@ -1585,6 +1588,38 @@
    "draws": 6
   }
  ],
+ "clock": 1800000000000,
+ "hardMegabytes": 4915,
+ "price": [
+  {"name": "start without memory", "samples": [], "total": 16384},
+  {"name": "remembered higher", "samples": [], "total": 16384, "remembered": 2397},
+  {"name": "remembered lower", "samples": [], "total": 16384, "remembered": 900},
+  {"name": "few light owners keep the start price", "samples": [600, 610, 620, 630, 640, 650, 660], "total": 16384},
+  {"name": "few owners above the start price", "samples": [2400], "total": 16384},
+  {"name": "enough light owners bring the price down", "samples": [600, 610, 620, 630, 640, 650, 660, 670], "total": 16384, "remembered": 2397},
+  {"name": "a finished child above the start price", "samples": [600], "live": [2600], "total": 16384},
+  {"name": "4 GB caps the assumed price", "samples": [], "total": 4096},
+  {"name": "8 GB does not", "samples": [], "total": 8192, "remembered": 3000}
+ ],
+ "remembered": [
+  {"name": "kept", "record": {"version": 1, "childMegabytes": 2397, "samples": 32, "measuredMs": 1799996400000}},
+  {"name": "at the hard limit", "record": {"version": 1, "childMegabytes": 4915, "samples": 32, "measuredMs": 1799996400000}},
+  {"name": "above the hard limit", "record": {"version": 1, "childMegabytes": 4916, "samples": 32, "measuredMs": 1799996400000}},
+  {"name": "below the default", "record": {"version": 1, "childMegabytes": 2099, "samples": 32, "measuredMs": 1799996400000}},
+  {"name": "a week old", "record": {"version": 1, "childMegabytes": 2397, "samples": 32, "measuredMs": 1799395200000}},
+  {"name": "older", "record": {"version": 1, "childMegabytes": 2397, "samples": 32, "measuredMs": 1799395199999}},
+  {"name": "from the future", "record": {"version": 1, "childMegabytes": 2397, "samples": 32, "measuredMs": 1800000000001}},
+  {"name": "too few samples", "record": {"version": 1, "childMegabytes": 2397, "samples": 7, "measuredMs": 1799996400000}},
+  {"name": "another version", "record": {"version": 2, "childMegabytes": 2397, "samples": 32, "measuredMs": 1799996400000}},
+  {"name": "no object", "record": null},
+  {"name": "a text", "record": "2397"}
+ ],
+ "keep": [
+  {"samples": [2000, 2000, 2000, 2000, 2000, 2000, 2000]},
+  {"samples": [2000, 2000, 2000, 2000, 2000, 2000, 2000, 2084]},
+  {"samples": [600, 600, 600, 600, 600, 600, 600, 600]},
+  {"samples": [5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000]}
+ ],
  "expect": {
   "target": [
    {
@@ -1850,8 +1885,11 @@
     "hardMegabytes": 39321
    }
   ],
+  "price": [{"megabytes": 2100, "measured": false}, {"megabytes": 2397, "measured": false}, {"megabytes": 2100, "measured": false}, {"megabytes": 2100, "measured": false}, {"megabytes": 2760, "measured": false}, {"megabytes": 748, "measured": true}, {"megabytes": 2990, "measured": false}, {"megabytes": 1280, "measured": false}, {"megabytes": 3000, "measured": false}],
+  "remembered": [2397, 4915, null, null, 2397, null, null, null, null, null, null],
+  "keep": [null, {"version": 1, "childMegabytes": 2300, "samples": 8, "measuredMs": 1800000000000}, {"version": 1, "childMegabytes": 690, "samples": 8, "measuredMs": 1800000000000}, {"version": 1, "childMegabytes": 4915, "samples": 8, "measuredMs": 1800000000000}],
   "childMegabytes": [
-   800,
+   2100,
    690,
    1035,
    690,

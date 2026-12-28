@@ -222,6 +222,20 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
         self.store_replacement_jobs.get(handle.operation.0).filter(|active|active.operation==handle.operation && active.generation==handle.generation)?.committed_frontier
     }
 
+    /// 🌱️ Returns the exact mounted genesis receipt for its parent and replacement handle.
+    pub fn artifact_store_genesis_replacement_frontier(&self,handle:ArtifactEnvelopeDecodeOperationHandle,parent:semio_framework_job::OperationId)->Option<(u64,[u8;32],u64)>{
+        let active=self.store_replacement_jobs.get(handle.operation.0).filter(|active|active.operation==handle.operation&&active.generation==handle.generation&&active.mounted_genesis.is_some_and(|(owner,_)|owner==parent))?;
+        let (generation,revision)=active.committed_frontier?;
+        Some((generation,revision,active.committed_incarnation?))
+    }
+
+    /// 🗄️ Returns the incarnation committed by this exact mounted archive replacement.
+    pub fn artifact_store_archive_replacement_incarnation(&self,handle:ArtifactEnvelopeDecodeOperationHandle,authority:(semio_framework_job::OperationId,u64,[u8;32],semio_framework_job::OriginalSourceBinding,(u64,u64)))->Option<u64>{
+        let active=self.store_replacement_jobs.get(handle.operation.0).filter(|active|active.operation==handle.operation&&active.generation==handle.generation&&active.mounted_archive==Some(authority))?;
+        active.committed_frontier?;
+        active.committed_incarnation
+    }
+
     /// 🔎️ Rejects stale, closed, full, or over-byte page ingress before the producer copies its raw owner.
     pub fn preflight_artifact_envelope_ingress_page(&self, stores: &InstanceStores<A>, handle: ArtifactEnvelopeDecodeOperationHandle, page_bytes: usize) -> Result<(), Fault> {
         if stores.artifact_generation_now() != handle.generation {

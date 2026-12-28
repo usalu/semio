@@ -1,0 +1,54 @@
+[
+  {
+    "case": "owned",
+    "expected": "exact"
+  },
+  {
+    "case": "foreign",
+    "expected": "refused"
+  },
+  {
+    "case": "changed-id-owner",
+    "expected": "refused"
+  },
+  {
+    "case": "changed-child-revision",
+    "expected": "refused"
+  },
+  {
+    "case": "excess-capacity",
+    "expected": "refused"
+  },
+  {
+    "case": "cancel",
+    "expected": "closed"
+  },
+  {
+    "case": "duplicate-roster",
+    "expected": "refused"
+  },
+  {
+    "case": "missing-roster",
+    "expected": "refused"
+  },
+  {
+    "case": "long-roster",
+    "expected": "exact"
+  },
+  {
+    "case": "excess-roster",
+    "expected": "refused"
+  },
+  {
+    "case": "changed-root",
+    "expected": "refused"
+  },
+  {
+    "case": "excess-id-characters",
+    "expected": "refused"
+  },
+  {
+    "case": "excess-id-bytes",
+    "expected": "refused"
+  }
+]

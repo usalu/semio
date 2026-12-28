@@ -92,12 +92,20 @@ pub fn shell_context_menu_item_from_spec(spec: semio_ui_declaration::ui::Context
     }
 }
 
-pub fn scope_context_menu_items(items: &mut [ContextMenuItem], window_id: &str) {
+pub fn scope_context_menu_items(items: &mut [ContextMenuItem], window_id: &str, surface_id: Option<&str>) {
     for item in items {
         if let Some(action) = item.action.as_mut() {
-            scope_action_to_window(action, window_id);
+            scope_action_to_surface(action, window_id, surface_id);
         }
-        scope_context_menu_items(&mut item.children, window_id);
+        scope_context_menu_items(&mut item.children, window_id, surface_id);
+    }
+}
+
+pub fn scope_action_to_surface(action: &mut ActionDescriptor, window_id: &str, surface_id: Option<&str>) {
+    scope_action_to_window(action, window_id);
+    if let (Some(surface_id), Some(semio_framework::DslValue::Object(args))) = (surface_id, action.args.as_mut()) {
+        args.retain(|(key, _)| key != "surfaceId");
+        args.push(("surfaceId".into(), semio_framework::DslValue::String(surface_id.into())));
     }
 }
 

@@ -11,45 +11,31 @@ use crate::standards::v2_0::subsets::any::schema::snapshot::{GltfAccessorType, G
 use semio_s_artifact_stdio_gltf_draco as draco;
 pub use semio_s_artifact_stdio_gltf_draco::{DracoAttribute, DracoComponent, DracoLimits, DracoMesh, DracoRefusal};
 use serde::{Deserialize, Serialize};
+
+#[path = "🔎️accessor-view/🦀️.rs"]
+mod accessor_view;
+pub use accessor_view::GltfFloatAccessorView;
+#[path = "📡️data-uri/🦀️.rs"]
+pub mod data_uri;
 //#region 🔖️Base64
 /// 🔤️ Standard base64 alphabet (RFC 4648 §4) — glTF `data:` URIs never use the URL-safe variant.
 const B64_TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-/// 🔎️ The inverse of [`B64_TABLE`]; `0xff` marks a byte outside the alphabet.
-const B64_VALUES: [u8; 256] = {
-    let mut values = [0xffu8; 256];
-    let mut index = 0;
-    while index < 64 {
-        values[B64_TABLE[index] as usize] = index as u8;
-        index += 1;
-    }
-    values
-};
 /// 🔓️ Decodes standard base64, tolerating embedded whitespace and `=` padding (real-world
 /// `data:` URIs are sometimes line-wrapped by whatever authored them).
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn b64_decode(data: &str) -> Result<Vec<u8>, String> {
-    let mut out = Vec::with_capacity(data.len() / 4 * 3 + 3);
-    let mut buf = 0u32;
-    let mut bits = 0u32;
-    for ch in data.bytes().filter(|&b| b != b'=' && !b.is_ascii_whitespace()) {
-        let val = B64_VALUES[ch as usize];
-        if val == 0xff {
-            return Err("invalid base64 character".into());
-        }
-        buf = (buf << 6) | u32::from(val);
-        bits += 6;
-        if bits >= 8 {
-            bits -= 8;
-            out.push((buf >> bits) as u8);
-            buf &= (1 << bits) - 1;
-        }
-    }
-    Ok(out)
+    decode_payload(data, data_uri::DataUriEncoding::Base64, data.len() / 4 * 3 + 3)
 }
 /// 🔒️ Encodes standard base64 with `=` padding.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn b64_encode(data: &[u8]) -> String {
     let mut out = String::with_capacity(data.len().div_ceil(3) * 4);
+    append_base64(&mut out, data);
+    out
+}
+
+/// 🔤️ Appends standard base64 bytes to an existing output buffer.
+pub fn append_base64(out: &mut String, data: &[u8]) {
     for chunk in data.chunks(3) {
         let b0 = chunk[0] as u32;
         let b1 = if chunk.len() > 1 { chunk[1] as u32 } else { 0 };
@@ -60,41 +46,55 @@ pub fn b64_encode(data: &[u8]) -> String {
         out.push(if chunk.len() > 1 { B64_TABLE[((n >> 6) & 63) as usize] as char } else { '=' });
         out.push(if chunk.len() > 2 { B64_TABLE[(n & 63) as usize] as char } else { '=' });
     }
-    out
 }
 /// 💯️ Resolves `%XX` escapes (RFC 3986 §2.1); a `%` without two hex digits is refused.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn percent_decode(text: &str) -> Result<Vec<u8>, String> {
-    let mut out = Vec::with_capacity(text.len());
-    let mut bytes = text.bytes();
-    while let Some(byte) = bytes.next() {
-        if byte != b'%' {
-            out.push(byte);
-            continue;
-        }
-        let mut digit = || bytes.next().and_then(|digit| (digit as char).to_digit(16)).ok_or("invalid percent escape");
-        let high = digit()?;
-        out.push((high * 16 + digit()?) as u8);
-    }
-    Ok(out)
+    decode_payload(text, data_uri::DataUriEncoding::Percent, text.len())
 }
+fn decode_payload(text: &str, encoding: data_uri::DataUriEncoding, capacity: usize) -> Result<Vec<u8>, String> {
+    let mut output = Vec::with_capacity(capacity);
+    data_uri::visit_data_payload(text, encoding, |byte| output.push(byte)).map_err(|error| error.to_string())?;
+    Ok(output)
+}
+
 /// 🌐️ Decodes a `data:` URI (buffer.uri/image.uri) in either form: `;base64` or percent-encoded.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn decode_data_uri(uri: &str) -> Result<Vec<u8>, String> {
-    let rest = uri.strip_prefix("data:").ok_or("not a data: uri")?;
-    let comma = rest.find(',').ok_or("data uri missing ',' separator")?;
-    let (meta, payload) = (&rest[..comma], &rest[comma + 1..]);
-    if meta.ends_with(";base64") {
-        b64_decode(payload)
-    } else {
-        percent_decode(payload)
+    use data_uri::DataUriEncoding;
+    let (payload, encoding) = data_uri::data_uri_payload(uri).map_err(|error| error.to_string())?;
+    match encoding {
+        DataUriEncoding::Base64 => b64_decode(payload),
+        DataUriEncoding::Percent => percent_decode(payload),
     }
 }
-/// 🌐️ Encodes `bytes` as a `data:<media_pub type>;base64,<payload>` URI.
+
+/// 🌐️ Encodes bytes as a base64 data URI.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn encode_data_uri(media_type: &str, bytes: &[u8]) -> String {
-    format!("data:{media_type};base64,{}", b64_encode(bytes))
+    try_encode_data_uri(media_type, bytes).expect("glTF data URI fits in memory")
 }
+
+/// 📦️ Encodes a data URI with checked length and fallible allocation.
+pub fn try_encode_data_uri(media_type: &str, bytes: &[u8]) -> Result<String, semio_framework_value::ValueError> {
+    use semio_framework_value::{ValueError, ValueRefusalKind};
+    let size = data_uri_encoded_len(media_type, bytes.len())
+        .ok_or_else(|| ValueError::literal(ValueRefusalKind::OwnershipLimit, "glTF data URI size overflow"))?;
+    let mut output = String::new();
+    output.try_reserve_exact(size)
+        .map_err(|_| ValueError::literal(ValueRefusalKind::AllocationFailed, "glTF data URI allocation failed"))?;
+    output.push_str("data:");
+    output.push_str(media_type);
+    output.push_str(";base64,");
+    append_base64(&mut output, bytes);
+    Ok(output)
+}
+
+/// 📏️ Bounds the base64 data URI length before any resource copy or encoding.
+pub fn data_uri_encoded_len(media_type: &str, bytes: usize) -> Option<usize> {
+    bytes.div_ceil(3).checked_mul(4)?.checked_add(media_type.len())?.checked_add(13)
+}
+
 //#endregion 🔖️Base64
 //#region 🔖️Json
 /// 🔎️ The member `name` of a retained JSON object.
@@ -129,16 +129,20 @@ pub fn json_text(json: Option<&GltfJson>) -> Option<&str> {
 //#endregion 🔖️Json
 //#region 🔖️AccessorModel
 impl GltfComponentType {
-    pub fn from_code(code: u64) -> Result<Self, String> {
-        Ok(match code {
+    fn known_code(code: u64) -> Option<Self> {
+        Some(match code {
             5120 => Self::Byte,
             5121 => Self::UnsignedByte,
             5122 => Self::Short,
             5123 => Self::UnsignedShort,
             5125 => Self::UnsignedInt,
             5126 => Self::Float,
-            other => return Err(format!("unsupported accessor.componentType {other}")),
+            _ => return None,
         })
+    }
+
+    pub fn from_code(code: u64) -> Result<Self, String> {
+        Self::known_code(code).ok_or_else(|| format!("unsupported accessor.componentType {code}"))
     }
 
     pub fn code(self) -> u64 {
@@ -169,6 +173,23 @@ impl GltfComponentType {
         })
     }
 }
+impl semio_framework_value::native_decoding::owned::NativeReceiveTryMap<u64> for GltfComponentType {
+    fn validate_native(code: &u64) -> Result<(), semio_framework_value::ValueError> {
+        Self::known_code(*code).map(|_| ()).ok_or_else(|| {
+            semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "unsupported accessor.componentType")
+        })
+    }
+
+    fn from_valid_native(code: u64) -> Self {
+        Self::known_code(code).expect("component type was validated")
+    }
+}
+
+impl<I: semio_framework_value::native_decoding::owned::tree::NativeValueSource + ?Sized> semio_framework_value::NativeReceive<I> for GltfComponentType {
+    type Receiver = semio_framework_value::native_decoding::owned::NativeTryMappedReceiver<I, u64, Self>;
+    fn receiver() -> Self::Receiver { Self::Receiver::new() }
+}
+
 impl std::str::FromStr for GltfAccessorType {
     type Err = String;
 
@@ -707,3 +728,7 @@ pub fn scene_geometry(document: &GltfDocument, buffers: &[Vec<u8>]) -> (Vec<[f64
     (positions, triangles, Vec::new())
 }
 //#endregion 🔖️SceneGeometry
+
+#[cfg(test)]
+#[path = "🧵️json-source/🦀️.rs"]
+mod json_source;

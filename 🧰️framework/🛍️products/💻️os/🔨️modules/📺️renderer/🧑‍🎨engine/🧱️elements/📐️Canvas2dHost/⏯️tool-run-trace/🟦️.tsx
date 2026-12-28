@@ -7,37 +7,15 @@
 // #endregion 🧲️Header
 
 // #region 🔌️Adapters
-import { useEffect, useMemo, useRef } from "../../⚛️react-port/🟦️.ts";
-import { resolveColorHex } from "@semio-tech/ui-styling";
-import {
-  TOOL_RUN_TRACE_HIGHLIGHT_PAINT,
-  TOOL_RUN_TRACE_METRICS,
-  TOOL_RUN_TRACE_VERDICT_PAINT,
-  TOOL_RUN_TRACE_VISIBLE_ALL,
-  toolRunTraceDataAttributes,
-  toolRunTraceFade,
-  toolRunTraceShows,
-  usePrefersReducedMotion,
-  useToolRunTraceStore,
-  type ToolRunTraceRecordStore,
-  type ToolRunTraceVisibility,
-} from "../../🌐️World3dHost/⏯️tool-run-trace/🟦️.tsx";
+import { useCanvasAppearanceSync, useShellScopeOptional } from "@semio-tech/ui-react";
+import { useEffect, useRef } from "../../⚛️react-port/🟦️.ts";
+import { resolveToolRunTracePalette, type ToolRunTracePalette, TOOL_RUN_TRACE_METRICS, TOOL_RUN_TRACE_VERDICT_PAINT, TOOL_RUN_TRACE_VISIBLE_ALL, toolRunTraceDataAttributes, toolRunTraceFade, toolRunTraceShows, usePrefersReducedMotion, useToolRunTraceStore, type ToolRunTraceRecordStore, type ToolRunTraceVisibility } from "../../⏯️tool-run-trace/🟦️.tsx";
 import type { ToolRunTraceCursor } from "@semio-tech/framework/tool-run";
 // #endregion 🔌️Adapters
 
 //#region 🖌️Paint
 /** 🧭️ The canvas camera the host's own `worldToScreenLogical` uses: screen = (world − camera) · zoom + viewport / 2. */
 export type ToolRunTrace2dCamera = { readonly x: number; readonly y: number; readonly zoom: number };
-
-/** 🎨️ Resolved `#rrggbb` per verdict plus the highlight — resolve once per theme, not per frame. */
-export type ToolRunTrace2dPalette = { readonly fill: Readonly<Record<keyof typeof TOOL_RUN_TRACE_VERDICT_PAINT, string>>; readonly highlight: string };
-
-export function resolveToolRunTrace2dPalette(): ToolRunTrace2dPalette {
-  return {
-    fill: { testing: resolveColorHex(TOOL_RUN_TRACE_VERDICT_PAINT.testing.fill), success: resolveColorHex(TOOL_RUN_TRACE_VERDICT_PAINT.success.fill), warning: resolveColorHex(TOOL_RUN_TRACE_VERDICT_PAINT.warning.fill), danger: resolveColorHex(TOOL_RUN_TRACE_VERDICT_PAINT.danger.fill) },
-    highlight: resolveColorHex(TOOL_RUN_TRACE_HIGHLIGHT_PAINT),
-  };
-}
 
 /** 🖌️ The 2d paint surface this layer needs — a `CanvasRenderingContext2D` subset, so probes can record it. */
 export type ToolRunTrace2dContext = Pick<CanvasRenderingContext2D, "save" | "restore" | "setTransform" | "fill" | "stroke" | "fillStyle" | "strokeStyle" | "globalAlpha" | "lineWidth">;
@@ -55,7 +33,7 @@ export function paintToolRunTrace2d(
   camera: ToolRunTrace2dCamera,
   viewport: { readonly width: number; readonly height: number; readonly pixelRatio: number },
   pathForShape: (shape: number) => Path2D | null,
-  palette: ToolRunTrace2dPalette,
+  palette: ToolRunTracePalette,
   visibility: ToolRunTraceVisibility = TOOL_RUN_TRACE_VISIBLE_ALL,
   pulse = 1,
   focus: bigint | null = null,
@@ -118,13 +96,21 @@ export function ToolRunTrace2dLayer({ lane, camera, pathForShape, visibility = T
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const prefersReduced = usePrefersReducedMotion();
   const still = reducedMotion ?? prefersReduced;
-  const palette = useMemo(resolveToolRunTrace2dPalette, []);
+  const scope = useShellScopeOptional();
+  const palette = useRef<ToolRunTracePalette | null>(null);
+  const invalidate = useRef<(() => void) | null>(null);
+  useCanvasAppearanceSync(() => {
+    palette.current = null;
+    invalidate.current?.();
+  }, true, scope?.rootRef.current ?? undefined);
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
-    let frame = 0;
+    let frame: number | null = null;
+    const schedule = () => { frame ??= requestAnimationFrame(paint); };
     const paint = (time: number) => {
+      frame = null;
       const pixelRatio = window.devicePixelRatio || 1;
       const width = canvas.clientWidth;
       const height = canvas.clientHeight;
@@ -135,12 +121,21 @@ export function ToolRunTrace2dLayer({ lane, camera, pathForShape, visibility = T
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       const pulse = still ? 1 : 0.6 + 0.4 * Math.abs(Math.sin((time * Math.PI) / TOOL_RUN_TRACE_METRICS.testingPulseMs));
-      paintToolRunTrace2d(ctx, store, camera, { width, height, pixelRatio }, pathForShape, palette, visibility, pulse, focus);
-      if (!still && (focus !== null || store.newestTesting !== null)) frame = requestAnimationFrame(paint);
+      paintToolRunTrace2d(ctx, store, camera, { width, height, pixelRatio }, pathForShape, palette.current ??= resolveToolRunTracePalette(scope?.rootRef.current ?? canvas), visibility, pulse, focus);
+      if (!still && (focus !== null || store.newestTesting !== null)) schedule();
     };
-    frame = requestAnimationFrame(paint);
-    return () => cancelAnimationFrame(frame);
-  }, [store, version, camera.x, camera.y, camera.zoom, pathForShape, palette, visibility, still, focus]);
+    invalidate.current = schedule;
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
+    observer?.observe(canvas);
+    window.addEventListener("resize", schedule);
+    schedule();
+    return () => {
+      invalidate.current = null;
+      observer?.disconnect();
+      window.removeEventListener("resize", schedule);
+      if (frame !== null) cancelAnimationFrame(frame);
+    };
+  }, [scope, store, version, camera.x, camera.y, camera.zoom, pathForShape, visibility, still, focus]);
   return <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true" data-slot="tool-run-trace-2d" {...toolRunTraceDataAttributes(store)} />;
 }
 //#endregion 🧩️Layer

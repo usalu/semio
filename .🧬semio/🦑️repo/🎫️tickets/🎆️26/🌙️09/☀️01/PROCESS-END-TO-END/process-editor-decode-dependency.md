@@ -1,0 +1,7 @@
+# Process editor retirement decoding dependency
+
+The active release cargo-release-00-lean.log reports E0433 from semio-s-artifact-process-process3d-editor, not from process3d-edit-store. The editor crate directly includes 📬️store-preparation/🦀️.rs as a module, so it must declare the referenced loan crate itself; the separate store crate already declares it and its dependency is not transitive into the editor. Play reexports that store crate rather than directly including the file. The sole direct Process reference is the failing method signature.
+
+The failed source capture lacks the editor dependency. A concurrent live change has already added semio-framework-value-native-decoding-loan to the editor Cargo.toml; both editor and store manifest paths resolve to the existing owner package with that exact name. No duplicate fix or peer edits were made. This statically addresses the unresolved-crate error for the next fresh capture; no compiler was run and it does not repair the already captured build.
+
+Lockfile follow-up: 🌎️hub/Cargo.lock already contained the direct editor dependency and package record. The standalone Process3D Cargo.lock had the package and store dependency but lacked the editor edge; added exactly the sorted editor dependency entry after coordination. Both lockfiles now have one editor edge and one loan package record, with sorted editor dependencies. This is a static consistency check, not a Cargo --locked build; no Cargo command or unlocked fallback ran.

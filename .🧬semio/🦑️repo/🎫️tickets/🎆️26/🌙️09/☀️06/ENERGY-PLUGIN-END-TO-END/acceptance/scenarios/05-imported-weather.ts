@@ -92,6 +92,12 @@ async function exercise(context: Context, requests: string[]): Promise<void> {
   if (!context.pending("station summary names the file", await shows(context, new RegExp(STATION, "u"), 60_000), await faults(context))) return;
   const summary = await text(context);
   context.pending("summary states coordinates and temperatures", /-?\d+\.\d+\s*°/u.test(summary) && summary.includes("°C"), await faults(context));
+  const {stationControls} = JSON.parse(readFileSync(energyModel("editor", "modes", "edit", "windows", "simulation", "tests", "fixtures", "bind-epw", ".json"), "utf8"));
+  const [open, refresh] = stationControls.en.map((label: string, index: number) => entry(context, new RegExp(`^(?:${label}|${stationControls.de[index]})$`, "u")));
+  if (context.pending("a loaded station can still be opened and refreshed", await open.isVisible() && await refresh.isVisible())) {
+    await open.click({timeout: 10_000});
+    context.pending("opening linked weather returns to the model's station", await until(async () => await refresh.isVisible() && (await text(context)).includes(STATION), 30_000, 200), await faults(context));
+  }
   await context.shot("summary");
   const first = await simulate(context, "imported");
   context.pending("a new simulation uses the linked weather revision", first.mean !== undefined && Math.abs(first.mean - file.mean) < 0.15 && Boolean(first.figures), `mean ${first.mean ?? "none"}; figures ${first.figures || "none"}`);

@@ -15,7 +15,7 @@ import { styleVariants, type StyleVariantProps } from "../../🔨️modules/🧬
 import { ControlHotkeyBadge } from "../../🔨️modules/⌨️control-hotkey-presentation/🟦️.tsx";
 import { chromeControlGroupClass, chromeControlGroupSiblingDividerClass, chromeControlItemClass } from "../../🔨️modules/🎛️chrome-control-presentation/🟦️.ts";
 import { useLevel, type Level } from "../🌈️Surface/🟦️.tsx";
-import { Label, useControlInlineText, useControlAccessibleLabel, useControlTooltipText } from "../🏷️Label/🟦️.tsx";
+import { Label, useControlLabels } from "../🏷️Label/🟦️.tsx";
 import { type ControlIcon, renderControlIcon } from "../🔣️Icons/🟦️.tsx";
 import { PropertyValueColumnContext } from "../🌳️Tree/📏️row-alignment/🟦️.tsx";
 // #endregion 🔌️Adapters
@@ -109,11 +109,9 @@ function ButtonGroupItem({ className, children, id, icon, text, asChild = false,
   const context = reactHostPort.useContext(ButtonGroupContext);
   const level = context.level ?? "base";
   const childContent = asChild && React.isValidElement<{ children?: React.ReactNode }>(children) ? children.props.children : children;
-  const inlineText = useControlInlineText(id, text);
-  const content = inlineText && typeof childContent === "string" && childContent.trim() === inlineText.trim() ? null : childContent;
-  const accessibleLabel = useControlAccessibleLabel(id, text);
   const inValueColumn = reactHostPort.useContext(PropertyValueColumnContext);
-  const tooltipText = useControlTooltipText(id, text, { always: inValueColumn });
+  const { inlineText, accessibleLabel, tooltipText } = useControlLabels(id, text, { always: inValueColumn });
+  const content = inlineText && typeof childContent === "string" && childContent.trim() === inlineText.trim() ? null : childContent;
   const ariaLabel = inlineText && !inValueColumn ? undefined : accessibleLabel;
 
   const decorations = (

@@ -1,6 +1,6 @@
 /** 🪟️ Panel exclusivity of the shell's anchored panels: opening a panel closes the open panels on its edge whose span would overlap it, in the same step, and Escape closes the one opened last. The geometric rule is `appPanelsToCloseV1` of `@semio-tech/ui-react`, shared with the window panes. */
 import { useCallback, useEffect, useLayoutEffect, useRef, type Dispatch } from "../../⚛️react-port/🟦️.ts";
-import { ANCHORS, ESCAPE_RANK_PANEL_V1, ESCAPE_RANK_PANE_V1, activeShellRoot, registerEscapeSurfaceV1, appPanelEscapeTargetV1, appPanelSpanV1, appPanelsToCloseV1, type Anchor } from "@semio-tech/ui-react";
+import { ANCHORS, ESCAPE_RANK_PANEL_V1, ESCAPE_RANK_PANE_V1, shellOwnsInputV1, registerEscapeSurfaceV1, appPanelEscapeTargetV1, appPanelSpanV1, appPanelsToCloseV1, type Anchor } from "@semio-tech/ui-react";
 import { keyboardStepBackV1 } from "../../../../../../../../🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🟦️.ts";
 import type { ShellAction } from "../../🐚️Shell/🎛️shell-actions/🟦️.ts";
 import { resolveUpdatable } from "../../🐚️Shell/🗃️state-shapes/🟦️.ts";
@@ -23,9 +23,11 @@ export function panelOpenClosesV1(anchor: Anchor, geometry: PanelOpenGeometryV1)
 }
 
 /** 🔭️ The anchored panels the DOM currently paints, with their measured widths, keyed by anchor. */
-export function measureOpenPanelWidthsV1(root: ParentNode): Partial<Record<Anchor, number>> {
+export function measureOpenPanelWidthsV1(root: HTMLElement): Partial<Record<Anchor, number>> {
   const widths: Partial<Record<Anchor, number>> = {};
-  for (const element of root.querySelectorAll<HTMLElement>('[data-slot="panel"][data-panel-visible="true"][data-anchor]')) widths[element.dataset.anchor as Anchor] = element.getBoundingClientRect().width;
+  for (const element of root.querySelectorAll<HTMLElement>('[data-slot="panel"][data-panel-visible="true"][data-anchor]')) {
+    if (shellOwnsInputV1(root, element)) widths[element.dataset.anchor as Anchor] = element.getBoundingClientRect().width;
+  }
   return widths;
 }
 
@@ -90,7 +92,7 @@ export function useExclusivePanelDispatchV1(dispatch: Dispatch<ShellAction>, pan
   const lastCanvasRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
     const remember = (event: FocusEvent): void => {
-      if (event.target instanceof HTMLElement && event.target.matches('[role="application"]')) lastCanvasRef.current = event.target;
+      if (shellOwnsInputV1(rootRef.current(), event.target) && event.target instanceof HTMLElement && event.target.matches('[role="application"]')) lastCanvasRef.current = event.target;
     };
     document.addEventListener("focusin", remember);
     return () => document.removeEventListener("focusin", remember);
@@ -99,7 +101,7 @@ export function useExclusivePanelDispatchV1(dispatch: Dispatch<ShellAction>, pan
     const reached = (event: KeyboardEvent): HTMLElement | null => {
       const shell = rootRef.current();
       if (!shell || event.defaultPrevented || selectionPendingRef.current()) return null;
-      return (event.target instanceof Node && shell.contains(event.target)) || activeShellRoot() === shell ? shell : null;
+      return shellOwnsInputV1(shell, event.target) ? shell : null;
     };
     const releaseSteps = registerEscapeSurfaceV1(ESCAPE_RANK_PANE_V1 + 0.5, (event) => {
       const shell = reached(event);

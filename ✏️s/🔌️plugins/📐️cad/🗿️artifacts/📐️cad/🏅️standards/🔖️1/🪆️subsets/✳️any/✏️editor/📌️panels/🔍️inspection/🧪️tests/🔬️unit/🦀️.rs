@@ -55,6 +55,39 @@ async fn summary_counts_every_pane_object_without_a_selection() {
 }
 
 #[semio_framework_async_macros::async_test]
+async fn installed_shape_geometry_stat_projects_native_shape_census() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🔌️shape-geometry-contribution.json")).expect("shape contribution fixture");
+    let enabled = semio_s_artifact_cad_cad_inferences::accepted_cad_computer_stat_ids(fixture["enabledContributions"].as_str().expect("enabled contribution JSON"));
+    let disabled = semio_s_artifact_cad_cad_inferences::accepted_cad_computer_stat_ids(fixture["disabledContributions"].as_str().expect("disabled contribution JSON"));
+    let module_id = fixture["moduleId"].as_str().expect("module id");
+    let stat_id = fixture["statId"].as_str().expect("stat id");
+    assert!(enabled.iter().any(|entry| entry == &(module_id.to_string(), stat_id.to_string())));
+    assert!(disabled.is_empty());
+
+    let labels = cad_labels(&ViewModel::new(Locale::En, Terminology::Native));
+    let active_view = view(forest_play_scene(), CadPlayRuntime::default());
+    let expected_shape_objects = active_view.panes.pane(CadPaneId::Shape).objects.len();
+    let expected_metrics = aec_stats::measure_shape_geometry(&active_view).expect("forest Shape geometry measurements");
+    let active = projected(build_properties_panel_with_computers(&active_view, labels, None, &TreeWindows::unhosted(), &enabled).expect("enabled shape stat panel"));
+    let inactive = projected(build_properties_panel_with_computers(&view(forest_play_scene(), CadPlayRuntime::default()), labels, None, &TreeWindows::unhosted(), &disabled).expect("disabled shape stat panel"));
+    assert!(active.contains("cad-play-inspector.computer.spatial.shape.geometry.objectCount"), "{active}");
+    assert!(active.contains(&format!("Shape Objects: {expected_shape_objects}")), "{active}");
+    for (key, value, unit, decimals) in [
+        ("solidCount", expected_metrics[0], "", 0),
+        ("totalVolume", expected_metrics[1], "m³", 3),
+        ("totalSurfaceArea", expected_metrics[2], "m²", 3),
+        ("sizeX", expected_metrics[3], "m", 3),
+        ("sizeY", expected_metrics[4], "m", 3),
+        ("sizeZ", expected_metrics[5], "m", 3),
+    ] {
+        assert!(active.contains(&format!("cad-play-inspector.computer.spatial.shape.geometry.{key}")), "{active}");
+        assert!(active.contains(&entry_text(value, decimals, unit, Locale::En)), "{active}");
+    }
+    assert!(!inactive.contains("cad-play-inspector.computer.spatial.shape.geometry."), "{inactive}");
+}
+
+#[semio_framework_async_macros::async_test]
 async fn live_object_selection_renders_its_fields() {
     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let working = forest_working_scene();
@@ -277,4 +310,46 @@ async fn a_selected_component_shows_its_measures() {
     let two = format!("{}.face.1", object.id);
     let both = forest_object_panel(&english, &[one.as_str(), two.as_str()]);
     assert!(both.contains("cad-play-inspector.component.count.face") && both.contains("cad-play-inspector.component.area"), "{both}");
+}
+
+
+#[semio_framework_async_macros::async_test]
+async fn aec_estimates_require_the_exact_installed_roster_and_localize_the_authored_fields() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let fixture: Vec<serde_json::Value> = serde_json::from_str(include_str!("🧫️fixtures/🔌️aec-contributions.json")).expect("AEC contribution fixture");
+    let view = view(default_document(), CadPlayRuntime::default());
+    let render = |locale, active: &[(String, String)]| {
+        let labels = cad_labels(&ViewModel::new(locale, Terminology::Native));
+        projected(build_properties_panel_with_computers(&view, labels, None, &TreeWindows::unhosted(), active).expect("AEC panel"))
+    };
+    for (index, row) in fixture.iter().enumerate() {
+        let id = row["id"].as_str().unwrap();
+        let name = row["module"].as_str().unwrap();
+        let expected = (name.to_owned(), id.to_owned());
+        let other = &fixture[(index + 1) % fixture.len()];
+        let other_id = other["id"].as_str().unwrap();
+        let probe = row["probe"].as_str().unwrap();
+        let wire = serde_json::to_string(&[&row["contribution"]]).unwrap();
+        let enabled = semio_s_artifact_cad_cad_inferences::accepted_cad_computer_stat_ids(&wire);
+        assert_eq!(enabled, vec![expected]);
+        let target = format!("cad-play-inspector.computer.{id}.{probe}");
+        for (locale, lang) in [(Locale::En, "en"), (Locale::De, "de")] {
+            let panel = render(locale, &enabled);
+            assert!(panel.contains(row["label"][lang].as_str().unwrap()), "{panel}");
+            assert!(panel.contains(&target), "{panel}");
+            assert!(!panel.contains(&format!("cad-play-inspector.computer.{other_id}")), "{panel}");
+        }
+        let forest = &row["forest"];
+        let output = forest["output"].as_str().unwrap();
+        let target = format!("cad-play-inspector.computer.{id}.{output}");
+        let labels = cad_labels(&ViewModel::new(Locale::En, Terminology::Native));
+        let model = projected(build_properties_panel_with_computers(&crate::context::forest_view(), labels, None, &TreeWindows::unhosted(), &enabled).expect("forest AEC model"));
+        assert!(model.contains(&target) && model.contains(forest["formatted"].as_str().unwrap()), "{model}");
+        let forest_selection = forest["selection"].as_str().unwrap();
+        let selected = view_with_interaction(forest_play_scene(), CadPlayRuntime::default(), selecting(&[forest_selection]));
+        let selection = projected(build_properties_panel_with_computers(&selected, labels, None, &TreeWindows::unhosted(), &enabled).expect("forest AEC selection"));
+        assert!(selection.contains(&target), "{selection}");
+        let swapped = [(other["module"].as_str().unwrap().to_owned(), id.to_owned())];
+        assert!(!render(Locale::En, &swapped).contains(&target));
+    }
 }

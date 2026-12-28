@@ -178,8 +178,8 @@ export function wireRefusalLabelOptions(refusal: DagWireTypeRefusal | null, port
   };
 }
 
-export function syncOptionalGraphCanvasTheme(session: FrameworkGraphSession | null): void {
-  if (session?.setCanvasThemeJson) syncSessionCanvasTheme({ setCanvasThemeJson: session.setCanvasThemeJson.bind(session) });
+export function syncOptionalGraphCanvasTheme(session: FrameworkGraphSession | null, root?: HTMLElement): void {
+  if (session?.setCanvasThemeJson) syncSessionCanvasTheme({ setCanvasThemeJson: session.setCanvasThemeJson.bind(session) }, root);
 }
 //#endregion 🎯️GraphPickContract
 

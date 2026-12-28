@@ -1,0 +1,6 @@
+{
+  "known": ["known"],
+  "directories": ["known/empty", "unknown/nested/empty", "occupied/empty"],
+  "files": ["occupied/keep"],
+  "remaining": ["known", "known/empty", "occupied", "occupied/keep"]
+}

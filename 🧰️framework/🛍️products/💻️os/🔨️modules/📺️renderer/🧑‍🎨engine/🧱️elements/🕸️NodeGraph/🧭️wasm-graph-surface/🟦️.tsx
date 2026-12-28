@@ -4,12 +4,12 @@ import { ownWheel } from "../../🛞️own-wheel/🟦️.ts";
 import { WasmCanvas } from "@semio-tech/framework/canvas/react-renderer";
 import { CanvasPickMenu, ContextMenuController, SelectionMarquee, type CanvasPickTarget } from "@semio-tech/ui-react";
 import { type ActionDescriptor, type ContextMenuItemSpec, type NodeGraphScene, type PluginContextMenuRequest, type PluginContextMenuSurfaceTarget } from "@semio-tech/framework";
-import { openSurfaceContextMenu } from "@semio-tech/framework-os/modules/renderer/engine/elements/Interpreter/surface-menu";
+import { useWindowSurfaceMenuV1 } from "../../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
 import { parseSelectionDomainsFromSession, selectionGroupsFromDomains } from "@semio-tech/framework-os/modules/renderer/engine/elements/Interpreter/scene-host-contract";
 import { type GraphKeyboardPort, graphPinchWheelPlan } from "../🧰️graph-core/🟦️.ts";
 import { createGraphWheelClassifier, graphWheelZoomFactor } from "../🎥️camera/🟦️.ts";
 import { alignModeToDag, dagScreenToWorld, GraphSliderOverlays, SelectionAlignChrome } from "../🖼️dag-overlays/🟦️.tsx";
-import { CATALOGUE_DRAG_MIME, getActiveCatalogueDragPayload } from "@semio-tech/ui-react";
+import { CATALOGUE_DRAG_MIME, useCatalogueDrag } from "@semio-tech/ui-react";
 import { nodeGraphActions } from "@semio-tech/framework";
 import { editRowOptIn, paletteInsertRow } from "../✍️edit-rows/🟦️.ts";
 import { DEFAULT_NODE_GRAPH_VIEWPORT } from "../🧰️graph-core/🟦️.ts";
@@ -36,7 +36,9 @@ export function WasmGraphSurface({
   readonly onAction: (action: ActionDescriptor) => void;
   readonly keyboardPort: React.MutableRefObject<GraphKeyboardPort | null>;
 }) {
+  const transfer = useCatalogueDrag();
   const { sessionRef, paintOverlays, onCanvasResize, emitInteractionState, dispatch, containerRef, sceneRef, windowInstanceId, mapContextMenu, shellContextMenuFallback, setContextMenu, sessionFactory, onSessionReady, labelCanvasRef, selectionBounds, marquee, gestureRecognizer, pinchLogScaleRef, sliderStateJson, overlaySize, sliderLane, contextMenuTitleLabel, contextMenu } = useWindowInstanceIdState({ scene, onAction, controllerId, surfaceId });
+  const startMenu = useWindowSurfaceMenuV1(controllerId, surfaceId, editable && !!requestContextMenu, setContextMenu);
   const { pickInteraction, dispatchGraphEdits } = useDispatchGraphEditsState({ keyboardPort, sessionRef, paintOverlays, emitInteractionState, dispatch, containerRef, sceneRef });
   const [wheelClassifier] = React.useState(() => createGraphWheelClassifier());
   const wheelLogScaleRef = React.useRef(0);
@@ -58,7 +60,7 @@ export function WasmGraphSurface({
         if (!editable || !requestContextMenu) return;
         event.preventDefault();
         event.stopPropagation();
-        void (async () => {
+        void startMenu(event.currentTarget, async (openMenu) => {
           const session = sessionRef.current;
           const container = containerRef.current;
           let hits: NonNullable<PluginContextMenuSurfaceTarget["hits"]> = [];
@@ -79,26 +81,27 @@ export function WasmGraphSurface({
               domains = { nodes: [], edges: [], handles: [] };
             }
           }
-          const menu = await openSurfaceContextMenu(
+          const menu = await openMenu(
             requestContextMenu,
             {
               menu: { id: "nodeGraph", args: null },
               surface: { surfaceId, kind: "nodeGraph", hits, selection: selectionGroupsFromDomains(domains) },
-              windowInstanceId: windowInstanceId ?? undefined,
               point: { x: event.clientX, y: event.clientY },
             },
             mapContextMenu,
             shellContextMenuFallback,
           );
+          if (!menu) return;
           setContextMenu({ x: event.clientX, y: event.clientY, ...menu });
-        })();
+        });
       }}
       onPointerUp={emitInteractionState}
       onDragOver={(event) => {
-        if (editRowOptIn(scene.capabilitiesJson, editable).insert) event.preventDefault();
+        if (transfer.acceptsNative() && editRowOptIn(scene.capabilitiesJson, editable).insert) event.preventDefault();
       }}
       onDrop={(event) => {
-        const payload = event.dataTransfer.getData(CATALOGUE_DRAG_MIME) || event.dataTransfer.getData("text/plain") || getActiveCatalogueDragPayload() || "";
+        if (!transfer.acceptsNative()) return;
+        const payload = event.dataTransfer.getData(CATALOGUE_DRAG_MIME) || event.dataTransfer.getData("text/plain") || transfer.payload() || "";
         if (insertAt(payload, event.clientX, event.clientY)) event.preventDefault();
       }}
     >

@@ -85,12 +85,45 @@ pub struct GeometryRepresentation {
     #[value(required)]
     pub lod: Option<String>,
     pub description: String,
+    pub attributes: Vec<GeometryAttribute>,
+}
+
+#[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::NativeReceive, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[canonical_json(owner=semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub struct GeometryBlockSource {
+    pub camera2d: [GeometryWord; 3],
+    pub camera3d: [GeometryWord; 7],
+    pub description: String,
+    #[value(required)]
+    pub variant: Option<String>,
+    pub compatibility: Vec<GeometryCompatibilityRule>,
+}
+
+#[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::NativeReceive, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[canonical_json(owner=semio_framework_pack_json)]
+pub struct GeometryCompatibilityRule {
+    pub id: String,
+    pub source: String,
+    pub target: String,
+    pub bidirectional: bool,
+}
+
+impl GeometryCompatibilityRule {
+    pub(super) fn validate(&self) -> Result<(), &'static str> {
+        text(&self.id, true)?;
+        text(&self.source, true)?;
+        text(&self.target, true)?;
+        Ok(())
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::NativeReceive, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
 #[canonical_json(owner=semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 pub struct GeometryWire {
+    pub attributes: Vec<GeometryAttribute>,
+    pub authors: Vec<GeometryAuthor>,
     pub schema: String,
     pub part_kind: GeometryPart,
     pub presentation2d: Geometry2d,
@@ -98,6 +131,42 @@ pub struct GeometryWire {
     pub grips: Vec<GeometryGrip>,
     pub grip_kinds: Vec<GeometryGripKind>,
     pub representations: Vec<GeometryRepresentation>,
+    #[value(required)]
+    pub block_source: Option<GeometryBlockSource>,
+}
+
+#[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::NativeReceive, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[canonical_json(owner=semio_framework_pack_json)]
+pub struct GeometryAttribute {
+    pub key: String,
+    pub value: String,
+    #[value(required)]
+    pub definition: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::NativeReceive, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[canonical_json(owner=semio_framework_pack_json)]
+pub struct GeometryAuthor {
+    pub id: String,
+    pub name: String,
+    #[value(required)]
+    pub email: Option<String>,
+}
+
+impl GeometryAttribute {
+    pub(super) fn validate(&self) -> Result<(), &'static str> {
+        text(&self.key, false)?;
+        text(&self.value, false)?;
+        optional_text(&self.definition, false)
+    }
+}
+
+impl GeometryAuthor {
+    pub(super) fn validate(&self) -> Result<(), &'static str> {
+        text(&self.id, true)?;
+        text(&self.name, false)?;
+        optional_text(&self.email, false)
+    }
 }
 
 impl GeometryWord {
@@ -129,42 +198,95 @@ fn optional_word(value: &Option<GeometryWord>) -> Result<(), &'static str> {
 impl GeometryWire {
     /// 🛡️ Checks source profile, byte limits, exact finite words and all identity relationships.
     pub fn validate(&self, encoded_bytes: usize) -> Result<(), &'static str> {
+        self.validate_header(encoded_bytes)?;
+        if let Some(context) = &self.block_source {
+            for (index, row) in context.compatibility.iter().enumerate() {
+                row.validate()?;
+                for previous in &context.compatibility[..index] {
+                    if previous.id == row.id { return Err("duplicate-compatibility-id"); }
+                    if previous.source == row.source && previous.target == row.target { return Err("duplicate-compatibility-pair"); }
+                }
+            }
+        }
+        for row in &self.attributes { row.validate()?; }
+        for row in &self.authors { row.validate()?; }
+        for (index, row) in self.representations.iter().enumerate() {
+            row.validate()?;
+            if self.representations[..index].iter().any(|previous| previous.id == row.id) { return Err("duplicate-representation-id"); }
+        }
+        for (index, row) in self.grip_kinds.iter().enumerate() {
+            row.validate()?;
+            if self.grip_kinds[..index].iter().any(|previous| previous.id == row.id) { return Err("duplicate-grip-kind-id"); }
+        }
+        for (index, row) in self.grips.iter().enumerate() {
+            row.validate()?;
+            if self.grips[..index].iter().any(|previous| previous.id == row.id) { return Err("duplicate-grip-id"); }
+            if !self.grip_kinds.iter().any(|kind| kind.id == row.grip_kind) { return Err("unresolved-grip-kind"); }
+        }
+        Ok(())
+    }
+
+    pub(super) fn validate_header(&self, encoded_bytes: usize) -> Result<(), &'static str> {
         if encoded_bytes > super::codec::MAX_BYTES { return Err("encoded-budget-exceeded"); }
         if self.schema != super::codec::SCHEMA { return Err("foreign-schema"); }
-        let part=&self.part_kind;
-        text(&part.id,true)?;
-        for value in [&part.name,&part.label,&part.description] { text(value,false)?; }
-        optional_text(&part.icon,true)?; optional_text(&part.unit,true)?;
-        let planar=&self.presentation2d;
-        for value in [&planar.shape,&planar.color,&planar.icon_kind] { optional_text(value,false)?; }
-        for value in [&planar.radius,&planar.width,&planar.height] { optional_word(value)?; }
-        if let Some(values)=&self.presentation3d.orientation { for value in values { value.number()?; } }
-        if let Some(values)=&self.presentation3d.scale { for value in values { value.number()?; } }
+        let part = &self.part_kind;
+        text(&part.id, true)?;
+        for value in [&part.name, &part.label, &part.description] { text(value, false)?; }
+        optional_text(&part.icon, true)?;
+        optional_text(&part.unit, true)?;
+        let planar = &self.presentation2d;
+        for value in [&planar.shape, &planar.color, &planar.icon_kind] { optional_text(value, false)?; }
+        for value in [&planar.radius, &planar.width, &planar.height] { optional_word(value)?; }
+        if let Some(values) = &self.presentation3d.orientation { for value in values { value.number()?; } }
+        if let Some(values) = &self.presentation3d.scale { for value in values { value.number()?; } }
+        if let Some(context) = &self.block_source {
+            for word in context.camera2d.iter().chain(context.camera3d.iter()) { word.number()?; }
+            text(&context.description, false)?;
+            optional_text(&context.variant, false)?;
+            if context.compatibility.len() > super::codec::MAX_ROWS { return Err("compatibility-budget-exceeded"); }
+        }
+        if self.attributes.len() > super::codec::MAX_ROWS || self.authors.len() > super::codec::MAX_ROWS { return Err("attribution-budget-exceeded"); }
         if self.grips.len() > super::codec::MAX_ROWS || self.grip_kinds.len() > super::codec::MAX_ROWS { return Err("row-budget-exceeded"); }
         if self.representations.len() > super::codec::MAX_REPRESENTATION_ITEMS { return Err("representation-budget-exceeded"); }
-        for (index, row) in self.representations.iter().enumerate() {
-            text(&row.id, true)?;
-            text(&row.name, false)?;
-            text(&row.description, false)?;
-            optional_text(&row.lod, false)?;
-            if self.representations[..index].iter().any(|previous| previous.id == row.id) { return Err("duplicate-representation-id"); }
-            if let Some(url) = row.url.as_deref() { super::codec::representation_url(url)?; }
-            if row.tags.len() > super::codec::MAX_REPRESENTATION_ITEMS { return Err("representation-budget-exceeded"); }
-            for tag in &row.tags { text(tag, false)?; }
+        Ok(())
+    }
+}
+
+impl GeometryRepresentation {
+    pub(super) fn validate(&self) -> Result<(), &'static str> {
+        text(&self.id, true)?;
+        text(&self.name, false)?;
+        text(&self.description, false)?;
+        optional_text(&self.lod, false)?;
+        if let Some(url) = self.url.as_deref() {
+            super::codec::representation_url(url)?;
+            if super::bundle::referenced_slot(url)?.is_some() { return Err("unbound-catalog-asset-reference"); }
         }
-        for (index,kind) in self.grip_kinds.iter().enumerate() {
-            text(&kind.id,true)?;
-            for value in [&kind.name,&kind.label,&kind.color] { text(value,false)?; }
-            if !kind.default_rope_kind.is_empty() { return Err("rope-kind-unresolved"); }
-            if self.grip_kinds[..index].iter().any(|other| other.id==kind.id) { return Err("duplicate-grip-kind-id"); }
-        }
-        for (index,grip) in self.grips.iter().enumerate() {
-            text(&grip.id,true)?; text(&grip.grip_kind,true)?;
-            if self.grips[..index].iter().any(|other| other.id==grip.id) { return Err("duplicate-grip-id"); }
-            if !self.grip_kinds.iter().any(|kind| kind.id==grip.grip_kind) { return Err("unresolved-grip-kind"); }
-            grip.angle.number()?;grip.radius2d.number()?;grip.radius3d.number()?;
-            for value in grip.position.iter().chain(grip.direction.iter()) { value.number()?; }
-        }
+        if self.tags.len() > super::codec::MAX_REPRESENTATION_ITEMS { return Err("representation-budget-exceeded"); }
+        for tag in &self.tags { text(tag, false)?; }
+        if self.attributes.len() > super::codec::MAX_ROWS { return Err("attribution-budget-exceeded"); }
+        for row in &self.attributes { row.validate()?; }
+        Ok(())
+    }
+}
+
+impl GeometryGripKind {
+    pub(super) fn validate(&self) -> Result<(), &'static str> {
+        text(&self.id, true)?;
+        for value in [&self.name, &self.label, &self.color] { text(value, false)?; }
+        text(&self.default_rope_kind, false)?;
+        Ok(())
+    }
+}
+
+impl GeometryGrip {
+    pub(super) fn validate(&self) -> Result<(), &'static str> {
+        text(&self.id, true)?;
+        text(&self.grip_kind, true)?;
+        self.angle.number()?;
+        self.radius2d.number()?;
+        self.radius3d.number()?;
+        for value in self.position.iter().chain(self.direction.iter()) { value.number()?; }
         Ok(())
     }
 }

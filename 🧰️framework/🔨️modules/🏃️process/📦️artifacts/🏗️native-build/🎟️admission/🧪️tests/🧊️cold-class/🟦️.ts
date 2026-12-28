@@ -6,6 +6,7 @@ import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {dirname,join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
 import {requireTestToolV1} from "../../../../../🧪️testing/🧰️toolchain/🟦️.ts";
 import {ADMISSION_POLICY_V1,externalSourceV1,predictPeakBytesV1,recordedUnitPeakBytesV1,sourceKlocV1,startAdmissionBrokerV1,unitKeyV1,type AdmitRequestV1,type GrantGrowthPortV1,type UnitObservationV1} from "../../🟦️.ts";
 import requests from "../🧫️fixtures/🔣️.json" with {type:"json"};
@@ -92,14 +93,20 @@ test("a cold unit above the parent grant runs alone in the whole grant instead o
  }finally{rmSync(directory,{recursive:true,force:true});}
 });
 
-test("a unit that fits the grant but not the driver's own memory beside it waits a bounded time for growth, then runs alone instead of waiting for good",async()=>{
- for(const overheadMiB of [1161,1700]){
-  const asks:number[]=[],growth:GrantGrowthPortV1={local:()=>({origin:"h",totalMegabytes:32768,floorMegabytes:2048,interactiveReserveMegabytes:2048,budgetBasisPoints:10000,availableMegabytes:20000}),fleet:()=>[],acquire:async ask=>{asks.push(ask.waitMilliseconds);return {granted:false,reason:"timeout"};}};
-  const result=await admit({parentMiB:1536,source:base.source,measuredMiB:330,lines:0,overheadMiB,growth});
+test("driver overhead inside tolerance needs no ask and outside tolerance has a bounded wait",async()=>{
+ const database=new Database(":memory:");
+ const parentMiB=1536,measuredMiB=330,availableMegabytes=20000;
+ try{for(const {overheadMiB,asks:expectedAsks} of corpus.overheadCases){
+  const asks:number[]=[],growth:GrantGrowthPortV1={local:()=>({origin:"h",totalMegabytes:32768,floorMegabytes:2048,interactiveReserveMegabytes:2048,budgetBasisPoints:10000,availableMegabytes}),fleet:()=>[],acquire:async ask=>{asks.push(ask.waitMilliseconds);return {granted:false,reason:"timeout"};}};
+  const need=overheadMiB+Math.ceil(1.15*measuredMiB);
+  const oracle=database.query("SELECT CAST(((?1 - ?2) * 10000 > ?2 * ?3) OR (?1 > ?4) AS INTEGER) AS asks")
+    .get(need,parentMiB,ADMISSION_POLICY_V1.growth.toleranceBasisPoints,availableMegabytes) as {asks:number};
+  const result=await admit({parentMiB,source:base.source,measuredMiB,lines:0,overheadMiB,growth});
   expect(result.reply,String(overheadMiB)).toMatchObject({op:"verdict",admitted:true});
-  expect(asks).toEqual([ADMISSION_POLICY_V1.growth.overheadWaitMilliseconds]);
-  expect(result.predicted).toBe(Math.ceil(1.15*330*MiB));
- }
+  expect(oracle.asks).toBe(expectedAsks);
+  expect(asks).toEqual(Array<number>(expectedAsks).fill(ADMISSION_POLICY_V1.growth.overheadWaitMilliseconds));
+  expect(result.predicted).toBe(Math.ceil(1.15*measuredMiB*MiB));
+ }}finally{database.close();}
  expect(ADMISSION_POLICY_V1.growth.overheadWaitMilliseconds).toBeLessThan(ADMISSION_POLICY_V1.growth.waitMilliseconds);
 });
 
@@ -113,7 +120,7 @@ test("a queued unit that stalls on the driver's memory with nothing running is r
  try{
   expect(await first.next()).toMatchObject({op:"verdict",admitted:true});
   expect(await second.next()).toMatchObject({op:"verdict",admitted:false});
-  broker.observe({nonRustcBytes:1161*MiB,swapOutBytesPerSecond:null});
+  broker.observe({nonRustcBytes:1300*MiB,swapOutBytesPerSecond:null});
   first.socket.write(JSON.stringify({v:1,op:"done",exit:0,peakRssBytes:1100*MiB,userMs:1,sysMs:1,startMs:1,endMs:2,rmetaMs:null})+"\n");
   expect(await second.next()).toMatchObject({op:"verdict",admitted:true});
   expect(asks).toEqual([ADMISSION_POLICY_V1.growth.overheadWaitMilliseconds]);

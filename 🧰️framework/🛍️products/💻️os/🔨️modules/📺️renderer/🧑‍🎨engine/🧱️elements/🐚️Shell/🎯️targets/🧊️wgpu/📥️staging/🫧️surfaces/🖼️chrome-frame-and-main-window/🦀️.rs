@@ -12,7 +12,7 @@ impl SurfaceState {
     }
 
     pub fn chrome_maintenance_pending(&self, chrome: &ChromeState) -> bool {
-        self.world3d_retirement_pending() || chrome.chrome_present.maintenance.pending()
+        chrome.chrome_present.maintenance.pending()
     }
 
     /// 🪦 Advances exactly one retired scene owner under the ordinary frame maintenance budget.
@@ -28,7 +28,7 @@ impl SurfaceState {
     }
 
     /// 🪦 Advances exactly one retired scene owner inside the caller's own `context`, whose original source parent a superseded scene bridge needs to close.
-    pub fn advance_world3d_retirement_step_in(&mut self, context: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+    pub fn advance_world3d_retirement_step_in(&mut self, context: &mut semio_framework_job::StepContext<'_>, return_gpu: impl FnOnce(&mut infinite_world::world::WorldSceneState, semio_framework_value::retained_clone::RetainedCloneGrant) -> Result<semio_framework_value::RetainedCloneProgress, infinite_world::world::WorldNativeMeshFailure>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
         let Some((_, state)) = self.retired_world3d_states.front_mut() else { return Ok(false) };
         if context.retirement_should_yield() || context.retained_grant().maximum_items == 0 { return Ok(true); }
         self.world3d_retirement_fault = None;
@@ -50,6 +50,12 @@ impl SurfaceState {
                 return Ok(true);
             }
         }
+        let gpu_return = return_gpu(&mut state.scene, context.retained_grant()).map_err(|_| semio_framework_job::OriginalTurnFailure::from(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "original World GPU source return refused")))?;
+        context.consume_retained(gpu_return)?;
+        if gpu_return.copied_items != 0 {
+            context.consume_fuel(1);
+            return Ok(true);
+        }
         step_world3d_dynamic_retirement(state, context)?;
         if world3d_dynamic_retirement_terminal_is_empty(state) {
             self.advance_world3d_retirement_terminal();
@@ -57,7 +63,7 @@ impl SurfaceState {
         Ok(!self.retired_world3d_states.is_empty())
     }
 
-    pub fn close_component_world_step(&mut self, target: &semio_renderer_wgpu_contracts::ScenePointerTarget, grant: semio_framework_value::retained_clone::RetainedCloneGrant, context: &mut semio_framework_job::StepContext<'_>) -> Result<semio_framework_value::retained_clone::RetainedCloneStep,infinite_world::world::WorldSurfaceCloseFailure> {
+    pub fn close_component_world_step(&mut self, target: &semio_renderer_wgpu_contracts::ScenePointerTarget, grant: semio_framework_value::retained_clone::RetainedCloneGrant, context: &mut semio_framework_job::StepContext<'_>, return_gpu: impl FnOnce(&mut infinite_world::world::WorldSceneState, semio_framework_value::retained_clone::RetainedCloneGrant) -> Result<semio_framework_value::RetainedCloneProgress, infinite_world::world::WorldNativeMeshFailure>) -> Result<semio_framework_value::retained_clone::RetainedCloneStep,infinite_world::world::WorldSurfaceCloseFailure> {
         use semio_framework_value::{RetainedCloneProgress,RetainedCloneStep,ValueRefusalKind};
         use infinite_world::world::{WorldDynamicFault, WorldSurfaceCloseFailure, WorldTerrainMeshPublicationStep};
         if !matches!(target.kind, semio_ui_declaration::ui::SurfaceKind::World3d | semio_ui_declaration::ui::SurfaceKind::IconRender) {
@@ -85,6 +91,11 @@ impl SurfaceState {
             WorldTerrainMeshPublicationStep::Pending|WorldTerrainMeshPublicationStep::Complete=>Ok(RetainedCloneStep::Progress(terrain.ownership)),
             WorldTerrainMeshPublicationStep::Fault(fault)=>Err(WorldSurfaceCloseFailure::World(fault)),
             WorldTerrainMeshPublicationStep::Idle=>{
+                let gpu_return = return_gpu(&mut owner.value.scene, grant).map_err(|_| WorldSurfaceCloseFailure::World(WorldDynamicFault::Ownership(ValueRefusalKind::InvariantViolated)))?;
+                if gpu_return.copied_items != 0 {
+                    context.consume_fuel(1);
+                    return Ok(RetainedCloneStep::Progress(gpu_return));
+                }
                 if context.with_retained_loan(grant, |context| infinite_world::world::step_world3d_dynamic_retirement(&mut owner.value, context))? && infinite_world::world::world3d_dynamic_retirement_terminal_is_empty(&owner.value) {
                     self.component_world3d_retirement=None;
                     self.world3d_states.acknowledge_retired_owner();

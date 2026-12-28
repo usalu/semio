@@ -33,11 +33,16 @@ function useImageLabels() {
   return language ? PAINT2D_IMAGE_LABELS[language] : undefined;
 }
 
+type PlaceholderProps = { readonly layers: readonly PixelLayer[]; readonly camera: ObservedCameraRefV1 };
+
 /** ▫️ One neutral rectangle where each layer without a picture will appear, following the camera. */
-export function Paint2dImagePlaceholders({ layers, camera }: { readonly layers: readonly PixelLayer[]; readonly camera: ObservedCameraRefV1 }) {
+export function Paint2dImagePlaceholders(props: PlaceholderProps) {
+  return props.layers.length === 0 ? null : <ObservedImagePlaceholders {...props} />;
+}
+
+function ObservedImagePlaceholders({ layers, camera }: PlaceholderProps) {
   const text = useImageLabels();
   const view = useSyncExternalStore(camera.subscribe, () => camera.current, () => camera.current);
-  if (layers.length === 0) return null;
   const screen = (x: number, y: number) => [(x - view.x) * view.zoom, (y - view.y) * view.zoom] as const;
   return (
     <svg data-paint2d-image-placeholders="" className="pointer-events-none absolute left-1/2 top-1/2 z-10 overflow-visible text-muted-foreground" width="1" height="1">
@@ -60,7 +65,7 @@ export function Paint2dImagePlaceholders({ layers, camera }: { readonly layers: 
 export function Paint2dImageProgress({ received, total, cancelled, onCancel, onResume }: { readonly received: number; readonly total: number; readonly cancelled: boolean; readonly onCancel: () => void; readonly onResume: () => void }) {
   const text = useImageLabels();
   return (
-    <SharedBorderRow overlay="chip" className="absolute bottom-2 right-2 z-50 p-2 text-sm" data-paint2d-image-progress={cancelled ? "cancelled" : "loading"} onKeyDown={(event) => event.stopPropagation()}>
+    <SharedBorderRow overlay="chip" className="absolute top-1/2 right-2 z-50 -translate-y-1/2 p-2 text-sm" data-paint2d-image-progress={cancelled ? "cancelled" : "loading"} onKeyDown={(event) => event.stopPropagation()}>
       <SharedBorderRowCell><span role="status">{cancelled ? text?.cancelled : text?.loading}</span></SharedBorderRowCell>
       <SharedBorderRowCell><progress aria-label={text?.loading} value={received} max={Math.max(1, total)} /></SharedBorderRowCell>
       <SharedBorderRowCell><button type="button" onClick={cancelled ? onResume : onCancel}>{cancelled ? text?.resume : text?.cancel}</button></SharedBorderRowCell>

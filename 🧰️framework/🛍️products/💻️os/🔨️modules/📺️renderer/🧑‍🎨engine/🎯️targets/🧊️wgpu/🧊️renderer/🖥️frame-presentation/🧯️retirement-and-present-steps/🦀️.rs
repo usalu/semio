@@ -167,6 +167,12 @@ impl AppPresentedRetirement {
             if let Some(upload) = packet.uploads().get(*next) {
                 if let semio_ui_prepared::PreparedRenderUpload::MeshPreview { identity, page_index, final_page, patches, acknowledger } = upload {
                     let owner = acknowledger.as_ref().ok_or_else(|| frame_present_fault("accepted preview page has no receipt owner".into()))?;
+                    if owner.is_cancelled() {
+                        if !gpu.retire_cancelled_preview_stage_step(identity, cx)? { return Ok(false); }
+                        if !cx.charge_work_units(1) { return Ok(false); }
+                        *next += 1;
+                        return Ok(false);
+                    }
                     use semio_ui_prepared::PreparedMeshPreviewHandoffState::{AlreadyAccepted, NeedFork, Ready};
                     match gpu.preview_handoff_state(*witness, identity, *page_index, *final_page, patches, owner).map_err(|error| frame_present_fault(error.to_owned()))? {
                         NeedFork => {
@@ -184,7 +190,7 @@ impl AppPresentedRetirement {
                         }
                         Ready => {
                             if !cx.charge_work_units(1) { return Ok(false); }
-                            gpu.commit_preview_page(*witness, identity, *page_index, *final_page, patches, owner).map_err(|error| frame_present_fault(error.to_owned()))?;
+                            if !gpu.commit_preview_page(*witness, identity, *page_index, *final_page, patches, owner).map_err(|error| frame_present_fault(error.to_owned()))? { return Ok(false); }
                             if *final_page { self.pending_preview_promotion = Some(*identity); }
                         }
                         AlreadyAccepted => { if !cx.charge_work_units(1) { return Ok(false); } }

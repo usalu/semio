@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "owner": "xl/workbook.xml",
+      "target": "worksheets/sheet1.xml",
+      "expected": "xl/worksheets/sheet1.xml"
+    },
+    {
+      "owner": "xl/workbook.xml",
+      "target": "../custom/./sheets/../sheet.xml",
+      "expected": "custom/sheet.xml"
+    },
+    {
+      "owner": "xl/workbook.xml",
+      "target": "/custom/worksheets/sheet.xml",
+      "expected": "custom/worksheets/sheet.xml"
+    },
+    {
+      "owner": "deep/book/workbook.xml",
+      "target": "../sheets/雪.xml",
+      "expected": "deep/sheets/雪.xml"
+    }
+  ]
+}

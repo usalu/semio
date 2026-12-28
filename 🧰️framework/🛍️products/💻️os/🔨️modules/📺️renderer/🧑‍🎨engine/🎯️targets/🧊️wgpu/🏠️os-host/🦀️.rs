@@ -323,7 +323,7 @@ impl ComponentSurfaceCloseOwner {
         Self { request, cpu_present: false, gpu_present: false, phase: ComponentSurfaceClosePhase::Asset, faulted: false, world_fault:None, world_progress:None }
     }
 
-    fn close_asset_world_step(&mut self, runtime: &AppMailbox, cx: &mut semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_job::OriginalTurnFailure> {
+    fn close_asset_world_step(&mut self, runtime: &AppMailbox, presenter: &mut AppPresenter, cx: &mut semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_job::OriginalTurnFailure> {
         if self.faulted {
             return Ok(());
         }
@@ -336,7 +336,7 @@ impl ComponentSurfaceCloseOwner {
             ComponentSurfaceClosePhase::World => {
                 if cx.retirement_should_yield() { return Ok(()); }
                 let grant=semio_framework_value::retained_clone::RetainedCloneGrant{maximum_items:1.min(cx.retained_grant().maximum_items),..cx.retained_grant()};
-                match runtime.close_component_world_step(&self.request.owner,grant,cx) {
+                match presenter.close_component_world_step(runtime, &self.request.owner, grant, cx) {
                     Ok(step) if step.progress().fits(grant)=>{
                         self.world_progress=Some(step);
                         cx.consume_retained(step.progress())?;
@@ -354,7 +354,7 @@ impl ComponentSurfaceCloseOwner {
 
     fn close_step(&mut self, runtime: &AppMailbox, presenter: &mut AppPresenter, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
         if matches!(self.phase, ComponentSurfaceClosePhase::Asset | ComponentSurfaceClosePhase::World) {
-            self.close_asset_world_step(runtime,cx)?;
+            self.close_asset_world_step(runtime, presenter, cx)?;
             return Ok(self.phase == ComponentSurfaceClosePhase::Terminal);
         }
         Ok(self.close_engine_step(runtime,presenter,cx))

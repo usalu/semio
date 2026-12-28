@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","title":"ProcessSettleV1","description":"EN: How long the pipes of an exited child are still read before they are given up. DE: Wie lange die Pipes eines beendeten Kindprozesses noch gelesen werden, bevor sie aufgegeben werden.","type":"object","const":{"drainMilliseconds":5000}}

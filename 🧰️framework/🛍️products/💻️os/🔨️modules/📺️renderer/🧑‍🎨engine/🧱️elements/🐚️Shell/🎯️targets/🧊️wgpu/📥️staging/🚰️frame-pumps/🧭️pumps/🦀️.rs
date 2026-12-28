@@ -1,6 +1,7 @@
 //! 🚰️ `shell-frame-pumps` staging of `pumps`: the members the frame drives once per turn (directory events, media actions, retained document opening, auto check-in, operation publications and local-folder reattach), split from `shell-actions` so that crate stays inside its source budget. See [`super`].
 
 use super::*;
+use semio_renderer_wgpu_shell_doc_open::PickOperationStage;
 #[cfg(not(target_arch = "wasm32"))]
 fn native_catalog_open_can_publish(cancelled: bool, residents: bool, catalog: bool, owner: bool, suppression: bool, healthy: bool) -> bool {
     !cancelled && residents && catalog && owner && suppression && healthy
@@ -591,6 +592,58 @@ impl<'ctx> FramePumpsCtx<'ctx> {
         }
     }
 
+    /// 📨 Applies a query turn only when every non-effect field has no outstanding work.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn drain_native_query_publications(&mut self) -> bool {
+        use semio_framework::kernel::{CommandIngressStatus, Effect};
+        use semio_renderer_wgpu_program_bridge::native_query_replies;
+        let sessions: Vec<_> = [self.docs.session.as_ref(), self.docs.spawned_session.as_ref().filter(|_| self.plugins.space_mode)].into_iter().flatten().map(|session| (session.plugin_id.clone(), session.instance_id, session.app.controller_id.clone())).collect();
+        let mut applied = false;
+        for (plugin_id, instance, controller) in sessions {
+            let Some(program) = self.plugins.plugins.iter().find(|entry| entry.plugin_id == plugin_id).cloned() else { continue };
+            let Some(mut lease) = program.take_native_query_publication(instance) else { continue };
+            if let Some(before) = lease.before_mut() {
+                if !before.frames.is_empty() || !before.typed_results.is_empty() || !before.effects.is_empty() || before.fault.is_some() || before.resync {
+                    lease.suspend();
+                    native_query_replies::fail_owner(&plugin_id, instance);
+                    continue;
+                }
+                lease.acknowledge_before();
+            }
+            let Some(outcome) = lease.outcome_mut() else { lease.suspend(); continue };
+            let outcome = match outcome {
+                Ok(outcome) => outcome,
+                Err(error) => {
+                    let message = error.to_string();
+                    if lease.commit().is_ok() {
+                        native_query_replies::fail_owner(&plugin_id, instance);
+                        self.prefs.note_dispatch_fault(&message, &mut self.chrome);
+                        applied = true;
+                    }
+                    continue;
+                }
+            };
+            if !outcome.frames.is_empty() || !outcome.surfaces.is_empty() || !matches!(outcome.command_ingress, CommandIngressStatus::Idle) || !native_query_replies::responses_owned(&plugin_id, instance, &outcome.effects) || !program.settle_native_query_typed(instance, outcome) {
+                lease.suspend();
+                native_query_replies::fail_owner(&plugin_id, instance);
+                continue;
+            }
+            let mut effects = core::mem::take(&mut outcome.effects);
+            if let Err(mut lease) = lease.commit() {
+                if let Some(Ok(outcome)) = lease.outcome_mut() { outcome.effects = effects; }
+                lease.suspend();
+                continue;
+            }
+            let (mut responses, other): (Vec<_>, Vec<_>) = effects.drain(..).partition(|effect| matches!(effect, Effect::Respond { .. }));
+            let owner = (plugin_id.clone(), instance);
+            if !other.is_empty() { self.as_window_actions().queue_operation_host_effects(&controller, other, Some(owner.clone()), None); }
+            native_query_replies::route(&plugin_id, instance, &mut responses);
+            if !responses.is_empty() { self.as_window_actions().queue_operation_host_effects(&controller, responses, Some(owner), None); }
+            applied = true;
+        }
+        applied
+    }
+
     /// 🏁️ Applies what the session's guest published between two dispatches — the wgpu twin of React's
     /// `subscribeOperationCompletions` and `subscribeOperationProgress` passes. A typed operation that outlives the host
     /// call that started it (an example load of a few hundred steps, the replay behind an accepted history edit) ends
@@ -601,33 +654,56 @@ impl<'ctx> FramePumpsCtx<'ctx> {
     /// dispatch. A drain `fault` is told through the dispatch-fault funnel; `resync` re-reads the whole projection.
     /// `true` when the session, the rows or the owed refresh changed, or a fault was told.
     pub async fn drain_operation_publications(&mut self) -> bool {
+        #[cfg(not(target_arch = "wasm32"))]
+        let query_applied = self.drain_native_query_publications();
+        #[cfg(target_arch = "wasm32")]
+        let query_applied = false;
+        let primary = self.docs.session.as_ref();
+        let spawned = self.docs.spawned_session.as_ref().filter(|_| self.plugins.space_mode);
+        self.opening.pick_schedule.retain_owners(|(plugin, instance)| {
+            [primary, spawned].into_iter().flatten().any(|session| &session.plugin_id == plugin && session.instance_id == *instance)
+        });
+        #[cfg(not(target_arch = "wasm32"))]
+        self.opening.native_drop_loans.retain(|(owner, _, _, _)| [primary, spawned].into_iter().flatten().any(|session| session.plugin_id == owner.0 && session.instance_id == owner.1));
         let mut publications = Vec::new();
-        for (spawned, session) in [(false, self.docs.session.as_ref()), (true, self.docs.spawned_session.as_ref())] {
+        let mut landed = Vec::new();
+        for (spawned, session) in [(false, primary), (true, spawned)] {
             let Some(session) = session else { continue };
-            if spawned && !self.plugins.space_mode { continue; }
-            if spawned && self.docs.session.as_ref().is_some_and(|active| active.plugin_id == session.plugin_id && active.instance_id == session.instance_id) { continue; }
+            if spawned && primary.is_some_and(|active| active.plugin_id == session.plugin_id && active.instance_id == session.instance_id) { continue; }
             if let Some(plugin) = self.plugins.plugins.iter().find(|entry| entry.plugin_id == session.plugin_id) {
                 let controller_id = session.app.controller_id.clone();
                 let owner = (session.plugin_id.clone(), session.instance_id);
                 publications.extend(plugin.take_operation_publications(session.instance_id).into_iter().map(|publication| (spawned, controller_id.clone(), owner.clone(), publication)));
+                if self.opening.pick_schedule.busy(&owner) {
+                    let batch = plugin.take_landed_receipts(session.instance_id);
+                    if batch.overflow || !batch.receipts.is_empty() {
+                        landed.push((owner, batch));
+                    }
+                }
             }
         }
-        if publications.is_empty() {
-            return false;
+        if publications.is_empty() && landed.is_empty() {
+            return query_applied;
         }
         let before = (self.history.history_time_travel.clone(), self.history.history_reprojection.clone(), self.history.history_cursor, self.history.history_entries.len());
         let mut owed = UiDirtyScope::None;
         let mut told = false;
         for (spawned, controller_id, owner, mut publication) in publications {
+            #[cfg(not(target_arch = "wasm32"))]
+            if publication.fault.is_some() { if let Some(operation) = publication.operation { self.opening.cancel_native_drop_operation(&owner, operation); } }
+            #[cfg(not(target_arch = "wasm32"))]
+            self.opening.filter_native_drop_effects(&owner, publication.operation, &mut publication.requested_effects);
             if !publication.requested_effects.is_empty() {
                 let guard = &mut self.chrome.chrome_build.agent.replacement_guard;
                 let cause = guard.publication_cause(&owner.0, owner.1, publication.operation);
                 let previous = guard.enter(cause);
-                self.as_window_actions().queue_owned_host_effects(&controller_id, core::mem::take(&mut publication.requested_effects), Some(owner.clone()));
+                self.as_window_actions().queue_operation_host_effects(&controller_id, core::mem::take(&mut publication.requested_effects), Some(owner.clone()), publication.operation);
                 self.chrome.chrome_build.agent.replacement_guard.enter(previous);
                 told = true;
             }
-            if let Some(operation) = publication.operation.filter(|_| publication.completed) { self.chrome.chrome_build.agent.replacement_guard.settle_operation(&owner.0, owner.1, operation, publication.fault.is_some()); }
+            if let Some(operation) = publication.operation.filter(|_| publication.completed) {
+                self.chrome.chrome_build.agent.replacement_guard.settle_operation(&owner.0, owner.1, operation, publication.fault.is_some());
+            }
             if let Some(fault) = publication.fault.as_deref() {
                 debug_log(&format!("[TRACE] wgpu shell operation publication fault: {fault}"));
                 self.prefs.note_dispatch_fault(fault, &mut self.chrome);
@@ -639,9 +715,35 @@ impl<'ctx> FramePumpsCtx<'ctx> {
             }
             owed = owed.merged_with(operation_publication_refresh(&publication));
         }
+        for (owner, batch) in landed {
+            if batch.overflow {
+                self.opening.pick_schedule.quarantine(&owner);
+                self.as_session().discard_pick_transfers(&owner);
+                self.prefs.note_dispatch_fault("pick.terminal-overflow", &mut self.chrome);
+                told = true;
+                continue;
+            }
+            for receipt in batch.receipts {
+                let success = receipt.fault.is_none();
+                let Some(completion) = self.opening.pick_schedule.complete(&owner, receipt.operation, receipt.generation, success) else { continue };
+                match completion.stage {
+                    PickOperationStage::File => {
+                        self.as_session().settle_pick_file(&owner, &completion.sequence, success);
+                    }
+                    PickOperationStage::Finish | PickOperationStage::Abort if !success => {
+                        self.as_session().discard_pick_transfers(&owner);
+                    }
+                    _ => {}
+                }
+                if let Some(fault) = receipt.fault.filter(|fault| completion.active && fault.code.as_str() != "interactive-job.cancelled") {
+                    self.prefs.note_dispatch_fault(&format!("{}: {}", fault.code.as_str(), fault.message), &mut self.chrome);
+                }
+                told = true;
+            }
+        }
         let owes = !owed.asks_for_nothing();
         self.settle.owe_refresh(owed);
-        told || owes || before != (self.history.history_time_travel.clone(), self.history.history_reprojection.clone(), self.history.history_cursor, self.history.history_entries.len())
+        query_applied || told || owes || before != (self.history.history_time_travel.clone(), self.history.history_reprojection.clone(), self.history.history_cursor, self.history.history_entries.len())
     }
 
     /// 🔁️ The boot reattach: once per document, the remembered folder of the session's document is reopened without a

@@ -10,12 +10,20 @@ fn allocate_vec<E>(count:usize,actual:&mut Option<usize>)->Result<Vec<E>,ValueEr
 fn allocate_string(bytes:usize,actual:&mut Option<usize>)->Result<String,ValueError>{allocate_vec::<u8>(bytes,actual).map(|vector|unsafe{String::from_utf8_unchecked(vector)})}
 fn admit_in<V>(effect:&mut crate::RetainedAllocationEffect<'_>,demand:RetirementDemand,allocate:impl FnOnce(&mut Option<usize>)->Result<V,ValueError>)->Result<V,OriginalReceivingPrimary>{if !retained_clone_grant_admits(effect.grant(),demand){return Err(invalid().into())}allocate(effect.actual()).map_err(Into::into)}
 pub trait NativeTreeValue:RetireOwned+Sized{
+ /// 🧩️ The exact object member retained by the output, selected before each paid append.
+ type ObjectMember:RetireOwned;
+ /// 🛂️ Checks a resident value without consuming it, allocating, or scanning children.
+ fn is_object_member(value:&Self)->bool;
+ /// ➡️ Moves a previously accepted value without allocating, releasing, or unwinding.
+ fn into_object_member(value:Self)->Self::ObjectMember;
+ /// 🚫️ Names a rejected member without allocating.
+ fn object_member_message()->&'static str;
  fn null()->Self;
  fn boolean(value:bool)->Self;
  fn number(value:Number)->Result<Self,ValueError>;
  fn text(value:String)->Self;
  fn array(value:Vec<Self>)->Self;
- fn object(value:Vec<(String,Self)>)->Self;
+ fn object(value:Vec<(String,Self::ObjectMember)>)->Self;
  fn sorted_unique_objects()->bool;
  fn scalar_copy_bytes(kind:NativeTreeKind)->usize;
  fn depth_message()->&'static str;
@@ -24,7 +32,7 @@ pub trait NativeTreeValue:RetireOwned+Sized{
 struct Frame<T:NativeTreeValue>{
  node:*const dyn NativeValueSource,kind:Option<NativeTreeKind>,phase:u8,count:usize,index:usize,bytes:usize,offset:usize,
  source_text:Option<*const str>,key_text:Option<*const str>,key_length:usize,key_offset:usize,
- text:Option<String>,key:Option<String>,array:Option<Vec<T>>,object:Option<Vec<(String,T)>>,pending:Option<T>,value:Option<T>,
+ text:Option<String>,key:Option<String>,array:Option<Vec<T>>,object:Option<Vec<(String,T::ObjectMember)>>,pending:Option<T>,value:Option<T>,
  heap:usize,heap_start:usize,root:usize,candidate:usize,building:bool,compare_left:usize,compare_right:usize,compare_offset:usize,compare_next:u8,order:i8,
 }
 impl<T:NativeTreeValue> Frame<T>{
@@ -39,7 +47,7 @@ impl<I:NativeValueSource+?Sized,T:NativeTreeValue> NativeTreeReceiver<I,T>{
  pub fn new()->Self{Self{binding:None,frames:ManuallyDrop::new(std::array::from_fn(|_|None)),depth:0,output:ManuallyDrop::new(None),retirement:Default::default(),closing:false,taken:false,complete:false,failure:None,input:std::marker::PhantomData}}
  fn top(&self)->Option<&Frame<T>>{self.frames[self.depth].as_ref()}
  fn failed(&self)->Option<ValueError>{self.failure.map(|(kind,message)|ValueError::literal(kind,message))}
- fn frame_close(&self,body:usize)->Result<RetirementDemand,ValueError>{let Some(f)=self.top()else{return Ok(fixed(0))};if f.value.is_some()||f.pending.is_some(){return self.retirement.next_owner_demands::<T>(true,&None,body)}if f.key.is_some()||f.text.is_some(){return self.retirement.next_owner_demands::<String>(true,&None,body)}if f.array.is_some(){return self.retirement.next_owner_demands::<Vec<T>>(true,&None,body)}if f.object.is_some(){return self.retirement.next_owner_demands::<Vec<(String,T)>>(true,&None,body)}Ok(fixed(0))}
+ fn frame_close(&self,body:usize)->Result<RetirementDemand,ValueError>{let Some(f)=self.top()else{return Ok(fixed(0))};if f.value.is_some()||f.pending.is_some(){return self.retirement.next_owner_demands::<T>(true,&None,body)}if f.key.is_some()||f.text.is_some(){return self.retirement.next_owner_demands::<String>(true,&None,body)}if f.array.is_some(){return self.retirement.next_owner_demands::<Vec<T>>(true,&None,body)}if f.object.is_some(){return self.retirement.next_owner_demands::<Vec<(String,T::ObjectMember)>>(true,&None,body)}Ok(fixed(0))}
 }
 impl<I:NativeValueSource+?Sized,T:NativeTreeValue> NativeTreeReceiver<I,T>{
  fn close_dispatch<'r>(&mut self,original:Option<&mut crate::OriginalRetirementCloseLoan<'_>>,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'r,RetainedCloneStep,crate::OriginalRetirementFailure>,recover:bool)->Result<OriginalEffectReplyComplete<'r,RetainedCloneStep,crate::OriginalRetirementFailure>,ValueError>{
@@ -65,10 +73,11 @@ impl<I:NativeValueSource+?Sized,T:NativeTreeValue> NativeReceiver<I,T> for Nativ
    3 if f.text.is_none()=>d=RetirementDemand{copy_bytes:size_of::<String>(),capacity_bytes:f.count,depth:1,..Default::default()},
    4=>{let text=unsafe{&*f.source_text.ok_or_else(invalid)?};d.copy_bytes=fragment(text,f.offset);},
    6 if f.array.is_none()=>d=RetirementDemand{copy_bytes:size_of::<Vec<T>>(),capacity_bytes:f.bytes,depth:1,..Default::default()},
-   10 if f.object.is_none()=>d=RetirementDemand{copy_bytes:size_of::<Vec<(String,T)>>(),capacity_bytes:f.bytes,depth:1,..Default::default()},
+   10 if f.object.is_none()=>d=RetirementDemand{copy_bytes:size_of::<Vec<(String,T::ObjectMember)>>(),capacity_bytes:f.bytes,depth:1,..Default::default()},
    12 if f.key.is_none()=>d=RetirementDemand{copy_bytes:size_of::<String>(),capacity_bytes:f.key_length,depth:1,..Default::default()},
    13=>{let text=unsafe{&*f.key_text.ok_or_else(invalid)?};d.copy_bytes=fragment(text,f.key_offset);},
-   17=>d.copy_bytes=if f.kind==Some(NativeTreeKind::Array){size_of::<T>()}else{size_of::<(String,T)>()},
+   17=>d.copy_bytes=if f.kind==Some(NativeTreeKind::Array){size_of::<T>()}else{size_of::<Option<(ValueRefusalKind,&'static str)>>().max(size_of::<u8>())},
+   19=>d.copy_bytes=size_of::<(String,T::ObjectMember)>().max(size_of::<(String,T)>()),
    _=>{}
   }Ok(d)
  }
@@ -90,7 +99,7 @@ impl<I:NativeValueSource+?Sized,T:NativeTreeValue> NativeReceiver<I,T> for Nativ
    }
    let f=self.frames[self.depth].as_mut().unwrap();let node=unsafe{&*f.node};
    if matches!(f.phase,3|6|10|12){
-    match f.phase{3 if f.text.is_none()=>{let d=RetirementDemand{copy_bytes:size_of::<String>(),capacity_bytes:f.count,depth:1,..Default::default()};f.text=Some(admit_in(effect,d,|actual|allocate_string(f.count,actual))?);return Ok(RetainedCloneStep::Progress(receipt(d)))},6 if f.array.is_none()=>{let d=RetirementDemand{copy_bytes:size_of::<Vec<T>>(),capacity_bytes:f.bytes,depth:1,..Default::default()};f.array=Some(admit_in(effect,d,|actual|allocate_vec::<T>(f.count,actual))?);return Ok(RetainedCloneStep::Progress(receipt(d)))},10 if f.object.is_none()=>{let d=RetirementDemand{copy_bytes:size_of::<Vec<(String,T)>>(),capacity_bytes:f.bytes,depth:1,..Default::default()};f.object=Some(admit_in(effect,d,|actual|allocate_vec::<(String,T)>(f.count,actual))?);return Ok(RetainedCloneStep::Progress(receipt(d)))},12 if f.key.is_none()=>{let d=RetirementDemand{copy_bytes:size_of::<String>(),capacity_bytes:f.key_length,depth:1,..Default::default()};f.key=Some(admit_in(effect,d,|actual|allocate_string(f.key_length,actual))?);return Ok(RetainedCloneStep::Progress(receipt(d)))},_=>{}}
+    match f.phase{3 if f.text.is_none()=>{let d=RetirementDemand{copy_bytes:size_of::<String>(),capacity_bytes:f.count,depth:1,..Default::default()};f.text=Some(admit_in(effect,d,|actual|allocate_string(f.count,actual))?);return Ok(RetainedCloneStep::Progress(receipt(d)))},6 if f.array.is_none()=>{let d=RetirementDemand{copy_bytes:size_of::<Vec<T>>(),capacity_bytes:f.bytes,depth:1,..Default::default()};f.array=Some(admit_in(effect,d,|actual|allocate_vec::<T>(f.count,actual))?);return Ok(RetainedCloneStep::Progress(receipt(d)))},10 if f.object.is_none()=>{let d=RetirementDemand{copy_bytes:size_of::<Vec<(String,T::ObjectMember)>>(),capacity_bytes:f.bytes,depth:1,..Default::default()};f.object=Some(admit_in(effect,d,|actual|allocate_vec::<(String,T::ObjectMember)>(f.count,actual))?);return Ok(RetainedCloneStep::Progress(receipt(d)))},12 if f.key.is_none()=>{let d=RetirementDemand{copy_bytes:size_of::<String>(),capacity_bytes:f.key_length,depth:1,..Default::default()};f.key=Some(admit_in(effect,d,|actual|allocate_string(f.key_length,actual))?);return Ok(RetainedCloneStep::Progress(receipt(d)))},_=>{}}
    }
    match f.phase{
     0=>{let Some(kind)=node.tree_kind()else{self.failure=Some((ValueRefusalKind::InvalidValue,"native receiving original type, field or phase is invalid"));own=receipt(fixed(0));return Err(invalid().into())};f.kind=Some(kind);f.phase=match kind{NativeTreeKind::Null|NativeTreeKind::Bool|NativeTreeKind::Number=>1,NativeTreeKind::Text=>2,NativeTreeKind::Array=>5,NativeTreeKind::Object=>9};},
@@ -101,13 +110,14 @@ impl<I:NativeValueSource+?Sized,T:NativeTreeValue> NativeReceiver<I,T> for Nativ
     5=>{let count=node.sequence_len()?;let bytes=count.checked_mul(size_of::<T>()).filter(|n|*n<=isize::MAX as usize).ok_or_else(invalid)?;f.count=count;f.bytes=bytes;f.phase=6;},
     6=>f.phase=7,
     7|14=>{if f.index==f.count{if f.kind==Some(NativeTreeKind::Array){f.value=Some(T::array(f.array.take().ok_or_else(invalid)?));f.phase=20;}else{f.phase=16;}}else{let child=if f.kind==Some(NativeTreeKind::Array){node.sequence_child(f.index)?}else{node.record_child(f.index)?};if self.depth==NATIVE_TREE_MAXIMUM_DEPTH{self.failure=Some((ValueRefusalKind::DepthLimit,T::depth_message()));own=receipt(fixed(0));return Err(ValueError::literal(ValueRefusalKind::DepthLimit,T::depth_message()).into())}f.phase=18;self.depth+=1;self.frames[self.depth]=Some(Frame::new(child as*const dyn NativeValueSource));}},
-    9=>{let count=node.record_len()?;let bytes=count.checked_mul(size_of::<(String,T)>()).filter(|n|*n<=isize::MAX as usize).ok_or_else(invalid)?;f.count=count;f.bytes=bytes;f.phase=10;},
+    9=>{let count=node.record_len()?;let bytes=count.checked_mul(size_of::<(String,T::ObjectMember)>()).filter(|n|*n<=isize::MAX as usize).ok_or_else(invalid)?;f.count=count;f.bytes=bytes;f.phase=10;},
     10=>f.phase=11,
     11=>{if f.index==f.count{f.phase=16;}else{let text=node.record_name(f.index)?;f.key_length=text.len();f.key_offset=0;f.key_text=Some(text as*const str);f.phase=12;}},
     12=>f.phase=13,
     13=>{let text=unsafe{&*f.key_text.ok_or_else(invalid)?};if f.key_offset==f.key_length{f.phase=14;}else{let len=fragment(text,f.key_offset);let output=f.key.as_mut().ok_or_else(invalid)?;if output.capacity()-output.len()<len{return Err(invalid().into())}output.push_str(&text[f.key_offset..f.key_offset+len]);f.key_offset+=len;own.copied_bytes=len;}},
     16=>{if T::sorted_unique_objects()&&f.count>1{f.heap=f.count;f.heap_start=f.count/2;f.building=true;f.phase=30;}else{f.phase=41;}},
-    17=>{if f.kind==Some(NativeTreeKind::Array){let rows=f.array.as_mut().ok_or_else(invalid)?;if size_of::<T>()!=0&&rows.len()==rows.capacity(){return Err(invalid().into())}rows.push(f.pending.take().ok_or_else(invalid)?);f.phase=7;}else{let rows=f.object.as_mut().ok_or_else(invalid)?;if rows.len()==rows.capacity(){return Err(invalid().into())}if f.key.is_none()||f.pending.is_none(){return Err(invalid().into())}rows.push((f.key.take().ok_or_else(||ValueError::invariant("key absent"))?,f.pending.take().ok_or_else(||ValueError::invariant("pending absent"))?));f.key_text=None;f.phase=11;}f.index+=1;own.copied_bytes=d.copy_bytes;},
+    17=>{if f.kind==Some(NativeTreeKind::Array){let rows=f.array.as_mut().ok_or_else(invalid)?;if size_of::<T>()!=0&&rows.len()==rows.capacity(){return Err(invalid().into())}rows.push(f.pending.take().ok_or_else(invalid)?);f.phase=7;f.index+=1;own.copied_bytes=d.copy_bytes;}else{if f.key.is_none()||f.pending.is_none(){return Err(invalid().into())}if !T::is_object_member(f.pending.as_ref().ok_or_else(invalid)?){self.failure=Some((ValueRefusalKind::InvalidValue,T::object_member_message()));own=receipt(fixed(size_of::<Option<(ValueRefusalKind,&'static str)>>()));return Err(ValueError::literal(ValueRefusalKind::InvalidValue,T::object_member_message()).into())}f.phase=19;own.copied_bytes=size_of::<u8>();}},
+    19=>{let rows=f.object.as_mut().ok_or_else(invalid)?;if rows.len()==rows.capacity()||f.key.is_none()||f.pending.is_none(){return Err(invalid().into())}let value=T::into_object_member(f.pending.take().ok_or_else(||ValueError::invariant("pending absent"))?);rows.push((f.key.take().ok_or_else(||ValueError::invariant("key absent"))?,value));f.key_text=None;f.phase=11;f.index+=1;own.copied_bytes=d.copy_bytes;},
     30=>{if f.heap_start==0{f.building=false;f.phase=35;}else{f.heap_start-=1;f.root=f.heap_start;f.phase=31;}},
     31=>{let left=f.root.checked_mul(2).and_then(|n|n.checked_add(1)).ok_or_else(invalid)?;if left>=f.heap{f.phase=if f.building{30}else{35};}else{f.candidate=left;if left+1<f.heap{f.compare(left,left+1,32);}else{f.phase=33;}}},
     32=>{if f.order<0{f.candidate+=1;}f.phase=33;},
@@ -127,7 +137,7 @@ impl<I:NativeValueSource+?Sized,T:NativeTreeValue> NativeReceiver<I,T> for Nativ
  semio_framework_value_native_receiver_protocol::native_owned_output_state!(T,invalid,taken,true);
  semio_framework_value_native_receiver_protocol::native_receiver_close_start!(closing);
  fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{if !self.closing{return Err(invalid())}if !self.retirement.is_empty(){return self.retirement.demands(body)}if self.top().is_some(){return self.frame_close(body)}if self.output.is_some(){return self.retirement.next_owner_demands::<T>(true,&None,body)}if self.failure.is_some(){return Ok(fixed(0))}RetainedCloneBinding::close_demand(&self.binding,body)}
- fn close_work_demand(&self,body:usize)->Result<u64,ValueError>{if !self.closing{return Err(invalid())}if !self.retirement.is_empty(){return self.retirement.next_owner_work::<()>(false,&None,body)}if let Some(f)=self.top(){if f.value.is_some()||f.pending.is_some(){return self.retirement.next_owner_work::<T>(true,&None,body)}if f.key.is_some()||f.text.is_some(){return self.retirement.next_owner_work::<String>(true,&None,body)}if f.array.is_some(){return self.retirement.next_owner_work::<Vec<T>>(true,&None,body)}if f.object.is_some(){return self.retirement.next_owner_work::<Vec<(String,T)>>(true,&None,body)}return Ok(1)}if self.output.is_some(){return self.retirement.next_owner_work::<T>(true,&None,body)}if self.failure.is_some(){return Ok(1)}RetainedCloneBinding::close_work_demand(&self.binding,body)}
+ fn close_work_demand(&self,body:usize)->Result<u64,ValueError>{if !self.closing{return Err(invalid())}if !self.retirement.is_empty(){return self.retirement.next_owner_work::<()>(false,&None,body)}if let Some(f)=self.top(){if f.value.is_some()||f.pending.is_some(){return self.retirement.next_owner_work::<T>(true,&None,body)}if f.key.is_some()||f.text.is_some(){return self.retirement.next_owner_work::<String>(true,&None,body)}if f.array.is_some(){return self.retirement.next_owner_work::<Vec<T>>(true,&None,body)}if f.object.is_some(){return self.retirement.next_owner_work::<Vec<(String,T::ObjectMember)>>(true,&None,body)}return Ok(1)}if self.output.is_some(){return self.retirement.next_owner_work::<T>(true,&None,body)}if self.failure.is_some(){return Ok(1)}RetainedCloneBinding::close_work_demand(&self.binding,body)}
  fn advance_pending(&self)->bool{false}
  fn close_step<'r>(&mut self,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'r,RetainedCloneStep,crate::OriginalRetirementFailure>)->Result<OriginalEffectReplyComplete<'r,RetainedCloneStep,crate::OriginalRetirementFailure>,ValueError>{self.close_dispatch(None,body,effect,reply,false)}
  fn recover_close_step<'r>(&mut self,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'r,RetainedCloneStep,crate::OriginalRetirementFailure>)->Result<OriginalEffectReplyComplete<'r,RetainedCloneStep,crate::OriginalRetirementFailure>,ValueError>{self.close_dispatch(None,body,effect,reply,true)}
@@ -141,6 +151,10 @@ impl<I:NativeValueSource+?Sized,T:NativeTreeValue> NativeReceiver<I,T> for Nativ
 }
 impl<I:NativeValueSource+?Sized,T:NativeTreeValue> Drop for NativeTreeReceiver<I,T>{fn drop(&mut self){let empty=self.terminal_is_empty();assert!(std::thread::panicking()||empty,"native tree receiving requires funded closure");if empty{unsafe{ManuallyDrop::drop(&mut self.frames);ManuallyDrop::drop(&mut self.output);}}}}
 impl NativeTreeValue for DslValue{
+ type ObjectMember=Self;
+ fn is_object_member(_: &Self)->bool{true}
+ fn into_object_member(value:Self)->Self{value}
+ fn object_member_message()->&'static str{"invalid native object member"}
  fn null()->Self{Self::Null}fn boolean(v:bool)->Self{Self::Bool(v)}fn number(v:Number)->Result<Self,ValueError>{Ok(Self::Number(v))}fn text(v:String)->Self{Self::String(v)}fn array(v:Vec<Self>)->Self{Self::Array(v)}fn object(v:Vec<(String,Self)>)->Self{Self::Object(v)}fn sorted_unique_objects()->bool{false}fn scalar_copy_bytes(kind:NativeTreeKind)->usize{match kind{NativeTreeKind::Bool=>size_of::<bool>(),NativeTreeKind::Number=>size_of::<Number>(),_=>0}}fn depth_message()->&'static str{"native dynamic subtree exceeds depth limit"}fn duplicate_message()->&'static str{"native dynamic subtree repeats a key"}
 }
 

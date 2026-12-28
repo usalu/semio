@@ -40,7 +40,7 @@ impl<'ctx> ActionsOpenCompletion for ActionsCtx<'ctx> {
         let app = if previous.plugin_id == imported.program.plugin_id && previous.app.id == app_id { previous.app.clone() }
             else { imported.program.manifest.apps.iter().find(|app| app.id == app_id).cloned().ok_or("natural-file.kept-surface-unavailable")? };
         let previous_program = self.plugins.plugins.iter().find(|entry| entry.plugin_id == previous.plugin_id).cloned().unwrap_or_else(|| imported.program.clone());
-        let previous_folder = self.sync.sync_channel.as_ref().filter(|owner| owner.instance_id == previous.instance_id && owner.plugin_id == previous.plugin_id)
+        let previous_folder = self.sync.sync_channel.as_ref().filter(|owner| owner.owns_program(&previous.plugin_id, &previous.app.id, previous.instance_id))
             .and_then(|owner| self.sync.sync_backbone_uri.as_deref().and_then(|uri| uri.strip_prefix("folder://").map(|path| (owner.document_id.clone(), uri.to_owned(), std::path::PathBuf::from(path)))));
         self.checkpoint_before_detach().await;
         self.detach_sync_backbone_internal().await?;

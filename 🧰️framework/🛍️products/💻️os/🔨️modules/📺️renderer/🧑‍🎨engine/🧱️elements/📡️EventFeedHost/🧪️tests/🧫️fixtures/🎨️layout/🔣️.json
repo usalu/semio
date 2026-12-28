@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "touch": { "width": 220, "height": 140, "minimumRowHeight": 44 },
   "viewport": { "width": 400, "height": 240 },
   "surfaceId": "events.layout",
   "controllerId": "events-layout-controller",
@@ -19,11 +20,11 @@
     { "id": "fatal", "timestampMs": 1790496240000, "iconId": "circle-x", "title": "Session stopped", "tone": "fatal" }
   ],
   "expected": {
-    "hostPaddingPx": 3.2,
-    "cardGapPx": 3.2,
+    "hostPaddingPx": 0,
+    "cardGapPx": 0,
     "cardPaddingPx": 3.2,
     "cardRadiusPx": 0,
-    "plainCardHeightPx": 22.4,
+    "plainCardHeightPx": 24,
     "detailCardHeightPx": 38.4,
     "iconSizePx": 16,
     "contentGapPx": 3.2,

@@ -42,7 +42,7 @@ export function connectViewportInput(
     Object.assign(camera, initialCamera, fixed);
     redraw();
   };
-  const fit = () => setDirection(viewportDirection(camera));
+  const fit = () => { camera.zoom = 1; camera.panX = 0; camera.panY = 0; redraw(); };
   const togglePan = () => {
     panMode = !panMode;
     canvas.dataset.pan = String(panMode);
@@ -64,6 +64,7 @@ export function connectViewportInput(
   } as const;
 
   canvas.onkeydown = event => {
+    if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
     const direction = Object.hasOwn(directions, event.key) ? directions[event.key as keyof typeof directions] : undefined;
     if (direction) {
       if (event.shiftKey || panMode) pan(direction[1], direction[2]);

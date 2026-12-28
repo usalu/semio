@@ -17,6 +17,7 @@
     "quietMilliseconds",
     "stageLeaseMilliseconds",
     "maximumBytes",
+    "scanBytes",
     "maximumTextCharacters",
     "maximumPathCharacters",
     "maximumCommandLineCharacters",
@@ -124,6 +125,7 @@
       "type": "integer",
       "minimum": 67108864
     },
+    "scanBytes": {"description": "🪙️ The one buffer through which a collection reads every manifest of the store / Der eine Puffer, durch den eine Sammlung alle Manifeste liest.","type": "integer","minimum": 1024},
     "maximumTextCharacters": {
       "type": "integer",
       "minimum": 1
@@ -215,6 +217,8 @@
       "required": [
         "rule",
         "verdictKeep",
+        "spreadMilliseconds",
+        "ownLimit",
         "agedMilliseconds",
         "settleMilliseconds",
         "deferMaximumMilliseconds",
@@ -233,6 +237,14 @@
           ]
         },
         "verdictKeep": {"description": "🧾️ How many green canary verdicts the workspace keeps (newest first).","type": "integer","minimum": 1},
+        "spreadMilliseconds": {"description": "📶️ The window over which the machines spread their own start of a publication after the tools changed, each by a hash of its name / Das Fenster, über das die Rechner den Start nach einer Änderung der Werkzeuge verteilen.","type": "integer","minimum": 1},
+        "ownLimit": {"description": "🧯️ The limit a publication keeps by itself over its own process tree, and when a stopped one is tried again / Die Grenze, die eine Veröffentlichung selbst über ihren Prozessbaum einhält, und wann eine beendete erneut versucht wird.","type": "object","additionalProperties": false,"required": ["marginMegabytes", "floorMegabytes", "sampleMilliseconds", "retryAfterMilliseconds", "maximumStops", "forgetMilliseconds"],"properties": {
+          "marginMegabytes": {"description": "What the tree may hold above the booked memory / Was der Baum über die Zusage hinaus halten darf.","type": "integer","minimum": 1},
+          "floorMegabytes": {"description": "The smallest booked memory the margin is added to / Die kleinste Zusage, auf die der Spielraum kommt.","type": "integer","minimum": 1},
+          "sampleMilliseconds": {"description": "How often the tree is measured / Wie oft der Baum gemessen wird.","type": "integer","minimum": 1},
+          "retryAfterMilliseconds": {"description": "The wait after the first stop, doubled per further stop / Die Wartezeit nach dem ersten Abbruch, je weiterem verdoppelt.","type": "integer","minimum": 1},
+          "maximumStops": {"description": "Stops after which no unasked publication starts / Abbrüche, nach denen keine ungefragte Veröffentlichung mehr startet.","type": "integer","minimum": 1},
+          "forgetMilliseconds": {"description": "Age after which stops are forgotten / Alter, ab dem Abbrüche vergessen sind.","type": "integer","minimum": 1}}},
         "agedMilliseconds": {
           "type": "integer",
           "minimum": 0

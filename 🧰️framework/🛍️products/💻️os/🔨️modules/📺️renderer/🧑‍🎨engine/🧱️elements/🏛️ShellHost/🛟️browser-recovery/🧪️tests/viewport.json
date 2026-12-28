@@ -1,0 +1,7 @@
+{
+  "layouts": [
+    {"width": 172, "height": 114, "locale": "de"},
+    {"width": 310, "height": 160, "locale": "en"},
+    {"width": 880, "height": 440, "locale": "de"}
+  ]
+}

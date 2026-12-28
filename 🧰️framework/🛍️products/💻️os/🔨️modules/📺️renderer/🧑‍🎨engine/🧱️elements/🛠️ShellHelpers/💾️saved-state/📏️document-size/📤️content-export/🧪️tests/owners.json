@@ -1,0 +1,8 @@
+[
+  {"case":"owner","writes":0,"exports":1},
+  {"case":"other-app","writes":0,"exports":0},
+  {"case":"other-instance","writes":0,"exports":0},
+  {"case":"other-plugin","writes":0,"exports":0},
+  {"case":"closed","writes":0,"exports":0},
+  {"case":"within-limit","writes":1,"exports":0}
+]

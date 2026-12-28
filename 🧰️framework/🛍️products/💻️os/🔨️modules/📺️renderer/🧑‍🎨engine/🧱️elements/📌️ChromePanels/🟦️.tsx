@@ -119,6 +119,7 @@ export function createFrameworkSettingsPanelTab(getHost: () => SettingsHostApi |
 export function useNamedLayoutHost(options: {
   readonly appId: string;
   readonly windowKinds: readonly { readonly id: string; readonly label: string; readonly iconId: IconName; readonly surfaceKind?: string }[];
+  readonly dragOwner: object;
   readonly windowTemplateOwnerKey?: string;
   readonly builtinLayouts: readonly ResolvedNamedLayout[];
   readonly userLayouts: readonly ResolvedNamedLayout[];
@@ -131,6 +132,7 @@ export function useNamedLayoutHost(options: {
   return useMemo(
     (): DisplayHostApi => ({
       windowKinds: options.windowKinds,
+      dragOwner: options.dragOwner,
       windowTemplateOwnerKey: options.windowTemplateOwnerKey,
       namedLayouts: options.builtinLayouts,
       userLayouts: options.userLayouts,

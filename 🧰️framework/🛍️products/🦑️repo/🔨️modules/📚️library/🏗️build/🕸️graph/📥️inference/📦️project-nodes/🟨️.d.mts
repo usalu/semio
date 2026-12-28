@@ -408,3 +408,6 @@ export function ownerAdmissionOfV1(admission: any, job: any): {
 };
 /** 🐌️ The recorded seconds from which an owner counts as slow: it runs after the owners that take seconds, so the minutes of its synchronous stretches never hold back the light owners and their workers. */
 export const OWNER_SLOW_SECONDS_V1: 120;
+
+/** 🎯️ Selects admitted playground targets; undefined preserves full-graph validation. */
+export function playgroundPreparationSelectionV1(admission: {targets: Readonly<Record<string, readonly string[]>>} | undefined, name: string): readonly string[] | undefined;

@@ -1,0 +1,19 @@
+# Spherical BRep previews in Block 3D
+
+The shared BRep tessellation planner and Block's exact source intake now support a spherical sheet with rectangular angular bounds and a canonical one-face closed sphere. Block generates an indexed GLB with analytic outward normals while retaining the original Semio source carrier. Pole vertices and periodic longitude seam indices are shared. Closed sphere admission requires a positive outward shell, two authenticated degenerate pole edges, one bidirectional seam, and a watertight oriented indexed surface.
+
+The language-neutral fixture under Block's BRep sphere test data covers an open patch of a 0.5 m radius sphere and a complete sphere with a 0.02 m radius. The live retained preview tests submit both fixtures through source-carrier preparation and check the exact attached bytes with the third-party Rust GLB reader. The tests also cover invalid trim-to-curve correspondence, reversed shell orientation, malformed poles, and vertex and triangle limits.
+
+## Verification
+
+- Source probe `20261228T122845043Z-31905-kvxrgf` compiled the actual planner, trim checker, indexed mesh emitter, and Block's admission and mesh-closure checks with stand-ins for BRep records and the snapshot-to-body bridge. It confirmed the hub rejects a displaced vertex and a straight line masquerading as a meridian even when the file declares an inflated edge tolerance. It checked the actual ring-link and body-label validators and compared every retained triangle corner to the indexed output. The retained preview reserves no triangles or strokes at degenerate poles. Both pole vertex identities and the one visible seam are preserved. It verified outward and inward open patches and the closed sphere against the analytic fixtures. It also checked normals, winding, sampled chordal deviation, malformed UV, and refusal when the preview budget is too small.
+- The open patch produced 88 vertices and 140 triangles, with 0.391099684794 square metres of mesh area. The closed sphere produced 42 vertices and 80 triangles, with 0.004610301557 square metres of mesh area and 0.000028148890 cubic metres of signed volume. Three.js independently matched the corresponding mesh measurements at the same angular divisions.
+- Rust parsed the scoped BRep hub and tessellation files. During the check, an existing test fixture include with invalid Unicode escapes was corrected to reference the Semio solid fixture on disk.
+- Added a Pages smoke case that takes the native Sphere.sbrep through the mounted picker, verifies the attached GLB with the Khronos validator and Three.js, and compares the exported original byte for byte. The runner and TypeScript scenario pass syntax checks. The baseline scenario also now asserts that a malformed in-limit carrier leaves scene membership unchanged and can be followed by a valid import. The expected picker message reflects the 5,133-byte carrier limit, while the pack within it has a 4,096-byte limit. The native fixture producer is queued in 20261228T122552899Z-97350-jq0wzz.
+- Managed native hub run `20261228T121216910Z-35567-h8oeoi` has yet to complete. Full mounted browser intake and a refreshed Pages build still require the managed native build.
+
+## Supported limits
+
+The source frame and trims must match the admitted Semio spherical profile. Freeform trim curves, arbitrary intersections, and rotation of the polar axis require separate coverage. The Block preview remains limited to 96 vertices and 150 triangles, and more complicated or larger sources may exceed the current chordal-error budget. The checked local Pages release predates this input support.
+
+The Pages checkout was rehashed in run 20261228T122621376Z-3362-dqa3nw. All 306 files and 100,082,328 bytes match the existing verified receipt, including the Block 2D, 3D and 5D build. The replacement release continues to wait on local build admission.

@@ -16,10 +16,11 @@ export function panelFitV1(viewportWidthPx: number, requestedPx: number): Readon
 export const PANEL_CONTENT_MAX_VIEWPORT_FRACTION = 0.9;
 
 /** 📏️ The inline-size style of an open panel: it sizes to its widest row, never below the requested width (itself capped to {@link PANEL_MAX_VIEWPORT_FRACTION}) and never past {@link PANEL_CONTENT_MAX_VIEWPORT_FRACTION}, so a tab strip or a narrow request cannot clamp labels. */
-export function panelWidthStyleV1(requestedPx: number): Readonly<{ width: string; minWidth: string; maxWidth: string }> {
+export function panelWidthStyleV1(requestedPx: number, availableWidth?: string | number): Readonly<{ width: string; minWidth: string; maxWidth: string }> {
+  const containingWidth = typeof availableWidth === "number" ? `${availableWidth}px` : availableWidth ?? "100%";
   return {
     width: "fit-content",
-    minWidth: `min(${requestedPx}px, ${PANEL_MAX_VIEWPORT_FRACTION * 100}vw, 100%)`,
-    maxWidth: `min(${PANEL_CONTENT_MAX_VIEWPORT_FRACTION * 100}vw, 100%)`,
+    minWidth: `min(${requestedPx}px, ${PANEL_MAX_VIEWPORT_FRACTION * 100}vw, ${containingWidth})`,
+    maxWidth: `min(${PANEL_CONTENT_MAX_VIEWPORT_FRACTION * 100}vw, ${containingWidth})`,
   };
 }

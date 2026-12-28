@@ -1,0 +1,3 @@
+# Process ephemeral write compile failure
+
+The failed captured source and live placement module both referenced the unavailable `semio_plugin::EphemeralWrite`. The emission contract already owns `Vec<EphemeralWrite>` and the type implements `From<WindowTransientMutation>`; the single live call now uses `mutation.into()`, preserving that exact conversion without a new export. A source scan of all Process Rust files found no other use of the missing top-level type; same-named publication lane variants are unrelated. The source contract and scan were verified. No Rust build was run while the release pipeline was active, so a real compile remains required.

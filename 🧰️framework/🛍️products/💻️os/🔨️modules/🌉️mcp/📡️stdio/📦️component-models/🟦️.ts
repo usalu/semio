@@ -5,7 +5,7 @@ import { artifactsStorageSchema, readNativeCallerAuthorityV1, withRepositoryArti
 import { repositoryCachePartitionDirectoryV1, withRepositoryCacheStoreV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
 import { requireIssuedResourceControlInvocationV1, type ScriptInvocation } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import type { ResourceLeaseControl } from "@semio-tech/process/leases";
-import { componentModelDirectoryKeyV1, readComponentModelIntentV1 } from "../../../🔌️plugin/📦️packages/🦀️rust/📦️model/📋️contract/🟦️.ts";
+import { componentModelDirectoryKeyV1, componentModelLayoutV1, readComponentModelIntentV1 } from "../../../🔌️plugin/📦️packages/🦀️rust/📦️model/📋️contract/🟦️.ts";
 import { resolveComponentModelRequestV1 } from "../../../🔌️plugin/📦️model/🧭️head/🟦️.ts";
 import modelSchema from "../../../🔌️plugin/📦️model/🧬️schema/🔣️.json" with { type: "json" };
 import { readRetainedComponentModelV1 } from "../../../🔌️plugin/📦️packages/🦀️rust/📦️model/👓️reading/🟦️.ts";
@@ -38,7 +38,7 @@ export function encodeMcpComponentModelManifestV1(value: unknown): string {
 }
 
 /** 📦️ Retains and verifies the selected catalog's installed component models for the native child. */
-export async function withMcpComponentEnvironmentV1<T>(workspace: string, invocation: ScriptInvocation, phase: ResourceLeaseControl, environment: NodeJS.ProcessEnv, body: (environment: NodeJS.ProcessEnv, control: ResourceLeaseControl) => Promise<T>, checkout?: HeldMcpCheckoutV1): Promise<T> {
+export async function withMcpComponentEnvironmentV1<T>(workspace: string, invocation: ScriptInvocation, phase: ResourceLeaseControl, environment: NodeJS.ProcessEnv, body: (environment: NodeJS.ProcessEnv, control: ResourceLeaseControl) => Promise<T>, checkout?: HeldMcpCheckoutV1, observeHead?: (head: string) => void): Promise<T> {
   requireIssuedResourceControlInvocationV1(phase, invocation);
   const held = checkout === undefined ? undefined : requireHeldMcpCheckoutV1(checkout, invocation, phase);
   if (held && resolve(held.workspace) !== resolve(workspace)) throw Error("Exact held MCP component workspace required");
@@ -60,6 +60,7 @@ export async function withMcpComponentEnvironmentV1<T>(workspace: string, invoca
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
     phase.signal.throwIfAborted();
+    observeHead?.(repositoryCachePartitionDirectoryV1(workspace, "products"));
     return body(childEnvironment, phase);
   }
   let storeOpened = false;
@@ -70,6 +71,7 @@ export async function withMcpComponentEnvironmentV1<T>(workspace: string, invoca
       control.signal.throwIfAborted();
       const intent = readComponentModelIntentV1({ version: 1, mode, pluginId: row.pluginId, cratePath: row.cratePath });
       try {
+        observeHead?.(componentModelLayoutV1(store.root, intent).head);
         const request = await resolveComponentModelRequestV1(store.root, intent, control.signal);
         await lstat(request.path);
         available.push({ intent, request });

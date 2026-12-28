@@ -1,0 +1,1 @@
+[{"id":"confirmed","finishes":[true,true],"ready":true},{"id":"child-failed","finishes":[true,false],"ready":false},{"id":"root-failed","finishes":[false,true],"ready":false}]

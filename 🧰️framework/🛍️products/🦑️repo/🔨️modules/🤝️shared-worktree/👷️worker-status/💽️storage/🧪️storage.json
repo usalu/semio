@@ -1,4 +1,10 @@
 {
+  "dependencyClear": {
+    "target": "dependency-generations",
+    "arguments": ["--language=en", "cache", "gc", "--area=dependencies"],
+    "output": "Removed 0 entries, 0 B, 0 kept",
+    "freedBytes": 0
+  },
   "snapshot": {
     "version": 1,
     "observedAtMs": 1797510000000,

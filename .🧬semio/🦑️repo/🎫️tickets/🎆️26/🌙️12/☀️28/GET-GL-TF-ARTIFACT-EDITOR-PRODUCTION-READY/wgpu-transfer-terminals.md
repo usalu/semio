@@ -1,0 +1,7 @@
+# WGPU guarded transfer terminal sequencing
+
+Guarded file transfers retain their owner, sequence, staging reservation and progress until the matching whole-file operation terminal arrives. The pointer pump dispatches each file terminal, finish and abort through the receipt-bearing dispatcher and tracks their operation and generation. Intermediate chunks stay synchronous. On a file failure the synchronous session settlement marks the transfer for an ordered scoped abort. On cancellation, remaining chunks are discarded and the exact pending file operation is cancelled; the transfer remains until its terminal arrives. Stale transfers are cleaned only after the owner lane is free. Quarantine drops matching transfers and queues staging cleanup.
+
+Focused Rust coverage in `🐚️Shell/🧪️tests/🧪️wgpu-time-travel/📡️reprojection-blur-import-and-context-menu/🦀️.rs` checks terminal-only delivery accounting, failed settlement and cancellation while the operation is busy. These cases are authored but not run: shared build admission remains occupied. End-to-end operation receipt behavior and compilation require the coordinated build; the opt-in gate remains off until that validation.
+
+Implementation paths relative to `🐚️Shell/🎯️targets/🧊️wgpu/📥️staging`: `🖐️pointer/🎨️theme-file-import-and-accessibility/🦀️.rs`, `🚶️session/🎨️theme-file-import-and-accessibility/🦀️.rs`, and `📂️doc-open/🎨️theme-file-import-and-accessibility/🦀️.rs`. The root worker owns receipt dispatcher, scheduler and frame consumer integration.

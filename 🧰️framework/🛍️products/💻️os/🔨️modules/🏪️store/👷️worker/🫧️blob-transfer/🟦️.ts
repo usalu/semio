@@ -197,6 +197,13 @@ export class BlobFetch {
   private readonly flying = new Map<string, (StoredLink | undefined)[]>();
   absent = 0;
 
+  /** 🔁️ Starts an independent walk only after the previous tree has drained. */
+  beginIndependentWalk(): boolean {
+    if (!this.complete) return false;
+    this.seen.clear();
+    return true;
+  }
+
   /** ➕️ Names trees to hold. */
   add(links: Iterable<StoredLink>): void {
     for (const link of links) this.push(link.hash, link);

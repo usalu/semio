@@ -1,8 +1,9 @@
 /** 🪟️ Window config packs kept per document: captured after a change, loaded back through the engine's own entry point, bounded, and never taken from a document that is still opening. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { KEPT_VIEW_DOCUMENTS } from "../../🟦️.ts";
-import { createKeptWindowConfigsV1, type KeptConfigProgramV1 } from "../🟦️.ts";
+import { createKeptWindowConfigsV1, keptWindowConfigCaptureV1, type KeptConfigProgramV1 } from "../🟦️.ts";
 import fixture from "./🔣️.json";
+import mixedAction from "./mixed-action.json";
 
 type Step = { stored?: string[]; tab: number; shows?: string | null; configs?: Record<string, string>; change?: boolean; named?: boolean; opening?: boolean; open?: string; refuses?: string; loads?: Record<string, string>; forget?: string };
 
@@ -49,6 +50,25 @@ describe("kept window configs", () => {
         if (step.refuses) expect((shelf.values.get(`document/${step.open}`) as readonly { window_id: string }[]).map((entry) => entry.window_id)).toContain(step.refuses);
       }
     }
+  });
+
+  it("retains the window side of a settled document mutation for the same document", async () => {
+    const shelf = shelfOf();
+    const tab = tabOf(shelf);
+    const fresh = tabOf(shelf);
+    const read = vi.spyOn(tab.program, "readWindowConfigPacks");
+    const put = vi.spyOn(shelf, "put");
+    tab.state.shows = mixedAction.document;
+    for (const step of mixedAction.steps) {
+      tab.state.configs = { shape: step.shape, building: step.building };
+      const mode = keptWindowConfigCaptureV1(step.kind, step.writes, step.outcome);
+      if (mode !== null) tab.configs.touch(tab.program, 1, () => tab.state.shows, mode);
+      await settle();
+      expect(read).toHaveBeenCalledTimes(step.captures);
+      expect(put.mock.calls.filter(([key]) => key === `document/${mixedAction.document}`)).toHaveLength(step.writesToShelf);
+    }
+    await fresh.configs.restore(fresh.program, 2, mixedAction.document);
+    expect(fresh.state.loaded).toEqual(mixedAction.restored);
   });
 
   it("keeps the newest documents only and drops a capture whose document left", async () => {

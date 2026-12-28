@@ -692,7 +692,7 @@ fn create_drawing_app_part_3(builder: semio_plugin::app::EditorBuilder) -> semio
             .action_interactive_job("canvasDraftBackspace", semio_plugin::InteractiveJobClassification::Migrated)
             .action_with(semio_plugin::ActionDefinition::new("canvasPointerMove", LocalizedLabel::native("Canvas Pointer Move", "Leinwand-Zeiger bewegen"), ActionKind::View, "mouse-pointer").input_event())
             .action_interactive_job("canvasPointerMove", semio_plugin::InteractiveJobClassification::Migrated)
-            .action_with(drawing_input_event("canvasEscape", LocalizedLabel::native("Canvas Escape", "Leinwand abbrechen"), ActionKind::View))
+            .action_with(drawing_input_event("canvasEscape", LocalizedLabel::native("Canvas Escape", "Leinwand abbrechen"), ActionKind::Mutation))
             
 }
 

@@ -77,7 +77,7 @@ test("earlier edition document names and entity names use the same history", asy
       expect(await documentName.inputValue()).toBe(replacement);
       const headerEdited = source.replace(/(FILE_NAME\((?:\s|\/\*[\s\S]*?\*\/)*)'(?:''|[^'])*'/u, "$1'" + replacement + "'");
       expect(renamed).toEqual(Buffer.from(headerEdited));
-      await writeFile(join(import.meta.dirname, "🗑️generated", "ifc-header-" + vector.schema + ".ifc"), renamed);
+      await writeFile(join(process.env.IFC_CAPTURE_DIR ?? join(import.meta.dirname, "🗑️generated"), "ifc-header-" + vector.schema + ".ifc"), renamed);
       const productName = names[vector.schema as keyof typeof names];
       await entityName.fill(productName);
       await page.locator("#apply").click();
@@ -121,7 +121,7 @@ test("editing IFC4 and IFC2x3 names survives undo, redo and cancelled export", a
       await page.locator("#apply").click();
       const edited = await download();
       expect(edited.toString()).toContain(replacement);
-      await writeFile(join(import.meta.dirname, "🗑️generated", "ifc-edited-" + vector.schema + ".ifc"), edited);
+      await writeFile(join(process.env.IFC_CAPTURE_DIR ?? join(import.meta.dirname, "🗑️generated"), "ifc-edited-" + vector.schema + ".ifc"), edited);
       await page.locator("#undo").click();
       expect((await download()).toString()).toContain(vector.label);
       expect(await name.inputValue()).toBe(vector.label);

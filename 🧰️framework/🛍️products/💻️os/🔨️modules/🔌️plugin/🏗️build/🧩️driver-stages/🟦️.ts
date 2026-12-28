@@ -1,3 +1,4 @@
+import type {ArtifactPublicationOptions} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/📤️publication/🟦️.ts";
 import {withManagedCheckoutCargoRegistrySourceV1} from "../../../../../🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/📥️dependencies/🟢️ready/💾️storage/🟦️.ts";
 import {withPreparedPlaygroundProductsV1} from "../../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🤲️producer/📸️playground.ts";
 import {retryArtifactCompilerTempfailV1} from "../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔁️tempfail/🟦️.ts";
@@ -512,12 +513,12 @@ export function scopedPlaygroundComponentClosureV1(variant:string,component:stri
 /** ✍️ `components describe <plugin-id…>|--all [--profile release|prototype]`: writes the committed semantic pairs from freshly built bytes. Shipped
  * bytes come from one build driver run over exactly the selected components, each described (writing a differing pair), receipted and materialized as it
  * links; iterate bytes are built and described one component at a time. */
-export async function describeComponentsV1(repoRoot: string, invocation:ScriptInvocation, segments: readonly string[], control: CompilerAdmissionControl,network:CargoDependencyNetworkV1): Promise<void> {
+export async function describeComponentsV1(repoRoot: string, invocation:ScriptInvocation, segments: readonly string[], control: CompilerAdmissionControl,network:CargoDependencyNetworkV1,onPublished?:ArtifactPublicationOptions["onPublished"]): Promise<void> {
   requireIssuedResourceControlInvocationV1(control,invocation);const authority=readNativeCallerAuthorityV1(invocation.capabilities),mode=authority.original.buildMode;
   const {facet,profile,selected,plan,emitterPin,minimumLaneFreeBytes,snapshotLockScoped,snapshotSources}=componentsDescribePlanV1({repoRoot,mode,sameCheckout:sameCallerCheckoutV1(authority.original,repoRoot),platform:process.platform,segments});
   const environment=buildModeEnvironment(mode);
   const outcome=await runComponentDescribeV1({version:1,facet},{
-    support:async()=>{const {SupportScript}=await import("../../🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts");await new SupportScript(join(repoRoot,"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🟦️typescript"),repoRoot,invocation).run([]);},
+    support:async()=>{const {SupportScript}=await import("../../🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts");await new SupportScript(join(repoRoot,"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🟦️typescript"),repoRoot,invocation).run([],onPublished);},
     ...(typeof snapshotSources === "string" ? {} : {prepare:()=>prepareComponentOwnersV1(repoRoot,plan,invocation,environment,control)}),
     build:()=>runRepositoryComponentDriverV1(repoRoot,mode,plan,{invocation,facet,describeMode:"write",network,control,environment,generation:"warm",...(snapshotLockScoped&&selected?{snapshotSettle:componentSnapshotLockSettlementV1(repoRoot,selected,mode,plan)}:{}),...(emitterPin===undefined?{}:{emitterPin}),...(minimumLaneFreeBytes===undefined?{}:{minimumLaneFreeBytes}),...(snapshotSources===undefined?{}:{snapshotSources})}),
   });

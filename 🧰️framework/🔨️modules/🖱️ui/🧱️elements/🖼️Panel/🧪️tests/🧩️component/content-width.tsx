@@ -5,6 +5,7 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { Panel } from "../../🟦️.tsx";
 import { singleTreeLeaf } from "../../../🧭️PanelTabBar/🟦️.tsx";
 import { panelWidthStyleV1 } from "../../📐️panel-fit/🟦️.ts";
+import widthCases from "./content-width.json";
 // #endregion 🔌️Adapters
 
 /** 📏️ An open panel is as wide as its widest row. */
@@ -45,6 +46,15 @@ describe("📏️ a floating panel sizes to its content", () => {
       expect(root.className).not.toMatch(/(?:^|\s)w-\[?\d+/);
       cleanup();
     }
+  });
+
+  it.each(widthCases)("applies the available pane width $available", ({ requested, available, maxWidth, minWidth }) => {
+    const actual = panelWidthStyleV1(requested, available);
+    const style = document.createElement("div").style;
+    style.maxWidth = maxWidth;
+    style.minWidth = minWidth;
+    expect(actual.maxWidth).toBe(style.maxWidth);
+    expect(actual.minWidth).toBe(style.minWidth);
   });
 
   it("never pins the open width to the requested size or to the tab strip width", () => {

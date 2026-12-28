@@ -1,3 +1,4 @@
+import { STATIC_SITE_PART_BYTES, staticSitePartSizeV1 } from "../📐️policy/🟦️.ts";
 /** 📦️ Turns a finished single-app distribution into static-host files: large programs split into compressed parts, the local routes prepended to every script and the boot screen in front of the application. */
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
@@ -9,21 +10,25 @@ import { isCompressedBrowserCore } from "../../../../🔌️plugin/🌐️browse
 import { PACKED_SITE_POLICY_V1 } from "../../../../🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🟦️.ts";
 import type { StaticSiteManifest, StaticSiteSplitFile } from "../🛰️routes/🟦️.ts";
 import { versionPackedStaticSiteV1, type StaticSiteReleasePaths } from "./🏷️release/🟦️.ts";
+import { admitStaticSiteArtifactSourceV1 } from "./📥️source/🟦️.ts";
 
 export type StaticSiteNotices = Readonly<{ license: string; modules: string; packages: readonly string[]; files?: readonly string[] }>;
 export type StaticSitePackInput = Readonly<{
   source: string;
+  sourceArtifactOwner?: string;
   out: string;
   splitAboveBytes?: number;
   partBytes?: number;
   notices?: StaticSiteNotices;
   documentStorage?: StaticSiteManifest["documentStorage"];
+  startupRoots?: readonly string[];
+  onDemandRoots?: readonly string[];
   versioned?: StaticSiteReleasePaths;
   signal?: AbortSignal;
   progress?: (row: Readonly<{ done: number; total: number; path: string }>) => void;
 }>;
 
-const PART_BYTES = 20 * 1024 * 1024;
+const PART_BYTES = STATIC_SITE_PART_BYTES;
 const PACK_ORIGIN = "https://static-site.invalid";
 const fail = (en: string, de: string): never => { throw new Error(`${en} / ${de}`); };
 const assetPath = (path: string): string => "/" + path.split("/").map(encodeURIComponent).join("/");
@@ -76,7 +81,7 @@ export async function staticSiteNotices(modules: string, names: readonly string[
 }
 
 /** 🧵️ Splits a core using bounded buffering and preserves existing gzip assets byte for byte. */
-async function splitCore(path: string, source: string, partBytes: number, encoded: boolean, put: (path: string, bytes: Uint8Array) => Promise<void>, signal?: AbortSignal): Promise<StaticSiteSplitFile> {
+async function splitCore(path: string, source: string, partBytes: number, encoded: boolean, load: StaticSiteSplitFile["load"], put: (path: string, bytes: Uint8Array) => Promise<void>, signal?: AbortSignal): Promise<StaticSiteSplitFile> {
   const hash = createHash("sha256"), parts: StaticSiteSplitFile["parts"][number][] = [];
   let bytes = 0;
   const count = async function* (chunks: AsyncIterable<Buffer>) {
@@ -114,6 +119,7 @@ async function splitCore(path: string, source: string, partBytes: number, encode
   else await pipeline(stream, count, createGzip({ level: 9 }), write, { signal });
   return {
     path: assetPath(path),
+    load,
     type: encoded ? "application/octet-stream" : "application/wasm",
     ...(encoded ? { encoding: "identity" as const } : {}),
     bytes,
@@ -127,9 +133,15 @@ async function splitCore(path: string, source: string, partBytes: number, encode
 export async function packStaticSite(input: StaticSitePackInput): Promise<StaticSiteManifest> {
   const source = resolve(input.source), out = resolve(input.out), partBytes = input.partBytes ?? PART_BYTES, splitAbove = input.splitAboveBytes ?? PART_BYTES;
   if (out === source || out.startsWith(source + sep) || source.startsWith(out + sep)) fail("Source and output must be separate folders", "Quelle und Ausgabe müssen getrennte Ordner sein");
-  if (!Number.isSafeInteger(partBytes) || partBytes < 1 || partBytes > PART_BYTES || !Number.isSafeInteger(splitAbove) || splitAbove < 1) fail("Invalid static site split size", "Ungültige Teilgröße der statischen Seite");
+  if (!staticSitePartSizeV1(partBytes) || !Number.isSafeInteger(splitAbove) || splitAbove < 1) fail("Invalid static site split size", "Ungültige Teilgröße der statischen Seite");
   if (await lstat(out).then(() => true, () => false)) fail(`Output folder exists already: ${out}`, `Ausgabeordner existiert bereits: ${out}`);
-  const paths = await files(source);
+  const artifact = input.sourceArtifactOwner === undefined ? undefined
+    : await admitStaticSiteArtifactSourceV1(source, input.sourceArtifactOwner, input.signal ?? new AbortController().signal);
+  const paths = artifact?.paths ?? await files(source);
+  for (const root of [...(input.startupRoots ?? []), ...(input.onDemandRoots ?? [])]) {
+    if (!root || root.startsWith("/") || /[\\:\u0000-\u001f]/u.test(root) || root.split("/").some(part => !part || part === "." || part === "..") || !paths.some(path => path.startsWith(root + "/") && (path.endsWith(".wasm") || isCompressedBrowserCore(path)))) fail(`Invalid or missing program core root: ${root}`, `Ungültiger oder fehlender Programmordner: ${root}`);
+  }
+  if ((input.startupRoots ?? []).some(first => (input.onDemandRoots ?? []).some(second => first === second || first.startsWith(second + "/") || second.startsWith(first + "/")))) fail("Startup and on-demand roots overlap", "Start- und On-Demand-Ordner überschneiden sich");
   if (!paths.includes("index.html")) fail("The build has no index.html", "Dem Build fehlt index.html");
   if (paths.some(path => path.startsWith("semio-"))) fail("The build is packed already", "Der Build ist bereits gepackt");
   const split: StaticSiteSplitFile[] = [], scripts = new Set(paths.filter(path => /\.m?js$/u.test(path))), entries = new Set<string>(), pages = new Map<string, string>();
@@ -151,8 +163,11 @@ export async function packStaticSite(input: StaticSitePackInput): Promise<Static
     if (pages.has(path)) releaseHash.update(createHash("sha256").update(pages.get(path)!).digest("hex"));
     else {
       const file = join(source, path), encoded = isCompressedBrowserCore(path);
-      if ((path.endsWith(".wasm") || encoded) && (await lstat(file)).size > splitAbove) {
-        const row = await splitCore(path, file, partBytes, encoded, put, input.signal);split.push(row);releaseHash.update(row.sha256);
+      const onDemand = input.onDemandRoots?.some(root => path.startsWith(root + "/"));
+      if ((path.endsWith(".wasm") || encoded) && (onDemand || (await lstat(file)).size > splitAbove)) {
+        const row = await splitCore(path, file, partBytes, encoded, onDemand ? "on-demand" : "startup", put, input.signal);
+        split.push(row);
+        releaseHash.update(row.sha256);
       } else {
         const content = await readFile(file);releaseHash.update(createHash("sha256").update(content).digest("hex"));await put(path, content);
       }
@@ -176,5 +191,6 @@ export async function packStaticSite(input: StaticSitePackInput): Promise<Static
     await put("LICENSE.md", await readFile(license));
     await put("NOTICE.txt", ["Third-party software and fonts in this website. The website itself is under the licence in LICENSE.md.\n", await staticSiteNotices(modules, packages), ...await Promise.all((input.notices.files ?? []).map(file => readFile(file, "utf8")))].join("\n"));
   }
+  await artifact?.recheck();
   return input.versioned ? versionPackedStaticSiteV1(out, await files(out), input.versioned, input.signal) : manifest;
 }

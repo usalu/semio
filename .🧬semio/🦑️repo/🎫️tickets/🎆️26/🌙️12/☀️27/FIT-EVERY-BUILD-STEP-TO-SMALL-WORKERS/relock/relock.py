@@ -6,7 +6,7 @@ A kept list knows nothing about what was outdated before it was built, so the fi
 and so does every later one until such a sweep has finished. A lock stays pending until the live one is judged to fit, or another machine renewed it and no change is proposed (`done`).
 What Cargo has proven lands: a manifest that moves during a run does not take its locks out of the stage; they are only judged again (`again`)
 if the proposal made from the new manifest differs. Every verdict is remembered with its inputs, so nothing is judged twice (--all judges anew).
-Cargo judges the one-line change first and the full proposal only when that is refused, with the index of the first --registry that knows every package."""
+Cargo judges the one-line change first, then the full proposal, then the one with newly switched-on optional dependencies, each only when the one before is refused, with the index of the first --registry that knows every package."""
 import argparse, concurrent.futures, hashlib, json, os, platform, queue, re, shutil, signal, subprocess, sys, threading, time
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
@@ -647,13 +647,30 @@ class Run:
         judged = sorted({*todo, '.'})
         candidates['.'] = candidates['.'] or [('live lock', texts['.'])]
 
+        reader = threading.Lock()
+
+        def widened(workspace):
+            with reader:
+                tree.reads = set()
+                try:
+                    _, full, found = tree.propose(os.path.normpath(os.path.join(kept.tree, workspace)), texts[workspace], (), True)
+                except (ValueError, KeyError, OSError):
+                    return []
+                self.reads[workspace] |= {p for p in (relative(r, kept.tree) for r in tree.reads) if p in manifests}
+            return [] if found or full in [texts[workspace], *(p for _, p in candidates[workspace])] else [('proposal with switched-on optional dependencies', full)]
+
         def ask(workspace):
-            for kind, proposal in candidates[workspace]:
-                write(os.path.join(kept.tree, lock_path(workspace)), proposal.encode())
-                verdict, detail, registry = cargo.verdict(workspace)
-                if verdict != 'outdated':
-                    break
-            return verdict, detail, registry, kind, proposal
+            def judge(options):
+                for kind, proposal in options:
+                    write(os.path.join(kept.tree, lock_path(workspace)), proposal.encode())
+                    verdict, detail, registry = cargo.verdict(workspace)
+                    if verdict != 'outdated':
+                        break
+                return verdict, detail, registry, kind, proposal
+
+            answer = judge(candidates[workspace])
+            more = widened(workspace) if answer[0] == 'outdated' and workspace not in problems else []
+            return judge(more) if more else answer
 
         def conclude(workspace, verdict, detail, registry, kind, proposal):
             self.report['judged'] += 1

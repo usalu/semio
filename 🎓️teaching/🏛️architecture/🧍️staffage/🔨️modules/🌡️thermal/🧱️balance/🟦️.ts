@@ -116,7 +116,7 @@ export function stomataOf(s: RegionSetup, env: Environment, sunlit: number): num
   return s.region.leaf ? stomatalConductance(s.region.leaf, leafLight(env.solarWM2, env.diffuseFraction, sunlit), env.airTempC, env.relativeHumidity) : 0;
 }
 
-/** 🚰️ The water temperature of a heating circuit at its position along the flow and operating `level`, with the room at `airC`: the supply and return temperatures of the circuit table interpolated
+/** 🚰️ The water temperature of a heating or cooling circuit at its position along the flow and operating `level`, with the room at `airC`: the supply and return temperatures of the circuit table interpolated
  * linearly in the level (below the first row linearly down to `airC` at level 0, above the last row held), then `supply − (supply − return) · flowPosition`. */
 export function circuitWaterC(c: HydronicCircuit, level: number, airC: number): number {
   const rows = c.rows;

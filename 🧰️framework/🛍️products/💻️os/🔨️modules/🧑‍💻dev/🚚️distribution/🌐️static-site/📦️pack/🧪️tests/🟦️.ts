@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { writeFileSync } from "node:fs";
+import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -11,6 +12,7 @@ import { cachedStaticSitePartV1, installStaticRoutesV1 } from "../../🛰️rout
 import { withStaticSitePublicationLockV1 } from "../../📤️installation/🟦️.ts";
 import publication from "../../🧪️tests/🧫️fixtures/🔣️.json" with { type: "json" };
 import fixture from "./🧫️fixtures/🔣️.json" with { type: "json" };
+import artifactFixture from "./🧫️fixtures/artifact-source.json" with { type: "json" };
 
 const put = async (root: string, leaf: string, bytes: string | Uint8Array) => {
   const file = join(root, leaf);
@@ -41,6 +43,36 @@ for (const row of fixture.entryCases) test(`the packer handles ${row.name}`, asy
   } finally { await rm(work, { recursive: true, force: true }); }
 });
 
+for (const row of artifactFixture.cases) test(`owned source rejects drift: ${row.name}`, async () => {
+  const work = await realpath(await mkdtemp(join(process.env.SEMIO_TEST_ARTIFACT_DIR ?? tmpdir(), "artifact-source-")));
+  const source = join(work, "source"), out = join(work, "out");
+  const marker = ".semio-artifact.json";
+  const markup = '<html><body><script type="module" src="/a/entry.js"></script></body></html>';
+  try {
+    await put(source, marker, JSON.stringify({
+      version: 1, owner: row.mutation === "owner" ? "another:owner" : artifactFixture.owner, files: artifactFixture.files,
+    }));
+    await put(source, "index.html", markup);
+    if (row.mutation !== "missing") await put(source, "a/entry.js", "export const entry = 1;");
+    if (row.mutation === "extra") await put(source, "a/previous.js", "export const previous = 1;");
+    const pack = packStaticSite({
+      source, out, sourceArtifactOwner: artifactFixture.owner,
+      progress: ({ path }) => {
+        if (row.mutation === "edited" && path === "a/entry.js") {
+          writeFileSync(join(source, "a", "entry.js"), "export const entry = 2;");
+        }
+      },
+    });
+    if (row.outcome === "accepted") {
+      const { window } = new JSDOM(markup, { url: "https://fixture.invalid" });
+      try {
+        expect((await pack).entries).toEqual([new URL(window.document.querySelector("script")!.src).pathname]);
+        await expect(readFile(join(out, marker))).rejects.toHaveProperty("code", "ENOENT");
+      } finally { window.close(); }
+    } else await expect(pack).rejects.toThrow(row.outcome);
+  } finally { await rm(work, { recursive: true, force: true }); }
+});
+
 test("static route ownership includes only the shipped release and declared split files", () => {
   const { release, splitPath, cases } = fixture.routeOwnership;
   const origin = "https://fixture.invalid";
@@ -51,7 +83,7 @@ test("static route ownership includes only the shipped release and declared spli
   installStaticRoutesV1({
     version: 1,
     entries: [`/r/${release}/semio-boot.js`],
-    files: [{ path: splitPath, type: "application/octet-stream", bytes: 1, sha256: "0".repeat(64), parts: [] }],
+    files: [{ path: splitPath, load: "startup", type: "application/octet-stream", bytes: 1, sha256: "0".repeat(64), parts: [] }],
   }, scope);
   for (const row of cases) expect(scope.__semioRoutes!(new URL(row.url))).toBe(row.expected);
 });
@@ -84,7 +116,7 @@ test("the loader and split routes verify warm part bytes before reuse", async ()
   installStaticRoutesV1({
     version: 1,
     entries: [],
-    files: [{ path: core, type: "application/octet-stream", encoding: "identity", bytes: valid.length, sha256, parts: [part] }],
+    files: [{ path: core, load: "startup", type: "application/octet-stream", encoding: "identity", bytes: valid.length, sha256, parts: [part] }],
   }, scope);
   expect(Buffer.from(await (await scope.fetch(origin + core)).arrayBuffer())).toEqual(valid);
   expect(deleted).toBe(2);
@@ -173,7 +205,7 @@ test("a managed CAD gzip core is split, served unchanged, and checked inside its
 });
 
 test("the publisher excludes only verified canonical gzip deflate bytes from text scans", async () => {
-  const work = await mkdtemp(join(process.env.SEMIO_TEST_ARTIFACT_DIR ?? tmpdir(), "packed-gzip-scan-"));
+  const work = await mkdtemp(join(process.env.SEMIO_TEST_ARTIFACT_DIR ?? tmpdir(), "g-"));
   const spec = fixture.compressedScan, plain = Buffer.from(spec.base.repeat(spec.repeat)), gzip = gzipSync(plain, { level: 9 });
   const site = publication.site;
   try {

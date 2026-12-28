@@ -1,0 +1,467 @@
+{
+  "source": {
+    "objectKind": {
+      "id": "capsule",
+      "name": "capsule",
+      "label": "Capsule",
+      "description": "Slotted capsule · Kapselmuster",
+      "icon": "box",
+      "unit": "mm"
+    },
+    "representations": [
+      {
+        "id": "notes",
+        "name": "Notes",
+        "tags": [
+          "documentation"
+        ],
+        "description": "Metadata without geometry",
+        "lod": null,
+        "meshUrl": null
+      },
+      {
+        "id": "main",
+        "name": "Detailed",
+        "tags": [
+          "solid",
+          "visible"
+        ],
+        "description": "First playable model",
+        "lod": "1:1",
+        "meshUrl": "data:model/gltf-binary;base64,Z2xURgIAAACQAQAAUAEAAEpTT057ImFzc2V0Ijp7InZlcnNpb24iOiIyLjAifSwic2NlbmUiOjAsInNjZW5lcyI6W3sibm9kZXMiOlswXX1dLCJub2RlcyI6W3sibWVzaCI6MH1dLCJtZXNoZXMiOlt7InByaW1pdGl2ZXMiOlt7ImF0dHJpYnV0ZXMiOnsiUE9TSVRJT04iOjB9fV19XSwiYnVmZmVycyI6W3siYnl0ZUxlbmd0aCI6MzZ9XSwiYnVmZmVyVmlld3MiOlt7ImJ1ZmZlciI6MCwiYnl0ZUxlbmd0aCI6MzYsInRhcmdldCI6MzQ5NjJ9XSwiYWNjZXNzb3JzIjpbeyJidWZmZXJWaWV3IjowLCJjb21wb25lbnRUeXBlIjo1MTI2LCJjb3VudCI6MywidHlwZSI6IlZFQzMiLCJtaW4iOlswLDAsMF0sIm1heCI6WzMsMiwwXX1dfSAkAAAAQklOAAAAAAAAAAAAAAAAAAAAQEAAAAAAAAAAAAAAAAAAAABAAAAAAA=="
+      },
+      {
+        "id": "alternate",
+        "name": "Simplified",
+        "tags": [
+          "preview"
+        ],
+        "description": "Alternative model",
+        "lod": "1:10",
+        "meshUrl": "data:model/gltf-binary;base64,Z2xURgIAAACQAQAAUAEAAEpTT057ImFzc2V0Ijp7InZlcnNpb24iOiIyLjAifSwic2NlbmUiOjAsInNjZW5lcyI6W3sibm9kZXMiOlswXX1dLCJub2RlcyI6W3sibWVzaCI6MH1dLCJtZXNoZXMiOlt7InByaW1pdGl2ZXMiOlt7ImF0dHJpYnV0ZXMiOnsiUE9TSVRJT04iOjB9fV19XSwiYnVmZmVycyI6W3siYnl0ZUxlbmd0aCI6MzZ9XSwiYnVmZmVyVmlld3MiOlt7ImJ1ZmZlciI6MCwiYnl0ZUxlbmd0aCI6MzYsInRhcmdldCI6MzQ5NjJ9XSwiYWNjZXNzb3JzIjpbeyJidWZmZXJWaWV3IjowLCJjb21wb25lbnRUeXBlIjo1MTI2LCJjb3VudCI6MywidHlwZSI6IlZFQzMiLCJtaW4iOlswLDAsMF0sIm1heCI6WzEsMiwwXX1dfSAkAAAAQklOAAAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAABAAAAAAA=="
+      }
+    ],
+    "vortices": [
+      {
+        "id": "v0",
+        "label": "Mounting socket",
+        "vortexKind": "door",
+        "direction": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "radius": 0.375,
+        "position": [
+          -1.25,
+          2.5,
+          0.125
+        ]
+      }
+    ],
+    "vortexKinds": [
+      {
+        "id": "door",
+        "label": "Door",
+        "color": "#ff0000",
+        "defaultCableKind": "",
+        "name": "Door"
+      }
+    ],
+    "attributes": [
+      {
+        "key": "family",
+        "value": "capsule",
+        "definition": "https://example.test/definition"
+      },
+      {
+        "key": "phase",
+        "value": "prototype",
+        "definition": null
+      }
+    ],
+    "authors": [
+      {
+        "id": "editor",
+        "name": "Catalog Author",
+        "email": "author@example.test"
+      },
+      {
+        "id": "reviewer",
+        "name": "Catalog Reviewer",
+        "email": null
+      }
+    ],
+    "compatibility": [
+      {
+        "source": "door",
+        "target": "door",
+        "bidirectional": true,
+        "id": "rule-door-α"
+      }
+    ]
+  },
+  "wire": {
+    "schema": "manifest",
+    "objectKinds": [
+      {
+        "id": "capsule",
+        "name": "capsule",
+        "label": "Capsule",
+        "description": "Slotted capsule · Kapselmuster",
+        "icon": "box",
+        "unit": "mm",
+        "representations": [
+          {
+            "id": "notes",
+            "name": "Notes",
+            "tags": [
+              "documentation"
+            ],
+            "description": "Metadata without geometry",
+            "lod": null,
+            "url": "",
+            "mime": ""
+          },
+          {
+            "id": "main",
+            "name": "Detailed",
+            "tags": [
+              "solid",
+              "visible"
+            ],
+            "description": "First playable model",
+            "lod": "1:1",
+            "url": "data:model/gltf-binary;base64,Z2xURgIAAACQAQAAUAEAAEpTT057ImFzc2V0Ijp7InZlcnNpb24iOiIyLjAifSwic2NlbmUiOjAsInNjZW5lcyI6W3sibm9kZXMiOlswXX1dLCJub2RlcyI6W3sibWVzaCI6MH1dLCJtZXNoZXMiOlt7InByaW1pdGl2ZXMiOlt7ImF0dHJpYnV0ZXMiOnsiUE9TSVRJT04iOjB9fV19XSwiYnVmZmVycyI6W3siYnl0ZUxlbmd0aCI6MzZ9XSwiYnVmZmVyVmlld3MiOlt7ImJ1ZmZlciI6MCwiYnl0ZUxlbmd0aCI6MzYsInRhcmdldCI6MzQ5NjJ9XSwiYWNjZXNzb3JzIjpbeyJidWZmZXJWaWV3IjowLCJjb21wb25lbnRUeXBlIjo1MTI2LCJjb3VudCI6MywidHlwZSI6IlZFQzMiLCJtaW4iOlswLDAsMF0sIm1heCI6WzMsMiwwXX1dfSAkAAAAQklOAAAAAAAAAAAAAAAAAAAAQEAAAAAAAAAAAAAAAAAAAABAAAAAAA==",
+            "mime": "model/gltf-binary"
+          },
+          {
+            "id": "alternate",
+            "name": "Simplified",
+            "tags": [
+              "preview"
+            ],
+            "description": "Alternative model",
+            "lod": "1:10",
+            "url": "data:model/gltf-binary;base64,Z2xURgIAAACQAQAAUAEAAEpTT057ImFzc2V0Ijp7InZlcnNpb24iOiIyLjAifSwic2NlbmUiOjAsInNjZW5lcyI6W3sibm9kZXMiOlswXX1dLCJub2RlcyI6W3sibWVzaCI6MH1dLCJtZXNoZXMiOlt7InByaW1pdGl2ZXMiOlt7ImF0dHJpYnV0ZXMiOnsiUE9TSVRJT04iOjB9fV19XSwiYnVmZmVycyI6W3siYnl0ZUxlbmd0aCI6MzZ9XSwiYnVmZmVyVmlld3MiOlt7ImJ1ZmZlciI6MCwiYnl0ZUxlbmd0aCI6MzYsInRhcmdldCI6MzQ5NjJ9XSwiYWNjZXNzb3JzIjpbeyJidWZmZXJWaWV3IjowLCJjb21wb25lbnRUeXBlIjo1MTI2LCJjb3VudCI6MywidHlwZSI6IlZFQzMiLCJtaW4iOlswLDAsMF0sIm1heCI6WzEsMiwwXX1dfSAkAAAAQklOAAAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAABAAAAAAA==",
+            "mime": "model/gltf-binary"
+          }
+        ],
+        "vortices": [
+          {
+            "id": "v0",
+            "name": "v0",
+            "label": "Mounting socket",
+            "vortexKind": "door",
+            "point": [
+              -1.25,
+              2.5,
+              0.125
+            ],
+            "direction": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "radius": 0.375
+          }
+        ],
+        "attributes": [
+          {
+            "key": "family",
+            "value": "capsule",
+            "definition": "https://example.test/definition"
+          },
+          {
+            "key": "phase",
+            "value": "prototype",
+            "definition": null
+          }
+        ],
+        "authors": [
+          {
+            "id": "editor",
+            "name": "Catalog Author",
+            "email": "author@example.test"
+          },
+          {
+            "id": "reviewer",
+            "name": "Catalog Reviewer",
+            "email": ""
+          }
+        ]
+      }
+    ],
+    "vortexKinds": [
+      {
+        "id": "door",
+        "name": "Door",
+        "label": "Door",
+        "color": "#ff0000",
+        "defaultCableKind": ""
+      }
+    ],
+    "cableKinds": [],
+    "attractionKinds": [],
+    "kindCompatibility": [
+      {
+        "id": "rule-door-α",
+        "source": "door",
+        "target": "door",
+        "bidirectional": true
+      }
+    ]
+  },
+  "expected": {
+    "playableRepresentation": "main",
+    "triangleAreas": [
+      3,
+      1
+    ],
+    "point": [
+      -1.25,
+      2.5,
+      0.125
+    ],
+    "direction": [
+      0.0,
+      1.0,
+      0.0
+    ]
+  },
+  "download": {
+    "filename": "capsule.puzzle-catalog.json",
+    "mimeType": "application/json",
+    "encoding": "utf-8",
+    "maximumBytes": 262144
+  },
+  "refusals": [
+    {
+      "case": "duplicate-kind",
+      "wire": {
+        "schema": "manifest",
+        "objectKinds": [
+          {
+            "id": "capsule",
+            "name": "capsule",
+            "label": "Capsule",
+            "description": "Slotted capsule · Kapselmuster",
+            "icon": "box",
+            "unit": "mm",
+            "representations": [
+              {
+                "id": "notes",
+                "name": "Notes",
+                "tags": [
+                  "documentation"
+                ],
+                "description": "Metadata without geometry",
+                "lod": null,
+                "url": "",
+                "mime": ""
+              },
+              {
+                "id": "main",
+                "name": "Detailed",
+                "tags": [
+                  "solid",
+                  "visible"
+                ],
+                "description": "First playable model",
+                "lod": "1:1",
+                "url": "data:model/gltf-binary;base64,Z2xURgIAAACQAQAAUAEAAEpTT057ImFzc2V0Ijp7InZlcnNpb24iOiIyLjAifSwic2NlbmUiOjAsInNjZW5lcyI6W3sibm9kZXMiOlswXX1dLCJub2RlcyI6W3sibWVzaCI6MH1dLCJtZXNoZXMiOlt7InByaW1pdGl2ZXMiOlt7ImF0dHJpYnV0ZXMiOnsiUE9TSVRJT04iOjB9fV19XSwiYnVmZmVycyI6W3siYnl0ZUxlbmd0aCI6MzZ9XSwiYnVmZmVyVmlld3MiOlt7ImJ1ZmZlciI6MCwiYnl0ZUxlbmd0aCI6MzYsInRhcmdldCI6MzQ5NjJ9XSwiYWNjZXNzb3JzIjpbeyJidWZmZXJWaWV3IjowLCJjb21wb25lbnRUeXBlIjo1MTI2LCJjb3VudCI6MywidHlwZSI6IlZFQzMiLCJtaW4iOlswLDAsMF0sIm1heCI6WzMsMiwwXX1dfSAkAAAAQklOAAAAAAAAAAAAAAAAAAAAQEAAAAAAAAAAAAAAAAAAAABAAAAAAA==",
+                "mime": "model/gltf-binary"
+              },
+              {
+                "id": "alternate",
+                "name": "Simplified",
+                "tags": [
+                  "preview"
+                ],
+                "description": "Alternative model",
+                "lod": "1:10",
+                "url": "data:model/gltf-binary;base64,Z2xURgIAAACQAQAAUAEAAEpTT057ImFzc2V0Ijp7InZlcnNpb24iOiIyLjAifSwic2NlbmUiOjAsInNjZW5lcyI6W3sibm9kZXMiOlswXX1dLCJub2RlcyI6W3sibWVzaCI6MH1dLCJtZXNoZXMiOlt7InByaW1pdGl2ZXMiOlt7ImF0dHJpYnV0ZXMiOnsiUE9TSVRJT04iOjB9fV19XSwiYnVmZmVycyI6W3siYnl0ZUxlbmd0aCI6MzZ9XSwiYnVmZmVyVmlld3MiOlt7ImJ1ZmZlciI6MCwiYnl0ZUxlbmd0aCI6MzYsInRhcmdldCI6MzQ5NjJ9XSwiYWNjZXNzb3JzIjpbeyJidWZmZXJWaWV3IjowLCJjb21wb25lbnRUeXBlIjo1MTI2LCJjb3VudCI6MywidHlwZSI6IlZFQzMiLCJtaW4iOlswLDAsMF0sIm1heCI6WzEsMiwwXX1dfSAkAAAAQklOAAAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAABAAAAAAA==",
+                "mime": "model/gltf-binary"
+              }
+            ],
+            "vortices": [
+              {
+                "id": "v0",
+                "name": "v0",
+                "label": "Mounting socket",
+                "vortexKind": "door",
+                "point": [
+                  -1.25,
+                  2.5,
+                  0.125
+                ],
+                "direction": [
+                  0.0,
+                  1.0,
+                  0.0
+                ],
+                "radius": 0.375
+              }
+            ],
+            "attributes": [
+              {
+                "key": "family",
+                "value": "capsule",
+                "definition": "https://example.test/definition"
+              },
+              {
+                "key": "phase",
+                "value": "prototype",
+                "definition": null
+              }
+            ],
+            "authors": [
+              {
+                "id": "editor",
+                "name": "Catalog Author",
+                "email": "author@example.test"
+              },
+              {
+                "id": "reviewer",
+                "name": "Catalog Reviewer",
+                "email": ""
+              }
+            ]
+          },
+          {
+            "id": "capsule",
+            "name": "capsule",
+            "label": "Capsule",
+            "description": "Slotted capsule · Kapselmuster",
+            "icon": "box",
+            "unit": "mm",
+            "representations": [
+              {
+                "id": "notes",
+                "name": "Notes",
+                "tags": [
+                  "documentation"
+                ],
+                "description": "Metadata without geometry",
+                "lod": null,
+                "url": "",
+                "mime": ""
+              },
+              {
+                "id": "main",
+                "name": "Detailed",
+                "tags": [
+                  "solid",
+                  "visible"
+                ],
+                "description": "First playable model",
+                "lod": "1:1",
+                "url": "data:model/gltf-binary;base64,Z2xURgIAAACQAQAAUAEAAEpTT057ImFzc2V0Ijp7InZlcnNpb24iOiIyLjAifSwic2NlbmUiOjAsInNjZW5lcyI6W3sibm9kZXMiOlswXX1dLCJub2RlcyI6W3sibWVzaCI6MH1dLCJtZXNoZXMiOlt7InByaW1pdGl2ZXMiOlt7ImF0dHJpYnV0ZXMiOnsiUE9TSVRJT04iOjB9fV19XSwiYnVmZmVycyI6W3siYnl0ZUxlbmd0aCI6MzZ9XSwiYnVmZmVyVmlld3MiOlt7ImJ1ZmZlciI6MCwiYnl0ZUxlbmd0aCI6MzYsInRhcmdldCI6MzQ5NjJ9XSwiYWNjZXNzb3JzIjpbeyJidWZmZXJWaWV3IjowLCJjb21wb25lbnRUeXBlIjo1MTI2LCJjb3VudCI6MywidHlwZSI6IlZFQzMiLCJtaW4iOlswLDAsMF0sIm1heCI6WzMsMiwwXX1dfSAkAAAAQklOAAAAAAAAAAAAAAAAAAAAQEAAAAAAAAAAAAAAAAAAAABAAAAAAA==",
+                "mime": "model/gltf-binary"
+              },
+              {
+                "id": "alternate",
+                "name": "Simplified",
+                "tags": [
+                  "preview"
+                ],
+                "description": "Alternative model",
+                "lod": "1:10",
+                "url": "data:model/gltf-binary;base64,Z2xURgIAAACQAQAAUAEAAEpTT057ImFzc2V0Ijp7InZlcnNpb24iOiIyLjAifSwic2NlbmUiOjAsInNjZW5lcyI6W3sibm9kZXMiOlswXX1dLCJub2RlcyI6W3sibWVzaCI6MH1dLCJtZXNoZXMiOlt7InByaW1pdGl2ZXMiOlt7ImF0dHJpYnV0ZXMiOnsiUE9TSVRJT04iOjB9fV19XSwiYnVmZmVycyI6W3siYnl0ZUxlbmd0aCI6MzZ9XSwiYnVmZmVyVmlld3MiOlt7ImJ1ZmZlciI6MCwiYnl0ZUxlbmd0aCI6MzYsInRhcmdldCI6MzQ5NjJ9XSwiYWNjZXNzb3JzIjpbeyJidWZmZXJWaWV3IjowLCJjb21wb25lbnRUeXBlIjo1MTI2LCJjb3VudCI6MywidHlwZSI6IlZFQzMiLCJtaW4iOlswLDAsMF0sIm1heCI6WzEsMiwwXX1dfSAkAAAAQklOAAAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAABAAAAAAA==",
+                "mime": "model/gltf-binary"
+              }
+            ],
+            "vortices": [
+              {
+                "id": "v0",
+                "name": "v0",
+                "label": "Mounting socket",
+                "vortexKind": "door",
+                "point": [
+                  -1.25,
+                  2.5,
+                  0.125
+                ],
+                "direction": [
+                  0.0,
+                  1.0,
+                  0.0
+                ],
+                "radius": 0.375
+              }
+            ],
+            "attributes": [
+              {
+                "key": "family",
+                "value": "capsule",
+                "definition": "https://example.test/definition"
+              },
+              {
+                "key": "phase",
+                "value": "prototype",
+                "definition": null
+              }
+            ],
+            "authors": [
+              {
+                "id": "editor",
+                "name": "Catalog Author",
+                "email": "author@example.test"
+              },
+              {
+                "id": "reviewer",
+                "name": "Catalog Reviewer",
+                "email": ""
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "case": "collapsed-representations",
+      "wire": {
+        "schema": "manifest",
+        "objectKinds": [
+          {
+            "id": "malformed",
+            "meshUrl": "/a.glb"
+          }
+        ]
+      }
+    },
+    {
+      "case": "missing-rule-target",
+      "wire": {
+        "schema": "manifest",
+        "objectKinds": [
+          {
+            "id": "incomplete"
+          }
+        ],
+        "kindCompatibility": [
+          {
+            "source": "door",
+            "target": ""
+          }
+        ]
+      }
+    }
+  ],
+  "metadataTransfer": {
+    "variant": "Slotted façade · Schlitzfassade",
+    "vortexKindName": "Hinge socket",
+    "representationAttributes": [
+      {
+        "key": "fabrication",
+        "value": "Laser-cut",
+        "definition": "manufacturing-step"
+      },
+      {
+        "key": "fabrication",
+        "value": "Folded",
+        "definition": null
+      }
+    ]
+  }
+}

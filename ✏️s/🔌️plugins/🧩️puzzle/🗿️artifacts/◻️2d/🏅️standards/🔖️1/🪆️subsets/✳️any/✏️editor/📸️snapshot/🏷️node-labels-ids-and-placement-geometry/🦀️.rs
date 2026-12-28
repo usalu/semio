@@ -27,6 +27,31 @@ pub fn puzzle2d_kind_catalog_label(snapshot: &Value, kind_id: &str) -> String {
         .map_or_else(|| kind_id.to_string(), str::to_string)
 }
 
+/// 🪪️ Resolves a handle's authored label in its node kind, with the ambient catalog as fallback.
+pub fn puzzle2d_handle_kind_label<'a>(snapshot: &'a Value, node_kind: Option<&str>, kind_id: &'a str) -> &'a str {
+    let Some(rows) = kind_catalog_entries(snapshot, "handles") else { return kind_id };
+    let mut ambient = None;
+    for row in rows {
+        if row.get("id").and_then(Value::as_str) != Some(kind_id) {
+            continue;
+        }
+        let label = ["label", "name"].into_iter().find_map(|key| row.get(key).and_then(Value::as_str).filter(|name| !name.trim().is_empty()));
+        match (row.get("catalogId").and_then(Value::as_str), label) {
+            (Some(owner), Some(label)) if Some(owner) == node_kind => return label,
+            (None, Some(label)) if ambient.is_none() => ambient = Some(label),
+            _ => {}
+        }
+    }
+    ambient.unwrap_or(kind_id)
+}
+
+fn puzzle2d_handle_display_label(node: &Value, handle: &Value, snapshot: &Value, id: &str) -> String {
+    let kind_id = handle.get("handleKind").and_then(Value::as_str).unwrap_or(id);
+    let node_kind = node.get("nodeKind").and_then(Value::as_str);
+    let kind_label = puzzle2d_handle_kind_label(snapshot, node_kind, kind_id);
+    format!("{} · {kind_label}", puzzle2d_node_display_label(node, snapshot))
+}
+
 /// 🏷️ What one outliner row and one board glyph should read — authored label (`label`, else the
 /// board's own `text`), else the kind's catalog name, else the raw id. Ported from puzzle3d's
 /// `puzzle3d_object_display_label` (ticket 26/09/15/PUZZLE3D-OBJECT-TREE-LABELS).
@@ -61,7 +86,7 @@ pub fn puzzle2d_entity_label(snapshot: &Value, kinds: &[String], id: &str) -> Op
     } else if wants(PUZZLE2D_GRANULARITY_HANDLE) {
         board_snapshot_nodes(snapshot).iter().find_map(|node| {
             let handle = node.get("handles").and_then(Value::as_array)?.iter().find(|handle| handle.get("id").and_then(Value::as_str) == Some(id))?;
-            Some(format!("{} \u{b7} {}", puzzle2d_node_display_label(node, snapshot), handle.get("handleKind").and_then(Value::as_str).unwrap_or(id)))
+            Some(puzzle2d_handle_display_label(node, handle, snapshot, id))
         })
     } else {
         None
@@ -112,7 +137,7 @@ impl Puzzle2dEntityIndex {
         } else if wants(PUZZLE2D_GRANULARITY_HANDLE) {
             self.handles.get(id).and_then(|at| board_snapshot_nodes(snapshot).get(*at)).and_then(|node| {
                 let handle = node.get("handles").and_then(Value::as_array)?.iter().find(|handle| handle.get("id").and_then(Value::as_str) == Some(id))?;
-                Some(format!("{} · {}", puzzle2d_node_display_label(node, snapshot), handle.get("handleKind").and_then(Value::as_str).unwrap_or(id)))
+                Some(puzzle2d_handle_display_label(node, handle, snapshot, id))
             })
         } else { None };
         label.filter(|label| label != id).map(|label| LocalizedLabel::data(&label))

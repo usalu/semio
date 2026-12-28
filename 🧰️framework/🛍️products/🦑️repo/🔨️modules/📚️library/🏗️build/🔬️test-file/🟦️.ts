@@ -35,7 +35,7 @@ export type TestFileProvisionalCargoReceiptV1=Readonly<{version:1;token:string;s
 export type TestFileNativeEvidenceV1=Readonly<{version:1;platform:string;arch:string;snapshotDigest:string;source:import("../🧭️invocation/🗓️schedule/🦀️source/🟦️.ts").CargoSourceIdentityV1}>;
 
 export type TestFileProgramFaultV1=Readonly<{exitCode:number|null;signal:string|null}>;
-export type TestFileRowV1=Readonly<{file:string;mode:"suite"|"plain"|"oracle"|"vitest"|"case"|"cargo"|"go";table:string|null;suite:string;status:"passed"|"failed"|"skipped"|"not-run";seconds:number;pass?:number;fail?:number;error?:string;tail?:string;failures?:readonly TestFileFailureV1[];failuresOmitted?:number;ranOn?:string;ranHere?:string;unverified?:readonly TestFileUnmetV1[];runningMs?:number;budgetMs?:number;waitedMs?:number;schedulerWaitedMs?:number;shared?:boolean;notRun?:"capacity"|"fault";fault?:TestFileProgramFaultV1;nativeEvidence?:TestFileNativeEvidenceV1;provisionalCargoReceipt?:TestFileProvisionalCargoReceiptV1}>;
+export type TestFileRowV1=Readonly<{file:string;mode:"suite"|"plain"|"oracle"|"vitest"|"case"|"cargo"|"go";table:string|null;suite:string;status:"passed"|"failed"|"skipped"|"not-run";seconds:number;pass?:number;fail?:number;error?:string;tail?:string;failures?:readonly TestFileFailureV1[];failuresOmitted?:number;ranOn?:string;ranHere?:string;unverified?:readonly TestFileUnmetV1[];runningMs?:number;budgetMs?:number;waitedMs?:number;schedulerWaitedMs?:number;shared?:boolean;notRun?:"capacity"|"fault"|"banned";fault?:TestFileProgramFaultV1;nativeEvidence?:TestFileNativeEvidenceV1;provisionalCargoReceipt?:TestFileProvisionalCargoReceiptV1}>;
 /** 🚫️ One declared need of a test file that no machine could meet: a managed tool, a system tool or a condition of the machine. */
 export type TestFileUnmetV1=Readonly<{kind:"managed"|"system"|"condition";id:string}>;
 /** 🧰️ What one test file declares it needs to run at all: managed tools (provisioned through `repo tools setup` when missing), system tools (only found) and conditions of the machine.
@@ -310,7 +310,7 @@ export function testFileCountsV1(rows:readonly TestFileRowV1[]):TestFileResultV1
 
 /** 🏁️ Assembles the result of a run: it is incomplete when capacity or an unmet requirement prevented verification. */
 export function testFileResultV1(rows:readonly TestFileRowV1[],seconds:number,bail:boolean):TestFileResultV1{
- const counts=testFileCountsV1(rows),incomplete=rows.some(row=>row.notRun==="capacity"||row.notRun==="fault"||(row.unverified?.length??0)>0);
+ const counts=testFileCountsV1(rows),incomplete=rows.some(row=>row.notRun!==undefined||(row.unverified?.length??0)>0);
  return Object.freeze({version:1,status:counts.failed>0?"failed":incomplete?"incomplete":"passed",seconds,bail,counts,files:Object.freeze(rows.map(testFileRowFailuresV1))});
 }
 
@@ -412,6 +412,7 @@ export function renderTestFileResultV1(result:TestFileResultV1,language:TestFile
   const scheduled=row.schedulerWaitedMs===undefined||row.schedulerWaitedMs<1000?"":testFileTextV1(language,"row.scheduler-waited",{seconds:Math.round(row.schedulerWaitedMs/1000)}),shared=row.shared?testFileTextV1(language,"row.shared"):"",used=row.runningMs===undefined||row.budgetMs===undefined?"":testFileTextV1(language,"row.budget",{running:Math.round(row.runningMs/100)/10,budget:Math.round(row.budgetMs/100)/10}),waited=row.waitedMs===undefined||row.waitedMs<1000?"":testFileTextV1(language,"row.waited",{seconds:Math.round(row.waitedMs/1000)});
   const counts=(row.pass===undefined?"":testFileTextV1(language,"row.counts",{pass:row.pass,fail:row.fail??0}))+used+waited+scheduled+shared+(row.ranOn===undefined?"":testFileTextV1(language,"row.ran-on",{origin:row.ranOn}))+(row.ranHere===undefined?"":testFileTextV1(language,"row.ran-here",{reason:row.ranHere})),ran={file:row.file,suite:row.suite,seconds:row.seconds,counts},idle={file:row.file,suite:row.suite};
   if(row.notRun==="fault")return testFileTextV1(language,"row.not-run-fault",{file:row.file,suite:row.suite,end:testFileProgramEndTextV1(language,row.fault)})+(row.error?"\n"+testFileTextV1(language,"row.error",{error:row.error}):"");
+  if(row.notRun==="banned")return testFileTextV1(language,"row.not-run-banned",{file:row.file,suite:row.suite})+(row.error?"\n"+row.error:"");
   if(row.notRun==="capacity")return testFileTextV1(language,"row.not-run-capacity",{file:row.file,suite:row.suite,seconds:Math.round((row.waitedMs??0)/1000)})+scheduled+(row.error?"\n"+testFileTextV1(language,"row.error",{error:row.error}):"");
   if(row.unverified!==undefined)return testFileTextV1(language,"row.not-verified",{file:row.file,suite:row.suite,missing:testFileUnmetTextV1(language,row.unverified)});
   return row.status==="passed"?testFileTextV1(language,"row.passed",ran):row.status==="failed"?testFileTextV1(language,"row.failed",ran)+(row.error?"\n"+testFileTextV1(language,"row.error",{error:row.error}):"")+(row.failures??[]).map(failure=>"\n"+testFileTextV1(language,"row.failure",{name:failure.name,detail:failure.detail===""?"":": "+failure.detail})).join("")+(row.failuresOmitted===undefined?"":"\n"+testFileTextV1(language,"row.failures-more",{count:row.failuresOmitted})):testFileTextV1(language,row.status==="skipped"?"row.skipped":"row.not-run",idle);
@@ -419,7 +420,7 @@ export function renderTestFileResultV1(result:TestFileResultV1,language:TestFile
  if(result.files.length>1){
   const verdicts={passed:"table.verdict-passed",failed:"table.verdict-failed",skipped:"table.verdict-skipped","not-run":"table.verdict-not-run"} as const;
   lines.push(testFileTextV1(language,"table.header"));
-  for(const row of result.files)lines.push(testFileTextV1(language,"table.row",{verdict:testFileTextV1(language,row.notRun==="capacity"?"table.verdict-not-run-capacity":row.notRun==="fault"?"table.verdict-not-run-fault":verdicts[row.status]),worker:row.ranOn??testFileTextV1(language,"table.local"),seconds:row.seconds,file:row.file}));
+  for(const row of result.files)lines.push(testFileTextV1(language,"table.row",{verdict:testFileTextV1(language,row.notRun==="banned"?"table.verdict-not-run-banned":row.notRun==="capacity"?"table.verdict-not-run-capacity":row.notRun==="fault"?"table.verdict-not-run-fault":verdicts[row.status]),worker:row.ranOn??testFileTextV1(language,"table.local"),seconds:row.seconds,file:row.file}));
  }
  lines.push(testFileTextV1(language,result.status==="passed"?"totals.passed":result.status==="incomplete"?"totals.incomplete":"totals.failed",{...result.counts,seconds:result.seconds}));
  return lines.join("\n");

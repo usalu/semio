@@ -3,6 +3,7 @@
  * as the oracle: a held lane is reported after the contract's bound, a settle clears the report, a cancel rejects the held
  * turn and releases the lane, and a queued turn is never reported while it waits. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import messages from "./localized.json";
 import fixture from "../../🧱️elements/🔌️PluginRuntime/🧪️tests/🧫️fixtures/⏱️command-stall.json" with { type: "json" };
 import { COMMAND_STALL_CONTRACT_V1, CommandCancelledErrorV1, commandStallBandTextV1, commandStallCancelTextV1, commandStallHeldSecondsV1, commandStallProgressTextV1, createCommandStallWatchV1 } from "../../🧱️elements/🔌️PluginRuntime/⏱️command-stall/🟦️.ts";
 import { serializePerActor } from "../../🧱️elements/🔌️PluginRuntime/🟦️.tsx";
@@ -56,17 +57,24 @@ describe("command stall watch (fixture)", () => {
     });
   }
 
+  it("renders each available language with its own interaction and number format", () => {
+    const band = (locale: string) => commandStallBandTextV1(messages.program, null, messages.seconds, locale);
+    expect(band("und")).toBe(messages.messages.map(row => row.expected).join(" | "));
+    for (const row of messages.messages) expect(band(row.locale)).toBe(row.expected);
+    expect(commandStallProgressTextV1({ ...messages.pages, phase: "pages" }, "und")).toBe(messages.progress);
+  });
+
   it("reads at least the bound for a reported stall, even on a display clock that has not ticked since the report", () => {
     const bound = COMMAND_STALL_CONTRACT_V1.stallBoundMs;
     expect(commandStallHeldSecondsV1({ startedAtMs: 1_000 }, 1_000)).toBe(bound / 1_000);
     expect(commandStallHeldSecondsV1({ startedAtMs: 1_000 }, 0)).toBe(bound / 1_000);
     expect(commandStallHeldSecondsV1({ startedAtMs: 1_000 }, 1_000 + bound + 7_000)).toBe(bound / 1_000 + 7);
-    expect(commandStallBandTextV1("semio · dag", null, commandStallHeldSecondsV1({ startedAtMs: 500 }, 500), "de")).toContain(`seit ${bound / 1_000} s`);
+    expect(commandStallBandTextV1("semio · dag", null, commandStallHeldSecondsV1({ startedAtMs: 500 }, 500), "de")).toContain(`nach ${bound / 1_000} s`);
   });
 
   it("names the program and the command in English and German, and never offers a cancel for a settled turn", async () => {
-    expect(commandStallBandTextV1("semio · trinity", "Clear Selection", 7, "en")).toBe("semio · trinity has not answered “Clear Selection” for 7 s — later input waits for it.");
-    expect(commandStallBandTextV1("semio · trinity", "Auswahl aufheben", 7, "de")).toBe("semio · trinity antwortet seit 7 s nicht auf „Auswahl aufheben“ — spätere Eingaben warten darauf.");
+    expect(commandStallBandTextV1("semio · trinity", "Clear Selection", 7, "en")).toBe("“Clear Selection” is still pending in semio · trinity after 7 s. Later actions wait.");
+    expect(commandStallBandTextV1("semio · trinity", "Auswahl aufheben", 7, "de")).toBe("„Auswahl aufheben“ ist in semio · trinity nach 7 s noch offen. Weitere Aktionen warten.");
     expect(commandStallBandTextV1("semio · dag", null, 12, "de")).toContain("„eine Interaktion“");
     expect([commandStallCancelTextV1("en"), commandStallCancelTextV1("de")]).toEqual(["Cancel command", "Befehl abbrechen"]);
     const watch = createCommandStallWatchV1({ now: () => Date.now(), setTimer: (run, delayMs) => setTimeout(run, delayMs), clearTimer: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>) }, 10);

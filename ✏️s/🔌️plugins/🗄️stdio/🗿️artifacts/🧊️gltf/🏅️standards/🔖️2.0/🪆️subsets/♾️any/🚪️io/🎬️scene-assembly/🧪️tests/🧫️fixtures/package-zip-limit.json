@@ -1,0 +1,11 @@
+{
+  "manifest": "model.gltf",
+  "maximumRecords": 4096,
+  "maximumUnpackedBytes": 1073741824,
+  "oversizedDeclaredBytes": [1, 1073741824],
+  "document": { "asset": { "version": "2.0" } },
+  "cases": [
+    { "directories": 4095, "accepted": true },
+    { "directories": 4096, "accepted": false }
+  ]
+}

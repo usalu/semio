@@ -1,0 +1,29 @@
+[
+  {
+    "name": "ordinary",
+    "capabilities": {},
+    "accepted": true
+  },
+  {
+    "name": "task",
+    "capabilities": {
+      "producerTask": {}
+    },
+    "accepted": false
+  },
+  {
+    "name": "grant",
+    "capabilities": {
+      "producerSourceGrant": {}
+    },
+    "accepted": false
+  },
+  {
+    "name": "both",
+    "capabilities": {
+      "producerTask": {},
+      "producerSourceGrant": {}
+    },
+    "accepted": false
+  }
+]

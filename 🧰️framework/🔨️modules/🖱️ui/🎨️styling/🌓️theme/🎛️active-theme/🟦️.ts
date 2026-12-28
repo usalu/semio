@@ -15,8 +15,8 @@ export function stylingAppearanceRootElement(): HTMLElement | null {
 }
 
 /** 🏠️ Resolves the active styling appearance name from the registered appearance root. */
-export function currentStylingAppearanceName(): StylingAppearanceName {
-  if (stylingAppearanceRootElement()?.classList.contains("dark")) {
+export function currentStylingAppearanceName(root = stylingAppearanceRootElement()): StylingAppearanceName {
+  if (root?.classList.contains("dark")) {
     return "dark";
   }
   return "light";

@@ -43,7 +43,7 @@
     { "name": "an unknown clip", "cast": { "asset": "walking-commuter", "clip": "no-such-clip", "view": "dark-line", "viewpoint": "elevation", "theme": "dark", "scale": 50, "fps": 15 }, "message": "has no clip" },
     { "name": "an unknown environment preset", "cast": { "asset": "panel-radiator", "pose": "rated", "view": "thermal", "viewpoint": "elevation", "theme": "dark", "scale": 50, "environment": "no-such-preset" }, "message": "unknown environment preset" },
     { "name": "an unknown asset", "cast": { "asset": "no-such-asset", "pose": "rated", "view": "dark-line", "viewpoint": "elevation", "theme": "dark", "scale": 50 }, "message": "is not in the catalog" },
-    { "name": "a scale the asset marks unavailable", "cast": { "asset": "hosta-clump", "pose": "summer-full", "view": "dark-line", "viewpoint": "elevation", "theme": "dark", "scale": 500 }, "message": "has no authored representation at 1:500" }
+    { "name": "a scale the asset marks unavailable", "cast": { "asset": "hosta-clump", "pose": "summer-full", "view": "dark-line", "viewpoint": "elevation", "theme": "dark", "scale": 500 }, "withdrawn": 500, "message": "has no authored representation at 1:500" }
   ],
   "invalid": [
     { "name": "a mirrored plan", "cast": { "asset": "walking-commuter", "clip": "walk-cycle", "view": "dark-line", "viewpoint": "plan", "theme": "dark", "mirror": true }, "issue": "mirror needs viewpoint elevation" },

@@ -111,6 +111,11 @@ def axonometric(ctx):
     return Outcome({"edgeInk": [BASE["ink"]["light"]], "edgeWidthMm": [BASE["look"]["outline"]["widthMm"]], "paper": BASE["paper"]["light"]})
 
 
+def styled_roles(ctx):
+    solids = sorted(solid["id"] for solid in BODY)
+    return Outcome({"withoutRealisticPen": solids, "withoutStylePen": solids})
+
+
 def mutated(change):
     copied = copy.deepcopy(DOCUMENT)
     change(copied)
@@ -143,5 +148,6 @@ def adapter() -> Adapter:
         .oracle("outline-shell", outline_shell)
         .oracle("cli-batch", cli_batch)
         .oracle("axonometric", axonometric)
+        .oracle("styled-roles", styled_roles)
         .oracle("schema-verdicts", schema_verdicts)
     )

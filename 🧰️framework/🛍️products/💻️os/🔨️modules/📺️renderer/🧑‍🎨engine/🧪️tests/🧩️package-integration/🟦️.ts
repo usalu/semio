@@ -70,6 +70,7 @@ function fakeHandle(overrides: Partial<WgpuPluginHandle> = {}): WgpuPluginHandle
     codec: () => Promise.reject(new Error("fake.codec")),
     ephemeralSnapshot: () => null,
     takeOperationPublications: () => [],
+    takeOperationSettlements: () => ({ receipts: [], overflow: false }),
     submitMediaExport: () => Promise.reject(new Error("fake.media-export")),
     pollMediaExport: () => Promise.reject(new Error("fake.media-export")),
     cancelMediaExport: async () => {},

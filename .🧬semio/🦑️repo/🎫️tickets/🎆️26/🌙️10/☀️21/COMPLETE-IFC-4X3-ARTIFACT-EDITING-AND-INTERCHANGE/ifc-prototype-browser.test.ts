@@ -48,7 +48,7 @@ test("the browser serializes Apply and Export and retains the last valid wall", 
     expect(blocked).toBe(true);
     const bytes = await downloadIfc(page);
     expect(bytes.toString("utf8")).toContain("Proof wall name");
-    await writeFile(join(import.meta.dirname, "🗑️generated/prototype-wall.ifc"), bytes);
+    await writeFile(join(process.env.IFC_CAPTURE_DIR ?? join(import.meta.dirname, "🗑️generated"), "prototype-wall.ifc"), bytes);
 
     await page.locator("#file").setInputFiles({ name: "roundtrip.ifc", mimeType: "application/x-ifc", buffer: bytes });
     await entity.selectOption("16");
@@ -67,7 +67,7 @@ test("the browser serializes Apply and Export and retains the last valid wall", 
     await page.locator("#apply").click();
     const unicodeBytes = await downloadIfc(page);
     expect(unicodeBytes.length).toBeGreaterThan(4096);
-    await writeFile(join(import.meta.dirname, "🗑️generated/prototype-unicode.ifc"), unicodeBytes);
+    await writeFile(join(process.env.IFC_CAPTURE_DIR ?? join(import.meta.dirname, "🗑️generated"), "prototype-unicode.ifc"), unicodeBytes);
     await page.locator("#file").setInputFiles({ name: "unicode.ifc", mimeType: "application/x-ifc", buffer: unicodeBytes });
     await entity.selectOption("16");
     expect(await name.inputValue()).toBe(scalarName);
@@ -109,7 +109,7 @@ test("the IFC document name and entity name share one reversible history", async
     const renamed = await downloadIfc(page);
     expect(renamed).not.toEqual(original);
     expect(await name.inputValue()).toBe(documentName.geometryName);
-    await writeFile(join(import.meta.dirname, "🗑️generated/prototype-document-name.ifc"), renamed);
+    await writeFile(join(process.env.IFC_CAPTURE_DIR ?? join(import.meta.dirname, "🗑️generated"), "prototype-document-name.ifc"), renamed);
     await name.fill(documentName.geometryEdit);
     await page.locator("#apply").click();
     const amended = await downloadIfc(page);
@@ -157,7 +157,7 @@ test("declared IFC text fields support exact edits, unset and independent undo",
       expect(await editor.inputValue()).toBe(textFields.fields[key]);
     }
     const revised = await downloadIfc(page);
-    await writeFile(join(import.meta.dirname, "🗑️generated/prototype-text-fields.ifc"), revised);
+    await writeFile(join(process.env.IFC_CAPTURE_DIR ?? join(import.meta.dirname, "🗑️generated"), "prototype-text-fields.ifc"), revised);
     await clear.click();
     const cleared = await downloadIfc(page);
     expect(cleared).not.toEqual(revised);

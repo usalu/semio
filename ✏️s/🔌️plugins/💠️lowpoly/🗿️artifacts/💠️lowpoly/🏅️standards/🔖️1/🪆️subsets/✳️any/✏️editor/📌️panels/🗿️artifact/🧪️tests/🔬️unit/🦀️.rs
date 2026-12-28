@@ -46,7 +46,8 @@ fn object(index: usize, mesh_state: Option<&semio_s_artifact_lowpoly_lowpoly_mod
 fn oversized(objects: usize) -> (LowpolySnapshot, LowpolyConfig, LowpolyDocument) {
     let dense = semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState::from_mesh(HalfedgeMesh::ico_sphere_prim(1.0, 3).expect("ico sphere"));
     let loaded = LowpolySnapshot { objects: vec![object(0, Some(&dense))], ..Default::default() };
-    let snapshot = LowpolySnapshot { objects: (0..objects).map(|index| object(index, None)).collect(), ..Default::default() };
+    let mut snapshot = LowpolySnapshot { objects: (0..objects).map(|index| object(index, None)).collect(), ..Default::default() };
+    if let Some(object) = snapshot.objects.first_mut() { object.mesh = loaded.objects[0].mesh.clone(); }
     let config = LowpolyConfig { active_object_id: "obj-0".into(), ..Default::default() };
     let doc = LowpolyDocument::with_context(loaded, "obj-0".into(), LowpolySelection::default()).expect("compute session");
     (snapshot, config, doc)
@@ -161,6 +162,8 @@ fn pick_rows_carry_granularity_while_the_tree_carries_the_one_interaction_select
     assert!(json.contains("\"granularity\":\"object\""), "object rows are pick targets: {json}");
     assert!(json.contains("\"granularity\":\"face\""), "face rows are pick targets: {json}");
     assert!(json.contains("flipFaces"), "a face row keeps its own flip-normal row action: {json}");
+    let revision = &snapshot.objects[0].mesh.as_ref().unwrap().child_id;
+    assert!(json.contains("\"meshRevision\"") && json.contains(revision), "a face action keeps its source mesh revision: {json}");
 }
 /// 📁️ Groups nest in the tree; group and object rows rename in place, drag, drop and carry visibility and lock icons.
 #[test]

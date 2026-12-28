@@ -102,3 +102,21 @@ fn cold_fields_of_a_laddered_owner_retire_in_one_item_each_and_release_the_same_
     assert_eq!(cold_released, ladder_released, "the net heap released is the same whichever way a field retires");
     assert!(cold_items + 2 * law["coldFields"].as_u64().unwrap() as usize <= ladder_items, "{cold_items} cold-field items against {ladder_items} laddered items");
 }
+
+#[derive(semio_framework_value_derive::RetireOwned)]
+#[retire_owned(recursive)]
+enum RecursiveAttribute { Invalid, Index(usize), Text(String), Array(Vec<Self>), Object(Vec<(String, usize)>) }
+
+#[test]
+fn recursive_self_fields_retire_through_the_generated_cursor() {
+    let value = RecursiveAttribute::Array(vec![RecursiveAttribute::Text(text("name")), RecursiveAttribute::Array(vec![RecursiveAttribute::Invalid, RecursiveAttribute::Index(3), RecursiveAttribute::Object(vec![(text("key"), 7)])])]);
+    assert!(RecursiveAttribute::controlled_retirement_supported());
+    assert_eq!(RecursiveAttribute::retirement_element_copy_bytes(), 0);
+    let expected = value.retirement_cold_bytes().unwrap();
+    assert_eq!(drain(value).1, expected);
+    let mut deep = RecursiveAttribute::Invalid;
+    for _ in 0..70 { deep = RecursiveAttribute::Array(vec![deep]); }
+    assert!(deep.retirement_ready());
+    assert_eq!(deep.retirement_cold_bytes(), None);
+    assert!(drain(deep).0 > 0);
+}

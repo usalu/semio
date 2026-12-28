@@ -1,0 +1,11 @@
+import {readFileSync} from "node:fs";
+import assert from "node:assert/strict";
+import Ajv from "ajv";
+const dir="✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/📸️snapshot/🔢️attribute-map-and-defaults",law=JSON.parse(readFileSync(dir+"/🧪️tests/🔣️recursive.json","utf8"));
+const schema={type:"object",additionalProperties:false,required:["version","maxTurns","cases"],properties:{version:{const:1},maxTurns:{type:"integer",minimum:1},cases:{type:"array",minItems:4,items:{type:"object",additionalProperties:false,required:["name","depth","width","cold"],properties:{name:{type:"string"},depth:{type:"integer",minimum:0},width:{type:"integer",minimum:1},cold:{type:"boolean"}}}}}};
+assert.equal(new Ajv().validate(schema,law),true);
+for(const c of law.cases)assert.equal(c.cold,c.depth<64&&c.width<=16,c.name);
+const text=readFileSync(dir+"/🦀️.rs","utf8");
+assert.match(text,/#\[retire_owned\(recursive\)\]\s*pub enum GltfAttributeTree/);
+assert.match(text,/Array\(Vec<GltfAttributeTree>\)/);
+console.log("Ajv fixture and independent recursive boundary oracle passed");

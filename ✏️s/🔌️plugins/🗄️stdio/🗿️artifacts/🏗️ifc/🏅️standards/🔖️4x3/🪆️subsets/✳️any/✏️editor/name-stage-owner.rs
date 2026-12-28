@@ -10,7 +10,7 @@ semio_framework_value::artifact_retire_leaf!(Binding);
 
 #[derive(Default,semio_framework_value::RetireOwned)]
 pub(super) struct NameStageOwner{
- pub(super) request:Option<StagedFormRequest>,pub(super) loan:crate::details::source_loan::SourceLoan,pub(super) binding:Option<Binding>,
+ pub(super) request:Option<StagedFormRequest>,pub(super) loan:semio_s_artifact_stdio_ifc_details::source_loan::SourceLoan,pub(super) binding:Option<Binding>,
  pub(super) phase:u8,index:usize,id:u64,found:Option<usize>,selection:Option<NameStageSelection>,
 }
 impl NameStageOwner{
@@ -77,7 +77,7 @@ mod tests{
    snapshot.entities=row["records"].as_array().unwrap().iter().map(|value|{let mut entity=wall.clone();entity.id=value.as_u64().unwrap();entity}).collect();
    let snapshot=Arc::new(snapshot);let revision=[0xab;32];let revision_text="ab".repeat(32);
    let args=serde_json::json!({"entityId":"16","baseName":"Demo Wall","name":"Edited","expectedRevision":revision_text,"instanceId":7});
-   let mut donor=Some(StagedFormRequest{token:StagedFormToken{action:ACTION.into(),window:"ifc-inspector-1".into(),generation:"1".into(),revision:"ab".repeat(32)},args:semio_framework_pack_json::to_dsl_value(&args),locale:semio_ui_locale::Locale::En,page:None});
+   let mut donor=Some(StagedFormRequest{token:StagedFormToken{action:ACTION.into(),window:"ifc-inspector-1".into(),generation:"1".into(),revision:"ab".repeat(32)},args:semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::parse(&args.to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap()),locale:semio_ui_locale::Locale::En,page:None});
    let mut caller=OriginalWorkFixture::with_identity(semio_framework_job::OperationId(920),semio_framework_job::Generation(1));
    let mut work=NameStageOwner::default();
    let denied=RetainedCloneGrant{maximum_copy_bytes:0,..grant()};assert!(!caller.work_turn(denied,1,|cx|work.receive(&mut donor,cx)).unwrap());assert!(donor.is_some());

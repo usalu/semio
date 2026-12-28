@@ -1,0 +1,11 @@
+[
+  {"args":["cas","status","--json","--language=en"],"collect":false},
+  {"args":["cas","gc","--dry-run"],"collect":false},
+  {"args":["disk","status","--json"],"collect":false},
+  {"args":["status","--json"],"collect":false},
+  {"args":["verify","--deep"],"collect":false},
+  {"args":["dedupe","--dry-run"],"collect":false},
+  {"args":["gc","--dry-run","--language=en"],"collect":true},
+  {"args":["gc","--dry-run","--area=products","--language=en"],"collect":true},
+  {"args":["gc","--dry-run","--area=tools","--language=en"],"collect":false}
+]

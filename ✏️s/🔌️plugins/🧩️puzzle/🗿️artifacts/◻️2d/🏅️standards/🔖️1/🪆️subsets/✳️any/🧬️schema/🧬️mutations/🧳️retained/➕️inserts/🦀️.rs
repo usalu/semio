@@ -79,7 +79,7 @@ pub mod connect_handles{
 pub mod connect_kind_compatibility{
     use super::*;
     fn count(s:&Puzzle2dSnapshot)->usize{s.meta.kind_compatibility.len()}
-    fn is_at(s:&Puzzle2dSnapshot,at:usize,m:&M)->bool{match m{M::ConnectKindCompatibility(p)=>s.meta.kind_compatibility.get(at).is_some_and(|r|r.source==p.source&&r.target==p.target),_=>unreachable!("admitted leaf")}}
+    fn is_at(s:&Puzzle2dSnapshot,at:usize,m:&M)->bool{match m{M::ConnectKindCompatibility(p)=>s.meta.kind_compatibility.get(at).is_some_and(|r|r.identity()==p.identity()),_=>unreachable!("admitted leaf")}}
     fn place(m:&M,s:&Puzzle2dSnapshot)->usize{let len=s.meta.kind_compatibility.len();match m{M::ConnectKindCompatibility(p)=>p.index.map_or(len,|i|i.min(len)),_=>unreachable!("admitted leaf")}}
     fn open(d:&mut Puzzle2dDiff,_:&M,_:&Puzzle2dSnapshot,_:usize)->Result<usize,TryReserveError>{
         let mut delta=Puzzle2dKindCompatibilityDelta::default();
@@ -93,17 +93,25 @@ pub mod connect_kind_compatibility{
     fn sel_target(m:&M)->&Text{match m{M::ConnectKindCompatibility(p)=>&p.target,_=>unreachable!("admitted leaf")}}
     src!(source,Text,320,ConnectKindCompatibility,|p|&p.source);
     src!(target,Text,321,ConnectKindCompatibility,|p|&p.target);
+    src!(id,OptText,322,ConnectKindCompatibility,|p|&p.id);
+    src!(catalog_id,OptText,323,ConnectKindCompatibility,|p|&p.catalog_id);
     fn put_source(d:&mut Puzzle2dDiff,m:&M,_:&Puzzle2dSnapshot,at:usize,v:Text){
         let M::ConnectKindCompatibility(p)=m else{unreachable!("admitted leaf")};
-        if let Some(delta)=d.meta.as_mut().and_then(|m|m.kind_compatibility.as_mut()){delta.inserted.push(Puzzle2dKindCompatibilityInsertion{index:at,row:Puzzle2dKindCompatibility{source:v,target:Text::default(),bidirectional:p.bidirectional,important:p.important,specificity:p.specificity}})}
+        if let Some(delta)=d.meta.as_mut().and_then(|m|m.kind_compatibility.as_mut()){delta.inserted.push(Puzzle2dKindCompatibilityInsertion{index:at,row:Puzzle2dKindCompatibility{source:v,target:Text::default(),bidirectional:p.bidirectional,important:p.important,specificity:p.specificity,id:None,catalog_id:None}})}
     }
     fn put_target(d:&mut Puzzle2dDiff,_:&M,_:&Puzzle2dSnapshot,_:usize,v:Text){if let Some(row)=d.meta.as_mut().and_then(|m|m.kind_compatibility.as_mut()).and_then(|d|d.inserted.last_mut()){row.row.target=v}}
-    fn put_inverse_source(rows:&mut Inverse,_:&M,_:&Puzzle2dSnapshot,_:usize,v:Text){rows.push(M::DisconnectKindCompatibility(DisconnectKindCompatibility{source:v,target:Text::default()}))}
+    fn put_id(d:&mut Puzzle2dDiff,_:&M,_:&Puzzle2dSnapshot,_:usize,v:OptText){if let Some(row)=d.meta.as_mut().and_then(|m|m.kind_compatibility.as_mut()).and_then(|d|d.inserted.last_mut()){row.row.id=v}}
+    fn put_inverse_source(rows:&mut Inverse,_:&M,_:&Puzzle2dSnapshot,_:usize,v:Text){rows.push(M::DisconnectKindCompatibility(DisconnectKindCompatibility{source:v,target:Text::default(),catalog_id:None,rule_id:None}))}
     fn put_inverse_target(rows:&mut Inverse,_:&M,_:&Puzzle2dSnapshot,_:usize,v:Text){if let Some(M::DisconnectKindCompatibility(p))=rows.first_mut(){p.target=v}}
+    fn put_catalog_id(d:&mut Puzzle2dDiff,_:&M,_:&Puzzle2dSnapshot,_:usize,v:OptText){if let Some(row)=d.meta.as_mut().and_then(|m|m.kind_compatibility.as_mut()).and_then(|d|d.inserted.last_mut()){row.row.catalog_id=v}}
+    fn put_inverse_catalog_id(rows:&mut Inverse,_:&M,_:&Puzzle2dSnapshot,_:usize,v:OptText){if let Some(M::DisconnectKindCompatibility(p))=rows.first_mut(){p.catalog_id=v}}
+    fn put_inverse_rule_id(rows:&mut Inverse,_:&M,_:&Puzzle2dSnapshot,_:usize,v:OptText){if let Some(M::DisconnectKindCompatibility(p))=rows.first_mut(){p.rule_id=v}}
+    fn owned(m:&M,_:&Puzzle2dSnapshot,_:usize)->bool{matches!(m,M::ConnectKindCompatibility(p) if p.catalog_id.is_some())}
+    fn invalid(m:&M)->Option<&'static str>{match m{M::ConnectKindCompatibility(p)=>p.ownership_error(),_=>unreachable!("admitted leaf")}}
     pub static SPEC:Spec=Spec{
-        mode:Mode::Fresh{fatal:false},count,is_at,place,invalid:never,missing:Msg::Fixed(""),nested_missing:Msg::Fixed(""),duplicate:Msg::Fixed(""),noop:Msg::Fixed("already connected"),tg:Tg{invalid:NONE,missing:NONE,nested:NONE,duplicate:NONE,noop:A|B},ta:Some(sel_source),tb:Some(sel_target),shape:None,check:go,open,open_bytes:size_of::<Puzzle2dKindCompatibilityInsertion>(),row_bytes:size_of::<Text>(),skeleton,ireserve:1,cascade:None,
-        dfills:&[Fill::T(Step{n:0,source,put:put_source,when:always}),Fill::T(Step{n:1,source:target,put:put_target,when:always})],
-        ifills:&[Fill::T(Step{n:2,source,put:put_inverse_source,when:always}),Fill::T(Step{n:3,source:target,put:put_inverse_target,when:always})],
+        mode:Mode::Fresh{fatal:false},count,is_at,place,invalid,missing:Msg::Fixed(""),nested_missing:Msg::Fixed(""),duplicate:Msg::Fixed(""),noop:Msg::Fixed("already connected"),tg:Tg{invalid:A|B,missing:NONE,nested:NONE,duplicate:NONE,noop:A|B},ta:Some(sel_source),tb:Some(sel_target),shape:None,check:go,open,open_bytes:size_of::<Puzzle2dKindCompatibilityInsertion>(),row_bytes:size_of::<Text>(),skeleton,ireserve:1,cascade:None,
+        dfills:&[Fill::T(Step{n:0,source,put:put_source,when:always}),Fill::T(Step{n:1,source:target,put:put_target,when:always}),Fill::O(Step{n:0,source:id,put:put_id,when:always}),Fill::O(Step{n:1,source:catalog_id,put:put_catalog_id,when:owned})],
+        ifills:&[Fill::T(Step{n:2,source,put:put_inverse_source,when:always}),Fill::T(Step{n:3,source:target,put:put_inverse_target,when:always}),Fill::O(Step{n:2,source:catalog_id,put:put_inverse_catalog_id,when:owned}),Fill::O(Step{n:3,source:id,put:put_inverse_rule_id,when:owned})],
     };
 }
 

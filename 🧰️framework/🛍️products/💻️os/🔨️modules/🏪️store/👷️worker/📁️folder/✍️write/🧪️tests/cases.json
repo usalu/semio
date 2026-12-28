@@ -1,0 +1,8 @@
+[
+  {
+    "key": "river",
+    "schema": "test",
+    "failure": "browser-follower",
+    "pending": 1
+  }
+]

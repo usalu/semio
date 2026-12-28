@@ -59,6 +59,7 @@ test.each(fixture.sequences)("the custody sequence: $id",async row=>{
   path:"/child",
   facts:()=>asFacts(++reads>1&&later?later:facts),
   content:async()=>{events.push("content");return (row as {content?:string[]}).content??[];},
+  cleanupEmpty:async()=>{events.push("cleanup");},
   room:()=>{events.push("room");return {fits:(row as {fits?:boolean}).fits!==false,floorBytes:10*unit};},
   holders:()=>{events.push("holders");return (holders.shift()??[]) as never;},
   gate:async (wait,timeoutMs)=>{

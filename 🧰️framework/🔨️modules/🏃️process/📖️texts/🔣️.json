@@ -50,6 +50,14 @@
       "en": "Unknown test suite {suite}; the route table declares: {known}",
       "de": "Unbekannte Testsuite {suite}; die Routentabelle deklariert: {known}"
     },
+    "script.suite-files-banned": {
+      "en": "Test suite {suite}: {count} file(s) NOT RUN BY THE BAN LIST: {files}. The other {ran} file(s) passed. Exit code {exit} means \"not run by the ban list\", not a test failure; a task runner shows it as a failed task.",
+      "de": "Testsuite {suite}: {count} Datei(en) VON DER VERBOTSLISTE NICHT AUSGEFÜHRT: {files}. Die übrigen {ran} Datei(en) haben bestanden. Exit-Code {exit} bedeutet „von der Verbotsliste nicht ausgeführt“, nicht fehlgeschlagene Tests; ein Task-Runner zeigt ihn als fehlgeschlagene Aufgabe."
+    },
+    "script.suite-files-banned-beside-failures": {
+      "en": "Test suite {suite}: {count} file(s) NOT RUN BY THE BAN LIST: {files}. Besides that, {failures} of the other {ran} file(s) FAILED, listed below.",
+      "de": "Testsuite {suite}: {count} Datei(en) VON DER VERBOTSLISTE NICHT AUSGEFÜHRT: {files}. Außerdem sind {failures} der übrigen {ran} Datei(en) FEHLGESCHLAGEN, unten aufgeführt."
+    },
     "script.suite-files-failed": {
       "en": "Test suite {suite} failed in {count} test file(s): {files}",
       "de": "Die Testsuite {suite} ist in {count} Testdatei(en) fehlgeschlagen: {files}"

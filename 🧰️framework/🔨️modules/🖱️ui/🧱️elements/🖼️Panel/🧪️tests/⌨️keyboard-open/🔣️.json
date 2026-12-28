@@ -1,0 +1,8 @@
+{
+  "openings": [
+    { "id": "enter", "press": "{Enter}", "focusMovesIntoPanel": true },
+    { "id": "space", "press": " ", "focusMovesIntoPanel": true },
+    { "id": "pointer", "press": null, "focusMovesIntoPanel": false }
+  ],
+  "panel": { "anchor": "top-right", "tabId": "inspection", "tabName": "Inspection", "rows": ["first", "second"] }
+}

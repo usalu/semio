@@ -1,0 +1,4 @@
+[
+  ["Digit3", "Shift+3", "top"], ["Digit4", "Shift+4", "north"], ["Digit5", "Shift+5", "east"],
+  ["Digit6", "Shift+6", "south"], ["Digit7", "Shift+7", "west"], ["KeyN", "Shift+N", "north-up"]
+]

@@ -1,0 +1,19 @@
+{
+  "policy": {
+    "maximumFields": 128
+  },
+  "cases": [
+    {
+      "fields": 1,
+      "accepted": true
+    },
+    {
+      "fields": 128,
+      "accepted": true
+    },
+    {
+      "fields": 129,
+      "accepted": false
+    }
+  ]
+}

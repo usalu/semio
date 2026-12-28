@@ -171,9 +171,10 @@ impl WindowState {
             Ok(engagements) => {
                 let current = &self.window_engagements;
                 self.engagement_inputs.retain(|window_id, _| {
-                    let before = current.get(window_id).and_then(|row| row.input.as_ref());
-                    let after = engagements.get(window_id).and_then(|row| row.input.as_ref());
-                    matches!((before, after), (Some(before), Some(after)) if before.id == after.id)
+                    let Some(before) = current.get(window_id) else { return false };
+                    let Some(after) = engagements.get(window_id) else { return false };
+                    before.session_active.unwrap_or(false) == after.session_active.unwrap_or(false)
+                        && matches!((&before.input, &after.input), (Some(previous), Some(next)) if previous.id == next.id)
                 });
                 self.window_engagements = engagements;
             }

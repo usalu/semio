@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "bytes": [],
+      "base64": ""
+    },
+    {
+      "bytes": [
+        97
+      ],
+      "base64": "YQ=="
+    },
+    {
+      "bytes": [
+        97,
+        98
+      ],
+      "base64": "YWI="
+    },
+    {
+      "bytes": [
+        97,
+        98,
+        99
+      ],
+      "base64": "YWJj"
+    },
+    {
+      "bytes": [
+        0,
+        255,
+        128,
+        1,
+        2,
+        3
+      ],
+      "base64": "AP+AAQID"
+    }
+  ],
+  "media": "application/octet-stream"
+}

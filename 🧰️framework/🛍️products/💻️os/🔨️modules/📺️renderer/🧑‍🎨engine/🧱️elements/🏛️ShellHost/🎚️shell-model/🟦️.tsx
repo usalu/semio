@@ -3,7 +3,8 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | ShellHost}, which re-exports every public name below so import specifiers stay unchanged.
  */
 
-import { faultSentenceV1 } from "../../🛠️ShellHelpers/🗯️fault-sentences/🟦️.ts";
+import { localizedLabelTextV1 } from "../📣️replay-refusal/🟦️.ts";
+import { faultNamedV1, faultSentenceV1 } from "../../🛠️ShellHelpers/🗯️fault-sentences/🟦️.ts";
 import * as React from "../../⚛️react-port/🟦️.ts";
 import { createContext } from "../../⚛️react-port/🟦️.ts";
 import { AppRouter, type Severity } from "@semio-tech/framework";
@@ -138,14 +139,16 @@ const WINDOW_FAULT_LABEL_KEYS: Readonly<Record<WindowFaultClass, UiTranslationKe
  * catalog smoke can name the cause straight off the DOM; the raw `Fault.code` and the plugin's own
  * message stay underneath in the closed details, for a report. */
 export function WindowFaultStatus({ fault }: { readonly fault: WindowFault }): React.ReactElement {
+  const locale = currentShellLocaleV1();
+  const notice = fault.notice ? localizedLabelTextV1(fault.notice, locale) : fault.code && faultNamedV1(fault.code) ? faultSentenceV1(fault.code, locale) : undefined;
   return (
-    <div className="flex h-full min-h-0 w-full flex-col gap-single p-double text-sm" role="alert" aria-live="assertive" data-semio-window-fault={fault.class} data-semio-window-fault-code={fault.code ?? ""} data-semio-window-fault-origin={fault.origin ?? ""}>
+    <div className="h-full min-h-0 min-w-0 w-full overflow-auto overscroll-contain p-double text-sm [overflow-wrap:anywhere]" role="alert" aria-live="assertive" data-semio-window-fault={fault.class} data-semio-window-fault-code={fault.code ?? ""} data-semio-window-fault-origin={fault.origin ?? ""}>
       <p className="font-semibold text-destructive">{shellLabel("ui.windowFault.title")}</p>
       <p className="text-muted-foreground">{shellLabel(WINDOW_FAULT_LABEL_KEYS[fault.class])}</p>
-      {fault.code ? <p className="text-muted-foreground">{uiDataLabel(faultSentenceV1(fault.code, currentShellLocaleV1()))}</p> : null}
+      {notice ? <p className="text-muted-foreground">{uiDataLabel(notice)}</p> : null}
       <details className="text-xs text-muted-foreground">
-        <summary>Details</summary>
-        <p className="break-words font-mono">{uiDataLabel(fault.code ? `${fault.code}: ${fault.message}` : fault.message)}</p>
+        <summary className="cursor-pointer">{localizedLabelTextV1({ en: "Technical details", de: "Technische Details" }, locale)}</summary>
+        <p className="font-mono">{uiDataLabel(fault.code ? `${fault.code}: ${fault.message}` : fault.message)}</p>
       </details>
     </div>
   );

@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { matchesStdioDescriptorReceiptV1 } from "./descriptor-launch-observation";
-import { buildNativeMountedRendererTest } from "./native-renderer-cargo-output";
 import roster from "../../../../../../../🌎️hub/🧩️compositions/🗄️stdio/🧩️composition/🔣️.json" with { type: "json" };
 import threeDimensional from "./plugin-3d-group.json" with { type: "json" };
 
@@ -54,7 +53,7 @@ async function runTarget(target: string, args: readonly string[] = []): Promise<
 let state = await publicationReady();
 console.log(state.runs.map(run => run.id + " " + run.state).join("\n"));
 console.log(state.descriptorsReady ? "Published 3D and video checks passed" : "Waiting for published 3D and video checks");
-console.log("After the descriptor checks and earlier producer settle: generate, check-generated, selected descriptors, live Hub and mounted Play");
+console.log("After the descriptor checks and earlier producer settle: generate, check-generated, selected descriptors, live Hub and mounted renderers");
 if (!process.argv.includes("--check-plan")) {
   while (!state.descriptorsReady || state.runs.some(run => run.state === "running")) {
     await Bun.sleep(30_000);
@@ -84,9 +83,6 @@ if (!process.argv.includes("--check-plan")) {
   }
   const macChrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
   const browser = process.env.SEMIO_PLUGIN_GROUP_BROWSER ?? (process.platform === "darwin" && await Bun.file(macChrome).exists() ? macChrome : undefined);
-  console.log("Starting the native Hub rotation and both mounted Play checks");
-  await runTarget(liveCheck, ["--mounted-play", ...(browser ? ["--browser-executable=" + browser] : [])]);
-  console.log("Building the retained native renderer test executable");
-  const executable = await buildNativeMountedRendererTest(fileURLToPath(workspace));
-  await runTarget(liveCheck, ["--mounted-native", executable]);
+  console.log("Starting mounted browser and native checks on one retained Hub publication");
+  await runTarget(liveCheck, ["--mounted-all", ...(browser ? ["--browser-executable=" + browser] : [])]);
 }

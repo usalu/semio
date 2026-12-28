@@ -1,0 +1,15 @@
+{
+  "window": "layers-right",
+  "surface": "layers",
+  "controller": "raster",
+  "replacement": "vector",
+  "item": "layer-a",
+  "label": "Inspect layer",
+  "action": "inspectLayer",
+  "retireOn": [
+    "replace",
+    "remove",
+    "escape",
+    "refocus"
+  ]
+}

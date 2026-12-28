@@ -8,6 +8,7 @@
  * @see ../🧬️contract/🟦️.ts */
 import type { ModelDocument } from "../../🧬️schema/🟦️.ts";
 import { MATERIAL_STRIDE, SKIN_STRIDE, VERTEX_STRIDE, type Draw, type Frame, type Scene, type SceneMaterial, type ScenePrimitive, type SceneSkin } from "../🧬️contract/🟦️.ts";
+import * as portable from "../../🧮️math/🎯️portable/🟦️.ts";
 
 /** 🧱️ Raw geometry of one primitive: `positions` xyz, optional `normals` xyz (computed flat-smooth when absent for triangles) and `colors` rgba, `indices` into the vertices, `material` an index into the materials given with it. `capacityVertices` / `capacityIndices` reserve room for a dynamic primitive that grows in place. */
 export type GeometryItem = {
@@ -60,7 +61,7 @@ export function sceneOfGeometry(items: readonly GeometryItem[], materials: reado
       }
       if (v < normalsGiven) for (let k = 0; k < 3; k++) vertices[o + 3 + k] = item.normals![v * 3 + k]!;
       else if (acc && v < n) {
-        const l = Math.hypot(acc[v * 3]!, acc[v * 3 + 1]!, acc[v * 3 + 2]!) || 1;
+        const l = portable.hypot(acc[v * 3]!, acc[v * 3 + 1]!, acc[v * 3 + 2]!) || 1;
         for (let k = 0; k < 3; k++) vertices[o + 3 + k] = acc[v * 3 + k]! / l;
       } else vertices[o + 4] = 1;
       for (let k = 0; k < 4; k++) vertices[o + 6 + k] = v < given ? item.colors![v * 4 + k]! : 1;
@@ -139,7 +140,7 @@ export class Stage {
     this.frame = {
       view: new Float32Array(16), projection: new Float32Array(16), viewProjection: new Float32Array(16), eye: new Float32Array(3), matrices, palette: new Float32Array(Math.max(options.paletteRows, 1) * 16), materials,
       materialMap: Int32Array.from({ length: library.materials.length }, (_, i) => i), draws: new Array<Draw>(options.maxDraws * 3), drawCount: 0,
-      light: { direction: Float32Array.of(0.4, 0.8, 0.45), color: Float32Array.of(0.8, 0.8, 0.8), sky: Float32Array.of(0.5, 0.5, 0.5), ground: Float32Array.of(0.3, 0.3, 0.3) }, issues: [], sceneIndex: 0,
+      light: { direction: Float32Array.of(0.4, 0.8, 0.45), color: Float32Array.of(0.8, 0.8, 0.8), sky: Float32Array.of(0.5, 0.5, 0.5), ground: Float32Array.of(0.3, 0.3, 0.3), shadows: false, sun: new Float32Array(16), overhead: new Float32Array(16) }, issues: [], sceneIndex: 0,
     };
   }
 

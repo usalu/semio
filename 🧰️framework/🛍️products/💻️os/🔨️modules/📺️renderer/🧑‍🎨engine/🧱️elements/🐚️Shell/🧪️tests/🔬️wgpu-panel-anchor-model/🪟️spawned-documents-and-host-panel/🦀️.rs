@@ -54,6 +54,10 @@ fn spawned_documents_and_actions_keep_their_exact_owning_session() {
         }
         if let Some(owner) = owner {
             shell.windows.active_utility_by_window = serde_json::from_value(fixture["utilities"].clone()).unwrap();
+            assert_eq!(shell.docs.is_primary_session(owner), law["ownerPath"] == "/host", "{}", law["id"]);
+            let mut foreign = owner.clone();
+            foreign.app.id.push_str(".foreign");
+            assert!(!shell.docs.is_primary_session(&foreign));
             let live = SessionCtx::of(&mut shell).live_view_state(owner);
             let id = owner.view_state.window_id.as_deref().unwrap();
             assert_eq!(live.active_utility_by_window_id.len(), 1, "{}", law["id"]);

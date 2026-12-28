@@ -11,7 +11,7 @@
       ],
       "properties": {
         "kind": {
-          "const": "prepareClose"
+          "enum": ["prepareClose", "cancelClose", "commitClose"]
         },
         "documentId": {
           "type": "string",
@@ -65,7 +65,9 @@
           "enum": [
             "ready",
             "unsaved",
-            "stale"
+            "stale",
+            "cancelled",
+            "closed"
           ]
         }
       },

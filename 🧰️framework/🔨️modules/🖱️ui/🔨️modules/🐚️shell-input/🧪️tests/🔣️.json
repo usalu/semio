@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "target": "left",
+      "layers": [
+        "left"
+      ]
+    },
+    {
+      "target": "nested",
+      "layers": [
+        "nested"
+      ]
+    },
+    {
+      "target": "right",
+      "layers": [
+        "right"
+      ]
+    },
+    {
+      "target": "outside",
+      "layers": [
+        "outside"
+      ]
+    },
+    {
+      "target": "page",
+      "layers": [
+        "left"
+      ]
+    }
+  ]
+}

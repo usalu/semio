@@ -1,0 +1,122 @@
+{
+  "cases": [
+    {
+      "name": "extension",
+      "images": [
+        {
+          "header": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAYAAAB/qH1jAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEklEQVR4nGMQSTnxHxkzoAsAACUVEfmMb7H7AAAAAElFTkSuQmCC",
+          "mime": "image/png",
+          "length": 96
+        },
+        {
+          "header": "UklGRjwAAABXRUJQVlA4IDAAAADQAQCdASoEAAIAAUAmJaACdLoB+AADsAD+8JtD/2Dv5wH5wH9MH/5+ZfLfvjMAAAA=",
+          "mime": "image/webp",
+          "length": 68
+        }
+      ],
+      "core": 0,
+      "extension": 1,
+      "scene": 1,
+      "preview": "data:image/webp;base64,UklGRjwAAABXRUJQVlA4IDAAAADQAQCdASoEAAIAAUAmJaACdLoB+AADsAD+8JtD/2Dv5wH5wH9MH/5+ZfLfvjMAAAA="
+    },
+    {
+      "name": "extension-only",
+      "images": [
+        {
+          "header": "UklGRjwAAABXRUJQVlA4IDAAAADQAQCdASoEAAIAAUAmJaACdLoB+AADsAD+8JtD/2Dv5wH5wH9MH/5+ZfLfvjMAAAA=",
+          "mime": "image/webp",
+          "length": 68
+        }
+      ],
+      "core": null,
+      "extension": 0,
+      "scene": 0,
+      "preview": "data:image/webp;base64,UklGRjwAAABXRUJQVlA4IDAAAADQAQCdASoEAAIAAUAmJaACdLoB+AADsAD+8JtD/2Dv5wH5wH9MH/5+ZfLfvjMAAAA="
+    },
+    {
+      "name": "wrong-type",
+      "images": [
+        {
+          "header": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAYAAAB/qH1jAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEklEQVR4nGMQSTnxHxkzoAsAACUVEfmMb7H7AAAAAElFTkSuQmCC",
+          "mime": "image/png",
+          "length": 96
+        },
+        {
+          "header": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAYAAAB/qH1jAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEklEQVR4nGMQSTnxHxkzoAsAACUVEfmMb7H7AAAAAElFTkSuQmCC",
+          "mime": "image/png",
+          "length": 96
+        }
+      ],
+      "core": 0,
+      "extension": 1,
+      "scene": 0,
+      "preview": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAYAAAB/qH1jAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEklEQVR4nGMQSTnxHxkzoAsAACUVEfmMb7H7AAAAAElFTkSuQmCC"
+    },
+    {
+      "name": "corrupt",
+      "images": [
+        {
+          "header": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAYAAAB/qH1jAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEklEQVR4nGMQSTnxHxkzoAsAACUVEfmMb7H7AAAAAElFTkSuQmCC",
+          "mime": "image/png",
+          "length": 96
+        },
+        {
+          "header": "bm90LXdlYnAtZGF0YQ==",
+          "mime": "image/webp",
+          "length": 13
+        }
+      ],
+      "core": 0,
+      "extension": 1,
+      "scene": 0,
+      "preview": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAYAAAB/qH1jAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEklEQVR4nGMQSTnxHxkzoAsAACUVEfmMb7H7AAAAAElFTkSuQmCC"
+    },
+    {
+      "name": "missing",
+      "images": [
+        {
+          "header": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAYAAAB/qH1jAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEklEQVR4nGMQSTnxHxkzoAsAACUVEfmMb7H7AAAAAElFTkSuQmCC",
+          "mime": "image/png",
+          "length": 96
+        }
+      ],
+      "core": 0,
+      "extension": 2,
+      "scene": 0,
+      "preview": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAYAAAB/qH1jAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEklEQVR4nGMQSTnxHxkzoAsAACUVEfmMb7H7AAAAAElFTkSuQmCC"
+    },
+    {
+      "name": "large-webp-thumbnail-fallback",
+      "images": [
+        {
+          "header": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAYAAAB/qH1jAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEklEQVR4nGMQSTnxHxkzoAsAACUVEfmMb7H7AAAAAElFTkSuQmCC",
+          "mime": "image/png",
+          "length": 96
+        },
+        {
+          "header": "UklGRjwAAABXRUJQVlA4IDAAAADQAQCdASoEAAIAAUAmJaACdLoB+AADsAD+8JtD/2Dv5wH5wH9MH/5+ZfLfvjMAAAA=",
+          "mime": "image/webp",
+          "length": 49153
+        }
+      ],
+      "core": 0,
+      "extension": 1,
+      "scene": 1,
+      "preview": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAYAAAB/qH1jAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEklEQVR4nGMQSTnxHxkzoAsAACUVEfmMb7H7AAAAAElFTkSuQmCC"
+    },
+    {
+      "name": "large-webp-no-core",
+      "images": [
+        {
+          "header": "UklGRjwAAABXRUJQVlA4IDAAAADQAQCdASoEAAIAAUAmJaACdLoB+AADsAD+8JtD/2Dv5wH5wH9MH/5+ZfLfvjMAAAA=",
+          "mime": "image/webp",
+          "length": 49153
+        }
+      ],
+      "core": null,
+      "extension": 0,
+      "scene": 0,
+      "preview": null
+    }
+  ]
+}

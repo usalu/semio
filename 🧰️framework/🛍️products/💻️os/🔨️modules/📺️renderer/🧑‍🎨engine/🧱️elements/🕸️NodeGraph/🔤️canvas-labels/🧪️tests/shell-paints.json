@@ -1,0 +1,4 @@
+[
+  { "zoom": 1, "x": 1, "dark": false, "primary": "#172839", "secondary": "#394857", "error": "#c41525", "border": "#278fab" },
+  { "zoom": 2, "x": 7, "dark": true, "primary": "#abcedf", "secondary": "#7f8e9d", "error": "#ff9e7d", "border": "#ff5077" }
+]

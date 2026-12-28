@@ -1,0 +1,11 @@
+# Shooting optimizer admission
+
+The linked Shooting component reached the browser optimize stage. The local stage obtains its predicted memory from the post-link tool policy and comparable observed peaks; the code documents a measured 4,123 MiB peak for a 105 MiB core (`📦️artifacts/🏗️native-build/🧩️component-pass/🧮️stage-memory/🟦️.ts:13–32`). A single stage exceeding its driver grant can run alone, subject to the host gate.
+
+The gate resamples and retries on a timer. With no other stage running, a calm warden and no active swap growth, it can admit the waiting stage after the authored 180-second wait even when available memory is below forecast plus the 15% host margin (`stage-memory/🟦️.ts:44–52, 69–103`; `🎟️admission/🟦️.ts:510–520` and admission schema). Warden guard/danger or swap growth continues to hold it. Cancellation removes a waiter; this stage-memory queue has no separate timeout in its own code. This is the existing policy, not a guarantee of success or an instruction to alter the running process.
+
+An existing fleet optimization port sends the exact input core, pinned Binaryen binary digest and authored passes, and verifies the returned stage content (`🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts:250–258, 279–300`). The shared stage cache attempts remote work before invoking the local producer only when a fleet cache client exists and is usable. If absent, breaker-open, remote refusal or failure, it falls back to local (`⚡️caching/☁️stage-fleet/🟦️.ts:164–175`). Once local admission is waiting, this path does not re-offload the same stage. The current log or environment must establish which case applied; source alone does not.
+
+The shipped optimizer profile uses `-Oz` plus the declared common flags, and the alternative authored speed profile uses `-O3` for explicitly listed components; no alternative lower-memory equivalent profile was found. `SEMIO_WASM_OPT=0` is an existing explicit no-optimizer mode, not a lower-memory optimizer profile. No policy, process, cache or build was changed.
+
+Read-only source checks: `20261228T050557122Z-54999-9l0d37`, `20261228T050620366Z-56216-a70jvc`, `20261228T050631519Z-56704-1vtn55`, `20261228T050637892Z-57052-j02coi`, `20261228T050708264Z-58474-1u69p7` and `20261228T050733506Z-59566-u8j1w8`.

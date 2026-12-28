@@ -76,10 +76,13 @@ mod identity_tests {
 /// 📍 Fixed-size projection of a paid original anchor placement.
 #[derive(Clone,Copy)]
 pub struct DetachedAnchorPlacement {
+    worksheet_identity:usize,
     sheet_data:usize,row:Option<usize>,child:usize,
     coordinates:semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::array_anchor_lexemes::ArrayAnchorCoordinates,
 }
 impl DetachedAnchorPlacement {
+    /// 🧷 Returns the source address associated with the paid worksheet placement.
+    pub fn worksheet_identity(&self) -> usize { self.worksheet_identity }
     pub fn sheet_data(&self)->usize{self.sheet_data}
     pub fn row(&self)->Option<usize>{self.row}
     pub fn child(&self)->usize{self.child}
@@ -351,7 +354,7 @@ impl NumericPreview {
         if output.is_some()||!*settled||self.overlap_growth.is_some(){return Err(ValueError::invariant("detached anchor placement source changed").into())}
         let demand=Self::detached_placement_demand();
         crate::lookup::scratch::run_work(cx,demand,|effect|{
-            let result=(||->Result<RetainedCloneStep,ValueError>{if !effect.performed(1)?{return Ok(RetainedCloneStep::Progress(Default::default()))}*settled=false;let progress=RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()};let placement=preview.anchor_placement().map_err(|error|ValueError::invariant(error).with_retained_progress(progress))?;let [sheet_data]=placement.worksheet.node_path.as_slice() else{return Err(ValueError::invariant("detached anchor worksheet path changed").with_retained_progress(progress))};*output=Some(DetachedAnchorPlacement{sheet_data:*sheet_data,row:placement.row_index,child:placement.child_index,coordinates:placement.coordinates});Ok(RetainedCloneStep::Complete(progress))})();
+            let result=(||->Result<RetainedCloneStep,ValueError>{if !effect.performed(1)?{return Ok(RetainedCloneStep::Progress(Default::default()))}*settled=false;let progress=RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()};let placement=preview.anchor_placement().map_err(|error|ValueError::invariant(error).with_retained_progress(progress))?;let [sheet_data]=placement.worksheet.node_path.as_slice() else{return Err(ValueError::invariant("detached anchor worksheet path changed").with_retained_progress(progress))};*output=Some(DetachedAnchorPlacement{worksheet_identity:std::ptr::from_ref(placement.worksheet) as usize,sheet_data:*sheet_data,row:placement.row_index,child:placement.child_index,coordinates:placement.coordinates});Ok(RetainedCloneStep::Complete(progress))})();
             RetainedWorkOutcome{result,work:effect.performed_work()}
         })?;
         if output.is_some(){*settled=true}Ok(output.is_some())

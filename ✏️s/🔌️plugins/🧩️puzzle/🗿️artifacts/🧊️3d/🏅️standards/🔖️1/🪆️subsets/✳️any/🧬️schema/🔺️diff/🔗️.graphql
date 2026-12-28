@@ -17,7 +17,7 @@ type Puzzle3dObjectPatch { label: String objectKind: String anchor: Puzzle3dObje
 type Puzzle3dAttractionPatch { attracting: String attracted: String gap: Float shift: Float rise: Float rotation: Float turn: Float tilt: Float x: Float y: Float }
 type Puzzle3dTargetVolumePatch { origin: [Float!] orientation: [Float!] scale: Puzzle3dScale hidden: Boolean locked: Boolean }
 type Puzzle3dReferencePatch { source: Puzzle3dReferenceSource origin: [Float!] widthWorld: Float locked: Boolean hidden: Boolean }
-type Puzzle3dKindCompatibilityPatch { bidirectional: Boolean important: Boolean specificity: Puzzle3dCompatSpecificity }
+type Puzzle3dKindCompatibilityPatch { bidirectional: Boolean important: Boolean specificity: Puzzle3dCompatSpecificity id: String }
 type Puzzle3dMetaPatch { kindCatalogs: Puzzle3dKindCatalogs kindCompatibility: Puzzle3dKindCompatibilityDelta }
 type Puzzle3dVorticesDelta { removed: [Puzzle3dVortexRemoval!]! inserted: [Puzzle3dVortexInsertion!]! moved: [Puzzle3dVortexRelocation!]! modified: [Puzzle3dVortexModification!]! }
 type Puzzle3dVortexRemoval { id: String! index: Int! }

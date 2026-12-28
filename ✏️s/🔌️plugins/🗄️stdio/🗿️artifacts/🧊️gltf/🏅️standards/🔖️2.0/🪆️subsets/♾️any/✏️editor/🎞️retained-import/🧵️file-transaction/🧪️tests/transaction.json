@@ -1,0 +1,25 @@
+{
+  "sequence": "42",
+  "mode": "open",
+  "files": [
+    {
+      "name": "scene.gltf",
+      "payload": "data:application/json;base64,e30=",
+      "bytes": [
+        123,
+        125
+      ]
+    },
+    {
+      "name": "scene.bin",
+      "payload": "data:application/octet-stream;base64,AAECA/8=",
+      "bytes": [
+        0,
+        1,
+        2,
+        3,
+        255
+      ]
+    }
+  ]
+}

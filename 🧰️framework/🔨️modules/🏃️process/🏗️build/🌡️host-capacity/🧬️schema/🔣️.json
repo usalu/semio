@@ -2041,7 +2041,7 @@
         "relation",
         "declared"
       ],
-      "description": "What the stand-in of a row the reader cannot read as a current grant says about it: the held reservation of its owner (pid and start time), counted at the megabytes the row declares or, when it declares none, at `Protocol.foreignGrantFallbackMegabytes`, until that process ends.",
+      "description": "What the stand-in of a row the reader cannot read as a current grant says about it: the held reservation of its owner (pid and start time), counted at the megabytes the row declares or, when it declares none from 0 to the memory of the machine, at `Protocol.foreignGrantFallbackMegabytes`, until that process ends.",
       "properties": {
         "format": {
           "type": [
@@ -2590,12 +2590,16 @@
           "additionalProperties": false,
           "required": [
             "running",
+            "projected",
             "growing",
             "quiet",
             "waiting"
           ],
           "properties": {
             "running": {
+              "type": "string"
+            },
+            "projected": {
               "type": "string"
             },
             "growing": {
@@ -2753,7 +2757,6 @@
             "ancestorHolds",
             "memoryUnreachable",
             "memoryUnreachableNamed",
-            "binaryOutdated",
             "capacityPreempted",
             "nestedExceedsGrant",
             "capacityDeadlock"
@@ -2832,9 +2835,6 @@
               "type": "string"
             },
             "memoryUnreachableNamed": {
-              "type": "string"
-            },
-            "binaryOutdated": {
               "type": "string"
             },
             "capacityPreempted": {
@@ -3091,6 +3091,7 @@
           },
           "blockerStates": {
             "running": "running",
+            "projected": "admission pending",
             "growing": "waiting to grow",
             "quiet": "quiet",
             "waiting": "waiting ahead"
@@ -3149,7 +3150,6 @@
             "memoryNeverFits": "{operation} needs at least {minimum} MB of memory, but this machine has {total} MB of which {floor} MB stay reserved, so at most {capacity} MB can ever be given out. It cannot run here: use a machine with more memory (at least {needed} MB), or take the result from the fleet cache instead of computing it here.",
             "memoryStarved": "{operation} needs at least {minimum} MB of free memory, but after {seconds} s only {spare} MB are free above the {floor} MB floor of this machine ({total} MB) and nothing of ours is running, so waiting longer cannot help. Close other applications (or stop the resident graph service with `repo service host stop`, which can hold more than 1 GB) until {minimum} MB are free, then run the command again.",
             "memoryWaitedOut": "{operation} needs at least {minimum} MB of free memory, but after {seconds} s only {spare} MB are free above the {floor} MB floor of this machine ({total} MB); it is held by {holders}. The wait ends here instead of going on for ever: run the command again once those finish, or stop them.",
-            "binaryOutdated": "{operation} met a capacity ledger row of the newer format {format} (this repo executable reads {current}): it is outdated. Run the command again; it then starts under the installed generation ({command}).",
             "memoryUnreachable": "{operation} needs at least {minimum} MB of free memory, but even if every run of ours ended this machine could give out only {possible} MB above its {floor} MB floor ({total} MB, {foreign} MB of it held by other applications), and that did not change for {seconds} s, so waiting longer cannot help. Close other applications until {needed} MB are free, or run it on a machine with more memory, then run the command again.",
             "memoryUnreachableNamed": "{operation} needs at least {minimum} MB of free memory, but even if every run of ours ended this machine could give out only {possible} MB above its {floor} MB floor ({total} MB, {foreign} MB of it held by other applications, mainly {holders}), and that did not change for {seconds} s, so waiting longer cannot help. Close those applications until {needed} MB are free, or run it on a machine with more memory, then run the command again.",
             "capacityPreempted": "{operation} was preempted to break a memory hold-and-wait between running grants: its memory is released and its finished units stay cached. Run the same command again to continue where it stopped.",
@@ -3204,7 +3204,7 @@
           "waitingBudget": " - {megabytes} MB unavailable under the managed budget",
           "waitingCharge": " - {megabytes} MB charged for compressed and swapped memory",
           "waitingLane": " - {megabytes} MB kept free in the light lane for small requests",
-          "foreignGrant": "[capacity] grant {id}: {relation}; held by pid {pid}, isolated instead of refused: counted as {reserved} MB ({basis}) until that process ends, every other admission goes on",
+          "foreignGrant": "[capacity] grant {id}: {relation}; held by pid {pid} (started {started}, {command}), isolated instead of refused: counted as {reserved} MB ({basis}) until that process ends, every other admission goes on",
           "grantForeign": "[capacity]   held {id}: {relation}; held by pid {pid}, {reserved} MB counted ({basis}), since {seconds}s",
           "foreignRelations": {
             "older": "older format {format} (this reader: {current})",
@@ -3214,7 +3214,7 @@
           },
           "foreignBases": {
             "declared": "size declared by the row",
-            "assumed": "size not readable, assumed"
+            "assumed": "size missing or implausible, assumed"
           },
           "preempting": "[capacity] {count} running grants all wait for their work to grow and nothing can be admitted for {seconds} s ({holders}): preempting {victim} (it releases {released} MB, its finished units stay cached and it is queued again)",
           "preempted": "[capacity] the {operation} grant was preempted after {seconds} s to break a memory hold-and-wait ({holders} waited for each other): this run releases its memory, the units it finished stay cached, so run the same command again and it continues where it stopped",
@@ -3244,6 +3244,7 @@
           },
           "blockerStates": {
             "running": "läuft",
+            "projected": "Zulassung ausstehend",
             "growing": "wartet aufs Wachsen",
             "quiet": "ruhig",
             "waiting": "wartet davor"
@@ -3302,7 +3303,6 @@
             "memoryNeverFits": "{operation} braucht mindestens {minimum} MB Speicher, dieser Rechner hat aber {total} MB, von denen {floor} MB reserviert bleiben, also können höchstens {capacity} MB vergeben werden. Es kann hier nicht laufen: einen Rechner mit mehr Speicher verwenden (mindestens {needed} MB) oder das Ergebnis aus dem Flottencache holen, statt es hier zu berechnen.",
             "memoryStarved": "{operation} braucht mindestens {minimum} MB freien Speicher, aber nach {seconds} s sind nur {spare} MB über der Untergrenze von {floor} MB dieses Rechners ({total} MB) frei, und nichts von uns läuft; längeres Warten hilft nicht. Andere Anwendungen schließen (oder den residenten Graphdienst mit `repo service host stop` beenden, er kann über 1 GB halten), bis {minimum} MB frei sind, und den Befehl dann erneut ausführen.",
             "memoryWaitedOut": "{operation} braucht mindestens {minimum} MB freien Speicher, aber nach {seconds} s sind nur {spare} MB über der Untergrenze von {floor} MB dieses Rechners ({total} MB) frei; belegt von {holders}. Das Warten endet hier, statt ewig weiterzugehen: den Befehl erneut ausführen, sobald diese fertig sind, oder sie beenden.",
-            "binaryOutdated": "{operation} traf eine Kapazitätszeile des neueren Formats {format} (dieses repo liest {current}): die ausführbare Datei ist veraltet. Den Befehl erneut ausführen; er startet dann unter der installierten Generation ({command}).",
             "memoryUnreachable": "{operation} braucht mindestens {minimum} MB freien Speicher, aber selbst wenn jeder Lauf von uns endete, könnte dieser Rechner nur {possible} MB über seiner Untergrenze von {floor} MB vergeben ({total} MB, davon {foreign} MB von anderen Anwendungen belegt), und das änderte sich {seconds} s lang nicht; längeres Warten hilft nicht. Andere Anwendungen schließen, bis {needed} MB frei sind, oder auf einem Rechner mit mehr Speicher ausführen, und den Befehl dann erneut ausführen.",
             "memoryUnreachableNamed": "{operation} braucht mindestens {minimum} MB freien Speicher, aber selbst wenn jeder Lauf von uns endete, könnte dieser Rechner nur {possible} MB über seiner Untergrenze von {floor} MB vergeben ({total} MB, davon {foreign} MB von anderen Anwendungen belegt, vor allem von {holders}), und das änderte sich {seconds} s lang nicht; längeres Warten hilft nicht. Diese Anwendungen schließen, bis {needed} MB frei sind, oder auf einem Rechner mit mehr Speicher ausführen, und den Befehl dann erneut ausführen.",
             "capacityPreempted": "{operation} wurde verdrängt, um ein Speicher-Warten-aufeinander zwischen laufenden Zusagen aufzulösen: sein Speicher ist freigegeben, seine fertigen Einheiten bleiben im Cache. Denselben Befehl erneut ausführen, dann geht es dort weiter, wo er stoppte.",
@@ -3357,7 +3357,7 @@
           "waitingBudget": " - {megabytes} MB im verwalteten Budget nicht verfügbar",
           "waitingCharge": " - {megabytes} MB für komprimierten und ausgelagerten Speicher angerechnet",
           "waitingLane": " - {megabytes} MB in der leichten Spur für kleine Anfragen freigehalten",
-          "foreignGrant": "[capacity] Zusage {id}: {relation}; gehalten von pid {pid}, isoliert statt abgelehnt: zählt mit {reserved} MB ({basis}), bis dieser Prozess endet, alle anderen Zulassungen laufen weiter",
+          "foreignGrant": "[capacity] Zusage {id}: {relation}; gehalten von pid {pid} (gestartet {started}, {command}), isoliert statt abgelehnt: zählt mit {reserved} MB ({basis}), bis dieser Prozess endet, alle anderen Zulassungen laufen weiter",
           "grantForeign": "[capacity]   gehalten {id}: {relation}; gehalten von pid {pid}, {reserved} MB gezählt ({basis}), seit {seconds} s",
           "foreignRelations": {
             "older": "älteres Format {format} (dieser Leser: {current})",
@@ -3367,7 +3367,7 @@
           },
           "foreignBases": {
             "declared": "Größe aus der Zeile",
-            "assumed": "Größe nicht lesbar, angenommen"
+            "assumed": "Größe fehlt oder unplausibel, angenommen"
           },
           "preempting": "[capacity] {count} laufende Zusagen warten alle auf das Wachstum ihrer Arbeit, und seit {seconds} s kann nichts zugelassen werden ({holders}): {victim} wird verdrängt (gibt {released} MB frei, seine fertigen Einheiten bleiben im Cache und es wird neu eingereiht)",
           "preempted": "[capacity] die Zusage {operation} wurde nach {seconds} s verdrängt, um ein Speicher-Warten-aufeinander aufzulösen ({holders} warteten gegenseitig): dieser Lauf gibt seinen Speicher frei, seine fertigen Einheiten bleiben im Cache; denselben Befehl erneut ausführen, dann geht es dort weiter, wo er stoppte",

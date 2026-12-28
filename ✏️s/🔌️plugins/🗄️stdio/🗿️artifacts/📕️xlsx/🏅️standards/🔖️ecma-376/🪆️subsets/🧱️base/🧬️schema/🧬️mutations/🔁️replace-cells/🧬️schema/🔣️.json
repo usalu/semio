@@ -71,6 +71,7 @@
                       "number",
                       "boolean",
                       "inlineString",
+                      "isoDate",
                       "error"
                     ]
                   }

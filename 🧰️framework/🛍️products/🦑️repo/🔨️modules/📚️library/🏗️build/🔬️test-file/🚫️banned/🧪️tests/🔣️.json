@@ -1,0 +1,516 @@
+{
+ "$comment": "A small ban list and calls on it: which files of a call are refused. The module and the Python oracle must agree. `text` is the content of the file in the tree that would run.",
+ "rows": [
+  {
+   "path": "a/t.ts",
+   "reason": {
+    "en": "writes live state",
+    "de": "schreibt Live-Zustand"
+   },
+   "allowed": {
+    "places": [
+     "stageRun"
+    ]
+   }
+  },
+  {
+   "path": "b/folder",
+   "reason": {
+    "en": "talks to the live cache",
+    "de": "spricht mit dem Live-Cache"
+   },
+   "allowed": "never"
+  },
+  {
+   "path": "c/t.ts",
+   "reason": {
+    "en": "loads real services",
+    "de": "lädt echte Dienste"
+   },
+   "allowed": {
+    "places": [
+     "testFile",
+     "stageRun",
+     "worker"
+    ],
+    "withEnvironment": {
+     "REAL": "0"
+    }
+   }
+  },
+  {
+   "path": "d/t.ts",
+   "reason": {
+    "en": "old texts are dangerous",
+    "de": "alte Fassungen sind gefährlich"
+   },
+   "allowed": {
+    "places": [
+     "stageRun"
+    ]
+   },
+   "requiresText": "guard("
+  },
+  {
+   "path": "e/t.ts",
+   "reason": {
+    "en": "old texts run real commands",
+    "de": "alte Fassungen führen echte Befehle aus"
+   },
+   "allowed": "never",
+   "requiresText": "unreal("
+  }
+ ],
+ "cases": [
+  {
+   "name": "a free file",
+   "file": "x/t.ts",
+   "place": "testFile",
+   "environment": {},
+   "text": "test",
+   "refused": false
+  },
+  {
+   "name": "plain call of a stage-only file",
+   "file": "a/t.ts",
+   "place": "testFile",
+   "environment": {},
+   "text": "test",
+   "refused": true
+  },
+  {
+   "name": "stage run of a stage-only file",
+   "file": "a/t.ts",
+   "place": "stageRun",
+   "environment": {},
+   "text": "test",
+   "refused": false
+  },
+  {
+   "name": "worker run of a stage-only file",
+   "file": "a/t.ts",
+   "place": "worker",
+   "environment": {},
+   "text": "test",
+   "refused": true
+  },
+  {
+   "name": "below a banned folder",
+   "file": "b/folder/deep/t.ts",
+   "place": "stageRun",
+   "environment": {},
+   "text": "test",
+   "refused": true
+  },
+  {
+   "name": "a folder name is no prefix of another",
+   "file": "b/folders/t.ts",
+   "place": "testFile",
+   "environment": {},
+   "text": "test",
+   "refused": false
+  },
+  {
+   "name": "without the variable",
+   "file": "c/t.ts",
+   "place": "testFile",
+   "environment": {},
+   "text": "test",
+   "refused": true
+  },
+  {
+   "name": "with the variable",
+   "file": "c/t.ts",
+   "place": "testFile",
+   "environment": {
+    "REAL": "0"
+   },
+   "text": "test",
+   "refused": false
+  },
+  {
+   "name": "with another value",
+   "file": "c/t.ts",
+   "place": "testFile",
+   "environment": {
+    "REAL": "1"
+   },
+   "text": "test",
+   "refused": true
+  },
+  {
+   "name": "supervised, this file",
+   "file": "b/folder/t.ts",
+   "place": "testFile",
+   "environment": {
+    "SEMIO_TEST_FILE_SUPERVISED": "b/folder/t.ts: asked, watched by me"
+   },
+   "text": "test",
+   "refused": false
+  },
+  {
+   "name": "supervised, another file",
+   "file": "a/t.ts",
+   "place": "testFile",
+   "environment": {
+    "SEMIO_TEST_FILE_SUPERVISED": "b/folder/t.ts: asked"
+   },
+   "text": "test",
+   "refused": true
+  },
+  {
+   "name": "supervised without a reason",
+   "file": "a/t.ts",
+   "place": "testFile",
+   "environment": {
+    "SEMIO_TEST_FILE_SUPERVISED": "a/t.ts: "
+   },
+   "text": "test",
+   "refused": true
+  },
+  {
+   "name": "supervised folder is no switch",
+   "file": "b/folder/t.ts",
+   "place": "testFile",
+   "environment": {
+    "SEMIO_TEST_FILE_SUPERVISED": "b/folder: all of it"
+   },
+   "text": "test",
+   "refused": true
+  },
+  {
+   "name": "a protected text",
+   "file": "d/t.ts",
+   "place": "stageRun",
+   "environment": {},
+   "text": "guard(here); test",
+   "refused": false
+  },
+  {
+   "name": "an old text without its protection",
+   "file": "d/t.ts",
+   "place": "stageRun",
+   "environment": {},
+   "text": "test",
+   "refused": true
+  },
+  {
+   "name": "a protected text in the wrong place",
+   "file": "d/t.ts",
+   "place": "testFile",
+   "environment": {},
+   "text": "guard(here); test",
+   "refused": true
+  },
+  {
+   "name": "supervised and protected",
+   "file": "e/t.ts",
+   "place": "testFile",
+   "environment": {
+    "SEMIO_TEST_FILE_SUPERVISED": "e/t.ts: watched by me"
+   },
+   "text": "run(unreal({}))",
+   "refused": false
+  },
+  {
+   "name": "supervised but an old text",
+   "file": "e/t.ts",
+   "place": "testFile",
+   "environment": {
+    "SEMIO_TEST_FILE_SUPERVISED": "e/t.ts: watched by me"
+   },
+   "text": "run(real)",
+   "refused": true
+  },
+  {
+   "name": "protected but unsupervised",
+   "file": "e/t.ts",
+   "place": "stageRun",
+   "environment": {},
+   "text": "run(unreal({}))",
+   "refused": true
+  }
+ ],
+ "selectionRows": [
+  {
+   "path": "s/area/🧪️tests/banned.test.ts",
+   "reason": {
+    "en": "invented ban",
+    "de": "erfundenes Verbot"
+   },
+   "allowed": "never"
+  },
+  {
+   "path": "s/closed",
+   "reason": {
+    "en": "invented closed folder",
+    "de": "erfundener gesperrter Ordner"
+   },
+   "allowed": "never"
+  }
+ ],
+ "selections": [
+  {
+   "name": "a folder above a banned file",
+   "kind": "folder",
+   "selection": "s/area",
+   "files": [],
+   "refused": [
+    "s/area/🧪️tests/banned.test.ts"
+   ]
+  },
+  {
+   "name": "the folder of a banned file and its free neighbour",
+   "kind": "folder",
+   "selection": "s/area/🧪️tests",
+   "files": [],
+   "refused": [
+    "s/area/🧪️tests/banned.test.ts"
+   ]
+  },
+  {
+   "name": "a folder whose name only begins the same",
+   "kind": "folder",
+   "selection": "s/are",
+   "files": [],
+   "refused": []
+  },
+  {
+   "name": "a folder below a banned folder",
+   "kind": "folder",
+   "selection": "s/closed/deeper",
+   "files": [],
+   "refused": [
+    "s/closed"
+   ]
+  },
+  {
+   "name": "a banned folder itself",
+   "kind": "folder",
+   "selection": "s/closed",
+   "files": [],
+   "refused": [
+    "s/closed"
+   ]
+  },
+  {
+   "name": "a suite with a banned file and a free one",
+   "kind": "suite",
+   "selection": "suite mixed",
+   "files": [
+    "s/area/🧪️tests/banned.test.ts",
+    "s/area/🧪️tests/free.test.ts"
+   ],
+   "refused": [
+    "s/area/🧪️tests/banned.test.ts"
+   ]
+  },
+  {
+   "name": "a suite narrowed by a case name pattern still loads every file",
+   "kind": "suite",
+   "selection": "suite patterned",
+   "files": [
+    "s/area/🧪️tests/free.test.ts",
+    "s/area/🧪️tests/banned.test.ts"
+   ],
+   "refused": [
+    "s/area/🧪️tests/banned.test.ts"
+   ]
+  },
+  {
+   "name": "an affected selection that reaches a banned neighbour",
+   "kind": "affected",
+   "selection": "--affected s/area/🧫️data.json",
+   "files": [
+    "s/area/🧪️tests/free.test.ts",
+    "s/area/🧪️tests/banned.test.ts"
+   ],
+   "refused": [
+    "s/area/🧪️tests/banned.test.ts"
+   ]
+  },
+  {
+   "name": "an affected selection below a banned folder",
+   "kind": "affected",
+   "selection": "--affected s/closed/x.json",
+   "files": [
+    "s/closed/🧪️tests/x.test.ts",
+    "s/area/🧪️tests/free.test.ts"
+   ],
+   "refused": [
+    "s/closed/🧪️tests/x.test.ts"
+   ]
+  },
+  {
+   "name": "a file whose folder name only begins like a banned one",
+   "kind": "affected",
+   "selection": "--affected s/closed-not/x.json",
+   "files": [
+    "s/closed-not/🧪️tests/x.test.ts"
+   ],
+   "refused": []
+  }
+ ],
+ "pairs": [
+  {
+   "name": "in both lists",
+   "live": "{\"version\": 1, \"rows\": [{\"path\": \"a/t.ts\", \"reason\": {\"en\": \"invented\", \"de\": \"erfunden\"}, \"allowed\": \"never\"}]}",
+   "builtIn": "{\"version\": 1, \"rows\": [{\"path\": \"a/t.ts\", \"reason\": {\"en\": \"invented\", \"de\": \"erfunden\"}, \"allowed\": \"never\"}]}",
+   "file": "a/t.ts",
+   "place": "stageRun",
+   "text": "test",
+   "refused": true,
+   "problems": 0
+  },
+  {
+   "name": "banned by the live list only",
+   "live": "{\"version\": 1, \"rows\": [{\"path\": \"a/t.ts\", \"reason\": {\"en\": \"invented\", \"de\": \"erfunden\"}, \"allowed\": \"never\"}]}",
+   "builtIn": "{\"version\": 1, \"rows\": []}",
+   "file": "a/t.ts",
+   "place": "stageRun",
+   "text": "test",
+   "refused": true,
+   "problems": 0
+  },
+  {
+   "name": "banned by the built-in list only",
+   "live": "{\"version\": 1, \"rows\": []}",
+   "builtIn": "{\"version\": 1, \"rows\": [{\"path\": \"a/t.ts\", \"reason\": {\"en\": \"invented\", \"de\": \"erfunden\"}, \"allowed\": \"never\"}]}",
+   "file": "a/t.ts",
+   "place": "stageRun",
+   "text": "test",
+   "refused": true,
+   "problems": 0
+  },
+  {
+   "name": "in neither",
+   "live": "{\"version\": 1, \"rows\": []}",
+   "builtIn": "{\"version\": 1, \"rows\": []}",
+   "file": "a/t.ts",
+   "place": "stageRun",
+   "text": "test",
+   "refused": false,
+   "problems": 0
+  },
+  {
+   "name": "the live list is stricter",
+   "live": "{\"version\": 1, \"rows\": [{\"path\": \"a/t.ts\", \"reason\": {\"en\": \"invented\", \"de\": \"erfunden\"}, \"allowed\": \"never\"}]}",
+   "builtIn": "{\"version\": 1, \"rows\": [{\"path\": \"a/t.ts\", \"reason\": {\"en\": \"invented\", \"de\": \"erfunden\"}, \"allowed\": {\"places\": [\"testFile\", \"stageRun\", \"worker\"]}}]}",
+   "file": "a/t.ts",
+   "place": "stageRun",
+   "text": "test",
+   "refused": true,
+   "problems": 0
+  },
+  {
+   "name": "the built-in list is stricter",
+   "live": "{\"version\": 1, \"rows\": [{\"path\": \"a/t.ts\", \"reason\": {\"en\": \"invented\", \"de\": \"erfunden\"}, \"allowed\": {\"places\": [\"testFile\", \"stageRun\", \"worker\"]}}]}",
+   "builtIn": "{\"version\": 1, \"rows\": [{\"path\": \"a/t.ts\", \"reason\": {\"en\": \"invented\", \"de\": \"erfunden\"}, \"allowed\": {\"places\": [\"stageRun\"]}}]}",
+   "file": "a/t.ts",
+   "place": "testFile",
+   "text": "test",
+   "refused": true,
+   "problems": 0
+  },
+  {
+   "name": "both allow the place",
+   "live": "{\"version\": 1, \"rows\": [{\"path\": \"a/t.ts\", \"reason\": {\"en\": \"invented\", \"de\": \"erfunden\"}, \"allowed\": {\"places\": [\"stageRun\"]}}]}",
+   "builtIn": "{\"version\": 1, \"rows\": [{\"path\": \"a/t.ts\", \"reason\": {\"en\": \"invented\", \"de\": \"erfunden\"}, \"allowed\": {\"places\": [\"testFile\", \"stageRun\", \"worker\"]}}]}",
+   "file": "a/t.ts",
+   "place": "stageRun",
+   "text": "test",
+   "refused": false,
+   "problems": 0
+  },
+  {
+   "name": "one list asks for a protecting text",
+   "live": "{\"version\": 1, \"rows\": [{\"path\": \"a/t.ts\", \"reason\": {\"en\": \"invented\", \"de\": \"erfunden\"}, \"allowed\": {\"places\": [\"testFile\", \"stageRun\", \"worker\"]}}]}",
+   "builtIn": "{\"version\": 1, \"rows\": [{\"path\": \"a/t.ts\", \"reason\": {\"en\": \"invented\", \"de\": \"erfunden\"}, \"allowed\": {\"places\": [\"testFile\", \"stageRun\", \"worker\"]}, \"requiresText\": \"guard(\"}]}",
+   "file": "a/t.ts",
+   "place": "stageRun",
+   "text": "test",
+   "refused": true,
+   "problems": 0
+  },
+  {
+   "name": "a folder of one list over a file of the other",
+   "live": "{\"version\": 1, \"rows\": [{\"path\": \"aa/t.ts\", \"reason\": {\"en\": \"invented\", \"de\": \"erfunden\"}, \"allowed\": {\"places\": [\"testFile\", \"stageRun\", \"worker\"]}}]}",
+   "builtIn": "{\"version\": 1, \"rows\": [{\"path\": \"aa\", \"reason\": {\"en\": \"invented\", \"de\": \"erfunden\"}, \"allowed\": \"never\"}]}",
+   "file": "aa/t.ts",
+   "place": "stageRun",
+   "text": "test",
+   "refused": true,
+   "problems": 0
+  },
+  {
+   "name": "the live list is damaged, the built-in one still bans",
+   "live": "{",
+   "builtIn": "{\"version\": 1, \"rows\": [{\"path\": \"a/t.ts\", \"reason\": {\"en\": \"invented\", \"de\": \"erfunden\"}, \"allowed\": \"never\"}]}",
+   "file": "a/t.ts",
+   "place": "stageRun",
+   "text": "test",
+   "refused": true,
+   "problems": 1
+  },
+  {
+   "name": "the live list is damaged, a free file runs",
+   "live": "{",
+   "builtIn": "{\"version\": 1, \"rows\": [{\"path\": \"b/t.ts\", \"reason\": {\"en\": \"invented\", \"de\": \"erfunden\"}, \"allowed\": \"never\"}]}",
+   "file": "a/t.ts",
+   "place": "stageRun",
+   "text": "test",
+   "refused": false,
+   "problems": 1
+  },
+  {
+   "name": "the live list is outside its schema",
+   "live": "{\"version\": 2}",
+   "builtIn": "{\"version\": 1, \"rows\": []}",
+   "file": "a/t.ts",
+   "place": "stageRun",
+   "text": "test",
+   "refused": false,
+   "problems": 1
+  },
+  {
+   "name": "there is no live list",
+   "live": null,
+   "builtIn": "{\"version\": 1, \"rows\": [{\"path\": \"a/t.ts\", \"reason\": {\"en\": \"invented\", \"de\": \"erfunden\"}, \"allowed\": \"never\"}]}",
+   "file": "a/t.ts",
+   "place": "stageRun",
+   "text": "test",
+   "refused": true,
+   "problems": 1
+  },
+  {
+   "name": "the built-in list is damaged, the live one still bans",
+   "live": "{\"version\": 1, \"rows\": [{\"path\": \"a/t.ts\", \"reason\": {\"en\": \"invented\", \"de\": \"erfunden\"}, \"allowed\": \"never\"}]}",
+   "builtIn": "{",
+   "file": "a/t.ts",
+   "place": "stageRun",
+   "text": "test",
+   "refused": true,
+   "problems": 1
+  },
+  {
+   "name": "both lists are damaged: nothing starts",
+   "live": "{",
+   "builtIn": "{",
+   "file": "a/t.ts",
+   "place": "stageRun",
+   "text": "test",
+   "refused": true,
+   "problems": 2
+  },
+  {
+   "name": "no live list and a damaged built-in one",
+   "live": null,
+   "builtIn": "{\"version\": 2}",
+   "file": "a/t.ts",
+   "place": "stageRun",
+   "text": "test",
+   "refused": true,
+   "problems": 2
+  }
+ ]
+}

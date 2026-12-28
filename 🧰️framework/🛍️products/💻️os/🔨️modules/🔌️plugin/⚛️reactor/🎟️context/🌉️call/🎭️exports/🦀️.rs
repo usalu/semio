@@ -112,15 +112,15 @@ fn event_label(event:&semio_plugin_abi::wasip2::semio::framework::events::Event)
 pub fn poll_wit<PA:semio_plugin_reactor_app::PluginApp+'static>(runtime:&semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<PA>,state:std::pin::Pin<&semio_plugin_reactor_turn::ReactorTurnState>,budget:Wire::ActorContextBudget)->Result<Wire::TurnResult,Wire::ActorCallRefusal>{
  let input=budget.input;let mut spent=Default::default();let mut work_units_spent=0;let mut semantic=false;
  let lifted=ORIGINAL_WIT_INPUT.with(|slot|ORIGINAL_WIT_SHAPE.with(|shape|super::admitted_input::take_poll(slot,shape))).and_then(|(values,shape)|Ok((values.iter().map(semio_plugin_reactor_wit_bridge::event_lift::event_from_value).collect::<Result<Vec<_>,_>>()?,shape)));
- let(events,shape)=match lifted{Ok(lifted)=>lifted,Err(error)=>return Err(failure(input,spent,0,Some(error.kind)))};
+ let(events,shape)=match lifted{Ok(lifted)=>lifted,Err(error)=>{report_authority(&error);return Err(failure(input,spent,0,Some(error.kind)))}};
  if let Some(event)=events.first(){semio_plugin_abi::guest_fault::note_event(event_label(event))}
  let budget=Wire::Budget{retained:budget.input,retained_policy:budget.retained_policy,work_fuel:budget.fuel,fuel:budget.fuel,deadline_us:budget.deadline_us,max_effects:shape.max_effects,max_patch_bytes:shape.max_patch_bytes,max_frames:shape.max_frames};
  let admitted=semio_plugin_abi::operation_authority::with_actor_operation_authority(|identity|{let native=native_input(input)?;let step=step_budget(native,native_grant(budget.retained_policy)?,budget.work_fuel,budget.deadline_us)?;if outputs_held(){return Err(busy())}let call=with_entry(|entry|entry.dispatch_value_step(native,step,&mut spent,original_job_clock,|cx|semio_plugin_runtime_ops::ops_typed_operations::drive_self_waking_ready(semio_plugin_reactor_wit_bridge::wit_bridge::poll(runtime,state,events,budget,identity,cx))
  ))?;spent=call.receipt_spent;work_units_spent=call.work_units_spent;match call.result{Ok(mut output)=>{output.fuel_used=work_units_spent;ORIGINAL_WIT_OUTPUT.with(|pending|**pending.borrow_mut()=Some(output));call.input.return_original(spent,work_units_spent)?;ORIGINAL_WIT_OUTPUT.with(|pending|{let pending=pending.borrow();let output=pending.as_ref().unwrap();semio_plugin_abi::operation_authority::return_walk::walk_turn(output,&mut |kind,count|{let code=semio_plugin_abi::pure::operation_reserve_return(kind,count as u64);if code==0{Ok(())}else{Err(semio_plugin_abi::operation_authority::refusal(code))}})})},Err(OriginalActorEntryFailure::Authority(error))=>Err(error),Err(OriginalActorEntryFailure::Semantic)=>{semantic=true;Ok(())}}});
  match admitted {
-  Err(error)=>{Err(failure(input,spent,work_units_spent,Some(error.kind)))},
+  Err(error)=>{report_authority(&error);Err(failure(input,spent,work_units_spent,Some(error.kind)))},
   Ok(()) if semantic=>Err(failure(input,spent,work_units_spent,None)),
-  Ok(())=>ORIGINAL_WIT_OUTPUT.with(|pending|pending.borrow_mut().take().ok_or_else(||failure(input,spent,work_units_spent,Some(ValueRefusalKind::InvariantViolated)))),
+  Ok(())=>ORIGINAL_WIT_OUTPUT.with(|pending|pending.borrow_mut().take().ok_or_else(||{report_authority(&ValueError::literal(ValueRefusalKind::InvariantViolated,"WIT poll completed without its retained output"));failure(input,spent,work_units_spent,Some(ValueRefusalKind::InvariantViolated))})),
  }
 }
 /// ⚖️ The one quiescence both admission paths require before a succession: no held output, input, event or job.

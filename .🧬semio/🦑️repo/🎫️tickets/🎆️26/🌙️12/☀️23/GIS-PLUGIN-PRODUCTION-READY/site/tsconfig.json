@@ -1,0 +1,12 @@
+{
+  "extends": "../../../../../../../../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": [],
+  "exclude": [],
+  "files": [
+    "../../../../../../../../✏️s/🧑‍💻dev/🎭️variants/🌍️gis/🚀️entry/🗺️map.ts",
+    "../../../../../../../../✏️s/🧑‍💻dev/🎭️variants/🌍️gis/🚀️entry/🏔️terrain.ts"
+  ]
+}

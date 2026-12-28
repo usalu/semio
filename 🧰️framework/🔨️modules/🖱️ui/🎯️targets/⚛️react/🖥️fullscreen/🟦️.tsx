@@ -112,32 +112,29 @@ export function NavbarTrailingChromeSlot({
   const shellRef = reactHostPort.useRef<HTMLDivElement>(null);
   const [parkedMinWidth, setParkedMinWidth] = reactHostPort.useState(0);
 
+  const [resizeRevision, setResizeRevision] = reactHostPort.useState(0);
+
+  reactHostPort.useEffect(() => {
+    const release = () => {
+      setParkedMinWidth(0);
+      setResizeRevision(revision => revision + 1);
+    };
+    window.addEventListener("resize", release);
+    return () => window.removeEventListener("resize", release);
+  }, []);
+
   reactHostPort.useLayoutEffect(() => {
     const shell = shellRef.current;
-    if (!shell) return;
-    const measure = () => {
-      const width = shell.getBoundingClientRect().width;
-      if (width > 0) {
-        setParkedMinWidth(width);
-        publishShellNavbarTrailingEndWidthPx(root, width);
-      }
-    };
-    measure();
-    const remeasure = () => {
-      shell.style.minWidth = "";
-      const width = shell.getBoundingClientRect().width;
-      shell.style.minWidth = width > 0 ? `${width}px` : "";
+    if (!shell || typeof ResizeObserver !== "function") return;
+    const observer = new ResizeObserver(([entry]) => {
+      const width = entry?.borderBoxSize[0]?.inlineSize;
+      if (width === undefined) return;
       setParkedMinWidth(width);
-      if (width > 0) publishShellNavbarTrailingEndWidthPx(root, width);
-    };
-    const resizeObserver = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
-    resizeObserver?.observe(shell);
-    window.addEventListener("resize", remeasure);
-    return () => {
-      resizeObserver?.disconnect();
-      window.removeEventListener("resize", remeasure);
-    };
-  }, [root]);
+      publishShellNavbarTrailingEndWidthPx(root, width);
+    });
+    observer.observe(shell, { box: "border-box" });
+    return () => observer.disconnect();
+  }, [root, resizeRevision]);
 
   return (
     <div ref={shellRef} key="navbarTrailingChrome" data-slot="navbar-trailing-chrome" className={cn("ms-auto flex h-full shrink-0 min-w-fit items-stretch", navbarIconLabelsClassName)} style={parkedMinWidth > 0 ? { minWidth: parkedMinWidth } : undefined}>

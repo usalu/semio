@@ -1,3 +1,4 @@
+import { trackLegacySendV1, TRACKED_LEGACY_SEND_MAXIMUM_V1 } from "../📬️tracked-legacy-send/🟦️.ts";
 import { acknowledgeAtomicHubGroup } from "../📦️atomic-hub-group/🟦️.ts";
 import type { ServerFrame } from "@semio-tech/framework-replication";
 import type { DocumentScope } from "../../../../🟦️";
@@ -123,38 +124,44 @@ export async function handleHubFrame(
     return;
   }
   if ("Commands" in frame) {
-    if (state.artifactRebootstrapRequired) return;
-    if (state.artifactBootstrap) {
-      rejectArtifactBootstrap(state, new Error("tail arrived before artifact bootstrap completion"));
-      return;
-    }
-    const exact = commandBatch === null ? null : await restoreServerBatch(state, frame.Commands.envelopes, commandBatch);
-    if (exact === undefined) return;
-    settleCommittedEnvelopes(state, frame.Commands.envelopes.map(wireEnvelopeId));
-    const fresh = admitRemoteEnvelopes(state.ingestedMutationIds, frame.Commands.envelopes, wireEnvelopeId);
-    if (fresh.length > 0 && exact === null) throw new Error("document backbone: exact server command batch missing");
-    if (fresh.length > 0 && exact !== null) {
-      fetchRemoteImages(state, fresh.map((envelope) => envelope.references));
-      if (state.pendingMutations.length > 0) state.remoteFoldedOverLocal = true;
-      const admitted = new Set(fresh.map(wireEnvelopeId)),
-        batch = fresh.length === frame.Commands.envelopes.length ? exact : encodeDocumentBackboneEnvelopeBatchExact(decodeDocumentBackboneEnvelopeBatchExact(exact).filter((envelope) => admitted.has(envelope.mutation_id))),
-        message = encodeBackboneMessage({ kind: "mutations", envelopes: batch }),
-        reservation = state.browserActorReservation;
-      if (reservation === null && documentAwaitsBrowserActor(state)) retainBackboneBeforeBrowserActor(state, message);
-      else if (reservation === null) emitEvent(state, { kind: "documentBackbone", message });
-      else {
-        try {
-          await reservation.receiveBackbone(message);
-        } catch (error) {
-          console.error("[backbone-worker] the browser actor child refused an inbound hub frame; reopening from the last confirmed state", state.config.documentId, error);
-          requestDocumentActorRecoveryV1(state, "inbound-frame");
-          return;
+    const commands = frame.Commands, socket = state.socket;
+    let confirmed = true;
+    return trackLegacySendV1(state, state.openClientInstanceId, async () => {
+      if (state.artifactRebootstrapRequired) { confirmed = false; return; }
+      if (state.artifactBootstrap) {
+        confirmed = false;
+        rejectArtifactBootstrap(state, new Error("tail arrived before artifact bootstrap completion"));
+        return;
+      }
+      const exact = commandBatch === null ? null : await restoreServerBatch(state, commands.envelopes, commandBatch);
+      if (exact === undefined) { confirmed = false; return; }
+      settleCommittedEnvelopes(state, commands.envelopes.map(wireEnvelopeId));
+      const fresh = admitRemoteEnvelopes(state.ingestedMutationIds, commands.envelopes, wireEnvelopeId);
+      if (fresh.length > 0 && exact === null) throw new Error("document backbone: exact server command batch missing");
+      if (fresh.length > 0 && exact !== null) {
+        confirmed = false;
+        fetchRemoteImages(state, fresh.map((envelope) => envelope.references));
+        if (state.pendingMutations.length > 0) state.remoteFoldedOverLocal = true;
+        const admitted = new Set(fresh.map(wireEnvelopeId)),
+          batch = fresh.length === commands.envelopes.length ? exact : encodeDocumentBackboneEnvelopeBatchExact(decodeDocumentBackboneEnvelopeBatchExact(exact).filter((envelope) => admitted.has(envelope.mutation_id))),
+          message = encodeBackboneMessage({ kind: "mutations", envelopes: batch }),
+          reservation = state.browserActorReservation;
+        if (reservation === null && documentAwaitsBrowserActor(state)) retainBackboneBeforeBrowserActor(state, message);
+        else if (reservation === null) emitEvent(state, { kind: "documentBackbone", message });
+        else {
+          try {
+            await reservation.receiveBackbone(message);
+          } catch (error) {
+            console.error("[backbone-worker] the browser actor child refused an inbound hub frame; reopening from the last confirmed state", state.config.documentId, error);
+            requestDocumentActorRecoveryV1(state, "inbound-frame");
+            return;
+          }
         }
       }
-    }
-    state.frontier = frame.Commands.frontier;
-    finishCatchupIfReady(state);
-    return;
+      state.frontier = commands.frontier;
+      finishCatchupIfReady(state);
+      return;
+    }, TRACKED_LEGACY_SEND_MAXIMUM_V1, () => confirmed && state.socket === socket && !state.artifactRebootstrapRequired && !state.artifactBootstrap);
   }
   if ("Ack" in frame) {
     if (state.artifactRebootstrapRequired) return;

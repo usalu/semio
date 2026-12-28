@@ -1,0 +1,7 @@
+# Rectangle journey canvas and undo
+
+The original Chromium screenshot comparison captured DOM chrome and notification overlays above the canvas. A focused probe found 5,404 changed composited screenshot pixels in the bottom overlay region after undo, while the actual canvas bitmap returned byte-for-byte to its original image and differed after drawing. The runner now captures the canvas PNG directly and waits for selection to clear and for the expected stable visual state, bounded by the existing polling limit. This also prevents comparing a still-selected frame or stopping before asynchronous undo completes.
+
+The current artifact tree uses leaf row identities rather than the old prefixed row IDs, and the Fill input is scoped under its inspector row. The rectangle journey now selects the rectangle on the canvas and uses the scoped Fill input. The focused Chromium rectangle creation, recolour, undo and redo journey passed on the p1 preview with no reported errors. A neutral JSON fixture with Chromium and an independent canvas decoder checks that overlapping DOM does not alter pixel capture and that changes and restoration are detected.
+
+The separate Layers probe clicked the Rectangle leaf label once after deselection and observed 1 layer and 1 selected. The source binds its tree to interactionSelect and rows to their granularity; no layer-selection defect was reproduced. Other journeys were not rerun by this focused audit.

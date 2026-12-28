@@ -1,0 +1,7 @@
+# DWG editor source boundary
+
+The editor now reexports three acyclic children at its existing public paths: `export` owns PNG/PDF/DXF and font outlines; `viewer` owns the read-only viewer and canvas; `editor-support` owns session, coordinate input, shapes and command-line vocabulary. Original domain modules remain in place. The export tests retain their viewer dependency.
+
+Changed files, relative to `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg`: `Cargo.toml`, `Cargo.lock`, `🏅️standards/🔟ac1024/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/{Cargo.toml,🦀️.rs}`, `🏅️standards/🔟ac1024/🪆️subsets/✳️any/✏️editor/📤️export/🦀️.rs`, `🏅️standards/🔟ac1024/🪆️subsets/✳️any/✏️editor/📤️export/📦️packages/🦀️rust/Cargo.toml`, `🏅️standards/🔟ac1024/🪆️subsets/✳️any/✏️editor/🧰️interaction-support/📦️packages/🦀️rust/{Cargo.toml,🦀️.rs}`, and `🏅️standards/🔟ac1024/🪆️subsets/✳️any/👁️viewer/📦️packages/🦀️rust/{Cargo.toml,🦀️.rs}`. Also updated `🌎️hub/Cargo.lock`, preserving the edit-foundation and other existing entries.
+
+The coordinator’s modeled release scan reports 16 files, 243,244 bytes and 3,768 active lines, below the default limits. `repo limits` reports the host-test closure at 4,876 lines and 302,185 bytes, down from 7,893 and 451,535 but still above its limits; no policy override was added. No compile or behavior test was run by this worker. The coordinator queued combined isolated Hub lock resolution and standalone Stdio release.

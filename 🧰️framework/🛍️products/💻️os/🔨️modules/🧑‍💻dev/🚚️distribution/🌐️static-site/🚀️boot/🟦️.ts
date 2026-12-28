@@ -66,14 +66,15 @@ export function startStaticSiteV1(site: StaticSiteManifest): Promise<void> {
 
   /** 📥️ Fetches every part that is not yet cached and reports the bytes as they arrive. */
   async function download(view: Panel, controller: AbortController): Promise<void> {
-    const parts = [...new Map(site.files.flatMap(file => file.parts.map(part => [part.path, part] as const))).values()];
+    const allParts = site.files.flatMap(file => file.parts);
+    const parts = [...new Map(site.files.filter(file => file.load !== "on-demand").flatMap(file => file.parts.map(part => [part.path, part] as const))).values()];
     const total = parts.reduce((sum, row) => sum + row.bytes, 0), { signal } = controller;
     const first = parts[0];
     if (!first) return;
     const cacheName = staticSitePartCacheV1(first.path).name;
     const cache = await openStaticSitePartCacheV1(globalThis, cacheName);
     if (cacheName === STATIC_SITE_PARTS_CACHE) {
-      const wanted = new Set(parts.map(row => row.path));
+      const wanted = new Set(allParts.map(row => row.path));
       for (const request of (await cache?.keys().catch(() => [])) ?? []) {
         signal.throwIfAborted();
         if (!wanted.has(new URL(request.url).pathname)) await cache?.delete(request).catch(() => false);
@@ -94,7 +95,7 @@ export function startStaticSiteV1(site: StaticSiteManifest): Promise<void> {
             signal.throwIfAborted();
             received += bytes;
             show();
-          });
+          }, globalThis.crypto, signal);
           signal.throwIfAborted();
           await cache?.put(key, new Response(payload, { headers: { "content-type": "application/gzip" } })).catch(() => undefined);
         }
@@ -128,7 +129,7 @@ export function startStaticSiteV1(site: StaticSiteManifest): Promise<void> {
   async function load(view: Panel): Promise<void> {
     try {
       view.say(text("start"));
-      if (site.files.some(file => file.parts.length)) {
+      if (site.files.some(file => file.load !== "on-demand" && file.parts.length)) {
         const controller = new AbortController(), paused = new DOMException("Download paused", "AbortError");
         const cancel = button(view.root, text("pause"), () => controller.abort(paused));
         try {
@@ -174,6 +175,14 @@ export function startStaticSiteV1(site: StaticSiteManifest): Promise<void> {
     }
     const begin = () => {
       void Promise.resolve().then(() => navigator.storage?.persist?.()).catch(() => undefined);
+      if (site.files.some(file => file.load !== "on-demand" && file.parts.length)) {
+        for (const source of site.entries) {
+          const entry = document.createElement("link");
+          entry.rel = "modulepreload";
+          entry.href = source;
+          document.head.append(entry);
+        }
+      }
       return load(view);
     };
     if (!((navigator as { deviceMemory?: number }).deviceMemory! < 4)) return begin();

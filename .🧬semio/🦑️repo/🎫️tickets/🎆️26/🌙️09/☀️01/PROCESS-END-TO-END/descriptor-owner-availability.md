@@ -1,0 +1,7 @@
+# Descriptor ownership and peer availability
+
+The authored Process semantic pair is `🌎️hub/🧩️compositions/🏭️process/🧩️component/🛂️.descriptor.semio` and sibling `🔣️.json`. Fourteen reachable peers (g1-m01, m02, m05, m06, m07, m08, m10, m11, m12, m14, m20, m21, m22 and server) returned the same canonical pair: JSON channel 25, SHA-256 `70171d0ed92568659617ffcbcfac64e6d3b51e24725cd5f51ff4b092161dfbf3`, and Pack SHA-256 `fc5ed43ed129441379a411ce7ca334bbfb489fa0309310bec841549e2c25320e`. This checks authored peer copies, not arbitrary peer build artifacts.
+
+`semio-plugin-describe` in the plugin describe Rust package accepts `describe <component.wasm> --out <dir>`, executes the component and writes semantic Pack and JSON. It does not emit a component receipt or prove source closure. The authored semantic pair itself has no receipt: the enclosing component driver verifies the emitted pair against declared plugin, package and role, and its write-mode describe stage settles the pair to the owner root. Separately its model stage publishes `ComponentReceiptV1` bound to the exact linked image, profile, source provenance and semantic digest, under a live original publication scope. A raw emitter run is thus useful for inspection but is not an identified supported authorization to publish an arbitrary external artifact as the canonical pair. No CLI accepting prebuilt arbitrary WASM into the live parent scope was found; do not infer one from the standalone emitter.
+
+No compiler, descriptor writer, artifact fetch or source mutation was run in this investigation.

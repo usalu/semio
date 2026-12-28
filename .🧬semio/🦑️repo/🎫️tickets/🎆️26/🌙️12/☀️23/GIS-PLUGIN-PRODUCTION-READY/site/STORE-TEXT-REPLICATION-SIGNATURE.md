@@ -1,0 +1,5 @@
+# Store text replication signature
+
+The held native build `9aaf5a84c4dc`, lane `q8b1c3f`, failed at Store `🚪️io/🦀️.rs:73` with E0433 for `semio_framework_replication::ByteReference`. Both the held and live exact package manifests `🚪️io/📦️packages/🦀️rust/Cargo.toml` already declare the `semio-framework-replication` workspace dependency. Both root lockfiles already contain that edge. The dependency package sets `[lib] name = "protocol"`, and that library publicly re-exports `ByteReference` from replication mutation. The source now names `protocol::ByteReference`, matching other `protocol` references in the same file; no dependency or lock changes are needed.
+
+`store-text-signature.py --inspect` passed the live manifest, library name, public re-export, root lock edge, and source signature checks. The independent Rust compiler fixture was queued by repository machine-capacity admission and was cancelled rather than competing with the active release; a post-fix package build remains to be verified by the managed release. The original held compiler error supplies the pre-fix failure. No held source was edited.

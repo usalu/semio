@@ -50,7 +50,7 @@ function actionInLevel(action: ActionDescriptor, path: readonly string[]): Actio
 
 /** 🪜️ The scene of the open level. Inside a cluster an edit leaves the surface naming the path it acts in; the camera stays here, and the guest learns which level and which
  * item and round are shown so it publishes their values. */
-export function useClusterLevels(scene: NodeGraphScene | undefined, operators: readonly NodeGraphOperatorRecord[] | undefined, onAction: (action: ActionDescriptor) => void, controllerId = "", surfaceId = ""): ClusterLevels {
+export function useClusterLevels(scene: NodeGraphScene | undefined, operators: readonly NodeGraphOperatorRecord[] | undefined, onAction: (action: ActionDescriptor) => void, controllerId = "", surfaceId = "", host?: React.RefObject<HTMLElement | null>): ClusterLevels {
   const [steps, setSteps] = useState<readonly (ClusterPick & { readonly id: string })[]>([]);
   const cameras = useRef(new Map<string, NodeGraphScene["viewport"]>());
   const level = useMemo(() => {
@@ -97,15 +97,16 @@ export function useClusterLevels(scene: NodeGraphScene | undefined, operators: r
     (action: ActionDescriptor) => {
       const { viewport } = (action.args ?? {}) as { readonly viewport?: NodeGraphScene["viewport"] };
       if (action.action === "focusSelection") {
-        const size = [...document.querySelectorAll("[data-surface-id]")].find((element) => element.getAttribute("data-surface-id") === surfaceId)?.getBoundingClientRect();
-        const camera = levelFocus(level?.scene.nodes ?? [], level?.scene.selection ?? [], size?.width ? size : { width: 800, height: 600 });
+        const size = host?.current?.getBoundingClientRect();
+        if (!size?.width || !size.height) return;
+        const camera = levelFocus(level?.scene.nodes ?? [], level?.scene.selection ?? [], size);
         if (!camera) return;
         cameras.current.set(key, { ...camera, zoom: clampGraphZoom(camera.zoom) });
         setFocused((count) => count + 1);
       } else if (action.action !== nodeGraphActions.viewport) onAction(actionInLevel(action, JSON.parse(key) as string[]));
       else if (viewport) cameras.current.set(key, viewport);
     },
-    [key, level, onAction, surfaceId],
+    [key, level, onAction, host],
   );
   const changePort = useCallback(
     ({ side, change, port, value = "" }: PortChange) => {

@@ -24,8 +24,8 @@ const environments = [
 ];
 
 /** 🔍️ Read the projected camera's relative magnification from the public surface DOM. */
-function worldMagnification({ element, min = 0, max = Infinity }: { element: Element; min?: number; max?: number }): number | false {
-  const raw = element.getAttribute("data-viewport-camera-json");
+function worldMagnification({ element, camera, min = 0, max = Infinity }: { element?: Element; camera?: string; min?: number; max?: number }): number | false {
+  const raw = camera ?? element?.getAttribute("data-viewport-camera-json");
   if (!raw) return false;
   const { position, target, zoom } = JSON.parse(raw) as { position: number[]; target: number[]; zoom: number };
   const magnification = zoom / Math.hypot(...position.map((coordinate, index) => coordinate - target[index]!));
@@ -115,7 +115,22 @@ try {
             await page.keyboard.press("Enter");
           }
           await page.waitForURL(new URL(`/${editor.route}/`, origin).href);
-          const canvases = editor.surfaces.map(id => page.locator(`[data-surface-id="${id}"]:visible canvas`).first());
+          const waitForCanvases = async (ids: readonly string[]) => {
+            const status = await page.waitForFunction(surfaceIds => {
+              const visible = (element: Element) => {
+                const rect = element.getBoundingClientRect();
+                return rect.width > 0 && rect.height > 0 && getComputedStyle(element).visibility === "visible";
+              };
+              const failure = Array.from(document.querySelectorAll("[data-shell-fault-boundary][role=alert]")).find(visible);
+              if (failure) return { boundary: failure.getAttribute("data-shell-fault-boundary"), detail: failure.textContent?.trim().slice(0, 1000) };
+              const mounted = surfaceIds.every(id => Array.from(
+                document.querySelectorAll(`[data-surface-id="${CSS.escape(id)}"] canvas`),
+              ).some(visible));
+              return mounted ? { boundary: null } : null;
+            }, ids, { timeout: 45_000 });
+            const outcome = await status.jsonValue();
+            assert.ok(outcome?.boundary === null, `Renderer boundary ${outcome?.boundary} in ${editor.route} (${ids.join(", ")}): ${outcome?.detail}`);
+          };
           const waitForEditor = async () => {
             const status = await page.waitForFunction(() => {
               const failure = document.querySelector("[data-site-startup-failure]:not([hidden])");
@@ -132,12 +147,12 @@ try {
               for (const [index, title] of editor.phoneTabs.entries()) {
                 const tab = page.getByRole("tab", { name: title, exact: true });
                 await tab.tap();
-                await canvases[index]!.waitFor({ timeout: 45_000 });
+                await waitForCanvases([editor.surfaces[index]!]);
                 assert.equal(await tab.getAttribute("aria-selected"), "true");
               }
               return;
             }
-            await Promise.all(canvases.map(canvas => canvas.waitFor({ timeout: 45_000 })));
+            await waitForCanvases(editor.surfaces);
           };
           const waitForWorldAsset = async () => {
             if (!editor.world) return;
@@ -167,6 +182,7 @@ try {
               }, null, { timeout: 15_000 });
             }
           }
+          await waitForWorldAsset();
           if (!options.hasTouch && editor.world) {
             const selector = `[data-surface-id="${editor.world}"]`;
             const world = await page.locator(`${selector}:visible`).first().elementHandle();
@@ -176,13 +192,21 @@ try {
               camera: element.getAttribute("data-viewport-camera-json"),
             }));
             record({ type: "world-before-stability", ...await cameraState() });
-            await page.waitForFunction(async element => {
+            const framed = await (await page.waitForFunction(element => {
               const camera = element.getAttribute("data-viewport-camera-json");
               if (!camera) return false;
-              await new Promise(resolve => setTimeout(resolve, 160));
-              return camera === element.getAttribute("data-viewport-camera-json");
-            }, world, { timeout: 8000 });
-            const initial = await (await page.waitForFunction(worldMagnification, { element: world }, { timeout: 8000 })).jsonValue();
+              const observed = element as Element & { semioSmokeCamera?: { value: string; since: number } };
+              const now = performance.now();
+              if (observed.semioSmokeCamera?.value !== camera) {
+                observed.semioSmokeCamera = { value: camera, since: now };
+                return false;
+              }
+              if (now - observed.semioSmokeCamera.since < 240) return false;
+              delete observed.semioSmokeCamera;
+              return camera;
+            }, world, { timeout: 8000 })).jsonValue();
+            assert.ok(framed, editor.route);
+            const initial = worldMagnification({ camera: framed });
             assert.ok(initial, editor.route);
             record({ type: "world-before-zoom-in", initial, ...await cameraState() });
             await world.press("Equal");
@@ -194,7 +218,6 @@ try {
             record({ type: "world-zoom-out-key-sent", ...await cameraState() });
             await page.waitForFunction(worldMagnification, { element: world, max: zoomedIn * 0.99 }, { timeout: 8000 });
           }
-          await waitForWorldAsset();
           phase = "back";
           await page.goBack();
           await link.waitFor();

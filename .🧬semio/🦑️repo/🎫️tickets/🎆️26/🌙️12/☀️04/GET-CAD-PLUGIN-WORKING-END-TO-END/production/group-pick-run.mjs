@@ -32,7 +32,7 @@ const menu = async (s, item, sub) => {
   for (const step of [/^\W*\d*\W*Actions/, sub]) { if (await s.page.locator("[role^=menuitem]").filter({ hasText: item }).count()) break; if (step && await row(step).count()) { await row(step).hover(); await sleep(700); } }
   await row(item).click({ timeout: 5000 }); await sleep(800);
 };
-const transform = word => async s => { await s.search(word); await s.page.keyboard.press("Enter"); await sleep(700); await s.click(150, 390); await s.page.keyboard.type(word === "rotate" ? "30" : "2"); await s.page.keyboard.press("Enter"); };
+const transform = word => async s => { await s.interaction(word); await s.page.keyboard.press("Enter"); await sleep(700); await s.click(150, 390); await s.page.keyboard.type(word === "rotate" ? "30" : "2"); await s.page.keyboard.press("Enter"); };
 const edits = {
   move: { run: s => s.page.keyboard.press("ArrowRight"), want: { changed: 3, gone: 0, added: 0 } },
   rotate: { run: transform("rotate"), want: { changed: 3, gone: 0, added: 0 } },

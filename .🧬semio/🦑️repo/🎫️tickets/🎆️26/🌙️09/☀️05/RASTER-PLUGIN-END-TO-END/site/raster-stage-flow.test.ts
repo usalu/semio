@@ -7,19 +7,27 @@ for (const scenario of fixture.cases) test("staging " + scenario.args.join(" "),
   expect(options).toEqual({ distribution: "dist", checkout: "checkout", proofOnly: scenario.proofOnly, ...(scenario.baseline ? { baseline: scenario.baseline } : {}) });
   const events: string[] = [];
   await completeRasterStage(options.proofOnly, {
+    clipboard: async () => { events.push("clipboard"); },
     release: async () => { events.push("release"); },
+    evidence: async () => { events.push("evidence"); },
     publish: async () => { events.push("publish"); },
   });
   expect(events).toEqual(scenario.events);
 });
 
-test("a failed release cannot publish", async () => {
+for (const fixtureCase of fixture.failures) test(`a failed ${fixtureCase.gate} gate cannot publish`, async () => {
   const events: string[] = [];
+  const gate = async (name: string) => {
+    events.push(name);
+    if (name === fixtureCase.gate) throw new Error(`failed ${name}`);
+  };
   await expect(completeRasterStage(false, {
-    release: async () => { events.push("release"); throw new Error("failed release"); },
-    publish: async () => { events.push("publish"); },
-  })).rejects.toThrow("failed release");
-  expect(events).toEqual(["release"]);
+    clipboard: () => gate("clipboard"),
+    release: () => gate("release"),
+    evidence: () => gate("evidence"),
+    publish: () => gate("publish"),
+  })).rejects.toThrow(`failed ${fixtureCase.gate}`);
+  expect(events).toEqual(fixtureCase.events);
 });
 
 test("invalid arguments are rejected", () => {

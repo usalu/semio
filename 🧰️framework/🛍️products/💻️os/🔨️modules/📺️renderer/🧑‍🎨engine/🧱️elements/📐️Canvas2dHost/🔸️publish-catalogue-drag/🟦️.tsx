@@ -1,14 +1,14 @@
 /** 🔸️ The publish catalogue drag phase of Canvas2dHost. */
 import { useCallback, useContext, useEffect, type DragEvent } from "../../⚛️react-port/🟦️.ts";
-import { CATALOGUE_DRAG_MIME, getActiveCataloguePointerDragData, registerIntroductionSurfaceResolver, sampleBezierSegments, windowElementId, type IntroductionResolvedGeometry } from "@semio-tech/ui-react";
+import { CATALOGUE_DRAG_MIME, useCatalogueDrag, registerIntroductionSurfaceResolver, sampleBezierSegments, windowElementId, type IntroductionResolvedGeometry } from "@semio-tech/ui-react";
 import { Canvas2dWindowInputContext } from "../📷️camera-owner/🟦️.ts";
-import { screenToWorldLogical, worldToScreenLogical } from "../📷️camera-math/🟦️.ts";
-import { registerSurfacePointV1 } from "../../🛠️ShellHelpers/📍️surface-point/🟦️.ts";
+import { worldToScreenLogical } from "../📷️camera-math/🟦️.ts";
 import type { useSceneState } from "../🔶️scene/🟦️.tsx";
 import { DRAG_OVER_THROTTLE_DISTANCE, DRAG_OVER_THROTTLE_MS, clientPointOverRect } from "../🟢️shared/🟦️.tsx";
 
 /** 🔹 Builds publishCatalogueDragOverAt, handleDragOver, handleDragLeave, publishCatalogueDropAt of Canvas2dHost. */
 export function usePublishCatalogueDragState({ windowInstanceId, containerRef, cameraRef, readLayers, dragOverStateRef, dispatch }: Pick<ReturnType<typeof useSceneState>, "windowInstanceId" | "containerRef" | "cameraRef" | "readLayers" | "dragOverStateRef" | "dispatch">) {
+  const transfer = useCatalogueDrag();
   const catalogueDrag = useContext(Canvas2dWindowInputContext)?.catalogueDrag ?? true;
   useEffect(() => {
     if (!windowInstanceId) return;
@@ -57,15 +57,6 @@ export function usePublishCatalogueDragState({ windowInstanceId, containerRef, c
     });
   }, [windowInstanceId, readLayers]);
 
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
-    return registerSurfacePointV1(container, (clientX, clientY) => {
-      const rect = container.getBoundingClientRect();
-      return screenToWorldLogical(clientX - rect.left, clientY - rect.top, cameraRef.current, rect.width, rect.height);
-    });
-  });
-
   const publishCatalogueDragOverAt = useCallback(
     (clientX: number, clientY: number, types: readonly string[]): boolean => {
       const rect = containerRef.current?.getBoundingClientRect();
@@ -84,11 +75,11 @@ export function usePublishCatalogueDragState({ windowInstanceId, containerRef, c
 
   const handleDragOver = useCallback(
     (event: DragEvent<HTMLDivElement>) => {
-      if (!event.dataTransfer.types.includes(CATALOGUE_DRAG_MIME)) return;
+      if (!transfer.acceptsNative() || !event.dataTransfer.types.includes(CATALOGUE_DRAG_MIME)) return;
       event.preventDefault();
       publishCatalogueDragOverAt(event.clientX, event.clientY, event.dataTransfer.types);
     },
-    [publishCatalogueDragOverAt],
+    [transfer, publishCatalogueDragOverAt],
   );
 
   const handleDragLeave = useCallback(() => {
@@ -121,12 +112,12 @@ export function usePublishCatalogueDragState({ windowInstanceId, containerRef, c
 
   const handleDrop = useCallback(
     (event: DragEvent<HTMLDivElement>) => {
-      if (!event.dataTransfer.types.includes(CATALOGUE_DRAG_MIME)) return;
+      if (!transfer.acceptsNative() || !event.dataTransfer.types.includes(CATALOGUE_DRAG_MIME)) return;
       const raw = event.dataTransfer.getData(CATALOGUE_DRAG_MIME);
       event.preventDefault();
       publishCatalogueDropAt(event.clientX, event.clientY, raw);
     },
-    [publishCatalogueDropAt],
+    [transfer, publishCatalogueDropAt],
   );
 
   useEffect(() => {
@@ -137,15 +128,12 @@ export function usePublishCatalogueDragState({ windowInstanceId, containerRef, c
       dispatch("canvasDragLeave");
     };
     const onPointerMove = (event: PointerEvent) => {
-      const data = getActiveCataloguePointerDragData();
-      if (!data) {
-        retirePointerPreview();
-        return;
-      }
+      const data = transfer.pointer(event);
+      if (!data) return;
       if (!publishCatalogueDragOverAt(event.clientX, event.clientY, data.types)) retirePointerPreview();
     };
     const onPointerUp = (event: PointerEvent) => {
-      const data = getActiveCataloguePointerDragData(event);
+      const data = transfer.pointer(event);
       if (!data) return;
       const rect = containerRef.current?.getBoundingClientRect();
       if (rect && clientPointOverRect(event.clientX, event.clientY, rect)) {
@@ -154,15 +142,17 @@ export function usePublishCatalogueDragState({ windowInstanceId, containerRef, c
         retirePointerPreview();
       }
     };
-    const onPointerCancel = () => retirePointerPreview();
+    const unsubscribe = transfer.onCancel(retirePointerPreview);
+    const onPointerCancel = (event: PointerEvent) => { if (transfer.pointer(event)) retirePointerPreview(); };
     window.addEventListener("pointermove", onPointerMove);
     window.addEventListener("pointerup", onPointerUp, true);
     window.addEventListener("pointercancel", onPointerCancel, true);
     return () => {
+      unsubscribe();
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp, true);
       window.removeEventListener("pointercancel", onPointerCancel, true);
     };
-  }, [catalogueDrag, dispatch, publishCatalogueDragOverAt, publishCatalogueDropAt]);
+  }, [transfer, catalogueDrag, dispatch, publishCatalogueDragOverAt, publishCatalogueDropAt]);
   return catalogueDrag ? { handleDragOver, handleDragLeave, handleDrop } : {};
 }

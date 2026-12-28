@@ -237,6 +237,17 @@ describe("🧊️ pens, levels of detail and what is to scale", () => {
       }
     });
 
+  it("ground: modelled ground that spans the footprint replaces the symbolic outline, a patch of ground does not", () => {
+    const outlined = (count: number): boolean => {
+      const site = { ...asset, volumes: Object.fromEntries(Object.entries(asset.volumes).map(([scale, volume]) => [scale, volume.status === "authored" ? { ...volume, body: volume.body.map((solid, index) => (index < count ? { ...solid, role: "ground" } : solid)) } : volume])) } as typeof asset;
+      const scene = depict(evaluate(site, { kind: "pose", pose: POSE }, selector(50)), defaultDepictionOptions("realistic", "light-line", "en", 50, "axonometric"), {});
+      return paths(scene).some((p) => p.id === "ground:outline");
+    };
+    expect(outlined(0)).toBe(true);
+    expect(outlined(1)).toBe(true);
+    expect(outlined(Infinity)).toBe(false);
+  });
+
   it("level of detail: every scale draws its own individually authored body solids, never the solids of another scale", () => {
     for (const scale of [50, 100, 200, 500]) {
       const own = bodyOf(asset, scale).map((s) => s.id);

@@ -1,9 +1,5 @@
-//! 🧊 Viewport-relative origins for fixed editable table cells.
+//! 🧊 Editable cells retain the same inset as their heading while the row scrolls.
 
-/// ↔️ Returns the horizontal correction that anchors one fixed child to the viewport.
-pub(super) fn fixed_child_shift(frame_left: f32, frame_width: f32, row_width: f32, child_x: f32, child_origin: f32, index: usize, track: f32, rtl: bool) -> f32 {
-    let logical = if rtl { row_width - (index + 1) as f32 * track } else { index as f32 * track };
-    let inset = child_x - logical;
-    let target = if rtl { frame_left + frame_width - (index + 1) as f32 * track + inset } else { frame_left + index as f32 * track + inset };
-    target - (child_origin + child_x)
+pub(super) fn fixed_child_shift(left: f32, width: f32, row_width: f32, origin: f32, rtl: bool) -> f32 {
+    left - origin + if rtl { width - row_width } else { 0. }
 }

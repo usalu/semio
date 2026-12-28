@@ -5,12 +5,13 @@ import { close, session, shape } from "./checks-lib.mjs";
 const [url] = process.argv.slice(2);
 assert.ok(url, "Pass the private packed site URL");
 const cases = [
-  ["en-US", /This browser cannot run/i, /Use a current version of Chrome or Edge/i],
-  ["de-DE", /Browser kann/i, /aktuelle Version von Chrome oder Edge/i],
+  ["en-US", /This browser cannot run/i],
+  ["de-DE", /Browser kann/i],
 ];
+const browsers = ["Chrome", "Edge", "Firefox", "Safari"];
 
 try {
-  for (const [locale, heading, guidance] of cases) {
+  for (const [locale, heading] of cases) {
     const { context, page, close: closeContext } = await session(url);
     try {
       const coreRequests = [];
@@ -32,7 +33,7 @@ try {
       await alert.waitFor({ timeout: 10000 });
       const message = (await alert.innerText()).trim();
       assert.match(message, heading);
-      assert.match(message, guidance);
+      for (const browser of browsers) assert.ok(message.includes(browser), `Missing ${browser} compatibility guidance`);
       assert.equal(await page.locator(shape).count(), 0, "Incompatible startup mounted a drawing");
       assert.deepEqual(coreRequests, [], "Incompatible startup requested the CAD Wasm core");
       assert.deepEqual(pageErrors, [], "Incompatible startup threw a browser exception");

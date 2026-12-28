@@ -1,0 +1,20 @@
+{
+ "comment": "EN: A made-up fleet and clock (seconds after the start). A mark is [origin, set at, until]; a job names the machine it is tied to or none. The expected outcome of a job is `assigned` (to one of `to`), `drained` (ended at once) or `waits` (with the earliest end when every worker is drained). DE: Eine erfundene Flotte und Uhr.",
+ "workers": ["m14", "m18", "m20"],
+ "names": {"known": ["g1-m14", "g1-m18", "g1-server", "g2-m03"], "cases": [
+  {"id": "a known machine, registered or not", "name": "g1-m18", "expect": "set"},
+  {"id": "the short name", "name": "m14", "expect": "refused", "near": ["g1-m14"]},
+  {"id": "one character off", "name": "g1-m19", "expect": "refused", "near": ["g1-m14", "g1-m18"]},
+  {"id": "nothing near", "name": "workstation", "expect": "refused", "near": ["g1-m14", "g1-m18", "g1-server", "g2-m03"]},
+  {"id": "no list", "name": "m14", "unreadable": true, "expect": "unchecked"}
+ ]},
+ "cases": [
+  {"id": "one drained: free work goes elsewhere", "marks": [["m14", 0, 3600]], "atSeconds": 10, "jobs": [{"expect": "assigned", "to": ["m18", "m20"]}, {"expect": "assigned", "to": ["m18", "m20"]}, {"expect": "waits"}]},
+  {"id": "one drained: tied work is told at once", "marks": [["m14", 0, 3600]], "atSeconds": 10, "jobs": [{"tied": "m14", "expect": "drained"}, {"tied": "m18", "expect": "assigned", "to": ["m18"]}]},
+  {"id": "all drained: free work waits until the earliest end", "marks": [["m14", 0, 7200], ["m18", 0, 3600], ["m20", 0, 5400]], "atSeconds": 10, "jobs": [{"expect": "waits", "earliestSeconds": 3600}, {"tied": "m20", "expect": "drained"}]},
+  {"id": "the end passed", "marks": [["m14", 0, 60], ["m18", 0, 60], ["m20", 0, 3600]], "atSeconds": 61, "jobs": [{"tied": "m14", "expect": "assigned", "to": ["m14"]}, {"expect": "assigned", "to": ["m14", "m18"]}]},
+  {"id": "no file", "marks": null, "atSeconds": 10, "jobs": [{"tied": "m14", "expect": "assigned", "to": ["m14"]}]},
+  {"id": "file damaged", "marks": "damaged", "atSeconds": 10, "jobs": [{"tied": "m14", "expect": "assigned", "to": ["m14"]}]},
+  {"id": "a row longer than the maximum damages the file", "marks": [["m14", 0, 604801]], "atSeconds": 10, "jobs": [{"tied": "m14", "expect": "assigned", "to": ["m14"]}]}
+ ]
+}

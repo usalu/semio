@@ -1,0 +1,66 @@
+{
+ "layout": {
+  "files": ["live/.cache/b/p/fixed.dir", "live/.cache/b/p/fixed.dmg", "live/.cache/b/d/image.json", "live/.cache/f/claims/held", "live/.cache/f/sidecars/beat", "live/.cache/f/land-baseline/reds", "live/.cache/f/other/kept", "temporary/own"],
+  "directories": ["live/.cache/b/p/m", "temporary/deep", "elsewhere/r"],
+  "links": [["temporary/door", "live/.cache/b"], ["live/.cache/b/r", "elsewhere/r"]]
+ },
+ "cases": [
+  {"call": "writeFileSync", "arguments": ["live/.cache/b/p/fixed.dir", ""], "refused": true},
+  {"call": "appendFileSync", "arguments": ["live/.cache/f/claims/held", "x"], "refused": true},
+  {"call": "truncateSync", "arguments": ["live/.cache/b/d/image.json"], "refused": true},
+  {"call": "openSync", "arguments": ["live/.cache/f/sidecars/beat", "w"], "refused": true},
+  {"call": "openSync", "arguments": ["live/.cache/f/sidecars/beat", "r"], "refused": false},
+  {"call": "createWriteStream", "arguments": ["live/.cache/f/land-baseline/new"], "refused": true},
+  {"call": "Bun.write", "arguments": ["live/.cache/b/new", "x"], "refused": true},
+  {"call": "Bun.file.delete", "arguments": ["live/.cache/b/p/fixed.dmg"], "refused": true},
+  {"call": "mkdirSync", "arguments": ["live/.cache/b/p/m/entry", {"recursive": true}], "refused": true},
+  {"call": "mkdirSync", "arguments": ["live/.cache/b/p/m", {"recursive": true}], "refused": false},
+  {"call": "mkdtempSync", "arguments": ["live/.cache/b/x-"], "refused": true},
+  {"call": "renameSync", "arguments": ["temporary/own", "live/.cache/b/d/image.json"], "refused": true},
+  {"call": "renameSync", "arguments": ["live/.cache/f/claims/held", "temporary/taken"], "refused": true},
+  {"call": "copyFileSync", "arguments": ["temporary/own", "live/.cache/b/d/image.json"], "refused": true},
+  {"call": "copyFileSync", "arguments": ["live/.cache/b/d/image.json", "temporary/copy"], "refused": false},
+  {"call": "linkSync", "arguments": ["live/.cache/b/d/image.json", "temporary/hard"], "refused": true},
+  {"call": "symlinkSync", "arguments": ["temporary/own", "live/.cache/b/soft"], "refused": true},
+  {"call": "unlinkSync", "arguments": ["live/.cache/b/p/fixed.dir"], "refused": true},
+  {"call": "rmSync", "arguments": ["live/.cache", {"recursive": true, "force": true}], "refused": true},
+  {"call": "writeFileSync", "arguments": ["temporary/door/d/image.json", ""], "refused": true},
+  {"call": "writeFileSync", "arguments": ["elsewhere/r/unit", ""], "refused": true},
+  {"call": "promises.writeFile", "arguments": ["live/.cache/b/p/fixed.dir", ""], "refused": true},
+  {"call": "promises.rm", "arguments": ["live/.cache/f/sidecars/beat"], "refused": true},
+  {"call": "writeFile", "arguments": ["live/.cache/b/p/fixed.dir", ""], "refused": true},
+  {"call": "require.writeFileSync", "arguments": ["live/.cache/b/p/fixed.dir", ""], "refused": true},
+  {"call": "writeFileSync", "arguments": ["live/.cache/f/other/kept", "changed"], "refused": false},
+  {"call": "writeFileSync", "arguments": ["temporary/deep/own", "x"], "refused": false},
+  {"call": "rmSync", "arguments": ["temporary/door", {"recursive": true, "force": true}], "refused": false}
+ ],
+ "store": {
+  "writes": [
+   {"call": "writeFileSync", "arguments": ["store/v1/origins/w1/head.json", ""], "refused": true},
+   {"call": "mkdirSync", "arguments": ["store/v1/origins/w2", {"recursive": true}], "refused": true},
+   {"call": "writeFileSync", "arguments": ["temporary/shop/v1/origins/w1/head.json", ""], "refused": true},
+   {"call": "rmSync", "arguments": ["store", {"recursive": true, "force": true}], "refused": true},
+   {"call": "openSync", "arguments": ["store/v1/origins/w1/head.json", "r"], "refused": false},
+   {"call": "writeFileSync", "arguments": ["temporary/beside", "x"], "refused": false}
+  ],
+  "handed": [
+   {"by": "environment", "value": "store", "refused": true},
+   {"by": "environment", "value": "store/v1/origins/w1", "refused": true},
+   {"by": "environment", "value": "temporary/shop", "refused": true},
+   {"by": "environment", "value": "", "refused": true},
+   {"by": "environment", "value": "elsewhere", "refused": false},
+   {"by": "environment", "value": null, "refused": false},
+   {"by": "--store", "value": "store", "refused": true},
+   {"by": "--store=", "value": "store/v1", "refused": true},
+   {"by": "--store=", "value": "elsewhere", "refused": false}
+  ],
+  "starters": ["Bun.spawnSync", "spawnSync", "execFileSync", "python"]
+ },
+ "children": ["bun", "bun-fresh-environment-copy", "node"],
+ "programs": [
+  {"path": "live/tools/📜️script.mjs", "refused": false},
+  {"path": "live/tools/🧪️tests/📜️script.mjs", "refused": true},
+  {"path": "live/tools/🧫️fixtures/📜️script.mjs", "refused": true},
+  {"path": "temporary/📜️script.mjs", "refused": true}
+ ]
+}

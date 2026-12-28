@@ -1,0 +1,18 @@
+{
+  "selectedNames": [
+    "stored",
+    "deflated"
+  ],
+  "rawBytes": 27,
+  "ordinal": 0,
+  "otherOrdinal": 1,
+  "epoch": 7,
+  "nextEpoch": 8,
+  "cancelAfter": 5,
+  "remainingTooSmall": 26,
+  "files": 1,
+  "candidate": "model.gltf",
+  "priorName": "existing.bin",
+  "priorBytes": 0,
+  "localSignatureCorruptionOffset": 0
+}

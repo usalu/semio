@@ -649,6 +649,12 @@
     "notes": [],
     "hidden": 0
    }
+  },
+  {
+   "name": "multibyte parent and skipped identity",
+   "layers": [{"id":"分组","children":[{"id":"α"},{"id":"β"},{"id":"中"}]}],
+   "selection": ["α","中"],
+   "expected": {"parent":"分组","removed":["α","中"],"skipped":["β"],"insert":1,"blend":"normal","notes":["between"],"hidden":0}
   }
  ],
  "refused": [

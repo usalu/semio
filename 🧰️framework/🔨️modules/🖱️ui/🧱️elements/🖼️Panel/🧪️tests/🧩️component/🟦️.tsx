@@ -2,7 +2,8 @@
 import { act, fireEvent, render } from "@testing-library/react";
 import * as React from "react";
 import { describe, expect, it } from "vitest";
-import { liveTreePanelDefinition, PanelTreeUnitsPane } from "@semio-tech/ui-react";
+import { liveTreePanelDefinition, PanelChromeTabBar, PanelTreeUnitsPane } from "@semio-tech/ui-react";
+import focusCases from "./open.json";
 import { createMemoryStoragePort } from "../../../../🔨️modules/🗄️storage-port/🟦️.ts";
 import { publishShellNavbarLeadingEndPx, useShellChromePanelBoxes } from "../../../../🔨️modules/🛟️chrome-safe-area/🟦️.tsx";
 import { Panel } from "../../🟦️.tsx";
@@ -49,7 +50,8 @@ describe("📡️ live panel tree unit", () => {
 // #endregion 📡️LiveTreeUnit
 
 // #region 📏️PanelOccupancy
-const tabs = [singleTreeLeaf({ id: "occupancy.tab", icon: "layers", name: "Tab", order: 0, tree: { sections: [{ id: "occupancy.root", label: "Root", items: [] }] } })];
+const Layers = ({ size }: { size?: number }) => <svg width={size} height={size} aria-hidden />;
+const tabs = [singleTreeLeaf({ id: "occupancy.tab", icon: Layers, name: "Tab", order: 0, tree: { sections: [{ id: "occupancy.root", label: "Root", items: [] }] } })];
 
 describe("📏️ panel occupancy", () => {
   it("publishes the open panel box on mount and retracts it on close", () => {
@@ -88,7 +90,7 @@ describe("📏️ panel occupancy", () => {
 
 // #region 🫧️TransientStrip
 describe("🫧️ strip-only chrome-hosted panel", () => {
-  const strip = [{ kind: "leaf", id: "tool.brush", icon: "layers", name: "Brush", order: 0 }] as unknown as React.ComponentProps<typeof Panel>["tabs"];
+  const strip = [{ kind: "leaf", id: "tool.brush", icon: Layers, name: "Brush", order: 0 }] as unknown as React.ComponentProps<typeof Panel>["tabs"];
   const mount = (onVisibleChange: (visible: boolean) => void, tabList: React.ComponentProps<typeof Panel>["tabs"] = strip, transient = true, holdsInput = false) =>
     render(
       <div>
@@ -132,7 +134,46 @@ describe("🫧️ strip-only chrome-hosted panel", () => {
 
 // #region 🦶️HostedBandRow
 describe("🦶️ chrome-hosted panel band row", () => {
-  const nested = [{ kind: "branch", id: "command", icon: "layers", name: "Command", order: 0, children: [{ kind: "leaf", id: "document", icon: "layers", name: "Document", order: 0, trees: [] }, { kind: "leaf", id: "transfer", icon: "layers", name: "Transfer", order: 1, trees: [] }] }] as unknown as React.ComponentProps<typeof Panel>["tabs"];
+  const nested = [{ kind: "branch", id: "command", icon: Layers, name: "Command", order: 0, children: [{ kind: "leaf", id: "document", icon: Layers, name: "Document", order: 0, trees: [] }, { kind: "leaf", id: "transfer", icon: Layers, name: "Transfer", order: 1, trees: [] }] }] as unknown as React.ComponentProps<typeof Panel>["tabs"];
+
+  const focusActivations = (["chrome", "panel"] as const).flatMap(host => focusCases.map(({ detail, focus }) => ({ host, detail, focus })));
+  it.each(focusActivations)("routes focus to $focus from the folded $host tab", ({ host, detail, focus }) => {
+    const originalScroll = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = () => {};
+    const root = document.createElement("div");
+    document.body.append(root);
+    const scope = createShellScope({ shellId: "panel-keyboard-open", storage: createMemoryStoragePort(), initialLocale: "en" });
+    scope.rootRef.current = root;
+    const Host = () => {
+      const [visible, setVisible] = React.useState(false);
+      const [path, setPath] = React.useState<readonly string[]>([]);
+      const selection = { tabs: nested, visible, onVisibleChange: setVisible, activeTabPath: path, onActiveTabPathChange: setPath };
+      return <ShellScopeProvider scope={scope}>{host === "chrome" && <PanelChromeTabBar anchor="bottom-middle" {...selection} />}<Panel anchor="bottom-middle" tabBarHost={host} {...selection} /></ShellScopeProvider>;
+    };
+    let view: { unmount(): void } | undefined;
+    try {
+      view = render(<Host />, { container: root });
+      const folded = host === "chrome" ? '[data-slot="panel-chrome-tab-bar"]' : '[data-slot="panel"][data-panel-visible="false"]';
+      const source = root.querySelector<HTMLButtonElement>(folded + ' button[data-tab-id="command"]')!;
+      expect(source).toBeTruthy();
+      source.focus();
+      expect(document.activeElement).toBe(source);
+      fireEvent.click(source, { detail });
+      const content = root.querySelector<HTMLElement>('[data-slot="panel"][data-panel-visible="true"] [data-slot="panel-content"]')!;
+      expect(content).toBeTruthy();
+      expect(content.contains(document.activeElement)).toBe(focus === "search");
+      if (focus === "search") {
+        fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+        const restored = root.querySelector(folded + ' button[data-tab-id="command"]');
+        expect(restored).toBeTruthy();
+        expect(document.activeElement).toBe(restored);
+      }
+    } finally {
+      view?.unmount();
+      root.remove();
+      Element.prototype.scrollIntoView = originalScroll;
+    }
+  });
 
   it("keeps nested navigation in the fixed cap and outside the scrolling content", () => {
     const view = render(<Panel anchor="bottom-middle" tabBarHost="chrome" visible tabs={nested} activeTabPath={["command", "transfer"]} />);

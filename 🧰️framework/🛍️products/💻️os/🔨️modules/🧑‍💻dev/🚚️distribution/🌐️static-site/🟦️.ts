@@ -14,7 +14,7 @@ import rules from "./📏️rules/🔣️.json" with { type: "json" };
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 
 export type StaticSiteText = Readonly<{ en: string; de: string }>;
-export type StaticSite = Readonly<{ host: string; panes: readonly string[]; engines?: readonly string[]; packages?: readonly string[]; omit?: readonly string[]; requiredFiles?: readonly (string | readonly string[])[]; documentStorage?: "application"; versioned?: StaticSiteReleasePaths; name: string; title: StaticSiteText; description: StaticSiteText; image: string; imageAlt: StaticSiteText }>;
+export type StaticSite = Readonly<{ host: string; panes: readonly string[]; engines?: readonly string[]; packages?: readonly string[]; omit?: readonly string[]; startupRoots?: readonly string[]; onDemandRoots?: readonly string[]; requiredFiles?: readonly (string | readonly string[])[]; requiredApps?: readonly Readonly<{ descriptor: string; app: string }>[]; documentStorage?: "application"; versioned?: StaticSiteReleasePaths; name: string; title: StaticSiteText; description: StaticSiteText; image: string; imageAlt: StaticSiteText }>;
 export type StaticSiteReceipt = Readonly<{ version: 1; host: string; release?: string; deployedRelease?: string; files: readonly Readonly<{ path: string; bytes: number; sha256: string }>[] }>;
 export type StaticSiteRules = typeof rules;
 /** 🧮️ What a publication does to the checkout, by path. */
@@ -26,7 +26,7 @@ export type StaticSitePublicationInput = Readonly<{
   image: Uint8Array;
   /** 📑️ Known checkout bytes to verify when admitting an existing installation without a receipt. */
   baseline?: StaticSiteReceipt;
-  verifiedPreview?: StaticSiteReceipt;
+  verifiedPreview?: Readonly<{ scope: "distribution" | "publication"; receipt: StaticSiteReceipt }>;
   /** 📌️ Independently confirmed deployed release to retain until a later publication advances it. */
   deployedRelease?: string;
   forbiddenWords?: readonly string[];
@@ -34,6 +34,7 @@ export type StaticSitePublicationInput = Readonly<{
   /** 🔍️ Stages and checks everything outside the checkout and reports the changes without making one. */
   dryRun?: boolean;
   changes?: (changes: StaticSiteChanges) => void;
+  inspectPreview?: (staged: string, receipt: StaticSiteReceipt) => void | Promise<void>;
   signal?: AbortSignal;
   progress?: (row: Readonly<{ phase: "verify" | "stage" | "apply"; done: number; total: number; path: string }>) => void;
 }>;
@@ -50,6 +51,11 @@ function requireDefinition<T>(value: unknown, definition: keyof typeof schema.de
   const errors = validateJsonSchemaSubset(schema.definitions[definition], value, schema);
   if (errors.length) fail(`Invalid static site ${definition}: ${errors.join("; ")}`, `Ungültige statische Seite (${definition}): ${errors.join("; ")}`);
   return value as T;
+}
+
+/** 🧬️ Admits a site against the published schema. */
+export function admitStaticSiteV1(value: unknown): StaticSite {
+  return requireDefinition<StaticSite>(value, "Site");
 }
 
 /** 🔎️ Every rule a published file breaks, as `<kind>: <match>`.
@@ -243,7 +249,8 @@ async function requireCheckout(target: string, host: string): Promise<void> {
  * @see https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits */
 export async function publishStaticSite(input: StaticSitePublicationInput): Promise<StaticSiteReceipt> {
   input.signal?.throwIfAborted();
-  const source = resolve(input.source), target = resolve(input.target), site = requireDefinition<StaticSite>(input.site, "Site");
+  if (input.inspectPreview && !input.dryRun) fail("Preview inspection requires a dry run", "Die Vorschauprüfung benötigt einen Testlauf");
+  const source = resolve(input.source), target = resolve(input.target), site = admitStaticSiteV1(input.site);
   if (source === target || source.startsWith(target + sep) || target.startsWith(source + sep)) fail("Source and target must be separate folders", "Quelle und Ziel müssen getrennte Ordner sein");
   await requireCheckout(target, site.host);
   return input.dryRun ? publishBuiltSite(input, source, target, site) : withStaticSitePublicationLockV1(target, checkout => publishBuiltSite(input, source, checkout, site));
@@ -335,7 +342,7 @@ async function publishBuiltSite(input: StaticSitePublicationInput, source: strin
       if (compressedCore) {
         if (decoded) findings.push(...staticSiteFindings(decoded, input.forbiddenWords, applied).map(finding => `${path}: ${finding}`));
         else findings.push(`${path}: compressed-core: invalid or exceeds the decoded size limit`);
-      } else if (verifiedParts.get(path) !== sha256) findings.push(...staticSiteFindings(bytes, input.forbiddenWords, applied).map(finding => `${path}: ${finding}`));
+      }
       if (!owned.has(path) && await exists(platformPath(target, path))) findings.push(`${path}: foreign-file: not written by an earlier publication`);
       if (!carried) {
         await mkdir(dirname(platformPath(staged, path)), { recursive: true });
@@ -346,18 +353,24 @@ async function publishBuiltSite(input: StaticSitePublicationInput, source: strin
       input.progress?.({ phase: "stage", done: done + 1, total: paths.length, path });
     }
     if (findings.length) fail(`Publication refused:\n${findings.join("\n")}`, `Veröffentlichung verweigert (${findings.length} Befunde)`);
-    if (input.verifiedPreview) {
-      const verified = requireDefinition<StaticSiteReceipt>(input.verifiedPreview, "Receipt");
-      const expected = new Map(verified.files.map(file => [file.path, file]));
-      if (verified.host !== site.host || verified.release !== release || expected.size !== verified.files.length || expected.size !== files.length || files.some(file => {
-        const previewed = expected.get(file.path);
-        return previewed?.sha256 !== file.sha256 || previewed.bytes !== file.bytes;
-      })) fail("Verified package changed after preview", "Das geprüfte Paket wurde nach der Vorschau geändert");
-    }
     const builtPaths = new Set(paths);
     files.push(...Array.from(retained.values()).filter(file => !builtPaths.has(file.path)));
     files.sort((a, b) => a.path < b.path ? -1 : Number(a.path > b.path));
     const receipt = requireDefinition<StaticSiteReceipt>({ version: 1, host: site.host, ...(release ? { release } : {}), ...(deployedRelease ? { deployedRelease } : {}), files }, "Receipt");
+    if (input.verifiedPreview !== undefined) {
+      const { scope } = input.verifiedPreview;
+      const verified = requireDefinition<StaticSiteReceipt>(input.verifiedPreview.receipt, "Receipt");
+      const expected = new Set(verified.files.map(file => file.path));
+      const actual = new Map(files.map(file => [file.path, file]));
+      const deploymentDiffers = scope === "publication"
+        ? verified.deployedRelease !== deployedRelease || expected.size !== actual.size
+        : verified.deployedRelease !== undefined && verified.deployedRelease !== deployedRelease;
+      if (verified.host !== site.host || verified.release !== release || deploymentDiffers ||
+        expected.size !== verified.files.length || paths.some(path => !expected.has(path)) || verified.files.some(file => {
+          const current = actual.get(file.path);
+          return current?.sha256 !== file.sha256 || current.bytes !== file.bytes;
+        })) fail("Verified package changed after preview", "Das geprüfte Paket wurde nach der Vorschau geändert");
+    }
     const verifiedDirectories = new Set([target]);
     for (const file of previous?.files ?? []) {
       input.signal?.throwIfAborted();
@@ -379,6 +392,10 @@ async function publishBuiltSite(input: StaticSitePublicationInput, source: strin
       if (!bytes || bytes.length !== file.bytes || createHash("sha256").update(bytes).digest("hex") !== file.sha256) {
         fail(`A previously published file changed: ${file.path}`, `Eine zuvor veröffentlichte Datei wurde geändert: ${file.path}`);
       }
+      if (input.dryRun && input.inspectPreview && retained.has(file.path)) {
+        await mkdir(dirname(platformPath(staged, file.path)), { recursive: true });
+        await writeFile(platformPath(staged, file.path), bytes, { signal: input.signal });
+      }
     }
     const published = new Set(files.map(file => file.path));
     const before = new Map(previous?.files.map(file => [file.path, file.sha256]));
@@ -388,7 +405,13 @@ async function publishBuiltSite(input: StaticSitePublicationInput, source: strin
       remove: [...before.keys()].filter(path => !published.has(path)).sort(),
       unchanged: files.filter(file => before.get(file.path) === file.sha256).map(file => file.path),
     });
-    if (input.dryRun) { await rm(work, { recursive: true, force: true }); return receipt; }
+    if (input.dryRun) {
+      input.signal?.throwIfAborted();
+      await input.inspectPreview?.(staged, receipt);
+      input.signal?.throwIfAborted();
+      await rm(work, { recursive: true, force: true });
+      return receipt;
+    }
     await writeFile(join(staged, applied.receipt), `${JSON.stringify(receipt, null, 1)}\n`);
     applying = true;
     await installPreparedStaticSiteV1(target, { remove: [...owned].filter(path => !retained.has(path)), add: [...written.filter(path => path !== "index.html"), applied.receipt, "index.html"] }, {

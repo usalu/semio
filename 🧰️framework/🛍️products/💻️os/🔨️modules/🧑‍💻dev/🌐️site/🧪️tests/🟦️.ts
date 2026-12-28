@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { readFileSync, writeFileSync } from "node:fs";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { tmpdir } from "node:os";
@@ -36,6 +36,29 @@ import adoption from "./adoption.json" with { type: "json" };
 import staticLocal from "./static-local.json" with { type: "json" };
 
 const site = fixture.site as PlaygroundSiteV1;
+
+test("variant contributions resolve their entry files and declared site assets", async () => {
+  const workspace = join(import.meta.dir, "../../../../../../..");
+  const variants = join(workspace, "✏️s", "🧑‍💻dev", "🎭️variants");
+  const validate = new Ajv({ strict: false }).compile({ ...schema, $id: "declared-playground-site" });
+  let sites = 0;
+  for await (const name of new Bun.Glob("*/🧬️schema/🔣️.json").scan({ cwd: variants, onlyFiles: true })) {
+    const contribution = parseDevContribution(JSON.parse(await readFile(join(variants, name), "utf8")));
+    for (const entry of [contribution.viteConfig, contribution.releaseViteConfig, contribution.browserEntry]) {
+      if (entry) assert.ok((await stat(join(workspace, entry))).isFile(), entry);
+    }
+    if (!contribution.site) continue;
+    const declarationPath = join(workspace, contribution.site);
+    const declaration: PlaygroundSiteV1 = JSON.parse(await readFile(declarationPath, "utf8"));
+    assert.ok(validate(declaration), `${contribution.site} ${JSON.stringify(validate.errors)}`);
+    for (const asset of new Set([declaration.icon, ...declaration.editors.map(editor => editor.picture)])) {
+      const file = join(dirname(declarationPath), asset);
+      assert.ok((await stat(file)).isFile(), file);
+    }
+    sites++;
+  }
+  assert.ok(sites > 0);
+});
 
 test("the Flow contribution publishes its declared editor at the root", () => studio(async ({ build, destination }) => {
   const workspace = join(import.meta.dir, "../../../../../../..");
@@ -864,4 +887,29 @@ test("publication resolves relative site references and rejects external or miss
   await assert.rejects(publish(), /does not hold/);
   await writeFile(join(build, "index.html"), shell.replace("/%F0%9F%A7%B6%EF%B8%8Fbundles/shell.css", "https://outside.example/shell.css"));
   await assert.rejects(publish(), /outside the site/);
+}));
+
+test("the Draw contribution publishes and promotes its declared editor", () => studio(async ({ build, destination }) => {
+  const workspace = join(import.meta.dir, "../../../../../../..");
+  const expected = JSON.parse(await readFile(join(import.meta.dir, "draw.json"), "utf8"));
+  const contribution = parseDevContribution(JSON.parse(await readFile(join(workspace, expected.contribution), "utf8")));
+  assert.equal(contribution.site, expected.site);
+  const siteFile = join(workspace, expected.site);
+  const draw: PlaygroundSiteV1 = JSON.parse(await readFile(siteFile, "utf8"));
+  const validate = new Ajv({ strict: false }).compile({ ...schema, $id: "draw-site-test" });
+  assert.equal(validate(draw), true, JSON.stringify(validate.errors));
+  assert.deepEqual(draw.editors.map(editor => editor.variant), [expected.variant]);
+  assert.equal(draw.editors[0]!.example, undefined);
+  const candidate = join(dirname(destination), "draw-candidate");
+  const published = await publishSiteV1({ buildOutput: build, siteRoot: dirname(siteFile), site: draw, destination: candidate });
+  const receipt = await readFile(join(candidate, SITE_MANIFEST));
+  const receiptSha256 = createHash("sha256").update(receipt).digest("hex");
+  const dryRun = await promoteSiteV1({ candidate, receiptSha256, destination, dryRun: true });
+  assert.deepEqual(dryRun.files, published.files);
+  const promoted = await promoteSiteV1({ candidate, receiptSha256, destination });
+  for (const { path } of promoted.files) assert.deepEqual(await readFile(join(destination, path)), await readFile(join(candidate, path)));
+  const { window } = new JSDOM(await readFile(join(destination, "index.html"), "utf8"));
+  assert.equal(window.document.title, expected.title);
+  assert.equal(readEmbeddedSiteV1(window.document)?.current, expected.variant);
+  window.close();
 }));

@@ -1,6 +1,6 @@
 /** 🦴 Rest frames of the bones of assets for the aquarell board (planar affine of the side elevation, 3D frame and length per bone) and the ruler of every authored scale (realistic 2D boxes per view in the default pose, realistic 3D box at rest; a scale whose drawing is unavailable but whose volume is authored has `views: null` and is modelled in 3D only).
  *
- * Run: `repo capacity run --memory=1500 --cpu=1 -- <bun> frames.ts <category/slug> …` writes `../🗑️generated/aquarell/frames/<slug>.json`.
+ * Run: `repo tools exec --light bun -- frames.ts <category/slug> …` writes `../🗑️generated/aquarell/frames/<slug>.json`.
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";

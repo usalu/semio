@@ -145,6 +145,7 @@
         "move-sheet",
         "set-cell",
         "set-numeric-cells",
+        "set-worksheet-pane",
         "insert-cell",
         "remove-cell",
         "insert-shared-string",

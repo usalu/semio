@@ -6,7 +6,7 @@ use std::collections::{BTreeSet, HashSet};
 use std::fmt;
 use std::fs::{self, File, OpenOptions};
 use std::hash::Hash;
-use std::io::{self, Write};
+use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, PoisonError};
@@ -118,7 +118,25 @@ impl BlobFolder {
 
     /// 📖️ The verified bytes of `address`, or pending.
     pub fn read(&self, address: &BlobAddress) -> Result<BlobRead, BlobError> {
-        match fs::read(self.path(address)) {
+        Self::verify_read(address, fs::read(self.path(address)))
+    }
+
+    fn read_bounded(&self, address: &BlobAddress) -> Result<BlobRead, BlobError> {
+        let read = || -> io::Result<Vec<u8>> {
+            let file = File::open(self.path(address))?;
+            let mut bytes = Vec::new();
+            file.take(GUEST_BLOB_MAXIMUM_BYTES as u64 + 1).read_to_end(&mut bytes)?;
+            Ok(bytes)
+        };
+        let result = read();
+        if result.as_ref().is_ok_and(|bytes| bytes.len() > GUEST_BLOB_MAXIMUM_BYTES) {
+            return Err(BlobError::Extent(GUEST_BLOB_MAXIMUM_BYTES + 1));
+        }
+        Self::verify_read(address, result)
+    }
+
+    fn verify_read(address: &BlobAddress, result: io::Result<Vec<u8>>) -> Result<BlobRead, BlobError> {
+        match result {
             Ok(bytes) if semio_framework_hash::hash(&bytes).as_bytes() == address => Ok(BlobRead::Present(bytes)),
             Ok(_) => Err(BlobError::Corrupt(*address)),
             Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(BlobRead::Pending),
@@ -154,9 +172,13 @@ impl BlobFolder {
     /// 📥️ The host half of a guest's `blob-load`: the verified bytes of `address` from the first folder that holds them.
     /// A damaged copy is passed over while a later folder holds a good one.
     pub fn read_content(folders: &[&Self], address: &BlobAddress) -> Result<Vec<u8>, BlobError> {
+        Self::read_content_using(folders, address, Self::read)
+    }
+
+    fn read_content_using(folders: &[&Self], address: &BlobAddress, read: fn(&Self, &BlobAddress) -> Result<BlobRead, BlobError>) -> Result<Vec<u8>, BlobError> {
         let mut refused = BlobError::Missing(*address);
         for folder in folders {
-            match folder.read(address) {
+            match read(folder, address) {
                 Ok(BlobRead::Present(bytes)) => return Ok(bytes),
                 Ok(BlobRead::Pending) => {}
                 Err(error) => refused = error,
@@ -304,15 +326,23 @@ pub fn guest_write(bytes: &[u8]) -> Result<String, BlobError> {
 
 /// 📥️ One guest `blob-load` of this process: from the staging folder, else from a mounted document folder.
 pub fn guest_read(address: &str) -> Result<Vec<u8>, BlobError> {
-    let address = parse_address(address)?;
+    guest_read_using(&parse_address(address)?, BlobFolder::read)
+}
+
+/// 🧱️ Reads an authenticated guest tree blob with a fixed maximum before allocating its body.
+pub fn guest_read_bounded(address: &BlobAddress) -> Result<Vec<u8>, BlobError> {
+    guest_read_using(address, BlobFolder::read_bounded)
+}
+
+fn guest_read_using(address: &BlobAddress, read: fn(&BlobFolder, &BlobAddress) -> Result<BlobRead, BlobError>) -> Result<Vec<u8>, BlobError> {
     let staging = guest_staging();
     let mounted = MOUNTED.lock().unwrap_or_else(PoisonError::into_inner).clone();
     let folders: Vec<&BlobFolder> = staging.iter().chain(&mounted).collect();
-    let read = BlobFolder::read_content(&folders, &address);
+    let read = BlobFolder::read_content_using(&folders, address, read);
     if matches!(read, Err(BlobError::Missing(_))) {
         let mut wanted = WANTED.lock().unwrap_or_else(PoisonError::into_inner);
         if wanted.len() < WANTED_MAXIMUM {
-            wanted.insert(address);
+            wanted.insert(*address);
         }
     }
     read

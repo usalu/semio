@@ -106,6 +106,8 @@ semio-s-artifact-cad-cad-presence = { workspace = true }
 semio-s-artifact-cad-cad-transform = { workspace = true }
 semio-s-artifact-cad-cad-transient = { workspace = true }
 semio-s-artifact-stdio-semio = { workspace = true }
+semio-s-artifact-stdio-semio-brep = { workspace = true }
+semio-s-artifact-stdio-semio-brep-schema = { path = "../../../../../../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🧬️schema/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-semio-model = { workspace = true }
 semio-framework-trace = { workspace = true }
 semio-framework-tool-machine = { workspace = true }
@@ -135,7 +137,6 @@ semio-s-artifact-cad-cad-testing = { workspace = true }
 semio-framework-async = { workspace = true }
 semio-ui-scene = { workspace = true }
 semio-s-artifact-cad-cad-typology = { workspace = true }
-semio-s-artifact-stdio-semio-brep = { workspace = true }
 semio-s-artifact-stdio-semio-drawing = { workspace = true }
 semio-framework-test-fixtures = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
 semio-s-artifact-cad-cad-editor-fixture-dispatch = { workspace = true }

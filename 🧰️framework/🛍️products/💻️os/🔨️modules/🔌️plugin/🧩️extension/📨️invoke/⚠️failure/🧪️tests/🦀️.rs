@@ -40,6 +40,9 @@ fn original_extension_invoke_fault_reply_preserves_source_system_receipts_and_ca
  for copy in corpus["failureCopyGrants"].as_array().unwrap().iter().map(|value|value.as_u64().unwrap()as usize){
   let mut fault=Fault::new(FaultOrigin::Extension,"extension.original","源🌊 diagnostic");fault.scope.plugin_id=Some("original-plugin".into());fault.scope.body_key=Some("body-71".into());fault.span=Some(TextSpan{line:3,column:7,length:11});fault.causes=vec![FaultCause{retained_progress:None,message:"original nested cause".into(),code:Some("extension.child".into())}];fault.params=Some(Box::new(FaultParams(vec![("count".into(),"7".into())])));
   let expected:serde_json::Value=fault.to_value().into();let original=fault_bytes(&fault);let address=fault.scope.as_ref()as *const FaultScope as usize;let cause=ExtensionInvocationCause::Fault(fault);
+  let quote=cause.projection_work_demand(&[]).unwrap();
+  assert!(quote>0 && cause.projection_work_demand(&[4,0]).unwrap()>quote);
+  assert_eq!(cause.projection_key_work_demand(&[4],0).unwrap(),cause.projection_work_demand(&[4]).unwrap());
   let(mut owner,birth)=semio_framework_trace::observe_heap_allocations_on_this_thread(||RetainedExtensionFaultReply::new(cause));assert_eq!((birth.requested_bytes,birth.released_bytes),(0,0));assert_eq!(owner.cause.as_ref().unwrap().projection_identity(),address);
   let(mut caller,stock)=job_caller();let mut born=0;let mut freed=0;let mut output=None;
   for turn in 0..100000{
@@ -62,6 +65,17 @@ fn original_extension_invoke_fault_reply_cancel_closes_original_prefix_and_outpu
   for turn in 0..100000{if turn==stop{owner.begin_close();caller.cancel().cancel_now()}let demand=owner.demands(copy).unwrap();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:copy.max(demand.copy_bytes),maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth.max(1)};let(result,progress,heap)=paid_turn(&mut caller,grant,&mut owner);assert!(result.unwrap().is_none());assert!(progress.fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(progress.retained_capacity_bytes,progress.released_bytes));born+=heap.requested_bytes;freed+=heap.released_bytes;if owner.terminal_is_empty(){break}assert!(turn<99999,"original cancellation failed copy={copy} stop={stop} phase={} demand={demand:?}",owner.phase)}
   assert!(owner.terminal_is_empty());assert_eq!(original+born,freed);let(_,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||drop(owner));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));caller.retire(stock);
  }}
+}
+
+#[test]
+fn inference_execution_projection_quotes_fixed_fields_and_refuses_unfunded_cause(){
+ let error=semio_plugin_decl_registry::ArtifactInferenceExecutionError::new("inference.original","message");
+ for path in [&[][..],&[0],&[1],&[2],&[2,0],&[2,1],&[2,2],&[2,3],&[3],&[4]]{assert_eq!(error.projection_work_demand(path).unwrap(),1);}
+ for index in 0..5{assert_eq!(error.projection_key_work_demand(&[],index).unwrap(),1)}
+ for index in 0..4{assert_eq!(error.projection_key_work_demand(&[2],index).unwrap(),1)}
+ let nested=semio_plugin_decl_registry::ArtifactInferenceExecutionError::native(ValueError::new(ValueRefusalKind::InvalidValue,"nested"),true);
+ assert!(matches!(nested.projection_work_demand(&[3]).unwrap_err().kind,ValueRefusalKind::UnsupportedOwner));
+ assert!(matches!(nested.projection_key_work_demand(&[3],0).unwrap_err().kind,ValueRefusalKind::UnsupportedOwner));
 }
 
 /// 📬️ Every inference cause retains its original owned fields through canonical fault output.

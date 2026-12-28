@@ -63,8 +63,17 @@ export type Scene = {
 
 /** 🎬️ One entry of the draw list. `pass`: 0 opaque triangles, 1 blended triangles back to front, 2 lines. `matrixOffset` indexes `Frame.matrices`; skinned draws point at the trailing identity. `paletteOffset` is the first palette row of the skin, `-1` when rigid. `indexCount` (optional) draws only the first indices of the primitive, so a dynamic primitive reserved at capacity can be drawn at its current length. */
 export type Draw = { primitive: number; matrixOffset: number; material: number; paletteOffset: number; pass: 0 | 1 | 2; depth: number; indexCount?: number };
-/** 💡️ Light in world space: direction towards the light, colour, hemisphere ambient. */
-export type Light = { direction: Float32Array; color: Float32Array; sky: Float32Array; ground: Float32Array };
+/** 💡️ Light in world space: direction towards the light, colour, hemisphere ambient. With `shadows` the sun casts shadows through the depth map of `sun` and the sky is dimmed where the depth map of `overhead` finds something above (both world to clip space, column-major, see {@link SHADOW}). */
+export type Light = { direction: Float32Array; color: Float32Array; sky: Float32Array; ground: Float32Array; shadows: boolean; sun: Float32Array; overhead: Float32Array };
+/** 🌒️ The shadow rule every backend follows. The sun map is looked up `sunOffsetTexels` texels off the surface along its normal with `bias` of depth, filtered over 3×3 texels. The sky is looked up `skyOffsetM` metres off the surface, `skyRadiusM` around it (`skyTaps`, units of that radius); where all of it is covered the hemisphere light falls to `skyFloor`, so soffits, the ground under a cantilever and the foot of an eave darken. */
+export const SHADOW = {
+  bias: 0.0006,
+  sunOffsetTexels: 1.6,
+  skyOffsetM: 0.25,
+  skyRadiusM: 0.7,
+  skyFloor: 0.5,
+  skyTaps: [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7], [1, 0], [-1, 0], [0, 1], [0, -1]],
+} as const;
 /** 🎞️ Everything a backend needs to draw one picture; reused across frames. */
 export type Frame = {
   view: Float32Array;

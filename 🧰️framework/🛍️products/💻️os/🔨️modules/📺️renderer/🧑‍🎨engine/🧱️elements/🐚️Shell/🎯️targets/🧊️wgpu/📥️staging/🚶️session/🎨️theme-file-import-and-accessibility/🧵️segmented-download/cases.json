@@ -1,0 +1,148 @@
+{
+  "cases": [
+    {
+      "name": "identity",
+      "operation": "31",
+      "encoding": "semio-segmented-handle-v1:identity",
+      "chunks": [
+        [
+          0,
+          1,
+          255
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "bytes": [
+        0,
+        1,
+        255,
+        2,
+        3
+      ],
+      "valid": true
+    },
+    {
+      "name": "split-base64",
+      "operation": "42",
+      "encoding": "semio-segmented-handle-v1:base64",
+      "chunks": [
+        [
+          83,
+          71
+        ],
+        [
+          86,
+          115
+        ],
+        [
+          98,
+          71,
+          56,
+          61
+        ]
+      ],
+      "bytes": [
+        72,
+        101,
+        108,
+        108,
+        111
+      ],
+      "valid": true
+    },
+    {
+      "name": "noncanonical-bits-browser-compatible",
+      "operation": "7",
+      "encoding": "semio-segmented-handle-v1:base64",
+      "chunks": [
+        [
+          47,
+          120,
+          61,
+          61
+        ]
+      ],
+      "bytes": [
+        255
+      ],
+      "valid": true
+    },
+    {
+      "name": "premature-padding",
+      "operation": "1",
+      "encoding": "semio-segmented-handle-v1:base64",
+      "chunks": [
+        [
+          81,
+          81,
+          61,
+          61,
+          81,
+          81,
+          61,
+          61
+        ]
+      ],
+      "valid": false
+    },
+    {
+      "name": "incomplete",
+      "operation": "1",
+      "encoding": "semio-segmented-handle-v1:base64",
+      "chunks": [
+        [
+          81,
+          81
+        ]
+      ],
+      "valid": false
+    },
+    {
+      "name": "whitespace",
+      "operation": "1",
+      "encoding": "semio-segmented-handle-v1:base64",
+      "chunks": [
+        [
+          81,
+          81,
+          32,
+          61
+        ]
+      ],
+      "valid": false
+    },
+    {
+      "name": "empty-chunk",
+      "operation": "1",
+      "encoding": "semio-segmented-handle-v1:identity",
+      "chunks": [
+        []
+      ],
+      "valid": false
+    },
+    {
+      "name": "zero-operation",
+      "operation": "0",
+      "encoding": "semio-segmented-handle-v1:identity",
+      "chunks": [],
+      "valid": false
+    },
+    {
+      "name": "leading-zero",
+      "operation": "01",
+      "encoding": "semio-segmented-handle-v1:identity",
+      "chunks": [],
+      "valid": false
+    },
+    {
+      "name": "unknown-marker",
+      "operation": "1",
+      "encoding": "semio-segmented-handle-v1:other",
+      "chunks": [],
+      "valid": false
+    }
+  ]
+}

@@ -45,16 +45,69 @@ mod archive_reference_query_tests {
     }
 }
 
+#[cfg(test)]
+#[path = "🧪️tests/archive-history.rs"]
+mod archive_history_tests;
+
+/// 🗂️ Admits and reads one canonical byte-file locator without scanning an unbounded payload.
+fn archive_reference_url(url: &str, output: &mut [semio_os_kernel::ByteReference], used: &mut usize, admit: &mut dyn FnMut(u64) -> bool) -> Option<()> {
+    if !admit(1) { return None; }
+    let Some(line) = url.strip_prefix("semio-blob:") else { return Some(()); };
+    if line.len() > 86 || !admit(u64::try_from(line.len()).ok()?.checked_mul(4)?.checked_add(8)?) { return None; }
+    let parsed = semio_os_kernel::StoredReference::parse(line)?;
+    let [semio_os_kernel::StoredReference::Bytes(reference)] = parsed.as_slice() else { return None; };
+    for existing in output.get(..*used)? {
+        if !admit(1) { return None; }
+        if existing.root == reference.root { return (existing.byte_size == reference.byte_size).then_some(()); }
+    }
+    *output.get_mut(*used)? = *reference;
+    *used = used.checked_add(1)?;
+    Some(())
+}
+
 impl ArtifactEditor for ShootingPlayApp {
+    fn snapshot_byte_references(snapshot: &ShootingSnapshot, output: &mut [semio_os_kernel::ByteReference], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> {
+        if !admit(1) { return None; }
+        let mut used = 0;
+        for asset in &snapshot.assets { archive_reference_url(&asset.url, output, &mut used, admit)?; }
+        Some(used)
+    }
+
+    fn mutation_byte_references(mutation: &ShootingMutation, output: &mut [semio_os_kernel::ByteReference], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> {
+        if !admit(1) { return None; }
+        let url = match mutation {
+            ShootingMutation::CreateAsset(value) => Some(value.asset.url.as_str()),
+            ShootingMutation::ChangeAssetUrl(value) => Some(value.new_url.as_str()),
+            ShootingMutation::DeleteAsset(_) | ShootingMutation::RenameAsset(_) | ShootingMutation::ReorderAssets(_) |
+            ShootingMutation::DragAssets(_) | ShootingMutation::RotateAssets(_) | ShootingMutation::ScaleAssets(_) |
+            ShootingMutation::CreateShot(_) | ShootingMutation::DeleteShot(_) | ShootingMutation::RenameShot(_) |
+            ShootingMutation::ChangeShotWidth(_) | ShootingMutation::ChangeShotHeight(_) | ShootingMutation::ChangeShotFormat(_) |
+            ShootingMutation::ChangeShotShape(_) | ShootingMutation::ReorderShots(_) | ShootingMutation::ReplaceShotCamera(_) |
+            ShootingMutation::CreateSavedCamera(_) | ShootingMutation::DeleteSavedCamera(_) | ShootingMutation::RenameSavedCamera(_) |
+            ShootingMutation::ReplaceSavedCameraView(_) | ShootingMutation::ReorderSavedCameras(_) |
+            ShootingMutation::SetActiveShot(_) | ShootingMutation::SetActiveAsset(_) |
+            ShootingMutation::ChangeSceneSunEnabled(_) | ShootingMutation::ChangeSceneSunAzimuth(_) |
+            ShootingMutation::ChangeSceneSunElevation(_) | ShootingMutation::ChangeSceneSunIntensity(_) |
+            ShootingMutation::ChangeSceneAmbientIntensity(_) | ShootingMutation::ChangeSceneShadowEnabled(_) |
+            ShootingMutation::ChangeSceneMaterialRoughness(_) | ShootingMutation::SetShotDrawing(_) |
+            ShootingMutation::PatchShotCamera(_) | ShootingMutation::SetShotAutoFit(_) |
+            ShootingMutation::SetShotSheet(_) | ShootingMutation::SetShotSection(_) => None,
+        };
+        let mut used = 0;
+        if let Some(url) = url { archive_reference_url(url, output, &mut used, admit)?; }
+        Some(used)
+    }
+
+
     fn document_query(snapshot: &ShootingSnapshot, _revision: u64, capability: &str, payload: &[u8], output: &mut [u8], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> {
         if capability != "archive-byte-references-v1" || !payload.is_empty() { return None; }
         let count = snapshot.assets.len();
-        if count.checked_mul(std::mem::size_of::<replication::ByteReference>())? > output.len() || !admit(u64::try_from(count).ok()?.checked_mul(256)?.checked_add(1)?) { return None; }
+        if count.checked_mul(std::mem::size_of::<semio_os_kernel::ByteReference>())? > output.len() || !admit(u64::try_from(count).ok()?.checked_mul(256)?.checked_add(1)?) { return None; }
         let reply = match asset::interchange::snapshot_byte_references(snapshot) {
             Ok(references) => {
                 let mut text = String::from("{\"version\":1,\"references\":[");
                 for (index, reference) in references.into_iter().enumerate() {
-                    let line = replication::StoredReference::line(&[reference.into()])?;
+                    let line = semio_os_kernel::StoredReference::line(&[reference.into()])?;
                     if text.len().checked_add(line.len())?.checked_add(3)? > output.len() { return None; }
                     if index > 0 { text.push(','); }
                     text.push('"'); text.push_str(&line); text.push('"');

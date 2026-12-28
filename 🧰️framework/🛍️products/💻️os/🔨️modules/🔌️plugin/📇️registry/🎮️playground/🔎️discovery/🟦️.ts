@@ -52,7 +52,13 @@ export function parsePlaygroundBlock(block: string, declaringPluginId: string, c
   const nativeHost = parsePlaygroundNativeHostV1(block) as PlaygroundNativeHostV1 | undefined;
   const nativeLaunchPolicy=block.match(/^nativeLaunchPolicy\s*=\s*"([^"]+)"/m)?.[1];
   const mcpHost = parsePlaygroundNativeHostV1(block,"mcpHost") as PlaygroundNativeHostV1 | undefined;
-  return { variant, ...(catalogDefault === undefined ? {} : { catalogDefault }), pluginId, ...(guests === undefined ? {} : { guests }), cratePath, app, brand, devContribution, ...(compositionConfigPath === undefined ? {} : { compositionConfigPath }), distDir, aliases, ports: { react: Number(react), wgpu: Number(wgpu) }, ...(userPorts ? { userPorts } : {}), ...(hub ? { hub } : {}), ...(dataDir ? { dataDir } : {}), ...(userDataDir ? { userDataDir } : {}), ...(localOnly ? { localOnly } : {}), ...(viewerPath ? { viewerPath } : {}), examples: [], engines, assets: [], ...(nativeHost ? {nativeHost} : {}),...(nativeLaunchPolicy?{nativeLaunchPolicy}:{}),...(mcpHost ? {mcpHost} : {}) };
+  return { variant, ...(catalogDefault === undefined ? {} : { catalogDefault }), pluginId, ...(guests === undefined ? {} : { guests }), cratePath,
+    ...(app === undefined ? {} : { app }),
+    ...(brand === undefined ? {} : { brand }),
+    ...(devContribution === undefined ? {} : { devContribution }),
+    ...(compositionConfigPath === undefined ? {} : { compositionConfigPath }),
+    ...(distDir === undefined ? {} : { distDir }),
+    aliases, ports: { react: Number(react), wgpu: Number(wgpu) }, ...(userPorts ? { userPorts } : {}), ...(hub ? { hub } : {}), ...(dataDir ? { dataDir } : {}), ...(userDataDir ? { userDataDir } : {}), ...(localOnly ? { localOnly } : {}), ...(viewerPath ? { viewerPath } : {}), examples: [], engines, assets: [], ...(nativeHost ? {nativeHost} : {}),...(nativeLaunchPolicy?{nativeLaunchPolicy}:{}),...(mcpHost ? {mcpHost} : {}) };
 }
 
 /** 🗂️ Parses every `[[package.metadata.semio.assets]]` row for one crate manifest. */

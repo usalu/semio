@@ -1,0 +1,7 @@
+[
+  {"command":"build","staticSite":"1","localStorage":true,"folder":"/external-folder","browser":true,"directory":"/@browser"},
+  {"command":"build","staticSite":"1","localStorage":false,"folder":"","browser":false,"directory":"/semio"},
+  {"command":"build","staticSite":"1","localStorage":false,"folder":"/external-folder","browser":false,"directory":"/external-folder"},
+  {"command":"build","staticSite":"","localStorage":true,"folder":"","browser":false,"directory":""},
+  {"command":"serve","staticSite":"1","localStorage":true,"folder":"/dev-folder","browser":false,"directory":"/dev-folder"}
+]

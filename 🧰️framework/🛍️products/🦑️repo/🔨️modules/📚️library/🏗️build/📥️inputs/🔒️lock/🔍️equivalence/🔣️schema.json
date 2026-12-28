@@ -1,0 +1,51 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Cargo lock selected equivalence",
+  "type": "object",
+  "required": [
+    "version",
+    "package"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 4
+    },
+    "package": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "version"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^[0-9A-Za-z.+-]+$"
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "checksum": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "dependencies": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

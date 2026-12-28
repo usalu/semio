@@ -1,5 +1,6 @@
 /** 🖼️ Laws of the last picture: what is stored obeys its schema, only the exact saved bytes and this page version bring it back, and on screen it stays read only until the real windows stand. */
 // @vitest-environment jsdom
+import surfaceRows from "../../../../🧪️tests/🎞️editor-feedback/surface-rows.json";
 import Ajv from "ajv";
 import { createHash } from "node:crypto";
 import { gunzipSync } from "node:zlib";
@@ -175,6 +176,13 @@ describe("last picture on screen", () => {
     for (const [locale, opening_, notice] of [["en", "Opening…", "still opening"], ["de", "Wird geöffnet…", "noch geöffnet"]] as const) {
       const { view, opening, picture } = await show(locale);
       expect(view.queryByTestId("window:cad-play-shape")).not.toBeNull();
+      const progress = view.getByRole("progressbar");
+      const strip = progress.closest("[data-opening-progress]");
+      expect(strip?.classList.contains(surfaceRows.opening.anchor)).toBe(true);
+      expect(progress.closest("[data-shared-border-scroll]")?.getAttribute("data-shared-border-scroll")).toBe(surfaceRows.opening.axis);
+      const viewport = progress.closest<HTMLElement>("[data-shared-border-scroll]")!;
+      for (const key of surfaceRows.opening.scrollKeys) fireEvent.keyDown(viewport, { key });
+      expect(picture()!.querySelector("[data-semio-last-picture-notice]")!.textContent).toBe("");
       expect(lastPictureShownV1.get()).toBe(true);
       act(() => opening.counted("d1", 120, 515));
       expect(picture()!.textContent).toContain(`${opening_} 23 %`);

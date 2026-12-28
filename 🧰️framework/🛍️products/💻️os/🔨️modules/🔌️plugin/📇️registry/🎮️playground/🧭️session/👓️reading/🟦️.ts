@@ -29,8 +29,8 @@ export function requireLiveLocalSiteOriginalV1(authority:Readonly<{repositoryRoo
  if(authority.mode!=="release"||authority.repositoryRoot!==workspace||authority.originalRoot!==workspace||authority.sourceRoot!==workspace)throw Error("Live release local-site Original required");
 }
 /** 🌐️ Holds and rechecks the selected local-site publication throughout its consumer. */
-export async function withLocalSiteSessionV1<T>(workspace:string,invocation:ScriptInvocation,variant:string,body:(session:PlaygroundSession,projection:GeneratedCatalogProjection,control:ResourceLeaseControl)=>Promise<T>):Promise<T>{
- return await withSessionV1(workspace,invocation,variant,false,body,undefined,undefined,true) as T;
+export async function withLocalSiteSessionV1<T>(workspace:string,invocation:ScriptInvocation,variant:string,body:(session:PlaygroundSession,projection:GeneratedCatalogProjection,control:ResourceLeaseControl)=>Promise<T>,phase?:ResourceLeaseControl):Promise<T>{
+ return await withSessionV1(workspace,invocation,variant,false,body,phase,undefined,true) as T;
 }
 /** 📬️ Returns copied verified session data after releasing the stable publication reader. */
 export async function readPlaygroundSessionV1(workspace:string,invocation:ScriptInvocation,variant:string,phase?:ResourceLeaseControl):Promise<Readonly<{session:PlaygroundSession;projection:GeneratedCatalogProjection}>>{

@@ -1,3 +1,4 @@
+import { receiveArchiveApplicationV1 } from "./📁️folder/📬️archive-receipt/🟦️.ts";
 import { sameBrowserDocumentQuery, type BrowserDocumentQueryOwner } from "@semio-tech/framework/browser-bundle/document-query";
 import { installStockWorker } from "./🧷️actor-reservation/📥️original-media/🪙️stock-port/🟦️.ts";
 import { unavailableOriginalMediaReply } from "./🧷️actor-reservation/📥️original-media/unavailable.ts";
@@ -112,6 +113,7 @@ import { connectHubOnce } from "./🔌️hub-connection/🟦️.ts";
 import { documentCatchingUpV1, relayMutationsToHub } from "./🛰️hub-relay/🟦️.ts";
 import { queueOutbox } from "./📮️hub-outbox/🟦️.ts";
 import { handleAck } from "./🧮️hub-ack/🟦️.ts";
+import { bindHubPayloadTransportV1 } from "./🫥️payload-transfer/🚚️document/🟦️.ts";
 import "./🚀️artifact-bootstrap/🟦️.ts";
 import { abortArtifactBootstrap, artifactBootstrapFailure, closeArtifactRuntime, directoryCommandOperations, directoryCommandQueue, scopedDirectoryStreams, spaceArtifactCreationCatalogOperations, spaceArtifactCreationOperations } from "./🛑️session-teardown/🟦️.ts";
 import { handleHubFrame } from "./📡️hub-frames/🟦️.ts";
@@ -124,6 +126,10 @@ import { closeDirectoryAdministration, requestDirectoryAdministrationCapability,
 import "./🧱️blob-cache/🟦️.ts";
 import { serveBlobWants } from "./🫧️blob-transfer/🚚️document/🟦️.ts";
 import { closeArtifact, closeArtifactFlushed, handleLocalMsg, newArtifactState } from "./♻️artifact-lifecycle/🟦️.ts";
+import { createTsCloseEndpointV1 } from "./🛑️close-preparation/🟦️.ts";
+import { trackLegacySendV1 } from "./📬️tracked-legacy-send/🟦️.ts";
+import { folderWorkUnacknowledged, settleFolderArchive } from "./📁️folder/✍️write/🟦️.ts";
+import { archiveBinding } from "./🚦️document-status/🟦️.ts";
 import { openArtifact } from "./🚪️artifact-open/🟦️.ts";
 
 export type RustWorkerHost = {
@@ -135,6 +141,28 @@ type DocumentExecutionOwner = "typescript" | "rust";
 type DocumentExecutionOwnerEntry = Readonly<{ owner: DocumentExecutionOwner; documentId: string; clientInstanceId: string; spaceId?: string }>;
 
 const documentExecutionOwners = new Map<string, DocumentExecutionOwnerEntry>();
+const closeArchiveAvailable = (state: ArtifactState): boolean => {
+  const binding = archiveBinding(state.config), failure = state.status.writeFailure;
+  return binding !== null && state.folderArchive !== null && !folderWorkUnacknowledged(state)
+    && (failure === undefined || (failure.code === "browser-follower" && binding.kind === "browser" && state.pendingMutations.length === 0));
+};
+bindHubPayloadTransportV1({
+  request: (state, path, init) => hubSessionFetch(path, init, { timeoutMs: 30_000, signal: state.docAbort.signal }),
+  reject: (state, batchId, error) => {
+    void handleAck(state, batchId, [{ Applied: { outcome: { Rejected: { reason: String(error), messages: [] } } } }]);
+  },
+});
+
+const closeEndpoint = createTsCloseEndpointV1({
+  lookup: artifactState,
+  client: state => state.openClientInstanceId,
+  settle: async state => archiveBinding(state.config) !== null && await settleFolderArchive(state, 10_000) && closeArchiveAvailable(state),
+  close: state => {
+    if (!closeArchiveAvailable(state)) throw Error("document close: archive is no longer settled");
+    closeArtifactRuntime(state.runtimeKey);
+  },
+  post,
+});
 
 function validDocumentOpeningAttemptId(value: unknown): value is string {
   return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u.test(value);
@@ -156,7 +184,7 @@ function dispatchBackboneWorkerRequest(request: BackboneWorkerRequest, host: Rus
     typescriptDispatch(request);
     return;
   }
-  if (request.kind === "signed-original-media-open" || request.kind === "signed-original-media-cancel" || request.kind === "signed-original-media-cross" || request.kind === "signed-original-media-applied" || request.kind === "browser-actor-document-query" || request.kind === "browser-actor-document-query-cancel" || request.kind === "browser-actor-action" || request.kind === "browser-actor-ui-patch-result" || request.kind === "browser-actor-view-state" || request.kind === "document-settle" || request.kind === "document-archive-read" || request.kind === "document-archive-read-cancel") {
+  if (request.kind === "document-archive-application-receipt" || request.kind === "signed-original-media-open" || request.kind === "signed-original-media-cancel" || request.kind === "signed-original-media-cross" || request.kind === "signed-original-media-applied" || request.kind === "browser-actor-document-query" || request.kind === "browser-actor-document-query-cancel" || request.kind === "browser-actor-action" || request.kind === "browser-actor-publication-receipt" || request.kind === "browser-actor-ui-patch-result" || request.kind === "browser-actor-view-state" || request.kind === "document-settle" || request.kind === "document-archive-read" || request.kind === "document-archive-read-cancel") {
     typescriptDispatch(request);
     return;
   }
@@ -178,6 +206,19 @@ function dispatchBackboneWorkerRequest(request: BackboneWorkerRequest, host: Rus
     documentExecutionOwners.set(runtimeKey, { owner: next, documentId: request.documentId, clientInstanceId, ...(hub === null ? {} : { spaceId: hub.spaceId }) });
     if (next === "typescript") typescriptDispatch(openedRequest);
     else rustDispatch(openedRequest);
+    return;
+  }
+  if (request.kind === "prepareClose" || request.kind === "cancelClose" || request.kind === "commitClose") {
+    const runtimeKey = ownedDocumentRuntimeKey(request.documentId, request.spaceId);
+    const current = runtimeKey === null ? undefined : documentExecutionOwners.get(runtimeKey);
+    if (current === undefined || current.clientInstanceId !== request.clientInstanceId) {
+      post({ ...request, kind: "closeReceipt", status: "stale" });
+    } else if (current.owner === "rust") {
+      post({ ...request, kind: "closeReceipt", status: "unsaved" });
+    } else {
+      typescriptDispatch(request);
+      if (request.kind === "commitClose" && artifactState(request.documentId, request.spaceId) === undefined && documentExecutionOwners.get(runtimeKey!) === current) documentExecutionOwners.delete(runtimeKey!);
+    }
     return;
   }
   if (request.kind === "send" || request.kind === "close") {
@@ -378,10 +419,23 @@ function handleTsRequest(request: BackboneWorkerRequest): void {
     case "close":
       void closeArtifactFlushed(request.documentId, request.spaceId, request.clientInstanceId);
       break;
+    case "prepareClose":
+      { const { kind: _kind, ...address } = request; closeEndpoint.prepare(address); }
+      break;
+    case "cancelClose":
+      { const { kind: _kind, ...address } = request; closeEndpoint.cancel(address); }
+      break;
+    case "commitClose":
+      { const { kind: _kind, ...address } = request; closeEndpoint.commit(address); }
+      break;
     case "send": {
       const state = artifactState(request.documentId, request.spaceId);
       if (state && request.clientInstanceId === state.openClientInstanceId) {
-        void handleLocalMsg(state, request.message);
+        const work = () => trackLegacySendV1(state, request.clientInstanceId!, () => handleLocalMsg(state, request.message));
+        if (!closeEndpoint.admit(state, work)) {
+          closeEndpoint.invalidate(state);
+          closeEndpoint.admit(state, work);
+        }
       }
       break;
     }
@@ -533,15 +587,26 @@ function handleTsRequest(request: BackboneWorkerRequest): void {
       void (async () => {
         const reservation = state?.openClientInstanceId === clientInstanceId ? state.browserActorReservation : null;
         const result = reservation !== null && reservation !== undefined
-          ? await reservation.dispatchAction(action)
+          ? await reservation.dispatchAction(action, clientInstanceId)
           : browserActorActionDisposition(action, "rejected", 0, null, [], "action-owner-mismatch");
         post({ ...result, clientInstanceId });
         if (state?.openClientInstanceId === clientInstanceId && state.browserActorReservation === reservation) {
           reservation?.markClaimedDownloadReplyPosted(result);
           reservation?.markOperationReplyPosted(result);
+          reservation?.markPublicationReplyPosted(result, clientInstanceId);
           if (action.commitWitness) reservation?.markWitnessReplyPosted(result);
         }
       })();
+      break;
+    }
+    case "document-archive-application-receipt": {
+      const state = artifactState(request.documentId, request.spaceId);
+      if (state?.openClientInstanceId === request.clientInstanceId) receiveArchiveApplicationV1(state, request);
+      break;
+    }
+    case "browser-actor-publication-receipt": {
+      const state = artifactState(request.scope.documentId, request.scope.spaceId);
+      if (state?.openClientInstanceId === request.clientInstanceId) state.browserActorReservation?.receivePublicationReceipt(request);
       break;
     }
     case "browser-actor-view-state": {

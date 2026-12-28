@@ -547,7 +547,7 @@ pub fn board_genesis_kinds(board: &crate::standards::v1::subsets::any::schema::s
         recorder.record(change_manifest_id(board.meta.manifest_id.clone()));
     }
     for row in board.meta.kind_compatibility.iter() {
-        recorder.record(connect_kind_compatibility(row.source.clone(), row.target.clone(), row.bidirectional, row.important, row.specificity, None));
+        recorder.record(connect_kind_compatibility(row.clone(), None));
     }
     if board.meta.kind_catalogs.is_some() {
         recorder.record(replace_kind_catalogs(board.meta.kind_catalogs.clone()));

@@ -137,3 +137,6 @@ pub mod original;
 
 
 #[path="🧬️original/📦️pack/🫴️receiving/🦀️.rs"]mod native_pack_receiving;
+
+#[path="🌧️portable-weather/🦀️.rs"]
+pub mod portable_weather;

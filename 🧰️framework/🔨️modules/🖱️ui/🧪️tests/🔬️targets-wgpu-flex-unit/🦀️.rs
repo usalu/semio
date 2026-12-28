@@ -25,11 +25,25 @@ fn funded<T, E: std::fmt::Debug>(operation: impl FnOnce(&mut semio_framework_val
 fn original_flex_grid_close_preserves_native_depth_denial_and_exact_release(){
     let grant=ui_contract::UI_WORKER_RETIREMENT_POLICY;
     for count in [1,16,32]{
-        let(mut owner,birth)=semio_framework_trace::observe_heap_allocations_on_this_thread(||{let mut grid=GridLayout::default();for _ in 0..count{grid.try_push_column(GridTrack::Fraction(1)).unwrap();grid.try_push_row(GridTrack::Auto).unwrap();}let mut owner=FlexTree::new();assert!(owner.grids.try_push(Some(Box::new(grid))).is_ok());owner});
+        let mut grid = GridLayout::default();
+        for _ in 0..count {
+            grid.try_push_column(GridTrack::Fraction(1)).unwrap();
+            grid.try_push_row(GridTrack::Auto).unwrap();
+        }
+        let spec = LayoutSpec::Grid(grid);
+        let metrics = TreeRowMetrics::from_theme(&semio_ui_theme::Theme::default());
+        let (mut owner, birth) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| {
+            let mut owner = FlexTree::new();
+            while !matches!(funded(|effect| owner.fund_next_node(effect)), NodeFunding::Ready) {}
+            let kind = LayoutNodeKind::Stack { horizontal: false, gap: 0.0, padding: 0.0 };
+            assert!(owner.push(kind, None, Some(&spec), &metrics, None, None).is_some());
+            assert_eq!(owner.grid(0).expect("retained grid").columns.len(), count);
+            owner
+        });
         let mut released=birth.released_bytes;let mut turns=0;let mut depth_denials=0;
         while !owner.close_is_empty(){
-            let depth=owner.next_close_depth_demand().unwrap();let original=owner.grids.last().and_then(Option::as_deref).map(|grid|grid as*const _);let bytes=owner.next_close_release_byte_demand().unwrap();
-            for denied in [semio_framework_job::RetainedCloneGrant{maximum_items:0,..grant},semio_framework_job::RetainedCloneGrant{maximum_depth:depth.saturating_sub(1),..grant}]{let(step,heap)=granted(denied,|effect|Ok(semio_framework_trace::observe_heap_allocations_on_this_thread(||owner.close_granted(effect).unwrap())));assert_eq!(step.progress(),Default::default());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));assert_eq!(owner.grids.last().and_then(Option::as_deref).map(|grid|grid as*const _),original);}
+            let depth=owner.next_close_depth_demand().unwrap();let original=owner.grid(0).map(|grid|grid as*const _);let bytes=owner.next_close_release_byte_demand().unwrap();
+            for denied in [semio_framework_job::RetainedCloneGrant{maximum_items:0,..grant},semio_framework_job::RetainedCloneGrant{maximum_depth:depth.saturating_sub(1),..grant}]{let(step,heap)=granted(denied,|effect|Ok(semio_framework_trace::observe_heap_allocations_on_this_thread(||owner.close_granted(effect).unwrap())));assert_eq!(step.progress(),Default::default());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));assert_eq!(owner.grid(0).map(|grid|grid as*const _),original);}
             if depth>1{depth_denials+=1;}assert!(depth<=grant.maximum_depth&&bytes<=grant.maximum_release_bytes);
             let(step,heap)=granted(grant,|effect|Ok(semio_framework_trace::observe_heap_allocations_on_this_thread(||owner.close_granted(effect).unwrap())));assert!(step.progress().fits(grant));assert_eq!((step.progress().retained_capacity_bytes,step.progress().released_bytes),(heap.requested_bytes,heap.released_bytes));released+=heap.released_bytes;turns+=1;assert!(turns<4096);
         }
@@ -715,13 +729,13 @@ fn oracle_solve(fixture: &Fixture, width: f32, height: f32) -> Vec<FlexRect> {
     oracle.disable_rounding();
     let leaves: Vec<taffy::NodeId> = (1..fixture.children.len())
         .map(|index| {
-            let flow = fixture.flex.flows.get(index).expect("leaf flow");
+            let flow = fixture.flex.flow(index).expect("leaf flow");
             let leaf = OracleLeaf { intrinsic: fixture.flex.intrinsic(index).expect("leaf intrinsic") };
             oracle.new_leaf_with_context(oracle_style(flow, None), leaf).expect("oracle leaf")
         })
         .collect();
-    let flow = fixture.flex.flows.get(0).expect("container flow");
-    let mut style = oracle_style(flow, fixture.flex.grids.get(0).and_then(|grid| grid.as_deref()));
+    let flow = fixture.flex.flow(0).expect("container flow");
+    let mut style = oracle_style(flow, fixture.flex.grid(0));
     style.position = taffy::style::Position::Relative;
     style.inset = taffy::geometry::Rect::auto();
     style.flex_grow = 0.0;

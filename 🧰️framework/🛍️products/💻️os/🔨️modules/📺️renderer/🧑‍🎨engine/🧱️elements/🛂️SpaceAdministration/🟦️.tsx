@@ -14,6 +14,7 @@
 // #endregion 🧲️Header
 
 // #region 🔌️Adapters
+import { HubRowList } from "../🔗️HubConnection/🪢️hub-rows/🟦️.tsx";
 import { useEffect, useId, useMemo, useRef, useState, type ReactElement } from "../⚛️react-port/🟦️.ts";
 import { Button, registerUiTranslationBundles, SharedBorderRow, SharedBorderRowCell, useLabel } from "@semio-tech/ui-react";
 import type { DirectoryAdministrationInviteCapabilityStatusV1, DirectoryAdministrationPhaseV1 } from "@semio-tech/framework/backbone";
@@ -391,7 +392,7 @@ export function SpaceAdministrationPane({ spaceId, phase, page, receiptSha256, c
       {members === null ? null : (
         <details open className="min-w-0">
           <summary className="min-h-[24px] cursor-pointer px-single py-single font-medium pointer-coarse:min-h-[44px]">{labels.members}</summary>
-          <SharedBorderRow as="ul" orientation="vertical" edges={["top", "bottom"]}>
+          <HubRowList aria-label={labels.members} edges={["top", "bottom"]}>
             {members.rows.map((row) => (
               <SharedBorderRow as="li" framed={false} wrap data-shared-border-cell="" key={row.userId} data-user-id={row.userId}>
                 <span data-shared-border-cell="" className="min-w-0 flex-1 basis-32 self-center px-single">{row.displayName.length > 0 ? row.displayName : row.email}</span>
@@ -418,7 +419,7 @@ export function SpaceAdministrationPane({ spaceId, phase, page, receiptSha256, c
                 </Button>
               </SharedBorderRow>
             ))}
-          </SharedBorderRow>
+          </HubRowList>
           {members.nextCursor === undefined ? null : (
             <Button icon="plus" type="button" variant="outline" aria-label={`${labels.more}: ${labels.members}`} disabled={!dispatchable} onClick={() => onIntent({ kind: "page", cursor: members.nextCursor as string })}>
               {labels.more}
@@ -445,7 +446,7 @@ export function SpaceAdministrationPane({ spaceId, phase, page, receiptSha256, c
               </Button>
             ) : null}
           </SharedBorderRow>
-          <SharedBorderRow as="ul" orientation="vertical" edges={["top", "bottom"]}>
+          <HubRowList aria-label={labels.invites} edges={["top", "bottom"]}>
             {invites.rows.map((row) => (
               <SharedBorderRow as="li" framed={false} wrap data-shared-border-cell="" key={row.inviteId} data-invite-id={row.inviteId}>
                 <span data-shared-border-cell="" className="min-w-0 flex-1 basis-32 self-center px-single">{`${row.inviteId} · ${roleLabel(row.role)} · ${row.revoked ? labels.revoked : row.accepted ? labels.accepted : labels.pending}`}</span>
@@ -461,7 +462,7 @@ export function SpaceAdministrationPane({ spaceId, phase, page, receiptSha256, c
                 </Button>
               </SharedBorderRow>
             ))}
-          </SharedBorderRow>
+          </HubRowList>
           {invites.nextCursor === undefined ? null : (
             <Button icon="plus" type="button" variant="outline" aria-label={`${labels.more}: ${labels.invites}`} disabled={!dispatchable} onClick={() => onIntent({ kind: "page", cursor: invites.nextCursor as string })}>
               {labels.more}

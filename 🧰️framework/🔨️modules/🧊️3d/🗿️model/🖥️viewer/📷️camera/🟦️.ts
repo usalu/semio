@@ -54,12 +54,13 @@ const corners = (b: Bounds): V3[] => {
   return out;
 };
 
-/** 🎯️ Frames `bounds` completely (with `margin` > 1 of free space) for `aspect` = width / height, keeping the view direction and projection. Empty or invalid bounds fall back to the unit box. */
-export function fitCamera(camera: CameraState, bounds: Bounds, aspect: number, margin = 1.1): CameraState {
+/** 🎯️ Frames `bounds` completely (with `margin` > 1 of free space) for `aspect` = width / height, keeping the view direction and projection. Empty or invalid bounds fall back to the unit box. `whole` is everything that is drawn when it reaches beyond the framed `bounds`: it is cropped by the picture, never by the clip planes. With `points` (x, y, z triples inside `bounds`) the picture is fitted to them instead of to the corners of the box and centred on them. */
+export function fitCamera(camera: CameraState, bounds: Bounds, aspect: number, margin = 1.1, whole?: Bounds, points?: readonly number[]): CameraState {
   const valid = bounds.min.every((v, i) => Number.isFinite(v) && Number.isFinite(bounds.max[i]!) && bounds.max[i]! >= v);
   const b: Bounds = valid ? bounds : { min: [-0.5, -0.5, -0.5], max: [0.5, 0.5, 0.5] };
   const target: V3 = [(b.min[0] + b.max[0]) / 2, (b.min[1] + b.max[1]) / 2, (b.min[2] + b.max[2]) / 2];
-  const extent = Math.max(portable.hypot(b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]) / 2, 1e-6);
+  const reach = whole === undefined ? 0 : Math.max(0, ...corners(whole).map((c) => portable.hypot(c[0] - target[0], c[1] - target[1], c[2] - target[2])).filter(Number.isFinite));
+  const extent = Math.max(portable.hypot(b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]) / 2, reach, 1e-6);
   const { right, up, forward } = basisOf(camera);
   const a = Math.max(aspect, 1e-6);
   let halfX = 0, halfY = 0, need = 0;
@@ -71,8 +72,31 @@ export function fitCamera(camera: CameraState, bounds: Bounds, aspect: number, m
     halfY = Math.max(halfY, y);
     need = Math.max(need, x / tanX - z, y / tanY - z);
   }
+  if (points !== undefined && points.length >= 3) return fitPoints(camera, target, extent, points, a, margin);
   if (camera.projection === "orthographic") return { ...camera, target, extent, distance: extent * 2 + 1e-6, orthoHeight: 2 * Math.max(halfY, halfX / a, 1e-6) * margin };
   return { ...camera, target, extent, distance: Math.max(need, extent * 0.05) };
+}
+
+/** 🧲️ The tightest frame of a set of points: per picture axis the two extreme points set the shift of the target and the least distance that holds both. */
+function fitPoints(camera: CameraState, centre: V3, extent: number, points: readonly number[], aspect: number, margin: number): CameraState {
+  const { right, up, forward } = basisOf(camera);
+  const tanY = portable.tan(camera.fovY / 2) / margin, tans = [tanY * aspect, tanY];
+  const orthographic = camera.projection === "orthographic";
+  const high = [-Infinity, -Infinity], low = [-Infinity, -Infinity];
+  for (let i = 0; i + 2 < points.length; i += 3) {
+    const rel: V3 = [points[i]! - centre[0], points[i + 1]! - centre[1], points[i + 2]! - centre[2]];
+    const depth = orthographic ? 0 : dot(rel, forward);
+    [dot(rel, right), dot(rel, up)].forEach((v, axis) => {
+      const slope = orthographic ? 0 : tans[axis]! * depth;
+      high[axis] = Math.max(high[axis]!, v - slope);
+      low[axis] = Math.max(low[axis]!, -v - slope);
+    });
+  }
+  const shift = [(high[0]! - low[0]!) / 2, (high[1]! - low[1]!) / 2];
+  const target: V3 = [centre[0] + right[0] * shift[0]! + up[0] * shift[1]!, centre[1] + right[1] * shift[0]! + up[1] * shift[1]!, centre[2] + right[2] * shift[0]! + up[2] * shift[1]!];
+  const half = [(high[0]! + low[0]!) / 2, (high[1]! + low[1]!) / 2];
+  if (orthographic) return { ...camera, target, extent: extent * 1.5, distance: extent * 3 + 1e-6, orthoHeight: 2 * Math.max(half[1]!, half[0]! / aspect, 1e-6) * margin };
+  return { ...camera, target, extent: extent * 1.5, distance: Math.max(half[0]! / tans[0]!, half[1]! / tans[1]!, extent * 0.05) };
 }
 
 /** 🔄️ Orbits by yaw and pitch deltas (rad); pitch is clamped to [-pi/2, pi/2]. */

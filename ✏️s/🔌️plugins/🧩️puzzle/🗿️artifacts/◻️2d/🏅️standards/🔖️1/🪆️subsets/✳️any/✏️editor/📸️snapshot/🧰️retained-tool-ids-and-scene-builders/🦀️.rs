@@ -47,6 +47,8 @@ pub const PUZZLE2D_RETAINED_TOOL_IDS: &[&str] = &[
     "rotateSelection",
     "scaleSelection",
     "exportSnapshot",
+    "openImportCatalog",
+    "importCatalog",
     "importSnapshot",
     "openImportSnapshot",
     "setSelectionFlag",

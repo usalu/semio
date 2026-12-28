@@ -71,6 +71,7 @@ pub const BLOCK5D_GRANULARITY_GRIP_KIND: &str = "gripKind";
 /// 🗂️ The `s/plugin/puzzle` 5d catalog artifact kind block5d's `"catalog:out"` port produces — see
 /// `block5d_io` and `Block5dPlayApp::export_media`.
 use semio_s_plugin_block_catalog::ARTIFACT_ID;
+const BLOCK5D_GEOMETRY_OUTPUT: &str = "geometry:out";
 
 /// 🎯️ One action binding addressed at this app — the single factory every taxonomy node's chrome
 /// (`📌️panels/*`, `🎮️commands/*`)? builds its `on_change`/item actions with.
@@ -145,11 +146,22 @@ pub fn block5d_io() -> semio_plugin::AppIo {
         kind_id: Some("kit.catalog".into()),
         required: false,
         multiplicity: semio_plugin::PortMultiplicity::Many,
+    }, semio_plugin::MediaPortSpec {
+        id: BLOCK5D_GEOMETRY_OUTPUT.into(),
+        label: LocalizedLabel::native("Puzzle Geometry Catalog", "Puzzle-Geometriekatalog"),
+        direction: semio_plugin::MediaPortDirection::Out,
+        media_type: MediaType { class: MediaClass::Kit, form: MediaForm::Type },
+        kind_id: Some("kit.catalog".into()),
+        required: false,
+        multiplicity: semio_plugin::PortMultiplicity::Many,
     }]))
 }
 //#endregion 🔖️Io
 
 //#region 🔖️Commands
+#[path = "🎮️commands/📤️export-puzzle-catalog/🦀️.rs"]
+mod export_puzzle_catalog;
+
 semio_plugin::app_commands! {
     /// 🎯️ `Block5dPlayApp::Command` — the SOLE dispatch surface for block5d's own behavior, covering
     /// every action `create_block5d_app` declares. Row order is the binary variant ordinal: appending
@@ -166,12 +178,13 @@ semio_plugin::app_commands! {
         "exportSnapshot" as "exportSnapshot" => export_snapshot::ExportSnapshot,
         "openImportSnapshot" as "openImportSnapshot" => open_import_snapshot::OpenImportSnapshot,
         "importSnapshot" as "importSnapshot" => import_snapshot::ImportSnapshot,
+        "exportPuzzleCatalog" as "exportPuzzleCatalog" => export_puzzle_catalog::ExportPuzzleCatalog,
     }
 }
 //#endregion 🔖️Commands
 
 //#region 🧵️RetainedCommands
-const BLOCK5D_RETAINED_TOOL_IDS: &[&str] = &["patchPartKind", "addGripKind", "removeGripKind", "addGrip", "removeGrip", "setActiveExample", "edit", "exportSnapshot", "openImportSnapshot", "importSnapshot"];
+const BLOCK5D_RETAINED_TOOL_IDS: &[&str] = &["patchPartKind", "addGripKind", "removeGripKind", "addGrip", "removeGrip", "setActiveExample", "edit", "exportSnapshot", "openImportSnapshot", "importSnapshot", "exportPuzzleCatalog"];
 const BLOCK5D_RETAINED_PAYLOAD_SCHEMA: &str = "block.5d.tool-command.v1";
 const BLOCK5D_RETAINED_RAW_BYTES: usize = 65_536;
 const BLOCK5D_RETAINED_WORK_ITEMS: usize = 4_096;
@@ -184,6 +197,7 @@ const BLOCK5D_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
     ArtifactToolPublicationContract { tool_id: "setActiveExample", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ArtifactToolPublicationContract { tool_id: "edit", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ArtifactToolPublicationContract { tool_id: "exportSnapshot", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "exportPuzzleCatalog", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ArtifactToolPublicationContract { tool_id: "openImportSnapshot", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ArtifactToolPublicationContract { tool_id: "importSnapshot", lanes: &[ArtifactToolPublicationLane::Artifact] },
 ];
@@ -242,13 +256,31 @@ impl ArtifactCommandWork<EditorApp<Block5dPlayApp>> for Block5dFileWork {
                 return Err(Fault::from("block5d-file-work-repeated"));
             }
             self.consumed = true;
+            if let Block5dCommand::ExportPuzzleCatalog(payload) = input.command {
+                match payload.retained_zip_transport.as_deref() {
+                    Some("retained-zip-v1") => {
+                        if let Some(effect) = export_puzzle_catalog::retained_effect(input.snapshot, input.operation.canonical_base_revision)? {
+                            return Ok(ArtifactCommandWorkStep::Complete(Emit::effect(effect)));
+                        }
+                    }
+                    Some(_) => return Err(Fault::from("invalid-catalog-transport")),
+                    None => {}
+                }
+            }
             let locale = input.context.and_then(|context| context.view_state.as_deref()).map_or("", |view| view.locale.as_str());
-            Ok(match input.command {
-                Block5dCommand::ExportSnapshot(payload) => match export_snapshot::export_publication(input.snapshot, &payload.format, locale)? {
+            let format = match input.command {
+                Block5dCommand::ExportSnapshot(payload) => Some(payload.format.as_str()),
+                Block5dCommand::ExportPuzzleCatalog(_) => Some("puzzle-catalog"),
+                _ => None,
+            };
+            if let Some(format) = format {
+                return Ok(match export_snapshot::export_publication(input.snapshot, format, locale)? {
                     Publication::Inline(effects) => ArtifactCommandWorkStep::Complete(Emit { effects, ..Default::default() }),
                     Publication::Segmented(download) => ArtifactCommandWorkStep::CompleteDownload { download, ephemeral: Default::default() },
                     Publication::Refused(message) => ArtifactCommandWorkStep::Complete(Emit::effect(semio_framework::kernel::Effect::Notify { message })),
-                },
+                });
+            }
+            Ok(match input.command {
                 Block5dCommand::OpenImportSnapshot(_) => ArtifactCommandWorkStep::Complete(Emit::effect(semio_s_plugin_block_exchange::open_effect(open_import_snapshot::BLOCK5D_IMPORT_REQUEST, &semio_s_plugin_block_exchange::IMPORT_EXTENSIONS))),
                 Block5dCommand::ImportSnapshot(payload) => ArtifactCommandWorkStep::Complete(import_snapshot::import_answer(payload, input.snapshot, locale)?),
                 _ => return Err(Fault::from("block5d-file-route-mismatch")),
@@ -425,6 +457,104 @@ impl store::os_store::one_item_publication::ArtifactStoreOneItemPreparation<Bloc
 pub struct Block5dPlayApp;
 
 impl ArtifactEditor for Block5dPlayApp {
+    fn snapshot_byte_references(snapshot: &Block5dSnapshot, output: &mut [semio_os_kernel::ByteReference], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> {
+        let count = snapshot.representations.len();
+        if count > 1024 || !admit(u64::try_from(count).ok()?.checked_mul(256)?.checked_add(1)?) { return None; }
+        let mut written = 0;
+        for representation in &snapshot.representations {
+            let Some(line) = representation.mesh_url.as_deref().and_then(|url| url.strip_prefix("semio-blob:")) else { continue };
+            if line.len() > 76 { return None; }
+            let parsed = semio_os_kernel::StoredReference::parse(line);
+            let Some([semio_os_kernel::StoredReference::Bytes(reference)]) = parsed.as_deref() else { return None };
+            *output.get_mut(written)? = *reference; written += 1;
+        }
+        output[..written].sort_unstable();
+        if output[..written].windows(2).any(|pair| pair[0].root == pair[1].root && pair[0].byte_size != pair[1].byte_size) { return None; }
+        Some(written)
+    }
+
+    fn mutation_byte_references(mutation: &Block5dMutation, output: &mut [semio_os_kernel::ByteReference], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> {
+        if !admit(1) { return None; }
+        let url = match mutation {
+            Block5dMutation::CreateRepresentation(value) => value.representation.mesh_url.as_deref(),
+            Block5dMutation::ChangeRepresentationMeshUrl(value) => value.new_mesh_url.as_deref(),
+            Block5dMutation::RenamePartKind(_) |
+            Block5dMutation::ChangePartKindLabel(_) |
+            Block5dMutation::ChangePartKindVariant(_) |
+            Block5dMutation::ChangePartKindDescription(_) |
+            Block5dMutation::ChangePartKindIcon(_) |
+            Block5dMutation::ChangePartKindUnit(_) |
+            Block5dMutation::UpdatePart2d(_) |
+            Block5dMutation::UpdatePart3d(_) |
+            Block5dMutation::DeleteRepresentation(_) |
+            Block5dMutation::RenameRepresentation(_) |
+            Block5dMutation::ChangeRepresentationLod(_) |
+            Block5dMutation::ChangeRepresentationDescription(_) |
+            Block5dMutation::AddRepresentationTag(_) |
+            Block5dMutation::RemoveRepresentationTag(_) |
+            Block5dMutation::AddRepresentationAttribute(_) |
+            Block5dMutation::RemoveRepresentationAttribute(_) |
+            Block5dMutation::CreateGripKind(_) |
+            Block5dMutation::DeleteGripKind(_) |
+            Block5dMutation::RenameGripKind(_) |
+            Block5dMutation::ChangeGripKindLabel(_) |
+            Block5dMutation::ChangeGripKindColor(_) |
+            Block5dMutation::ChangeGripKindDefaultRopeKind(_) |
+            Block5dMutation::CreateGrip(_) |
+            Block5dMutation::DeleteGrip(_) |
+            Block5dMutation::MoveGrip2d(_) |
+            Block5dMutation::MoveGrip3d(_) |
+            Block5dMutation::ResizeGrip3d(_) |
+            Block5dMutation::ChangeGripGripKind(_) |
+            Block5dMutation::AddCompatibilityRule(_) |
+            Block5dMutation::RemoveCompatibilityRule(_) |
+            Block5dMutation::AddAttribute(_) |
+            Block5dMutation::RemoveAttribute(_) |
+            Block5dMutation::AddAuthor(_) |
+            Block5dMutation::RemoveAuthor(_) |
+            Block5dMutation::MoveCamera2d(_) |
+            Block5dMutation::ScaleCamera2d(_) |
+            Block5dMutation::MoveCamera3d(_) |
+            Block5dMutation::ScaleCamera3d(_) |
+            Block5dMutation::ChangeMetaDescription(_) => None,
+        };
+        let Some(line) = url.and_then(|url| url.strip_prefix("semio-blob:")) else { return Some(0) };
+        if line.len() > 76 { return None; }
+        let parsed = semio_os_kernel::StoredReference::parse(line);
+        let Some([semio_os_kernel::StoredReference::Bytes(reference)]) = parsed.as_deref() else { return None };
+        *output.first_mut()? = *reference; Some(1)
+    }
+
+    fn document_query(snapshot: &Block5dSnapshot, _revision: u64, capability: &str, payload: &[u8], output: &mut [u8], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> {
+        if capability != "archive-byte-references-v1" || !payload.is_empty() { return None; }
+        let count = snapshot.representations.len();
+        if count.checked_mul(std::mem::size_of::<semio_os_kernel::ByteReference>())? > output.len() || !admit(u64::try_from(count).ok()?.checked_mul(256)?.checked_add(1)?) { return None; }
+        let mut references = Vec::new();
+        let mut invalid = false;
+        for representation in &snapshot.representations {
+            let Some(line) = representation.mesh_url.as_deref().and_then(|url| url.strip_prefix("semio-blob:")) else { continue };
+            if line.len() > 76 { invalid = true; break; }
+            match semio_os_kernel::StoredReference::parse(line).as_deref() {
+                Some([semio_os_kernel::StoredReference::Bytes(reference)]) => references.push(*reference),
+                _ => { invalid = true; break; }
+            }
+        }
+        references.sort_unstable();
+        references.dedup();
+        invalid |= references.windows(2).any(|pair| pair[0].root == pair[1].root);
+        let reply = if invalid { String::from("{\"version\":1,\"error\":\"invalid-reference\"}") } else {
+            let mut text = String::from("{\"version\":1,\"references\":[");
+            for (index, reference) in references.into_iter().enumerate() {
+                let line = semio_os_kernel::StoredReference::line(&[reference.into()])?;
+                if text.len().checked_add(line.len())?.checked_add(3)? > output.len() { return None; }
+                if index > 0 { text.push(','); }
+                text.push('"'); text.push_str(&line); text.push('"');
+            }
+            text.push_str("]}"); text
+        };
+        output.get_mut(..reply.len())?.copy_from_slice(reply.as_bytes());
+        Some(reply.len())
+    }
     type Snapshot = Block5dSnapshot;
     type Mutation = Block5dMutation;
     type Config = Block5dConfig;
@@ -488,7 +618,7 @@ impl ArtifactEditor for Block5dPlayApp {
         factory: "Block5dRetainedCommandJobFactory",
         factory_type: Block5dRetainedCommandJobFactory,
         contract: ToolExecutionContract::resumable(semio_s_plugin_block_exchange::IMPORT_RAW_BYTES, 4_096, 1, semio_s_plugin_block_exchange::EXPORT_BYTES, 7_500, 1, 1),
-        tools: ["patchPartKind", "addGripKind", "removeGripKind", "addGrip", "removeGrip", "setActiveExample", "edit", "exportSnapshot", "openImportSnapshot", "importSnapshot"]
+        tools: ["patchPartKind", "addGripKind", "removeGripKind", "addGrip", "removeGrip", "setActiveExample", "edit", "exportSnapshot", "openImportSnapshot", "importSnapshot", "exportPuzzleCatalog"]
     }
 
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
@@ -506,7 +636,7 @@ impl ArtifactEditor for Block5dPlayApp {
         }
         let tool_id = original.command.command_id();
         semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, Block5dCommand::command_id, if tool_id == "importSnapshot" { semio_s_plugin_block_exchange::IMPORT_RAW_BYTES } else { BLOCK5D_RETAINED_RAW_BYTES }, BLOCK5D_RETAINED_WORK_ITEMS, false, |request| -> Box<dyn ArtifactCommandWork<EditorApp<Self>>> { match tool_id {
-            "exportSnapshot" | "openImportSnapshot" | "importSnapshot" => Box::new(Block5dFileWork::new(tool_id)),
+            "exportSnapshot" | "exportPuzzleCatalog" | "openImportSnapshot" | "importSnapshot" => Box::new(Block5dFileWork::new(tool_id)),
             _ => Box::new(BoundedArtifactCommandWork::new(tool_id, block5d_retained_reduce, block5d_retained_extent)),
         } })
     }
@@ -548,6 +678,7 @@ impl ArtifactEditor for Block5dPlayApp {
             "setActiveExample" => Ok(Block5dCommand::SetActiveExample(set_active_example::SetActiveExample { id: str_field("exampleId").or_else(|| str_field("id")).unwrap_or_default() })),
             "edit" => Ok(Block5dCommand::Edit(edit::Edit { text: str_field("text").unwrap_or_default() })),
             "exportSnapshot" => Ok(Block5dCommand::ExportSnapshot(export_snapshot::ExportSnapshot { format: str_field("format").unwrap_or_default() })),
+            "exportPuzzleCatalog" => Ok(Block5dCommand::ExportPuzzleCatalog(export_puzzle_catalog::ExportPuzzleCatalog { retained_zip_transport: match args.as_ref().and_then(|value| value.get("retainedZipTransport")) { None | Some(Value::Null) => None, Some(value) => Some(value.as_str().ok_or_else(|| Fault::from("invalid-catalog-transport"))?.to_string()) } })),
             "openImportSnapshot" => Ok(Block5dCommand::OpenImportSnapshot(open_import_snapshot::OpenImportSnapshot {})),
             "importSnapshot" => Ok(Block5dCommand::ImportSnapshot(import_snapshot::ImportSnapshot { name: str_field("name").unwrap_or_default(), payload: str_field("payload").unwrap_or_default() })),
             other => Err(Fault::from(format!(
@@ -632,6 +763,22 @@ impl ArtifactEditor for Block5dPlayApp {
     /// Falls through to the default whole-document pack export for every other port
     /// (`"artifact:out"`).
     fn export_media(port: &str, doc: &ArtifactView<'_, Block5dSnapshot>) -> Result<Media, MediaError> {
+        if port == BLOCK5D_GEOMETRY_OUTPUT {
+            use semio_s_artifact_block_5d_io_write::puzzle_catalog::{PUZZLE5D_BUNDLE_SCHEMA, PUZZLE5D_GEOMETRY_SCHEMA, puzzle5d_geometry_bundle, puzzle5d_geometry_json};
+            let invalid = |error: &'static str| MediaError::Payload(port.into(), error.into());
+            let payload = match puzzle5d_geometry_json(doc.snapshot) {
+                Ok(json) => MediaPayload::Intrinsic {
+                    schema: PUZZLE5D_GEOMETRY_SCHEMA.into(),
+                    value: semio_framework_value::DslValue::String(json),
+                },
+                Err("encoded-budget-exceeded") => MediaPayload::Intrinsic {
+                    schema: PUZZLE5D_BUNDLE_SCHEMA.into(),
+                    value: semio_framework_value::DslValue::Bytes(puzzle5d_geometry_bundle(doc.snapshot).map_err(invalid)?),
+                },
+                Err(error) => return Err(invalid(error)),
+            };
+            return Ok(Media { media_type: MediaType { class: MediaClass::Kit, form: MediaForm::Type }, payload });
+        }
         if port != "catalog:out" {
             if port != "artifact:out" {
                 return Err(MediaError::NotImplemented);
@@ -640,8 +787,9 @@ impl ArtifactEditor for Block5dPlayApp {
             let bytes = pack::snapshot::ArtifactPack::encode_pack(doc.snapshot);
             return Ok(Media { media_type, payload: MediaPayload::Structured { schema: Self::DOCUMENT_SCHEMA.to_string(), json: store::pack_rt::pack_value_to_base64(&bytes) } });
         }
-        let fragment = semio_s_artifact_block_5d_io_write::puzzle_catalog::puzzle5d_catalog_fragment(doc.snapshot);
-        Ok(Media { media_type: MediaType { class: MediaClass::Kit, form: MediaForm::Type }, payload: MediaPayload::Structured { schema: ARTIFACT_ID.into(), json: fragment.to_string() } })
+        let json = semio_s_artifact_block_5d_io_write::puzzle_catalog::puzzle5d_catalog_summary_json(doc.snapshot)
+            .map_err(|error| MediaError::Payload(port.into(), error.into()))?;
+        Ok(Media { media_type: MediaType { class: MediaClass::Kit, form: MediaForm::Type }, payload: MediaPayload::Structured { schema: ARTIFACT_ID.into(), json } })
     }
 }
 //#endregion 🔖️Block5dPlayApp
@@ -709,16 +857,20 @@ pub fn create_block5d_app() -> semio_plugin::AppDefinition {
             .action_describe("setActiveExample", LocalizedLabel::native("Loads one of the plugin's bundled 5D block examples into the document, replacing what differs, by example id.", "Lädt eines der mitgelieferten 5D-Block-Beispiele in das Dokument und ersetzt Abweichendes, anhand der Beispiel-Id."))
             .action_describe("edit", LocalizedLabel::native("Replaces the whole 5D block document with one parsed from the given JSON text; invalid or identical JSON changes nothing.", "Ersetzt das gesamte 5D-Block-Dokument durch eines aus dem angegebenen JSON-Text; ungültiges oder identisches JSON ändert nichts."))
             .app_command("exportSnapshot", LocalizedLabel::native("Export", "Exportieren"), "transfer", semio_plugin::ActionKind::Shell)
-            .command_args("exportSnapshot", vec![semio_s_plugin_block_exchange::format_arg()])
+            .command_args("exportSnapshot", vec![semio_s_plugin_block_exchange::puzzle_format_arg()])
             .app_command("openImportSnapshot", LocalizedLabel::native("Import", "Importieren"), "transfer", semio_plugin::ActionKind::Shell)
             .app_command("importSnapshot", LocalizedLabel::native("Import File", "Datei importieren"), "transfer", semio_plugin::ActionKind::Mutation)
             .command_args("importSnapshot", semio_plugin::ActionArgDef::file_drop(&semio_s_plugin_block_exchange::IMPORT_EXTENSIONS, semio_s_plugin_block_exchange::IMPORT_FILE_BYTES as u32))
             .action_interactive_job("exportSnapshot", InteractiveJobClassification::Migrated)
+            .app_command("exportPuzzleCatalog", LocalizedLabel::native("Export Puzzle Catalog", "Puzzle-Katalog exportieren"), "transfer", semio_plugin::ActionKind::Shell)
+            .action_interactive_job("exportPuzzleCatalog", InteractiveJobClassification::Migrated)
+            .command_args("exportPuzzleCatalog", vec![semio_plugin::ActionArgDef::text("retainedZipTransport", LocalizedLabel::native("Retained ZIP transport", "Retained-ZIP-Transport")).hidden()])
+            .action_describe("exportPuzzleCatalog", LocalizedLabel::native("Downloads a part catalog for importing into Puzzle 5D.", "Lädt einen Teilekatalog zum Import in Puzzle 5D herunter."))
             .action_interactive_job("openImportSnapshot", InteractiveJobClassification::Migrated)
             .action_interactive_job("importSnapshot", InteractiveJobClassification::Migrated)
-            .action_describe("exportSnapshot", LocalizedLabel::native("Downloads the block as JSON, ZIP or text, or its first representation as GLB, glTF, OBJ, STL, PLY or PNG.", "Lädt den Block als JSON, ZIP oder Text herunter, oder seine erste Darstellung als GLB, glTF, OBJ, STL, PLY oder PNG."))
+            .action_describe("exportSnapshot", LocalizedLabel::native("Downloads the whole block, a Puzzle geometry catalog, or its first representation.", "Lädt den gesamten Block, einen Puzzle-Geometriekatalog oder seine erste Darstellung herunter."))
             .action_describe("openImportSnapshot", LocalizedLabel::native("Opens the file picker: a JSON, text or ZIP file replaces the block; a GLB, glTF, OBJ, STL or PLY file adds one representation.", "Öffnet die Dateiauswahl: eine JSON-, Text- oder ZIP-Datei ersetzt den Block; eine GLB-, glTF-, OBJ-, STL- oder PLY-Datei fügt eine Darstellung hinzu."))
-            .action_describe("importSnapshot", LocalizedLabel::native("Reads an opened or dropped file: JSON, text or ZIP replaces the block, GLB or glTF adds one representation that can be undone.", "Liest eine geöffnete oder abgelegte Datei: JSON, Text oder ZIP ersetzt den Block, GLB oder glTF fügt eine Darstellung hinzu, die sich rückgängig machen lässt."))
+            .action_describe("importSnapshot", LocalizedLabel::native("Reads an opened or dropped file: JSON, text or ZIP replaces the block; GLB, glTF, OBJ, STL or PLY adds one representation that can be undone.", "Liest eine geöffnete oder abgelegte Datei: JSON, Text oder ZIP ersetzt den Block; GLB, glTF, OBJ, STL oder PLY fügt eine Darstellung hinzu, die sich rückgängig machen lässt."))
             .action_destructive("edit")
             .build_definition()
 }
@@ -751,6 +903,8 @@ pub mod commands {
     pub mod export_snapshot;
     #[path = "🎮️commands/📥️import-snapshot/🦀️.rs"]
     pub mod import_snapshot;
+    #[path = "🎮️commands/🧊️import-mesh/🦀️.rs"]
+    pub mod import_mesh;
     #[path = "🎮️commands/🗂️open-import-snapshot/🦀️.rs"]
     pub mod open_import_snapshot;
     #[path = "🎮️commands/➖️remove-grip/🦀️.rs"]
@@ -773,3 +927,41 @@ pub mod panels {
     pub mod inspection;
 }
 //#endregion 🪢️Mounts
+
+#[cfg(test)]
+mod byte_reference_query_tests {
+    use super::*;
+
+    #[test]
+    fn snapshot_references_are_closed_and_admitted() {
+        let rows: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🔣️byte-references.json")).unwrap();
+        for row in rows.as_array().unwrap() {
+            let mut snapshot = Block5dSnapshot::default();
+            for (index, url) in row["urls"].as_array().unwrap().iter().enumerate() {
+                snapshot.representations.push(semio_s_plugin_block::BlockRepresentation { id: index.to_string(), name: String::new(), mesh_url: Some(url.as_str().unwrap().into()), tags: Vec::new(), lod: None, description: String::new(), attributes: Vec::new() });
+            }
+            let mut output = [0u8; 4096];
+            let len = <Block5dPlayApp as ArtifactEditor>::document_query(&snapshot, 1, "archive-byte-references-v1", &[], &mut output, &mut |_| true).unwrap();
+            let actual: serde_json::Value = serde_json::from_slice(&output[..len]).unwrap();
+            let expected = if row["expected"].is_null() { serde_json::json!({"version":1,"error":"invalid-reference"}) } else { serde_json::json!({"version":1,"references":row["expected"]}) };
+            assert_eq!(actual, expected);
+            assert!(<Block5dPlayApp as ArtifactEditor>::document_query(&snapshot, 1, "archive-byte-references-v1", &[], &mut output, &mut |_| false).is_none());
+            assert!(<Block5dPlayApp as ArtifactEditor>::document_query(&snapshot, 1, "archive-byte-references-v1", b"x", &mut output, &mut |_| true).is_none());
+        }
+    }
+    #[test]
+    fn typed_history_keeps_forward_and_inverse_mesh_roots() {
+        let root = format!("semio-blob:{}:3b", "a".repeat(64));
+        let representation = semio_s_plugin_block::BlockRepresentation { id: "one".into(), name: String::new(), mesh_url: Some(root.clone()), tags: Vec::new(), lod: None, description: String::new(), attributes: Vec::new() };
+        let create = Block5dMutation::CreateRepresentation(semio_s_artifact_block_5d_mut_representations::create_representation::CreateRepresentation { representation, index: None });
+        let change = Block5dMutation::ChangeRepresentationMeshUrl(semio_s_artifact_block_5d_mut_representations::change_representation_mesh_url::ChangeRepresentationMeshUrl { id: "one".into(), new_mesh_url: Some(root) });
+        let mut output = [semio_os_kernel::ByteReference { root: [0; 32], byte_size: 0 }];
+        for mutation in [create, change] {
+            assert_eq!(<Block5dPlayApp as ArtifactEditor>::mutation_byte_references(&mutation, &mut output, &mut |_| true), Some(1));
+            assert_eq!(output[0].root, [0xaa; 32]); assert_eq!(output[0].byte_size, 3);
+            assert_eq!(<Block5dPlayApp as ArtifactEditor>::mutation_byte_references(&mutation, &mut [], &mut |_| true), None);
+            assert_eq!(<Block5dPlayApp as ArtifactEditor>::mutation_byte_references(&mutation, &mut output, &mut |_| false), None);
+        }
+    }
+
+}

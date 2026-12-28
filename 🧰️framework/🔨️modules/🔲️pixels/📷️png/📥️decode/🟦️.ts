@@ -18,6 +18,13 @@ const crcByte=(crc:number,value:number)=>((crc>>>8)^crcTable[(crc^value)&255]!)>
 const paeth=(a:number,b:number,c:number)=>{const p=a+b-c,pa=Math.abs(p-a),pb=Math.abs(p-b),pc=Math.abs(p-c);return pa<=pb&&pa<=pc?a:pb<=pc?b:c;};
 /** 🧩️ Source bytes stay immutable until this job completes or is cancelled. */
 export class PngDecodeJob{
+ private rowMode=false;private rowReady=false;private rowTop=0;
+ /** 🌊️ Enables one-row output before decoding starts. */
+ banded():void{this.check();if(this.work!==0||this.rowMode)fail("PNG band mode must be selected before decoding");this.rowMode=true;}
+ /** 🖼️ Borrows the completed row until it is resumed. */
+ band():{width:number;height:number;top:number;pixels:Uint8Array}|undefined{this.check();return this.rowReady?{width:this.header!.width,height:1,top:this.rowTop,pixels:this.candidate!.pixels}:undefined;}
+ /** ▶️ Releases the current row for reuse. */
+ resume():void{this.check();if(!this.rowReady)fail("PNG has no completed band");this.rowReady=false;}
  private data:Uint8Array;private readonly totalBytes:number;private readonly limits:Omit<PngDecodeInput,"data">;
  private phase:PngDecodeProgress["phase"]="chunks";private work=0;private bytes=8;private pixels=0;private totalPixels=0;
  private at=8;private chunks=0;private chunk:Chunk|undefined;private header:Header|undefined;
@@ -42,7 +49,7 @@ export class PngDecodeJob{
     if(h||this.chunks!==1||data.length!==13)fail("Invalid or duplicate IHDR");
     const width=be(data,0),height=be(data,4),depth=data[8]!,color=data[9]!,interlace=data[12]!;
     if(data[10]!==0||data[11]!==0||interlace>1||!([0,2,3,4,6].includes(color))||!(color===0?[1,2,4,8,16]:color===3?[1,2,4]:[]).includes(depth)&&depth!==8&&depth!==16||color===3&&depth===16)fail("Invalid PNG header");
-    if(width<1||height<1||width>16384||height>16384)fail("Invalid PNG dimensions");this.totalPixels=width*height;if(this.totalPixels>this.limits.maxPixels)fail("PNG pixel limit exceeded");
+    if(width<1||height<1||width>16384||height>16384)fail("Invalid PNG dimensions");if(this.rowMode&&interlace)fail("interlaced PNG cannot be decoded in bands");this.totalPixels=width*height;if(this.totalPixels>this.limits.maxPixels)fail("PNG pixel limit exceeded");
     this.header={width,height,depth,color,interlace,channels:color===2?3:color===4?2:color===6?4:1};break;
    }
    case "PLTE":
@@ -109,8 +116,8 @@ export class PngDecodeJob{
   if(h.color===3){const i=samples[0]!;if(i>=this.palette.length/3)fail("Palette index outside entries");r=this.palette[i*3]!;g=this.palette[i*3+1]!;b=this.palette[i*3+2]!;a=this.alpha[i]??255;}
   else if(h.color===0||h.color===4){r=g=b=this.scale(samples[0]!);a=h.color===4?this.scale(samples[1]!):this.transparent?.[0]===samples[0]?0:255;}
   else{r=this.scale(samples[0]!);g=this.scale(samples[1]!);b=this.scale(samples[2]!);a=h.color===6?this.scale(samples[3]!):this.transparent!==undefined&&this.transparent[0]===samples[0]&&this.transparent[1]===samples[1]&&this.transparent[2]===samples[2]?0:255;}
-  const at=((this.sy+this.row*this.dy)*h.width+this.sx+this.column*this.dx)*4,p=this.candidate!.pixels;p[at]=r;p[at+1]=g;p[at+2]=b;p[at+3]=a;this.pixels++;
-  if(++this.column===this.passWidth){const swap=this.previous;this.previous=this.current;this.current=swap;this.rowAt=-1;if(++this.row===this.passHeight)this.nextPass();this.phase="inflating";}
+  const at=(this.rowMode?this.column:((this.sy+this.row*this.dy)*h.width+this.sx+this.column*this.dx))*4,p=this.candidate!.pixels;p[at]=r;p[at+1]=g;p[at+2]=b;p[at+3]=a;this.pixels++;
+  if(++this.column===this.passWidth){if(this.rowMode){this.rowTop=this.row;this.rowReady=true;}const swap=this.previous;this.previous=this.current;this.current=swap;this.rowAt=-1;if(++this.row===this.passHeight)this.nextPass();this.phase="inflating";}
  }
  private scale(v:number):number{const depth=this.header!.depth;return depth===16?Math.floor((v+128)/257):depth===8?v:Math.round(v*255/((1<<depth)-1));}
  private inflateStep():number{
@@ -129,7 +136,7 @@ export class PngDecodeJob{
  progress():PngDecodeProgress{return {phase:this.phase,bytes:this.bytes,totalBytes:this.totalBytes,pixels:this.pixels,totalPixels:this.totalPixels,work:this.work,done:this.phase==="complete"};}
  nextCopyByteDemand():number{if(this.phase==="complete"||this.phase==="transferred")return 0;return 32+(this.phase==="chunks"&&this.chunk?.at===this.chunk?.end&&(this.chunk?.kind==="PLTE"||this.chunk?.kind==="tRNS")?Math.min(this.chunk.length,768):0);}
  nextCapacityByteDemand():number{
-  if(this.phase==="allocation")return this.allocationAt===0?this.totalPixels*4:this.allocationAt<3?this.stride:0;
+  if(this.phase==="allocation")return this.allocationAt===0?(this.rowMode?this.header!.width*4:this.totalPixels*4):this.allocationAt<3?this.stride:0;
   if(this.phase==="chunks"&&this.chunk?.at===this.chunk?.end){const c=this.chunk;if(c?.kind==="IDAT"&&this.ranges.length===this.rangeCapacity)return 16;if(c?.kind==="PLTE"||c?.kind==="tRNS")return Math.min(c.length,768);}
   if(this.phase==="inflating"&&this.zHeader.length===1&&(this.zHeader[0]!&15)===8&&(this.zHeader[0]!>>>4)<=7)return 2**((this.zHeader[0]!>>>4)+8);
   return 0;
@@ -138,13 +145,13 @@ export class PngDecodeJob{
  advance(grant:RetainedCloneGrant):{progress:PngDecodeProgress;receipt:RetainedCloneProgress}{
   for(const field of ["maximumItems","maximumCopyBytes","maximumCapacityBytes","maximumReleaseBytes","maximumDepth"]as const)if(!validInt(grant[field],0,Number.MAX_SAFE_INTEGER))fail("Invalid PNG funding");this.check();
   const receipt:RetainedCloneProgress={copiedItems:0,copiedBytes:0,retainedCapacityBytes:0,releasedBytes:0};
-  try{for(let i=0;i<grant.maximumItems&&this.phase!=="complete";i++){const copy=this.nextCopyByteDemand(),capacity=this.nextCapacityByteDemand();if(!grant.maximumDepth||copy>grant.maximumCopyBytes-receipt.copiedBytes||capacity>grant.maximumCapacityBytes-receipt.retainedCapacityBytes)break;let allocated=0;if(this.phase==="chunks")allocated=this.chunkStep();else if(this.phase==="allocation")allocated=this.allocationStep();else if(this.phase==="pixels")this.pixelStep();else allocated=this.inflateStep();this.work++;receipt.copiedItems++;receipt.copiedBytes+=copy;receipt.retainedCapacityBytes+=allocated;}}
+  try{for(let i=0;i<grant.maximumItems&&this.phase!=="complete"&&!this.rowReady;i++){const copy=this.nextCopyByteDemand(),capacity=this.nextCapacityByteDemand();if(!grant.maximumDepth||copy>grant.maximumCopyBytes-receipt.copiedBytes||capacity>grant.maximumCapacityBytes-receipt.retainedCapacityBytes)break;let allocated=0;if(this.phase==="chunks")allocated=this.chunkStep();else if(this.phase==="allocation")allocated=this.allocationStep();else if(this.phase==="pixels")this.pixelStep();else allocated=this.inflateStep();this.work++;receipt.copiedItems++;receipt.copiedBytes+=copy;receipt.retainedCapacityBytes+=allocated;}}
   catch(error){this.failed=error;throw error;}
   return {progress:this.progress(),receipt};
  }
  takeResult(grant:RetainedCloneGrant):{value:PixelImage;receipt:RetainedCloneProgress}|undefined{for(const field of ["maximumItems","maximumCopyBytes","maximumCapacityBytes","maximumReleaseBytes","maximumDepth"]as const)if(!validInt(grant[field],0,Number.MAX_SAFE_INTEGER))fail("Invalid PNG funding");const value=this.result();if(!grant.maximumItems||grant.maximumCopyBytes<32||!grant.maximumDepth)return;this.candidate=undefined;this.phase="transferred";return {value,receipt:{copiedItems:1,copiedBytes:32,retainedCapacityBytes:0,releasedBytes:0}};}
  cancel():void{this.cancelled=true;}
- result():PixelImage{this.check();if(this.phase!=="complete"||!this.candidate)fail("PNG decode is incomplete");return this.candidate!;}
+ result():PixelImage{this.check();if(this.rowMode)fail("PNG band mode has no whole-picture result");if(this.phase!=="complete"||!this.candidate)fail("PNG decode is incomplete");return this.candidate!;}
 }
 export async function decodePngImage(input:PngDecodeInput,options:PngDecodeOptions):Promise<PixelImage>{
  if(options.signal?.aborted)abort();const job=new PngDecodeJob(input);

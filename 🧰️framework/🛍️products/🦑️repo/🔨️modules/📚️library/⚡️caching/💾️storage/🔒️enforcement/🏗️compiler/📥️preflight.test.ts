@@ -48,8 +48,8 @@ test("a rust image whose lease databases were never published holds no compiler 
 });
 
 test("setup reuses only an observed sensitive compiler before host birth",async()=>{
- const source=ts.createSourceFile("setup.ts",readFileSync(new URL("./🍎️substrate/🌱️birth/🛠️setup.ts",import.meta.url),"utf8"),ts.ScriptTarget.Latest,true),fn=source.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="provisionDarwinCompilerLaneOnceV1");if(!fn)throw Error("Setup owner required");
- const script=ts.transpileModule(fn.getText(source).replace(/^export /u,"")+";return provisionDarwinCompilerLaneOnceV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,db=new Database(":memory:");
+ const source=ts.createSourceFile("setup.ts",readFileSync(new URL("./🍎️substrate/🌱️birth/🛠️setup.ts",import.meta.url),"utf8"),ts.ScriptTarget.Latest,true),fn=source.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="provisionDarwinCompilerSubstrateV1");if(!fn)throw Error("Setup owner required");
+ const script=ts.transpileModule(fn.getText(source).replace(/^export /u,"")+";return provisionDarwinCompilerSubstrateV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,db=new Database(":memory:");
  try{
   for(const row of fixture.setup){
    let births=0,probes=0;
@@ -95,4 +95,10 @@ test("compiler parent recovery checks the backing and republishes custody before
  expect(publish).toBeGreaterThan(guard);
  expect(recover).toBeGreaterThan(publish);
  expect(text.indexOf("return withDarwinHostCommitmentV1(",recover)).toBeGreaterThan(recover);
+});
+
+test("compiler setup precedes adoption of an existing funded lane",()=>{
+ const text=readFileSync(new URL("./🟦️.ts",import.meta.url),"utf8"),body=text.slice(text.indexOf("async function withRepositoryCompilerStoreOwnedV1"));
+ const setup=body.indexOf(".ensureDarwinCompilerLaneV1(original,control)"),adopt=body.indexOf(".repositoryRegisteredDarwinCompilerPlacementV1(host,control)");
+ expect(setup).toBeGreaterThan(-1); expect(adopt).toBeGreaterThan(setup);
 });

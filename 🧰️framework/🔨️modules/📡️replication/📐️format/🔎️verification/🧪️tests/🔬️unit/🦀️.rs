@@ -35,6 +35,68 @@ fn scan(bytes: &[u8], grant: usize, limits: RetainedSprLimits) -> Result<Verifie
 }
 
 #[semio_framework_async_macros::async_test]
+async fn retained_body_slices_match_single_byte_verification() {
+    let rows = fixture();
+    let cases = &rows["bodySlices"];
+    let options = super::super::WriteOptions { required_flags: semio_framework_replication_wire_core::REQUIRED_HASH_CHAIN, optional_flags: semio_framework_replication_wire_core::OPTIONAL_CANONICAL };
+    let mut observed_bulk = false;
+    for (length, expected_crc) in cases["payloadLengths"].as_array().unwrap().iter().zip(cases["bodyCrc32c"].as_array().unwrap()) {
+        let length = length.as_u64().unwrap() as usize;
+        let payload: Vec<u8> = (0..length).map(|index| (index.wrapping_mul(73).wrapping_add(29) & 255) as u8).collect();
+        let mut writer = super::super::SprWriter::begin(Vec::new(), &options).await.unwrap();
+        writer.write_record(64, true, &payload, semio_framework_replication_codec::CodecId(0)).await.unwrap();
+        let commit = writer.commit().await.unwrap() as usize;
+        let original = writer.into_sink().await;
+        let payload_start = commit - length - 8;
+        assert_eq!(u32::from_le_bytes(original[commit - 8..commit - 4].try_into().unwrap()), u32::from_str_radix(expected_crc.as_str().unwrap(), 16).unwrap());
+        for mutation in cases["mutations"].as_array().unwrap() {
+            let mutation = mutation.as_str().unwrap();
+            let mut bytes = original.clone();
+            let offset = match mutation {
+                "none" => None,
+                "first-payload" if length != 0 => Some(payload_start),
+                "last-payload" if length != 0 => Some(commit - 9),
+                "commit" => Some(commit + 12),
+                "back-length" => Some(commit - 1),
+                _ => continue,
+            };
+            if let Some(offset) = offset { bytes[offset] ^= 1; }
+            for (chunk, grant) in cases["chunks"].as_array().unwrap().iter().zip(cases["fuel"].as_array().unwrap()) {
+                let chunk = chunk.as_u64().unwrap() as usize;
+                let grant = grant.as_u64().unwrap() as usize;
+                let limits = RetainedSprLimits::default();
+                let mut bulk = RetainedSprVerification::new(bytes.len() as u64, limits).unwrap();
+                let mut scalar = RetainedSprVerification::new(bytes.len() as u64, limits).unwrap();
+                while bulk.consumed() < bytes.len() as u64 {
+                    let start = bulk.consumed() as usize;
+                    let end = (start + chunk).min(bytes.len());
+                    let mut bulk_fuel = grant;
+                    let result = bulk.push(&bytes[start..end], &mut bulk_fuel);
+                    let mut scalar_fuel = grant;
+                    let mut scalar_result = Ok(0);
+                    let mut count = 0;
+                    for byte in &bytes[start..end] {
+                        if scalar_fuel == 0 { break; }
+                        match scalar.push(std::slice::from_ref(byte), &mut scalar_fuel) {
+                            Ok(read) => count += read,
+                            Err(error) => { scalar_result = Err(error); break; }
+                        }
+                    }
+                    if scalar_result.is_ok() { scalar_result = Ok(count); }
+                    assert_eq!(result, scalar_result, "{mutation}, length {length}, chunk {chunk}, grant {grant}");
+                    assert_eq!(bulk.consumed(), scalar.consumed());
+                    assert_eq!(bulk_fuel, scalar_fuel);
+                    if result.is_err() { break; }
+                }
+                assert_eq!(bulk.finish(), scalar.finish(), "{mutation}, length {length}, chunk {chunk}, grant {grant}");
+                observed_bulk |= bulk.batched_body_chunks > 0;
+            }
+        }
+    }
+    assert!(observed_bulk, "the fixture must exercise bounded body slices");
+}
+
+#[semio_framework_async_macros::async_test]
 async fn retained_spr_resume_preserves_exact_prefix_and_commit_chain() {
     let fixture = fixture();
     let bytes = actual_bytes(&fixture).await;

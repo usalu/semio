@@ -691,18 +691,23 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
                     ArtifactEnvelopeDecodeOperationPoll::Fault => ActiveDocumentArchiveLoadState::Fault,
                 };
                 let frontier = if target == ActiveDocumentArchiveLoadState::Ready {
-                    let demand = RetirementDemand { copy_bytes: size_of::<Option<(u64, [u8; 32])>>(), depth: 1, ..Default::default() };
+                    let copy_bytes = size_of::<Option<(u64, [u8; 32])>>() + if active.mounted_archive.is_some(){size_of::<Option<u64>>()}else{0};
+                    let demand = RetirementDemand { copy_bytes, depth: 1, ..Default::default() };
                     if !cx.retained_work_can_enter(demand) { return Ok(PluginLifecycleStep::Progress(empty)); }
                     Some(self.artifact_store_replacement_frontier(handle).ok_or_else(|| missing("ready archive replacement lost its committed frontier"))?)
                 } else { None };
-                let refusal = self.artifact_store_replacement_refusal(handle);
+                let incarnation=if target==ActiveDocumentArchiveLoadState::Ready {active.mounted_archive.and_then(|authority|self.artifact_store_archive_replacement_incarnation(handle,authority))}else{None};
+                let missing_incarnation=target==ActiveDocumentArchiveLoadState::Ready&&active.mounted_archive.is_some()&&incarnation.is_none();
+                let target=if missing_incarnation{ActiveDocumentArchiveLoadState::Fault}else{target};
+                let refusal = if missing_incarnation{Some(missing("mounted archive replacement lost its incarnation receipt"))}else{self.artifact_store_replacement_refusal(handle)};
                 if !self.acknowledge_artifact_store_replacement(handle)? {
                     return Ok(PluginLifecycleStep::Progress(empty));
                 }
                 let mut progress = item;
                 if let Some(frontier) = frontier {
                     active.committed_frontier = Some(frontier);
-                    progress.copied_bytes = size_of::<Option<(u64, [u8; 32])>>();
+                    active.committed_incarnation=incarnation;
+                    progress.copied_bytes = size_of::<Option<(u64, [u8; 32])>>() + if active.mounted_archive.is_some(){size_of::<Option<u64>>()}else{0};
                     cx.consume_retained(progress)?;
                 }
                 active.replacement = None;

@@ -93,3 +93,6 @@ pub mod reference {
 #[cfg(test)]
 #[path = "🔬️bestest-load/🦀️.rs"]
 mod bestest_load;
+
+#[path = "../🌧️portable-weather/🧪️.rs"]
+mod portable_weather_tests;

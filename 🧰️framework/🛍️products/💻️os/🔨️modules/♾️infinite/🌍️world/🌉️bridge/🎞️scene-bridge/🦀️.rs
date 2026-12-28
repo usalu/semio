@@ -404,9 +404,15 @@ pub struct World3dSceneSelectionRecord {
     #[serde(default)]
     pub engagement_drag: bool,
     #[serde(default)]
+    pub engagement_cancel: bool,
+    #[serde(default)]
     pub engagement_on_selection: bool,
     #[serde(default)]
     pub engagement_gesture: bool,
+    #[serde(default)]
+    pub engagement_cycle: bool,
+    #[serde(default)]
+    pub interactive: Option<bool>,
     #[serde(default)]
     pub shading: Option<String>,
     #[serde(default)]
@@ -433,6 +439,8 @@ pub struct World3dSceneSelectionRecord {
     pub granularity: Option<String>,
     #[serde(default)]
     pub component_ids: Vec<serde_json::Value>,
+    #[serde(default)]
+    pub component_selection_ids: Option<Vec<String>>,
     #[serde(default)]
     hovered_component: Option<World3dSceneHoveredComponent>,
     #[serde(default)]
@@ -695,6 +703,7 @@ pub fn publish_world3d_scene_bridge_snapshot(session_state: &mut WorldSessionSta
     for instance in cursor.instances.iter().filter(|instance| instance.interaction_id.as_deref().is_some_and(|target| target != instance.id)) {
         interaction_state.instance_interaction_ids.insert(instance.id.clone(), instance.interaction_id.clone().expect("instance interaction id filtered above"));
     }
+    scene_state.instance_interaction_ids.clone_from(&interaction_state.instance_interaction_ids);
     interaction_state.instance_interaction_granularity_ids.clear();
     for instance in cursor.instances.iter().filter(|instance| instance.interaction_granularity_id.is_some()) {
         interaction_state.instance_interaction_granularity_ids.insert(instance.id.clone(), instance.interaction_granularity_id.clone().expect("instance interaction granularity filtered above"));
@@ -865,7 +874,7 @@ pub fn sync_world3d_scene_selection(session_state: &mut WorldSessionState, selec
     let asked = selection_state.tool_pick.ask(record.tool_pick);
     let changed=asked || component_transform_changed || selection_state.selected_ids!=record.ids || gumball_state.gumball_selection_ids!=record.gumball_selection_ids || gumball_state.gumball_target!=gumball_target
         || gumball_state.gumball_active!=record.gumball_active
-        || instance_hover_changed || selection_state.component_ids!=component_ids
+        || instance_hover_changed || selection_state.component_ids!=component_ids || selection_state.component_selection_ids!=record.component_selection_ids
         || selection_state.hovered_component_object_id!=hovered_object || selection_state.hovered_component_mode!=hovered_mode || selection_state.hovered_component_id!=hovered_id
         || selection_state.active_object_id!=record.active_object_id || gumball_state.gumball_config!=record.gumball_config || gumball_state.gumball_live_dispatch!=record.gumball_live_dispatch.unwrap_or(false)
         || gumball_state.gumball_frame!=record.gumball_frame.unwrap_or([0.0, 0.0, 0.0, 1.0])
@@ -876,13 +885,20 @@ pub fn sync_world3d_scene_selection(session_state: &mut WorldSessionState, selec
         || selection_state.engagement_session_active != record.engagement_session_active
         || selection_state.engagement_plane != record.engagement_plane.unwrap_or_default()
         || selection_state.engagement_drag != record.engagement_drag
+        || selection_state.engagement_cancel != record.engagement_cancel
         || selection_state.engagement_on_selection != record.engagement_on_selection
+        || selection_state.engagement_gesture != record.engagement_gesture
+        || selection_state.engagement_cycle != record.engagement_cycle
+        || selection_state.selection_interactive != record.interactive.unwrap_or(true)
         || selection_state.shading != semio_os_infinite_world_components::WorldShading::from_wire(record.shading.as_deref());
     selection_state.engagement_session_active = record.engagement_session_active;
     selection_state.engagement_plane = record.engagement_plane.unwrap_or_default();
     selection_state.engagement_drag = record.engagement_drag;
+    selection_state.engagement_cancel = record.engagement_cancel;
     selection_state.engagement_on_selection = record.engagement_on_selection;
     selection_state.engagement_gesture = record.engagement_gesture;
+    selection_state.engagement_cycle = record.engagement_cycle;
+    selection_state.selection_interactive = record.interactive.unwrap_or(true);
     selection_state.shading = semio_os_infinite_world_components::WorldShading::from_wire(record.shading.as_deref());
     if let Some(method) = record.method {
         selection_state.selection_method = method;
@@ -907,6 +923,7 @@ pub fn sync_world3d_scene_selection(session_state: &mut WorldSessionState, selec
         selection_state.granularity = granularity;
     }
     selection_state.component_ids = component_ids;
+    selection_state.component_selection_ids = record.component_selection_ids;
     selection_state.hovered_component_object_id = hovered_object;
     selection_state.hovered_component_mode = hovered_mode;
     selection_state.hovered_component_id = hovered_id;
@@ -939,6 +956,7 @@ pub fn apply_world3d_pick_filter(session_state: &mut WorldSessionState, selectio
             selection_state.granularity = "object".into();
             selection_state.selection_targets = WorldSelectionTargets::default();
             selection_state.component_ids.clear();
+            if let Some(selected) = selection_state.component_selection_ids.as_mut() { selected.clear(); }
             selection_state.hovered_component_mode = None;
             selection_state.hovered_component_id = None;
             selection_state.hovered_component_object_id = None;
@@ -967,6 +985,10 @@ pub fn apply_world3d_pick_filter(session_state: &mut WorldSessionState, selectio
     }
     if !keep_components && !selection_state.component_ids.is_empty() {
         selection_state.component_ids.clear();
+        changed = true;
+    }
+    if !keep_components && selection_state.component_selection_ids.as_ref().is_some_and(|selected| !selected.is_empty()) {
+        if let Some(selected) = selection_state.component_selection_ids.as_mut() { selected.clear(); }
         changed = true;
     }
     if !keep_hovered && (selection_state.hovered_component_mode.is_some() || selection_state.hovered_component_id.is_some() || selection_state.hovered_component_object_id.is_some()) {

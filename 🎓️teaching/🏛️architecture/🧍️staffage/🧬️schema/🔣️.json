@@ -258,6 +258,17 @@
           "type": "number",
           "exclusiveMinimum": 0
         },
+        "colour": {
+          "description": "The visible colour of the material in daylight (sRGB). The solid views, the 3D model and the 3D exports paint it; without it they paint the tone of the shape or solid.",
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}$"
+        },
+        "opacity": {
+          "description": "How much of what lies behind the material it hides in the solid views and the 3D model: 1 (default) is opaque. Requires a colour.",
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
         "phaseChange": {
           "$ref": "#/$defs/PhaseChange"
         },
@@ -1028,6 +1039,10 @@
               "description": "The shape is cut by the section plane of its architectural drawing: drawn with the heavy section pen and the hatch of its material.",
               "type": "boolean"
             },
+            "mask": {
+              "description": "A paper mask of an architectural drawing: a filled shape in the paper tone of the view that is never stroked and hides what lies below it, to keep a label or a dimension figure clear of hatches and boards. It is allowed in the geometry of a drawing only, filled, without hatch and cut (validator `shape-mask`).",
+              "type": "boolean"
+            },
             "solid": {
               "$ref": "#/$defs/Solid"
             },
@@ -1128,6 +1143,10 @@
               "description": "The shape is cut by the section plane of its architectural drawing: drawn with the heavy section pen and the hatch of its material.",
               "type": "boolean"
             },
+            "mask": {
+              "description": "A paper mask of an architectural drawing: a filled shape in the paper tone of the view that is never stroked and hides what lies below it, to keep a label or a dimension figure clear of hatches and boards. It is allowed in the geometry of a drawing only, filled, without hatch and cut (validator `shape-mask`).",
+              "type": "boolean"
+            },
             "solid": {
               "$ref": "#/$defs/Solid"
             },
@@ -1220,6 +1239,10 @@
             },
             "cut": {
               "description": "The shape is cut by the section plane of its architectural drawing: drawn with the heavy section pen and the hatch of its material.",
+              "type": "boolean"
+            },
+            "mask": {
+              "description": "A paper mask of an architectural drawing: a filled shape in the paper tone of the view that is never stroked and hides what lies below it, to keep a label or a dimension figure clear of hatches and boards. It is allowed in the geometry of a drawing only, filled, without hatch and cut (validator `shape-mask`).",
               "type": "boolean"
             },
             "solid": {
@@ -1319,6 +1342,10 @@
               "description": "The shape is cut by the section plane of its architectural drawing: drawn with the heavy section pen and the hatch of its material.",
               "type": "boolean"
             },
+            "mask": {
+              "description": "A paper mask of an architectural drawing: a filled shape in the paper tone of the view that is never stroked and hides what lies below it, to keep a label or a dimension figure clear of hatches and boards. It is allowed in the geometry of a drawing only, filled, without hatch and cut (validator `shape-mask`).",
+              "type": "boolean"
+            },
             "solid": {
               "$ref": "#/$defs/Solid"
             },
@@ -1412,6 +1439,10 @@
               "description": "The shape is cut by the section plane of its architectural drawing: drawn with the heavy section pen and the hatch of its material.",
               "type": "boolean"
             },
+            "mask": {
+              "description": "A paper mask of an architectural drawing: a filled shape in the paper tone of the view that is never stroked and hides what lies below it, to keep a label or a dimension figure clear of hatches and boards. It is allowed in the geometry of a drawing only, filled, without hatch and cut (validator `shape-mask`).",
+              "type": "boolean"
+            },
             "solid": {
               "$ref": "#/$defs/Solid"
             },
@@ -1493,6 +1524,10 @@
               "description": "The shape is cut by the section plane of its architectural drawing: drawn with the heavy section pen and the hatch of its material.",
               "type": "boolean"
             },
+            "mask": {
+              "description": "A paper mask of an architectural drawing: a filled shape in the paper tone of the view that is never stroked and hides what lies below it, to keep a label or a dimension figure clear of hatches and boards. It is allowed in the geometry of a drawing only, filled, without hatch and cut (validator `shape-mask`).",
+              "type": "boolean"
+            },
             "from": {
               "$ref": "#/$defs/MemberEnd"
             },
@@ -1572,6 +1607,10 @@
             },
             "cut": {
               "description": "The shape is cut by the section plane of its architectural drawing: drawn with the heavy section pen and the hatch of its material.",
+              "type": "boolean"
+            },
+            "mask": {
+              "description": "A paper mask of an architectural drawing: a filled shape in the paper tone of the view that is never stroked and hides what lies below it, to keep a label or a dimension figure clear of hatches and boards. It is allowed in the geometry of a drawing only, filled, without hatch and cut (validator `shape-mask`).",
               "type": "boolean"
             },
             "sections": {
@@ -1674,6 +1713,10 @@
             },
             "cut": {
               "description": "The shape is cut by the section plane of its architectural drawing: drawn with the heavy section pen and the hatch of its material.",
+              "type": "boolean"
+            },
+            "mask": {
+              "description": "A paper mask of an architectural drawing: a filled shape in the paper tone of the view that is never stroked and hides what lies below it, to keep a label or a dimension figure clear of hatches and boards. It is allowed in the geometry of a drawing only, filled, without hatch and cut (validator `shape-mask`).",
               "type": "boolean"
             },
             "of": {
@@ -4988,6 +5031,12 @@
                   "minimum": 0
                 }
               }
+            },
+            "creaseDeg": {
+              "description": "The largest angle in degrees at which two faces are shaded as one surface; a sharper edge stays an edge. Without it every edge is shaded smoothly.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 180
             }
           }
         }
@@ -5971,6 +6020,12 @@
                   "minimum": 0
                 }
               }
+            },
+            "creaseDeg": {
+              "description": "The largest angle in degrees at which two faces are shaded as one surface; a sharper edge stays an edge. Without it every edge is shaded smoothly.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 180
             }
           }
         },
@@ -7251,6 +7306,12 @@
                   "minimum": 0
                 }
               }
+            },
+            "creaseDeg": {
+              "description": "The largest angle in degrees at which two faces are shaded as one surface; a sharper edge stays an edge. Without it every edge is shaded smoothly.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 180
             }
           },
           "if": {
@@ -7516,6 +7577,12 @@
         },
         "defaultScale": {
           "$ref": "#/$defs/ScaleDenominator"
+        },
+        "viewAzimuthDeg": {
+          "description": "The direction the 3D view first looks from, in degrees from straight ahead (the asset's front, +Z) towards the asset's left (+X). Absent, an asset on a site is seen on its most glazed side, turned a little towards the next one.",
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
         }
       }
     },
@@ -7713,6 +7780,12 @@
         "grossFloorAreaM2": {
           "type": "number",
           "exclusiveMinimum": 0
+        },
+        "stairs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Stair"
+          }
         }
       }
     },
@@ -7778,6 +7851,9 @@
         },
         "belowGrade": {
           "type": "boolean"
+        },
+        "layout": {
+          "$ref": "#/$defs/Layout"
         }
       }
     },
@@ -7850,6 +7926,294 @@
         "outerDiameterM": {
           "type": "number",
           "exclusiveMinimum": 0
+        }
+      }
+    },
+    "Layout": {
+      "description": "The machine-readable floor plan of one storey in the frame of the `plan` viewpoint (x, y as in the floor-plan drawings, metres): rooms, openings and fixtures.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rooms",
+        "openings",
+        "fixtures"
+      ],
+      "properties": {
+        "rooms": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LayoutRoom"
+          },
+          "minItems": 1
+        },
+        "openings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LayoutOpening"
+          }
+        },
+        "fixtures": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LayoutFixture"
+          }
+        }
+      }
+    },
+    "LayoutRoom": {
+      "description": "One room: the clear inner faces as a simple counter-clockwise polygon and its area, which the floor plan prints; `ensuiteOf` names the bedroom a bathroom, wc or dressing room belongs to.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "use",
+        "outline",
+        "areaM2"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Slug"
+        },
+        "title": {
+          "$ref": "#/$defs/Text"
+        },
+        "use": {
+          "enum": [
+            "entrance",
+            "living",
+            "dining",
+            "kitchen",
+            "open-plan",
+            "bedroom",
+            "guest",
+            "study",
+            "hobby",
+            "bathroom",
+            "wc",
+            "dressing",
+            "corridor",
+            "gallery",
+            "storage",
+            "pantry",
+            "laundry",
+            "technical",
+            "garage",
+            "loggia",
+            "terrace"
+          ]
+        },
+        "outline": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Vector2"
+          },
+          "minItems": 3
+        },
+        "areaM2": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "ensuiteOf": {
+          "$ref": "#/$defs/Slug"
+        }
+      }
+    },
+    "LayoutOpening": {
+      "description": "One opening between two rooms of a storey, or a room and `outside`: `line` is its clear width from start to end, `headM` the top edge and `sillM` (default 0) the bottom edge of the opening above the storey floor, so it is `headM - sillM` high; `swing` belongs to a door.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "between",
+        "line",
+        "headM"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Slug"
+        },
+        "kind": {
+          "enum": [
+            "door",
+            "passage",
+            "sliding",
+            "window"
+          ]
+        },
+        "between": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Slug"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "line": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Vector2"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "headM": {
+          "description": "Top edge of the opening above the storey floor in metres.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "sillM": {
+          "description": "Bottom edge of the opening above the storey floor in metres.",
+          "type": "number",
+          "minimum": 0
+        },
+        "swing": {
+          "$ref": "#/$defs/LayoutSwing"
+        }
+      }
+    },
+    "LayoutSwing": {
+      "description": "How a door leaf swings: the end of the line it is hinged at and the room (or `outside`) it opens into.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hinge",
+        "into"
+      ],
+      "properties": {
+        "hinge": {
+          "enum": [
+            "start",
+            "end"
+          ]
+        },
+        "into": {
+          "$ref": "#/$defs/Slug"
+        }
+      }
+    },
+    "LayoutFixture": {
+      "description": "One piece of furniture or equipment with its footprint.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "room",
+        "outline"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Slug"
+        },
+        "kind": {
+          "enum": [
+            "bed",
+            "wardrobe",
+            "desk",
+            "sofa",
+            "armchair",
+            "table",
+            "chair",
+            "kitchen-run",
+            "island",
+            "toilet",
+            "basin",
+            "bath",
+            "shower",
+            "washer",
+            "heat-pump",
+            "tank",
+            "shelf",
+            "car",
+            "bench",
+            "other"
+          ]
+        },
+        "room": {
+          "$ref": "#/$defs/Slug"
+        },
+        "outline": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Vector2"
+          },
+          "minItems": 3
+        }
+      }
+    },
+    "Stair": {
+      "description": "One flight system between two storeys: its footprint, clear width, steps and the opening (`well`) in the slab above.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "from",
+        "to",
+        "outline",
+        "widthM",
+        "risers",
+        "riseM",
+        "goingM",
+        "well"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Slug"
+        },
+        "from": {
+          "$ref": "#/$defs/StairEnd"
+        },
+        "to": {
+          "$ref": "#/$defs/StairEnd"
+        },
+        "outline": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Vector2"
+          },
+          "minItems": 3
+        },
+        "widthM": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "risers": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "riseM": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "goingM": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "well": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Vector2"
+          },
+          "minItems": 3
+        }
+      }
+    },
+    "StairEnd": {
+      "description": "The storey and the room a stair starts or arrives in.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "storey",
+        "room"
+      ],
+      "properties": {
+        "storey": {
+          "$ref": "#/$defs/Slug"
+        },
+        "room": {
+          "$ref": "#/$defs/Slug"
         }
       }
     },

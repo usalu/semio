@@ -1,0 +1,94 @@
+{
+  "owner": {
+    "pluginId": "process",
+    "appId": "workpiece",
+    "instanceId": 3
+  },
+  "entries": [
+    {
+      "id": "workpiece",
+      "session": {
+        "pluginId": "process",
+        "app": {
+          "id": "workpiece"
+        },
+        "instanceId": 3
+      }
+    },
+    {
+      "id": "foreign-plugin",
+      "session": {
+        "pluginId": "geometry",
+        "app": {
+          "id": "workpiece"
+        },
+        "instanceId": 3
+      }
+    },
+    {
+      "id": "foreign-app",
+      "session": {
+        "pluginId": "process",
+        "app": {
+          "id": "viewer"
+        },
+        "instanceId": 3
+      }
+    },
+    {
+      "id": "foreign-instance",
+      "session": {
+        "pluginId": "process",
+        "app": {
+          "id": "workpiece"
+        },
+        "instanceId": 4
+      }
+    },
+    {
+      "id": "duplicate-owner",
+      "session": {
+        "pluginId": "process",
+        "app": {
+          "id": "workpiece"
+        },
+        "instanceId": 3
+      }
+    }
+  ],
+  "cases": [
+    {
+      "name": "same number in distinct programs",
+      "indices": [
+        1,
+        2,
+        0,
+        3
+      ],
+      "expected": "workpiece"
+    },
+    {
+      "name": "foreign aliases alone",
+      "indices": [
+        1,
+        2,
+        3
+      ],
+      "expected": null
+    },
+    {
+      "name": "duplicated exact owner",
+      "indices": [
+        0,
+        1,
+        4
+      ],
+      "expected": null
+    },
+    {
+      "name": "no loaded document",
+      "indices": [],
+      "expected": null
+    }
+  ]
+}

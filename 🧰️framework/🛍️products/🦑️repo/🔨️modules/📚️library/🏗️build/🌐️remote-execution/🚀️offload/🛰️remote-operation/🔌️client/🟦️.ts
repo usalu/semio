@@ -223,7 +223,7 @@ export async function runRemoteOperationV1(input:Readonly<{root:string;memoRoot:
   let carriedSource:CarriedSourceRequestV1|undefined;
   if(input.source!==undefined)try{enter("upload");const seams={ledger:machinePathV1(input.root,".cache",...CARRIED_SOURCE_POLICY_V1.sent.directory.split("/")),content,instance,signal:AbortSignal.any([cancelled,AbortSignal.timeout(CARRIED_SOURCE_POLICY_V1.timeouts.uploadMilliseconds)])};carriedSource=carriedDigestIsV1(input.source)?await (ports.renewSource??renewCarriedSourceV1)({manifest:input.source,...seams}):await (ports.sendSource??sendCarriedSourceV1)({source:input.source,...seams,...input.onSource===undefined?{}:{onProgress:input.onSource}});}catch(error){if(error instanceof CarriedSourceErrorV1)return fault("refused-argument",{operation:input.id,detail:error.message.slice(0,300)});throw error;}
   const turned:RemoteDeclineV1[]=gone.map(worker=>({worker,text:worker,stage:"excluded",predicate:"absent",kind:"permanent"}));let otherwise=false;
-  const passing=(row:RemoteDeclineV1):boolean=>row.kind==="momentary"||row.predicate==="absent";
+  const passing=(row:RemoteDeclineV1):boolean=>row.kind==="momentary"||row.predicate==="absent"||target.kind==="any"&&row.predicate==="drained";
   for(const pin of target.kind==="any"?[...workers,undefined]:workers){
    if(cancelled.aborted)return fault("cancelled",{operation:input.id});
    const asked=pin??"any",waitMs=pin===undefined||target.kind==="worker"?Math.max(1,budget.seconds*1000-cutWaitedMilliseconds):0;

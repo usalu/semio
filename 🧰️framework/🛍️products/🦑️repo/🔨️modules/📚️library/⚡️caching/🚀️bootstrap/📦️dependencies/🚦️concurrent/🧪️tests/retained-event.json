@@ -1,0 +1,49 @@
+{
+  "valid": [
+    {
+      "event": "retained",
+      "scope": "🎓️teaching",
+      "count": 6,
+      "reason": "pinned: 6"
+    },
+    {
+      "event": "growing",
+      "scope": "🎓️teaching",
+      "neededBytes": 1726738432,
+      "freeBytes": 1634553856,
+      "capacityBytes": 34359738368,
+      "toBytes": 38654705664
+    },
+    {
+      "event": "grown",
+      "scope": "🎓️teaching",
+      "capacityBytes": 34359738368,
+      "toBytes": 38654705664
+    },
+    {
+      "event": "refused",
+      "scope": "🎓️teaching",
+      "neededBytes": 1726738432,
+      "freeBytes": 1634553856
+    }
+  ],
+  "invalid": [
+    {
+      "event": "unrecognized",
+      "scope": "🎓️teaching",
+      "count": 6
+    },
+    {
+      "event": "grown",
+      "scope": "🎓️teaching",
+      "capacityBytes": -1,
+      "toBytes": 38654705664
+    },
+    {
+      "event": "retained",
+      "scope": "🎓️teaching",
+      "count": 6,
+      "extra": true
+    }
+  ]
+}

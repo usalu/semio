@@ -138,6 +138,33 @@ describe("a saved document that does not load whole", () => {
     vi.useRealTimers();
   });
 
+  it.each([["en", "Cancel", "Cancelling opening…"], ["de", "Abbrechen", "Öffnen wird abgebrochen…"]])("cancels the owned load once and displays real progress in %s", (locale, label, cancelling) => {
+    const opening = createDocumentOpeningV1(), cancel = vi.fn();
+    render(<DocumentOpeningGateV1 folder={folder} path="/@browser/x" appId="s.cad.cad" locale={locale} onForget={() => undefined} opening={opening}><p>editor</p></DocumentOpeningGateV1>);
+    act(() => opening.loading("one", { cancel }));
+    expect(screen.getByRole("progressbar").getAttribute("value")).toBeNull();
+    act(() => opening.counted("one", 3, 9));
+    expect([screen.getByRole("progressbar").getAttribute("value"), screen.getByRole("progressbar").getAttribute("max")]).toEqual(["3", "9"]);
+    const button = screen.getByRole("button", { name: label });
+    fireEvent.click(button); fireEvent.click(button);
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(button).toHaveProperty("disabled", true);
+    expect(screen.getByRole("status").textContent).toContain(cancelling);
+    act(() => opening.opened("one"));
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("only disarms the current exact load owner", () => {
+    const opening = createDocumentOpeningV1(), older = vi.fn(), current = vi.fn();
+    render(<DocumentOpeningGateV1 folder={folder} path="/@browser/x" appId="s.cad.cad" locale="en" onForget={() => undefined} opening={opening}><p>editor</p></DocumentOpeningGateV1>);
+    act(() => { opening.loading("one", { cancel: older }); opening.loading("one", { cancel: current }); opening.disarm("one", older); });
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeTruthy();
+    act(() => opening.disarm("one", current));
+    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+    act(() => opening.cancel());
+    expect([older.mock.calls.length, current.mock.calls.length]).toEqual([0, 0]);
+  });
+
   it("lets the editor through once the load ended whole", () => {
     const opening = createDocumentOpeningV1();
     render(

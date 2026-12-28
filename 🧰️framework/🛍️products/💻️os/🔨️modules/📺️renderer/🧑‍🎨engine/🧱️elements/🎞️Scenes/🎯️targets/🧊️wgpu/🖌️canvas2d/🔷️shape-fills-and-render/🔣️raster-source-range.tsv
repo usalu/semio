@@ -1,0 +1,5 @@
+plain	[["a","data:image/png;base64,AA=="]]	a	data:image/png;base64,AA==	shared
+escaped	[["a","data:image/png;base64,\u0041A=="]]	a	data:image/png;base64,AA==	inline
+absent	[["a","data:image/png;base64,AA=="]]	other	-	missing
+duplicate	[["a","one"],["a","two"]]	a	-	missing
+trailing	[["a","one"]]x	a	-	missing

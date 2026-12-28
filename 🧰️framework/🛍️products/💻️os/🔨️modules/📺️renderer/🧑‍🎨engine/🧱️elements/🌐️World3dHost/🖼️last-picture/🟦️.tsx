@@ -1,4 +1,6 @@
 /** 🖼️ The last picture on screen: read-only 3D windows drawn from the start of the page until the real ones stand, and the keeper that takes the next picture in idle time after a save. */
+import { LAST_PICTURE_TEXT_V1, OpeningProgress } from "./opening-progress.tsx";
+export { LAST_PICTURE_TEXT_V1 };
 import { isEditableEventTarget, isEditorControlTarget } from "../../⌨️editor-input/🟦️.ts";
 import * as React from "../../⚛️react-port/🟦️.ts";
 import { type ComponentSceneHostProps } from "@semio-tech/framework";
@@ -35,17 +37,8 @@ export const LAST_PICTURE_PACE_MS = 5_000;
 export const LAST_PICTURE_HANDOVER_MS = 10_000;
 export const LAST_PICTURE_UNOPENED_MS = 45_000;
 const NOTICE_MS = 4_000;
+const PROGRESS_KEYS = new Set(["ArrowDown", "ArrowUp", "PageUp", "PageDown", "Home", "End", " "]);
 const CAMERA_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "+", "-", "="]);
-
-export const LAST_PICTURE_TEXT_V1 = {
-  opening: { en: "Opening…", de: "Wird geöffnet…" },
-  view: { en: "This is your last saved view, read only. You can orbit, pan and zoom.", de: "Das ist Ihre zuletzt gespeicherte Ansicht, nur zum Ansehen. Drehen, Verschieben und Zoomen sind möglich." },
-  notYet: { en: "The document is still opening. Objects, tools and commands work in a moment.", de: "Das Dokument wird noch geöffnet. Objekte, Werkzeuge und Befehle gehen gleich." },
-  region: { en: "Last saved view while the document opens", de: "Zuletzt gespeicherte Ansicht, während das Dokument geöffnet wird" },
-  progress: { en: "Reading the document", de: "Dokument wird gelesen" },
-  rebuilding: { en: "Almost every record is read. Rebuilding the model.", de: "Fast alle Datensätze sind gelesen. Das Modell wird neu aufgebaut." },
-  seconds: { en: "{seconds} s", de: "{seconds} s" },
-} as const satisfies Readonly<Record<string, Readonly<Record<"en" | "de", string>>>>;
 
 let records: LastPictureRecordsV1 | undefined;
 export const sharedLastPictureRecordsV1 = (): LastPictureRecordsV1 => (records ??= indexedDbDerivedRecordsV1<LastPictureRecordV1>(globalThis.indexedDB));
@@ -220,6 +213,10 @@ export function LastPictureViewV1({ folder, locale, records: held, opening = doc
     if (picture === null) return undefined;
     const keys = (event: KeyboardEvent) => {
       const at = event.target instanceof Element ? event.target : null;
+      if (at?.matches("[data-opening-progress] [data-shared-border-scroll]") && !event.ctrlKey && !event.metaKey && !event.altKey && PROGRESS_KEYS.has(event.key)) {
+        event.stopImmediatePropagation();
+        return;
+      }
       const within = at?.closest("[data-semio-last-picture-window]")?.getAttribute("data-semio-last-picture-window");
       const field = isEditableEventTarget(at);
       const control = isEditorControlTarget(at);
@@ -290,20 +287,9 @@ export function LastPictureViewV1({ folder, locale, records: held, opening = doc
           </div>
         ))}
       </World3dPictureContext.Provider>
-      <div className="pointer-events-none absolute inset-x-0 top-single z-50 flex flex-col items-center gap-single px-double">
-        <div className="pointer-events-auto flex w-full max-w-md flex-col items-center gap-single border bg-background px-double py-single text-center text-sm">
-          <p className="font-medium">
-            <span role="status" aria-live="polite">{text(LAST_PICTURE_TEXT_V1.opening)}</span>
-            {percent === null ? null : <span aria-hidden="true">{` ${percent} %`}</span>}
-            {seconds === null ? null : <span aria-hidden="true" data-semio-last-picture-seconds="">{` · ${text(LAST_PICTURE_TEXT_V1.seconds).replace("{seconds}", String(seconds))}`}</span>}
-          </p>
-          {percent === null ? <progress className="w-full" aria-label={text(LAST_PICTURE_TEXT_V1.progress)} /> : <progress className="w-full" aria-label={text(LAST_PICTURE_TEXT_V1.progress)} value={percent} max={100} />}
-          {lastPictureRebuildingV1(state) ? <p aria-live="polite">{text(LAST_PICTURE_TEXT_V1.rebuilding)}</p> : null}
-          <p className="text-muted-foreground">{text(LAST_PICTURE_TEXT_V1.view)}</p>
-          <p role="status" aria-live="polite" data-semio-last-picture-notice="" className={notice === 0 ? "sr-only" : "font-medium"}>{notice === 0 ? "" : text(LAST_PICTURE_TEXT_V1.notYet)}</p>
-          {children}
-        </div>
-      </div>
+      <OpeningProgress locale={locale} percent={percent} seconds={seconds} rebuilding={lastPictureRebuildingV1(state)} notice={notice !== 0}>
+        {children}
+      </OpeningProgress>
     </section>
   );
 }

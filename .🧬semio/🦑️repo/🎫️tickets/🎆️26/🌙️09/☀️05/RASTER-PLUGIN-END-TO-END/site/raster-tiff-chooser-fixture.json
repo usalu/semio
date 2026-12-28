@@ -6,5 +6,6 @@
     512
   ],
   "name": "sharp-lossless.tiff",
+  "extensionlessName": "sharp-lossless",
   "mime": "image/tiff"
 }

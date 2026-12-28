@@ -1,0 +1,23 @@
+{
+  "origin": "http://127.0.0.1:8000",
+  "release": "28179412df91",
+  "extension": {
+    "directory": "🔷️cad-extension-spatial-shape",
+    "file": "semio_s_plugin_cad_spatial_shape_component.js"
+  },
+  "automatic": [
+    { "method": "HEAD", "status": 200, "url": "http://127.0.0.1:8000/r/28179412df91/%F0%9F%A7%A9%EF%B8%8Fextension-modules/%F0%9F%94%B7%EF%B8%8Fcad-extension-spatial-shape/%F0%9F%8C%89%EF%B8%8Fbridge.js?init=1" },
+    { "method": "GET", "status": 200, "url": "http://127.0.0.1:8000/r/28179412df91/%F0%9F%A7%A9%EF%B8%8Fextension-modules/%F0%9F%94%B7%EF%B8%8Fcad-extension-spatial-shape/%F0%9F%94%A3%EF%B8%8F.json?init=1" },
+    { "method": "GET", "status": 404, "url": "http://127.0.0.1:8000/r/28179412df91/🧩️extension-modules/🔷️cad-extension-spatial-shape/semio_s_plugin_cad_spatial_shape_component.js" },
+    { "method": "GET", "status": 200, "url": "http://127.0.0.1:8001/r/28179412df91/🧩️extension-modules/🔷️cad-extension-spatial-shape/semio_s_plugin_cad_spatial_shape_component.js" },
+    { "method": "GET", "status": 200, "url": "http://127.0.0.1:8000/r/deadbeef0000/🧩️extension-modules/🔷️cad-extension-spatial-shape/semio_s_plugin_cad_spatial_shape_component.js" },
+    { "method": "GET", "status": 200, "url": "http://127.0.0.1:8000/r/28179412df91/🧩️extension-modules/🔷️cad-extension-spatial-shape/notes.js" },
+    { "method": "GET", "status": 200, "url": "http://127.0.0.1:8000/r/28179412df91/🧩️extension-modules/🔷️cad-extension-spatial-shape/%FF" }
+  ],
+  "probes": [
+    { "method": "GET", "status": 200, "url": "http://127.0.0.1:8000/r/28179412df91/🧩️extension-modules/🔷️cad-extension-spatial-shape/semio_s_plugin_cad_spatial_shape_component.js" },
+    { "method": "GET", "status": 200, "url": "http://127.0.0.1:8000/r/28179412df91/🧩️extension-modules/🔷️cad-extension-spatial-shape/semio_s_plugin_cad_spatial_shape_component.js" }
+  ],
+  "expectedAutomaticFiles": ["🔣️.json"],
+  "expectedFilesWithProbes": ["🔣️.json", "semio_s_plugin_cad_spatial_shape_component.js"]
+}

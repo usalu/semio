@@ -152,6 +152,12 @@ const lazyPluginInstalls = createLazyPluginInstallDoor({
   return !accept || (authority ? !manualPluginSuppression.suppressedFromHub(authority, pluginId) : !manualPluginSuppression.contains(pluginId));
 };
 
+function recordPluginRetirement(id: string, authority: string | undefined): void {
+  if (authority === undefined) manualPluginSuppression.retired(id);
+  else manualPluginSuppression.retiredFromHub(authority, id);
+  if (authority === undefined || admittedPluginModules.get(id)?.hubAuthority === authority) onDemandActivator?.invalidate(id);
+}
+
 async function retirePluginBatch(ids: readonly string[], admissionId?: string, absent: readonly string[] = [], signal?: AbortSignal): Promise<{ retired: string[]; failure?: string }> {
   signal?.throwIfAborted();
   if (admissionId !== undefined && (typeof admissionId !== "string" || !/^[a-f0-9]{32}$/u.test(admissionId))) throw new Error("plugin-unload.invalid-admission");
@@ -189,7 +195,7 @@ async function retirePluginBatch(ids: readonly string[], admissionId?: string, a
           if (dynamicExtensionModules.get(id) === owner) dynamicExtensionModules.delete(id);
           if (onDemandModules.get(id) === owner) onDemandModules.delete(id);
         },
-        suppress: id => { manualPluginSuppression.retired(id); onDemandActivator?.invalidate(id); },
+        suppress: (id, owner) => recordPluginRetirement(id, owner && hubPluginOwnerAuthority.get(owner)),
       });
       return { retired };
     } catch (error) {
@@ -257,7 +263,7 @@ async function retirePluginBatch(ids: readonly string[], admissionId?: string, a
         publishWgpuPluginBatchV1([], mounted);
       },
       withdraw: (id, owner) => { if (typedMediaPlugins.get(id) === owner) typedMediaPlugins.delete(id); if (onDemandModules.get(id) === owner) onDemandModules.delete(id); },
-      suppress: id => { manualPluginSuppression.retiredFromHub(answer.authorityId, id); if (admittedPluginModules.get(id)?.hubAuthority === answer.authorityId) onDemandActivator?.invalidate(id); },
+      suppress: id => recordPluginRetirement(id, answer.authorityId),
     });
     return refused.length ? { retired, failure: "plugin-unload.retained: " + refused.join(", ") } : { retired };
   } catch (error) {

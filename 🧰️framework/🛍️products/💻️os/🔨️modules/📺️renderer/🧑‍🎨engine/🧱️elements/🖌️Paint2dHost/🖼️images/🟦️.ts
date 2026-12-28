@@ -94,7 +94,8 @@ export function paint2dImageReferences(json: string | undefined, documentJson?: 
     .flatMap(([key, asset]) => (typeof asset?.content === "string" && typeof asset.digest === "string" && asset.data === undefined ? [{ digest: asset.digest, content: asset.content, slot: slots.get(key) }] : []));
 }
 
-const resolved: { readonly json: string; readonly images: readonly (string | undefined)[]; readonly text: string }[] = [];
+type ResolvedPaintImage = { readonly data: string | undefined; readonly stand: string | undefined };
+const resolved: { readonly json: string; readonly images: readonly ResolvedPaintImage[]; readonly text: string }[] = [];
 
 /** 🧩️ The assets string a paint host reads: every referenced image `lookup` holds becomes its record's `data`. One still
  * coming shows the superseded image `interim` names for it, under that image's digest, with its own in `named`; the others
@@ -102,18 +103,26 @@ const resolved: { readonly json: string; readonly images: readonly (string | und
 export function resolvePaint2dAssets(json: string, lookup: (digest: string) => string | undefined, interim: (digest: string) => string | undefined = () => undefined): string {
   if (!json.includes('"content"')) return json;
   const entries = Object.entries(readAssets(json));
-  const stands = entries.map(([, asset]) => (asset?.content === undefined || lookup(asset.digest) !== undefined ? undefined : interim(asset.digest)));
-  const images = entries.map(([, asset], index) => (asset?.content === undefined ? asset?.data : (lookup(asset.digest) ?? (stands[index] === undefined ? undefined : lookup(stands[index]!)))));
-  const known = resolved.find((entry) => entry.json === json && entry.images.length === images.length && entry.images.every((image, index) => image === images[index]));
+  const images = entries.map(([, asset]): ResolvedPaintImage => {
+    if (asset?.content === undefined) return { data: asset?.data, stand: undefined };
+    const current = lookup(asset.digest);
+    if (current !== undefined) return { data: current, stand: undefined };
+    const stand = interim(asset.digest);
+    const data = stand === undefined ? undefined : lookup(stand);
+    return { data, stand: data === undefined ? undefined : stand };
+  });
+  const known = resolved.find((entry) => entry.json === json && entry.images.length === images.length && entry.images.every((image, index) => {
+    const current = images[index]!;
+    return image.data === current.data && image.stand === current.stand;
+  }));
   if (known) {
     if (!parsed.some((entry) => entry.json === known.text)) parsePaint2dAssets(known.text);
     return known.text;
   }
   const assets: Record<string, Paint2dAssetRecord> = {};
   const members = entries.map(([id, asset], index) => {
-    const image = images[index];
+    const { data: image, stand } = images[index]!;
     const { content, data, ...rest } = asset ?? ({} as Paint2dAssetRecord);
-    const stand = image === undefined ? undefined : stands[index];
     const head = stand !== undefined ? { ...rest, digest: stand, named: rest.digest, content } : image === undefined && content !== undefined ? { ...rest, content } : rest;
     assets[id] = image === undefined ? head : { ...head, data: image };
     const text = JSON.stringify(head);
@@ -121,7 +130,7 @@ export function resolvePaint2dAssets(json: string, lookup: (digest: string) => s
   });
   const text = `{${members.join(",")}}`;
   remember(text, assets);
-  const size = (entry: typeof resolved[number]) => entry.json.length + entry.text.length + entry.images.reduce<number>((sum, image) => sum + (image?.length ?? 0), 0);
+  const size = (entry: typeof resolved[number]) => entry.json.length + entry.text.length + entry.images.reduce<number>((sum, image) => sum + (image.data?.length ?? 0) + (image.stand?.length ?? 0), 0);
   const entry = { json, images, text };
   resolved.unshift(entry);
   while (resolved.length > 1 && (resolved.length > PARSED_KEPT || resolved.reduce((sum, item) => sum + size(item), 0) > CACHE_CHARACTER_LIMIT)) resolved.pop();
@@ -139,6 +148,7 @@ export type Paint2dImageSink = {
 /** 📒️ Mirrors the images one session was given. A new session (first attach, reload, second window) starts empty and receives all. */
 export class Paint2dImageLedger {
   private readonly digests = new Map<string, string>();
+  private readonly sources = new Map<string, Set<string>>();
   private readonly borrowed = new Set<string>();
   private slots: Readonly<Record<string, string>> = {};
   private unpainted: ReadonlySet<string> = new Set();
@@ -148,8 +158,24 @@ export class Paint2dImageLedger {
     this.decode = decode;
   }
 
+  private setDigest(key: string, digest?: string): void {
+    const previous = this.digests.get(key);
+    if (previous === digest) return;
+    if (previous !== undefined) {
+      const keys = this.sources.get(previous)!;
+      keys.delete(key);
+      if (keys.size === 0) this.sources.delete(previous);
+    }
+    if (digest === undefined) { this.digests.delete(key); return; }
+    this.digests.set(key, digest);
+    const keys = this.sources.get(digest) ?? new Set<string>();
+    keys.add(key);
+    this.sources.set(digest, keys);
+  }
+
   reset(): void {
     this.digests.clear();
+    this.sources.clear();
     this.borrowed.clear();
     this.slots = {};
     this.unpainted = new Set();
@@ -175,23 +201,23 @@ export class Paint2dImageLedger {
     }
     for (const [key, asset] of Object.entries(assets)) {
       if (!asset || (asset.data === undefined && typeof asset.digest !== "string") || this.digests.get(key) === asset.digest) continue;
-      const source = [...this.digests].find(([, digest]) => digest === asset.digest)?.[0];
+      const source = this.sources.get(asset.digest)?.values().next().value;
       if (source === undefined || !sink.shareRasterImageKey(source, key)) {
         if (asset.data === undefined) continue;
         try {
           sink.uploadRasterImageKey(key, this.decode(asset.data));
         } catch {
-          this.digests.delete(key);
+          this.setDigest(key);
           continue;
         }
       }
-      this.digests.set(key, asset.digest);
+      this.setDigest(key, asset.digest);
       this.borrowed.delete(key);
     }
     for (const key of new Set([...this.digests.keys(), ...this.borrowed])) {
       if (Object.hasOwn(assets, key)) continue;
       sink.releaseRasterImageKey(key);
-      this.digests.delete(key);
+      this.setDigest(key);
       this.borrowed.delete(key);
     }
     this.unpainted = new Set(Object.entries(slots).flatMap(([slot, key]) => (key !== "" && this.slots[slot] === "" && !this.shows(key) ? [key] : [])));
@@ -200,7 +226,7 @@ export class Paint2dImageLedger {
 
   /** 🛑️ Forgets the images still queued for decoding, so that the next scene sends them again. */
   forgetUnheld(sink: Paint2dImageSink): void {
-    for (const key of [...this.digests.keys()]) if (!sink.holdsRasterImageKey(key)) this.digests.delete(key);
+    for (const key of [...this.digests.keys()]) if (!sink.holdsRasterImageKey(key)) this.setDigest(key);
     for (const key of [...this.borrowed]) if (!sink.holdsRasterImageKey(key)) this.borrowed.delete(key);
   }
 }

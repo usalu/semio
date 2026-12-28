@@ -1,0 +1,7 @@
+# Demonstrator local hub contribution
+
+The live contribution at `♻️mit-bestand/🧺️demonstrator/🐚️shell/🧬️schema/🔣️.json` carried the retired executable owner shape and failed the current `parseDevLocalHubProviderV1` contract. Four read-only authorized peer copies (g1-m01, m02, m15 and m20) matched the old contribution, SHA-256 `57aea34c466cb37c2975e7a9cbf4aeaf01eb5a08c8947f6a819e18cab5f83ca7`; none provided an updated shape.
+
+The prior command explicitly selected `os-hub:local-hub-owner` and profile `developer`. The authored Hub project declares `local-hub-owner`; `🌎️hub/🚀️local-bootstrap/🏃️execution/🟦️.ts` declares the `developer` profile with `react-relay` access. The current OS development provider schema selects a separately supervised service with the closed value `{ "version": 1, "service": "local-hub", "defaultProfileId": "developer" }`. The contribution now names that service and preserves its authored profile. The session path requests the separately supervised broker; this change does not itself start a Hub.
+
+The retained probe `🧪️demonstrator-local-hub.ts` exercised the actual `loadDevContribution` (including owned config and entry resolution) and independent Ajv validation with the real contribution, provider and broker schemas. Both accept the new value and Ajv rejects the old one (run 20261228T052142468Z-24151-lshrod). No build or service was started. Whether an already pending build captured the change must be established from its source snapshot.

@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { Canvas2dHost } from "../../🟦️.tsx";
 
 const scene = { layersJson: "[]" };
-vi.mock("../../🔶️scene/🟦️.tsx", () => ({ useSceneState: () => ({ windowInstanceId: "plan", containerRef: { current: null }, cameraRef: { current: { x: 0, y: 0, zoom: 1 } }, sessionRef: { current: null }, viewportSize: { width: 1, height: 1 }, scene }) }));
+vi.mock("../../🔶️scene/🟦️.tsx", () => ({ useSceneState: () => ({ gestureOwner: {}, windowInstanceId: "plan", containerRef: { current: null }, cameraRef: { current: { x: 0, y: 0, zoom: 1 } }, sessionRef: { current: null }, viewportSize: { width: 1, height: 1 }, scene }) }));
 vi.mock("../../🔸️publish-catalogue-drag/🟦️.tsx", () => ({ usePublishCatalogueDragState: () => ({}) }));
 vi.mock("../../🟠️context-menu/🟦️.tsx", () => ({ useContextMenu: () => ({}) }));
 vi.mock("../../🧭️gumball/🟦️.tsx", () => ({ Canvas2dGumballOverlay: () => null }));
@@ -20,5 +20,7 @@ it.each([[{ gesture: true }, [], true], [{ gestureCycle: true }, [], true], [{},
   const event = new MouseEvent("pointerdown", { bubbles: true });
   Object.defineProperty(event, "pointerType", { value: "touch" });
   act(() => void window.dispatchEvent(event));
+  expect(container.querySelector("[data-gesture-bar]")).toBeNull();
+  act(() => void container.querySelector("[data-drawing-surface]")!.dispatchEvent(event));
   expect(container.querySelector("[data-gesture-bar]") !== null).toBe(shown);
 });

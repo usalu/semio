@@ -19,7 +19,7 @@ import { copyVerifiedFullBuildV1, fullBuildWitnessV1 } from "./forms-full-build-
 type Acceptance = Pick<StaticSitePublicationInput, "source" | "target" | "site" | "image" | "forbiddenWords" | "signal" | "progress"> & {
   preview: string;
   verify: (origin: string) => Promise<void>;
-  nativeGate?: () => Promise<void>;
+  nativeGate: () => Promise<void>;
 };
 
 /** 🧭️ Pins publication journeys to the preview and disables inherited release-route remapping. */
@@ -81,6 +81,12 @@ export function formsNativeRunSelection(id: string | undefined, file: string | u
     if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,62}(?:\.[a-zA-Z0-9_-]{1,16})?$/u.test(file) || /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/iu.test(file)) throw Error("Invalid Forms native run file");
     return {file};
   }
+}
+
+/** 🔐️ Requires both independent receipts before any real publication starts. */
+export function formsPublicationEvidence(dryRun: boolean, build: string | undefined, native: {id:string} | {file:string} | undefined): void {
+  if (build !== undefined && !nativeRunId.test(build)) throw Error("Invalid Forms build run id");
+  if (!dryRun && (!build || !native)) throw Error("Full build and native evidence required");
 }
 
 /** 📄 Waits for an exact native run ID in the ticket generated directory. */
@@ -200,9 +206,9 @@ export async function stageAcceptedPages({ preview, verify, nativeGate, target, 
     await closeStaticSite(server);
   }
   publication.signal?.throwIfAborted();
-  await nativeGate?.();
+  await nativeGate();
   publication.signal?.throwIfAborted();
-  return publishStaticSite({ ...publication, target, verifiedPreview });
+  return publishStaticSite({ ...publication, target, verifiedPreview: { scope: "publication", receipt: verifiedPreview } });
 }
 
 if (import.meta.main) {
@@ -212,7 +218,7 @@ if (import.meta.main) {
   });
   const nativeSelection = formsNativeRunSelection(values["native-run"], values["native-run-file"]);
   const buildRun = values["build-run"];
-  if (buildRun !== undefined && !nativeRunId.test(buildRun)) throw Error("Invalid Forms build run id");
+  formsPublicationEvidence(values["dry-run"] === true, buildRun, nativeSelection);
   if (extra.length) throw Error("Usage: repo publish-forms.ts [--dry-run] [--native-run id | --native-run-file name] [checkout]");
   const staging = playgroundReactOutputPath(root, root, { variant: "forms" }, "release");
   const { distribution, checkout: target } = await resolveStaticSiteDirectories(staging, resolve(checkout ?? join(dirname(root), "forms.semio-tech.com")))
@@ -259,7 +265,10 @@ if (import.meta.main) {
       },
     }) : await stageAcceptedPages({
       ...publication, preview: join(work, "v"),
-      nativeGate: nativeSelection === undefined ? undefined : "id" in nativeSelection ? () => waitForFormsNativeRun(root, nativeSelection.id, signal) : () => waitForFormsNativeRunFile(root, generated, nativeSelection.file, signal),
+      nativeGate: () => {
+        if (!nativeSelection) throw Error("Full build and native evidence required");
+        return "id" in nativeSelection ? waitForFormsNativeRun(root, nativeSelection.id, signal) : waitForFormsNativeRunFile(root, generated, nativeSelection.file, signal);
+      },
       async verify(origin) {
         const output = await mkdtemp(join(generated, "j-"));
         const listing = join(output, "discovery.json");

@@ -331,6 +331,10 @@ impl EngineSurfaceRegistry {
         slot.value.take().map(|surface| *surface)
     }
 
+    pub fn iter_mut(&mut self) -> impl Iterator<Item = (&str, &mut EngineSurface)> {
+        self.slots.iter_mut().filter_map(|slot| Some((slot.id.as_ref()?.as_str(), slot.value.as_deref_mut()?)))
+    }
+
     pub fn values_mut(&mut self) -> impl Iterator<Item = &mut EngineSurface> {
         self.slots.iter_mut().filter_map(|slot| slot.value.as_deref_mut())
     }

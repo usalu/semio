@@ -27,7 +27,7 @@ use semio_renderer_wgpu_canvas2d_host::{cancel_due, cancel_into, cancel_stale_in
 use semio_renderer_wgpu_scene_canvas2d::{CanvasRasterKeys, canvas_scene_content_bounds, canvas_context_target_at, canvas_secondary_press_reaches_the_app, canvas_pick_merge, canvas_pick_select_at, canvas_picks_on_click, render_canvas_2d};
 pub use semio_renderer_wgpu_scene_canvas2d::{CanvasContextTarget, CanvasPickDomain, context_pick};
 use semio_renderer_wgpu_scene_ink::{INK_INTERACTION_ITEM_CAPACITY, InkCameraF, InkCameraJson, ink_hits_point, ink_screen_to_world, render_ink_canvas};
-use semio_renderer_wgpu_scene_feeds::{EventFeedEntryJson, event_feed_hit, event_feed_layout, event_feed_row_height, graph_timeline_hit, render_event_feed, render_graph_timeline, stage_world3d_accessibility_controls, tiled_map_context_menu_target};
+use semio_renderer_wgpu_scene_feeds::{event_feed_entry_at, event_feed_hit, graph_timeline_hit, render_event_feed, render_graph_timeline, stage_world3d_accessibility_controls, tiled_map_context_menu_target};
 use semio_renderer_wgpu_scene_tables::{TableColumn, block_list_hit, block_list_transfer_drop_action, block_list_transfer_start, merge_action_args, render_block_list, render_diff_view, render_table, table_hit, table_metrics, table_row_id, table_transfer_start};
 use semio_renderer_wgpu_scene_text_vfs::{TEXT_EDITOR_OVERLAY_ITEMS, build_vfs_visible_rows, double_click_action, hit_double_click_target, render_text_editor_overlays, render_vfs, vfs_hit, vfs_metrics};
 use semio_renderer_wgpu_engine_registry::engine_surface_registry::{engine_surface_token};

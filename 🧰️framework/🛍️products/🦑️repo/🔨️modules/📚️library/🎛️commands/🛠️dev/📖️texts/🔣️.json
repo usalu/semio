@@ -326,10 +326,6 @@
       "en": "Distinct captured overlay required",
       "de": "Eigenständiges erfasstes Overlay erforderlich"
     },
-    "cut.xlsx-lock-fallback": {
-      "en": "Using full Cargo lock settlement for the XLSX playground ({reason})",
-      "de": "Vollständiger Abgleich der Cargo-Lockdateien für den XLSX-Playground ({reason})"
-    },
     "cut.workspace-dependency-escapes-captured-overlay": {
       "en": "Workspace dependency escapes captured overlay: {part}",
       "de": "Workspace-Abhängigkeit verlässt das erfasste Overlay: {part}"
@@ -339,8 +335,8 @@
       "de": "Eine externe Abhängigkeit verweist außerhalb der geprüften Abhängigkeitskopie"
     },
     "cut.xlsx-lock-fallback": {
-      "en": "Preparing the XLSX lock with the fallback: {reason}",
-      "de": "Die XLSX-Sperrdatei wird mit dem Ersatzverfahren vorbereitet: {reason}"
+      "en": "Using full Cargo lock settlement for the XLSX playground ({reason})",
+      "de": "Vollständiger Abgleich der Cargo-Lockdateien für den XLSX-Playground ({reason})"
     },
     "cut.captured-workspace-package-is-missing": {
       "en": "Captured workspace package is missing: {part}",

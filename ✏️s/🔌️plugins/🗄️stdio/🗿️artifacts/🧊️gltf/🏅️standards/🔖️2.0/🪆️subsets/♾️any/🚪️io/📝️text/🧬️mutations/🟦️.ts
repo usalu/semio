@@ -39,6 +39,7 @@ import { parseChangeSceneExtraDataMutation, type ChangeSceneExtraDataMutation } 
 import { parseChangeSceneNameMutation, type ChangeSceneNameMutation } from "./🎬️scene/🏷️rename/🟦️.ts";
 import { parseCreateAccessorMutation, type CreateAccessorMutation } from "./📐️accessor/🌱️create/🟦️.ts";
 import { parseCreateAnimationMutation, type CreateAnimationMutation } from "./🎞️animation/🌱️create/🟦️.ts";
+import { parseChangeAnimationTrackMutation } from "./🎞️animation/➕️track/🟦️.ts";
 import { parseCreateBufferMutation, type CreateBufferMutation } from "./💿️buffer/🌱️create/🟦️.ts";
 import { parseCreateBufferViewMutation, type CreateBufferViewMutation } from "./🪟️buffer-view/🌱️create/🟦️.ts";
 import { parseCreateCameraMutation, type CreateCameraMutation } from "./🎥️camera/🌱️create/🟦️.ts";
@@ -161,6 +162,7 @@ const payloads: { readonly [K in GltfMutation["mutation"]]: GltfWireReader<Extra
   changeSceneName: parseChangeSceneNameMutation,
   createAccessor: parseCreateAccessorMutation,
   createAnimation: parseCreateAnimationMutation,
+  changeAnimationTrack: parseChangeAnimationTrackMutation,
   createBuffer: parseCreateBufferMutation,
   createBufferView: parseCreateBufferViewMutation,
   createCamera: parseCreateCameraMutation,

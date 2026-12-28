@@ -130,3 +130,28 @@ fn borrowed_pack_document_every_frame_split_and_body_length_restarts_with_comple
  }}}
  assert!(bad.is_empty(),"{} failing combinations:\n{}",bad.len(),bad.join("\n"));
 }
+
+/// 🪙️ A direct document turn cannot bind an original or mutate output below its quoted Work.
+#[test]
+fn direct_document_short_first_work_is_transactional(){
+ use semio_framework_value::{RetainedWorkOutcome,RetainedWorkPoll};
+ use semio_framework_value_testing_effect_bank::{EffectBank,Wallet};
+ let law:serde_json::Value=serde_json::from_str(include_str!("funded-document.json")).unwrap();
+ let first=Original{name:law["firstSource"].as_str().unwrap().into(),enabled:true};
+ let second=Original{name:law["nextSource"].as_str().unwrap().into(),enabled:true};
+ let mut cursor=BorrowedPackDocumentCursor::default();let quote=cursor.next_work_demand_with_source(&first).unwrap();assert!(quote>=law["shortBy"].as_u64().unwrap());
+ let demand=exact(&cursor);let mut output=[law["outputSentinel"].as_u64().unwrap() as u8;8];
+ let stock=RetainedCloneGrant{maximum_items:1<<20,maximum_copy_bytes:1<<30,maximum_capacity_bytes:1<<30,maximum_release_bytes:1<<30,maximum_depth:256};
+ let mut bank=EffectBank::new(Wallet::new(stock,1000));
+ let short=quote-law["shortBy"].as_u64().unwrap();
+ let(poll,_)=bank.run(demand,short,|effect|{let before=effect.performed_work();let result=cursor.advance(&first,spec(),&mut output,effect);let spent=effect.performed_work()-before;RetainedWorkPoll::Complete(RetainedWorkOutcome::<_,()>{result:Ok((result,spent)),work:spent})});
+ let RetainedWorkPoll::Complete(done)=poll else{panic!("direct document action did not return")};let(result,spent)=done.result.unwrap();let step=result.unwrap();
+ assert_eq!(bank.take_admitted(),None);
+ assert_eq!(step.progress,RetainedCloneProgress::default());assert_eq!(step.written_bytes,0);assert_eq!(spent,0);assert_eq!(cursor.last_turn_work(),0);
+ assert_eq!(cursor.identity,None);assert!(cursor.spec.is_none());assert_eq!(output,[law["outputSentinel"].as_u64().unwrap() as u8;8]);assert_eq!(cursor.next_work_demand_with_source(&second).unwrap(),quote);
+ let(poll,_)=bank.run(demand,quote,|effect|{let before=effect.performed_work();let result=cursor.advance(&second,spec(),&mut output,effect);let spent=effect.performed_work()-before;RetainedWorkPoll::Complete(RetainedWorkOutcome::<_,()>{result:Ok((result,spent)),work:spent})});
+ let RetainedWorkPoll::Complete(done)=poll else{panic!("exact document action did not return")};let(result,spent)=done.result.unwrap();let step=result.unwrap();
+ assert_eq!(bank.take_admitted(),Some(true));
+ assert!(step.progress.copied_items>0||step.progress.retained_capacity_bytes>0);assert!(spent>0&&spent<=u128::from(quote));assert_eq!(cursor.identity,Some(FieldProjectionSource::projection_identity(&second)));
+ close(&mut cursor);
+}

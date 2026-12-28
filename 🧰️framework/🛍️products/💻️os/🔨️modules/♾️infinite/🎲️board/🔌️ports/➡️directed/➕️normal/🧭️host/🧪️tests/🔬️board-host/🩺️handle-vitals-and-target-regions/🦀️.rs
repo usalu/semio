@@ -279,3 +279,23 @@ fn regions_count_against_the_descriptor_census_and_never_the_pointer_credits() {
     assert!(!host.outbox.event_schema_fault, "and nothing faulted");
 }
 //#endregion 🎯️TargetRegions
+
+#[test]
+fn scoped_handle_kinds_preserve_owner_and_ambient_fallback() {
+    let mut host = BoardHost::default();
+    host.style.set_board_kind_catalogs_from_json(r##"{"handleKinds":[{"id":"port","color":"#112233","defaultWireKind":"ambient","scale":1},{"id":"port","nodeKind":"alpha","color":"#ff0000","defaultWireKind":"red","scale":2},{"id":"port","nodeKind":"beta","color":"#0000ff","defaultWireKind":"blue","scale":3},{"id":"port","nodeKind":"gamma","color":"#00ff00"}]}"##).unwrap();
+    assert_eq!(host.style.board_fill_default_wire_kind_scoped("alpha", "port").unwrap(), "red");
+    assert_eq!(host.style.board_fill_default_wire_kind_scoped("beta", "port").unwrap(), "blue");
+    assert_eq!(host.style.board_fill_default_wire_kind_scoped("other", "port").unwrap(), "ambient");
+    assert_eq!(host.style.board_fill_default_wire_kind_scoped("gamma", "port").unwrap(), "ambient");
+    assert_eq!(host.style.handle_kind_def("alpha", "port").unwrap().scale, 2.0);
+    assert_eq!(host.style.handle_kind_def("beta", "port").unwrap().scale, 3.0);
+    assert_eq!(host.style.handle_kind_def("other", "port").unwrap().scale, 1.0);
+    assert_ne!(host.style.handle_kind_def("alpha", "port").unwrap().color, host.style.handle_kind_def("beta", "port").unwrap().color);
+    host.style.set_board_kind_catalogs_from_json(r##"{"handleKinds":[{"id":"port","color":"#112233"}]}"##).unwrap();
+    assert_eq!(host.style.board_fill_default_wire_kind_scoped("alpha", "port").unwrap(), semio_os_infinite_board_normal_model::DEFAULT_WIRE_KIND_ID);
+    host.style.set_board_kind_catalogs_from_json(r#"{}"#).unwrap();
+    assert!(host.style.handle_kind_def("alpha", "port").is_some());
+    host.style.set_board_kind_catalogs_from_json(r#"{"handleKinds":[]}"#).unwrap();
+    assert!(host.style.handle_kind_def("alpha", "port").is_none());
+}

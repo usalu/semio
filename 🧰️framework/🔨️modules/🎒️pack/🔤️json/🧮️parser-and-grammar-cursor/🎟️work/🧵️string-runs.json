@@ -31,5 +31,11 @@
       "source": "\"ordinary prefix",
       "error": "unexpected end of input"
     }
-  ]
+  ],
+  "turnSlice": {
+    "maximumBytes": 37,
+    "maximumWork": 19,
+    "sample": "Semio forest + Block3D",
+    "repeat": 100
+  }
 }

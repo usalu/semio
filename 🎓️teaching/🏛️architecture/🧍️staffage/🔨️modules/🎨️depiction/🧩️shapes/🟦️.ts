@@ -12,8 +12,9 @@ import type { EvaluatedState, Fill, ItemValue, LayerId, Legend, PathCommand, Vie
 import type { Canvas, Ctx } from "../🧱️canvas/🟦️.ts";
 import { type Theme, THEMES, toneColour } from "../🖍️palette/🟦️.ts";
 import { depthOrder } from "../🧊️depth/🟦️.ts";
+import { DEFAULT_PAINT, type MaterialPaint, type PaintMode, beyondColour, cutColour, deepened, paintsOf, themedColour } from "../🖌️paint/🟦️.ts";
 import { StyleError } from "../🎭️style/🚫️error/🟦️.ts";
-import { type Box, type Occluder, type Ring, type Run, type Vec, boxOf, circleCommands, clipSegmentToRings, commandsOf, pointInside, ringsCommands, simplify, visibleRuns } from "../📐️geometry/🟦️.ts";
+import { type Box, type Occluder, type Ring, type Run, type Vec, boxOf, circleCommands, clipSegmentToRings, boundaryRuns, commandsOf, pointInside, ringsCommands, simplify, visibleRuns } from "../📐️geometry/🟦️.ts";
 import * as portable from "../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🧮️math/🎯️portable/🟦️.ts";
 
 /** 🗂️ The drawing layer of the outlines of each shape role. */
@@ -21,6 +22,9 @@ export const ROLE_LAYER: Readonly<Record<ShapeRole, LayerId>> = { body: "body", 
 const OCCLUDING_ROLES: readonly ShapeRole[] = ["body", "detail", "texture"];
 const CLIP_EPS_MM = 1e-4;
 const SIMPLIFY_MM = 0.01;
+const PROBE_MM = 0.02;
+const SEAM_MM = 0.05;
+const SURFACE_ROLES: readonly ShapeRole[] = ["body", "ground"];
 const HATCH_LIMIT = 6000;
 const ANALYTIC_VIEWS: readonly string[] = ["thermal", "forces", "moments"];
 
@@ -28,7 +32,7 @@ const ANALYTIC_VIEWS: readonly string[] = ["thermal", "forces", "moments"];
 export type Source = { readonly pens: PenSet; readonly hatches: readonly Hatch[]; readonly paperUnits: boolean };
 
 /** 📤️ One shape ready to draw: simplified paper rings in z order with its occluder, pen and hatch. */
-export type Prepared = { readonly shape: Shape; readonly rings: readonly (readonly Vec[])[]; readonly closed: boolean; readonly box: Box; readonly order: number; readonly occluder: Occluder | null; readonly weightMm: number; readonly hatch: Hatch | null; readonly parent: Slug | null };
+export type Prepared = { readonly shape: Shape; readonly rings: readonly (readonly Vec[])[]; readonly closed: boolean; readonly box: Box; readonly order: number; readonly occluder: Occluder | null; readonly weightMm: number; readonly hatch: Hatch | null; readonly parent: Slug | null; readonly paint: (MaterialPaint & { readonly beyond: boolean }) | null; readonly surface: string | null };
 
 /** 🎨️ How a view paints one shape: a fill (or none), the value it carries, and the width of the thin outline on the fill item (or none). */
 export type Style = { readonly fill: Fill | null; readonly value?: ItemValue; readonly outlineMm: number | null };
@@ -63,14 +67,41 @@ export function themeOf(view: View, chosen: Theme | undefined): Theme {
   return view === "dark-line" || view === "dark-solid" ? "dark" : view === "light-line" || view === "light-solid" ? "light" : (chosen ?? "light");
 }
 
-/** 🖍️ How the four graphic views paint a shape: line views fill with the paper (glazing not at all), solid views with the tone of the theme (glazing 45 % opaque) and, when `detailed` (1:100 and larger), a half-pen outline. */
-export function baseStyle(view: View, theme: Theme, detailed: boolean): (p: Prepared) => Style {
+/** 🧱️ The key of the surface a shape of a coloured material belongs to: shapes of one key are one surface and show no line between each other. `null` for glazing, details, textures and shapes without colour. */
+export function surfaceKey(shape: Shape, ground: boolean): string {
+  const cut = shape.cut === true;
+  return `${shape.material}|${regionsOf(shape).join("+")}|${shape.role}|${cut}|${shape.hatch ?? ""}|${cut || ground ? "" : Math.round(shape.tone * 1000)}|${shape.penMm ?? ""}`;
+}
+
+/** 🖌️ The paint of each shape of a list (parallel to it): the paint of its material, `null` without a coloured material. A list that cuts anything but the ground (a plan or section) marks what is not cut as `beyond`; any other list (an elevation, a view) takes the tonal depth of its built materials. */
+export function shapePaints(asset: EvaluatedState["asset"], shapes: readonly Shape[]): readonly Prepared["paint"][] {
+  const paints = paintsOf(asset);
+  if (paints.size === 0) return shapes.map(() => null);
+  const paintOf = (shape: Shape): MaterialPaint | undefined => (shape.material === undefined ? undefined : paints.get(shape.material));
+  const lightest = new Map<Slug, number>();
+  for (const shape of shapes) if (shape.cut !== true && paintOf(shape) !== undefined) lightest.set(shape.material!, Math.max(shape.tone, lightest.get(shape.material!) ?? 0));
+  const sectioned = shapes.some((shape) => shape.cut === true && !(paintOf(shape)?.ground ?? true));
+  return shapes.map((shape) => {
+    const paint = paintOf(shape);
+    if (paint === undefined) return null;
+    return { ...paint, colour: sectioned || paint.ground || shape.cut === true ? paint.colour : deepened(paint.colour, shape.tone, lightest.get(shape.material!)!), beyond: sectioned && shape.cut !== true };
+  });
+}
+
+/** 🖍️ How the four graphic views paint a shape: line views fill with the paper (glazing not at all), solid views with the colour of its material ({@link PaintMode} `material`, the cut darkest, see `../🖌️paint`) or else the tone of the theme (glazing 45 % opaque) and, when `detailed` (1:100 and larger), a half-pen outline (shapes of coloured materials take their outlines from {@link drawShapes} instead); a mask fills with the paper in every view and has no outline. */
+export function baseStyle(view: View, theme: Theme, detailed: boolean, mode: PaintMode = DEFAULT_PAINT): (p: Prepared) => Style {
   const line = view.endsWith("-line");
   const background = THEMES[theme].background;
   return (p) => {
     const glaze = p.shape.role === "glazing";
+    if (p.shape.mask === true) return { fill: { color: background }, outlineMm: null };
     if (line) return { fill: glaze ? null : { color: background }, outlineMm: null };
-    return { fill: { color: toneColour(theme, p.shape.tone), ...(glaze ? { opacity: 0.45 } : {}) }, outlineMm: detailed ? p.weightMm * 0.5 : null };
+    const paint = p.paint;
+    const outlineMm = detailed && paint === null ? p.weightMm * 0.5 : null;
+    if (paint === null || mode === "tone") return { fill: { color: toneColour(theme, p.shape.tone), ...(glaze ? { opacity: 0.45 } : {}) }, outlineMm };
+    const translucent = paint.opacity < 1;
+    const own = p.shape.cut === true && !translucent && !glaze ? cutColour(theme, paint.colour, paint.ground) : themedColour(theme, paint.colour);
+    return { fill: { color: paint.beyond ? beyondColour(theme, own) : own, ...(translucent ? { opacity: paint.opacity } : {}) }, outlineMm };
   };
 }
 
@@ -87,11 +118,11 @@ export function penOfShape(pens: PenSet, shape: Shape): number | null {
   return shape.cut === true && role !== null ? Math.max(role, pens.ground) : role;
 }
 
-/** 🔭️ Selects the shapes the representation draws, maps them to paper millimetres (`k` paper mm per metre; paper-unit symbols sit at the model origin), simplifies them and sorts them by z, then by physical depth where a pose reverses it ({@link depthOrder}). */
+/** 🔭️ Selects the shapes the representation draws, maps them to paper millimetres (`k` paper mm per metre; paper-unit symbols sit at the model origin), simplifies them and sorts them by z, then by physical depth where a pose reverses it or turns a bone ({@link depthOrder}). */
 export function prepare(state: EvaluatedState, viewpoint: PlanarViewpoint, source: Source, k: number): Prepared[] {
   const hatches = new Map(source.hatches.map((hatch) => [hatch.id, hatch]));
   const selected = state.shapes[viewpoint].flatMap((e, index) => {
-    const weight = penOfShape(source.pens, e.shape);
+    const weight = e.shape.mask === true ? 0 : penOfShape(source.pens, e.shape);
     if (weight === null) return [];
     const map = (p: { readonly x: number; readonly y: number }): Vec => (source.paperUnits ? { x: p.x, y: -p.y } : { x: p.x * k, y: -p.y * k });
     const rings = e.rings.map((r) => simplify(r.map(map), e.closed, SIMPLIFY_MM));
@@ -101,6 +132,8 @@ export function prepare(state: EvaluatedState, viewpoint: PlanarViewpoint, sourc
   const parents = new Map(state.asset.rig.bones.map((b) => [b.id, b.parent]));
   selected.sort((a, b) => a.e.shape.z - b.e.shape.z || a.index - b.index);
   const painted = source.paperUnits ? selected : depthOrder(state, viewpoint, selected.map(({ e }) => e)).map((position) => selected[position]!);
+  const paints = shapePaints(state.asset, painted.map(({ e }) => e.shape));
+  const coloured = paintsOf(state.asset).size > 0;
   return painted.map(({ e, rings, box, weight }, order) => ({
     shape: e.shape,
     rings,
@@ -108,9 +141,11 @@ export function prepare(state: EvaluatedState, viewpoint: PlanarViewpoint, sourc
     box,
     order,
     weightMm: weight,
-    hatch: e.shape.hatch === undefined ? null : (hatches.get(e.shape.hatch) ?? null),
+    hatch: e.shape.hatch === undefined || e.shape.mask === true ? null : (hatches.get(e.shape.hatch) ?? null),
     parent: parents.get(e.shape.bone) ?? null,
-    occluder: e.closed && e.shape.filled && OCCLUDING_ROLES.includes(e.shape.role) ? { rings, box } : null,
+    occluder: e.closed && e.shape.filled && (e.shape.mask === true || OCCLUDING_ROLES.includes(e.shape.role) || (coloured && e.shape.role !== "glazing" && (paints[order]?.opacity ?? 1) === 1)) ? { rings, box } : null,
+    paint: paints[order]!,
+    surface: paints[order] !== null && e.closed && e.shape.filled && e.shape.mask !== true && SURFACE_ROLES.includes(e.shape.role) ? surfaceKey(e.shape, paints[order]!.ground) : null,
   }));
 }
 
@@ -226,6 +261,9 @@ function hatchInk(shapes: readonly Prepared[], p: Prepared, hatch: Hatch): Hatch
 /** 🖌️ Paints fills (one item per filled closed shape), hatches (graphic views only, clipped to their shape and hidden behind higher-z filled shapes) and, where requested, role-pen outlines with hidden lines removed. */
 export function drawShapes(canvas: Canvas, ctx: Ctx, shapes: readonly Prepared[], shared: Shared, styleOf: (p: Prepared) => Style, outlineAll: boolean): void {
   const ink = ctx.colours.ink;
+  const solid = ctx.options.view.endsWith("-solid");
+  const material = solid && (ctx.options.paint ?? DEFAULT_PAINT) === "material";
+  const detailed = ctx.options.scale.denominator <= 100;
   for (const p of shapes) {
     const filled = p.closed && p.shape.filled;
     if (!filled) continue;
@@ -233,32 +271,39 @@ export function drawShapes(canvas: Canvas, ctx: Ctx, shapes: readonly Prepared[]
     if (style.fill === null) continue;
     canvas.path("fill", `shape:${p.shape.id}`, ringsCommands(p.rings, true), {
       fill: style.fill,
-      ...(style.outlineMm === null ? {} : { stroke: { color: ink, widthMm: style.outlineMm, cap: "round", join: "round" } }),
+      ...(style.outlineMm !== null ? { stroke: { color: ink, widthMm: style.outlineMm, cap: "round", join: "round" } } : solid && p.paint !== null && style.fill.opacity === undefined ? { stroke: { color: style.fill.color!, widthMm: SEAM_MM, cap: "round", join: "round" } } : {}),
       ...(style.value ? { value: style.value } : {}),
       bone: p.shape.bone,
       ...(p.shape.region ? { region: p.shape.region } : {}),
     });
   }
   if (!ANALYTIC_VIEWS.includes(ctx.options.view)) drawHatches(canvas, ctx, shapes, shared);
-  for (const { p, run, n } of shared.runs(shapes, outlineAll))
+  const edged = solid && !outlineAll && shapes.some((p) => p.paint !== null);
+  for (const { p, run, n } of shared.runs(shapes, outlineAll || (edged && detailed))) {
+    const filled = p.closed && p.shape.filled;
+    if (edged && filled && p.paint === null) continue;
+    const coloured = material && !filled && p.paint !== null && p.shape.cut !== true;
     canvas.path(ROLE_LAYER[p.shape.role], `outline:${p.shape.id}:${n}`, commandsOf(run.points, run.closed), {
-      stroke: { color: ink, widthMm: p.weightMm, cap: "round", join: "round" },
+      stroke: { color: coloured ? themedColour(ctx.theme, p.paint.colour) : ink, widthMm: edged && filled && p.shape.cut !== true ? p.weightMm * 0.5 : p.weightMm, cap: "round", join: "round" },
       bone: p.shape.bone,
       ...(p.shape.region ? { region: p.shape.region } : {}),
     });
+  }
 }
 
 /** ▤️ Paints the hatches of the shapes (graphic views): clipped to their shape and hidden behind higher-z filled shapes, translucent in solid views. */
 export function drawHatches(canvas: Canvas, ctx: Ctx, shapes: readonly Prepared[], shared: Shared): void {
   const ink = ctx.colours.ink;
   const solid = ctx.options.view.endsWith("-solid");
+  const material = solid && (ctx.options.paint ?? DEFAULT_PAINT) === "material";
   for (const p of shapes) {
+    const pen = material && p.shape.cut === true && p.paint !== null && !p.paint.ground && p.paint.opacity === 1 ? ctx.colours.background : ink;
     if (p.hatch === null || !p.closed || !p.shape.filled || p.shape.role === "glazing") continue;
     const { commands, dots } = shared.hatch(shapes, p, p.hatch);
     const identity = { bone: p.shape.bone, ...(p.shape.region ? { region: p.shape.region } : {}) };
-    if (commands.length > 0) canvas.path("texture", `hatch:${p.shape.id}`, commands, { stroke: { color: ink, widthMm: p.hatch.penMm, cap: "butt", ...(solid ? { opacity: 0.55 } : {}) }, ...identity });
+    if (commands.length > 0) canvas.path("texture", `hatch:${p.shape.id}`, commands, { stroke: { color: pen, widthMm: p.hatch.penMm, cap: "butt", ...(solid ? { opacity: 0.55 } : {}) }, ...identity });
     const radius = p.hatch.penMm / 2;
-    if (dots.length > 0) canvas.path("texture", `hatch-dots:${p.shape.id}`, dots.flatMap((d) => circleCommands(d, radius)), { fill: { color: ink, ...(solid ? { opacity: 0.55 } : {}) }, ...identity });
+    if (dots.length > 0) canvas.path("texture", `hatch-dots:${p.shape.id}`, dots.flatMap((d) => circleCommands(d, radius)), { fill: { color: pen, ...(solid ? { opacity: 0.55 } : {}) }, ...identity });
   }
 }
 
@@ -269,10 +314,12 @@ const joined = (a: Prepared, b: Prepared): boolean => a.shape.region !== undefin
 /** ✂️ The visible outline runs of every shape (filled closed shapes only when `includeFilled`): hidden lines behind higher-z filled shapes are removed, and filled shapes of one region on the same or adjacent bones hide each other's inner outlines so they read as one silhouette. Unfilled strokes (lines, paths, unfilled rings and rects) take no part in that merge: a drawn detail inside a same-region body survives unless a nearer filled shape genuinely covers it. */
 export function* outlineRuns(shapes: readonly Prepared[], includeFilled: boolean): Generator<OutlineRun> {
   for (const p of shapes) {
-    if (p.closed && p.shape.filled && !includeFilled) continue;
+    if (p.shape.mask === true || (p.closed && p.shape.filled && !includeFilled)) continue;
     const merges = p.closed && p.shape.filled;
-    const hiders = shapes.flatMap((q) => (q.occluder !== null && q !== p && (q.order > p.order || (merges && joined(p, q))) ? [q.occluder] : []));
+    const hiders = shapes.flatMap((q) => (q.occluder !== null && q !== p && (q.order > p.order || (merges && p.paint === null && joined(p, q))) ? [q.occluder] : []));
+    const mates = merges && p.surface !== null ? shapes.flatMap((q) => (q !== p && q.surface === p.surface && q.box.minX <= p.box.maxX + PROBE_MM && q.box.maxX >= p.box.minX - PROBE_MM && q.box.minY <= p.box.maxY + PROBE_MM && q.box.maxY >= p.box.minY - PROBE_MM ? [{ rings: q.rings, box: q.box }] : [])) : [];
+    const own = { rings: p.rings, box: p.box };
     let n = 0;
-    for (const ring of p.rings) for (const run of visibleRuns(ring, p.closed, hiders, CLIP_EPS_MM)) yield { p, run, n: n++ };
+    for (const ring of p.rings) for (const run of boundaryRuns(visibleRuns(ring, p.closed, hiders, CLIP_EPS_MM), own, mates, PROBE_MM)) yield { p, run, n: n++ };
   }
 }

@@ -22,6 +22,9 @@ import { Group, Mesh, PerspectiveCamera, Scene, Vector2, Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import fixture from "../../🧱️elements/🌐️World3dHost/🧪️tests/🧫️fixtures/🖱️pointer-gestures.json" with { type: "json" };
 import relocate from "../../🧱️elements/🌐️World3dHost/🧪️tests/🧫️fixtures/🚚️relocate-gesture.json" with { type: "json" };
+import { createMemoryStoragePort } from "@semio-tech/framework";
+import { createShellScope, ShellScopeProvider } from "@semio-tech/ui-react";
+import pointerOwners from "../🧫️fixtures/🪪️scene-pointer-owner/🔣️.json" with { type: "json" };
 import cataloguePlacement from "../../🧱️elements/🌐️World3dHost/🧪️tests/🧫️fixtures/🗂️catalogue-placement.json" with { type: "json" };
 import hoverTargets from "../../🧱️elements/🌐️World3dHost/🧪️tests/🧫️fixtures/🎯️hover-targets.json";
 import { interactionMergeModesFixture as mergeModes } from "@semio-tech/framework-interaction/testing/fixtures";
@@ -92,7 +95,7 @@ vi.mock("@react-three/fiber", async (importOriginal) => {
     clientWidth: { value: localFixture.viewport.width },
     clientHeight: { value: localFixture.viewport.height },
   });
-  const state = { camera, gl: { domElement: canvas }, scene: new three.Scene(), size: { width: localFixture.viewport.width, height: localFixture.viewport.height }, raycaster: new three.Raycaster(), invalidate: () => {}, get: () => pictureView ?? { camera, controls: null } };
+  const state = { camera, events: { connected: canvas }, gl: { domElement: canvas }, scene: new three.Scene(), size: { width: localFixture.viewport.width, height: localFixture.viewport.height }, raycaster: new three.Raycaster(), invalidate: () => {}, get: () => pictureView ?? { camera, controls: null } };
   return { ...actual, useFrame: () => {}, useThree: (selector?: (value: typeof state) => unknown) => { seams.resetCamera = () => camera.copy(initialCamera); return selector ? selector(state) : state; }, useLoader: () => null };
 });
 
@@ -228,11 +231,11 @@ const gesture = (id: string): Gesture => {
   return found;
 };
 
-function mountHost(pane?: { readonly runtimeKey?: string; readonly surfaceId: string; readonly windowInstanceId: string; readonly onTitle?: (windowId: string, title: string) => void; readonly onIcon?: (windowId: string, iconId: string) => void; readonly viewStore?: World3dWindowViewStoreV1 }, scene: Omit<typeof fixture.scene, "instances"> & { readonly instances: readonly Record<string, unknown>[]; readonly vorticesJson?: string } = fixture.scene, onAction?: (action: Dispatched) => Promise<void>): { readonly dispatched: readonly Dispatched[]; readonly host: HTMLElement; readonly meshes: readonly HTMLElement[]; readonly unmount: () => void } {
+function mountHost(pane?: { readonly scope?: ReturnType<typeof createShellScope>; readonly runtimeKey?: string; readonly surfaceId: string; readonly windowInstanceId: string; readonly onTitle?: (windowId: string, title: string) => void; readonly onIcon?: (windowId: string, iconId: string) => void; readonly viewStore?: World3dWindowViewStoreV1 }, scene: Omit<typeof fixture.scene, "instances"> & { readonly instances: readonly Record<string, unknown>[]; readonly vorticesJson?: string } = fixture.scene, onAction?: (action: Dispatched) => Promise<void>): { readonly dispatched: readonly Dispatched[]; readonly host: HTMLElement; readonly meshes: readonly HTMLElement[]; readonly unmount: () => void } {
   const dispatched: Dispatched[] = [];
   const runtimeKey = pane?.runtimeKey ?? "world-fixture";
   const owner = presenceOwners.acquire({ pluginId: "fem", appId: "fem3d", sessionInstanceId: 1, runtimeKey, clientInstanceId: runtimeKey });
-  const view = render(createElement(LocalDocumentOwnerContext.Provider, { value: owner }, createElement(SetWindowTitleContext.Provider, { value: pane?.onTitle ?? null }, createElement(SetWindowIconContext.Provider, { value: pane?.onIcon ?? null }, createElement(World3dWindowViewStoreContext.Provider, { value: pane?.viewStore ?? null },
+  const content = createElement(LocalDocumentOwnerContext.Provider, { value: owner }, createElement(SetWindowTitleContext.Provider, { value: pane?.onTitle ?? null }, createElement(SetWindowIconContext.Provider, { value: pane?.onIcon ?? null }, createElement(World3dWindowViewStoreContext.Provider, { value: pane?.viewStore ?? null },
     createElement(
       WindowInstanceIdContext.Provider,
       { value: pane?.windowInstanceId ?? scene.windowInstanceId },
@@ -260,7 +263,8 @@ function mountHost(pane?: { readonly runtimeKey?: string; readonly surfaceId: st
         },
       }),
     ),
-  )))));
+  ))));
+  const view = render(pane?.scope ? createElement(ShellScopeProvider, { scope: pane.scope, children: content }) : content);
   const host = view.container.querySelector(".semio-world-3d-host") as HTMLElement;
   const { left, top, width, height } = fixture.viewport;
   host.getBoundingClientRect = () => ({ x: left, y: top, left, top, width, height, right: left + width, bottom: top + height, toJSON: () => ({}) }) as DOMRect;
@@ -342,23 +346,79 @@ export function testWorld3dInteraction(): void {
       expect(meshes.length).toBe(fixture.scene.instances.length);
     });
 
+    it("shares a ghost between sibling panes without leaking to another shell with the same IDs", async () => {
+      const { CATALOGUE_DRAG_MIME, catalogueTreeDragController } = await import("@semio-tech/ui-react");
+      const editor = () => createShellScope({ storage: createMemoryStoragePort(), initialLocale: "en" });
+      const left = editor();
+      const right = editor();
+      const pane = (scope: typeof left, id: string) => mountHost({ scope, surfaceId: id, windowInstanceId: id }).host;
+      const hosts = [pane(left, "main"), pane(left, "detail"), pane(right, "main")];
+      const source = catalogueTreeDragController().pointerPaletteDrag!;
+      const point = fixturePointerProjection()(cataloguePlacement.position);
+      source.begin(JSON.stringify(cataloguePlacement.payload), [CATALOGUE_DRAG_MIME], point.pointerId, left.rootRef);
+      try {
+        fireEvent.pointerMove(window, point);
+        expect(hosts.map(host => host.hasAttribute("data-puzzle3d-fixture-drag-active"))).toEqual(cataloguePlacement.previewPanes);
+      } finally {
+        act(() => source.cancel());
+      }
+    });
+
+    it.each(pointerOwners.catalogueDrops)("routes $name to the exposed pane only", async ({ owner }) => {
+      const { CATALOGUE_DRAG_MIME, catalogueTreeDragController } = await import("@semio-tech/ui-react");
+      const panes = pointerOwners.surfaces.map(({ surfaceId, windowId }) => mountHost({ surfaceId, windowInstanceId: windowId }));
+      const previous = Object.getOwnPropertyDescriptor(document, "elementFromPoint");
+      const top = owner ? panes[1]!.host : document.body;
+      Object.defineProperty(document, "elementFromPoint", { configurable: true, value: () => top });
+      const source = catalogueTreeDragController().pointerPaletteDrag!;
+      const pointer = fixturePointerProjection()(cataloguePlacement.position);
+      source.begin(JSON.stringify(pointerOwners.cataloguePayload), [CATALOGUE_DRAG_MIME], pointer.pointerId);
+      try {
+        fireEvent.pointerMove(window, pointer);
+        fireEvent.pointerUp(window, pointer);
+        const actions = panes.flatMap(pane => only(pane.dispatched, "addObjectKind"));
+        expect(actions.map(action => action.args)).toEqual(owner ? [expect.objectContaining({ windowId: owner, surfaceId: owner })] : []);
+      } finally {
+        source.cancel();
+        if (previous) Object.defineProperty(document, "elementFromPoint", previous);
+        else Reflect.deleteProperty(document, "elementFromPoint");
+      }
+    });
+
+    it("ignores catalogue drags in a read-only world", async () => {
+      const { CATALOGUE_DRAG_MIME, catalogueTreeDragController } = await import("@semio-tech/ui-react");
+      const { dispatched } = mountHost(undefined, { ...fixture.scene, selectionJson: JSON.stringify({ ...JSON.parse(fixture.scene.selectionJson), interactive: false }) });
+      const source = catalogueTreeDragController().pointerPaletteDrag!;
+      const pointer = fixturePointerProjection()(cataloguePlacement.position);
+      source.begin(JSON.stringify(cataloguePlacement.payload), [CATALOGUE_DRAG_MIME], pointer.pointerId);
+      try {
+        fireEvent.pointerMove(window, pointer);
+        expect(getWorldCatalogueDropPreview(fixture.scene.controllerId)).toBeNull();
+        fireEvent.pointerUp(window, pointer);
+        expect(only(dispatched, "addObjectKind")).toHaveLength(0);
+      } finally {
+        source.cancel();
+      }
+    });
+
     it.each(cataloguePlacement.finishes)("clears catalogue placement on $finish without a stray placement", async ({ finish, placements }) => {
       const { CATALOGUE_DRAG_MIME, catalogueTreeDragController } = await import("@semio-tech/ui-react");
       const { host, dispatched } = mountHost();
       const source = catalogueTreeDragController().pointerPaletteDrag!;
       const pointer = fixturePointerProjection()(cataloguePlacement.position);
       const preview = () => getWorldCatalogueDropPreview(fixture.scene.controllerId);
-      source.begin(JSON.stringify(cataloguePlacement.payload), [CATALOGUE_DRAG_MIME]);
+      source.begin(JSON.stringify(cataloguePlacement.payload), [CATALOGUE_DRAG_MIME], pointer.pointerId);
       try {
         fireEvent.pointerMove(window, pointer);
         expect(preview()?.origin).toEqual(cataloguePlacement.position.map((value) => expect.closeTo(value)));
         expect(host.hasAttribute("data-puzzle3d-fixture-drag-active")).toBe(true);
-        source.cancel();
+        if (finish !== "release") act(() => source.cancel());
         if (finish === "cancel") {
           fireEvent.pointerCancel(window, pointer);
           expect(preview()).toBeNull();
         }
         fireEvent.pointerUp(window, pointer);
+        source.cancel();
         fireEvent.pointerUp(window, pointer);
         expect(preview()).toBeNull();
         expect(host.hasAttribute("data-puzzle3d-fixture-drag-active")).toBe(false);
@@ -366,6 +426,9 @@ export function testWorld3dInteraction(): void {
         expect(actions).toHaveLength(placements);
         if (placements) expect(actions[0]!.args).toMatchObject({
           ...cataloguePlacement.payload,
+          placementId: expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/),
+          windowId: fixture.scene.windowInstanceId,
+          surfaceId: fixture.scene.surfaceId,
           origin: cataloguePlacement.position.map((value) => expect.closeTo(value)),
         });
       } finally {

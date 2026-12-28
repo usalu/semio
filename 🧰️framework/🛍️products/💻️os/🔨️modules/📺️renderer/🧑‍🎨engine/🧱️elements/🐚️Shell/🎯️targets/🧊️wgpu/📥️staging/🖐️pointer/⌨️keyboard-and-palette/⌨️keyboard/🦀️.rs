@@ -584,6 +584,7 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
     async fn handle_keyboard_async(&mut self, action: semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers, input: &mut InputState<ActionDescriptor>) -> Result<(), String> {
         let focused_window = self.windows.active_window_id.clone();
         let dialog_open = self.chrome.chrome_build.dialog_open();
+        let had_context_menu = self.input.context_menu.is_some();
         let can_abort_world_gesture = |state: &infinite_world::world::World3dState| {
             world_cancel_gate(
                 state.authority.handle_drag_armed(),
@@ -718,6 +719,28 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
         {
             self.settle.owe_settle();
             return Ok(());
+        }
+        if action == semio_ui_wgpu_input::KeyAction::Escape && !dismissed_layer && !had_context_menu
+            && input.focused_id.is_none() && self.input.overlay_state == OverlayState::None
+            && self.sync.sync_card_kind.is_none() && self.dock.dock_drag.is_none()
+            && self.input.keyboard_focused_chrome_target(input, &self.chrome).is_none()
+        {
+            if let Some((surface, node)) = self.as_session().retained_keyboard_focus() {
+                if let Some(target) = semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_scene_target(&surface, node)
+                    .filter(|target| target.kind == semio_ui_declaration::ui::SurfaceKind::World3d
+                        && semio_renderer_wgpu_ui_engine::retained_ui_engine::scene_pointer_target_is_live(target))
+                {
+                    if let Some(mut action) = self.surfaces.world3d_states.get(&target.host_id)
+                        .filter(|state| focused_window.is_some() && state.session.window_instance_id.as_deref() == focused_window.as_deref())
+                        .and_then(|state| world_selection_escape(state, modifiers))
+                    {
+                        if let Some(window_id) = &focused_window { semio_renderer_wgpu_shell_window_actions::scope_action_to_window(&mut action, window_id); }
+                        self.as_actions().dispatch_action(action).await?;
+                        self.settle.owe_settle();
+                        return Ok(());
+                    }
+                }
+            }
         }
         if matches!(action, semio_ui_wgpu_input::KeyAction::Char(_))
             && !(modifiers.ctrl || modifiers.meta || modifiers.alt)
@@ -1193,3 +1216,47 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
 }
 
 //#endregion ShellInput
+
+/// 🎯️ The focused native viewport may clear its retained selection only while idle.
+fn world_selection_escape(state: &infinite_world::world::World3dState, modifiers: &PointerModifiers) -> Option<ActionDescriptor> {
+    let selection = &state.selection;
+    let utility = &state.session.active_utility;
+    if modifiers.ctrl || modifiers.meta || modifiers.alt || modifiers.shift
+        || !selection.selection_interactive || selection.engagement_session_active
+        || selection.engagement_gesture || selection.engagement_cycle
+        || (!utility.is_empty() && !utility.starts_with("select"))
+        || (selection.selected_ids.is_empty() && selection.component_ids.is_empty())
+    {
+        return None;
+    }
+    let (action, args) = if state.session.bound_domain_id.is_some() {
+        ("clearSelection", None)
+    } else {
+        ("worldPick", semio_renderer_wgpu_host_base::action_args_json!({ "granularity": selection.granularity.as_str(), "id": null, "merge": "replace" }))
+    };
+    Some(ActionDescriptor { controller_id: state.session.controller_id.clone(), action: action.to_owned(), args })
+}
+
+#[cfg(test)]
+#[test]
+fn idle_world_selection_escape_matches_the_renderer_fixture() {
+    let fixtures: Vec<Value> = serde_json::from_str(include_str!("../../../../../../../🌐️World3dHost/🧪️tests/🧫️fixtures/selection-escape.json")).unwrap();
+    for row in fixtures {
+        let mut state = infinite_world::world::World3dState::new("world".into(), "controller".into());
+        state.session.bound_domain_id = row["domainId"].as_str().map(str::to_owned);
+        state.session.active_utility = "select".into();
+        state.selection.granularity = "object".into();
+        if row["selected"] == true { state.selection.selected_ids.push("object".into()); }
+        if row["components"] == true { state.selection.component_ids.push("face".into()); }
+        state.selection.engagement_gesture = row["running"] == true;
+        state.selection.engagement_cycle = row["cycle"] == true;
+        state.selection.selection_interactive = row["passive"] != true;
+        let modifiers = PointerModifiers { ctrl: row["modified"] == true, ..Default::default() };
+        let result = world_selection_escape(&state, &modifiers);
+        assert_eq!(result.as_ref().map(|descriptor| descriptor.action.as_str()), row["expected"].as_str(), "{}", row["name"]);
+        if let Some(args) = result.and_then(|descriptor| descriptor.args) {
+            assert_eq!(args.get("merge").and_then(|value| value.as_str()), Some("replace"));
+            assert!(matches!(args.get("id"), Some(DslValue::Null)));
+        }
+    }
+}

@@ -1,7 +1,7 @@
 //! 🎞️ Frame generation and os host: the render frame operation id, the frame generation and scheduler redraw helpers, the host event enqueue, the `OsHost` window delegate and impls, the cursor and ime mapping and `run_native`. See [`super`].
 
 use super::*;
-use semio_renderer_wgpu_frame_job::frame_demand::{frame_build_admitted_line, FrameDemand};
+use semio_renderer_wgpu_frame_job::frame_demand::{detached_world_retirement_ready, frame_build_admitted_line, FrameDemand};
 #[path = "⏱️present-share/🦀️.rs"]
 mod present_share;
 
@@ -373,9 +373,17 @@ impl OsHost {
     /// (`🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🎮️execution/🦀️.rs` `admit_prepared_gpu_opportunity`), so the loop cannot
     /// hide an over-ceiling submit (ticket 26/09/09/PROCEDURAL-3D-END-TO-END).
     pub fn pump_frame_inputs(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_framework_job::OriginalTurnFailure>{
+        if detached_world_retirement_ready(
+            self.frame_build.has_live_session(),
+            self.presenter.has_pending_presentation(),
+            crate::os_host::component_surface_close_pending(),
+            self.presenter.detached_world_gpu_return_pending(),
+        ) && self.presenter.advance_retired_world3d_step(&self.runtime, cx)? {
+            self.scheduler.invalidate(InvalidationReason::RESOURCE_READY);
+        }
         if !self.presenter.holds_presented_input_publication(){let _=self.runtime.pump_pending_applies(RUNTIME_APPLY_TICK_CREDITS,cx)?;}
         #[cfg(not(target_arch="wasm32"))]{let _=self.runtime.pump_native_asset();let _=self.with_asset_decode_context(|runtime,asset_cx|runtime.asset_decode_step(asset_cx))?;}
-        if self.advance_component_surface_close(cx)?{self.scheduler.invalidate(InvalidationReason::RESOURCE_READY);}
+        if !self.presenter.detached_world_gpu_return_pending() && self.advance_component_surface_close(cx)?{self.scheduler.invalidate(InvalidationReason::RESOURCE_READY);}
         #[cfg(not(target_os = "wasi"))]
         if !crate::os_host::component_surface_close_pending() && !cx.should_yield() && self.runtime.pump_icon_svg_preview(self.clock.now_seconds(), cx) {
             cx.consume_fuel(1);
@@ -390,6 +398,7 @@ impl OsHost {
         trace_frame_copy(cx, "pending input", |cx| self.pump_frame_inputs(cx))?;
         self.presenter.note_pending_input(!self.events.is_empty()||self.runtime.has_pending_applies());
         if !crate::os_host::component_surface_close_pending(){
+            if self.presenter.detached_world_gpu_return_pending() { return Ok(()); }
             let inputs=self.runtime.frame_inputs(semio_renderer_wgpu_host_base::app_now_ms());
             let generation=semio_framework_trace::Generation(self.frame_generation);
             self.runtime.observe_presentation_input_generation(generation.0);

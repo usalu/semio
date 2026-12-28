@@ -36,9 +36,18 @@ pub const COMMANDS: &[CommandRow] = &[
     CommandRow { id: "gltfDuplicateSelection", name: ("Duplicate", "Duplizieren"), description: ("Copies the selected nodes with everything below them.", "Kopiert die ausgewählten Knoten mit allem darunter."), edits: true, destructive: false, shortcuts: &[("mod+d", "", "")] },
     CommandRow { id: "gltfGroupSelection", name: ("Group", "Gruppieren"), description: ("Puts the selected nodes under one new node without moving them.", "Fasst die ausgewählten Knoten unter einem neuen Knoten zusammen, ohne sie zu verschieben."), edits: true, destructive: false, shortcuts: &[("mod+g", "", "")] },
     row("gltfReparentNode", ("Change Parent", "Elternknoten ändern"), ("Moves a node under another node or a scene, keeping its place in space.", "Hängt einen Knoten unter einen anderen Knoten oder eine Szene und behält seine Lage bei."), true),
+    row("gltfSetDefaultScene", ("Set Default Scene", "Standardszene festlegen"), ("Shows and edits the selected scene.", "Zeigt und bearbeitet die ausgewählte Szene."), true),
+    row("gltfAddScene", ("Add Scene", "Szene hinzufügen"), ("Adds an empty scene.", "Fügt eine leere Szene hinzu."), true),
     row("gltfAddNode", ("Add Empty Node", "Leeren Knoten hinzufügen"), ("Adds an empty node to the shown scene.", "Fügt der gezeigten Szene einen leeren Knoten hinzu."), true),
     row("gltfAddShape", ("Add Shape", "Form hinzufügen"), ("Adds a box, plane, sphere, cylinder, cone or torus.", "Fügt Quader, Ebene, Kugel, Zylinder, Kegel oder Torus hinzu."), true),
     row("gltfAddLight", ("Add Light", "Licht hinzufügen"), ("Adds a directional, point or spot light.", "Fügt ein Richtungs-, Punkt- oder Spotlicht hinzu."), true),
+    row("gltfAddTranslationAnimation", ("Animate Translation", "Position animieren"), ("Creates a translation clip for the selected node.", "Erstellt einen Positionsclip für den ausgewählten Knoten."), true),
+    row("gltfAddRotationAnimation", ("Animate Rotation", "Drehung animieren"), ("Creates a rotation clip for the selected node.", "Erstellt einen Drehungsclip für den ausgewählten Knoten."), true),
+    row("gltfAddScaleAnimation", ("Animate Scale", "Skalierung animieren"), ("Creates a scale clip for the selected node.", "Erstellt einen Skalierungsclip für den ausgewählten Knoten."), true),
+    row("gltfAppendTranslationTrack", ("Add Translation Channel", "Positionskanal hinzufügen"), ("Adds a translation channel to an animation.", "Fügt einer Animation einen Positionskanal hinzu."), true),
+    row("gltfAppendRotationTrack", ("Add Rotation Channel", "Drehungskanal hinzufügen"), ("Adds a rotation channel to an animation.", "Fügt einer Animation einen Drehungskanal hinzu."), true),
+    row("gltfAppendScaleTrack", ("Add Scale Channel", "Skalierungskanal hinzufügen"), ("Adds a scale channel to an animation.", "Fügt einer Animation einen Skalierungskanal hinzu."), true),
+    CommandRow { id: "gltfDeleteAnimation", name: ("Delete Animation", "Animation löschen"), description: ("Deletes the selected animation clip.", "Löscht den ausgewählten Animationsclip."), edits: true, destructive: true, shortcuts: &[] },
     row("gltfAddCamera", ("Add Camera", "Kamera hinzufügen"), ("Adds a perspective or orthographic camera.", "Fügt eine perspektivische oder orthografische Kamera hinzu."), true),
     row("gltfAddMaterial", ("Add Material", "Material hinzufügen"), ("Adds a material and binds it to the selection.", "Fügt ein Material hinzu und weist es der Auswahl zu."), true),
     row("gltfDuplicateMaterial", ("Duplicate Material", "Material duplizieren"), ("Copies a material.", "Kopiert ein Material."), true),
@@ -89,6 +98,10 @@ fn set_transform(document: &GltfDocument, args: &DslValue) -> Result<Vec<GltfMut
     let field = ["translation", "rotation", "scale"].iter().position(|name| Some(*name) == string(args, "field")).ok_or_else(|| refuse("unknown transform field"))?;
     let axis = ["x", "y", "z"].iter().position(|name| Some(*name) == string(args, "axis")).ok_or_else(|| refuse("unknown axis"))?;
     let value = number(args, "value").ok_or_else(|| refuse("a number is required"))?;
+    if let (0, Some(mut matrix)) = (field, node.matrix) {
+        matrix[12 + axis] = value;
+        return Ok(vec![transform_mutation(index, GltfTransform::Matrix { matrix })]);
+    }
     let mut fields = node_fields(node);
     fields[field][axis] = value;
     let rotation = if field == 1 || node.matrix.is_some() { math::quaternion_of_euler(fields[1]) } else { node.rotation.unwrap_or([0.0, 0.0, 0.0, 1.0]) };
@@ -299,22 +312,43 @@ fn rename(document: &GltfDocument, args: &DslValue) -> Result<Vec<GltfMutation>,
 }
 
 fn export(snapshot: &GltfSnapshot, args: &DslValue) -> Result<Effect, Fault> {
-    use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::export::{encode_glb, serialize_gltf_document};
-    let (bytes, filename, mime_type) = match string(args, "format") {
-        Some("gltf") => (serialize_gltf_document(snapshot), "model.gltf", "model/gltf+json"),
-        _ => (encode_glb(snapshot).map_err(|_| refuse("the file cannot be written"))?, "model.glb", "model/gltf-binary"),
+    use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::{
+        io::{data_uri::is_valid_data_uri, export::export_self_contained},
+        schema::snapshot::GltfSourceForm,
     };
-    let data = store::pack_rt::pack_value_to_base64(&bytes);
-    let data = data.split_once(':').map_or(data.as_str(), |(_, payload)| payload).to_string();
+    let missing_buffer = snapshot.document.buffers.iter().enumerate().any(|(index, buffer)| {
+        snapshot.buffers.get(index).is_none_or(|bytes| bytes.len() < buffer.byte_length)
+    });
+    let missing_image = snapshot.document.images.iter().any(|image| {
+        image.uri.as_deref().is_some_and(|uri| !is_valid_data_uri(uri))
+    });
+    if missing_buffer || missing_image {
+        return Err(refuse("the document has missing external resources"));
+    }
+    let (format, filename, mime_type) = match string(args, "format") {
+        Some("gltf") => (GltfSourceForm::Json, "model.gltf", "model/gltf+json"),
+        _ => (GltfSourceForm::Glb, "model.glb", "model/gltf-binary"),
+    };
+    let bytes = export_self_contained(snapshot, format).map_err(|_| refuse("the file cannot be written"))?;
+    let data = semio_framework_io_base64::base64_standard_encode(&bytes);
     Ok(Effect::DownloadMediaExport { filename: filename.into(), mime_type: mime_type.into(), data, encoding: Some("base64".into()) })
 }
 
+fn add_scene(document: &GltfDocument, mutations: &mut Vec<GltfMutation>) -> usize {
+    let scene = document.scenes.len();
+    mutations.push(kinds::create_scene::mutation(kinds::create_scene::GltfCreateScenePayload { restoring: false, position: scene as u32, scene: None }));
+    if document.scenes.is_empty() {
+        mutations.push(kinds::bind_default_scene::mutation(kinds::bind_default_scene::GltfBindDefaultScenePayload { restoring: false, scene }));
+    }
+    scene
+}
+
 fn add_node(document: &GltfDocument, mutations: &mut Vec<GltfMutation>, record: GltfNode) -> String {
+    let scene = shown_scene(document).unwrap_or_else(|| add_scene(document, mutations));
     let node = document.nodes.len();
     mutations.push(kinds::create_node::mutation(kinds::create_node::GltfCreateNodePayload { restoring: false, position: node, node: Some(Box::new(record)) }));
-    if let Some(scene) = shown_scene(document) {
-        mutations.push(kinds::bind_scene_root_node::mutation(kinds::bind_scene_root_node::GltfBindSceneRootNodePayload { restoring: false, scene, node, position: document.scenes[scene].nodes.len() }));
-    }
+    let position = document.scenes.get(scene).map_or(0, |scene| scene.nodes.len());
+    mutations.push(kinds::bind_scene_root_node::mutation(kinds::bind_scene_root_node::GltfBindSceneRootNodePayload { restoring: false, scene, node, position }));
     entity_id("node", node)
 }
 
@@ -349,33 +383,33 @@ fn camera_angle() -> f64 {
 }
 
 /// 📌️ Keeps the hidden and folded nodes of this view across a change of the node count, and the sets of the previous count for undo.
-fn carried(config: &GltfViewConfig, before: usize, after: usize, hidden: &[u32], folded: &[u32]) -> Vec<GltfViewConfigMutation> {
+fn carried(config: &GltfViewConfig, before: usize, after: usize, hidden: &[u32], folded: &[u32], document_id: &str) -> Vec<GltfViewConfigMutation> {
     let mut changes = Vec::new();
     if before == after {
         return changes;
     }
     if !config.hidden.is_empty() {
-        changes.push(GltfViewConfigMutation::Hidden(remember(&remember(&config.hidden, before, &hidden_of(config, before)), after, hidden)));
+        changes.push(GltfViewConfigMutation::Hidden(remember(&remember(&config.hidden, document_id, before, &hidden_of(config, document_id, before)), document_id, after, hidden)));
     }
     if !config.collapsed.is_empty() {
-        changes.push(GltfViewConfigMutation::Collapsed(remember(&remember(&config.collapsed, before, &folded_of(config, before)), after, folded)));
+        changes.push(GltfViewConfigMutation::Collapsed(remember(&remember(&config.collapsed, document_id, before, &folded_of(config, document_id, before)), document_id, after, folded)));
     }
     changes
 }
 
 /// 🌱️ Carries the node sets of the view over the nodes a plan adds, unless the plan already set them.
-fn keep_view(mut planned: Plan, document: &GltfDocument, config: &GltfViewConfig) -> Plan {
+fn keep_view(mut planned: Plan, document: &GltfDocument, config: &GltfViewConfig, document_id: &str) -> Plan {
     let grown = planned.mutations.iter().filter(|mutation| matches!(mutation, GltfMutation::CreateNode(_))).count();
     if grown > 0 {
         let count = document.nodes.len();
-        planned.config.extend(carried(config, count, count + grown, &hidden_of(config, count), &folded_of(config, count)));
+        planned.config.extend(carried(config, count, count + grown, &hidden_of(config, document_id, count), &folded_of(config, document_id, count), document_id));
     }
     planned
 }
 
 /// 📥️ What arrived files do to the document of `instance` and to its view.
-pub fn plan_import(args: &DslValue, snapshot: &GltfSnapshot, config: &GltfViewConfig, instance: u32) -> Result<Plan, Fault> {
-    import::receive(args, snapshot, instance).map(|planned| keep_view(planned, &snapshot.document, config))
+pub fn plan_import(args: &DslValue, snapshot: &GltfSnapshot, config: &GltfViewConfig, instance: u32, document_id: &str) -> Result<Plan, Fault> {
+    import::receive(args, snapshot, instance, config, document_id).map(|planned| keep_view(planned, &snapshot.document, config, document_id))
 }
 
 /// 🫳️ A dragged outliner row lands inside the target, or beside it at the dropped edge.
@@ -412,24 +446,24 @@ fn drop_node(snapshot: &GltfSnapshot, child: usize, target: &str, position: Opti
 }
 
 /// 🧠️ Plans `tool` over the open document and view. A drag of one control is ONE undo step: its ticks stream into the transaction of its gesture, the release commits it. View commands apply each tick directly.
-pub fn plan(tool: &str, args: &DslValue, snapshot: &GltfSnapshot, config: &GltfViewConfig, selected: &[String]) -> Result<Plan, Fault> {
+pub fn plan(tool: &str, args: &DslValue, snapshot: &GltfSnapshot, config: &GltfViewConfig, selected: &[String], document_id: &str) -> Result<Plan, Fault> {
     let args = flattened(args);
     if VIEW_COMMANDS.iter().any(|command| command.id == tool) {
-        return plan_once(tool, &args, snapshot, config, selected);
+        return plan_once(tool, &args, snapshot, config, selected, document_id);
     }
-    let Some(gesture) = string(&args, "gesture").map(str::to_string) else { return plan_once(tool, &args, snapshot, config, selected) };
+    let Some(gesture) = string(&args, "gesture").map(str::to_string) else { return plan_once(tool, &args, snapshot, config, selected, document_id) };
     if args.get("abort").is_some_and(|reason| !matches!(reason, DslValue::Null)) {
         return Ok(Plan { gesture: Some((gesture, TransactionPhase::Abort)), ..Plan::default() });
     }
     let phase = if member_bool(&args, "commit") == Some(false) { TransactionPhase::Stream } else { TransactionPhase::Commit };
-    plan_once(tool, &args, snapshot, config, selected).map(|planned| Plan { gesture: Some((gesture, phase)), ..planned })
+    plan_once(tool, &args, snapshot, config, selected, document_id).map(|planned| Plan { gesture: Some((gesture, phase)), ..planned })
 }
 
-fn plan_once(tool: &str, args: &DslValue, snapshot: &GltfSnapshot, config: &GltfViewConfig, selected: &[String]) -> Result<Plan, Fault> {
+fn plan_once(tool: &str, args: &DslValue, snapshot: &GltfSnapshot, config: &GltfViewConfig, selected: &[String], document_id: &str) -> Result<Plan, Fault> {
     let document = &snapshot.document;
     let mutations = |mutations| Plan { mutations, ..Plan::default() };
     let triple = |keys: [&str; 3], default: f64| keys.map(|key| number(args, key).unwrap_or(default));
-    if let Some(planned) = view::plan(tool, args, snapshot, config, selected) {
+    if let Some(planned) = view::plan(tool, args, snapshot, config, selected, document_id) {
         return planned.map(|config| Plan { config, ..Plan::default() });
     }
     let planned = match tool {
@@ -456,9 +490,9 @@ fn plan_once(tool: &str, args: &DslValue, snapshot: &GltfSnapshot, config: &Gltf
             });
             let count = document.nodes.len();
             let shifted = |index: u32| (!removed.contains(&(index as usize))).then(|| index - removed.range(..index as usize).count() as u32);
-            let hidden: Vec<u32> = hidden_of(config, count).into_iter().filter_map(shifted).collect();
-            let folded: Vec<u32> = folded_of(config, count).into_iter().filter_map(shifted).collect();
-            let changes = carried(config, count, count - removed.len(), &hidden, &folded);
+            let hidden: Vec<u32> = hidden_of(config, document_id, count).into_iter().filter_map(shifted).collect();
+            let folded: Vec<u32> = folded_of(config, document_id, count).into_iter().filter_map(shifted).collect();
+            let changes = carried(config, count, count - removed.len(), &hidden, &folded, document_id);
             Plan { mutations: deletions, config: changes, select: Some(Vec::new()), ..Plan::default() }
         }
         "gltfDuplicateSelection" => created(snapshot, composed(composite::duplicate_nodes(snapshot, &chosen_nodes(document, selected)))?),
@@ -468,6 +502,23 @@ fn plan_once(tool: &str, args: &DslValue, snapshot: &GltfSnapshot, config: &Gltf
             let target = string(args, "targetId").or_else(|| string(args, "target_id")).ok_or_else(|| refuse("a target is required"))?;
             mutations(drop_node(snapshot, child, target, string(args, "dropPosition").or_else(|| string(args, "drop_position")))?)
         }
+        "gltfSetDefaultScene" => {
+            let scene = string(args, "id").or_else(|| selected.first().map(String::as_str)).and_then(|id| entity_index(id, "scene")).filter(|scene| *scene < document.scenes.len()).ok_or_else(|| refuse("a scene is required"))?;
+            if document.scene == Some(scene) {
+                Plan::default()
+            } else {
+                Plan {
+                    mutations: vec![kinds::bind_default_scene::mutation(kinds::bind_default_scene::GltfBindDefaultScenePayload { restoring: false, scene })],
+                    config: vec![GltfViewConfigMutation::Camera(Vec::new()), GltfViewConfigMutation::FrameEpoch(config.frame_epoch + 1.0)],
+                    ..Plan::default()
+                }
+            }
+        }
+        "gltfAddScene" => {
+            let mut added = Vec::new();
+            let scene = add_scene(document, &mut added);
+            Plan { mutations: added, select: Some(vec![entity_id("scene", scene)]), ..Plan::default() }
+        }
         "gltfAddNode" => {
             let mut added = Vec::new();
             let id = add_node(document, &mut added, GltfNode::default());
@@ -476,6 +527,65 @@ fn plan_once(tool: &str, args: &DslValue, snapshot: &GltfSnapshot, config: &Gltf
         "gltfAddShape" => {
             let shape = GltfShape::named(string(args, "shape").unwrap_or("box")).ok_or_else(|| refuse("unknown shape"))?;
             created(snapshot, composed(composite::add_shape(snapshot, shape, None, None))?)
+        }
+        "gltfAddTranslationAnimation" | "gltfAddRotationAnimation" | "gltfAddScaleAnimation" | "gltfAppendTranslationTrack" | "gltfAppendRotationTrack" | "gltfAppendScaleTrack" => {
+            use composite::GltfAnimationEndpoint;
+            let append = tool.starts_with("gltfAppend");
+            let node = if append {
+                let value = string(args, "value").filter(|value| !value.is_empty()).ok_or_else(|| refuse("enter a node name or number"))?;
+                if let Ok(index) = value.parse::<usize>() { index } else {
+                    let mut matches = document.nodes.iter().enumerate().filter(|(_, node)| node.name.as_deref() == Some(value)).map(|(index, _)| index);
+                    let index = matches.next().ok_or_else(|| refuse("the node does not exist"))?;
+                    if matches.next().is_some() { return Err(refuse("the node name is ambiguous")); }
+                    index
+                }
+            } else { match member(args, "id") {
+                None | Some(DslValue::Null) => {
+                    let chosen = chosen_nodes(document, selected);
+                    (chosen.len() == 1).then(|| chosen[0]).ok_or_else(|| refuse("select exactly one node"))?
+                }
+                Some(id) => id.as_str().and_then(|id| entity_index(id, "node")).ok_or_else(|| refuse("the node does not exist"))?,
+            }};
+            let target = document.nodes.get(node).ok_or_else(|| refuse("the node does not exist"))?;
+            let defaults = match tool {
+                "gltfAddRotationAnimation" | "gltfAppendRotationTrack" => {
+                    let [x, y, z] = math::euler_of(target.rotation.unwrap_or([0.0, 0.0, 0.0, 1.0]));
+                    [x, y + 90.0, z]
+                }
+                "gltfAddScaleAnimation" | "gltfAppendScaleTrack" => target.scale.unwrap_or([1.0; 3]).map(|value| value * 1.5),
+                _ => {
+                    let [x, y, z] = target.translation.unwrap_or([0.0; 3]);
+                    [x + 1.0, y, z]
+                }
+            };
+            let coordinate = |key, fallback| match member(args, key) {
+                None | Some(DslValue::Null) => Ok(fallback),
+                Some(_) => number(args, key).ok_or_else(|| refuse("a finite number is required")),
+            };
+            let end = [coordinate("x", defaults[0])?, coordinate("y", defaults[1])?, coordinate("z", defaults[2])?];
+            let end = match tool {
+                "gltfAddRotationAnimation" | "gltfAppendRotationTrack" => GltfAnimationEndpoint::Rotation(math::quaternion_of_euler(end)),
+                "gltfAddScaleAnimation" | "gltfAppendScaleTrack" => GltfAnimationEndpoint::Scale(end),
+                _ => GltfAnimationEndpoint::Translation(end),
+            };
+            let duration = coordinate("duration", 1.0)?;
+            if append {
+                let index = string(args, "id").and_then(|id| entity_index(id, "animation")).ok_or_else(|| refuse("select an animation"))?;
+                Plan { mutations: composed(composite::append_transform_animation(snapshot, index, node, end, duration))?, ..Plan::default() }
+            } else {
+                let mutations = composed(composite::add_transform_animation(snapshot, node, end, duration))?;
+                Plan { mutations, select: Some(vec![entity_id("animation", document.animations.len())]), ..Plan::default() }
+            }
+        }
+        "gltfDeleteAnimation" => {
+            let id = string(args, "id").or_else(|| {
+                let [id] = selected else { return None };
+                Some(id.as_str())
+            });
+            let index = id.and_then(|id| entity_index(id, "animation")).ok_or_else(|| refuse("select exactly one animation"))?;
+            let payload = kinds::delete_animation::GltfDeleteAnimationPayload { index };
+            kinds::delete_animation::validate(&payload, snapshot).map_err(|_| refuse("the animation cannot be deleted"))?;
+            Plan { mutations: vec![kinds::delete_animation::mutation(payload)], select: Some(Vec::new()), ..Plan::default() }
         }
         "gltfAddCamera" => {
             let projection = match string(args, "kind") {
@@ -523,9 +633,9 @@ fn plan_once(tool: &str, args: &DslValue, snapshot: &GltfSnapshot, config: &Gltf
             }
             mutations(vec![records::set_texture(document, material, string(args, "slot").unwrap_or_default(), texture)?])
         }
-        "gltfSetProperty" => mutations(properties::set_property(document, args)?),
+        "gltfSetProperty" => mutations(properties::set_property(snapshot, args)?),
         "gltfOpenFiles" => Plan { effects: vec![import::request(args)], ..Plan::default() },
-        "gltfImportFiles" => return plan_import(args, snapshot, config, 0),
+        "gltfImportFiles" => return plan_import(args, snapshot, config, 0, document_id),
         "importAbort" => {
             import::discard(0);
             Plan::default()
@@ -535,7 +645,7 @@ fn plan_once(tool: &str, args: &DslValue, snapshot: &GltfSnapshot, config: &Gltf
         "gltfExportFile" => Plan { effects: vec![export(snapshot, args)?], ..Plan::default() },
         _ => return Err(refuse("unknown command")),
     };
-    Ok(keep_view(planned, document, config))
+    Ok(keep_view(planned, document, config, document_id))
 }
 
 /// 🕹️ The selection write a plan asks for.
@@ -546,3 +656,7 @@ pub fn selection_write(ids: Vec<String>) -> semio_plugin::InteractionWrite {
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "🎞️animation-tests/🦀️.rs"]
+mod animation_tests;

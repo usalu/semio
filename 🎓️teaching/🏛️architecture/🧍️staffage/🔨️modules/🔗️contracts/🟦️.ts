@@ -7,6 +7,7 @@
  *
  * @see ../../🧬️schema/🟦️.ts — the authored data
  */
+import type { PaintMode } from "../🎨️depiction/🖌️paint/🟦️.ts";
 import type { Alternative, Anchor, Asset, AuthoredRepresentation, Environment, Language, PlanarViewpoint, PrintProfile, ScaleDenominator, Shape, ShapeRole, Slug, StyleId, SymbolRepresentation, Text, UnavailableCause, Viewpoint } from "../../🧬️schema/🟦️.ts";
 import type { FileStyle, Rendition } from "../../🧬️schema/🎭️style/🟦️.ts";
 
@@ -32,7 +33,7 @@ export type RepresentationResolution =
   | { readonly kind: "symbol"; readonly requested: number; readonly symbol: SymbolRepresentation };
 
 /** 📏️ One print-profile violation measured on paper: which check, which shapes, the measured and required paper size. */
-export type Violation = { readonly check: "stroke" | "gap" | "feature" | "hatch"; readonly shapes: readonly Slug[]; readonly measuredMm: number; readonly requiredMm: number; readonly at?: { readonly xMm: number; readonly yMm: number } };
+export type Violation = { readonly check: "stroke" | "gap" | "feature" | "hatch"; readonly shapes: readonly Slug[]; readonly measuredMm: number; readonly requiredMm: number; readonly at?: { readonly xMm: number; readonly yMm: number }; readonly coveredBy?: readonly Slug[] };
 
 /** ✅️ The suitability of one representation at one scale under one profile, measured over the named poses (and clip keys). */
 export type Suitability = { readonly profile: PrintProfile; readonly suitable: boolean; readonly violations: readonly Violation[]; readonly minStrokeMm: number; readonly minGapMm: number; readonly minFeatureMm: number };
@@ -371,6 +372,8 @@ export type DepictionCommon = {
   readonly viewpoint: Viewpoint;
   readonly axonometric?: AxonometricSpec;
   readonly shading?: "banded" | "flat";
+  /** 🖌️ How the solid views fill: `material` (default) paints the colour of the material of a shape or solid that has one, `tone` the grey ramp everywhere. */
+  readonly paint?: PaintMode;
   readonly scale: DrawingScale;
   readonly transparent: boolean;
   readonly marginMm: number;

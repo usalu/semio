@@ -1,0 +1,6 @@
+[
+  {"name":"body uses last activity","focus":"first","target":"body","expected":["first"]},
+  {"name":"direct target overrides stale activity","focus":"first","target":"second","expected":["second"]},
+  {"name":"nested editor owns its event","focus":"first","target":"inner","expected":["inner"]},
+  {"name":"outside field owns its text","focus":"first","target":"outside","expected":[]}
+]

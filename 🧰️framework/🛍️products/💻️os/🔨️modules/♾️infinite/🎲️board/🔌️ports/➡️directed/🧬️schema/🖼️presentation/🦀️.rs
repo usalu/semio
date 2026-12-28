@@ -87,7 +87,7 @@ pub struct IoPortSpec {
     pub connected: Option<bool>,
     #[value(rename = "resourceKind", skip_serializing_if = "Option::is_none")]
     pub artifact_kind: Option<String>,
-    #[value(default = "default_port_cardinality")]
+    #[value(default_text = "!")]
     pub cardinality: String,
     #[value(default)]
     pub shape: PortShape,
@@ -97,7 +97,7 @@ pub struct IoPortSpec {
     pub resolved: Option<bool>,
 }
 
-fn default_port_visible() -> bool {
+const fn default_port_visible() -> bool {
     true
 }
 

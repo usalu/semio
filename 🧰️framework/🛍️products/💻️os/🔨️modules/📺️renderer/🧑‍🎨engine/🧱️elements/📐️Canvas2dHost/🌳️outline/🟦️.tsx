@@ -1,4 +1,6 @@
+import { editorMenuKey } from "../../⌨️editor-input/menu.ts";
 /** 🌳️ The accessible selection outline of a scene as a multi-select listbox, with live announcements. */
+import { SharedBorderRow, windowChromeScrollClearanceVar } from "@semio-tech/ui-react";
 import { canvas2dLayerRecords } from "@semio-tech/framework";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "../../⚛️react-port/🟦️.ts";
 
@@ -94,7 +96,7 @@ export function canvasOutlineStepV1(outline: CanvasOutlineV1, activeId: string |
   if (key === " ") return { activeId: active, select: { id: active, merge: "invertive" }, page: null, leave: false, handled: true };
   if (key === "Enter") return { activeId: active, select: { id: active, merge: "replace" }, page: null, leave: true, handled: true };
   if (key === "Escape") return { activeId: active, select: null, page: null, leave: true, handled: true };
-  if (key === "ContextMenu" || (shiftKey && key === "F10")) return outline.rows[at]!.selected ? { activeId: active, select: null, page: null, leave: false, handled: false } : { activeId: active, select: { id: active, merge: "replace" }, page: null, leave: false, handled: true };
+  if (editorMenuKey({ key, shiftKey })) return outline.rows[at]!.selected ? { activeId: active, select: null, page: null, leave: false, handled: false } : { activeId: active, select: { id: active, merge: "replace" }, page: null, leave: false, handled: true };
   return null;
 }
 
@@ -140,7 +142,7 @@ function SelectionOutlinePanelV1({ outline, onAction, onLeave }: SelectionOutlin
   }, [menuReady]);
   const earlier = outlinePageStep(outline, true), later = outlinePageStep(outline, false);
   const hasPager = Boolean(outline.page.earlier && outline.page.later && (earlier || later));
-  const panelPosition = "absolute top-single left-single z-40";
+  const panelPosition = "absolute left-0 z-40 max-w-[min(100%,24rem)] bg-background text-xs";
   const closedClass = hasPager ? panelPosition : "sr-only";
   const applyStep = (step: CanvasOutlineStepV1) => {
     setHeld(step.activeId);
@@ -157,20 +159,25 @@ function SelectionOutlinePanelV1({ outline, onAction, onLeave }: SelectionOutlin
     list.current?.focus({ preventScroll: true });
     applyStep(step);
   };
-  const onKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    const menu = editorMenuKey(event);
+    if (!menu && editorMenuKey({ key: event.key, shiftKey: event.shiftKey })) return;
     const step = canvasOutlineStepV1(outline, active, event.key, event.shiftKey);
     if (!step) return;
     if (step.handled) {
       event.preventDefault();
       event.stopPropagation();
     }
-    menuFor.current = step.select && (event.key === "ContextMenu" || event.key === "F10") ? step.activeId : null;
+    menuFor.current = step.select && menu ? step.activeId : null;
     applyStep(step);
   };
   return (
-    <div
+    <SharedBorderRow
       data-canvas-outline=""
-      className={focused ? `${panelPosition} flex max-h-[60%] max-w-[24rem] flex-col overflow-hidden border bg-background p-single text-xs shadow` : closedClass}
+      orientation={focused ? "vertical" : "horizontal"}
+      framed={focused || hasPager}
+      style={focused || hasPager ? { top: `var(${windowChromeScrollClearanceVar}, 0px)` } : undefined}
+      className={focused ? `${panelPosition} max-h-[60%] overflow-hidden` : closedClass}
       onFocus={(event) => { if (event.nativeEvent.target !== trigger.current) setFocused(true); }}
       onBlur={(event) => {
         if (event.nativeEvent.target === list.current) menuFor.current = null;
@@ -182,7 +189,11 @@ function SelectionOutlinePanelV1({ outline, onAction, onLeave }: SelectionOutlin
       onDoubleClick={(event) => event.stopPropagation()}
       onWheel={(event) => event.stopPropagation()}
     >
-      <ul
+      <SharedBorderRow
+        as="ul"
+        framed={false}
+        orientation="vertical"
+        data-shared-border-cell=""
         ref={list}
         id={id}
         role="listbox"
@@ -192,7 +203,7 @@ function SelectionOutlinePanelV1({ outline, onAction, onLeave }: SelectionOutlin
         aria-keyshortcuts={earlier || later ? "PageUp PageDown" : undefined}
         aria-activedescendant={activeElementId}
         tabIndex={0}
-        className={focused ? "min-h-0 overflow-auto overscroll-contain -outline-offset-2 focus-visible:outline-2 focus-visible:outline-solid" : "sr-only"}
+        className={focused ? "m-0 min-h-0 list-none overflow-y-auto overscroll-contain p-0 [overflow-wrap:anywhere] -outline-offset-2 focus-visible:outline-2 focus-visible:outline-solid" : "sr-only"}
         onKeyDown={onKeyDown}
       >
         {outline.rows.map((row, index) => (
@@ -201,11 +212,12 @@ function SelectionOutlinePanelV1({ outline, onAction, onLeave }: SelectionOutlin
             id={`${id}-${outline.offset + index}`}
             role="option"
             data-outline-target={row.id}
+            data-shared-border-cell=""
             aria-selected={row.selected}
             aria-posinset={outline.offset + index + 1}
             aria-setsize={outline.total}
             data-active={row.id === active || undefined}
-            className="cursor-pointer px-single aria-selected:underline data-[active]:outline-1 data-[active]:outline-solid"
+            className="min-h-medium shrink-0 cursor-pointer px-single py-1 pointer-coarse:min-h-11 aria-selected:underline data-[active]:outline-1 data-[active]:outline-solid"
             onClick={() => {
               setHeld(row.id);
               void onAction("interactionSelect", canvasOutlineSelectArgsV1(outline, { id: row.id, merge: "replace" }));
@@ -215,24 +227,28 @@ function SelectionOutlinePanelV1({ outline, onAction, onLeave }: SelectionOutlin
             {row.label}
           </li>
         ))}
-      </ul>
+      </SharedBorderRow>
       {focused && hasPager ? (
-        <div className="flex shrink-0 flex-wrap gap-single py-single">
-          <button type="button" aria-controls={id} disabled={!earlier} onClick={() => takePage(earlier)} className="border px-single disabled:opacity-50">{outline.page.earlier}</button>
-          <button type="button" aria-controls={id} disabled={!later} onClick={() => takePage(later)} className="border px-single disabled:opacity-50">{outline.page.later}</button>
-        </div>
+        <SharedBorderRow framed={false} data-shared-border-cell="" wrap className="shrink-0">
+          <button type="button" aria-controls={id} disabled={!earlier} onClick={() => takePage(earlier)} data-shared-border-cell="" className="min-h-medium min-w-0 flex-1 px-single py-1 hover:bg-muted disabled:opacity-50 pointer-coarse:min-h-11 [overflow-wrap:anywhere]">{outline.page.earlier}</button>
+          <button type="button" aria-controls={id} disabled={!later} onClick={() => takePage(later)} data-shared-border-cell="" className="min-h-medium min-w-0 flex-1 px-single py-1 hover:bg-muted disabled:opacity-50 pointer-coarse:min-h-11 [overflow-wrap:anywhere]">{outline.page.later}</button>
+        </SharedBorderRow>
       ) : null}
-      <p id={`${id}-hint`} className={focused ? "shrink-0 text-muted-foreground" : "sr-only"}>
-        {outline.hint}
-      </p>
+      {focused && outline.hint ? (
+        <div data-shared-border-cell="" className="flex max-h-[3lh] min-h-0 shrink-0 flex-col text-muted-foreground">
+          <SharedBorderRow orientation="vertical" framed={false} scrollable>
+            <p id={`${id}-hint`} className="m-0 px-single py-1">{outline.hint}</p>
+          </SharedBorderRow>
+        </div>
+      ) : <p id={`${id}-hint`} className="sr-only">{outline.hint}</p>}
       <span role="status" aria-live="polite" className="sr-only">
         {outline.summary}
       </span>
       {!focused && hasPager ? (
-        <button ref={trigger} type="button" aria-controls={id} aria-expanded={false} onClick={() => list.current?.focus({ preventScroll: true })} className="border bg-background px-single py-single text-xs shadow">
+        <button ref={trigger} type="button" aria-controls={id} aria-expanded={false} onClick={() => list.current?.focus({ preventScroll: true })} data-shared-border-cell="" className="min-h-medium px-single py-single pointer-coarse:min-h-11 [overflow-wrap:anywhere]">
           {outline.label}
         </button>
       ) : null}
-    </div>
+    </SharedBorderRow>
   );
 }

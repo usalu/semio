@@ -5,7 +5,10 @@
   "type": "object",
   "required": [
     "schema",
+    "blockSource",
     "partKind",
+    "attributes",
+    "authors",
     "presentation2d",
     "presentation3d",
     "grips",
@@ -15,6 +18,77 @@
   "properties": {
     "schema": {
       "const": "block5d.catalog.geometry.v2"
+    },
+    "blockSource": {
+      "type": ["object", "null"],
+      "required": [
+        "camera2d",
+        "camera3d",
+        "description",
+        "variant",
+        "compatibility"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "compatibility": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "source", "target", "bidirectional"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1, "maxLength": 512 },
+              "source": { "type": "string", "minLength": 1, "maxLength": 512 },
+              "target": { "type": "string", "minLength": 1, "maxLength": 512 },
+              "bidirectional": { "type": "boolean" }
+            }
+          }
+        },
+        "camera2d": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/binary64"
+          }
+        },
+        "camera3d": {
+          "type": "array",
+          "minItems": 7,
+          "maxItems": 7,
+          "items": {
+            "$ref": "#/$defs/binary64"
+          }
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "variant": {
+          "type": ["string", "null"],
+          "maxLength": 512
+        }
+      }
+    },
+    "attributes": {
+      "type": "array",
+      "maxItems": 32,
+      "items": { "$ref": "#/$defs/attribute" }
+    },
+    "authors": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "email"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "maxLength": 512 },
+          "name": { "type": "string", "maxLength": 512 },
+          "email": { "type": ["string", "null"], "maxLength": 512 }
+        }
+      }
     },
     "partKind": {
       "type": "object",
@@ -273,7 +347,8 @@
             "maxLength": 512
           },
           "defaultRopeKind": {
-            "const": ""
+            "type": "string",
+            "maxLength": 512
           }
         },
         "additionalProperties": false
@@ -290,9 +365,15 @@
           "url",
           "tags",
           "lod",
-          "description"
+          "description",
+          "attributes"
         ],
         "properties": {
+          "attributes": {
+            "type": "array",
+            "maxItems": 32,
+            "items": { "$ref": "#/$defs/attribute" }
+          },
           "id": {
             "type": "string",
             "maxLength": 512,
@@ -344,6 +425,16 @@
   },
   "additionalProperties": false,
   "$defs": {
+    "attribute": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["key", "value", "definition"],
+    "properties": {
+      "key": { "type": "string", "maxLength": 512 },
+      "value": { "type": "string", "maxLength": 512 },
+      "definition": { "type": ["string", "null"], "maxLength": 512 }
+    }
+  },
     "binary64": {
       "type": "object",
       "required": [
@@ -365,12 +456,12 @@
     "uniqueIds": true,
     "gripKindReferencesMustResolve": true,
     "sourceRepresentations": "preserve-ordered-rows",
-    "sourceCompatibility": "refuse-nonempty",
-    "sourceAttributes": "refuse-nonempty",
-    "sourceAuthors": "refuse-nonempty",
-    "sourceVariant": "refuse-present",
-    "nondefaultSourceCamerasOrMeta": "refuse",
-    "representationSource": "refuse-present",
-    "sourceRepresentationAttributes": "refuse-nonempty"
+    "sourceCompatibility": "preserve",
+    "sourceAttributes": "preserve",
+    "sourceAuthors": "preserve",
+    "sourceVariant": "preserve",
+    "nondefaultSourceCamerasOrMeta": "preserve",
+    "representationSource": "preserve",
+    "sourceRepresentationAttributes": "preserve"
   }
 }

@@ -1,0 +1,36 @@
+[
+  {
+    "id": "an ordinary archive is read back before delivery",
+    "fault": null,
+    "expected": [
+      "create",
+      "load",
+      "progress",
+      "destroy"
+    ]
+  },
+  {
+    "id": "a reader refusal never delivers the archive",
+    "fault": "refused",
+    "expected": [
+      "create",
+      "load",
+      "destroy"
+    ]
+  },
+  {
+    "id": "cancelling during validation drops the disposable program",
+    "fault": "cancel",
+    "expected": [
+      "create",
+      "load",
+      "progress",
+      "destroy"
+    ]
+  },
+  {
+    "id": "an already cancelled export does not start a program",
+    "fault": "early",
+    "expected": []
+  }
+]

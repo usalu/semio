@@ -9,7 +9,7 @@ use crate::editor::puzzle5d::view::engine_grip_kind;
 
 use crate::editor::puzzle5d::config::Puzzle5dConfig;
 use crate::editor::puzzle5d::precompute::geometry::Puzzle5dPointGrid;
-use crate::editor::puzzle5d::entities::{collect_mesh_urls, grips_from_templates, puzzle5d_grip_full_id, resolve_part_mesh_url, world_grip_position, Puzzle5dDocument, Puzzle5dFastener, Puzzle5dGrip, Puzzle5dGrip2d, Puzzle5dGrip3d, Puzzle5dPart, Puzzle5dPart2d, Puzzle5dPart3d, PUZZLE5D_BOARD_PLACEMENT_GAP, PUZZLE5D_DEFAULT_PART_RADIUS, PUZZLE5D_FALLBACK_MESH_KIND};
+use crate::editor::puzzle5d::entities::{collect_mesh_urls, grips_from_templates, puzzle5d_grip_full_id, part_catalog_row, part_catalog_rows, puzzle5d_value_as_f64_4, resolve_part_kind_mesh_url, resolve_part_mesh_url, world_grip_position, Puzzle5dDocument, Puzzle5dFastener, Puzzle5dGrip, Puzzle5dGrip2d, Puzzle5dGrip3d, Puzzle5dPart, Puzzle5dPart2d, Puzzle5dPart3d, PUZZLE5D_BOARD_PLACEMENT_GAP, PUZZLE5D_DEFAULT_PART_RADIUS, PUZZLE5D_FALLBACK_MESH_KIND};
 use crate::standards::v1::subsets::any::schema::play_snapshot::Puzzle5dPlaySnapshot;
 use crate::standards::v1::subsets::any::schema::mutations::{connect_grips,create_part,Puzzle5dMutation};
 
@@ -44,7 +44,7 @@ use std::collections::VecDeque;
 /// 🪞️ The bit that turns a planner trace key into the key of its board twin. Planner keys never carry it: fill
 /// candidates count up from zero, revalidation keys set bit 63 and brush candidates are candidate indices.
 pub const PUZZLE5D_PLANNER_TRACE_TWIN_BIT: u64 = semio_plugin::ToolRunTraceKeys::DERIVED_KEY_BIT;
-/// ⭕️ The board shape index every trace twin draws: planner parts are circles.
+/// ⭕️ The fallback footprint index for planner candidates without an authored board shape.
 pub const PUZZLE5D_PLANNER_TRACE_SHAPE_CIRCLE: u32 = 0;
 /// 🧲️ Cell edge and reach (world units) of the grip grid a trace twin finds its host grip in.
 pub const PUZZLE5D_PLANNER_HOST_GRIP_CELL: f64 = 2.0;
@@ -109,7 +109,12 @@ pub fn puzzle5d_authored_kind_catalogs(snapshot: &Puzzle5dPlaySnapshot) -> Resul
 pub fn puzzle3d_kind_catalogs(document: &Puzzle5dDocument, authored: Option<crate::standards::v1::subsets::any::schema::document_records::Puzzle5dKindCatalogs>) -> Result<Puzzle3dKindCatalogs, Fault> {
     if let Some(authored) = authored {
         let renamed = puzzle3d_catalog_names(semio_framework_value::ToValue::to_value(&authored), 0);
-        return semio_framework_value::FromValue::from_value(renamed).map_err(|error: semio_framework_value::ValueError| Fault::from(format!("puzzle5d-planner-kind-catalogs: {error}")));
+        let mut catalogs: Puzzle3dKindCatalogs = semio_framework_value::FromValue::from_value(renamed)
+            .map_err(|error: semio_framework_value::ValueError| Fault::from(format!("puzzle5d-planner-kind-catalogs: {error}")))?;
+        for kind in &mut catalogs.objects {
+            kind.representations.retain(|row| !row.url.trim().is_empty());
+        }
+        return Ok(catalogs);
     }
     let mut catalogs = Puzzle3dKindCatalogs::default();
     let mut kinds = std::collections::HashSet::new();
@@ -128,9 +133,10 @@ pub fn puzzle3d_kind_catalogs(document: &Puzzle5dDocument, authored: Option<crat
             icon: String::new(),
             image: String::new(),
             unit: String::new(),
+            variant: None,
             is_abstract: false,
             base_kinds: Vec::new(),
-            representations: resolve_part_mesh_url(part, document.kind_catalogs.as_ref()).map(|url| Puzzle3dRepresentation { id: format!("{kind}:rep0"), name: "default".into(), url, mime: String::new(), tags: Vec::new(), lod: None, description: String::new() }).into_iter().collect(),
+            representations: resolve_part_mesh_url(part, document.kind_catalogs.as_ref()).map(|url| Puzzle3dRepresentation { id: format!("{kind}:rep0"), name: "default".into(), url, mime: String::new(), tags: Vec::new(), lod: None, description: String::new(), attributes: Vec::new() }).into_iter().collect(),
             vortices: part
                 .grips
                 .iter()
@@ -140,7 +146,7 @@ pub fn puzzle3d_kind_catalogs(document: &Puzzle5dDocument, authored: Option<crat
             authors: Vec::new(),
         });
     }
-    catalogs.vortices = grip_kinds.into_iter().map(|kind| Puzzle3dCatalogVortexKind { id: kind.clone(), code: Some(kind.clone()), label: Some(kind), order: None, compatible_with: Vec::new(), description: String::new(), icon: String::new(), color: String::new(), default_cable_kind: String::new() }).collect();
+    catalogs.vortices = grip_kinds.into_iter().map(|kind| Puzzle3dCatalogVortexKind { id: kind.clone(), name: None, code: Some(kind.clone()), label: Some(kind), order: None, compatible_with: Vec::new(), description: String::new(), icon: String::new(), color: String::new(), default_cable_kind: String::new() }).collect();
     Ok(catalogs)
 }
 
@@ -151,8 +157,9 @@ fn puzzle3d_catalog_names(value: semio_framework_value::DslValue, depth: usize) 
         semio_framework_value::DslValue::Object(fields) => semio_framework_value::DslValue::Object(
             fields
                 .into_iter()
-                .map(|(key, value)| {
+                .filter_map(|(key, value)| {
                     let key = match (depth, key.as_str()) {
+                        (2, "presentation2d" | "presentation3d") | (4, "angle2d" | "radius2d") => return None,
                         (0, "parts") => "objects".to_string(),
                         (0, "grips") | (2, "grips") => "vortices".to_string(),
                         (0, "ropes") => "cables".to_string(),
@@ -162,7 +169,7 @@ fn puzzle3d_catalog_names(value: semio_framework_value::DslValue, depth: usize) 
                         (_, "defaultFastenerKind") => "defaultAttractionKind".to_string(),
                         _ => key,
                     };
-                    (key, puzzle3d_catalog_names(value, depth + 1))
+                    Some((key, puzzle3d_catalog_names(value, depth + 1)))
                 })
                 .collect(),
         ),
@@ -233,8 +240,9 @@ struct Puzzle5dPlannerBoardPart {
     part_kind: String,
     center: [f64; 2],
     radius: f64,
+    rectangle: Option<[f64; 2]>,
     grips: Vec<(String, f64, [f64; 3])>,
-    templates: Vec<Puzzle5dGrip2d>,
+    templates: Vec<(String, Puzzle5dGrip2d)>,
 }
 
 /// 🗺️ A run's board: the committed parts plus every provisional placement in op order, with a grip grid for host
@@ -247,13 +255,64 @@ pub struct Puzzle5dPlannerBoard {
     grips: HashMap<String, (usize, f64)>,
     grid: Puzzle5dPointGrid<(u32, u32)>,
     kinds: HashMap<String, usize>,
+    preview_footprints: Vec<(u32, f64, Option<[f64; 2]>)>,
+}
+
+fn board_rectangle(pose: &Puzzle5dPart2d) -> Option<[f64; 2]> {
+    let half = |extent: Option<f64>| extent.filter(|value| value.is_finite() && *value > 0.0).unwrap_or(48.0) * 0.5;
+    (pose.shape.as_deref() == Some("rectangle")).then(|| [half(pose.width), half(pose.height)])
+}
+
+fn planner_footprint_index(catalogs: Option<&semio_framework_pack_json::Value>, part_kind: Option<&str>) -> u32 {
+    let Some(part_kind) = part_kind else { return PUZZLE5D_PLANNER_TRACE_SHAPE_CIRCLE; };
+    part_catalog_rows(catalogs).iter()
+        .position(|row| row.get("id").and_then(semio_framework_pack_json::Value::as_str) == Some(part_kind)
+            && row.get("presentation2d").is_some_and(|pose| pose.as_object().is_some()))
+        .and_then(|index| u32::try_from(index).ok()?.checked_add(1))
+        .unwrap_or(PUZZLE5D_PLANNER_TRACE_SHAPE_CIRCLE)
+}
+
+/// 🧱️ A mesh slot identifies a footprint only when it belongs to a single catalog row.
+fn planner_mesh_footprints(
+    catalogs: Option<&semio_framework_pack_json::Value>,
+    lane: &[String],
+) -> Vec<(u32, f64, Option<[f64; 2]>)> {
+    use semio_framework_pack_json::Value;
+
+    let fallback = (PUZZLE5D_PLANNER_TRACE_SHAPE_CIRCLE, PUZZLE5D_DEFAULT_PART_RADIUS, None);
+    let mut owners = HashMap::new();
+    for (index, row) in part_catalog_rows(catalogs).iter().enumerate() {
+        let representations = row.get("representations").and_then(Value::as_array).into_iter().flatten();
+        let urls = representations.filter_map(|representation| representation.get("url").and_then(Value::as_str))
+            .chain(row.get("meshUrl").and_then(Value::as_str));
+        for url in urls {
+            let owner = owners.entry(url).or_insert(Some(index));
+            if *owner != Some(index) {
+                *owner = None;
+            }
+        }
+    }
+    lane.iter().enumerate().map(|(slot, url)| {
+        let Some(index) = owners.get(url.as_str()).copied().flatten().filter(|_| slot >= PUZZLE5D_WORLD_MESH_KINDS) else { return fallback; };
+        let row = &part_catalog_rows(catalogs)[index];
+        let Some(planar) = row.get("presentation2d").filter(|pose| pose.as_object().is_some()) else { return fallback; };
+        let extent = |key: &str| planar.get(key).and_then(Value::as_f64);
+        let pose = Puzzle5dPart2d {
+            shape: planar.get("shape").and_then(Value::as_str).map(str::to_owned),
+            width: extent("width"), height: extent("height"), radius: extent("radius"),
+            ..Default::default()
+        };
+        let radius = pose.radius.filter(|value| value.is_finite() && *value > 0.0).unwrap_or(PUZZLE5D_DEFAULT_PART_RADIUS);
+        u32::try_from(index).ok().and_then(|index| index.checked_add(1))
+            .map_or(fallback, |shape| (shape, radius, board_rectangle(&pose)))
+    }).collect()
 }
 
 impl Puzzle5dPlannerBoard {
     /// 🏗️ The board of `document` with the run's `provisional` placements already on it.
     pub fn new(document: &Puzzle5dDocument, provisional: &[Puzzle5dMutation]) -> Result<Self, Fault> {
         let catalogs = Puzzle5dDocument { parts: Vec::new(), fasteners: Vec::new(), ..document.clone() };
-        let mut board = Self { catalogs, parts: Vec::with_capacity(document.parts.len()), committed: document.parts.len(), grips: HashMap::new(), grid: Puzzle5dPointGrid::new(PUZZLE5D_PLANNER_HOST_GRIP_CELL), kinds: HashMap::new() };
+        let mut board = Self { catalogs, parts: Vec::with_capacity(document.parts.len()), committed: document.parts.len(), grips: HashMap::new(), grid: Puzzle5dPointGrid::new(PUZZLE5D_PLANNER_HOST_GRIP_CELL), kinds: HashMap::new(), preview_footprints: Vec::new() };
         for part in &document.parts {
             board.push(part);
         }
@@ -265,7 +324,15 @@ impl Puzzle5dPlannerBoard {
         Ok(board)
     }
 
+    /// 🪟️ Captures unambiguous footprint slots from the same world mesh lane the planner uses.
+    fn with_preview_footprints(mut self, snapshot: &Puzzle3dPlaySnapshot) -> Self {
+        let lane = semio_s_artifact_puzzle_3d_editor_session::mesh_lane(&puzzle3d_scene_snapshot_from_document(snapshot.typed()));
+        self.preview_footprints = planner_mesh_footprints(self.catalogs.kind_catalogs.as_ref(), &lane);
+        self
+    }
+
     fn push(&mut self, part: &Puzzle5dPart) {
+        let rectangle = board_rectangle(&part.part_2d);
         let index = self.parts.len();
         let radius = part.part_2d.radius.filter(|radius| *radius > 0.0).unwrap_or(PUZZLE5D_DEFAULT_PART_RADIUS);
         let grips: Vec<(String, f64, [f64; 3])> = part.grips.iter().map(|grip| (puzzle5d_grip_full_id(&part.id, &grip.id), grip.grip_2d.angle, world_grip_position(part, grip))).collect();
@@ -275,7 +342,7 @@ impl Puzzle5dPlannerBoard {
         }
         let kind = part.part_kind.clone().unwrap_or_default();
         self.kinds.entry(kind.clone()).or_insert(index);
-        self.parts.push(Puzzle5dPlannerBoardPart { part_kind: kind, center: [part.part_2d.x, part.part_2d.y], radius, grips, templates: part.grips.iter().map(|grip| grip.grip_2d.clone()).collect() });
+        self.parts.push(Puzzle5dPlannerBoardPart { part_kind: kind, center: [part.part_2d.x, part.part_2d.y], radius, rectangle, grips, templates: part.grips.iter().map(|grip| (grip.id.clone(), grip.grip_2d.clone())).collect() });
     }
 
     /// 🪚️ Keeps the committed parts and the first `placements` provisional ones.
@@ -299,10 +366,12 @@ impl Puzzle5dPlannerBoard {
 
     /// 🧷️ The flat center a new part of `radius` takes next to its host grip: out along the host grip's flat
     /// angle, one gap past both rims — the board synthesis every adopted planner placement uses.
-    fn beside(&self, host: (usize, f64), radius: f64) -> [f64; 2] {
+    fn beside(&self, host: (usize, f64), radius: f64, rectangle: Option<[f64; 2]>) -> [f64; 2] {
         let part = &self.parts[host.0];
-        let distance = radius + part.radius + PUZZLE5D_BOARD_PLACEMENT_GAP;
-        [part.center[0] + host.1.cos() * distance, part.center[1] + host.1.sin() * distance]
+        let (y, x) = host.1.sin_cos();
+        let outward = |r: f64, rect: Option<[f64; 2]>| rect.map_or(r, |half| x.abs() * half[0] + y.abs() * half[1]);
+        let distance = outward(radius, rectangle) + outward(part.radius, part.rectangle) + PUZZLE5D_BOARD_PLACEMENT_GAP;
+        [part.center[0] + x * distance, part.center[1] + y * distance]
     }
 
     /// 🏷️ The display label the next placement of `part_kind` takes: this board already carries every
@@ -315,9 +384,9 @@ impl Puzzle5dPlannerBoard {
     }
 
     /// 🧲️ The flat center of a candidate posed at `origin`: beside the grip nearest to it.
-    fn candidate_center(&self, origin: [f64; 3]) -> [f64; 2] {
+    fn candidate_center(&self, origin: [f64; 3], radius: f64, rectangle: Option<[f64; 2]>) -> [f64; 2] {
         match self.grid.nearest(origin, PUZZLE5D_PLANNER_HOST_GRIP_REACH) {
-            Some((_, (part, grip))) => self.beside((part as usize, self.parts[part as usize].grips[grip as usize].1), PUZZLE5D_DEFAULT_PART_RADIUS),
+            Some((_, (part, grip))) => self.beside((part as usize, self.parts[part as usize].grips[grip as usize].1), radius, rectangle),
             None => self.parts.first().map_or([0.0, 0.0], |part| part.center),
         }
     }
@@ -325,10 +394,11 @@ impl Puzzle5dPlannerBoard {
     /// 🌱️ The 5d part and fastener one planner placement becomes, placed on the board.
     fn adopt(&mut self, object: &Puzzle3dObject, connect: &ConnectVortices) -> Result<(Puzzle5dPart, Puzzle5dFastener), Fault> {
         let part_kind = object.object_kind.clone().unwrap_or_else(|| "Part".into());
-        let templates: Vec<Puzzle5dGrip2d> = match self.kinds.get(&part_kind) {
-            Some(index) => self.parts[*index].templates.clone(),
-            None => grips_from_templates(&self.catalogs, &part_kind).into_iter().map(|grip| grip.grip_2d).collect(),
-        };
+        let catalog = part_catalog_row(&part_kind, self.catalogs.kind_catalogs.as_ref());
+        let authored = grips_from_templates(&self.catalogs, &part_kind);
+        let peers = self.kinds.get(&part_kind).map(|index| &self.parts[*index].templates);
+        let planar = catalog.and_then(|row| row.get("presentation2d"));
+        let spatial = catalog.and_then(|row| row.get("presentation3d"));
         let grips: Vec<Puzzle5dGrip> = object
             .vortices
             .iter()
@@ -336,27 +406,41 @@ impl Puzzle5dPlannerBoard {
             .map(|(index, vortex)| Puzzle5dGrip {
                 id: vortex.id.clone(),
                 grip_kind: Some(vortex.vortex_kind.clone().unwrap_or_else(|| "grip".into())),
-                grip_2d: templates.get(index).cloned().unwrap_or_default(),
+                grip_2d: authored.iter().find(|grip| grip.id == vortex.id).map(|grip| grip.grip_2d.clone())
+                    .or_else(|| peers.and_then(|grips| grips.iter().find(|(id, _)| id == &vortex.id).or_else(|| grips.get(index))).map(|(_, grip)| grip.clone()))
+                    .unwrap_or_default(),
                 grip_3d: Puzzle5dGrip3d { position: vortex.position, direction: vortex.direction, radius: Some(vortex.radius.unwrap_or(0.36)), label: vortex.label.clone() },
             })
             .collect();
         let own = |grip: &str| grip.split_once(':').is_some_and(|(part, _)| part == object.id);
         let host = [&connect.attracting, &connect.attracted].into_iter().find(|grip| !own(grip)).and_then(|grip| self.grips.get(grip.as_str()).copied()).ok_or_else(|| Fault::from("puzzle5d-planner-host-grip"))?;
-        let center = self.beside(host, PUZZLE5D_DEFAULT_PART_RADIUS);
+        let mut board_pose = Puzzle5dPart2d {
+            shape: Some(planar.and_then(|value| value.get("shape")).and_then(semio_framework_pack_json::Value::as_str).unwrap_or("circle").into()),
+            radius: planar.and_then(|value| value.get("radius")).and_then(semio_framework_pack_json::Value::as_f64).or(Some(PUZZLE5D_DEFAULT_PART_RADIUS)),
+            width: planar.and_then(|value| value.get("width")).and_then(semio_framework_pack_json::Value::as_f64),
+            height: planar.and_then(|value| value.get("height")).and_then(semio_framework_pack_json::Value::as_f64),
+            icon_kind: planar.and_then(|value| value.get("iconKind")).and_then(semio_framework_pack_json::Value::as_str).map(str::to_owned),
+            text: Some(part_kind.clone()),
+            ..Default::default()
+        };
+        let radius = board_pose.radius.filter(|value| value.is_finite() && *value > 0.0).unwrap_or(PUZZLE5D_DEFAULT_PART_RADIUS);
+        let [x, y] = self.beside(host, radius, board_rectangle(&board_pose));
+        board_pose.x = x;
+        board_pose.y = y;
         let label = object.label.clone().filter(|label| !label.is_empty()).unwrap_or_else(|| self.next_label(&part_kind));
         let part = Puzzle5dPart {
             id: object.id.clone(),
             part_kind: Some(part_kind.clone()),
             anchor: Default::default(),
-            part_2d: Puzzle5dPart2d { x: center[0], y: center[1], shape: Some("circle".into()), radius: Some(PUZZLE5D_DEFAULT_PART_RADIUS), width: None, height: None, text: Some(part_kind), icon_kind: None, hidden: None, locked: None },
+            part_2d: board_pose,
             part_3d: Puzzle5dPart3d {
                 origin: object.origin,
-                mesh_url: object.mesh_url.clone(),
-                orientation: object.orientation.or(Some([0.0, 0.0, 0.0, 1.0])),
+                mesh_url: object.mesh_url.clone().filter(|url| !url.trim().is_empty()).or_else(|| resolve_part_kind_mesh_url(&part_kind, self.catalogs.kind_catalogs.as_ref())),
+                orientation: object.orientation.or_else(|| spatial.and_then(|pose| pose.get("orientation")).and_then(puzzle5d_value_as_f64_4)).or(Some([0.0, 0.0, 0.0, 1.0])),
                 scale: object.scale.as_ref().map(|scale| match scale {
                     Puzzle3dScale::Uniform(factor) => semio_framework_pack_json::json!(factor),
                     Puzzle3dScale::Vec3(axes) => semio_framework_pack_json::json!(axes),
-                }),
+                }).or_else(|| spatial.and_then(|pose| pose.get("scale")).filter(|scale| scale.is_array()).cloned()),
                 label: Some(label),
             },
             grips,
@@ -399,14 +483,15 @@ impl Puzzle5dPlannerBoard {
             return Err(Fault::from("puzzle5d-planner-tick-ops"));
         }
         let mut append_ops = Vec::with_capacity(tick.append_ops.len());
-        let mut placed: Vec<([f32; 3], [f64; 2])> = Vec::new();
+        let mut placed: Vec<([f32; 3], [f64; 2], u32)> = Vec::new();
         for pair in tick.append_ops.chunks(PUZZLE5D_PLACEMENT_OPS) {
             let decode = |bytes: &[u8]| <Puzzle3dMutation as protocol::OpBinary>::decode_op(bytes).map_err(|error| Fault::from(format!("puzzle5d-planner-tick-op: {error}")));
             let (Puzzle3dMutation::CreateObject(create), Puzzle3dMutation::ConnectVortices(connect)) = (decode(&pair[0])?, decode(&pair[1])?) else {
                 return Err(Fault::from("puzzle5d-planner-tick-placement"));
             };
             let (part, fastener) = self.adopt(&create.object, &connect)?;
-            placed.push((create.object.origin.map(|axis| axis as f32), [part.part_2d.x, part.part_2d.y]));
+            let footprint = planner_footprint_index(self.catalogs.kind_catalogs.as_ref(), part.part_kind.as_deref());
+            placed.push((create.object.origin.map(|axis| axis as f32), [part.part_2d.x, part.part_2d.y], footprint));
             let encode = |mutation: Puzzle5dMutation| <Puzzle5dMutation as protocol::OpBinary>::encode_op(&mutation).map_err(|error| Fault::from(format!("puzzle5d-planner-tick-op: {error}")));
             append_ops.push(encode(create_part(schema_part(&part)?, None))?);
             append_ops.push(encode(connect_grips(fastener.id, fastener.source, fastener.target, fastener.fastener_kind, fastener.gap, fastener.shift, fastener.rise, fastener.rotation, fastener.turn, fastener.tilt, fastener.x, fastener.y, None))?);
@@ -417,11 +502,17 @@ impl Puzzle5dPlannerBoard {
             for op in page.ops {
                 ops.push(op);
                 match op {
-                    ToolRunTraceOp::Upsert { key, verdict, reason, subject: ToolRunTraceSubject::Instance3d { position, .. } } => {
+                    ToolRunTraceOp::Upsert { key, verdict, reason, subject: ToolRunTraceSubject::Instance3d { mesh, position, .. } } => {
                         let twin = Self::twin(key)?;
-                        let accepted = (verdict == ToolRunVerdict::Success).then(|| placed.iter().position(|(origin, _)| *origin == position)).flatten().map(|index| placed.remove(index).1);
-                        let center = accepted.unwrap_or_else(|| self.candidate_center(position.map(f64::from)));
-                        ops.push(ToolRunTraceOp::Upsert { key: twin, verdict, reason, subject: ToolRunTraceSubject::Placement2d { shape: PUZZLE5D_PLANNER_TRACE_SHAPE_CIRCLE, position: center.map(|axis| axis as f32), rotation: 0.0 } });
+                        let accepted = (verdict == ToolRunVerdict::Success)
+                            .then(|| placed.iter().position(|(origin, _, _)| *origin == position))
+                            .flatten().map(|index| placed.remove(index));
+                        let (_, center, shape) = accepted.unwrap_or_else(|| {
+                            let (shape, radius, rectangle) = self.preview_footprints.get(mesh as usize).copied()
+                                .unwrap_or((PUZZLE5D_PLANNER_TRACE_SHAPE_CIRCLE, PUZZLE5D_DEFAULT_PART_RADIUS, None));
+                            (position, self.candidate_center(position.map(f64::from), radius, rectangle), shape)
+                        });
+                        ops.push(ToolRunTraceOp::Upsert { key: twin, verdict, reason, subject: ToolRunTraceSubject::Placement2d { shape, position: center.map(|axis| axis as f32), rotation: 0.0 } });
                     }
                     ToolRunTraceOp::Retire { key } => ops.push(ToolRunTraceOp::Retire { key: Self::twin(key)? }),
                     _ => {}

@@ -30,3 +30,35 @@ fn native_receiving_retained_projection_preserves_parent_and_exact_cancellation_
   driver::close(&mut receiver,&mut bank,BODY);assert!(receiver.terminal_is_empty());drop(receiver);driver::retire(row,&mut bank);driver::close_source(source,&mut bank);
  }
 }
+
+#[derive(crate::RetireOwned,crate::NativeReceive)]
+#[value(crate="crate",native_owned="crate")]
+struct TextRow {
+    #[value(default_text="🌳!")]
+    label:String,
+}
+
+#[test]
+fn native_literal_text_preserves_explicit_values_and_retires_partial_defaults(){
+    let cases:serde_json::Value=serde_json::from_str(include_str!("text-default.json")).unwrap();
+    for case in cases.as_array().unwrap(){
+        let expected=case["expected"].as_str().unwrap();
+        let make=||DslValue::Object(case["input"].as_object().unwrap().iter().map(|(key,value)|(key.clone(),DslValue::String(value.as_str().unwrap().into()))).collect());
+        let mut bank=driver::bank();
+        let source=driver::admit(&mut bank,make());
+        let mut receiver=<TextRow as NativeReceive<DslValue>>::receiver();
+        let mut trace=driver::Trace::default();
+        let value=driver::receive_traced(&mut receiver,source.borrow(),&mut bank,BODY,None,None,&mut trace).unwrap().unwrap();
+        assert_eq!(value.label,expected);
+        driver::retire(value,&mut bank);
+        driver::close(&mut receiver,&mut bank,BODY);
+        drop(receiver);
+        driver::close_source(source,&mut bank);
+        for cut in 0..=trace.advance.len() as u64 {
+            let mut bank=driver::bank();
+            let source=driver::admit(&mut bank,make());
+            let receiver=<TextRow as NativeReceive<DslValue>>::receiver();
+            driver::lifecycle(receiver,source,&mut bank,BODY,Some(cut),|_:&TextRow|{}).unwrap();
+        }
+    }
+}

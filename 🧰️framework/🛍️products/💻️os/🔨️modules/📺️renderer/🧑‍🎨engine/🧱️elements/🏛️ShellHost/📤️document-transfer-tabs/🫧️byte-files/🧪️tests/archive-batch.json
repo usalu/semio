@@ -1,0 +1,8 @@
+{
+  "chunks": 10,
+  "chunkBytes": 65536,
+  "batches": [8, 3],
+  "cancelAtBlob": 9,
+  "foreignBytes": [69],
+  "cancelAfterCustodyBatches": 1
+}

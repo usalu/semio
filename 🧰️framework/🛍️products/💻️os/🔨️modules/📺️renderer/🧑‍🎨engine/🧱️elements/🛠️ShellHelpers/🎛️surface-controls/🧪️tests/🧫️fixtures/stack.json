@@ -1,0 +1,13 @@
+{
+  "states": [
+    {
+      "toolbar": false,
+      "toolbarChildren": 0
+    },
+    {
+      "toolbar": true,
+      "toolbarChildren": 1
+    }
+  ],
+  "stackRows": "minmax(0, 1fr) fit-content(50%)"
+}

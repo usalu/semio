@@ -1,14 +1,8 @@
-/** 🔑️ The entry shape the runtime-key lookup reads. */
-export type RuntimeKeyEntryV1 = Readonly<{ session: Readonly<{ pluginId: string; instanceId: number }>; documentId: string }>;
+import { uniqueProgramEntryV1, type DocumentEntryV1, type DocumentProgramV1 } from "../../🪟️spawned-program/document-owner.ts";
 
-/** 🔑️ The runtime key of the document a session shows: the entry must match the session's plugin and instance and, when the caller knows it, the document identity. Zero or several matches answer `null` — the lookup fails closed instead of guessing the first. */
-export function resolveRuntimeKeyV1(entries: Iterable<readonly [string, RuntimeKeyEntryV1]>, session: Readonly<{ pluginId: string; instanceId: number }>, documentId?: string): string | null {
-  let found: string | null = null;
-  for (const [runtimeKey, entry] of entries) {
-    if (entry.session.pluginId !== session.pluginId || entry.session.instanceId !== session.instanceId) continue;
-    if (documentId !== undefined && entry.documentId !== documentId) continue;
-    if (found !== null) return null;
-    found = runtimeKey;
-  }
-  return found;
+export type RuntimeKeyEntryV1 = DocumentEntryV1 & Readonly<{ documentId: string }>;
+
+/** 🔑 Resolve one attachment for the addressed program and optional document. */
+export function resolveRuntimeKeyV1(entries: Iterable<readonly [string, RuntimeKeyEntryV1]>, owner: DocumentProgramV1, documentId?: string): string | null {
+  return uniqueProgramEntryV1(entries, owner, ([, entry]) => documentId === undefined || entry.documentId === documentId ? entry : null)?.[0] ?? null;
 }

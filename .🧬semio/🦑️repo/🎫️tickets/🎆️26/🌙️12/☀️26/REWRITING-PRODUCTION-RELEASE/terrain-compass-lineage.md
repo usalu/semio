@@ -1,0 +1,15 @@
+# Terrain compass source mismatch
+
+Live compass provider `🗺️WorldTerrainLayer/🧭️compass/🟦️.ts` SHA `7c51ec6bbfecbe8b80e74ed6013cfeaf9213da8be398303ba012af0b39ecc592` exposes `TERRAIN_VIEW_CHORDS` and `terrainViewForChord`, while the control SHA `2e058909ddfa4ebdaf662e78440017f4be47e3c584ebe12a52bf9c8e00812ffe` imports missing `TERRAIN_VIEW_KEYS` and `terrainViewForKey`. Current chords use Shift plus physical KeyN and Digit3 through Digit7 for north-up, top, north, east, south, and west. The control explicitly rejects Shift and reads `event.key`. Current compass tests import the chord API; current control test expects its labels in `aria-keyshortcuts`. This supports updating the stale control to the chord API rather than reviving old aliases.
+
+Authenticated peers g1-m15, m18, m21, and m06 all pair the exact live control with old provider SHA `9b3786ee068ad01084d1f07560cf88ad3acd0185c5c3a188a81ba81699a53023`: its `TERRAIN_VIEW_KEYS` maps north-up to n and top/north/east/south/west to 1/2/3/4/5. Its lookup lowercases the key and returns null for unknown keys. Those bytes are an older shortcut design, not an isolated missing block from the current chord source. No source was edited or build run.
+
+## Chord control repair and verification
+
+The control now consumes the authored chord map and resolver, uses its labels for accessible shortcuts and titles, and delegates physical code plus Shift matching to the provider. It continues rejecting Ctrl/Meta/Alt, prevented events, keyBound events and editable targets, and rejects repeats as the authored control test requires. Its local target check keeps shortcuts within the host: the shared input helper alone intentionally permits browser-wide keys for unframed hosts. No old key aliases were introduced.
+
+The language-neutral `terrain-control-fixture.json` and `terrain-control-check.ts` exercise the real rendered component through existing JSDOM and Testing Library. Before repair the check failed on the missing named import (`20261228T162231265Z-75360-yuniiv`); after repair all 12 cases passed (`20261228T162336398Z-79158-73aded`), including all six views, Shift absence, Ctrl, repeat, out-of-host, editable and prevented inputs; the oracle also checks all six rendered shortcut labels. The actual existing control Vitest file cannot be routed by `repo test-file`: dry run `20261228T162138869Z-72208-pt63ja` reported no declared config includes it (`vitest-unowned-dom`). No build was run. JSDOM emitted the existing multiple-Three.js-instances warning.
+
+## Recurring provider and control mismatch
+
+At 17:32 UTC the live control retained the repeat and host-ownership checks but again referenced the retired key export and resolver. Direct ShellHost import reproduced the named-export failure under run `20261228T173213353Z-39453-356tt6`. The control's preimage `bd49e8b3…` was verified before updating its four shortcut references to the current chord contract. The resulting SHA-256 begins `69c811ae…`. All 12 mounted cases passed again under `20261228T173253800Z-42201-for3e0`. The next direct ShellHost import reached the separately missing Backbone archive schema.

@@ -12,6 +12,7 @@ import gestures from "../🧫️fixtures/engagement-gesture.json";
 import fixture from "../🧫️fixtures/engagement-pointer-order.json";
 
 const pointerMessage = new Ajv().addSchema(schema).getSchema(`${schema.$id}#/$defs/pointer`)!;
+const cancelMessage = new Ajv().addSchema(schema).getSchema(`${schema.$id}#/$defs/pointerCancel`)!;
 
 afterEach(() => {
   cleanup();
@@ -29,6 +30,7 @@ for (const row of fixture) it(row.id, async () => {
   const idle = () => false;
   const pass = () => ({ kind: "single" });
   const core = {
+    gestureOwner: {},
     activeUtility: "cut",
     interaction: { activeUtility: "cut" },
     cameraRef: { current: camera },
@@ -68,18 +70,57 @@ for (const row of fixture) it(row.id, async () => {
   expect(events).toEqual(row.events);
 });
 
+for (const cancellation of ["pointercancel", "pinch"] as const) it(`${cancellation} follows in-flight moves and discards a pending move`, async () => {
+  const events: string[] = [];
+  const requests: (() => void)[] = [];
+  const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
+  camera.position.z = 2;
+  camera.updateMatrixWorld();
+  const idle = () => false;
+  const pass = () => ({ kind: "single" });
+  let presses = 0;
+  const core = {
+    gestureOwner: {},
+    activeUtility: "cut", interaction: { activeUtility: "cut" }, cameraRef: { current: camera },
+    cameraState: { position: [0, 0, 2], target: [0, 0, 0] },
+    hostRef: { current: { getBoundingClientRect: () => new DOMRect(0, 0, 100, 100) } },
+    node: { surfaceId: "process/workpiece" },
+    selection: { engagementSessionActive: true, engagementDrag: true, engagementCancel: true },
+    marqueeStartRef: { current: null }, wasMarqueeDragRef: { current: false },
+    instancesRef: { current: [] }, meshesRef: { current: [] }, gestureRecognizer: { down: () => (++presses > 1 ? { kind: "pinchBegin" } : pass()), move: pass }, yieldToPinch: idle,
+    beginHandleDrag: idle, beginRelocateDrag: idle, updateHandleDrag: idle, updateRelocateDrag: idle, publishWorldPresenceView: idle,
+    dispatch: idle,
+    dispatchSettled: (action: string) => { events.push(action); return new Promise<void>(resolve => requests.push(resolve)); },
+  };
+  vi.stubGlobal("requestAnimationFrame", () => 0);
+  const hook = renderHook(() => useActiveUtilityState({ core: core as unknown as Parameters<typeof useActiveUtilityState>[0]["core"] }));
+  const pointer = (clientX: number, type = "pointermove", pointerId = 1) => ({ pointerId, pointerType: cancellation === "pinch" ? "touch" : "mouse", type, currentTarget: {}, clientX, clientY: 50, button: 0 }) as unknown as Parameters<typeof hook.result.current.handlePointerMove>[0];
+  await act(async () => { hook.result.current.handlePointerDown(pointer(25)); hook.result.current.handlePointerMove(pointer(50)); hook.result.current.handlePointerMove(pointer(75)); if (cancellation === "pinch") hook.result.current.handlePointerDown(pointer(75, "pointerdown", 2)); else hook.result.current.releaseEngagement(pointer(75, "pointercancel")); });
+  expect(events).toEqual(["worldPointerDown"]);
+  await act(async () => { requests.shift()?.(); });
+  expect(events).toEqual(["worldPointerDown", "worldPointerMove"]);
+  await act(async () => { requests.shift()?.(); });
+  expect(events).toEqual(["worldPointerDown", "worldPointerMove", "worldPointerCancel"]);
+  await act(async () => { requests.shift()?.(); });
+});
+
 for (const row of gestures) it(row.id, async () => {
+  expect(new Ajv({ strict: false }).compile(schema)(row.selection)).toBe(true);
   const events: unknown[] = [];
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
   camera.position.z = 2;
   camera.updateMatrixWorld();
-  const record = (action: string, args: { position: number[]; unitsPerPixel: number; shiftKey: boolean; altKey: boolean }) => {
+  const record = (action: string, args: { position: number[]; unitsPerPixel: number; shiftKey: boolean; altKey: boolean; pane: string }) => {
+    if (action === "engagementAbort") { events.push([action, args.pane]); return; }
+    if (action === "worldPointerCancel") { expect(cancelMessage(args)).toBe(true); events.push([action, args.pane]); return; }
     expect(args.unitsPerPixel).toBeCloseTo(0.02, 6);
     events.push([action, Number(args.position[0]!.toFixed(6)), Number(args.position[2]!.toFixed(6)), [args.shiftKey && "shiftKey", args.altKey && "altKey"].filter(Boolean).join()]);
   };
   const idle = () => false;
   const pass = () => ({ kind: "single" });
+  let presses = 0;
   const core = {
+    gestureOwner: {},
     activeUtility: "cut",
     interaction: { activeUtility: "cut" },
     cameraRef: { current: camera },
@@ -96,7 +137,8 @@ for (const row of gestures) it(row.id, async () => {
     toLocalPoint: (event: { clientX: number; clientY: number }) => ({ x: event.clientX, y: event.clientY }),
     setMarqueeModifiers: idle,
     setMarqueePath: idle,
-    gestureRecognizer: { down: pass, move: pass },
+    gestureRecognizer: { down: () => (++presses > 1 && "pinch" in row && row.pinch ? { kind: "pinchBegin" } : pass()), move: pass },
+    yieldToPinch: idle,
     beginHandleDrag: idle,
     beginRelocateDrag: idle,
     updateHandleDrag: idle,
@@ -119,6 +161,7 @@ for (const row of gestures) it(row.id, async () => {
       else if (step === "up") hook.result.current.releaseEngagement(pointer);
       else frames.shift()?.(0);
     });
+    if (row.id === "another pointer cannot cancel the active press" && extra?.pointerId === 2) expect(events).toEqual([["worldPointerDown", -0.5, 0, ""]]);
   }
   expect(events).toEqual(row.events);
 });
@@ -139,6 +182,7 @@ for (const row of [
   const idle = () => false;
   const pass = () => ({ kind: "single" });
   const core = {
+    gestureOwner: {},
     activeUtility: "cut",
     interaction: { activeUtility: "cut" },
     cameraRef: { current: camera },
@@ -172,7 +216,7 @@ for (const row of [
     hook.result.current.releaseEngagement(pointer(75));
   });
   const selected = vi.fn();
-  const shortcut = runAfterGestureLanesV1(core.hostRef, async () => { selected(); });
+  const shortcut = runAfterGestureLanesV1(core.gestureOwner, async () => { selected(); });
   try {
     await Promise.resolve();
     expect(events).toEqual(["worldPointerDown", "worldPointerMove", "worldPointerUp"].map((action, at) => [action, row.positions[at], 7, 0.02]));
@@ -205,6 +249,7 @@ for (const row of cameras) it(`every pointer event carries the live camera, also
     sent.push([action, args]);
   };
   const core = {
+    gestureOwner: {},
     activeUtility: "cut",
     interaction: { activeUtility: "cut" },
     cameraRef: { current: camera },
@@ -258,6 +303,7 @@ it("a press a tool pick claims reaches no gesture", async () => {
   const pass = () => ({ kind: "single" });
   const idle = () => false;
   const core = {
+    gestureOwner: {},
     activeUtility: "cut",
     interaction: { activeUtility: "cut" },
     cameraRef: { current: camera },

@@ -19,6 +19,7 @@ import { type ElementProps } from "../../🔨️modules/🆔️element-identity/
 import { useFlow } from "../../🔨️modules/🧭️flow-direction-context/🟦️.tsx";
 import { glassClass } from "../../🔨️modules/🌈️surface-presentation/🟦️.ts";
 import { Label } from "../🏷️Label/🟦️.tsx";
+import { shellInputLayersV1 } from "../../🔨️modules/🐚️shell-input/🟦️.ts";
 import { useShellFloatingSurfaceHost } from "../🐚️ShellScope/🟦️.tsx";
 import { SurfaceScope, useLevel } from "../🌈️Surface/🟦️.tsx";
 import { ChevronDownIconAlt, ChevronUpIcon, type IconSource, Icon } from "../🔣️Icons/🟦️.tsx";
@@ -221,9 +222,9 @@ function isInsideSelectBoundary(target: EventTarget | null, context: SelectConte
   return element?.closest<HTMLElement>("[data-select-boundary]")?.dataset.selectBoundary?.split(" ").includes(context.token) === true;
 }
 
-function topSelectToken(isolationRoot: HTMLElement | null): string | undefined {
+function topSelectToken(isolationRoot: HTMLElement | null, target: EventTarget | null): string | undefined {
   if (typeof document === "undefined") return undefined;
-  const contents = Array.from(document.querySelectorAll<HTMLElement>("[data-select-boundary]")).filter(content => selectIsolationRoots.get(content.dataset.selectToken ?? "") === isolationRoot);
+  const contents = shellInputLayersV1(target, "[data-select-boundary]").filter(content => selectIsolationRoots.get(content.dataset.selectToken ?? "") === isolationRoot);
   let selected: HTMLElement | undefined;
   for (const content of contents) {
     if (!selected) {
@@ -629,7 +630,7 @@ const SelectContent = React.forwardRef<HTMLDivElement, SelectContentProps>(funct
   React.useEffect(() => {
     if (!context.open) return;
     const dismiss = (event: PointerEvent | FocusEvent, kind: "pointer" | "focus") => {
-      if (!isInsideSelectIsolation(event.target, modalLayer.isolationRoot) || handledSelectEvents.has(event) || isInsideSelectBoundary(event.target, context) || topSelectToken(modalLayer.isolationRoot) !== context.token) return;
+      if (!isInsideSelectIsolation(event.target, modalLayer.isolationRoot) || handledSelectEvents.has(event) || isInsideSelectBoundary(event.target, context) || topSelectToken(modalLayer.isolationRoot, event.target) !== context.token) return;
       const owned = preventableEvent(event);
       if (kind === "pointer") onPointerDownOutside?.(owned as SelectPreventableEvent<PointerEvent>);
       else onFocusOutside?.(owned as SelectPreventableEvent<FocusEvent>);
@@ -642,7 +643,7 @@ const SelectContent = React.forwardRef<HTMLDivElement, SelectContentProps>(funct
     const handlePointerDown = (event: PointerEvent) => dismiss(event, "pointer");
     const handleFocusIn = (event: FocusEvent) => dismiss(event, "focus");
     const handleDocumentKeyDown = (event: KeyboardEvent) => {
-      if (!isInsideSelectIsolation(event.target, modalLayer.isolationRoot) || event.key !== "Escape" || handledSelectEvents.has(event) || topSelectToken(modalLayer.isolationRoot) !== context.token) return;
+      if (!isInsideSelectIsolation(event.target, modalLayer.isolationRoot) || event.key !== "Escape" || event.defaultPrevented || event.isComposing || handledSelectEvents.has(event) || topSelectToken(modalLayer.isolationRoot, event.target) !== context.token) return;
       const owned = preventableEvent(event);
       onEscapeKeyDown?.(owned);
       if (owned.defaultPrevented) return;

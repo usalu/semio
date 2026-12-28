@@ -1,0 +1,7 @@
+# Scroll overflow tab-stop linkage recovery
+
+Scrollable and SharedBorderRow statically imported useOverflowTabStop from 📜️Scrollable/focus.ts, where it was absent. Authenticated g1-m21's focus source SHA 00f34d1d96dfaa22ba624a52589494df21cb7cb195156a694d83def9168a0b37 contains the hook and both peer callers exactly match live SHAs 8d9ffe4e09267ac495cc2c7dd92649634e6445ac779e609b442d74da329c8c63 and fb565c95b0bf3e4f4306e5c289d1fedce695e08f5df9ff08dbcd329dfea40a0d. The peer's unrelated revealScrollFocus change was not taken. Only its exact hook was appended after checking live focus preimage SHA 637614a666bd8af07ceb7ac2388c86c84fd7c7a50efab756d94b64f2aad64ad0.
+
+A neutral axis/overflow fixture with fake DOM and SQLite oracle failed on the missing export in 20261228T164659268Z-55734-xh8wda and passed 1 test / 19 assertions in 20261228T164715630Z-56481-vqehvo. It covers both axes, add/remove of the tab stop and explicit -1 preservation. Direct imports of both callers and the previously failing ShellHost program-dispatch passed in 20261228T164724420Z-56887-2jjjpm. Browser-level focus and observation behavior remain unverified; no build ran.
+
+A separate read-only actor publication trace found command dispatch uses the recovered publication helper and maps local publication failures to completion-unconfirmed, but ShellHost/🖱️shell-actions/🟦️.ts window intents request a receipt, ignore unavailable publication status, do not acknowledge the receipt and return applied. That is a distinct unresolved path; it was reported without source changes.

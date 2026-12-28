@@ -129,6 +129,8 @@ impl ArtifactInferenceExecutionError {
 }
 
 impl semio_framework_job::OriginalDomainProjection for ArtifactInferenceExecutionError{
+ fn projection_work_demand(&self,path:&[usize])->Result<u64,ValueError>{match path{[]|[0..=2]|[4]|[2,0..=3]=>Ok(1),[3] if self.cause.is_none()=>Ok(1),[3,..]=>Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"original inference cause has no funded projection")),_=>Err(inference_execution_projection_refusal())}}
+ fn projection_key_work_demand(&self,path:&[usize],index:usize)->Result<u64,ValueError>{match path{[] if index<5=>Ok(1),[2] if index<4=>Ok(1),[3,..] if self.cause.is_some()=>Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"original inference cause has no funded projection")),_=>Err(inference_execution_projection_refusal())}}
  fn projection_view(&self,path:&[usize])->Result<semio_framework_job::OriginalDomainView<'_>,ValueError>{
   use semio_framework_job::OriginalDomainView as V;use semio_framework_value::Number;match path{
    []=>Ok(V::IntrinsicObject(5)),[0]=>Ok(V::IntrinsicText(self.code)),[1]=>Ok(V::IntrinsicText(&self.message)),[2]=>Ok(V::IntrinsicObject(4)),

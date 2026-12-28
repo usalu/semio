@@ -1,5 +1,17 @@
 [
  {
+  "id": "Enter also works as a secondary chord",
+  "keybindings": [["ctrl+d, Enter", "drawCommit"]],
+  "actions": ["drawCommit"],
+  "commands": [["done", "drawCommit"]]
+ },
+ {
+  "id": "the first Enter binding belongs to a sibling editor",
+  "keybindings": [["enter", "commitWorld"], ["enter", "commitPlan"]],
+  "actions": ["commitPlan"],
+  "commands": [["done", "commitPlan"]]
+ },
+ {
   "id": "a full gesture app gets cancel, back, next, mirror and done in bar order",
   "keybindings": [
    [

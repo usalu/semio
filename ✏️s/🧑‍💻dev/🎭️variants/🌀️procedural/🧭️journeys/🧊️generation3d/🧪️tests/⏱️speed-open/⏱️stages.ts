@@ -6,7 +6,7 @@ type Read = Readonly<{ now: number; mark: number; spans: readonly Span[] }>;
 const QUIET_MS = 2000;
 const PATIENCE_MS = 3800;
 const POLL_MS = 100;
-const ARM = `(()=>{const held=window.__semioSpeedV1??={spans:[],observer:null,mark:0};if(held.observer===null){held.observer=new PerformanceObserver(list=>{for(const entry of list.getEntries())if(entry.name.startsWith("semio.hop."))held.spans.push({stage:entry.name.slice(10),start:entry.startTime,duration:entry.duration,detail:entry.detail??{}});});held.observer.observe({type:"measure"});}held.spans.length=0;held.mark=performance.now();return true;})()`;
+const ARM = `(()=>{localStorage.setItem("SEMIO_RUNTIME_DIAGNOSTICS_HOP_TRACE","1");globalThis.dispatchEvent(new Event("semio-runtime-diagnostics-changed"));const held=window.__semioSpeedV1??={spans:[],observer:null,mark:0};if(held.observer===null){held.observer=new PerformanceObserver(list=>{for(const entry of list.getEntries())if(entry.name.startsWith("semio.hop."))held.spans.push({stage:entry.name.slice(10),start:entry.startTime,duration:entry.duration,detail:entry.detail??{}});});held.observer.observe({type:"measure"});}held.spans.length=0;held.mark=performance.now();return true;})()`;
 const READ = `(()=>{const held=window.__semioSpeedV1;return{now:performance.now(),mark:held.mark,spans:held.spans.filter(span=>span.start>=held.mark)};})()`;
 
 const end = (span: Span): number => span.start + span.duration;

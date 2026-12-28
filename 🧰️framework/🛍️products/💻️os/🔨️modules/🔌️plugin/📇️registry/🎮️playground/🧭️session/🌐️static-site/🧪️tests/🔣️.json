@@ -21,17 +21,22 @@
         ],
         "consumes": [
           "mesh"
-        ]
+        ],
+        "contributes": []
       },
       {
         "pluginId": "beta",
         "dependsOn": [],
-        "consumes": []
+        "consumes": [],
+        "contributes": []
       },
       {
         "pluginId": "gamma",
         "dependsOn": [],
-        "consumes": []
+        "consumes": [],
+        "contributes": [
+          "mesh"
+        ]
       }
     ],
     "verified": [
@@ -83,8 +88,18 @@
       "valid": false
     },
     {
-      "id": "ambiguous-provider",
+      "id": "undeclared-provider",
       "mutation": "two-providers",
+      "valid": false
+    },
+    {
+      "id": "both-authored-providers",
+      "mutation": "authored-providers",
+      "valid": true
+    },
+    {
+      "id": "omitted-authored-provider",
+      "mutation": "omitted-provider",
       "valid": false
     },
     {

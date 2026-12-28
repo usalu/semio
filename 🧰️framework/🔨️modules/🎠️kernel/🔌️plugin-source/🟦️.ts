@@ -37,7 +37,12 @@ export type PluginModuleAcquisition = { readonly signal: AbortSignal; readonly o
 /** 📦️ One acquired module: the URL to load and the build stamp the loaded module is at least as new as.
  * The stamp is what later availability events are compared against, so the connect-time `snapshot` of
  * the very build a boot install just loaded is recognised as a replay instead of a newer build. */
-export type PluginModuleAcquired = { readonly moduleUrl: string; readonly rebuiltAt: number | undefined };
+export type PluginModuleAcquired = {
+  readonly moduleUrl: string;
+  readonly rebuiltAt: number | undefined;
+  /** 🕰️ The observed build behind a mutable development URL. Null means no build has been observed. */
+  readonly sourceRebuiltAt?: number | null;
+};
 
 /** 🚫️ A source that cannot serve `pluginId`'s module on this device — not listed, or its module is not
  * served here. A multiplexed source asks the next one; every other failure stays a failure. */
@@ -105,6 +110,13 @@ const pluginSourceEventOf = (event: unknown): PluginSourceEvent | undefined => {
 export function createDevPluginSource(registry: readonly PluginRegistryEntry[], watch: PluginSourceWatch): PluginSource {
   const byId = new Map(registry.map((entry) => [entry.pluginId, entry] as const));
   const bootVersion = Date.now();
+  const builds = new Map<string, number>();
+  const rememberBuild = (availability: PluginAvailability) => {
+    if (typeof availability?.pluginId !== "string") return;
+    const { pluginId, rebuiltAt } = availability;
+    if (rebuiltAt === undefined || !Number.isSafeInteger(rebuiltAt) || rebuiltAt < 0 || !byId.has(pluginId)) return;
+    if (rebuiltAt > (builds.get(pluginId) ?? -1)) builds.set(pluginId, rebuiltAt);
+  };
   return {
     id: "dev",
     async list() {
@@ -116,14 +128,20 @@ export function createDevPluginSource(registry: readonly PluginRegistryEntry[], 
       if (acquisition.expectedModuleUrl !== undefined && acquisition.expectedModuleUrl !== entry.moduleUrl) throw new PluginModuleUnavailableError("dev", pluginId, "different announced generation");
       await requireServedPluginModule("dev", pluginId, entry.moduleUrl, acquisition.signal);
       const separator = entry.moduleUrl.includes("?") ? "&" : "?";
-      const stamp = rebuiltAt ?? bootVersion;
-      return { moduleUrl: `${entry.moduleUrl}${separator}v=${stamp}`, rebuiltAt: stamp };
+      const latest = builds.get(pluginId);
+      const stamp = rebuiltAt === undefined ? latest ?? bootVersion : Math.max(rebuiltAt, latest ?? rebuiltAt);
+      return { moduleUrl: `${entry.moduleUrl}${separator}v=${stamp}`, rebuiltAt: stamp, sourceRebuiltAt: latest ?? null };
     },
     subscribe(listener) {
       return watch((event) => {
         const availability = pluginSourceEventOf(event);
-        if (availability === undefined) console.warn("plugin source \"dev\" refused a watch event that is not an availability event", event);
-        else listener(availability);
+        if (availability === undefined) {
+          console.warn("plugin source \"dev\" refused a watch event that is not an availability event", event);
+          return;
+        }
+        if (availability.kind === "snapshot") for (const row of availability.plugins) rememberBuild(row);
+        if (availability.kind === "built") rememberBuild(availability);
+        listener(availability);
       });
     },
   };

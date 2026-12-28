@@ -1,0 +1,12 @@
+{
+  "rows": [
+    { "controlId": "map.measure", "label": { "en": "Measure", "de": "Messen" }, "keys": "shift+m" },
+    { "controlId": "map.merge", "label": { "en": "Merge", "de": "Zusammenführen" }, "keys": "shift+j" }
+  ],
+  "cases": [
+    { "id": "none-en", "locale": "en", "overrides": {}, "expected": ["No conflicts"] },
+    { "id": "none-de", "locale": "de", "overrides": {}, "expected": ["Keine Konflikte"] },
+    { "id": "shared-chord-en", "locale": "en", "overrides": { "map.merge": "shift+m" }, "expected": ["shift+m: Measure, Merge"] },
+    { "id": "shared-chord-de", "locale": "de", "overrides": { "map.merge": "shift+m" }, "expected": ["shift+m: Messen, Zusammenführen"] }
+  ]
+}

@@ -2,6 +2,7 @@
 
 use super::present_json;
 use super::source_form_and_json::GltfJson;
+use semio_framework_value::{DslValue, FromValue, ValueError, ValueRefusalKind};
 #[cfg(any(test, feature = "testing"))]
 use serde::{Deserialize, Serialize};
 
@@ -11,17 +12,17 @@ use serde::{Deserialize, Serialize};
 #[cfg_attr(any(test, feature = "testing"), derive(Serialize, Deserialize))]
 #[cfg_attr(any(test, feature = "testing"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
-#[derive(semio_framework_dsl_record_derive::DslRecord)]
+#[derive(semio_framework_dsl_record_derive::DslRecord, semio_framework_value::NativeReceive)]
 pub struct GltfOrthographic {
     pub xmag: f64,
     pub ymag: f64,
     pub zfar: f64,
     pub znear: f64,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled", native_receive_with = "super::presence::GltfJsonPresence")]
     pub extensions: Option<GltfJson>,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled", native_receive_with = "super::presence::GltfJsonPresence")]
     pub extras: Option<GltfJson>,
 }
 
@@ -30,7 +31,7 @@ pub struct GltfOrthographic {
 #[cfg_attr(any(test, feature = "testing"), derive(Serialize, Deserialize))]
 #[cfg_attr(any(test, feature = "testing"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
-#[derive(semio_framework_dsl_record_derive::DslRecord)]
+#[derive(semio_framework_dsl_record_derive::DslRecord, semio_framework_value::NativeReceive)]
 pub struct GltfPerspective {
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none", rename = "aspectRatio"))]
     #[value(default, skip_serializing_if = "Option::is_none", rename = "aspectRatio")]
@@ -41,10 +42,10 @@ pub struct GltfPerspective {
     pub zfar: Option<f64>,
     pub znear: f64,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled", native_receive_with = "super::presence::GltfJsonPresence")]
     pub extensions: Option<GltfJson>,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled", native_receive_with = "super::presence::GltfJsonPresence")]
     pub extras: Option<GltfJson>,
 }
 
@@ -52,8 +53,12 @@ pub struct GltfPerspective {
 /// the sibling `type` string field.
 #[derive(semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, Clone, Debug, PartialEq, semio_framework_value::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
+#[derive(semio_framework_value::NativeReceive)]
+#[value(tag = "type", rename_all = "camelCase")]
 pub enum GltfCameraProjection {
+    #[value(content = "perspective")]
     Perspective(GltfPerspective),
+    #[value(content = "orthographic")]
     Orthographic(GltfOrthographic),
 }
 
@@ -61,18 +66,18 @@ pub enum GltfCameraProjection {
 #[derive(semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, Clone, Debug, PartialEq)]
 #[derive(semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
+#[derive(semio_framework_value::NativeReceive)]
 pub struct GltfCamera {
+    #[value(flatten)]
     pub projection: GltfCameraProjection,
     pub name: Option<String>,
+    #[value(native_receive_with = "super::presence::GltfJsonPresence")]
     pub extensions: Option<GltfJson>,
+    #[value(native_receive_with = "super::presence::GltfJsonPresence")]
     pub extras: Option<GltfJson>,
 }
 
-/// 🌉️ Hand-written `ToValue`/`FromValue` for the tagged-union `type`+sibling-key wire shape —
-/// mirrors the test-only IO Serde oracle exactly (`{"type":
-/// "perspective", "perspective": {...}}`), which neither `#[value(tag = "…")]` (fixed content
-/// key, not one named after the tag value) nor `#[value(tag = "…", content = "…")]` (same
-/// mismatch) can express generically.
+/// 🌉️ Writes the selected projection beside its `type` discriminator in the same camera record.
 impl semio_framework_value::ToValue for GltfCameraProjection {
     fn to_value(&self) -> semio_framework_value::DslValue {
         match self {
@@ -82,25 +87,32 @@ impl semio_framework_value::ToValue for GltfCameraProjection {
     }
 }
 
-impl semio_framework_value::FromValue for GltfCameraProjection {
-    fn from_value(value: semio_framework_value::DslValue) -> Result<Self, semio_framework_value::ValueError> {
-        let entries = semio_framework_value::DslValue::into_object(value)?;
-        let kind = entries.iter().find(|(k, _)| k == "type").map(|(_, v)| v.clone()).ok_or_else(|| semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, "missing field `type`"))?;
-        let kind = match kind {
-            semio_framework_value::DslValue::String(s) => s,
-            other => return Err(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("expected a string, found {other:?}"))),
-        };
+fn take_field(entries: &mut [(String, DslValue)], name: &str) -> Option<DslValue> {
+    entries.iter_mut().find(|(key, _)| key == name).map(|(_, value)| std::mem::replace(value, DslValue::Null))
+}
+
+impl GltfCameraProjection {
+    fn from_fields(entries: &mut [(String, DslValue)]) -> Result<Self, ValueError> {
+        let invalid = |message| ValueError::literal(ValueRefusalKind::InvalidValue, message);
+        let Some(kind) = take_field(entries, "type") else { return Err(invalid("missing field `type`")); };
+        let DslValue::String(kind) = kind else { return Err(invalid("camera.type must be a string")); };
         match kind.as_str() {
             "perspective" => {
-                let payload = entries.iter().find(|(k, _)| k == "perspective").map(|(_, v)| v.clone()).ok_or_else(|| semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, "missing field `perspective`"))?;
-                Ok(Self::Perspective(semio_framework_value::FromValue::from_value(payload)?))
+                let payload = take_field(entries, "perspective").ok_or_else(|| invalid("missing field `perspective`"))?;
+                GltfPerspective::from_value(payload).map(Self::Perspective)
             }
             "orthographic" => {
-                let payload = entries.iter().find(|(k, _)| k == "orthographic").map(|(_, v)| v.clone()).ok_or_else(|| semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, "missing field `orthographic`"))?;
-                Ok(Self::Orthographic(semio_framework_value::FromValue::from_value(payload)?))
+                let payload = take_field(entries, "orthographic").ok_or_else(|| invalid("missing field `orthographic`"))?;
+                GltfOrthographic::from_value(payload).map(Self::Orthographic)
             }
-            other => Err(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("camera.type must be 'perspective' or 'orthographic', got {other:?}"))),
+            _ => Err(invalid("camera.type must be 'perspective' or 'orthographic'")),
         }
+    }
+}
+
+impl FromValue for GltfCameraProjection {
+    fn from_value(value: DslValue) -> Result<Self, ValueError> {
+        Self::from_fields(&mut DslValue::into_object(value)?)
     }
 }
 
@@ -126,22 +138,13 @@ impl semio_framework_value::ToValue for GltfCamera {
     }
 }
 
-impl semio_framework_value::FromValue for GltfCamera {
-    fn from_value(value: semio_framework_value::DslValue) -> Result<Self, semio_framework_value::ValueError> {
-        let entries = semio_framework_value::DslValue::into_object(value)?;
-        let projection = semio_framework_value::FromValue::from_value(semio_framework_value::DslValue::Object(entries.clone()))?;
-        let name = match entries.iter().find(|(k, _)| k == "name") {
-            Some((_, v)) => semio_framework_value::FromValue::from_value(v.clone())?,
-            None => None,
-        };
-        let extensions = match entries.iter().find(|(k, _)| k == "extensions") {
-            Some((_, v)) => semio_framework_value::FromValue::from_value(v.clone())?,
-            None => None,
-        };
-        let extras = match entries.iter().find(|(k, _)| k == "extras") {
-            Some((_, v)) => semio_framework_value::FromValue::from_value(v.clone())?,
-            None => None,
-        };
+impl FromValue for GltfCamera {
+    fn from_value(value: DslValue) -> Result<Self, ValueError> {
+        let mut entries = DslValue::into_object(value)?;
+        let projection = GltfCameraProjection::from_fields(&mut entries)?;
+        let name = take_field(&mut entries, "name").map(FromValue::from_value).transpose()?.flatten();
+        let extensions = take_field(&mut entries, "extensions").map(present_json::from_value).transpose()?.flatten();
+        let extras = take_field(&mut entries, "extras").map(present_json::from_value).transpose()?.flatten();
         Ok(GltfCamera { projection, name, extensions, extras })
     }
 }

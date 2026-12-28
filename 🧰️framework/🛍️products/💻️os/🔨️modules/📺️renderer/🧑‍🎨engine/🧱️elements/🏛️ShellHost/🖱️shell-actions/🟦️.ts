@@ -98,6 +98,7 @@ import { shellLabel } from "../../🛠️ShellHelpers/🏷️labels/🟦️.tsx"
 import { uiIntentToActionDescriptor } from "../../🗣️Interpreter/🎬️intent-descriptor/🟦️.ts";
 // #endregion 🔌️Adapters
 import { browserActorActionRefusalReasonV1 } from "@semio-tech/framework/browser-bundle/action-handoff/requests";
+import { BrowserActorPublicationError, publishAcknowledgedInputV1 } from "../🛫️spawned-session/🟢️request-service-operation/publication.ts";
 import { BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION } from "@semio-tech/framework/browser-bundle/action-handoff";
 import type { ShellCoreAfterShellUriAndDocuments } from "../🗄️shell-uri-documents/🟦️.ts";
 import type { RetainedBrowserActorUiV1 } from "../🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts";
@@ -105,6 +106,8 @@ import { runShellInput } from "./🧭️input-funnel/🟦️.ts";
 import { liveChromeTargetV1 } from "./🧭️input-funnel/🎯️dispatch-target-and-view-state/🟦️.ts";
 import { parsePanelState } from "../../🛠️ShellHelpers/📌️panel/🟦️.ts";
 import { createSendLaneV1, LINE_TURNS } from "../../🚦️input-order/🟦️.ts";
+import { isReadOnlyTransferExportV1, waitForExportOpeningV1 } from "./export-opening.ts";
+import { resolveRuntimeKeyV1 } from "../🗄️shell-uri-documents/🔑️runtime-key/🟦️.ts";
 
 export type ShellCoreAfterShellActions = ShellCoreAfterShellUriAndDocuments & ReturnType<typeof useShellActions>;
 
@@ -137,16 +140,19 @@ export function useShellActions(core: ShellCoreAfterShellUriAndDocuments) {
   const dispatchShellInput = useCallback(
     async (requested: ShellInputActionV1, submittedOrigin?: ShellDialogOriginV1, propagateFailure = false, lifecycle?: ActionDispatchLifecycleV1, requiredOperationOwner?: ReturnType<typeof captureEffectOwner>): Promise<InputOutcomeV1> => {
       const requestedWindowId = inputActionWindowV1(requested, activeWindowIdRef.current);
-      const inTurn = requested.action === SET_ACTIVE_UTILITY_ACTION_ID && !requested.commandAddress && requestedWindowId ? toolClickInTurnV1(core.scope.rootRef, activeWindowIdRef, requestedWindowId, requested, (choice) => dispatchShellInput(choice, submittedOrigin, propagateFailure, lifecycle, requiredOperationOwner)) : undefined;
-      if (inTurn !== undefined) return inTurn;
-      const endUtilityInput = requested.action === SET_ACTIVE_UTILITY_ACTION_ID && !requested.commandAddress && requestedWindowId ? beginActiveInput(core.utilityRegisterCell(requestedWindowId)) : undefined;
-      const toolTarget = session && requested.action === SET_ACTIVE_TOOL_ACTION_ID && !requested.commandAddress
+      const windowIsCurrent = captureWindowMountV1(() => core.mountedWindowOwnersRef.current, requestedWindowId, requested.shortcutWindow?.mount);
+      const tool = requested.action === SET_ACTIVE_TOOL_ACTION_ID && !requested.commandAddress;
+      const target = session && (tool || requested.targetProgram)
         ? resolveDispatchTarget({ hostMode, panel, loadedPlugins, activeWindowIdRef, spawnedIdsRef, contributorInstancesRef: core.contributorInstancesRef, session, action: requested })
         : undefined;
-      const endToolInput = toolTarget ? beginActiveInput(core.toolRegisters.forApp(dispatchProgramKey(toolTarget))) : undefined;
+      const utility = requested.action === SET_ACTIVE_UTILITY_ACTION_ID && !requested.commandAddress && !target?.targetMissing && windowIsCurrent();
+      const inTurn = utility && requestedWindowId ? toolClickInTurnV1(core.scope.rootRef, activeWindowIdRef, requestedWindowId, requested, (choice) => dispatchShellInput(choice, submittedOrigin, propagateFailure, lifecycle, requiredOperationOwner)) : undefined;
+      if (inTurn !== undefined) return inTurn;
+      const endUtilityInput = utility && requestedWindowId ? beginActiveInput(core.utilityRegisterCell(requestedWindowId)) : undefined;
+      const endToolInput = tool && target && !target.targetMissing ? beginActiveInput(core.toolRegisters.forApp(dispatchProgramKey(target))) : undefined;
       if (endUtilityInput || endToolInput) core.bumpRegisterRevision();
       const ledger = inputLedgerRef.current;
-      const entry = issueShellInputV1(ledger, requested, { windowId: requestedWindowId ?? activeWindowIdRef.current ?? null, origin: requested.provenance?.origin ?? "user" });
+      const entry = issueShellInputV1(ledger, requested, { windowId: requestedWindowId, origin: requested.provenance?.origin ?? "user" });
       const refuse = (reason: InputRefusalReasonV1, detail?: string, alreadyNotified = false, diagnostic?: InputDiagnosticV1, draftDisposition?: InputDraftDispositionV1, level: "warning" | "debug" = "warning"): InputOutcomeV1 => {
         const outcome = inputRefusedV1(entry.provenance.inputSeq, reason, detail, diagnostic, draftDisposition);
         if (ledger.settle(outcome) && outcome.kind === "refused") {
@@ -177,12 +183,12 @@ export function useShellActions(core: ShellCoreAfterShellUriAndDocuments) {
         return { reason: "dispatch-failed", detail: text, diagnostic, draftDisposition };
       };
       try {
+        if (target?.targetMissing) return refuse("owner-mismatch", "input belongs to a different program instance");
         const clipboardVerb = requested.commandAddress?.commandId ?? requested.action;
         const earlyTarget = session && (clipboardVerb === "copy" || clipboardVerb === "cut" || clipboardVerb === "paste") ? resolveDispatchTarget({ hostMode, panel, loadedPlugins, activeWindowIdRef, spawnedIdsRef, contributorInstancesRef: core.contributorInstancesRef, session, action: requested }).targetSession : undefined;
         const addressed = earlyTarget ? withDeclaredCommandAddressV1(requested, { pluginId: earlyTarget.pluginId, app: earlyTarget.app, activeModeId: earlyTarget.viewState.activeModeId ?? earlyTarget.app.defaultModeId }) : requested;
         const owner = earlyTarget && addressed.commandAddress && declaredProgramCommandV1(addressed, { pluginId: earlyTarget.pluginId, app: earlyTarget.app }) ? { pluginId: earlyTarget.pluginId, appId: earlyTarget.app.id } : undefined;
         const workspaceClipboard = isWorkspaceClipboardAction(addressed, owner);
-        const windowIsCurrent = captureWindowMountV1(() => core.mountedWindowOwnersRef.current, entry.provenance.windowId);
         const actionOrigin: ShellDialogOriginV1 | undefined = submittedOrigin ?? (workspaceClipboard && session ? captureDialogOrigin(session) ?? undefined : undefined);
         const checkIn = checkInHeldBackV1(requested, shellBrowserDocumentsV1(readViteSEnv("VITE_S_BROWSER_STORE")));
         if (checkIn === "say") showTransientNoticeRef.current(documentLibraryTextV1(uiLocaleRef.current, "noCheckIn"), "info", "document.check-in-held-back");
@@ -196,7 +202,30 @@ export function useShellActions(core: ShellCoreAfterShellUriAndDocuments) {
             await calmBeforeCameraV1(loadedPlugins.find((candidate) => candidate.handle.pluginId === session.pluginId)?.handle, session.instanceId, core.documents.currentSignsV1());
           }
         }
-        const opening = core.documents.documentStartingV1() || [...openDocumentSessionsRef.current.values()].some((open) => open.session.instanceId === session?.instanceId && open.persistence.awaiting);
+        let opening = core.documents.documentStartingV1() || [...openDocumentSessionsRef.current.values()].some((open) => open.session.instanceId === session?.instanceId && open.persistence.awaiting);
+        const exportTarget = session && requested.commandAddress && /^export[A-Z]/u.test(clipboardVerb) ? resolveDispatchTarget({ hostMode, panel, loadedPlugins, activeWindowIdRef, spawnedIdsRef, contributorInstancesRef: core.contributorInstancesRef, session, action: requested }) : undefined;
+        const openingNow = () => core.documents.documentStartingV1() || core.documents.openingStateV1.active() || [...openDocumentSessionsRef.current.values()].some(open => open.session.instanceId === (exportTarget?.targetSession.instanceId ?? session?.instanceId) && open.persistence.awaiting);
+        const exportCommand = exportTarget && declaredProgramCommandV1(requested, { pluginId: exportTarget.targetSession.pluginId, app: exportTarget.targetSession.app });
+        if (readViteSEnv("VITE_S_OPENING_GATE") !== "off" && exportTarget && isReadOnlyTransferExportV1(clipboardVerb, exportCommand) && openingNow()) {
+          const program = dispatchProgramKey(exportTarget), target = exportTarget.targetSession;
+          const owner = { pluginId: target.pluginId, appId: target.app.id, instanceId: target.instanceId };
+          const runtimeKey = resolveRuntimeKeyV1(openDocumentSessionsRef.current, owner), view = core.documents.documentLibraryViewV1.snapshot();
+          const local = session?.pluginId === owner.pluginId && session.app.id === owner.appId && session.instanceId === owner.instanceId;
+          const documentId = local ? view.activeId ?? view.openingId : null;
+          const choice = core.documents.documentSwitchesV1.choiceMark().made;
+          if (!runtimeKey && !documentId) return refuse("owner-mismatch", "export document owner is unavailable");
+          const current = () => {
+            const shown = core.sessionRef.current, next = core.documents.documentLibraryViewV1.snapshot();
+            if (!shown || !windowIsCurrent() || core.documents.documentSwitchesV1.choiceMark().made !== choice) return false;
+            if (documentId && (next.activeId ?? next.openingId) !== documentId) return false;
+            if (runtimeKey && resolveRuntimeKeyV1(openDocumentSessionsRef.current, owner) !== runtimeKey) return false;
+            return dispatchProgramKey(resolveDispatchTarget({ hostMode: core.hostMode, panel: parsePanelState(shown.viewState), loadedPlugins: core.loadedPluginsRef.current, activeWindowIdRef: { current: entry.provenance.windowId }, spawnedIdsRef, contributorInstancesRef: core.contributorInstancesRef, session: shown, action: requested })) === program;
+          };
+          showTransientNoticeRef.current(documentSwitchTextV1(uiLocaleRef.current, "exportWaiting"), "info");
+          const ready = await waitForExportOpeningV1({ current, opening: openingNow, now: () => performance.now(), deadline: performance.now() + 20_000, pause: () => new Promise(resolve => setTimeout(resolve, 50)) });
+          if (ready !== "ready") return refuse(ready === "retired" ? "owner-mismatch" : "catching-up", `export opening ${ready}`);
+          opening = openingNow();
+        }
         if (clipboardVerb !== SET_ACTIVE_EXAMPLE_ACTION_ID && readViteSEnv("VITE_S_OPENING_GATE") !== "off" && openingGate({ action: clipboardVerb, origin: entry.provenance.origin, cancellation: requiredOperationOwner !== undefined || clipboardVerb === TIME_TRAVEL_VERBS.cancelReplay || isDeclaredSurfaceCancelAction(clipboardVerb) }, opening || (!documentStateReportV1(clipboardVerb) && core.documents.openingStateV1.active())) === "drop") {
           const windowId = entry.provenance.windowId;
           const action = windowId ? inputActionWithWindowV1(requested, windowId) : requested;
@@ -312,7 +341,11 @@ export function useShellActions(core: ShellCoreAfterShellUriAndDocuments) {
     (...call: Parameters<typeof dispatchShellInput>): ReturnType<typeof dispatchShellInput> => {
       const send = () => dispatchShellInput(...call);
       const outcome = LINE_TURNS.has(call[0].action) ? (inLineOrder(send) as ReturnType<typeof dispatchShellInput>) : send();
-      core.inputBarrier.track(call[0].action, call[0].provenance?.origin, outcome);
+      const verb = call[0].commandAddress?.commandId ?? call[0].action;
+      const target = session && call[0].commandAddress && /^export[A-Z]/u.test(verb) ? resolveDispatchTarget({ hostMode, panel, loadedPlugins, activeWindowIdRef, spawnedIdsRef, contributorInstancesRef: core.contributorInstancesRef, session, action: call[0] }) : undefined;
+      const command = target && declaredProgramCommandV1(call[0], { pluginId: target.targetSession.pluginId, app: target.targetSession.app });
+      const opening = core.documents.documentStartingV1() || core.documents.openingStateV1.active() || [...openDocumentSessionsRef.current.values()].some(open => open.session.instanceId === target?.targetSession.instanceId && open.persistence.awaiting);
+      if (!(readViteSEnv("VITE_S_OPENING_GATE") !== "off" && isReadOnlyTransferExportV1(verb, command) && opening)) core.inputBarrier.track(call[0].action, call[0].provenance?.origin, outcome);
       return outcome;
     },
     [dispatchShellInput, inLineOrder],
@@ -380,14 +413,14 @@ export function useShellActions(core: ShellCoreAfterShellUriAndDocuments) {
           appChannelVersion: BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION,
           instanceId: actor.identity.instanceId,
           surfaceRevision: store.getRevisionSnapshot(),
-        }, surfaceKey, intent);
+        }, surfaceKey, intent, true);
       } finally {
         release();
       }
-      await core.publishBrowserActorResult(actor, result, owner, action.action);
+      await publishAcknowledgedInputV1(captured.actions, result, () => core.publishBrowserActorResult(actor, result, owner, action.action));
       return applied(result.commit ?? undefined);
     } catch (error) {
-      const reason = browserActorActionRefusalReasonV1(error) ?? "dispatch-failed";
+      const reason = error instanceof BrowserActorPublicationError ? "completion-unconfirmed" : browserActorActionRefusalReasonV1(error) ?? "dispatch-failed";
       const detail = String(error instanceof Error ? error.message : error);
       if (reason === "dispatch-failed") core.showTransientNotice(shellLabel("ui.common.renderError"), "error");
       return refused(reason, detail, error instanceof SemioFaultError ? inputDiagnosticV1(error.fault) : undefined);

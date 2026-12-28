@@ -172,7 +172,7 @@ impl BoardStyleState {
         Ok(())
     }
 
-    /// 🧩️ JSON object `{ handleKinds?, wireKinds?, nodeKinds?, edgeKinds? }` replacing prior catalogs (omit arrays to clear that slice).
+    /// 🧩️ JSON object `{ handleKinds?, wireKinds?, nodeKinds?, edgeKinds? }`; omitted catalogs are unchanged and empty arrays clear their catalog.
     pub fn set_board_kind_catalogs_from_json(&mut self, json: &str) -> Result<(), NormalPortError> {
         if json.len() > BOARD_EVENT_BYTE_CAPACITY {
             return Err(NormalPortError::EventCredits);
@@ -199,6 +199,7 @@ impl BoardStyleState {
         }
         if let Some(arr) = o.get("handleKinds").and_then(|x| x.as_array()) {
             let mut next = BTreeMap::new();
+            let mut scoped = BTreeMap::<String, BTreeMap<String, HandleKindDef>>::new();
             for row in arr {
                 let ho = row.as_object().ok_or(NormalPortError::RowNotObject("handle kind"))?;
                 reject_kind_catalog_row_legacy_label(ho, "handle")?;
@@ -208,9 +209,15 @@ impl BoardStyleState {
                 let color = parse_css_color(color_s).ok_or_else(|| NormalPortError::InvalidHandleKindColor(color_s.to_string()))?;
                 let default_wire_kind = ho.get("defaultWireKind").and_then(|x| x.as_str()).map(str::trim).filter(|s| !s.is_empty()).map(|s| s.to_string());
                 let scale = ho.get("scale").and_then(|x| x.as_f64()).filter(|x| x.is_finite() && *x > 0.0).unwrap_or(1.0);
-                next.insert(id.to_string(), HandleKindDef { name, color, default_wire_kind, scale });
+                let def = HandleKindDef { name, color, default_wire_kind, scale };
+                if let Some(owner) = ho.get("nodeKind").and_then(|x| x.as_str()).map(str::trim).filter(|s| !s.is_empty()) {
+                    scoped.entry(owner.to_string()).or_default().insert(id.to_string(), def);
+                } else {
+                    next.insert(id.to_string(), def);
+                }
             }
             self.handle_kinds = next;
+            self.scoped_handle_kinds = scoped;
         }
         if let Some(arr) = o.get("wireKinds").and_then(|x| x.as_array()) {
             let mut next = BTreeMap::new();
@@ -247,8 +254,12 @@ impl BoardStyleState {
                     }
                 }
                 let icon = no.get("icon").and_then(|x| x.as_str()).map(str::trim).filter(|s| !s.is_empty()).map(|s| s.to_string());
-                let color_fill = no.get("color").and_then(|x| x.as_str()).map(str::trim).filter(|s| !s.is_empty()).and_then(parse_css_hex_color);
-                next.insert(id.to_string(), NodeKindDef { name, scale, shape, handles, icon, color_fill });
+                let color_fill = no.get("color").and_then(|x| x.as_str()).map(str::trim).filter(|s| !s.is_empty()).and_then(parse_css_color);
+                let dimension = |key| no.get(key).and_then(serde_json::Value::as_f64).filter(|value| value.is_finite() && *value > 0.0);
+                next.insert(id.to_string(), NodeKindDef {
+                    name, scale, shape, handles, icon, color_fill,
+                    radius: dimension("radius"), width: dimension("width"), height: dimension("height"),
+                });
             }
             self.node_kinds = next;
         }
@@ -337,7 +348,16 @@ impl BoardStyleState {
         }
     }
 
-    pub(crate) fn resolve_handle_fill_color(&self, h: &HandleData, theme: &CanvasPalette, kind: BoardElementStyleKind) -> Color {
+    pub fn handle_kind_def(&self, node_kind: &str, handle_kind: &str) -> Option<&HandleKindDef> {
+        self.scoped_handle_kinds.get(node_kind).and_then(|kinds| kinds.get(handle_kind)).or_else(|| self.handle_kinds.get(handle_kind))
+    }
+
+    fn handle_default_wire_kind(&self, node_kind: &str, handle_kind: &str) -> Option<&str> {
+        self.scoped_handle_kinds.get(node_kind).and_then(|kinds| kinds.get(handle_kind)).and_then(|kind| kind.default_wire_kind.as_deref())
+            .or_else(|| self.handle_kinds.get(handle_kind).and_then(|kind| kind.default_wire_kind.as_deref()))
+    }
+
+    pub(crate) fn resolve_handle_fill_color(&self, node_kind: &str, h: &HandleData, theme: &CanvasPalette, kind: BoardElementStyleKind) -> Color {
         match kind {
             BoardElementStyleKind::Hovered => theme.handle_fill_hovered,
             BoardElementStyleKind::Selected => theme.handle_fill_selected,
@@ -347,7 +367,7 @@ impl BoardStyleState {
                 if let Some(c) = h.color_fill {
                     return c;
                 }
-                if let Some(def) = self.handle_kinds.get(&h.handle_kind) {
+                if let Some(def) = self.handle_kind_def(node_kind, &h.handle_kind) {
                     return def.color;
                 }
                 theme.handle_fill
@@ -388,7 +408,11 @@ impl BoardStyleState {
         self.handle_kinds.get(&h.handle_kind).and_then(|d| d.default_wire_kind.as_ref()).map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).unwrap_or_else(|| DEFAULT_WIRE_KIND_ID.to_string())
     }
 
-    pub(super) fn resolve_default_edge_kind_for_wire_kind(&self, wire_kind: &str) -> String {
+    pub fn resolve_default_wire_kind_for_handle_scoped(&self, node_kind: &str, h: &HandleData) -> String {
+        self.resolve_default_wire_kind_for_handle_kind(node_kind, &h.handle_kind)
+    }
+
+    pub fn resolve_default_edge_kind_for_wire_kind(&self, wire_kind: &str) -> String {
         self.wire_kinds.get(wire_kind).and_then(|d| d.default_edge_kind.as_ref()).map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).unwrap_or_default()
     }
 
@@ -397,12 +421,16 @@ impl BoardStyleState {
         self.resolve_default_edge_kind_for_wire_kind(&wk)
     }
 
-    fn resolve_default_wire_kind_for_handle_kind(&self, handle_kind: &str) -> String {
-        self.handle_kinds.get(handle_kind).and_then(|d| d.default_wire_kind.as_ref()).map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).unwrap_or_else(|| DEFAULT_WIRE_KIND_ID.to_string())
+    fn resolve_default_wire_kind_for_handle_kind(&self, node_kind: &str, handle_kind: &str) -> String {
+        self.handle_default_wire_kind(node_kind, handle_kind).map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).unwrap_or_else(|| DEFAULT_WIRE_KIND_ID.to_string())
     }
 
     pub fn board_fill_default_wire_kind<'a>(&'a self, handle_kind: &str) -> Result<&'a str, BoardFillCaptureFault> {
-        let Some(value) = self.handle_kinds.get(handle_kind).and_then(|kind| kind.default_wire_kind.as_deref()) else {
+        self.board_fill_default_wire_kind_scoped("", handle_kind)
+    }
+
+    pub fn board_fill_default_wire_kind_scoped<'a>(&'a self, node_kind: &str, handle_kind: &str) -> Result<&'a str, BoardFillCaptureFault> {
+        let Some(value) = self.handle_default_wire_kind(node_kind, handle_kind) else {
             return Ok(DEFAULT_WIRE_KIND_ID);
         };
         if value.len() > BOARD_FILL_TEXT_BYTES {
@@ -432,8 +460,8 @@ impl BoardStyleState {
         if self.link_compat_rules.is_empty() {
             return true;
         }
-        let w_src = self.resolve_default_wire_kind_for_handle_kind(sh);
-        let w_tgt = self.resolve_default_wire_kind_for_handle_kind(th);
+        let w_src = self.resolve_default_wire_kind_for_handle_kind(sn, sh);
+        let w_tgt = self.resolve_default_wire_kind_for_handle_kind(tn, th);
         let e_src = self.resolve_default_edge_kind_for_wire_kind(&w_src);
         let e_tgt = self.resolve_default_edge_kind_for_wire_kind(&w_tgt);
         let mut matched: Vec<&LinkCompatRule> = self.link_compat_rules.iter().filter(|rule| link_gesture_rule_applies_kind_strings(rule, sn, sh, &w_src, &e_src, tn, th, &w_tgt, &e_tgt)).collect();

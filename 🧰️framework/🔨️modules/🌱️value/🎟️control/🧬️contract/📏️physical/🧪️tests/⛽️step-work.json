@@ -1,0 +1,45 @@
+{
+  "turnFuel": 128,
+  "rows": [
+    {
+      "name": "empty step",
+      "copyBytes": 0,
+      "capacityBytes": 0,
+      "releaseBytes": 0,
+      "depth": 0,
+      "work": 1
+    },
+    {
+      "name": "allocate a large buffer",
+      "copyBytes": 0,
+      "capacityBytes": 67108864,
+      "releaseBytes": 0,
+      "depth": 1,
+      "work": 2
+    },
+    {
+      "name": "retire a large buffer",
+      "copyBytes": 0,
+      "capacityBytes": 0,
+      "releaseBytes": 134217728,
+      "depth": 2,
+      "work": 3
+    },
+    {
+      "name": "copy and replace retained storage",
+      "copyBytes": 11,
+      "capacityBytes": 4096,
+      "releaseBytes": 8192,
+      "depth": 3,
+      "work": 15
+    },
+    {
+      "name": "receiving fuel boundary",
+      "copyBytes": 55,
+      "capacityBytes": 67108864,
+      "releaseBytes": 134217728,
+      "depth": 8,
+      "work": 64
+    }
+  ]
+}

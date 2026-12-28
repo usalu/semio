@@ -276,7 +276,7 @@ pub fn document_row_action_id(tree: &UiTree, id: NodeId, index: usize) -> Option
 /// 📏️ A table's trailing actions column: one `layout::tree_row_action_rect` slot per action of its widest materialised row, as
 /// React sizes its actions track by the widest action strip.
 pub fn table_actions_width_of(node: &UiTreeNode, metrics: &TreeRowMetrics) -> f32 {
-    semio_ui_wgpu_layout::table::table_actions_track_px(node.sections.iter().flat_map(|section| section.items.iter()).map(|item| item.actions.as_ref().map_or(0, Vec::len)).max().unwrap_or(0), metrics.content_line_height(), metrics.gap)
+    semio_ui_wgpu_layout::layout::table_actions_width(node.sections.iter().flat_map(|section| section.items.iter()).map(|item| item.actions.as_ref().map_or(0, Vec::len)).max().unwrap_or(0), metrics)
 }
 
 pub fn live_tree_section_height(tree: &UiTree, id: NodeId, section: &semio_ui_declaration::ui::UiTreeSectionNode, metrics: &TreeRowMetrics) -> f32 {

@@ -1,0 +1,6 @@
+[
+  {"action":"setActiveTool","origin":"user","pending":true,"busy":true},
+  {"action":"setActiveUtility","origin":"user","pending":true,"busy":true},
+  {"action":"gestureCommit","origin":"gesture","pending":false,"busy":true},
+  {"action":"setCamera","origin":"user","pending":false,"busy":false}
+]

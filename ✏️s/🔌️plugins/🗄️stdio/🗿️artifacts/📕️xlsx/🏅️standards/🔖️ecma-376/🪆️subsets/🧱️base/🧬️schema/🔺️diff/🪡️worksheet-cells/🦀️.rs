@@ -40,7 +40,7 @@ pub use rich_text::replace_shared_string_text;
 
 #[path = "pane.rs"]
 mod pane;
-pub use pane::{PaneEdit, PanePatch, pane_view_revision, worksheet_pane_patch};
+pub use pane::{PaneEdit, PanePatch, PaneRestore, pane_view_revision, worksheet_pane_patch, worksheet_pane_restore};
 
 fn after_address(snapshot: &XlsxSnapshot, worksheet: &XlsxWorksheetAddress, root: &XmlNode, patch: &XmlDiff) -> Result<XlsxWorksheetAddress, String> {
     let patch = patch.root.as_ref().ok_or("worksheet cell patch has no root")?;

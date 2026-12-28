@@ -1,6 +1,6 @@
 /** 🔍️ The React side of the zoom tool: click zooms in, Alt-click zooms out, a dragged rectangle is zoomed to, and Enter,
  * Alt+Enter, arrows and Shift+arrows do the same by keyboard. The camera math is `🗺️surface/🎨️paint/🔍️zoom/🟦️.ts`. */
-import { useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject, type WheelEvent } from "../../../⚛️react-port/🟦️.ts";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject, type WheelEvent } from "../../../⚛️react-port/🟦️.ts";
 import { useTranslation, sharedBorderlessBoxProps } from "@semio-tech/ui-react";
 import { dragZoom, pressZoom, releaseZoom, zoomKey, zoomMarquee, type ZoomCamera, type ZoomDrag, type ZoomPoint, type ZoomRect } from "../../../../../../../../../🔨️modules/🗺️surface/🎨️paint/🔍️zoom/🟦️.ts";
 import { keyboardCameraStep } from "../⌨️keyboard/🟦️.ts";
@@ -29,6 +29,14 @@ export function ZoomOverlay({ camera, container, onCameraChange, onWheel }: {
   const [marquee, setMarquee] = useState<ZoomRect | null>(null);
   const [announcement, setAnnouncement] = useState("");
 
+  const settle = useRef<() => void>(() => {});
+  settle.current = () => {
+    const active = gesture.current;
+    gesture.current = null;
+    if (active && "pan" in active) onCameraChange(camera.current, true);
+  };
+  useEffect(() => () => settle.current(), []);
+
   if (!locale) return null;
   const text = labels[locale];
   const area = () => container.current?.getBoundingClientRect();
@@ -37,13 +45,13 @@ export function ZoomOverlay({ camera, container, onCameraChange, onWheel }: {
     return [event.clientX - (bounds?.left ?? 0), event.clientY - (bounds?.top ?? 0)];
   };
   const reset = () => {
-    gesture.current = null;
+    settle.current();
     keyRect.current = null;
     setMarquee(null);
   };
 
   const down = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0 && event.button !== 1) return;
+    if (gesture.current || (event.button !== 0 && event.button !== 1)) return;
     event.preventDefault();
     event.stopPropagation();
     event.currentTarget.focus();
@@ -71,6 +79,7 @@ export function ZoomOverlay({ camera, container, onCameraChange, onWheel }: {
     if (!active || active.pointerId !== event.pointerId) return;
     move(event);
     const finished = gesture.current!;
+    gesture.current = null;
     reset();
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
     if ("pan" in finished) { onCameraChange(camera.current, true); return; }
@@ -78,6 +87,9 @@ export function ZoomOverlay({ camera, container, onCameraChange, onWheel }: {
     const next = releaseZoom(finished.drag, camera.current, bounds, pointOf(event));
     onCameraChange(next, true);
     setAnnouncement(`${text.name} ${Math.round(next.zoom * 100)} %`);
+  };
+  const cancel = (event: PointerEvent<HTMLDivElement>) => {
+    if (gesture.current?.pointerId === event.pointerId) reset();
   };
   const keyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const bounds = area();
@@ -101,7 +113,7 @@ export function ZoomOverlay({ camera, container, onCameraChange, onWheel }: {
   return <>
     {marquee && <div aria-hidden="true" data-paint2d-zoom-area="" className="pointer-events-none absolute z-30 border border-dashed border-accent" style={{ left: marquee[0], top: marquee[1], width: marquee[2], height: marquee[3] }} />}
     <div tabIndex={0} role="application" aria-label={text.name} aria-description={text.keys} data-paint2d-zoom="" {...sharedBorderlessBoxProps} className="absolute inset-0 z-30 touch-none outline-none cursor-zoom-in"
-      onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={reset} onLostPointerCapture={reset} onWheel={onWheel} onKeyDown={keyDown} />
+      onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel} onLostPointerCapture={cancel} onBlur={reset} onWheel={onWheel} onKeyDown={keyDown} />
     <p role="status" aria-live="polite" className="sr-only">{announcement}</p>
   </>;
 }

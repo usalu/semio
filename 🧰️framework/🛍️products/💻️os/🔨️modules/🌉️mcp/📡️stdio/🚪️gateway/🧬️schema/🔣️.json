@@ -6,6 +6,7 @@
         "marker": ".semio-artifact.json",
         "debounceMilliseconds": 200,
         "fallbackMilliseconds": 15000,
+        "retryMilliseconds": [15000, 60000, 240000, 900000],
         "swappedLine": "[semio-os-mcp] serving an updated publication",
         "incompleteLine": "[semio-os-mcp] retaining the serving snapshot until publication completes",
         "restagedLine": "[semio-os-mcp] restarting from an updated publication"

@@ -47,7 +47,7 @@ function currentWorkspaceReceiptV1(root:string,manifest:string,listing:Workspace
 
 /** 🧭️ Resolves the canonical workspace without opening Cargo's dependency resolution. */
 async function inspectRemoteWorkspaceLockV1(run:RemoteLockRunV1,input:RemoteLockInputV1){
- const manifest=resolve(input.root,input.manifest),program=input.environment.SEMIO_REPO_BINARY||"repo";
+ const manifest=resolve(input.root,input.manifest),portableManifest=checkoutLockPathV1(input.root,manifest),program=input.environment.SEMIO_REPO_BINARY||"repo";
  const options={cwd:input.root,environment:{...input.environment,CARGO_NET_OFFLINE:"true"},signal:input.signal};
  const metadata=["cargo","--store=shared","--configuration=prototype","--","metadata","--offline","--format-version=1","--manifest-path",manifest];
  const refuse=(result:Awaited<ReturnType<RemoteLockRunV1>>):never=>{
@@ -56,7 +56,7 @@ async function inspectRemoteWorkspaceLockV1(run:RemoteLockRunV1,input:RemoteLock
   throw Error(`repo cargo metadata ${result.status===null?"was interrupted":`ended with status ${result.status}`}: ${detail}`);
  };
  input.signal.throwIfAborted();
- const inspected=await run(program,[...metadata,"--locked","--no-deps"],options);
+ const inspected=await run(program,["cargo","--store=isolated","--configuration=prototype","--","metadata","--offline","--format-version","1","--manifest-path",portableManifest,"--locked","--no-deps"],options);
  input.signal.throwIfAborted();
  if(inspected.status!==0)refuse(inspected);
  const listing=JSON.parse(inspected.stdout) as WorkspaceListingV1;

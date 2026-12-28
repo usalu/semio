@@ -1,0 +1,28 @@
+{
+  "layouts": [
+    {
+      "width": 208,
+      "height": 226,
+      "locale": "de"
+    },
+    {
+      "width": 360,
+      "height": 440,
+      "locale": "en"
+    },
+    {
+      "width": 800,
+      "height": 720,
+      "locale": "de"
+    }
+  ],
+  "invalidRig": "{",
+  "bottom": 12,
+  "minimum": 44,
+  "ratio": 0.5,
+  "scales": [1, 1.5],
+  "resize": [
+    208,
+    226
+  ]
+}

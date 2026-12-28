@@ -155,6 +155,23 @@
    },
    "findings": [
     {
+     "kind": "listed-twice",
+     "workspace": "standalone",
+     "manifest": "standalone/lone/Cargo.toml",
+     "name": "lone",
+     "listings": [
+      {
+       "workspace": ".",
+       "entry": "standalone/lone"
+      },
+      {
+       "workspace": "standalone",
+       "entry": "lone"
+      }
+     ],
+     "owner": "standalone"
+    },
+    {
      "kind": "dangling",
      "workspace": ".",
      "member": "standalone/lone",

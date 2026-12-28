@@ -97,6 +97,8 @@ message Puzzle2dKindCompatibility {
   bool bidirectional = 3;
   bool important = 4;
   Puzzle2dCompatSpecificity specificity = 5;
+  optional string id = 6;
+  optional string catalog_id = 7;
 }
 
 message Puzzle2dAttribute {
@@ -109,7 +111,7 @@ message Puzzle2dAttribute {
 message Puzzle2dAuthor {
   string id = 1;
   string name = 2;
-  string email = 3;
+  optional string email = 3;
   optional string role = 4;
   optional int32 rank = 5;
 }
@@ -137,23 +139,35 @@ message Puzzle2dHandleTemplate {
   optional double radius = 10;
 }
 
+message Puzzle2dNodeKindPresentation {
+  optional string shape = 1;
+  optional double radius = 2;
+  optional double width = 3;
+  optional double height = 4;
+  optional string color = 5;
+  optional string icon_kind = 6;
+}
+
 message Puzzle2dCatalogNodeKind {
   string id = 1;
   string name = 2;
   string label = 3;
   string description = 4;
-  string icon = 5;
+  optional string icon = 5;
   string image = 6;
-  string unit = 7;
+  optional string unit = 7;
   bool abstract = 8;
   repeated string base_kinds = 9;
   repeated Puzzle2dRepresentation representations = 10;
   repeated Puzzle2dHandleTemplate handles = 11;
   repeated Puzzle2dAttribute attributes = 12;
   repeated Puzzle2dAuthor authors = 13;
+  Puzzle2dNodeKindPresentation presentation = 14;
+  optional string variant = 15;
 }
 
 message Puzzle2dCatalogHandleKind {
+  optional string catalog_id = 11;
   string id = 1;
   optional string code = 2;
   optional string label = 3;
@@ -163,6 +177,7 @@ message Puzzle2dCatalogHandleKind {
   string icon = 7;
   string color = 8;
   string default_wire_kind = 9;
+  optional string name = 10;
 }
 
 message Puzzle2dCatalogEdgeKind {
@@ -206,12 +221,4 @@ message Puzzle2dMeta {
   optional string manifest_id = 1;
   repeated Puzzle2dKindCompatibility kind_compatibility = 2;
   optional Puzzle2dKindCatalogs kind_catalogs = 3;
-}
-
-message Puzzle2dNodeAnchor {
-  string value = 1;
-}
-
-message Puzzle2dCompatSpecificity {
-  string value = 1;
 }

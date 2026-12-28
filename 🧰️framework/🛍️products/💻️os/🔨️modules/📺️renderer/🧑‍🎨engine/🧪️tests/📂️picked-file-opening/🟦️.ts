@@ -88,6 +88,11 @@ describe("locale matching", () => {
   });
 });
 
+it("keeps literal filenames in both translations", () => {
+  const name = "part-$&-{limit}.step";
+  expect(documentTransferNoticeTextV1("import-busy", name, "und").split(name)).toHaveLength(3);
+});
+
 it("distinguishes a busy file reader from a failed import", () => {
   for (const locale of ["en", "de"] as const) {
     expect(documentTransferNoticeTextV1("import-busy", busy.file, locale)).toBe(busy[locale]);

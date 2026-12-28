@@ -90,11 +90,11 @@ export function useModeLayoutState({ windows, layout, onLayoutChange, activeWind
   useShellKeydown(
     shellScope?.rootRef ?? NULL_SHELL_ROOT_REF,
     (event) => {
-      if (!activeWindowId || queryWindowSearchInput() === null) return;
+      if (!activeWindowId || queryWindowSearchInput(false, event.target) === null) return;
       if (!routeWindowSearchKeydown(windowsById.get(activeWindowId)?.search, event)) return;
       event.preventDefault();
       event.stopPropagation();
-      queueMicrotask(() => focusActiveSearchInput());
+      queueMicrotask(() => focusActiveSearchInput(event.target));
     },
     "typing",
   );

@@ -1,0 +1,21 @@
+{
+  "mutation": "changeAnimationTrack",
+  "payload": {
+    "phase": "apply",
+    "value": {
+      "animation": 0,
+      "sampler": {
+        "input": 0,
+        "output": 2
+      },
+      "channel": {
+        "sampler": 1,
+        "target": {
+          "node": 1,
+          "path": "scale"
+        }
+      },
+      "remove": false
+    }
+  }
+}

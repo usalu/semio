@@ -234,7 +234,7 @@ impl<'ctx> ActionsCtx<'ctx> {
         self.sync.sync_link = DocumentLinkStatus::Linked;
         self.sync.sync_backbone_uri = Some(backbone_uri.unwrap_or_else(|| actor_uri.clone()));
         self.sync.sync_channel =
-            Some(ShellSyncChannel { document_id, document_key: channels.document_key, actor_uri, instance_id: session.instance_id, plugin_id: session.plugin_id.clone(), hub_owner, binding_generation, cmd_tx, events, connected_at_ms: chrome_now_ms() as i64 });
+            Some(ShellSyncChannel { document_id, document_key: channels.document_key, actor_uri, instance_id: session.instance_id, plugin_id: session.plugin_id.clone(), app_id: session.app.id.clone(), hub_owner, binding_generation, cmd_tx, events, connected_at_ms: chrome_now_ms() as i64 });
         let channel = self.sync.sync_channel.as_ref().expect("new sync channel is installed");
         let remaining = match route_document_backbone_effects(&channel.actor_uri, &channel.cmd_tx, binding_effects) {
             Ok(remaining) => remaining,

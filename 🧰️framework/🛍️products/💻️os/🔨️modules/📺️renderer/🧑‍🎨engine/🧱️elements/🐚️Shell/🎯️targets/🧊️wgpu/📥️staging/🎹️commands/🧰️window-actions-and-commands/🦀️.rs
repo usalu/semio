@@ -4,6 +4,10 @@
 
 use super::*;
 
+#[path = "navigation.rs"]
+mod navigation;
+pub use navigation::{SearchChoice, filter_search_possibles, search_confirmed_index, search_row_label};
+
 //#region ActionPanelAndUtilities
 //#region 🎬️WindowActionsAndSearchPanes
 /// 🆔️ React's id for a window-search input whose engagement names none, or names an internal chrome
@@ -17,12 +21,6 @@ const WINDOW_SEARCH_SUGGESTIONS_CONTROL_ID: &str = "ui.windowSearch.suggestions"
 /// ⌨️ React's `normalizeEngagementActionText`, shared through the engagement contract.
 pub fn normalize_engagement_action_text(text: &str) -> String {
     semio_ui_declaration::layout::engagement_keys::normalize_engagement_action_text(text)
-}
-
-/// 🔎️ React's `filterSearchPossibles`, shared through the engagement contract. Deliberately NOT
-/// `rank_fuzzy_items`, the ⌘️K palette's ranker: React's window search never calls it.
-pub fn filter_search_possibles<'a>(query: &str, possibles: &'a [semio_ui_declaration::layout::WindowEngagementPossible]) -> Vec<&'a semio_ui_declaration::layout::WindowEngagementPossible> {
-    semio_ui_declaration::layout::engagement_keys::filter_engagement_options(query, possibles)
 }
 
 /// 🆔️ The control id of a window's action line: the engagement input's own, or React's fallback for an unnamed or internal one.
@@ -70,7 +68,8 @@ pub fn engagement_option_text(option: &semio_ui_declaration::layout::WindowEngag
 
 /// 🔎️ Idle catalogue windows offer declared commands in Search. A running tool owns its own options.
 pub fn window_input_possibles<'a>(engagement: &'a semio_ui_declaration::layout::WindowEngagement, idle_catalogue: bool, commands: Option<&'a [semio_ui_declaration::layout::WindowEngagementPossible]>) -> &'a [semio_ui_declaration::layout::WindowEngagementPossible] {
-    if idle_catalogue { commands.unwrap_or(&[]) } else { engagement.possible_engagements.as_deref().unwrap_or(&[]) }
+    if engagement.session_active == Some(true) { return engagement.possible_engagements.as_deref().unwrap_or(&[]); }
+    commands.or_else(|| (!idle_catalogue).then_some(engagement.possible_engagements.as_deref()).flatten()).unwrap_or(&[])
 }
 
 impl CommandState {
@@ -146,15 +145,16 @@ impl CommandState {
                 if matches.is_empty() {
                     children.push(UiNode::Text(UiTextNode { presence: UiPresence::default(), value: Label::data(shell_chrome_string("windowSearch.noMatches", is_de)), emphasize: Some(false), data_attributes: None, menu: None }));
                 }
-                let highlighted = self.search_highlight.get(window_id).copied().unwrap_or(0).min(matches.len().saturating_sub(1));
+                let highlighted = self.search_highlight.get(window_id).and_then(|choice| choice.index(&draft, matches.iter().copied())).unwrap_or(0);
                 for (index, possible) in matches.into_iter().enumerate() {
                     let Some(action) = possible.action.clone() else { continue };
+                    let label = search_row_label(possible);
                     children.push(UiNode::Button(UiButtonNode {
                         id: Some(possible.id.clone()),
                         icon_id: IconName::CircleDot,
                         label: Label::data(match possible.detail.as_deref() {
-                            Some(detail) if !detail.is_empty() => format!("{} — {detail}", normalize_engagement_action_text(&possible.label)),
-                            _ => normalize_engagement_action_text(&possible.label),
+                            Some(detail) if !detail.is_empty() => format!("{label} — {detail}"),
+                            _ => label,
                         }),
                         action,
                         style: None,

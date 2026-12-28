@@ -4,6 +4,8 @@
  */
 
 import { decodeDagHoverJson } from "@semio-tech/framework/infinite/board/io/text/dag-input";
+import { resolveCanvasLabelPalette, type CanvasLabelPalette } from "../🔤️canvas-labels/🟦️.ts";
+import { useShellScopeOptional } from "@semio-tech/ui-react";
 import { useCallback, useRef } from "../../⚛️react-port/🟦️.ts";
 import { hopTrace } from "@semio-tech/framework-trace";
 import { flowBoolean, flowJsonText, nodeGraphInputDecodeControl } from "../🧰️graph-core/🟦️.ts";
@@ -43,6 +45,8 @@ export function useFlowOverlayAndRender(core: FlowCoreAfterFlowDispatchAndGestur
   const overlayInFlightRef = useRef(false);
   const overlayDirtyRef = useRef(false);
   const paintOverlaysRef = useRef<() => void>(() => {});
+  const scope = useShellScopeOptional();
+  const labelPalette = useRef<CanvasLabelPalette | null>(null);
   const paintOverlays = useCallback(() => {
     const session = sessionRef.current;
     const labelCanvas = labelCanvasRef.current;
@@ -73,7 +77,7 @@ export function useFlowOverlayAndRender(core: FlowCoreAfterFlowDispatchAndGestur
       if (gpuCanvasRef.current) {
         gpuCanvasRef.current.style.cursor = minimapCursor ?? "";
       }
-      paintDagLabelOverlays(labelJson, labelCanvas, rect.width, rect.height, dpr);
+      paintDagLabelOverlays(labelJson, labelCanvas, rect.width, rect.height, dpr, labelPalette.current ??= resolveCanvasLabelPalette(scope?.rootRef.current ?? labelCanvas));
       publishDagLayoutProbe(labelCanvas, labelJson, (domain, id) => session.entityScreenJson(domain, id));
       const nextSliderJson = flowJsonText(sliderValue);
       setSliderStateJson((prev) => (prev === nextSliderJson ? prev : nextSliderJson));
@@ -93,7 +97,7 @@ export function useFlowOverlayAndRender(core: FlowCoreAfterFlowDispatchAndGestur
         overlayDirtyRef.current = false;
         paintOverlaysRef.current();
       });
-  }, []);
+  }, [scope]);
   paintOverlaysRef.current = paintOverlays;
 
   /** 🖼️ Presents one frame, and coalesces instead of pre-empting.
@@ -141,7 +145,7 @@ export function useFlowOverlayAndRender(core: FlowCoreAfterFlowDispatchAndGestur
   }, [surfaceId]);
   renderFlowRef.current = renderFlow;
 
-  return { paintOverlays, renderFlow };
+  return { labelPalette, paintOverlays, renderFlow };
 }
 //#endregion FlowGraphCanvasHost
 //#endregion 🔖️flow-graph-canvas-host

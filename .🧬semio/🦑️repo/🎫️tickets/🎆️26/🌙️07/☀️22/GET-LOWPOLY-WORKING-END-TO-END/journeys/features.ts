@@ -7,7 +7,7 @@ import type { Instance, Journey, Kit, Seat, Vector } from "../lowpoly-journeys.t
 type Named = Instance & { label: string };
 
 export default (kit: Kit): Record<string, Journey> => {
-  const { MODEL, VIEWER, url, matrix, sleep, until, timed, press, closePanels, command, utility, tool, engagement, scene, selection, bounds, textures, triangleCount, visibleTriangle, project, clickWorld, grip, settled, repainted, rendered, shot, boot, addPrimitiveFromCatalogue, pickObject, add, sub, times } = kit;
+  const { MODEL, VIEWER, matrix, sleep, until, timed, press, closePanels, command, utility, tool, engagement, scene, selection, bounds, textures, triangleCount, visibleTriangle, project, clickWorld, grip, settled, repainted, rendered, shot, boot, addPrimitiveFromCatalogue, pickObject, add, sub, times } = kit;
   const EXAMPLES: Record<string, RegExp> = { house: /house|haus/iu, tree: /tree|baum/iu, car: /\bcar\b|auto/iu, character: /character|figur|charakter/iu, crate: /crate|kiste/iu };
   const mod = process.platform === "darwin" ? "Meta" : "Control";
   const node = (key: string) => `[data-ui-node-key="${key}"]`;
@@ -15,6 +15,7 @@ export default (kit: Kit): Record<string, Journey> => {
   const instances = async (seat: Seat) => (await scene(seat)).instances as Named[];
   const count = async (seat: Seat) => (await instances(seat)).length;
   const meshes = (seat: Seat, host = MODEL) => seat.page.locator(host).first().getAttribute("data-meshes-json");
+  const geometry = (state: Awaited<ReturnType<typeof scene>>) => JSON.stringify([state.instances, [...state.meshes].map(([id, mesh]) => [id, mesh.positions, mesh.indices])]);
   const transforms = async (seat: Seat) => JSON.stringify((await instances(seat)).map(entry => [entry.position, entry.rotation, entry.scale]));
   const shortcut = async (seat: Seat, keys: string) => {
     await seat.page.locator(MODEL).first().focus();
@@ -79,6 +80,63 @@ export default (kit: Kit): Record<string, Journey> => {
     await closePanels(seat);
     return [first, second] as const;
   }
+
+
+  const artifactFaceOwner: Journey = async seat => {
+    await boot(seat);
+    const original = (await instances(seat))[0];
+    assert(original, "a boot object is required");
+    const existing = new Set((await instances(seat)).map(entry => entry.id));
+    await addPrimitiveFromCatalogue(seat, "plane");
+    const target = await until("the separate plane", async () => (await instances(seat)).find(entry => !existing.has(entry.id)));
+    const pane = await scene(seat);
+    const plane = pane.meshes.get(target.meshId);
+    assert(plane?.faceIds?.length, "the target plane has an authored face");
+    const faceId = plane.faceIds[0]!;
+    const row = (key: string) => seat.page.locator(`[data-slot="tree-item-row"]${node(key)}`).first();
+    const targetKey = `lowpoly-document.${target.id}`;
+    const group = row(`${targetKey}.face.group`);
+    const face = row(`${targetKey}.face.${faceId}`);
+    await panel(seat, "artifact", `[data-slot="tree-item-row"]${node(targetKey)}`);
+    if (await row(targetKey).getAttribute("aria-expanded") !== "true") await row(targetKey).click();
+    await group.waitFor({ timeout: 30_000 });
+    if (await group.getAttribute("aria-expanded") !== "true") await group.click();
+    await face.waitFor({ timeout: 30_000 });
+    await row(`lowpoly-document.${original.id}`).click();
+    await until("a different active mesh", async () => (await selection(seat)).activeObjectId === original.id);
+    const meshOf = async (id: string) => {
+      const current = await scene(seat);
+      const instance = current.instances.find(entry => entry.id === id);
+      return instance && current.meshes.get(instance.meshId);
+    };
+    const normal = (mesh: NonNullable<Awaited<ReturnType<typeof meshOf>>>) => {
+      let sum: Vector = [0, 0, 0];
+      for (let t = 0; t < (mesh.faceIds?.length ?? 0); t++) {
+        if (mesh.faceIds![t] !== faceId) continue;
+        const p = mesh.indices.slice(t * 3, t * 3 + 3).map(index => mesh.positions.slice(index * 3, index * 3 + 3) as Vector);
+        sum = add(sum, kit.cross(sub(p[1]!, p[0]!), sub(p[2]!, p[0]!)));
+      }
+      const magnitude = Math.hypot(...sum);
+      assert(magnitude > 0, "the authored plane face has nonzero area");
+      return times(sum, 1 / magnitude);
+    };
+    const unrelated = await meshOf(original.id);
+    assert(unrelated, "active mesh is resident");
+    const before = normal(plane);
+    await face.click({ button: "right" });
+    const flip = seat.page.getByRole("menuitem", { name: /flip normal|normale umkehren/iu }).first();
+    await timed(seat, "flip the named Artifact face", () => flip.click(), () => until("opposite winding on the named plane only", async () => {
+      const after = await meshOf(target.id);
+      return after !== undefined && kit.dot(normal(after), before) < -0.999;
+    }));
+    assert.deepEqual(await meshOf(original.id), unrelated, "the active mesh must remain unchanged");
+    await shortcut(seat, `${mod}+z`);
+    await until("undo the named flip", async () => {
+      const after = await meshOf(target.id);
+      return after !== undefined && kit.dot(normal(after), before) > 0.999;
+    });
+    assert.deepEqual(await meshOf(original.id), unrelated);
+  };
 
   const gallery = (example: string): Journey => async seat => {
     await boot(seat);
@@ -274,7 +332,6 @@ export default (kit: Kit): Record<string, Journey> => {
     const initial = await scene(seat);
     const before = textures(initial);
     const beforePixels = await texturePixels(seat, before);
-    const geometry = (state: Awaited<ReturnType<typeof scene>>) => JSON.stringify([state.instances, [...state.meshes].map(([id, mesh]) => [id, mesh.positions, mesh.indices])]);
     const originalGeometry = geometry(initial);
     await seat.page.locator(MODEL).first().evaluate(host => {
       const records: string[] = [];
@@ -423,22 +480,35 @@ export default (kit: Kit): Record<string, Journey> => {
     await shot(seat, "viewer");
   };
 
-  const phone: Journey = async seat => {
-    const context = await seat.page.context().browser()!.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, locale: seat.lang === "de" ? "de-DE" : "en-US" });
-    const page = await context.newPage();
-    page.on("pageerror", error => { seat.fatal ??= `pageerror on the phone: ${error.message}`; });
-    page.on("console", message => { if (message.type() === "error" || /input #\d+ \S+ refused|actor-instance-lost/u.test(message.text())) seat.fatal ??= message.text().slice(0, 300); });
-    await page.goto(url, { waitUntil: "commit" });
-    const touch: Seat = { ...seat, page };
-    await until("a published mesh", async () => (await scene(touch)).meshes.size > 0, 180_000);
-    await sleep(3_000);
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    assert(overflow <= 0, `the page overflows the phone by ${overflow} px`);
-    const at = await project(touch, (await visibleTriangle(touch)).centre);
-    await timed(seat, "touch select", () => page.touchscreen.tap(at.x, at.y), () => until("a touch selection", async () => (await selection(touch)).selectedIds.length > 0));
-    await page.screenshot({ path: `${seat.out}/phone-touch.png` });
-    assert(!seat.fatal, seat.fatal ?? "");
-    await context.close();
+  const touchDevice = (name: "phone" | "tablet"): Journey => async seat => {
+    const { page } = seat;
+    const checkLayout = async () => {
+      const viewport = page.viewportSize()!;
+      const layout = await page.evaluate(() => ({
+        width: window.innerWidth,
+        scroll: document.documentElement.scrollWidth,
+        points: navigator.maxTouchPoints,
+      }));
+      assert(layout.points > 0, "the browser has no touch input");
+      assert(Math.abs(layout.width - viewport.width) <= 1, "the page did not adopt the device viewport");
+      assert(layout.scroll <= layout.width + 1, `the ${name} page overflows by ${layout.scroll - layout.width} px`);
+      await rendered(seat);
+    };
+    await boot(seat);
+    await checkLayout();
+    const at = await project(seat, (await visibleTriangle(seat)).centre);
+    const selected = await timed(seat, "touch select", () => page.touchscreen.tap(at.x, at.y), () => until("a touch selection", async () => {
+      const current = (await selection(seat)).selectedIds;
+      return current.length === 1 ? current[0]! : null;
+    }));
+    await shot(seat, `${name}-touch`);
+    if (name === "tablet") {
+      const { width, height } = page.viewportSize()!;
+      await page.setViewportSize({ width: height, height: width });
+      await checkLayout();
+      assert.deepEqual((await selection(seat)).selectedIds, [selected], "rotating the tablet retains selection");
+      await shot(seat, "tablet-landscape");
+    }
   };
 
   /** 🔁️ Time from one input to the next change of a published attribute, watched every frame. */
@@ -520,6 +590,7 @@ export default (kit: Kit): Record<string, Journey> => {
     "object-copy-paste": copyPaste,
     "object-join": join,
     "object-group": group,
+    "artifact-face-owner": artifactFaceOwner,
     "mirror-offset": mirrorOffset,
     "paint-3d": paint3d,
     "colour-picker": colourPicker,
@@ -528,7 +599,8 @@ export default (kit: Kit): Record<string, Journey> => {
     "png-import": pngImport(false),
     "png-import-staged": pngImport(true),
     viewer,
-    "phone-touch": phone,
+    "phone-touch": touchDevice("phone"),
+    "tablet-touch": touchDevice("tablet"),
     "latency-select": latencySelect,
     "latency-drag": latencyDrag,
     "latency-stroke": latencyStroke,

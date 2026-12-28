@@ -1,0 +1,104 @@
+[
+  {
+    "label": "unrelated workspace package",
+    "reference": "version = 4\n[[package]]\nname = \"picture\"\nversion = \"1.0.0\"\ndependencies = [\"codec\"]\n[[package]]\nname = \"codec\"\nversion = \"2.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n[[package]]\nname = \"other\"\nversion = \"1.0.0\"\n",
+    "candidate": "version = 4\n[[package]]\nname = \"picture\"\nversion = \"1.0.0\"\ndependencies = [\"codec\"]\n[[package]]\nname = \"codec\"\nversion = \"2.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n[[package]]\nname = \"other\"\nversion = \"2.0.0\"\n",
+    "equivalent": true
+  },
+  {
+    "label": "physical order and qualified dependency",
+    "reference": "version = 4\n[[package]]\nname = \"picture\"\nversion = \"1.0.0\"\ndependencies = [\"codec\"]\n[[package]]\nname = \"codec\"\nversion = \"2.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n",
+    "candidate": "version = 4\n[[package]]\nname = \"codec\"\nversion = \"2.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n[[package]]\nname = \"picture\"\nversion = \"1.0.0\"\ndependencies = [\"codec 2.0.0 (registry+https://github.com/rust-lang/crates.io-index)\"]\n",
+    "equivalent": true
+  },
+  {
+    "label": "resolved checksum",
+    "reference": "version = 4\n[[package]]\nname = \"picture\"\nversion = \"1.0.0\"\ndependencies = [\"codec\"]\n[[package]]\nname = \"codec\"\nversion = \"2.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n",
+    "candidate": "version = 4\n[[package]]\nname = \"picture\"\nversion = \"1.0.0\"\ndependencies = [\"codec\"]\n[[package]]\nname = \"codec\"\nversion = \"2.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"\n",
+    "equivalent": false
+  },
+  {
+    "label": "resolved source",
+    "reference": "version = 4\n[[package]]\nname = \"picture\"\nversion = \"1.0.0\"\ndependencies = [\"codec\"]\n[[package]]\nname = \"codec\"\nversion = \"2.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n",
+    "candidate": "version = 4\n[[package]]\nname = \"picture\"\nversion = \"1.0.0\"\ndependencies = [\"codec\"]\n[[package]]\nname = \"codec\"\nversion = \"2.0.0\"\nsource = \"registry+https://example.com/index\"\nchecksum = \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n",
+    "equivalent": false
+  },
+  {
+    "label": "new edge",
+    "reference": "version = 4\n[[package]]\nname = \"picture\"\nversion = \"1.0.0\"\ndependencies = [\"codec\"]\n[[package]]\nname = \"codec\"\nversion = \"2.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n",
+    "candidate": "version = 4\n[[package]]\nname = \"picture\"\nversion = \"1.0.0\"\ndependencies = [\"codec\", \"other\"]\n[[package]]\nname = \"codec\"\nversion = \"2.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n[[package]]\nname = \"other\"\nversion = \"1.0.0\"\n",
+    "equivalent": false
+  },
+  {
+    "label": "missing edge",
+    "reference": "version = 4\n[[package]]\nname = \"picture\"\nversion = \"1.0.0\"\ndependencies = [\"codec\"]\n[[package]]\nname = \"codec\"\nversion = \"2.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n",
+    "candidate": "version = 4\n[[package]]\nname = \"picture\"\nversion = \"1.0.0\"\ndependencies = []\n[[package]]\nname = \"codec\"\nversion = \"2.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n",
+    "equivalent": false
+  },
+  {
+    "label": "missing dependency package",
+    "reference": "version = 4\n[[package]]\nname = \"picture\"\nversion = \"1.0.0\"\ndependencies = [\"codec\"]\n[[package]]\nname = \"codec\"\nversion = \"2.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n",
+    "candidate": "version = 4\n[[package]]\nname = \"picture\"\nversion = \"1.0.0\"\ndependencies = [\"codec\"]\n",
+    "equivalent": false
+  },
+  {
+    "label": "ambiguous dependency",
+    "reference": "version = 4\n[[package]]\nname = \"picture\"\nversion = \"1.0.0\"\ndependencies = [\"codec\"]\n[[package]]\nname = \"codec\"\nversion = \"2.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n",
+    "candidate": "version = 4\n[[package]]\nname = \"picture\"\nversion = \"1.0.0\"\ndependencies = [\"codec\"]\n[[package]]\nname = \"codec\"\nversion = \"2.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n[[package]]\nname = \"codec\"\nversion = \"3.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n",
+    "equivalent": false
+  },
+  {
+    "label": "duplicate package in lock",
+    "reference": "version = 4\n[[package]]\nname = \"picture\"\nversion = \"1.0.0\"\ndependencies = [\"codec\"]\n[[package]]\nname = \"codec\"\nversion = \"2.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n",
+    "candidate": "version = 4\n[[package]]\nname = \"picture\"\nversion = \"1.0.0\"\ndependencies = [\"codec\"]\n[[package]]\nname = \"codec\"\nversion = \"2.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n[[package]]\nname = \"codec\"\nversion = \"2.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n",
+    "equivalent": false
+  },
+  {
+    "label": "duplicate dependency",
+    "reference": "version = 4\n[[package]]\nname = \"picture\"\nversion = \"1.0.0\"\ndependencies = [\"codec\"]\n[[package]]\nname = \"codec\"\nversion = \"2.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n",
+    "candidate": "version = 4\n[[package]]\nname = \"picture\"\nversion = \"1.0.0\"\ndependencies = [\"codec\", \"codec\"]\n[[package]]\nname = \"codec\"\nversion = \"2.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n",
+    "equivalent": false
+  },
+  {
+    "label": "unknown package metadata",
+    "reference": "version = 4\n[[package]]\nname = \"picture\"\nversion = \"1.0.0\"\ndependencies = [\"codec\"]\n[[package]]\nname = \"codec\"\nversion = \"2.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n",
+    "candidate": "version = 4\n[[package]]\nname = \"picture\"\nversion = \"1.0.0\"\ndependencies = [\"codec\"]\n[[package]]\nname = \"codec\"\nversion = \"2.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\nunknown = \"value\"\n",
+    "equivalent": false
+  },
+  {
+    "label": "unknown workspace metadata",
+    "reference": "version = 4\n[[package]]\nname = \"picture\"\nversion = \"1.0.0\"\ndependencies = [\"codec\"]\n[[package]]\nname = \"codec\"\nversion = \"2.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n",
+    "candidate": "metadata = { any = true }\nversion = 4\n[[package]]\nname = \"picture\"\nversion = \"1.0.0\"\ndependencies = [\"codec\"]\n[[package]]\nname = \"codec\"\nversion = \"2.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n",
+    "equivalent": false
+  },
+  {
+    "label": "unused patches",
+    "reference": "version = 4\n[[package]]\nname = \"picture\"\nversion = \"1.0.0\"\ndependencies = [\"codec\"]\n[[package]]\nname = \"codec\"\nversion = \"2.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n",
+    "candidate": "version = 4\n[[package]]\nname = \"picture\"\nversion = \"1.0.0\"\ndependencies = [\"codec\"]\n[[package]]\nname = \"codec\"\nversion = \"2.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n\n[[patch.unused]]\nname = \"codec\"\nversion = \"3.0.0\"\n",
+    "equivalent": false
+  },
+  {
+    "label": "lock format",
+    "reference": "version = 4\n[[package]]\nname = \"picture\"\nversion = \"1.0.0\"\ndependencies = [\"codec\"]\n[[package]]\nname = \"codec\"\nversion = \"2.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n",
+    "candidate": "version = 3\n[[package]]\nname = \"picture\"\nversion = \"1.0.0\"\ndependencies = [\"codec\"]\n[[package]]\nname = \"codec\"\nversion = \"2.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n",
+    "equivalent": false
+  },
+  {
+    "label": "malformed TOML",
+    "reference": "version = 4\n[[package]]\nname = \"picture\"\nversion = \"1.0.0\"\ndependencies = [\"codec\"]\n[[package]]\nname = \"codec\"\nversion = \"2.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n",
+    "candidate": "version = 4\n[[package]]\nname = \"picture\"\nversion = \"1.0.0\"\ndependencies = [\"codec\"]\n[[package]]\nname = \"codec\"\nversion = \"2.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\nbroken = [\n",
+    "equivalent": false
+  },
+  {
+    "label": "missing local root",
+    "reference": "version = 4\n[[package]]\nname = \"picture\"\nversion = \"1.0.0\"\ndependencies = [\"codec\"]\n[[package]]\nname = \"codec\"\nversion = \"2.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n",
+    "candidate": "version = 4\n[[package]]\nname = \"another\"\nversion = \"1.0.0\"\ndependencies = [\"codec\"]\n[[package]]\nname = \"codec\"\nversion = \"2.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n",
+    "equivalent": false
+  },
+  {
+    "label": "transitive package version",
+    "reference": "version = 4\n[[package]]\nname = \"picture\"\nversion = \"1.0.0\"\ndependencies = [\"codec\"]\n[[package]]\nname = \"codec\"\nversion = \"2.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\ndependencies = [\"indirect\"]\nchecksum = \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n[[package]]\nname = \"other\"\nversion = \"1.0.0\"\n\n[[package]]\nname = \"indirect\"\nversion = \"1.0.0\"\n",
+    "candidate": "version = 4\n[[package]]\nname = \"picture\"\nversion = \"1.0.0\"\ndependencies = [\"codec\"]\n[[package]]\nname = \"codec\"\nversion = \"2.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\ndependencies = [\"indirect\"]\nchecksum = \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n[[package]]\nname = \"other\"\nversion = \"1.0.0\"\n\n[[package]]\nname = \"indirect\"\nversion = \"1.0.1\"\n",
+    "equivalent": false
+  }
+]

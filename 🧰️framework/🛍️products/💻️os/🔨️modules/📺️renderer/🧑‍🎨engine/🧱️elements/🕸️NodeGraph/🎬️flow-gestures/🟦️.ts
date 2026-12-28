@@ -3,6 +3,7 @@
  * 🧱️ Child hook module of {@link ../🟦️.tsx | FlowGraphCanvasHost}: `useFlowDispatchAndGestures` runs the original statements in order and returns the bindings later hooks and the render read; the component merges them into the shared core object.
  */
 
+import { surfaceActionArgs } from "../../🗣️Interpreter/🌉️scene-host-contract/surface-action.ts";
 import {
   useCallback,
   useEffect,
@@ -44,7 +45,7 @@ export type FlowCoreAfterFlowDispatchAndGestures = FlowCoreAfterFlowSurfaceState
 export function useFlowDispatchAndGestures(core: FlowCoreAfterFlowSurfaceState) {
   const { scene, surfaceId, controllerId, onAction, sessionRef, schedulerRef, containerRef } = core;
   const dispatch = useCallback(
-    (action: string, args?: Record<string, unknown>) => onAction({ controllerId, action, args: { surfaceId, ...args } }),
+    (action: string, args?: Record<string, unknown>) => onAction({ controllerId, action, args: surfaceActionArgs(surfaceId, args) }),
     [controllerId, onAction, surfaceId],
   );
 

@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "name": "focus moves",
+      "mounted": [
+        "main",
+        "preview"
+      ],
+      "expected": true
+    },
+    {
+      "name": "window retires",
+      "mounted": [
+        "preview"
+      ],
+      "expected": false
+    },
+    {
+      "name": "same id remounts",
+      "mounted": [
+        "preview",
+        "main"
+      ],
+      "remount": true,
+      "expected": false
+    }
+  ]
+}

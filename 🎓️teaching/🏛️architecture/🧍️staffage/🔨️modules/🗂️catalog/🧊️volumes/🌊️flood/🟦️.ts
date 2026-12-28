@@ -1,6 +1,6 @@
 /** 🌊️ The air around a set of meshes (C31): every triangle is a wall, the space between the walls is flooded from outside the bounding box, and a point is reached when the flood arrives at it without crossing a triangle.
  *
- * The space is a sparse grid of two levels: blocks of {@link FLOOD_BLOCK}³ cells; a block no triangle touches is one node of the flood, a block with triangles keeps its cells as rows of bits along x, and the flood runs row by row. A cell that a triangle touches (separating-axis test of the triangle against the closed cell) is a wall cell, so a gap of at most one cell is always closed and a gap of two cells is always open. A point in a wall cell is reached when it sees the centre of a reached cell at most {@link FLOOD_LIMITS}.sightCells away along a straight segment that no triangle crosses (exact, so a wall thinner than a cell still separates).
+ * The space is a sparse grid of two levels: blocks of {@link FLOOD_BLOCK}³ cells; a block no triangle touches is one node of the flood, a block with triangles keeps its cells as rows of bits along x, and the flood runs row by row. A cell that a triangle touches (separating-axis test of the triangle against the closed cell) is a wall cell (the cells a triangle touches are those of a convex set, so a box of cells whose eight corner cells it touches is marked at once), so a gap of at most one cell is always closed and a gap of two cells is always open. A point in a wall cell is reached when it sees the centre of a reached cell at most {@link FLOOD_LIMITS}.sightCells away along a straight segment that no triangle crosses (exact, so a wall thinner than a cell still separates).
  *
  * THE REFERENCE is the connected-component labelling of scipy on a trimesh voxelisation in `🧪️tests/🧊️volumes-flood/🐍️.py`.
  *
@@ -28,6 +28,7 @@ const CHUNK = 1024;
 const JITTER: Vec = [0.3719, 0.6143, 0.4327];
 const EDGE = 1e-7;
 const [FREE, WALL, REACHED] = [0, 1, 2];
+const BULK_CELLS = 16;
 
 const OFFSETS: readonly (readonly [number, number, number])[] = (() => {
   const r = FLOOD_LIMITS.sightCells;
@@ -117,7 +118,7 @@ function build(walls: readonly FloodMesh[], h: number, tick: () => void, limits:
     }
     return true;
   };
-  const mark = (i: number, j: number, k: number): void => {
+  const mark = (i: number, j: number, k: number, bits: number): void => {
     const b = ((k >> 3) * ny + (j >> 3)) * nx + (i >> 3);
     let at = slot[b]!;
     if (at < 0) {
@@ -134,17 +135,25 @@ function build(walls: readonly FloodMesh[], h: number, tick: () => void, limits:
         reachedRows.push(new Uint8Array(CHUNK * ROWS));
       }
     }
-    wallRows[(at / CHUNK) | 0]![(at % CHUNK) * ROWS + (((k & 7) << 3) | (j & 7))]! |= 1 << (i & 7);
+    wallRows[(at / CHUNK) | 0]![(at % CHUNK) * ROWS + (((k & 7) << 3) | (j & 7))]! |= bits;
     if (lastTriangle[at] !== g) {
       lastTriangle[at] = g;
       pairs.push(at);
       pairs.push(g);
     }
   };
+  const touches = (i: number, j: number, k: number): boolean => overlaps(i + 0.5, j + 0.5, k + 0.5, 0.5 + EDGE, 0.5 + EDGE, 0.5 + EDGE);
+  const whole = (i0: number, i1: number, j0: number, j1: number, k0: number, k1: number): boolean => touches(i0, j0, k0) && touches(i1, j1, k1) && touches(i1, j0, k0) && touches(i0, j1, k1) && touches(i0, j1, k0) && touches(i1, j0, k1) && touches(i0, j0, k1) && touches(i1, j1, k0);
+  const markBox = (i0: number, i1: number, j0: number, j1: number, k0: number, k1: number): void => {
+    for (let k = k0; k <= k1; k++)
+      for (let j = j0; j <= j1; j++)
+        for (let i = i0; i <= i1 && !over; i = (i | 7) + 1) mark(i, j, k, ((FULL << (i & 7)) & (FULL >> Math.max(0, (i | 7) - i1))) & FULL);
+  };
   const raster = (i0: number, i1: number, j0: number, j1: number, k0: number, k1: number): void => {
     if (over || !overlaps((i0 + i1 + 1) / 2, (j0 + j1 + 1) / 2, (k0 + k1 + 1) / 2, (i1 - i0 + 1) / 2 + EDGE, (j1 - j0 + 1) / 2 + EDGE, (k1 - k0 + 1) / 2 + EDGE)) return;
     const di = i1 - i0, dj = j1 - j0, dk = k1 - k0;
-    if (di === 0 && dj === 0 && dk === 0) return mark(i0, j0, k0);
+    if (di === 0 && dj === 0 && dk === 0) return mark(i0, j0, k0, 1 << (i0 & 7));
+    if ((di + 1) * (dj + 1) * (dk + 1) >= BULK_CELLS && whole(i0, i1, j0, j1, k0, k1)) return markBox(i0, i1, j0, j1, k0, k1);
     if (di >= dj && di >= dk) {
       const m = (i0 + i1) >> 1;
       raster(i0, m, j0, j1, k0, k1);

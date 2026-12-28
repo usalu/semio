@@ -3,9 +3,10 @@
  *
  * 🧱️ Child module of {@link ../🟦️.tsx | World3dHost}.
  */
+import { surfaceControlProps } from "../../🛠️ShellHelpers/🎛️surface-controls/🟦️.ts";
 import { editorCanvasOwnsKey } from "../../⌨️editor-input/🟦️.ts";
 import { useEffect, useId, useMemo, useState, type RefObject } from "../../⚛️react-port/🟦️.ts";
-import { Bone, BufferGeometry, DirectionalLight, Matrix4, PointLight, Skeleton, SkinnedMesh, SpotLight, type Group } from "@semio-tech/ui-react";
+import { SharedBorderRow, Bone, BufferGeometry, DirectionalLight, Matrix4, PointLight, Skeleton, SkinnedMesh, SpotLight, type Group } from "@semio-tech/ui-react";
 import { readRigLane, rigProblemMessage } from "./🧬️lane/🟦️.ts";
 import { createRigTransportStore } from "./⏯️transport/🟦️.ts";
 import { createRigStage, rigAwaitsStage, type RigStage, type RigView } from "./🎭️stage/🟦️.ts";
@@ -22,13 +23,12 @@ export function WorldRig({ keyBound, drawable, rigJson, hostRef, groupRef, local
   readonly keyBound: (event: KeyboardEvent) => boolean;
   readonly hostRef: RefObject<HTMLDivElement | null>;
   readonly groupRef: RefObject<Group | null>;
-  readonly locale: string | undefined;
+  readonly locale: string;
 }) {
   const id = useId();
   const reading = useMemo(() => readRigLane(rigJson), [rigJson]);
   const lane = reading.lane;
   const [store] = useState(createRigTransportStore);
-  const language = locale ?? (typeof document !== "undefined" ? document.documentElement.lang : "");
 
   useEffect(() => {
     store.send({ type: "clips", clips: lane?.clips ?? [] });
@@ -93,7 +93,11 @@ export function WorldRig({ keyBound, drawable, rigJson, hostRef, groupRef, local
     return () => host.removeEventListener("keydown", onKey);
   }, [drawable, hostRef, keyBound, lane, store]);
 
-  if (!lane) return reading.problems.length ? <p role="status" data-slot="rig-fault" tabIndex={0} style={{ bottom: "var(--window-frame-bottom-clearance, 0px)" }} className="absolute inset-x-0 z-30 m-0 max-h-[50%] overflow-y-auto overscroll-contain border-t bg-background px-single py-1 text-sm text-foreground [overflow-wrap:anywhere]">{rigProblemMessage(reading.problems[0]!.code, language)}</p> : null;
+  if (!lane) return reading.problems.length ? (
+    <SharedBorderRow orientation="vertical" role="status" data-slot="rig-fault" {...surfaceControlProps} className="pointer-events-auto z-30 min-h-0 max-h-[50%] shrink-0 bg-background text-sm text-foreground">
+      <p tabIndex={0} data-shared-border-cell="" className="m-0 min-h-0 overflow-y-auto overscroll-contain px-single py-1 [overflow-wrap:anywhere]">{rigProblemMessage(reading.problems[0]!.code, locale)}</p>
+    </SharedBorderRow>
+  ) : null;
   if (!drawable || (lane.clips.length === 0 && lane.cameras.length === 0)) return null;
-  return <RigTransportBar id={id} store={store} clips={lane.clips} cameras={lane.cameras} locale={language} />;
+  return <RigTransportBar id={id} store={store} clips={lane.clips} cameras={lane.cameras} locale={locale} />;
 }

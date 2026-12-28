@@ -13,6 +13,10 @@ pub trait RetainedWireByteSource{
  fn byte_at(&self,index:usize)->Option<u8>;
  /// 🧵️ Borrows a contiguous run when the source holds it in one piece.
  fn contiguous(&self,_start:usize,_length:usize)->Option<&[u8]>{None}
+ /// 🪟️ Borrows a nonempty prefix of the requested run without crossing its storage boundary.
+ fn contiguous_prefix(&self, start: usize, maximum: usize) -> Option<&[u8]> {
+     self.contiguous(start, maximum).filter(|bytes| !bytes.is_empty())
+ }
 }
 impl RetainedWireByteSource for [u8]{
  fn original_source_identity(&self)->OriginalWireSourceIdentity{OriginalWireSourceIdentity{range_start:0,address:self.as_ptr()as usize,extent:self.len(),authority:None}}
@@ -28,6 +32,9 @@ impl<T:RetainedWireByteSource+?Sized> RetainedWireByteSource for &T{
  fn original_source_identity(&self)->OriginalWireSourceIdentity{(**self).original_source_identity()}
  fn byte_at(&self,index:usize)->Option<u8>{(**self).byte_at(index)}
  fn contiguous(&self,start:usize,length:usize)->Option<&[u8]>{(**self).contiguous(start,length)}
+ fn contiguous_prefix(&self, start: usize, maximum: usize) -> Option<&[u8]> {
+     (**self).contiguous_prefix(start, maximum)
+ }
 }
 
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
@@ -217,5 +224,23 @@ pub(crate) mod tests;
 mod paged_bytes;
 pub use paged_bytes::RetainedWireBytesDecode;
 
-impl<const N:usize> RetainedWireByteSource for semio_framework_value::paged::PagedBytes<N>{fn original_source_identity(&self)->OriginalWireSourceIdentity{OriginalWireSourceIdentity{range_start:0,address:self.retained_bytes().contiguous_at(0).map_or(self as*const Self as usize,|page|page.as_ptr()as usize),extent:self.len(),authority:None}}fn byte_at(&self,index:usize)->Option<u8>{self.retained_bytes().get(index).copied()}}
+impl<const N: usize> RetainedWireByteSource for semio_framework_value::paged::PagedBytes<N> {
+    fn original_source_identity(&self) -> OriginalWireSourceIdentity {
+        OriginalWireSourceIdentity {
+            range_start: 0,
+            address: self.contiguous_at(0).map_or(self as *const Self as usize, |page| page.as_ptr() as usize),
+            extent: self.len(),
+            authority: None,
+        }
+    }
+
+    fn byte_at(&self, index: usize) -> Option<u8> {
+        self.retained_bytes().get(index).copied()
+    }
+
+    fn contiguous_prefix(&self, start: usize, maximum: usize) -> Option<&[u8]> {
+        let page = self.contiguous_at(start)?;
+        page.get(..page.len().min(maximum)).filter(|bytes| !bytes.is_empty())
+    }
+}
 

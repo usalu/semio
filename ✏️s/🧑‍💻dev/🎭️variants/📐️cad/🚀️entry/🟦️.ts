@@ -1,9 +1,11 @@
 import { bootFrameworkOsDev } from "@semio-tech/framework-os-dev";
 import { composeSpecificOsCatalogV1 } from "@semio-tech/s-dev-catalog-ts";
+import { installCadContributionsReceiverV1 } from "@semio-tech/cad-cad-ts/standards/1/subsets/any/editor/engine/runtime";
 import { S_FORMAT_CATALOG_V1 } from "../../../🚀️entry/🧭️format-catalog/🟦️.ts";
 
 const variant = import.meta.env.VITE_SEMIO_PLUGIN;
 if (variant !== "cad") throw Error("CAD Dev entry requires the CAD variant");
+installCadContributionsReceiverV1(window);
 const operation = new AbortController();
 window.addEventListener("pagehide", () => operation.abort(), { once: true });
 const admission = {

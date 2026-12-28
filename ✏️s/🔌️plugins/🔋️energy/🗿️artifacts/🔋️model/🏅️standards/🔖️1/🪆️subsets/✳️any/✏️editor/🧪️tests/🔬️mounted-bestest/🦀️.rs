@@ -119,3 +119,24 @@ async fn one_action_applies_natively_and_undoes_and_redoes() {
         assert_eq!(applied, "Mounted rename");
     }
 }
+
+
+/// ⛰️ The native action receiver carries an elevation argument through retained publication on a mounted BESTEST model.
+#[semio_framework_async_macros::async_test]
+async fn original_elevation_action_updates_the_mounted_bestest_site() {
+    let mut fixture = include_str!("🔣️elevation.csv").trim().split(',');
+    let action = fixture.next().expect("action");
+    let argument = fixture.next().expect("argument");
+    let initial: f64 = fixture.next().expect("initial elevation").parse().unwrap();
+    let changed: f64 = fixture.next().expect("changed elevation").parse().unwrap();
+    assert!(fixture.next().is_none());
+    let mut pane = bestest_pane().await;
+    assert_eq!(pane.0.snapshot().expect("initial projection").model.read().site.elevation_m, initial);
+    for value in [changed, changed] {
+        let args = DslValue::Object(vec![(argument.to_owned(), DslValue::float(value))]);
+        laws::dispatch_fixture_action(&mut pane.0, action, Some(args), &laws::meta("local"), &mut laws::fixture_identity(), pane.1.cx(), MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("native elevation action is admitted");
+        laws::settle_registered_typed_operation(&mut pane.0, laws::meta("local").instance_id, laws::fixture_mounted_policy(), &mut laws::fixture_identity(), pane.1.cx()).await.expect("native elevation action settles");
+        assert_eq!(pane.0.snapshot().expect("changed projection").model.read().site.elevation_m, value);
+    }
+    laws::close_registered_fixture_app(&mut pane.0, laws::fixture_mounted_policy(), pane.1.cx()).expect("close mounted editor");
+}

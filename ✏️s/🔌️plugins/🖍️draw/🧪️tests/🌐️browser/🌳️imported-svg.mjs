@@ -19,7 +19,7 @@ export async function waitImportedSvgTree(page,count,timeout=120000){
 
 /** 🧾️ Captures whether the exact selected SVG reached the worker and replaced the editable tree. */
 export async function uploadSvgAndWaitForTree(page, chooser, file, count, record) {
- const started = await page.evaluate(() => performance.now());
+ const started = await page.evaluate(() => { localStorage.setItem("SEMIO_RUNTIME_DIAGNOSTICS_HOP_TRACE", "1"); globalThis.dispatchEvent(new Event("semio-runtime-diagnostics-changed")); return performance.now(); });
  let selected = [];
  try {
   await chooser.setFiles(file);

@@ -76,6 +76,7 @@ semio_plugin::app_commands! {
         "worldPointerDown" as "world-pointer-down" => world_pointer_down::WorldPointerDown,
         "worldPointerMove" as "world-pointer-move" => world_pointer_move::WorldPointerMove,
         "worldPointerUp" as "world-pointer-up" => world_pointer_up::WorldPointerUp,
+        "worldPointerCancel" as "world-pointer-cancel" => world_pointer_cancel::WorldPointerCancel,
         "updatePrimitive" as "update-primitive" => update_primitive::UpdatePrimitive,
         "knife" as "knife" => knife::Knife,
         "knifePath" as "knife-path" => knife_path::KnifePath,
@@ -123,7 +124,7 @@ semio_plugin::app_commands! {
 }
 
 use camera::{camera_view, frame_camera, set_camera};
-use operation::{adjust_operation, canvas_escape, world_pointer_down, world_pointer_move, world_pointer_up, cancel_operation, confirm_operation, repeat_operation, start_operation, toggle_snapping, update_operation};
+use operation::{adjust_operation, canvas_escape, world_pointer_down, world_pointer_move, world_pointer_up, world_pointer_cancel, cancel_operation, confirm_operation, repeat_operation, start_operation, toggle_snapping, update_operation};
 use chrome::toggle_show_edges;
 use engagement::{engagement_input, engagement_submit};
 use document::{replace_snapshot_json, set_snapshot_json};

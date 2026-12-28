@@ -37,6 +37,17 @@ def identity(args):
             values[name] = "off" if value in OFF else "fat" if value in ("", "yes", "on", "true", "y", "fat") else value
         else:
             values[name] = value
+    emit, types = [], set()
+    for index, a in enumerate(args):
+        for flag, into in (("--emit", emit), ("--crate-type", None)):
+            value = args[index + 1] if a == flag and index + 1 < len(args) else a[len(flag) + 1:] if a.startswith(flag + "=") else None
+            if value is None:
+                continue
+            if into is None:
+                types.update(v for v in value.split(",") if v not in ("lib", "rlib", ""))
+            else:
+                into.extend(v.split("=")[0] for v in value.split(","))
+    kind = (";emit=metadata" if emit and "link" not in emit else "") + (";types=" + "+".join(sorted(types)) if types else "")
     return ";".join([
         "opt-level=" + values.get("opt-level", "0"),
         "lto=" + values.get("lto", "-"),

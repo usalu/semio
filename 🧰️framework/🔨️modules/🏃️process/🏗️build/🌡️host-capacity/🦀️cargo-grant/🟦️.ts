@@ -228,7 +228,8 @@ export function readCargoUnitsHintV1(directory:string,lineage:readonly string[])
  * @see ./🧬️schema/🔣️.json (`Policy.peakHints`) */
 export type CargoUnitKindV1="metadata"|"linked";
 const unitKinds:readonly CargoUnitKindV1[]=["metadata","linked"];
-const peakHintPath=(directory:string,kind:CargoUnitKindV1,packageName:string):string|undefined=>new RegExp(policy.peakHints.packagePattern,"u").test(packageName)?join(directory,policy.peakHints.directory,kind,`${packageName}.json`):undefined;
+/** 🛣️ The one place that names the file of a peak hint. */
+export const cargoPeakHintPathV1=(directory:string,kind:CargoUnitKindV1,packageName:string):string|undefined=>new RegExp(policy.peakHints.packagePattern,"u").test(packageName)?join(directory,policy.peakHints.directory,kind,`${packageName}.json`):undefined;
 /** 🔎️ The package a Cargo invocation class names (`cargo:<subcommand>:<package>`), undefined for a class of no single package. */
 export function cargoLineagePackageV1(lineage:readonly string[]):string|undefined{
  const parts=(lineage[lineage.length-1]??"").split(":");
@@ -238,7 +239,7 @@ export function cargoLineagePackageV1(lineage:readonly string[]):string|undefine
  * @see ./🧬️schema/🔣️.json (`Policy.peakHints`) */
 export function writeCargoPeakHintV1(directory:string,kind:CargoUnitKindV1,packageName:string,megabytes:number):void{
  try{
-  const path=peakHintPath(directory,kind,packageName);
+  const path=cargoPeakHintPathV1(directory,kind,packageName);
   if(path===undefined||!Number.isSafeInteger(megabytes)||megabytes<=0)return;
   const known=readCargoPeakHintV1(directory,kind,packageName);
   if(known!==undefined&&known>=megabytes)return;
@@ -247,7 +248,7 @@ export function writeCargoPeakHintV1(directory:string,kind:CargoUnitKindV1,packa
 }
 /** 🔎️ The largest peak a broker left for a package and unit kind, undefined when none was remembered. */
 export function readCargoPeakHintV1(directory:string,kind:CargoUnitKindV1,packageName:string):number|undefined{
- try{const path=peakHintPath(directory,kind,packageName);if(path===undefined)return undefined;const value=JSON.parse(readFileSync(path,"utf8")) as {version?:number;megabytes?:number};return value.version===policy.peakHints.version&&Number.isSafeInteger(value.megabytes)&&value.megabytes!>0?value.megabytes:undefined;}catch{return undefined;}
+ try{const path=cargoPeakHintPathV1(directory,kind,packageName);if(path===undefined)return undefined;const value=JSON.parse(readFileSync(path,"utf8")) as {version?:number;megabytes?:number};return value.version===policy.peakHints.version&&Number.isSafeInteger(value.megabytes)&&value.megabytes!>0?value.megabytes:undefined;}catch{return undefined;}
 }
 /** 🏔️ The largest peak any broker left in `directory`, undefined when none was remembered: the one measured size of the biggest unit this machine met, which the readiness stage start reads beside the peaks of its own runs, so stage admission and broker sizing price from one record.
  * @see ./🧬️schema/🔣️.json (`Policy.peakHints`) */

@@ -1,4 +1,4 @@
-/** 🧊️ The catalog-wide silhouette guard: every one of the 152 assets, in `presentation.defaultPose` at every authored scale, has a body whose bounding box is within one smallest feature of `dimensions` on every axis, whose Hausdorff distance to the drawing is at most two features and whose projection agrees with each depicted view with an IoU of at least 0.92. One physical body: the side elevation, the front elevation, the plan and the volume are projections of the same body. An asset that draws a `body` shape (a part drawn from its body solids) is held to the same distance and the same IoU in every pose that is no key pose, at every authored scale: `everyPose` of the fixture lists those assets, and an asset is listed exactly when it draws such a shape.
+/** 🧊️ The catalog-wide silhouette guard: every asset, in `presentation.defaultPose` at every authored scale, has a body whose bounding box is within one smallest feature of `dimensions` on every axis, whose Hausdorff distance to the drawing is at most two features and whose projection agrees with each depicted view with an IoU of at least 0.92. One physical body: the side elevation, the front elevation, the plan and the volume are projections of the same body. An asset that draws a `body` shape (a part drawn from its body solids) is held to the same distance and the same IoU in every pose that is no key pose, at every authored scale: `everyPose` of the fixture lists those assets, and an asset is listed exactly when it draws such a shape.
  *
  * The drawing side is what `evaluate` draws: filled shapes as areas, open strokes and unfilled outlines at the true width of the member they draw (taken from the volume), a declared section against the volume cut by its plane (the drawing must show every cut face and may show whatever remains visible beyond, thin outlines of the rest).
  *
@@ -101,6 +101,17 @@ const drawsBody = (asset: Asset): boolean =>
   });
 const authoredScales = (asset: Asset) => SCALE_DENOMINATORS.filter((d) => (asset.volumes as Record<string, { status: string }>)[String(d)]?.status === "authored");
 
+/** 📣️ Runs one measurement of the sweep and reports its start and its time on stderr, so that a long shard is never silent. */
+async function reported<T>(what: string, id: string, work: () => Promise<T>): Promise<T> {
+  const started = performance.now();
+  console.error(`[${what}] ${id} start`);
+  try {
+    return await work();
+  } finally {
+    console.error(`[${what}] ${id} ${((performance.now() - started) / 1000).toFixed(1)} s`);
+  }
+}
+
 type Row = { scale: number; view: (typeof VIEWPOINTS)[number]; iou: number; hausdorffM: number; feature: number; sharp?: number; exact?: number };
 type Agreement = { id: string; bbox: { scale: number; ok: boolean; detail: string }[]; rows: Row[] };
 
@@ -172,7 +183,7 @@ export async function sweepFindings(list: readonly (typeof entries)[number][]): 
   const assets: Agreement[] = [];
   for (const entry of list) {
     try {
-      const found = await agreement(entry, false);
+      const found = await reported("asset", entry.folder, () => agreement(entry, false));
       assets.push(found);
       for (const b of found.bbox) if (!b.ok) findings.push(`bbox ${b.detail}`);
       for (const row of found.rows) {
@@ -186,9 +197,10 @@ export async function sweepFindings(list: readonly (typeof entries)[number][]): 
   return { findings, assets };
 }
 
-/** 🧩️ The scenario of shard `index` (from 0) of the {@link SHARDS}: the assets dealt to it are swept completely, every finding is collected, and the shard fails once at the end with the whole list. */
+/** 🧩️ The scenarios of shard `index` (from 0) of the {@link SHARDS}: the assets dealt to it are swept completely, every finding is collected, and the shard fails once at the end with the whole list; the assets of `everyPose` dealt to it are measured in every other pose. */
 export const shardScenarios = (index: number) => {
   const mine = dealt(entries, index, SHARDS);
+  const listed = dealt(vectors.everyPose, index, SHARDS);
   return {
     "asset-agreement": {
       subject: async () => {
@@ -199,7 +211,7 @@ export const shardScenarios = (index: number) => {
       oracle: async () => {
         const assets: unknown[] = [];
         for (const entry of mine) {
-          const found = await agreement(entry, true);
+          const found = await reported("asset with references", entry.folder, () => agreement(entry, true));
           assets.push({
             id: found.id,
             bbox: found.bbox.map((b) => ({ scale: b.scale, ok: b.ok })),
@@ -213,6 +225,18 @@ export const shardScenarios = (index: number) => {
           });
         }
         return { projection: assets };
+      },
+    },
+    "every-pose": {
+      subject: async () => {
+        const rows = [];
+        for (const id of listed) rows.push(await reported("every pose", id, () => everyPose(id, true)));
+        return { projection: rows };
+      },
+      oracle: async () => {
+        const rows = [];
+        for (const id of listed) rows.push(await everyPose(id, false));
+        return { projection: rows };
       },
     },
   };
@@ -299,18 +323,6 @@ export default defineTestAdapter({
         return { projection: { drawsBody: [...drawing].sort() } };
       },
       oracle: () => ({ projection: { drawsBody: [...vectors.everyPose].sort() } }),
-    },
-    "every-pose": {
-      subject: async () => {
-        const rows = [];
-        for (const id of vectors.everyPose) rows.push(await everyPose(id, true));
-        return { projection: rows };
-      },
-      oracle: async () => {
-        const rows = [];
-        for (const id of vectors.everyPose) rows.push(await everyPose(id, false));
-        return { projection: rows };
-      },
     },
   },
 });

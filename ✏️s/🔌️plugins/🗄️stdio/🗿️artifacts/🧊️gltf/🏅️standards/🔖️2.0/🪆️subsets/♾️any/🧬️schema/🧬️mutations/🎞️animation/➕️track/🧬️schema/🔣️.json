@@ -1,0 +1,80 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/stdio/gltf/2.0/any/mutation/change-animation-track/schema.json",
+  "title": "GltfChangeAnimationTrackPayload",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "animation",
+    "sampler",
+    "channel",
+    "remove"
+  ],
+  "properties": {
+    "animation": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "label": {
+          "en": "Animation",
+          "de": "Animation"
+        },
+        "group": "value",
+        "order": 10,
+        "widget": "stepper"
+      }
+    },
+    "sampler": {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/gltf/2.0/any/snapshot.json#/$defs/GltfAnimationSampler",
+      "x-semio-ui": {
+        "label": {
+          "en": "Sampler",
+          "de": "Sampler"
+        },
+        "group": "value",
+        "order": 20
+      }
+    },
+    "channel": {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/gltf/2.0/any/snapshot.json#/$defs/GltfAnimationChannel",
+      "x-semio-ui": {
+        "label": {
+          "en": "Channel",
+          "de": "Kanal"
+        },
+        "group": "value",
+        "order": 30
+      }
+    },
+    "remove": {
+      "type": "boolean",
+      "x-semio-ui": {
+        "label": {
+          "en": "Remove track",
+          "de": "Spur entfernen"
+        },
+        "group": "value",
+        "order": 40,
+        "widget": "toggle"
+      }
+    }
+  },
+  "$defs": {
+    "ChangeAnimationTrackMutation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "phase",
+        "value"
+      ],
+      "properties": {
+        "phase": {
+          "const": "apply"
+        },
+        "value": {
+          "$ref": "#"
+        }
+      }
+    }
+  }
+}

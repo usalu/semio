@@ -12,7 +12,7 @@ import {PNG} from "pngjs";
 import {minimatch} from "minimatch";
 import Ajv2020 from "ajv/dist/2020";
 import {exportStaticSite, ownedBundleStartupV1, serveStaticSite, staticSiteChannelFindings, staticSiteDescriptorFindings, staticSiteFindings, staticSiteSelection, writeStaticSiteStorageWorker} from "../🟦️.ts";
-import {startup} from "../🗄️browser-storage/release.mjs";
+import {release, startup} from "../🗄️browser-storage/release.mjs";
 import {fetchFirst, startPage} from "../🗄️browser-storage/page-start.js";
 import patterns from "../🗄️browser-storage/startup.json";
 import siteTexts from "../🗄️browser-storage/texts.json";
@@ -23,6 +23,26 @@ const descriptorSelection = {variant: law.descriptor.primary, editor: law.descri
 const write = (root: string, name: string, bytes: string | Buffer): void => {mkdirSync(dirname(join(root, name)), {recursive: true}); writeFileSync(join(root, name), bytes);};
 const descriptorPack = "🛂️.descriptor.semio";
 const samplePack = Buffer.from(law.descriptor.packCases[0]!.source!, "base64");
+
+test("release naming hashes large binary files without reading them as text", () => {
+  const {bundle, core, corePattern, coreRepeats, script} = law.releaseLayout;
+  const binary = Buffer.alloc(corePattern.length * coreRepeats, Buffer.from(corePattern));
+  const digest = (value: string | Buffer) => Buffer.from(sha256(Buffer.from(value))).toString("hex").slice(0, 16);
+  const files = new Map([[bundle, script]]), binaryDigest = digest(binary);
+  const layout = release([bundle, core], {
+    readText(name: string) {return files.get(name)!;},
+    writeText(name: string, value: string) {files.set(name, value);},
+    hash(name: string) {return name === core ? binaryDigest : digest(files.get(name)!);},
+    size(name: string) {return name === core ? binary.length : Buffer.byteLength(files.get(name)!);},
+  });
+  const coreRoot = core.split("/", 1)[0]!, bundleRoot = bundle.split("/", 1)[0]!;
+  const cores = `${coreRoot}.${digest(`${core}\0${binaryDigest}`)}`;
+  const normalized = script.replace(coreRoot, cores).replace(bundleRoot, `${bundleRoot}.0000000000000000`);
+  const bundles = `${bundleRoot}.${digest(`${bundle}\0${digest(normalized)}`)}`;
+  const publishedCore = `/${core.replace(coreRoot, cores)}`;
+  expect(layout).toEqual({trees: [`/${cores}/`, `/${bundles}/`], large: {[publishedCore]: binaryDigest}});
+  expect(files).toEqual(new Map([[bundle, normalized.replace(`${bundleRoot}.0000000000000000`, bundles)]]));
+});
 
 /** 📥️ Bytes that arrive before an answer ends or breaks, without the retries of fetch. */
 const received = (url: string): Promise<number> => new Promise(done => get(url, {agent: false}, response => {
@@ -202,8 +222,7 @@ test("startup orders patterns without charging for an overlapping match twice", 
   const {patterns, files, order} = law.startupOrder;
   const oracle = [...new Set(patterns.flatMap(pattern => files.filter(name => minimatch(name, pattern)).sort()))];
   const calls: string[] = [];
-  const bytes = new Map(files.map(name => [name, Buffer.from(name)]));
-  const selected = startup(bytes, patterns, (data: Buffer, name: string) => {calls.push(name); return data.byteLength;});
+  const selected = startup(files, patterns, (name: string) => {calls.push(name); const size = Buffer.byteLength(name); return {size, wire: size};});
   expect(oracle).toEqual(order);
   expect(calls).toEqual(oracle);
   expect(selected).toEqual(oracle.map(name => ({path: `/${name}`, size: Buffer.byteLength(name), wire: Buffer.byteLength(name)})));
@@ -308,8 +327,7 @@ test("the exporter retains the typesetting font for raw and precompressed cores"
 
 test("the Energy startup prefetch leaves the optional weather engine to its activation", () => {
   const {energy, weather, weatherDescriptor} = law.weatherStartup;
-  const files = new Map([energy, weather, weatherDescriptor].map(file => [file, Buffer.from(file)]));
-  const chosen = startup(files, patterns, () => 1).map((row: {path: string}) => row.path);
+  const chosen = startup([energy, weather, weatherDescriptor], patterns, () => ({})).map((row: {path: string}) => row.path);
   expect(chosen).toEqual([`/${energy}`]);
 });
 

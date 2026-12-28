@@ -7,6 +7,23 @@ use semio_framework_value_snapshot_projection::snapshot_projection::{SnapshotPro
 use semio_framework_value_native_owned::{native_decoding::NativeDecodeControl, native_decoding::NativeReceive, native_decoding::NativeReceiver};
 use protocol::{RetainedRowPatchFields,RetainedPatchSource};
 
+#[test]
+fn air_design_row_receives_and_retires_nested_authorities(){
+ let law:serde_json::Value=serde_json::from_str(include_str!("🌬️air-design.json")).unwrap();
+ for design in law["designs"].as_array().unwrap(){
+  let row=receive::<StateAirSystemDesign>(design);
+  assert_portable_value(row.to_value(),design);
+  assert_eq!(row.terminals.get().len(),design["terminals"].as_array().unwrap().len());
+  let original=source(row);let projected=project_record(original.borrow());
+  assert_eq!(projected.terminals.identity(),original.borrow().get().terminals.identity());
+  assert_eq!(projected.heating.identity(),original.borrow().get().heating.identity());
+  assert_portable_value(projected.to_value(),design);
+  drain(*projected);drain(original);
+  use super::direct::Direct;
+  let row=StateAirSystemDesign::direct(&wire(design),&mut super::direct::Desk::default()).unwrap();
+  assert_portable_value(row.to_value(),design);drain(row);
+ }
+}
 
 
 

@@ -6,6 +6,6 @@ export function playgroundReleaseSourceScopeV1(contribution, rendererRoot) {
   if (contribution?.browserSessionFactories?.length !== 0 || !contribution.viteConfig || !contribution.browserEntry) {
     return { inputs, metadata: { semio: { orchestrator: true } } };
   }
-  const runtimeSourceEntries = [contribution.releaseViteConfig ?? contribution.viteConfig, contribution.browserEntry, `${rendererRoot}/${rendererEntries.react}`].map((path) => "{workspaceRoot}/" + path);
+  const runtimeSourceEntries = [contribution.releaseViteConfig ?? contribution.viteConfig, contribution.browserEntry, ...(rendererRoot === undefined ? [] : [`${rendererRoot}/${rendererEntries.react}`])].map((path) => "{workspaceRoot}/" + path);
   return { inputs, metadata: { semio: { sourceInputObservation: "freshness", runtimeSourceEntries } } };
 }

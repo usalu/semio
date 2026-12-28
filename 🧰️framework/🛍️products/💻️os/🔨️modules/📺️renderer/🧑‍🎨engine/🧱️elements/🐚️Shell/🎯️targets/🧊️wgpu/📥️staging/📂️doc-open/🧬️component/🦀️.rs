@@ -15,9 +15,18 @@ pub struct OpeningState {
     /// 📤️ File-open requests the guest asked for, parked on the SAME flush for the same reason.
     #[cfg(target_arch = "wasm32")]
     pub pending_file_opens: Vec<PendingFileOpen>,
+    #[cfg(target_arch = "wasm32")]
+    pub pending_pick_begins: Vec<((String, u32), String, String)>,
+    #[cfg(target_arch = "wasm32")]
+    pub pending_pick_selections: Vec<semio_renderer_wgpu_shell_surfaces::HeldPickSelection>,
     /// 📥️ Picked-file imports moving into the session's program chunk by chunk, oldest first ([`ImportTransfer`]).
     pub import_transfers: VecDeque<ImportTransfer>,
     pub import_transfer_next: u64,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub pending_guarded_file_opens: Vec<(PendingFileOpen, String)>,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub pending_guarded_drops: Vec<(std::path::PathBuf, (String, u32), String, semio_framework::FileDropPort, String)>,
+    pub pick_schedule: PickSchedule,
     /// 🛬️ OS files dropped onto the window, oldest first: each answers one deferred Open File action with its path instead of a picker.
     #[cfg(not(target_arch = "wasm32"))]
     pub dropped_sources: VecDeque<std::path::PathBuf>,
@@ -28,6 +37,10 @@ pub struct OpeningState {
     pub native_media_save: Option<NativeMediaSaveTask>,
     #[cfg(not(target_arch = "wasm32"))]
     pub native_original_media: Vec<NativeOriginalMediaTask>,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub native_drop_arm: Option<((String, u32), String, std::path::PathBuf)>,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub native_drop_loans: Vec<((String, u32), u64, u64, Option<std::path::PathBuf>)>,
     pub last_envelope_dsl: Option<String>,
     #[cfg(not(target_arch = "wasm32"))]
     pub document_services: Vec<InstalledServiceContributionV1>,

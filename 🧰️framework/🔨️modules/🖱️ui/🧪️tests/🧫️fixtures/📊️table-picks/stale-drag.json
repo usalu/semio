@@ -1,0 +1,9 @@
+{
+  "oldRevision": 4,
+  "replacementRevisions": [5, 3],
+  "replacementGestures": ["enter", "mouseup-shift", "released-before-replacement"],
+  "origin": "Sheet1!A1",
+  "sameRevisionTarget": "Sheet1!B2",
+  "sameRevisionRectangle": ["Sheet1!A1", "Sheet1!B1", "Sheet1!A2", "Sheet1!B2"],
+  "replacementTarget": "Sheet2!C3"
+}

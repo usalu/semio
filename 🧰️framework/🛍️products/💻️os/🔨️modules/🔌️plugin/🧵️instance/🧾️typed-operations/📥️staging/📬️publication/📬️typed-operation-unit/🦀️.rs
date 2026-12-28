@@ -729,7 +729,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                         }
                     }
                     }else{
-                        if mounted.ui_pending&&self.tool_machines.refold_owed&&!self.tool_machines.typing.is_empty(){
+                        if mounted.ui_pending&&self.tool_machines.refold_owed&&(!self.tool_machines.typing.is_empty()||!self.tool_machines.gestures.is_empty()||!self.tool_machines.presses.is_empty()){
                             if let semio_plugin_retained_command_operation::typed_operation::ToolSettlementUnit::Waiting(wait)=self.as_render().follow_before_writer(cx,"ui refresh")?{semio_plugin_retained_command_operation::typed_operation::note_publication_unit_wait(op,wait);}
                             return Ok(());
                         }
@@ -791,11 +791,12 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             if load.picker_authority != Some((mounted.operation.operation,id,mounted.canonical_revision,picker.source)) { return Err(plugin_sdk_fault("mounted archive picker authority changed before receipt").into()); }
             let state = load.status().state;
             let frontier = load.committed_frontier;
+            let incarnation = load.committed_incarnation;
             if matches!(state, State::Pending | State::Running) {
                 if cancelled { self.ingest.request_document_archive_cancel(id); }
                 return Ok(());
             }
-            let demand = RetirementDemand { copy_bytes: size_of::<Option<u64>>() + size_of::<Option<(u64, [u8; 32])>>() + 4 * size_of::<bool>(), depth: 1, ..Default::default() };
+            let demand = RetirementDemand { copy_bytes: 2 * size_of::<Option<u64>>() + size_of::<Option<(u64, [u8; 32])>>() + 4 * size_of::<bool>(), depth: 1, ..Default::default() };
             if cx.retirement_should_yield() || cx.fuel_remaining() == 0 || !cx.retained_work_can_enter(demand) { return Ok(()); }
             cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })?;
             cx.consume_fuel(1);
@@ -803,7 +804,10 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             *operation = None;
             if state == State::Ready {
                 let (generation, revision) = frontier.ok_or_else(|| plugin_sdk_fault("ready archive lost its committed frontier"))?;
+                let incarnation = incarnation.ok_or_else(|| plugin_sdk_fault("ready archive lost its committed incarnation"))?;
+                if incarnation != self.child_composition.document_incarnation { return Err(Fault::new(FaultOrigin::Framework,FaultCode::new("interactive-job.stale"),"archive commit incarnation changed before picker receipt").into()); }
                 if generation != self.stores.store.generation_now() || revision != self.stores.store.content_revision_now() { return Err(plugin_sdk_fault("archive committed frontier changed before picker receipt").into()); }
+                mounted.archive_committed_incarnation = Some(incarnation);
                 mounted.artifact_generation = generation;
                 mounted.canonical_revision = revision;
                 mounted.operation.base_revision = semio_framework_job::RevisionId(u64::from_be_bytes(revision[..8].try_into().expect("revision lane width")));
@@ -890,8 +894,8 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         let natural = self.media.natural_source.as_ref().is_some_and(|owner|
             owner.mount_id == Some(mounted.operation.operation) && owner.source.matches(cx));
         let natural_receipt = if natural { size_of::<bool>() } else { 0 };
-        let frontier=self.ingest.artifact_store_replacement_frontier(handle);
-        let demand=semio_framework_value::RetirementDemand{copy_bytes:std::mem::size_of::<Option<(u64,u64)>>() + 2*std::mem::size_of::<[u8;32]>() + 4*std::mem::size_of::<u64>() + 3*std::mem::size_of::<bool>() + natural_receipt + std::mem::size_of::<Option<ArtifactBoundedToolFault>>(),depth:1,..Default::default()};
+        let frontier=self.ingest.artifact_store_genesis_replacement_frontier(handle,mounted.operation.operation);
+        let demand=semio_framework_value::RetirementDemand{copy_bytes:std::mem::size_of::<Option<(u64,u64)>>() + 2*std::mem::size_of::<[u8;32]>() + 4*std::mem::size_of::<u64>() + 3*std::mem::size_of::<bool>() + std::mem::size_of::<Option<u64>>() + natural_receipt + std::mem::size_of::<Option<ArtifactBoundedToolFault>>(),depth:1,..Default::default()};
         let settled=cx.with_original_retirement(|cx|->Result<_,semio_framework_job::OriginalTurnFailure>{
             if cx.retirement_should_yield() || !cx.retained_work_can_enter(demand) { return Ok(None); }
             let fault=if status==Poll::Fault {self.ingest.artifact_store_replacement_refusal(handle)} else {None};
@@ -905,10 +909,11 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             Ok(Some(fault))
         })?;
         let Some(fault)=settled else {return Ok(())};
-        if let Some((generation,revision))=frontier {
+        if let Some((generation,revision,incarnation))=frontier {
             if generation!=self.stores.store.generation_now()||revision!=self.stores.store.content_revision_now(){
                 return Err(plugin_sdk_fault("committed typed genesis frontier changed before acknowledgment").into());
             }
+            mounted.genesis_committed_incarnation=Some(incarnation);
             mounted.artifact_generation=generation;
             mounted.canonical_revision=revision;
             mounted.operation.base_revision=semio_framework_job::RevisionId(u64::from_be_bytes(revision[..8].try_into().unwrap()));

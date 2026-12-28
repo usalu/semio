@@ -1,0 +1,2 @@
+import {test,expect} from "bun:test";import Ajv from "ajv";import schema from "../🧬️schema/🔣️.json";import fixture from "./🔣️.json";import {isSnapshotProducerGrantRecordV1} from "../🟦️.ts";
+test("producer marker has a closed neutral schema",()=>{const valid=new Ajv({strict:false}).compile(schema);for(const row of fixture){expect(valid(row.value)).toBe(row.expected);expect(isSnapshotProducerGrantRecordV1(row.value)).toBe(row.expected)}});

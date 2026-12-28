@@ -111,10 +111,10 @@ export function localFolderSupersededBindingsV1(bindings: LocalFolderBindings, a
   return bindings.bindings.filter((binding) => binding.documentId !== attached.documentId && binding.pluginId === attached.pluginId && binding.appId === attached.appId && binding.folder.path === attached.folder.path).map((binding) => binding.documentId);
 }
 
-/** 💽️ The autosave decision of one program document: `null` without a data folder, without a document identity, or once the program's document is attached (its own, or the remembered one). A program that holds content of its own (`holdsDocument`: an imported archive, a copied surface) is only ever attached under its own identity, never under another remembered document whose archive would replace it. `last`, the document that was open when the page was left, comes before every other remembered one.
+/** 💽️ The folder autosave decision when the browser library does not own the document. A program that holds content of its own attaches under its own identity. The last open document has priority over other remembered folders.
  * @see localFolderReconnectOfferV1 */
-export function localFolderAutoPersistenceV1(dataDir: string | undefined, bindings: LocalFolderBindings, identity: LocalFolderIdentityV1 | null, attachedDocumentIds: ReadonlySet<string>, holdsDocument = false, last: Readonly<{ documentId: string; path: string }> | null = null): LocalFolderAutoPersistenceV1 | null {
-  if (!dataDir || identity === null || attachedDocumentIds.has(identity.documentId)) return null;
+export function localFolderAutoPersistenceV1(dataDir: string | undefined, bindings: LocalFolderBindings, identity: LocalFolderIdentityV1 | null, attachedDocumentIds: ReadonlySet<string>, holdsDocument = false, last: Readonly<{ documentId: string; path: string }> | null = null, browserLibrary = false): LocalFolderAutoPersistenceV1 | null {
+  if (browserLibrary || !dataDir || identity === null || attachedDocumentIds.has(identity.documentId)) return null;
   const ofProgram = bindings.bindings.filter((binding) => binding.pluginId === identity.pluginId && binding.appId === identity.appId);
   if (ofProgram.some((binding) => attachedDocumentIds.has(binding.documentId))) return null;
   if (last !== null && !attachedDocumentIds.has(last.documentId) && (!holdsDocument || last.documentId === identity.documentId)) return { kind: "reconnect", binding: { documentId: last.documentId, pluginId: identity.pluginId, appId: identity.appId, folder: { kind: "path", path: last.path } } };

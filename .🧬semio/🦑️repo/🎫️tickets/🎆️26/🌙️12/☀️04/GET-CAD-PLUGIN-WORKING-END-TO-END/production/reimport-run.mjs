@@ -71,7 +71,12 @@ async function actions(page, query) {
   }
   await search.fill(query);
 }
-async function exported(page, label) {
+async function exported(s, label) {
+  const { page } = s;
+  if (label.toLowerCase() === "step") {
+    const [download] = await Promise.all([page.waitForEvent("download", { timeout: 120000 }), s.interaction("Export STEP (exact solids)")]);
+    return { name: download.suggestedFilename(), buffer: readFileSync(await download.path()) };
+  }
   const panel = page.locator("#cad-play-shape");
   await actions(page, "Export");
   if (!/^[a-z]+$/iu.test(label)) throw new Error("format must be a CAD format id");
@@ -81,8 +86,8 @@ async function exported(page, label) {
   const [download] = await Promise.all([page.waitForEvent("download", { timeout: 120000 }), action.click()]);
   return { name: download.suggestedFilename(), buffer: readFileSync(await download.path()) };
 }
-async function boxes(page) {
-  const { buffer } = await exported(page, "OBJ");
+async function boxes(s) {
+  const { buffer } = await exported(s, "OBJ");
   const corners = [], parts = [];
   for (const line of buffer.toString().split("\n")) {
     if (line.startsWith("v ")) corners.push(line.split(/\s+/).slice(1).map(Number));
@@ -115,14 +120,14 @@ async function profiled(context, page, work) {
 }
 
 async function run(label, source) {
-  const { context, page, logs } = await session();
+  const s = await session();
+  const { context, page, logs } = s;
   try {
     await open(page);
-    const file = typeof source === "string" ? { name: basename(source), buffer: readFileSync(source) } : await exported(page, source.format);
+    const file = typeof source === "string" ? { name: basename(source), buffer: readFileSync(source) } : await exported(s, source.format);
     if (process.env.KEEP && typeof source !== "string") writeFileSync(`${process.env.KEEP}/${file.name}`, file.buffer);
-    const base = await boxes(page), before = await count(page);
-    await actions(page, "Import");
-    const [chooser] = await Promise.all([page.waitForEvent("filechooser", { timeout: 20000 }), page.locator("#cad-play-shape").getByRole("button", { name: /^(?:Import CAD File|CAD-Datei importieren)$/u }).click()]);
+    const base = await boxes(s), before = await count(page);
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser", { timeout: 20000 }), s.interaction("Import CAD File")]);
     await page.evaluate(() => { window.__toasts.length = 0; });
     const dead = () => logs.some(line => /actor-trapped|import-failed/.test(line));
     const load = async () => { await chooser.setFiles({ name: file.name, mimeType: "application/octet-stream", buffer: file.buffer }); return reach(page, n => n > before, 420000, dead); };
@@ -135,7 +140,7 @@ async function run(label, source) {
     }
     const after = await settled(page);
     const toasts = await page.evaluate(() => [...window.__toasts]);
-    const fresh = without(await boxes(page), base);
+      const fresh = without(await boxes(s), base);
     await sleep(500);
     await page.evaluate(() => document.activeElement?.blur());
     await page.keyboard.press(`${modifier}+z`);
@@ -163,10 +168,11 @@ async function run(label, source) {
 
 /** 🖼️ Checks downloaded pictures through the browser's image and XML decoders. */
 async function runPicture(format) {
-  const { context, page, logs } = await session();
+  const s = await session();
+  const { context, page, logs } = s;
   try {
     await open(page);
-    const file = await exported(page, format);
+    const file = await exported(s, format);
     assert.ok(file.name.toLowerCase().endsWith("." + format), "The picture has the wrong extension");
     if (format === "png") {
       assert.equal(file.buffer.subarray(0, 8).toString("hex"), "89504e470d0a1a0a", "Invalid PNG signature");

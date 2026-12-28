@@ -1,0 +1,20 @@
+{
+  "window": "pane-top",
+  "offered": ["select", "cut"],
+  "registered": ["select", "cut", "elsewhere"],
+  "events": [
+    ["mounted", 4, "select"],
+    ["mounted", 5, "cut"],
+    ["hidden", 6, "select"],
+    ["mounted", 6, "select"],
+    ["mounted", 7, "elsewhere"],
+    ["mounted", 7, "cut"],
+    ["mounted", 8, "missing"],
+    ["mounted", 9, ""],
+    ["retired", 10, "select"],
+    ["mounted", 1, "cut"],
+    ["mounted", 2, "select"],
+    ["mounted", 3, "cut"]
+  ],
+  "writes": ["cut", "select", null, "select", "cut"]
+}

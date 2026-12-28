@@ -7,9 +7,9 @@ import { LevelProvider } from "@semio-tech/ui/elements/Surface";
 import { GhostRegionShell } from "@semio-tech/ui/elements/PanelGhost";
 import { cn } from "@semio-tech/ui/modules/class-name-composition";
 import { PanelEmptyDockZone } from "@semio-tech/ui/elements/Panel";
-import { useShellScopeOptional } from "@semio-tech/ui/elements/ShellScope";
-import { notePanelKeyboardOpenV1 } from "../../../🧱️elements/🖼️Panel/⌨️keyboard-open/🟦️.ts";
 import { WindowChrome } from "@semio-tech/ui/elements/WindowChrome";
+import { useShellScopeOptional } from "../../../🧱️elements/🐚️ShellScope/🟦️.tsx";
+import { notePanelKeyboardOpenV1 } from "../../../🧱️elements/🖼️Panel/⌨️keyboard-open/🟦️.ts";
 
 //#region 🎛️PanelChromeTabBar
 
@@ -33,17 +33,11 @@ export interface PanelChromeTabBarProps extends PanelTabSelectionOptions {
  **/
 export const PanelChromeTabBar: React.FC<PanelChromeTabBarProps> = ({ anchor, className = "", compactLabels = false, ...selection }) => {
   const dock = usePanelDockContext();
+  const shellScope = useShellScopeOptional();
   const { resolvedPath, handlePathChange } = usePanelTabSelection(selection);
   const { tabs, visible } = selection;
   const shellRef = reactHostPort.useRef<HTMLDivElement>(null);
   const [parkedWidth, setParkedWidth] = reactHostPort.useState(0);
-  const shellRoot = useShellScopeOptional()?.rootRef.current ?? undefined;
-
-  reactHostPort.useEffect(() => {
-    const release = () => setParkedWidth(0);
-    window.addEventListener("resize", release);
-    return () => window.removeEventListener("resize", release);
-  }, []);
 
   reactHostPort.useLayoutEffect(() => {
     if (visible || tabs.length === 0) return;
@@ -85,7 +79,7 @@ export const PanelChromeTabBar: React.FC<PanelChromeTabBarProps> = ({ anchor, cl
 
   return (
     <LevelProvider level="panel">
-      <GhostRegionShell ref={shellRef} sessionGhost={false} data-level="panel" data-slot="panel-chrome-tab-bar" data-anchor={anchor} className={cn("flex shrink-0 items-center", className)} onClickCapture={(event) => notePanelKeyboardOpenV1(event, shellRoot ?? document, anchor)}>
+      <GhostRegionShell ref={shellRef} sessionGhost={false} onClickCapture={(event) => notePanelKeyboardOpenV1(event, shellScope?.rootRef.current ?? document, anchor)} data-level="panel" data-slot="panel-chrome-tab-bar" data-anchor={anchor} className={cn("flex shrink-0 items-center", className)}>
         <WindowChrome
           chipOnly
           level="panel"

@@ -2043,6 +2043,26 @@
  ],
  "refusals": [
   {
+   "field": "terminals",
+   "value": [{ "zone_id": 1, "supply_flow_m3_s": 0.2, "reheat": null }, { "zone_id": 1, "supply_flow_m3_s": 0.3, "reheat": null }],
+   "code": "air-design-terminals"
+  },
+  {
+   "field": "terminals",
+   "value": [{ "zone_id": 1, "supply_flow_m3_s": 0.2, "reheat": null }, { "zone_id": 999, "supply_flow_m3_s": 0.3, "reheat": null }],
+   "code": "air-design-terminals"
+  },
+  {
+   "field": "heating",
+   "value": { "source": "HeatPump", "capacity_w": 1, "efficiency": 0.9 },
+   "code": "air-design-coil"
+  },
+  {
+   "field": "fan_efficiency",
+   "value": 1.01,
+   "code": "air-design-fan"
+  },
+  {
    "field": "availability_schedule_id",
    "value": 99,
    "code": "air-design-availability"

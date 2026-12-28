@@ -4,6 +4,7 @@
 import * as React from "react";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import owners from "../../../🛠️ShellHelpers/📍️surface-point/🧪️tests/owners.json";
 import fixture from "../🧫️fixtures/🔣️.json";
 import { ClusterPathBar, useClusterLevels, type ClusterLevels } from "../🧭️path-bar/🟦️.tsx";
 
@@ -14,6 +15,23 @@ const labels = { path: "Cluster path", root: "Document", readOnly: "Read only", 
 afterEach(cleanup);
 
 describe("cluster levels of a surface", () => {
+  it("fits each open cluster to its own viewport when sibling shells reuse a surface ID", () => {
+    const panes: ClusterLevels[] = [];
+    function Graph({ index }: { index: number }) {
+      const host = React.useRef<HTMLDivElement>(null);
+      panes[index] = useClusterLevels({ ...scene, selection: ["cluster_1::sum"] }, fixture.operators, () => {}, "graph", owners.surfaceId, host);
+      return <div ref={host} data-surface-id={owners.surfaceId} />;
+    }
+    const view = render(<><Graph index={0} /><Graph index={1} /></>);
+    const hosts = view.container.querySelectorAll<HTMLElement>("[data-surface-id]");
+    owners.views.forEach(({ width, height }, index) => {
+      hosts[index]!.getBoundingClientRect = () => new DOMRect(0, 0, width, height);
+    });
+    React.act(() => panes.forEach(pane => pane.open("cluster_1")));
+    React.act(() => panes.forEach(pane => pane.onAction({ controllerId: "graph", action: "focusSelection" })));
+    expect(panes.map(pane => pane.scene?.viewport?.zoom)).toEqual(owners.views.map(row => row.zoom));
+  });
+
   it("opens a cluster, keeps its camera and leads back to the document's own", () => {
     const sent: unknown[] = [];
     let levels!: ClusterLevels;

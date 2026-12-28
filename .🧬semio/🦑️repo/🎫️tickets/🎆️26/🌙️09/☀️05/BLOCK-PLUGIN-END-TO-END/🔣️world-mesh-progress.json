@@ -1,0 +1,12 @@
+{
+  "known": {"key":"forest","read":128,"total":512},
+  "other": {"key":"stone","read":8,"total":32},
+  "cases": [
+    {"sources":["left","right"],"expected":{"read":128,"total":512}},
+    {"sources":["left","stone","right"],"expected":{"read":136,"total":544}},
+    {"sources":["left","unknown"],"expected":null},
+    {"sources":["left","corrupt"],"expected":null},
+    {"sources":["left","overflow"],"expected":null},
+    {"sources":[],"expected":null}
+  ]
+}

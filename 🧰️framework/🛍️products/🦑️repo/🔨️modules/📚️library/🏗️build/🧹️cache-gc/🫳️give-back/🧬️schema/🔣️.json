@@ -1,0 +1,265 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "semio.repo.cache-gc.image-give-back/v1",
+ "title": "Which mounted cache image gives its freed blocks back after a clean-up, and how the answer reads",
+ "definitions": {
+  "Rule": {
+   "description": "EN: after its removals `repo cache gc` kicks at most one mounted image online: the largest slack that the declared reclaim rule names. `partitions` leaves out rust (sharded) and the compiler parent. `minimumInsideFreeBytes` keeps room for the canary of the kick. DE: nach seinen Entfernungen stößt `repo cache gc` höchstens ein eingehängtes Image online an: die größte Lücke, die die erklärte Rückgaberegel nennt. `partitions` lässt rust (geteilt) und den Compiler-Elternteil aus. `minimumInsideFreeBytes` hält Platz für die Probedatei frei. EN: nothing starts while the host has less than `minimumHostFreeBytes` free. DE: unter `minimumHostFreeBytes` freiem Platz des Hosts startet nichts.",
+   "const": {
+    "version": 1,
+    "partitions": [
+     "dependencies",
+     "products",
+     "tools",
+     "graph",
+     "state",
+     "diagnostics",
+     "nx"
+    ],
+    "minimumInsideFreeBytes": 1073741824,
+    "minimumSlackPercent": 20,
+    "backOffHours": [1, 6, 24, 168],
+    "minimumHostFreeBytes": 10737418240
+   }
+  },
+  "Messages": {
+   "const": {
+    "platform": {
+     "en": "No image gives blocks back here: only macOS keeps cache images",
+     "de": "Hier gibt kein Image Blöcke zurück: nur macOS führt Cache-Images"
+    },
+    "would": {
+     "en": "Would give back freed blocks of image {partition}",
+     "de": "Würde freie Blöcke von Image {partition} zurückgeben"
+    },
+    "busy": {
+     "en": "Image {partition} is busy: nothing given back",
+     "de": "Image {partition} ist belegt: nichts zurückgegeben"
+    },
+    "gone": {
+     "en": "Image {partition} is no longer mounted: nothing given back",
+     "de": "Image {partition} ist nicht mehr eingehängt: nichts zurückgegeben"
+    },
+    "ineffective": {
+     "en": "Image {partition}: the kick had no effect, left alone for {hours} h",
+     "de": "Image {partition}: der Kick blieb wirkungslos, {hours} h in Ruhe gelassen"
+    },
+    "failed": {
+     "en": "Image {partition} gave nothing back: {message}",
+     "de": "Image {partition} gab nichts zurück: {message}"
+    },
+    "absent": {
+     "en": "No partition here has a cache image: nothing to give back",
+     "de": "Keine Partition hat hier ein Cache-Image: nichts zurückzugeben"
+    },
+    "measured": {
+     "en": "Image {partition}: file {size}, used inside {used}, slack {slack}",
+     "de": "Image {partition}: Datei {size}, innen belegt {used}, Lücke {slack}"
+    },
+    "change": {
+     "en": "Image {partition} before -> after: file {fileBefore} -> {fileAfter}, used inside {usedBefore} -> {usedAfter}, free on the host {freeBefore} -> {freeAfter}, {given} given back",
+     "de": "Image {partition} vorher -> nachher: Datei {fileBefore} -> {fileAfter}, innen belegt {usedBefore} -> {usedAfter}, frei auf dem Host {freeBefore} -> {freeAfter}, {given} zurückgegeben"
+    },
+    "waited": {
+     "en": "Image {partition}: a command waits for it, nothing started",
+     "de": "Image {partition}: ein Befehl wartet darauf, nichts begonnen"
+    },
+    "yielded": {
+     "en": "Image {partition}: a command waits for it, stopped and the own volume removed",
+     "de": "Image {partition}: ein Befehl wartet darauf, abgebrochen und das eigene Volume entfernt"
+    },
+    "host": {
+     "en": "Image {partition}: only {free} free on the host, not started below {minimum}",
+     "de": "Image {partition}: nur {free} auf dem Host frei, unter {minimum} wird nicht begonnen"
+    }
+   }
+  },
+  "Facts": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "allocatedBytes",
+    "mounted"
+   ],
+   "properties": {
+    "allocatedBytes": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "mounted": {
+     "type": "boolean"
+    },
+    "inside": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "capacityBytes",
+      "usedBytes",
+      "hostFreeBytes"
+     ],
+     "properties": {
+      "capacityBytes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "usedBytes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "hostFreeBytes": {
+       "type": "integer",
+       "minimum": 0
+      }
+     }
+    }
+   }
+  },
+  "Corpus": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "rule",
+    "cases"
+   ],
+   "properties": {
+    "rule": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": ["minimumSlackPercent", "backOffHours", 
+      "reclaimFloorBytes",
+      "reclaimRatioPercent",
+      "reclaimTightHostFreeBytes",
+      "minimumInsideFreeBytes",
+      "maximumContainerBytes",
+      "minimumHostFreeBytes"
+     ],
+     "properties": {"minimumSlackPercent": {"type": "integer", "minimum": 1, "maximum": 100}, "backOffHours": {"type": "array", "minItems": 1, "items": {"type": "integer", "minimum": 1}}, 
+      "reclaimFloorBytes": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "reclaimRatioPercent": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "reclaimTightHostFreeBytes": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "minimumInsideFreeBytes": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "maximumContainerBytes": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "minimumHostFreeBytes": {
+       "type": "integer",
+       "minimum": 1
+      }
+     }
+    },
+    "cases": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "rows",
+       "choice"
+      ],
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "choice": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "rows": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "partition",
+          "backedOff",
+          "verdict"
+         ],
+         "properties": {
+          "partition": {
+           "type": "string"
+          },
+          "backedOff": {
+           "type": "boolean"
+          },
+          "facts": {
+           "$ref": "#/definitions/Facts"
+          },
+          "verdict": {
+           "enum": [
+            "due",
+            "small", "nothing",
+            "unmounted",
+            "unmeasured",
+            "oversize",
+            "full",
+            "backed-off",
+            "host-low"
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "Verdicts": {
+   "const": {
+    "small": {"en": "slack is below {percent} % of the file, not worth a kick", "de": "Lücke unter {percent} % der Datei, kein Kick wert"},
+    "due": {
+     "en": "gives back now",
+     "de": "gibt jetzt zurück"
+    },
+    "waits": {
+     "en": "due, one image per run",
+     "de": "fällig, ein Image je Lauf"
+    },
+    "nothing": {
+     "en": "nothing to give back",
+     "de": "nichts zurückzugeben"
+    },
+    "unmounted": {
+     "en": "not mounted, not measured",
+     "de": "nicht eingehängt, nicht gemessen"
+    },
+    "unmeasured": {
+     "en": "used bytes cannot be read",
+     "de": "Belegung nicht lesbar"
+    },
+    "oversize": {
+     "en": "too large for the online kick",
+     "de": "zu groß für den Online-Kick"
+    },
+    "full": {
+     "en": "too full inside for the online kick",
+     "de": "innen zu voll für den Online-Kick"
+    },
+    "backed-off": {
+     "en": "left alone after a kick without effect or a failure",
+     "de": "nach wirkungslosem oder gescheitertem Kick in Ruhe gelassen"
+    },
+    "host-low": {
+     "en": "not started below {minimum} free on the host",
+     "de": "unter {minimum} freiem Platz auf dem Host nicht begonnen"
+    }
+   }
+  }
+ }
+}

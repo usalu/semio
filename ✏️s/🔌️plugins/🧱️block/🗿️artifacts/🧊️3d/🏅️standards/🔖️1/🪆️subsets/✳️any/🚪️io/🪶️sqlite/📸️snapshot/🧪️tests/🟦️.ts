@@ -27,12 +27,12 @@ test('same caller cumulative allocation and interior cancellation preserve full 
 
 import transport from "./🧫️fixtures/🔢️transport/🔣️.json";
 
-test('closed genuine JSON transport preserves every declared binary64 word and rejects malformed carriers',()=>{
+test('closed genuine JSON transport preserves every declared binary64 word and rejects malformed carriers',async()=>{
  expect(transport["roles"]).toEqual([["vortices",0,"position",0],["vortices",0,"position",1],["vortices",0,"position",2],["vortices",0,"direction",0],["vortices",0,"direction",1],["vortices",0,"direction",2],["vortices",0,"radius"],["camera3d","position",0],["camera3d","position",1],["camera3d","position",2],["camera3d","target",0],["camera3d","target",1],["camera3d","target",2],["camera3d","zoom"]]);expect(transport["invalidWords"]).toEqual([{"bits":"7FF0000000000000"},{"bits":"0"},{"bits":"0000000000000000","foreign":true},{"bits":0},{}]);
  const write=block3dSnapshotToJsonText,read=block3dSnapshotFromJsonText;
  expect(typeof write).toBe('function');expect(typeof read).toBe('function');
  const validate=new Ajv({strict:true}).compile(binary64Schema.$defs.Binary64);
- for(const word of transport.words){const value=specimen(word),text=write(value),parsed=JSON.parse(text);for(const path of transport.roles){expect(validate(at(parsed,path))).toBe(true);expect(at(parsed,path)).toEqual({bits:word});const bytes=Buffer.from(at(parsed,path).bits,'hex');expect(new DataView(bytes.buffer,bytes.byteOffset,8).getBigUint64(0)).toBe(BigInt('0x'+word));}expect(read(text)).toEqual(value);for(const invalid of transport.invalidWords){const bad=JSON.parse(text);set(bad,transport.roles[0]!,invalid);expect(()=>read(JSON.stringify(bad))).toThrow();}}
+ for(const word of transport.words){const value=specimen(word),text=write(value),parsed=JSON.parse(text);for(const path of transport.roles){expect(validate(at(parsed,path))).toBe(true);expect(at(parsed,path)).toEqual({bits:word});const bytes=Buffer.from(at(parsed,path).bits,'hex');expect(new DataView(bytes.buffer,bytes.byteOffset,8).getBigUint64(0)).toBe(BigInt('0x'+word));}expect(await read(text)).toEqual(value);for(const invalid of transport.invalidWords){const bad=JSON.parse(text);set(bad,transport.roles[0]!,invalid);await expect(read(JSON.stringify(bad))).rejects.toThrow();}}
 });
 test('typed Semio Kit catalog dialect is admitted across literal child identities and SQL directions',async()=>{
  const{project,restore}=codecs();for(const dialect of transport.childDialects.accepted){const value=specimen(transport.words[0]!);value.catalog.target.dialect=dialect;expect(owner.parseBlock3dSnapshot(value)).toEqual(value);expect(await restore(await project(value))).toEqual(value);}

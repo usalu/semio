@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 #[cfg_attr(any(test, feature = "testing"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
 #[derive(semio_framework_dsl_record_derive::DslRecord)]
+#[derive(semio_framework_value::NativeReceive)]
 pub struct GltfSkin {
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
     #[value(default, skip_serializing_if = "Option::is_none")]
@@ -26,10 +27,10 @@ pub struct GltfSkin {
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled", native_receive_with = "super::presence::GltfJsonPresence")]
     pub extensions: Option<GltfJson>,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled", native_receive_with = "super::presence::GltfJsonPresence")]
     pub extras: Option<GltfJson>,
 }
 //#endregion 🔖️Skin
@@ -41,6 +42,7 @@ pub struct GltfSkin {
 #[cfg_attr(any(test, feature = "testing"), derive(Serialize, Deserialize))]
 #[derive(semio_framework_dsl_record_derive::DslScalar, semio_framework_value::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
+#[derive(semio_framework_value::NativeReceive)]
 pub enum GltfAnimationPath {
     #[cfg_attr(any(test, feature = "testing"), serde(rename = "translation"))]
     #[value(rename = "translation")]
@@ -65,16 +67,17 @@ pub enum GltfAnimationPath {
 #[cfg_attr(any(test, feature = "testing"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
 #[derive(semio_framework_dsl_record_derive::DslRecord)]
+#[derive(semio_framework_value::NativeReceive)]
 pub struct GltfAnimationChannelTarget {
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub node: Option<usize>,
     pub path: GltfAnimationPath,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled", native_receive_with = "super::presence::GltfJsonPresence")]
     pub extensions: Option<GltfJson>,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled", native_receive_with = "super::presence::GltfJsonPresence")]
     pub extras: Option<GltfJson>,
 }
 
@@ -84,14 +87,15 @@ pub struct GltfAnimationChannelTarget {
 #[cfg_attr(any(test, feature = "testing"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
 #[derive(semio_framework_dsl_record_derive::DslRecord)]
+#[derive(semio_framework_value::NativeReceive)]
 pub struct GltfAnimationChannel {
     pub sampler: usize,
     pub target: GltfAnimationChannelTarget,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled", native_receive_with = "super::presence::GltfJsonPresence")]
     pub extensions: Option<GltfJson>,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled", native_receive_with = "super::presence::GltfJsonPresence")]
     pub extras: Option<GltfJson>,
 }
 
@@ -100,6 +104,7 @@ pub struct GltfAnimationChannel {
 #[cfg_attr(any(test, feature = "testing"), derive(Serialize, Deserialize))]
 #[derive(semio_framework_dsl_record_derive::DslScalar, semio_framework_value::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
+#[derive(semio_framework_value::NativeReceive)]
 pub enum GltfInterpolation {
     #[default]
     #[cfg_attr(any(test, feature = "testing"), serde(rename = "LINEAR"))]
@@ -124,6 +129,7 @@ pub(super) fn is_linear(v: &GltfInterpolation) -> bool {
 #[cfg_attr(any(test, feature = "testing"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
 #[derive(semio_framework_dsl_record_derive::DslRecord)]
+#[derive(semio_framework_value::NativeReceive)]
 pub struct GltfAnimationSampler {
     pub input: usize,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "is_linear"))]
@@ -131,10 +137,10 @@ pub struct GltfAnimationSampler {
     pub interpolation: GltfInterpolation,
     pub output: usize,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled", native_receive_with = "super::presence::GltfJsonPresence")]
     pub extensions: Option<GltfJson>,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled", native_receive_with = "super::presence::GltfJsonPresence")]
     pub extras: Option<GltfJson>,
 }
 
@@ -144,6 +150,7 @@ pub struct GltfAnimationSampler {
 #[cfg_attr(any(test, feature = "testing"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
 #[derive(semio_framework_dsl_record_derive::DslRecord)]
+#[derive(semio_framework_value::NativeReceive)]
 pub struct GltfAnimation {
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Vec::is_empty"))]
     #[value(default, skip_serializing_if = "Vec::is_empty")]
@@ -155,10 +162,10 @@ pub struct GltfAnimation {
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled", native_receive_with = "super::presence::GltfJsonPresence")]
     pub extensions: Option<GltfJson>,
     #[cfg_attr(any(test, feature = "testing"), serde(default, skip_serializing_if = "Option::is_none"))]
-    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "present_json", serialize_controlled_with = "present_json::to_value_controlled", native_receive_with = "super::presence::GltfJsonPresence")]
     pub extras: Option<GltfJson>,
 }
 //#endregion 🔖️Animation

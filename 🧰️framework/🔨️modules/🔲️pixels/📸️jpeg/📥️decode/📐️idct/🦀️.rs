@@ -26,14 +26,15 @@ impl JpegDecodeJob{
    1=>{let mut i=from;while i<to{let y=i/points;let line:[f64;8]=self.natural[y*8..y*8+8].try_into().expect("a row has eight values");let flat=line[1..points].iter().all(|value|*value==0.);let end=to.min((y+1)*points);while i<end{let x=i%points;self.temporary[y*8+x]=inverse(line,&cosines[x],points,flat);i+=1;}}}
    _=>{let stride=c.cols*points;let bx=self.transform_block%c.cols*points;let by=self.transform_block/c.cols*points;for i in from..to{let y=i/points;let x=i%points;let line:[f64;8]=std::array::from_fn(|u|self.temporary[u*8+x]);let flat=line[1..points].iter().all(|value|*value==0.);c.samples[(by+y)*stride+bx+x]=(inverse(line,&cosines[y],points,flat)+128.).round().clamp(0.,255.)as u8;}}
   }
+  if self.streaming&&self.transform_stage==0&&to==total{c.coefficients[self.transform_block]=[0;64];}
   self.transform_at=to;
-  if to==total{self.transform_at=0;self.transform_stage=(self.transform_stage+1)%3;if self.transform_stage==0{self.transform_block+=1;if self.transform_block==c.cols*c.rows{self.transform_block=0;self.transform_component+=1;}}}
+  if to==total{self.transform_at=0;self.transform_stage=(self.transform_stage+1)%3;if self.transform_stage==0{self.transform_block+=1;if self.transform_block==c.held{self.transform_block=0;self.transform_component+=1;}}}
   to-from
  }
  /// 🎨️ Converts the pixels starting at `start`, all of one row, into `output`.
  pub(super) fn convert_span(&self,start:usize,output:&mut[u8]){
   let width=self.output_width();let(x,y)=(start%width,start/width);
-  let planes:[(&[u8],usize);3]=std::array::from_fn(|index|self.components[..self.component_count].get(index).map_or((&[][..],1),|c|(&c.samples[y*c.v/self.vmax*c.cols*self.points..],self.hmax/c.h)));
+  let planes:[(&[u8],usize);3]=std::array::from_fn(|index|self.components[..self.component_count].get(index).map_or((&[][..],1),|c|(&c.samples[(y*c.v/self.vmax-c.base)*c.cols*self.points..],self.hmax/c.h)));
   let color=self.component_count>1&&(self.adobe==1||self.adobe!=0&&(self.jfif||self.components[0].id!=b'R'||self.components[1].id!=b'G'||self.components[2].id!=b'B'));
   let gray=self.component_count==1;
   let sample=|plane:(&[u8],usize),x:usize|f64::from(plane.0[match plane.1{1=>x,2=>x/2,ratio=>x/ratio}]);

@@ -205,6 +205,7 @@ export function validateModel(document: ModelDocument, operation: Operation = si
       case "polyhedron": {
         const fault = polyhedronFault(s.vertices, s.triangles, pace);
         if (fault !== null) error("bad-primitive", `${p}/${fault}`);
+        if (s.creaseDeg !== undefined && !(s.creaseDeg >= 0 && s.creaseDeg <= 180)) error("invalid-dimension", `${p}/creaseDeg`);
         break;
       }
       case "loft":

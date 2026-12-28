@@ -1,0 +1,21 @@
+{
+  "residentCharacters": 64,
+  "facts": {
+    "small": {
+      "owner": "small",
+      "payload": "reusable"
+    },
+    "large": {
+      "owner": "large",
+      "repeat": {
+        "text": "0123456789",
+        "count": 18
+      }
+    }
+  },
+  "expected": {
+    "resident": 1,
+    "residentCharacters": 38,
+    "paged": 2
+  }
+}

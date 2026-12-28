@@ -1,0 +1,6 @@
+[
+  {"failure":"none","events":["mkdir","capture","retire","cleanup"],"rejected":false},
+  {"failure":"other","events":["mkdir","capture","retire","cleanup"],"rejected":true},
+  {"failure":"setup-full","events":["mkdir","capture"],"rejected":false},
+  {"failure":"capture-full","events":["mkdir","capture","retire","cleanup"],"rejected":false}
+]

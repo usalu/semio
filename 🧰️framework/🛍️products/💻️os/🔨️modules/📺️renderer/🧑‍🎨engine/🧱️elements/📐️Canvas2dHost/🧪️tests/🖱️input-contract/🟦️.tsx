@@ -16,7 +16,7 @@ import pointerRoster from "../🧫️fixtures/🖱️input-contract/🎛️roste
 import { resolveCanvas2dWindowInput } from "../../📷️camera-owner/🟦️.ts";
 
 import { canvasCatalogueTerminalFixture as catalogueTerminal, cataloguePointerTransferFixture as cataloguePointerTransfer, canvas2dCameraGesturesFixture as cameraGestures, uiSceneFramingFixture as framingFixture, uiArrowChordsFixture as arrowChords } from "@semio-tech/ui/testing/fixtures";
-import { Tree, catalogueTreeDragController, getActiveCataloguePointerDragData } from "@semio-tech/ui-react";
+import { Tree, catalogueTreeDragController, catalogueDragFor } from "@semio-tech/ui-react";
 
 
 import { JsonLayersCanvasSession } from "../../🗂️layers-session/🟦️.ts";
@@ -24,7 +24,7 @@ import type { Canvas2dFraming } from "@semio-tech/framework";
 import { mountedHost, canvasInputSessions, settle, bounds, type HostAction } from "../../🔮️oracles/🖱️mounted-input/🟦️.tsx";
 import { Canvas2dHost } from "../../🟦️.tsx";
 import { createShellScope, ShellScopeProvider } from "@semio-tech/ui-react";
-import { createMemoryStoragePort } from "@semio-tech/framework";
+import { actionSemanticsForKind, createMemoryStoragePort } from "@semio-tech/framework";
 import { documentActivityForRootV1 } from "../../../📚️DocumentLibrary/🧭️session/🪟️activity/🟦️.ts";
 import { wheelCameraAtScreen } from "../../📷️camera-math/🟦️.ts";
 import { CAMERA_SYNC_DEBOUNCE_MS } from "../../🟢️shared/🟦️.tsx";
@@ -33,7 +33,7 @@ import { awaitCameraPublication, CameraPublicationScopeContext, allowsCanvas2dCa
 describe("🖱️ Canvas2d mounted input contract", () => {
   it("uses only the addressed window's allowed canvas inputs", () => {
     type App = Parameters<typeof resolveCanvas2dWindowInput>[0];
-    const actions = (ids: readonly string[]) => ids.map(id => ({ id })) as NonNullable<App["actions"]>;
+    const actions = (ids: readonly string[]): NonNullable<App["actions"]> => ids.map(id => ({ id, label: id, iconId: "box", semantics: actionSemanticsForKind("shell"), kind: "shell", inPalette: false, args: [] }));
     for (const row of pointerRoster) {
       const windows = row.windows.map(ids => ({ actions: actions(ids) }));
       const input = resolveCanvas2dWindowInput({ windowKinds: windows, actions: actions(row.appActions) }, windows[row.target]!);
@@ -590,24 +590,24 @@ describe("🖱️ Canvas2d mounted input contract", () => {
     const row = cataloguePointerTransfer.cases[0]!;
     const controller = catalogueTreeDragController(cataloguePointerTransfer.mime);
     const types = [...row.types];
-    controller.pointerPaletteDrag?.begin(row.rawPayload, types);
+    controller.pointerPaletteDrag?.begin(row.rawPayload, types, 1);
     types.length = 0;
-    expect(getActiveCataloguePointerDragData()).toEqual({ payload: row.rawPayload, types: row.types });
+    expect(catalogueDragFor().pointer()).toEqual({ payload: row.rawPayload, types: row.types });
     controller.pointerPaletteDrag?.cancel();
-    expect(getActiveCataloguePointerDragData()).toBeNull();
+    expect(catalogueDragFor().pointer()).toBeNull();
     controller.onDragStart?.({ items: [], section: { id: "catalogue" }, sourceItem: { id: "source", label: "source", dragData: { [cataloguePointerTransfer.mime]: row.rawPayload } } });
-    expect(getActiveCataloguePointerDragData()).toBeNull();
+    expect(catalogueDragFor().pointer()).toBeNull();
     controller.onDragEnd?.({ items: [], section: { id: "catalogue" }, sourceItem: { id: "source", label: "source" } });
   });
 
   it("does not accept catalogue input in a read-only canvas window", async () => {
     const row = cataloguePointerTransfer.cases.find(candidate => candidate.terminal === "up")!;
     const surface = cataloguePointerTransfer.surface;
-    const { actions, host } = mountedHost(surface, undefined, undefined, undefined, { pointerActions: new Set(), catalogueDrag: false });
+    const { actions, host } = mountedHost(surface, undefined, undefined, undefined, { pointerActions: new Set(), catalogueDrag: false, escape: false, textHover: false, camera: false });
     const point = { clientX: surface.left + surface.width / 2, clientY: surface.top + surface.height / 2, pointerId: 7 };
     const dataTransfer = { types: row.types, getData: () => row.rawPayload };
     const controller = catalogueTreeDragController(cataloguePointerTransfer.mime);
-    controller.pointerPaletteDrag?.begin(row.rawPayload, row.types);
+    controller.pointerPaletteDrag?.begin(row.rawPayload, row.types, point.pointerId);
     try {
       fireEvent.pointerMove(window, point);
       fireEvent.pointerUp(window, point);
@@ -624,7 +624,7 @@ describe("🖱️ Canvas2d mounted input contract", () => {
   it.each(cataloguePointerTransfer.cases)("routes $id pointer catalogue ownership through the mounted canvas host", async row => {
     const { actions } = mountedHost(cataloguePointerTransfer.surface);
     const controller = catalogueTreeDragController(cataloguePointerTransfer.mime);
-    controller.pointerPaletteDrag?.begin(row.rawPayload, row.types);
+    controller.pointerPaletteDrag?.begin(row.rawPayload, row.types, 7);
     for (const point of row.moves) {
       fireEvent.pointerMove(window, { clientX: point.x, clientY: point.y, pointerId: 7 });
     }
@@ -921,7 +921,7 @@ it("follows a resized canvas but never moves the view because window chrome chan
   const law = framingFixture.cases.find(item => item.name === "point")!;
   let right = 0;
   const published: unknown[] = [];
-  const session = new JsonLayersCanvasSession(() => "[]", { x: 0, y: 0, zoom: 1 }, camera => published.push(camera), undefined, () => ({ ...law.request, revision: 1 }), undefined, () => ({ top: 0, right, bottom: 0, left: 0 }));
+  const session = new JsonLayersCanvasSession(() => "[]", { x: 0, y: 0, zoom: 1 }, camera => published.push(camera), undefined, () => ({ ...law.request, bounds: [law.request.bounds[0]!, law.request.bounds[1]!, law.request.bounds[2]!, law.request.bounds[3]!] as const, revision: 1 }), undefined, () => ({ top: 0, right, bottom: 0, left: 0 }));
   session.setSize(400, 300, 1);
   expect(published).toHaveLength(1);
   right = 100;

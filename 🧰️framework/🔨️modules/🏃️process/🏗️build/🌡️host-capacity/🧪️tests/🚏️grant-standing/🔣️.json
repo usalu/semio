@@ -1,0 +1,9 @@
+{
+ "cases": [
+  {"name": "a held grant with its whole reservation is booked", "grant": {}, "held": true, "standing": "booked"},
+  {"name": "a serving mark makes it serving", "grant": {"servingSinceMs": 5}, "held": true, "standing": "serving"},
+  {"name": "a lent grant is lent", "grant": {"lentSinceMs": 7}, "held": true, "standing": "lent"},
+  {"name": "a lent serving grant is lent before it serves", "grant": {"lentSinceMs": 7, "servingSinceMs": 5}, "held": true, "standing": "lent"},
+  {"name": "a grant that is no longer held is released whatever its row says", "grant": {"lentSinceMs": 7, "servingSinceMs": 5}, "held": false, "standing": "released"}
+ ]
+}

@@ -1,0 +1,9 @@
+{
+  "window": "map-right",
+  "opening": { "clientX": 84, "clientY": 93 },
+  "next": { "clientX": 96, "clientY": 104 },
+  "obsolete": "Older request",
+  "current": "Newest request",
+  "supplied": { "surfaceId": "other-map", "featureId": "route-1" },
+  "expected": { "surfaceId": "surface", "featureId": "route-1" }
+}

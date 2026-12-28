@@ -1,0 +1,22 @@
+[package]
+workspace = "../../../../../.."
+name = "semio-framework-filesystem-stat-walk"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Parallel listing of a whole tree with the stamp of every entry."
+publish = false
+
+[package.metadata.semio]
+role = "framework"
+id = "filesystem-stat-walk"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+doctest = false
+
+[dev-dependencies]
+serde_json = { workspace = true }

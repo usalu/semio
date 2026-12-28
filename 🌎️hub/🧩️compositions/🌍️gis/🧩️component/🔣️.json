@@ -22047,6 +22047,19 @@
             }
           },
           {
+            "code": "gis.map.feature-unnamed",
+            "label": {
+              "native": {
+                "de": "Nenne die Id des Objekts oder wähle den Befehl im Menü eines Objekts.",
+                "en": "Name the feature by its id, or choose the command from the menu on a feature."
+              },
+              "reuse": {
+                "de": "Nenne die Id des Objekts oder wähle den Befehl im Menü eines Objekts.",
+                "en": "Name the feature by its id, or choose the command from the menu on a feature."
+              }
+            }
+          },
+          {
             "code": "gis.map.geometry-invalid",
             "label": {
               "native": {
@@ -22206,12 +22219,12 @@
             "code": "gis.map.geometry-selection",
             "label": {
               "native": {
-                "de": "Wähle passende Geometrie aus: mindestens zwei Regionen zum Vereinigen, Schneiden oder Abziehen, Routen oder Regionen zum Vereinfachen.",
-                "en": "Select geometry this operation can use: two or more regions to unite, intersect or subtract, routes or regions to simplify."
+                "de": "Wähle etwas aus, das der Befehl verwenden kann: beliebige Objekte für Puffer, Hülle oder Schwerpunkte, mindestens zwei Regionen zum Vereinigen, Schneiden oder Abziehen, Routen oder Regionen zum Vereinfachen.",
+                "en": "Select something this command can use: any features for a buffer, hull or centroids, two or more regions to unite, intersect or subtract, routes or regions to simplify."
               },
               "reuse": {
-                "de": "Wähle passende Geometrie aus: mindestens zwei Regionen zum Vereinigen, Schneiden oder Abziehen, Routen oder Regionen zum Vereinfachen.",
-                "en": "Select geometry this operation can use: two or more regions to unite, intersect or subtract, routes or regions to simplify."
+                "de": "Wähle etwas aus, das der Befehl verwenden kann: beliebige Objekte für Puffer, Hülle oder Schwerpunkte, mindestens zwei Regionen zum Vereinigen, Schneiden oder Abziehen, Routen oder Regionen zum Vereinfachen.",
+                "en": "Select something this command can use: any features for a buffer, hull or centroids, two or more regions to unite, intersect or subtract, routes or regions to simplify."
               }
             }
           },
@@ -22303,6 +22316,19 @@
               "reuse": {
                 "de": "Kein Stützpunkt liegt innerhalb der Toleranz, es gibt nichts zu vereinfachen.",
                 "en": "No vertex is within the tolerance, so there is nothing to simplify."
+              }
+            }
+          },
+          {
+            "code": "gis.map.geometry-flat",
+            "label": {
+              "native": {
+                "de": "Eine konvexe Hülle braucht mindestens drei Punkte, die nicht auf einer Linie liegen.",
+                "en": "A convex hull needs at least three points that do not lie on one line."
+              },
+              "reuse": {
+                "de": "Eine konvexe Hülle braucht mindestens drei Punkte, die nicht auf einer Linie liegen.",
+                "en": "A convex hull needs at least three points that do not lie on one line."
               }
             }
           },
@@ -25632,6 +25658,9 @@
                   "kind": "number",
                   "max": 32767,
                   "min": 0.001,
+                  "scale": "log",
+                  "softMax": 1000,
+                  "softMin": 0.1,
                   "step": 0.001
                 }
               },
@@ -29429,7 +29458,8 @@
                   "integer": false,
                   "kind": "number",
                   "max": 65535,
-                  "min": 0.1
+                  "min": 0.1,
+                  "step": 0.1
                 }
               }
             ],

@@ -209,8 +209,8 @@ test("a tampered archive is refused and leaves the target without any placed roo
 
 test("a restored tree whose shape differs from the publisher's scan is removed",async()=>{
  const store=directory("store"),one=directory("one"),two=directory("two");populate(one);await fleetInstallPublishV1(request(one,store));
- const liar={...request(two,store),scan:async()=>({...(await scanOf(two)()),entries:1})};
- expect(await fleetInstallRestoreV1(liar)).toBe(false);for(const root of roots)expect(existsSync(join(two,...root.split("/")))).toBe(false);
+ const events:string[]=[],published=await scanOf(one)();const liar={...request(two,store),scan:async()=>({...(await scanOf(two)()),entries:1}),event:(event:FleetInstallEventV1)=>events.push(event.detail)};
+ expect(await fleetInstallRestoreV1(liar)).toBe(false);expect(events.some(event=>event.includes(`"field":"entries"`)&&event.includes(`"expected":${published.entries}`)&&event.includes(`"actual":1`))).toBe(true);for(const root of roots)expect(existsSync(join(two,...root.split("/")))).toBe(false);
 });
 
 test("two machines that want the same state: one installs under the fleet claim, the other waits and restores; the install runs once",async()=>{

@@ -63,7 +63,7 @@ export function retirePluginSelection<Handle extends { dispose(): Promise<void> 
     reserve(): DetachedPluginRetirement;
     publish(owners: readonly Handle[]): void;
     withdraw(id: string, owner: Handle): void;
-    suppress(id: string): void;
+    suppress(id: string, owner: Handle | undefined): void;
   },
 ): string[] {
   const selected = [...ids, ...absent];
@@ -88,7 +88,7 @@ export function retirePluginSelection<Handle extends { dispose(): Promise<void> 
     throw error;
   }
   for (let index = 0; index < ids.length; index++) ports.withdraw(ids[index]!, owners[index]!);
-  for (const id of selected) ports.suppress(id);
+  for (let index = 0; index < selected.length; index++) ports.suppress(selected[index]!, owners[index]);
   for (let index = 0; index < owners.length; index++) reservations[index]!.retire(() => owners[index]!.dispose());
   return selected;
 }

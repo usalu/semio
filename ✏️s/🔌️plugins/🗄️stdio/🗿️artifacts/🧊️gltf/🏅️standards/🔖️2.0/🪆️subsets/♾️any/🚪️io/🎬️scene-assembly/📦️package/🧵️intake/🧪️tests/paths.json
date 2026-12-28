@@ -1,0 +1,40 @@
+{
+  "cases": [
+    {
+      "name": "folder//./model.gltf",
+      "normalized": "folder/model.gltf"
+    },
+    {
+      "name": "a/../b.bin",
+      "normalized": "b.bin"
+    },
+    {
+      "name": "α\\textures/./x.png",
+      "normalized": "α/textures/x.png"
+    },
+    {
+      "name": "x/..",
+      "normalized": ""
+    },
+    {
+      "name": "../outside",
+      "error": "unsafe"
+    },
+    {
+      "name": "/absolute",
+      "error": "unsafe"
+    },
+    {
+      "name": "C:drive",
+      "error": "unsafe"
+    },
+    {
+      "name": "a/../../escape",
+      "error": "unsafe"
+    },
+    {
+      "name": "a/\u0000x",
+      "error": "unsafe"
+    }
+  ]
+}

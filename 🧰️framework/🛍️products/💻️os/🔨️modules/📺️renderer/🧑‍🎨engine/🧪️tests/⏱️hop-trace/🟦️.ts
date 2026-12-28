@@ -7,10 +7,12 @@
  * implementation of the breakdown (the probe's table, a native tracer) is pinned against the same
  * list rather than a hand-kept copy.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import timeline from "./🧫️timeline.json";
 import { traceHopStagesFixture as fixture } from "@semio-tech/framework-trace/testing/fixtures";
 import {
   createHopTracer,
+  defaultHopTracePorts,
   HOP_TRACE_MEASURE_PREFIX,
   HOP_TRACE_RING_CAPACITY,
   HOP_TRACE_STAGES,
@@ -37,6 +39,57 @@ const virtualPorts = (): HopTracePorts & { readonly tick: (ms: number) => void; 
 };
 
 describe("⏱️ renderer hop trace", () => {
+  it("keeps one listener and the ring while the timeline switch changes", async () => {
+    const events = new EventTarget();
+    const values = new Map<string, string>();
+    const measure = vi.spyOn(performance, "measure").mockImplementation(() => undefined as never);
+    const clear = vi.spyOn(performance, "clearMeasures").mockImplementation(() => undefined);
+    vi.stubGlobal("localStorage", { getItem: (key: string) => values.get(key) ?? null });
+    const listen = vi.fn(events.addEventListener.bind(events));
+    vi.stubGlobal("addEventListener", listen);
+    try {
+      vi.resetModules();
+      const isolated = await import("@semio-tech/framework-trace");
+      const tracer = isolated.createHopTracer(isolated.defaultHopTracePorts());
+      isolated.defaultHopTracePorts();
+      isolated.defaultHopTracePorts();
+      expect(listen).toHaveBeenCalledTimes(1);
+      tracer.record("encode", 0, 1);
+      expect(tracer.spans()).toHaveLength(1);
+      expect(measure).not.toHaveBeenCalled();
+      expect(clear).not.toHaveBeenCalled();
+      values.set("SEMIO_RUNTIME_DIAGNOSTICS_HOP_TRACE", "1");
+      events.dispatchEvent(new Event("semio-runtime-diagnostics-changed"));
+      tracer.record("decode", 1, 2);
+      expect(measure).toHaveBeenCalledTimes(1);
+      values.clear();
+      events.dispatchEvent(new Event("semio-runtime-diagnostics-changed"));
+      tracer.record("invoke", 3, 4);
+      expect(measure).toHaveBeenCalledTimes(1);
+      expect(tracer.spans()).toHaveLength(3);
+    } finally { measure.mockRestore(); clear.mockRestore(); vi.unstubAllGlobals(); }
+  });
+
+  it("resolves neutral timeline switch cases and handles inaccessible storage", () => {
+    const measure = vi.spyOn(performance, "measure").mockImplementation(() => undefined as never);
+    try {
+      for (const row of timeline.switches) {
+        vi.stubGlobal("localStorage", { getItem: (key: string) => key.endsWith("_HOP_TRACE") ? row.hop : row.general });
+        const tracer = createHopTracer(defaultHopTracePorts());
+        measure.mockClear();
+        tracer.record("encode", 0, 1);
+        expect(measure.mock.calls.length).toBe(Number(row.enabled));
+        expect(tracer.spans()).toHaveLength(1);
+      }
+      vi.stubGlobal("localStorage", { getItem: () => { throw Error("blocked"); } });
+      measure.mockClear();
+      const tracer = createHopTracer(defaultHopTracePorts());
+      tracer.record("encode", 0, 1);
+      expect(measure).not.toHaveBeenCalled();
+      expect(tracer.spans()).toHaveLength(1);
+    } finally { measure.mockRestore(); vi.unstubAllGlobals(); }
+  });
+
   it("publishes exactly the declared stage vocabulary under the declared prefix", () => {
     expect(HOP_TRACE_MEASURE_PREFIX).toBe(fixture.measurePrefix);
     expect(HOP_TRACE_RING_CAPACITY).toBe(fixture.ringCapacity);

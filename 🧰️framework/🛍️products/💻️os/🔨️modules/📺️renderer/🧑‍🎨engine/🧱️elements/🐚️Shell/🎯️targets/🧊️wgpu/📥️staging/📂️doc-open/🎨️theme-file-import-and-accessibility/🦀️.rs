@@ -142,6 +142,8 @@ pub struct ImportTransfer {
     pub total: usize,
     pub guest_delivered: usize,
     pub staging: Option<(String, String)>,
+    pub pick_sequence: Option<String>,
+    pub cancel_requested: bool,
 }
 
 impl ImportTransfer {
@@ -179,6 +181,7 @@ impl OpeningState {
     }
 
     fn queue_transfer(&mut self, lane: TransferLane, file: String, first_file: String, controller_id: String, mut chunks: VecDeque<ActionDescriptor>, owner: (String, u32)) -> bool {
+        let pick_sequence = self.pick_schedule.has_owner(&owner).then(|| chunks.front().and_then(|action| action.args.as_ref()).and_then(|args| args.get(semio_framework::kernel::IMPORT_ARGUMENT_PICK_SEQUENCE)).and_then(semio_framework::DslValue::as_str).map(str::to_string)).flatten();
         let id = self.import_transfer_next;
         let Some(next) = id.checked_add(1) else { return false };
         self.import_transfer_next = next;
@@ -195,7 +198,7 @@ impl OpeningState {
                 if let Some(run) = &run { fields.push((semio_framework::kernel::IMPORT_ARGUMENT_RUN.into(), semio_framework::DslValue::String(run.clone()))); }
             }
         }
-        self.import_transfers.push_back(ImportTransfer { id, file, first_file, owner, controller_id, lane, total: chunks.len(), chunks, delivered: 0, guest_delivered: 0, staging: None });
+        self.import_transfers.push_back(ImportTransfer { id, file, first_file, owner, controller_id, lane, total: chunks.len(), chunks, delivered: 0, guest_delivered: 0, staging: None, pick_sequence, cancel_requested: false });
         true
     }
 
@@ -329,6 +332,16 @@ pub fn read_file_open_answer(paths: Vec<std::path::PathBuf>, extension: Option<&
 #[cfg(target_arch = "wasm32")]
 pub async fn request_file_open_answer(accept: &str, read_as: Option<&str>, multiple: bool, max_file_bytes: Option<u32>) -> FileOpenAnswer {
     file_open_answer(serde_json::json!({ "op": "request-file-open", "accept": accept, "readAs": read_as, "multiple": multiple, "maxFileBytes": max_file_bytes }), accept).await
+}
+
+/// 📤️ Selects browser files during the gesture while leaving their bytes unread.
+#[cfg(target_arch = "wasm32")]
+pub async fn select_held_files(accept: &str, multiple: bool) -> Result<Vec<(u32, String)>, String> {
+    #[derive(serde::Deserialize)]
+    struct Held { token: u32, name: String }
+    let answer = host_io_call(&serde_json::json!({ "op": "select-held-files", "accept": accept, "multiple": multiple }).to_string(), None).await?;
+    let files: Vec<Held> = serde_json::from_str(&answer).map_err(|error| error.to_string())?;
+    Ok(files.into_iter().map(|file| (file.token, file.name)).collect())
 }
 
 /// 🛬️ Reads a dropped file the page holds, with the answers of the picker; the page lets go of the file.

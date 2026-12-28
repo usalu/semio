@@ -1,0 +1,7 @@
+[
+  { "name": "overlap with a live editor", "instances": 1, "requests": 2, "active": true },
+  { "name": "idle", "instances": 0, "requests": 0, "active": false },
+  { "name": "editor open", "instances": 1, "requests": 0, "active": true },
+  { "name": "extension waiting", "instances": 0, "requests": 1, "active": true },
+  { "name": "overlapping extension calls", "instances": 0, "requests": 2, "active": true }
+]

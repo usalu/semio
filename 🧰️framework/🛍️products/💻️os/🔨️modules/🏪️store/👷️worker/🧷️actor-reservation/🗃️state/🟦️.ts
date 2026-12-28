@@ -20,6 +20,8 @@ import { PickerActionRegistry } from "../📥️original-media/action-owner.ts";
 import { SignedOriginalMediaTransfer } from "../📥️original-media/crossing.ts";
 import { ClaimedDownloadRegistry } from "../📤️turn-effects/download-claims.ts";
 import { OperationCompletionRegistry } from "../📤️turn-effects/operation-completions.ts";
+import { ActorMutationBarrierV1 } from "../🛑️mutation-barrier/🟦️.ts";
+import { ActorPublicationReceiptsV1 } from "../📤️turn-effects/publication-receipts.ts";
 import { post } from "../../🧾️document-state/🟦️.ts";
 
 /** 🗃️ The single private session object of one {@link DocumentBrowserActorReservation}: the artifact state, the lease and grant it answers to and every mutable lane, ledger and flag of the child; the facade and its collaborators share it instead of holding many private fields. */
@@ -34,6 +36,8 @@ export class ReservationSession {
   readonly abort = new AbortController();
   readonly claimedDownloads = new ClaimedDownloadRegistry();
   readonly operationCompletions = new OperationCompletionRegistry();
+  readonly mutationBarrier = new ActorMutationBarrierV1(65_536);
+  readonly publicationReceipts = new ActorPublicationReceiptsV1(4_096);
   readonly pickerActions: PickerActionRegistry;
   readonly originalMedia: SignedOriginalMediaOwner;
   readonly originalMediaTransfer: SignedOriginalMediaTransfer;
@@ -114,6 +118,8 @@ export class ReservationSession {
       this.selectionReceiver?.close();
       this.claimedDownloads.close();
       this.operationCompletions.close();
+      this.publicationReceipts.close();
+      this.mutationBarrier.close();
       this.pickerActions.retire();
       this.originalMediaTransfer.retire();
     }, { once: true });
@@ -122,6 +128,16 @@ export class ReservationSession {
   private ownsCurrentChild(child: DocumentBrowserActorChild): boolean {
     if (this.closed || this.abort.signal.aborted || this.child !== child) return false;
     try { this.lease.assertBrowserActorCurrent(); return true; } catch { return false; }
+  }
+
+  markPublicationReplyPosted(result: BrowserActorActionResultV1, clientInstanceId: string): void {
+    const child = this.child;
+    if (child !== null && this.ownsCurrentChild(child)) this.publicationReceipts.posted(child, result, clientInstanceId);
+  }
+
+  receivePublicationReceipt(receipt: import("@semio-tech/framework/browser-bundle/action-handoff").BrowserActorPublicationReceiptV1 & { readonly clientInstanceId: string }): boolean {
+    const child = this.child;
+    return child !== null && this.ownsCurrentChild(child) && this.artifact.openClientInstanceId === receipt.clientInstanceId && this.publicationReceipts.receive(child, receipt);
   }
 
   windowSelectionReceiver(): WorkerWindowSelectionReceiverV1 {

@@ -7,6 +7,13 @@
   "outputChunkBytes": 4096,
   "workerMaxWorkUnitsPerStep": 65536,
   "compositePreparationMaxWorkUnits": 3,
+  "emptyExportCases": [
+    { "phase": 0, "bandReady": false, "empty": true, "refusal": false },
+    { "phase": 2, "bandReady": false, "empty": true, "refusal": false },
+    { "phase": 2, "bandReady": true, "empty": false, "refusal": false },
+    { "phase": 2, "bandReady": true, "empty": true, "refusal": true },
+    { "phase": 3, "bandReady": true, "empty": true, "refusal": false }
+  ],
   "sourceAuthorityCases": [
     { "matches": true, "publication": "none", "expected": "continue" },
     { "matches": false, "publication": "none", "expected": "stage-fault" },

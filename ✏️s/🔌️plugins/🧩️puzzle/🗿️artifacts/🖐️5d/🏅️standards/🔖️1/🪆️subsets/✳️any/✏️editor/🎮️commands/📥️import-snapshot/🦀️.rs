@@ -80,6 +80,25 @@ pub fn puzzle5d_import_value(args: &Value) -> Result<Value, Puzzle5dImportFault>
     }
 }
 
+/// 📎️ Reads bounded JSON from either the host's data URL transport or a raw text delivery.
+pub fn puzzle5d_picked_json(args: &Value, limit: usize) -> Result<std::borrow::Cow<'_, str>, Puzzle5dImportFault> {
+    use std::borrow::Cow;
+
+    let text = args.get(IMPORT_ARGUMENT_PAYLOAD).and_then(Value::as_str).ok_or(Puzzle5dImportFault::Payload)?;
+    if !text.starts_with("data:") {
+        return if text.len() <= limit { Ok(Cow::Borrowed(text)) } else { Err(Puzzle5dImportFault::Capacity) };
+    }
+    if text.len() > limit.saturating_mul(3).saturating_add(256) {
+        return Err(Puzzle5dImportFault::Capacity);
+    }
+    let name = args.get("name").and_then(Value::as_str).unwrap_or_default();
+    match upload(name, text) {
+        Some(Upload::Document(document)) if document.len() <= limit => Ok(Cow::Owned(document)),
+        Some(Upload::Document(_)) => Err(Puzzle5dImportFault::Capacity),
+        _ => Err(Puzzle5dImportFault::Payload),
+    }
+}
+
 /// 🌱️ The sanctioned whole-document replacement: the imported `document` as a pack plus a fresh, edit-free op log. A
 /// natural-file import is the load path, not a mutation — it carries no inverse and journals no history row.
 pub fn puzzle5d_load_document_effect(document: &semio_s_artifact_puzzle_5d_snapshot::standards::v1::subsets::any::schema::snapshot::Puzzle5dSnapshot) -> Effect {

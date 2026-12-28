@@ -1,0 +1,47 @@
+[
+  {
+    "id": "canvas",
+    "editable": false,
+    "escape": true
+  },
+  {
+    "id": "text",
+    "editable": true,
+    "escape": false
+  },
+  {
+    "id": "select",
+    "editable": true,
+    "escape": false
+  },
+  {
+    "id": "rich",
+    "editable": true,
+    "escape": false
+  },
+  {
+    "id": "button",
+    "editable": false,
+    "escape": true
+  },
+  {
+    "id": "dialog-button",
+    "editable": false,
+    "escape": false
+  },
+  {
+    "id": "other-canvas",
+    "editable": false,
+    "escape": false
+  },
+  {
+    "id": "readonly-rich",
+    "editable": false,
+    "escape": true
+  },
+  {
+    "id": "nested-canvas",
+    "editable": false,
+    "escape": false
+  }
+]

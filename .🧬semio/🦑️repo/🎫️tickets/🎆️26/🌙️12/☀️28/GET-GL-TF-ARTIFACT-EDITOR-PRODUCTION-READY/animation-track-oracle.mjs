@@ -1,0 +1,38 @@
+import { readFile } from "node:fs/promises";
+import { Document, NodeIO } from "@gltf-transform/core";
+import assert from "node:assert/strict";
+import { validateBytes } from "gltf-validator";
+const fixture = JSON.parse(await readFile(new URL("../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/🧬️mutations/🧩️composite/🎞️animation/append-fixture.json", import.meta.url), "utf8"));
+const document = new Document(), buffer = document.createBuffer(), node = document.createNode(), clip = document.createAnimation();
+document.createScene().addChild(node);
+const make = (path, values, start) => {
+  const input = document.createAccessor().setType("SCALAR").setArray(new Float32Array([0, fixture.duration])).setBuffer(buffer);
+  const output = document.createAccessor().setType("VEC3").setArray(new Float32Array([...start, ...values])).setBuffer(buffer);
+  const sampler = document.createAnimationSampler().setInput(input).setOutput(output).setInterpolation("LINEAR");
+  clip.addSampler(sampler).addChannel(document.createAnimationChannel().setSampler(sampler).setTargetNode(node).setTargetPath(path));
+};
+make("translation", fixture.translation, [0,0,0]);
+make("scale", fixture.scale, [1,1,1]);
+const io = new NodeIO();
+const bytes = await io.writeBinary(document);
+const report = await validateBytes(bytes, { format: "glb" });
+assert.equal(report.issues.numErrors, 0, JSON.stringify(report.issues.messages));
+const result = await io.readBinary(bytes);
+const channels = result.getRoot().listAnimations()[0].listChannels();
+assert.deepEqual(channels.map(channel => channel.getTargetPath()), fixture.paths);
+assert.deepEqual(Array.from(channels[0].getSampler().getOutput().getArray()), [0,0,0,...fixture.translation]);
+assert.deepEqual(Array.from(channels[1].getSampler().getOutput().getArray()), [1,1,1,...fixture.scale]);
+console.log("glTF Transform and Khronos validation passed for the two-track reference GLB.");
+
+const root = new URL("../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/", import.meta.url);
+const wire = JSON.parse(await readFile(new URL("🧪️tests/🧫️fixtures/🧬️mutations/🎞️animation/➕️track/➕️appends/🦠️mutation/🔣️.json", root), "utf8"));
+const { parseGltfMutation } = await import(new URL("🚪️io/📝️text/🧬️mutations/🟦️.ts", root));
+const parsed = parseGltfMutation(wire);
+assert.equal(parsed.mutation, "changeAnimationTrack");
+assert.equal(parsed.payload.value.channel.target.path, "scale");
+const { default: Ajv } = await import("ajv");
+const ajv = new Ajv({ strict: false });
+const schema = JSON.parse(await readFile(new URL("🧬️schema/🧬️mutations/🎞️animation/➕️track/🧬️schema/🔣️.json", root), "utf8"));
+ajv.addSchema(JSON.parse(await readFile(new URL("🧬️schema/📸️snapshot/🔣️.json", root), "utf8")));
+assert.equal(ajv.validate(schema, wire.payload.value), true, JSON.stringify(ajv.errors));
+console.log("TypeScript parser and Ajv accept the committed mutation payload");

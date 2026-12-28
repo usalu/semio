@@ -10,6 +10,7 @@ import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
 import { PLANAR_VIEWPOINTS, type AssetDocument, type RepresentationKey } from "../../🧬️schema/🟦️.ts";
 import { VIEWS, type DrawingScene } from "../../🔨️modules/🔗️contracts/🟦️.ts";
 import { defaultDepictionOptions, depict, depictAll } from "../../🔨️modules/🎨️depiction/🟦️.ts";
+import { depictionOptions, evaluateState, sceneOf } from "../../🎯️targets/⚛️react/🔨️modules/🧮️pipeline/🟦️.ts";
 import { evaluate } from "../../🔨️modules/🧮️evaluation/🟦️.ts";
 import { unchecked } from "../../🧫️fixtures/🧱️synthetic-figure/🟦️.ts";
 
@@ -29,6 +30,18 @@ const sorted = (values: Iterable<number>): number[] => [...values].sort((a, b) =
 export default defineTestAdapter({
   implementation: "typescript",
   scenarios: {
+    "shared-preparation": {
+      subject: () => ({ projection: PLANAR_VIEWPOINTS.flatMap((viewpoint) => SCALES.flatMap((denominator) => {
+        const state = evaluateState(asset, { kind: "pose", pose: "stand" }, { kind: "scale", scale: { denominator } });
+        return (["dark-line", "light-solid", "light-line"] as const).map((view) => {
+          const options = depictionOptions({ view, style: "realistic", scale: { denominator }, language: "en", viewpoint });
+          const scene = sceneOf(state, options);
+          assert.deepEqual(scene, depict(state, options));
+          return { viewpoint, denominator, view, matches: true };
+        });
+      })) }),
+      oracle: () => ({ projection: PLANAR_VIEWPOINTS.flatMap((viewpoint) => SCALES.flatMap((denominator) => (["dark-line", "light-solid", "light-line"] as const).map((view) => ({ viewpoint, denominator, view, matches: union([true]).has(true) })))) }),
+    },
     "same-shapes": {
       subject: () => ({
         projection: PLANAR_VIEWPOINTS.map((viewpoint) => {

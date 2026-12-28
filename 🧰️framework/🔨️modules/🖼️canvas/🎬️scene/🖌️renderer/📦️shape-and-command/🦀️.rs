@@ -92,6 +92,7 @@ pub(crate) enum SceneCommand {
     DrawImage {
         image: RasterImage,
         transform: Affine,
+        retained: bool,
     },
     PushLayer {
         rule: FillRule,
@@ -192,7 +193,7 @@ impl SceneCommand {
         match self {
             Self::Fill { rule, transform, paint, brush_transform, shape } => Self::Fill { rule, transform: outer * transform, paint, brush_transform: brush_transform.map(|bt| outer * bt), shape },
             Self::Stroke { stroke, transform, paint, brush_transform, shape } => Self::Stroke { stroke, transform: outer * transform, paint, brush_transform: brush_transform.map(|bt| outer * bt), shape },
-            Self::DrawImage { image, transform } => Self::DrawImage { image, transform: outer * transform },
+            Self::DrawImage { image, transform, retained } => Self::DrawImage { image, transform: outer * transform, retained },
             Self::PushLayer { rule, blend, alpha, transform, clip } => Self::PushLayer { rule, blend, alpha, transform: outer * transform, clip },
             Self::PushClipLayer { rule, transform, clip } => Self::PushClipLayer { rule, transform: outer * transform, clip },
             Self::PopLayer => Self::PopLayer,
@@ -204,7 +205,10 @@ impl SceneCommand {
     /// 🎞️ Host/browser-only: replays one command into a real, growing `vello::Scene`. The
     /// only place `vello`'s draw API is actually invoked — see the module docstring.
     #[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
-    pub(super) fn replay_into(&self, built: &mut backend::Scene) {
+    pub(super) fn replay_into(&self, built: &mut backend::Scene) { self.replay_into_with(built, None); }
+
+    #[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
+    pub(super) fn replay_into_with(&self, built: &mut backend::Scene, retained_image: Option<&peniko::ImageData>) {
         match self {
             Self::Fill { rule, transform, paint, brush_transform, shape } => {
                 let style: peniko::Fill = rule.to_peniko();
@@ -220,8 +224,9 @@ impl SceneCommand {
                 let Paint::Solid(color) = paint;
                 built.stroke(&stroke, transform, color.to_peniko(), brush_transform, &KurboShapeAdapter(shape.as_shape_ref()));
             }
-            Self::DrawImage { image, transform } => {
-                built.draw_image(&peniko::ImageBrush::new(image.to_peniko()), affine_to_kurbo(*transform));
+            Self::DrawImage { image, transform, retained } => {
+                let image = retained_image.filter(|_| *retained).cloned().unwrap_or_else(|| image.to_peniko());
+                built.draw_image(&peniko::ImageBrush::new(image), affine_to_kurbo(*transform));
             }
             Self::PushLayer { rule, blend, alpha, transform, clip } => {
                 let style: peniko::Fill = rule.to_peniko();

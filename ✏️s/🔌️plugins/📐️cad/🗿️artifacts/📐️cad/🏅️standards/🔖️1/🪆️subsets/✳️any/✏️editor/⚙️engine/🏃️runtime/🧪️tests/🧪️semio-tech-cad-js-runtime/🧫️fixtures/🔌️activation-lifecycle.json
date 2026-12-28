@@ -1,0 +1,53 @@
+{
+  "schema": "cad.contribution-activation/v1",
+  "receiver": {
+    "pluginId": "cad",
+    "appId": "s.cad.cad@1/*#editor",
+    "instances": [7, 8]
+  },
+  "enabled": [
+    {
+      "pluginId": "cad-extension-spatial-shape",
+      "topicContribution": {
+        "topic": "cad.computer",
+        "payload": {
+          "appId": "cad-play",
+          "moduleId": "spatial-shape",
+          "computersJson": "{}"
+        }
+      }
+    }
+  ],
+  "spoofed": [
+    {
+      "pluginId": "cad-extension-aec-building",
+      "topicContribution": {
+        "topic": "cad.computer",
+        "payload": {
+          "appId": "cad-play",
+          "moduleId": "spatial-shape",
+          "computersJson": "{}"
+        }
+      }
+    }
+  ],
+  "unknownInheritedId": [
+    {
+      "pluginId": "cad-extension-constructor",
+      "topicContribution": {
+        "topic": "cad.computer",
+        "payload": {
+          "appId": "cad-play",
+          "moduleId": "constructor",
+          "computersJson": "{}"
+        }
+      }
+    }
+  ],
+  "disabled": [],
+  "rejectedReceivers": [
+    { "pluginId": "cad-extension-spatial-shape", "appId": "s.cad.cad@1/*#editor" },
+    { "pluginId": "cad", "appId": "cad-play" }
+  ],
+  "expectedObjectCount": [1, 1, 0]
+}

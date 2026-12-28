@@ -28,7 +28,7 @@ export function linuxAncestryV1(read:(path:string)=>string|null,first:number=pro
  return rows;
 }
 
-/** 🍎️ The `ps` invocation that lists every process once: id, parent id, start time, command. */
+/** 🍎️ The `ps` invocation that lists every process once: id, parent id, start time, command (macOS needs a UTF-8 character type, else it escapes every other letter of a path). */
 export const POSIX_PROCESS_LISTING_V1=Object.freeze(["-axo","pid=,ppid=,lstart=,command="]);
 
 /** ⛓️ Walks the parent chain of one POSIX `ps` listing; the start time column is fixed at 24 characters. */
@@ -81,6 +81,6 @@ export function systemAncestryV1(platform:NodeJS.Platform=process.platform,first
   const result=spawnSync(program,["-NoProfile","-NonInteractive","-Command",WINDOWS_PROCESS_LISTING_V1],{encoding:"utf8",windowsHide:true,timeout:20000,maxBuffer:33554432});
   return result.status===0?windowsAncestryV1(result.stdout,first,limit):[];
  }
- const result=spawnSync("ps",[...POSIX_PROCESS_LISTING_V1],{encoding:"utf8",timeout:20000,maxBuffer:33554432});
+ const result=spawnSync("ps",[...POSIX_PROCESS_LISTING_V1],{encoding:"utf8",timeout:20000,maxBuffer:33554432,...platform==="darwin"?{env:{...process.env,LC_CTYPE:"UTF-8"}}:{}});
  return result.status===0?psAncestryV1(result.stdout,first,limit):[];
 }

@@ -1,0 +1,5 @@
+# Release receipt cancellation and progress
+
+The exact staged preview passes its existing cancellation signal into component verification. Receipt and manifest reads, direct and split core file streams, and the gunzip pipeline receive that signal; verification also checks it before each component, core and part. Byte and digest limits remain unchanged. The callback reports verified decoded bytes per component and core; the stage prints progress at most every 250 ms plus the end of each core. The exact smoke now also enables `PROCESS_SMOKE_KEYBOARD`; its actual staged result remains dependent on the pending Release.
+
+The existing receipt fixture gained pre-aborted publication/core cases and aborts a live static-part stream from its progress callback. Before implementation run 20261228T044300833Z-38686-mbuh9y failed on the pre-aborted case with ENOENT. After implementation run 20261228T044409749Z-40695-rio9is passed via `repo tools exec --light bun -- run`, including the existing valid Release, optimized selection, length, digest, direct/split and forged-receipt checks. No actual staging or full build was run.

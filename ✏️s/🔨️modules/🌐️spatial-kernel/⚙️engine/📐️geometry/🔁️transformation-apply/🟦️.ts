@@ -14,8 +14,9 @@ export type TransformationApplier = (spec: TransformationSpec, source: Model) =>
 const transformationAppliers = ephemeralMap<string, TransformationApplier>("s.spatial-kernel.geometry.transformationAppliers");
 
 /** 🔄️ Registers a model-definition-specific transformation implementation. */
-export function registerTransformationApplier(qualifiedTransformationId: string, applier: TransformationApplier): void {
+export function registerTransformationApplier(qualifiedTransformationId: string, applier: TransformationApplier): () => void {
   transformationAppliers.set(qualifiedTransformationId, applier);
+  return () => { if (transformationAppliers.get(qualifiedTransformationId) === applier) transformationAppliers.delete(qualifiedTransformationId); };
 }
 
 function collectTransformationPrimitiveRefs(model: Model, sourceModelDefinition: string, primitiveKind: TypologyPrimitiveKind): readonly SolidRef[] {

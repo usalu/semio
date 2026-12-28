@@ -14,7 +14,6 @@ export function HexColourField({ id, value, label, disabled, onCommit }: { reado
   const [refused, setRefused] = React.useState(false);
   const name = useLabel("ui.host.colourHex");
   const reason = useLabel("ui.host.colourHexRefused");
-  React.useEffect(() => { setDraft(null); setRefused(false); }, [value]);
   const commit = () => {
     if (draft === null) return;
     const colour = hexColourV1(draft);

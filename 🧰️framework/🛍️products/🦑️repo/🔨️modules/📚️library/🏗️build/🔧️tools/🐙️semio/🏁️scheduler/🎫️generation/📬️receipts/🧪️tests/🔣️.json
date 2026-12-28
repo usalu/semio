@@ -1,0 +1,7 @@
+[
+  {"name":"canonical","value":{"version":1,"holder":"0123456789abcdef0123456789abcdef","directory":["2","3"],"file":["2","4"]},"valid":true},
+  {"name":"extra","value":{"version":1,"holder":"0123456789abcdef0123456789abcdef","directory":["2","3"],"file":["2","4"],"path":"/tmp"},"valid":false},
+  {"name":"bad-holder","value":{"version":1,"holder":"bad","directory":["2","3"],"file":["2","4"]},"valid":false},
+  {"name":"numeric-inode","value":{"version":1,"holder":"0123456789abcdef0123456789abcdef","directory":["2",3],"file":["2","4"]},"valid":false},
+  {"name":"three-components","value":{"version":1,"holder":"0123456789abcdef0123456789abcdef","directory":["2","3","4"],"file":["2","4"]},"valid":false}
+]

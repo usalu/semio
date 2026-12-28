@@ -579,6 +579,19 @@ impl KernelPoolState {
                 let one_job_step = event.is_original_media();
                 KernelOutcome::Exchanged(self.exchange(instance, vec![event.into_event()], one_job_step).await)
             },
+            KernelRequest::ExchangePublished { instance, event } => {
+                if !background_settle::reserve_query_publication(instance) {
+                    assert!(self.rejected_events.is_none(), "worker drains the prior rejected event owner before dequeuing another request");
+                    self.rejected_events = Some(RejectedKernelEvents { events: std::collections::VecDeque::from([event.into_event()]) });
+                    KernelOutcome::Exchanged(Err("kernel: query publication is already reserved".into()))
+                } else {
+                    let result = self.exchange(instance, vec![event.into_event()], false).await;
+                    match background_settle::complete_query_publication(instance, result) {
+                        Ok(()) => KernelOutcome::Exchanged(Ok(ExchangeOutcome { frames: Vec::new(), surfaces: UiFixedList::default(), effects: Vec::new(), command_ingress: semio_framework::kernel::CommandIngressStatus::Idle, typed_results: Vec::new() })),
+                        Err(result) => KernelOutcome::Exchanged(result),
+                    }
+                }
+            }
             KernelRequest::AdvanceRetained { instance, surface } => KernelOutcome::Exchanged(self.advance_retained_surface_one(instance, surface)),
             KernelRequest::MountProductReplay { owner } => KernelOutcome::ProductReplayMounted(self.mount_product_replay(owner)),
             KernelRequest::RetireProductReplay { owner } => {

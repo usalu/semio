@@ -1,4 +1,5 @@
 /** 🔤️ The text and shape tools over the paint canvas, and the on-canvas text field the scene publishes. */
+import { startsControlActivation } from "@semio-tech/ui/modules/dom-event-binding";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from "../../../⚛️react-port/🟦️.ts";
 import { parseTextOverlay } from "@semio-tech/framework";
 import { useTranslation } from "@semio-tech/ui-react";
@@ -83,12 +84,17 @@ export function ContentEditingOverlay({ documentJson, assetExtentsJson, activeUt
   };
   const keyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const arrow = ARROWS[event.key];
+    if (pointer.current !== null) {
+      if (event.key === "Escape") cancel();
+      if (event.key === "Escape" || arrow || startsControlActivation(event.nativeEvent)) { event.preventDefault(); event.stopPropagation(); }
+      return;
+    }
     const at = cursor ?? ([camera.current.x, camera.current.y] as const);
     if (arrow) {
       const step = event.altKey ? 1 : 10;
       setAnchor(event.shiftKey ? (anchor ?? at) : anchor);
       setCursor([at[0] + arrow[0] * step, at[1] + arrow[1] * step]);
-    } else if (event.key === "Enter" || event.key === " ") {
+    } else if (startsControlActivation(event.nativeEvent)) {
       commit(anchor ?? at, at);
       setAnchor(null);
     } else if (event.key === "Escape" && (anchor || drag)) cancel();
@@ -111,7 +117,7 @@ export function ContentEditingOverlay({ documentJson, assetExtentsJson, activeUt
           className="absolute inset-0 z-30 touch-none cursor-crosshair outline-none focus-visible:ring-2 focus-visible:ring-ring"
           onKeyDown={keyDown}
           onPointerDown={event => {
-            if (event.button !== 0 || canvasSpaceHeldV1(event.currentTarget)) return;
+            if (event.button !== 0 || pointer.current !== null || canvasSpaceHeldV1(event.currentTarget)) return;
             event.preventDefault();
             event.stopPropagation();
             event.currentTarget.focus({ preventScroll: true });
@@ -135,8 +141,8 @@ export function ContentEditingOverlay({ documentJson, assetExtentsJson, activeUt
             if (drag) commit(drag.start, end);
             cancel();
           }}
-          onPointerCancel={cancel}
-          onLostPointerCapture={() => { if (pointer.current !== null) cancel(); }}
+          onPointerCancel={event => { if (pointer.current === event.pointerId) cancel(); }}
+          onLostPointerCapture={event => { if (pointer.current === event.pointerId) cancel(); }}
         >
           <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full text-primary">
             {tool === "shape" && preview && <path d={shapePreviewPath(shapeKind, screenPoint(preview.start, view, size), screenPoint(preview.end, view, size), shapeSides)} fill="none" stroke="currentColor" strokeDasharray="6 4" />}

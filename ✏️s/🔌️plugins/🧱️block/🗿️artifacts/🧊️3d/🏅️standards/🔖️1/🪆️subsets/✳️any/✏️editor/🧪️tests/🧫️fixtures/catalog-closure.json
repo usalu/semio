@@ -6,5 +6,58 @@
   "addedKinds": 1,
   "emptyCatalogId": "catalog-4f53cda18c2baa0c",
   "forestCatalogId": "catalog-229dd25042791116",
-  "capsuleCatalogId": "catalog-8d421fac84ff7c6c"
+  "capsuleCatalogId": "catalog-8d421fac84ff7c6c",
+  "fileReplacement": {
+    "catalogId": "catalog-96e060ca37422012",
+    "cases": [
+      {
+        "id": "authored",
+        "path": null,
+        "value": null,
+        "accepted": true
+      },
+      {
+        "id": "different-label",
+        "path": "/objectKind/label",
+        "value": "Other object label",
+        "accepted": true
+      },
+      {
+        "id": "wrong-child",
+        "path": "/catalog/childId",
+        "value": "catalog-4f53cda18c2baa0c",
+        "accepted": false
+      },
+      {
+        "id": "wrong-artifact",
+        "path": "/catalog/target/artifactId",
+        "value": "catalog-4f53cda18c2baa0c",
+        "accepted": false
+      },
+      {
+        "id": "wrong-standard",
+        "path": "/catalog/target/dialect/standard",
+        "value": "v2",
+        "accepted": false
+      },
+      {
+        "id": "wrong-subset",
+        "path": "/catalog/target/dialect/subset",
+        "value": "mesh",
+        "accepted": false
+      },
+      {
+        "id": "different-type-name",
+        "path": "/vortexKindExtra/0/name",
+        "value": "door-renamed",
+        "accepted": false
+      },
+      {
+        "id": "different-type-label",
+        "path": "/vortexKindExtra/0/label",
+        "value": "Friendly door",
+        "accepted": true
+      }
+    ]
+  }
 }

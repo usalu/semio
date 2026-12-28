@@ -3,6 +3,7 @@ import {mkdirSync} from "node:fs";
 import {createRequire} from "node:module";
 import {join, resolve} from "node:path";
 import type {Download, FileChooser, Page} from "playwright";
+import {launchManagedBrowser} from "./xlsx-managed-browser.ts";
 
 /** 🧪️ Every file the editor hands out is checked as a package and as a workbook; `null` when it is sound, else why not. A journey
  * that produced a broken file fails, whatever else it shows. */
@@ -19,7 +20,7 @@ const osDev = join(sources, "🧰️framework/🛍️products/💻️os/🔨️m
 export const matrix = await import(join(osDev, "🧪️tests/🧮️program-matrix/🟦️.ts"));
 const {repoPlaywrightBrowsersPath} = await import(join(sources, "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🌿️environment/🟦️.ts"));
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= repoPlaywrightBrowsersPath(root);
-const {chromium} = createRequire(join(osDev, "📦️packages/🟦️typescript/package.json"))("playwright") as typeof import("playwright");
+const browserTools = createRequire(join(osDev, "📦️packages/🟦️typescript/package.json"))("playwright") as typeof import("playwright");
 
 export type Verdict = {step: string; status: "pass" | "fail"; detail: string};
 
@@ -28,8 +29,11 @@ export async function session(locale: "en" | "de", serve: string, out: string, l
   mkdirSync(out, {recursive: true});
   const {awaitBeacon, dismissIntroduction, seatLocale, readShell, unfoldActionsRail, clickUncovered} = matrix;
   const windowIds = matrix.windowIds as (page: Page) => Promise<string[]>;
-  const wasmFlags = process.env.SEMIO_XLSX_TEST_LOW_MEMORY === "1" ? "--experimental-wasm-jspi --liftoff-only --wasm-lazy-compilation" : "--experimental-wasm-jspi";
-  const browser = await chromium.launch({args: [`--js-flags=${wasmFlags}`, "--use-angle=swiftshader", "--in-process-gpu", "--disable-accelerated-2d-canvas"], env: {...process.env}, ...launch});
+  const wasmFlags = process.env.SEMIO_XLSX_TEST_LOW_MEMORY === "1" ? ["--js-flags=--liftoff-only --wasm-lazy-compilation"] : [];
+  const engine = process.env.XLSX_BROWSER_ENGINE ?? "chromium";
+  if (engine !== "chromium" && engine !== "firefox" && engine !== "webkit") throw Error("Unknown XLSX browser engine");
+  const args = engine === "chromium" ? [...wasmFlags, "--use-angle=swiftshader", "--in-process-gpu", "--disable-accelerated-2d-canvas"] : [];
+  const browser = await launchManagedBrowser(browserTools[engine], { args, env: {...process.env}, ...launch });
   const page: Page = await browser.newPage({...(process.env.XLSX_TOUCH ? {viewport: {width: Number(process.env.XLSX_TOUCH) > 100 ? Number(process.env.XLSX_TOUCH) : 390, height: 844}, hasTouch: true, isMobile: true} : {viewport: {width: 1600, height: 1000}}), acceptDownloads: true, locale: locale === "de" ? "de-DE" : "en-US"});
   await page.addInitScript(() => {
     const events: string[] = [];

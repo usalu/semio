@@ -18,5 +18,14 @@
     },
     { "message": "No section or elevation yet" }
   ],
-  "invalid": [{}, { "message": "" }, { "message": "x", "actions": [{ "action": "createEntity" }] }, { "message": "x", "other": true }]
+  "invalid": [
+    {},
+    { "message": "" },
+    { "message": "x", "actions": [{ "action": "createEntity" }] },
+    { "message": "x", "other": true },
+    { "message": "x", "actions": false },
+    { "message": "x", "actions": [{ "action": "createEntity", "label": "Start", "args": [] }] },
+    { "message": "x", "actions": [{ "action": "createEntity", "label": "Start", "extra": 0 }] },
+    { "message": "x", "actions": [{ "action": "show", "label": "Open" }, null] }
+  ]
 }

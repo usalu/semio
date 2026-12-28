@@ -1,3 +1,4 @@
+import { surfaceActionArgs } from "../../🗣️Interpreter/🌉️scene-host-contract/surface-action.ts";
 import { usePresenceRuntimeKeyV1 } from "../../👕️canvas-presence/🟦️.tsx";
 /** 🧰️ Text editor surface state and delivery: the session, rename, hover, echo and draft refs, the dispatcher, the read-only and splice typing state, the typing run, the edit delivery, the explicit draft history stepping and the session sync. */
 import { useCallback, useEffect, useMemo, useRef, useState } from "../../⚛️react-port/🟦️.ts";
@@ -30,7 +31,7 @@ export function useEditorSurfaceState({ scene, controllerId, surfaceId, onAction
 
   const dispatch = useCallback(
     (action: string, args?: Record<string, unknown>) => {
-      onAction({ controllerId, action, args: { surfaceId, ...args } });
+      onAction({ controllerId, action, args: surfaceActionArgs(surfaceId, args) });
     },
     [controllerId, onAction, surfaceId],
   );

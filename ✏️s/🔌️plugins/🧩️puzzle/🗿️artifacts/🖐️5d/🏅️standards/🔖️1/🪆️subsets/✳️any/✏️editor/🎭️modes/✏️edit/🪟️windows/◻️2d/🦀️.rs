@@ -15,7 +15,7 @@ use crate::editor::puzzle5d::modes::edit::windows::board2d::utilities;
 use crate::editor::puzzle5d::modes::edit::windows::world3d;
 use crate::editor::puzzle5d::precompute::PUZZLE5D_PLANNER_TRACE_TWIN_BIT;
 use crate::editor::puzzle5d::terminology::{puzzle5d_localized, Puzzle5dLabels};
-use crate::editor::puzzle5d::entities::{puzzle5d_grip_full_id, target_volume_flat_rect, Puzzle5dDocument, Puzzle5dPart, PUZZLE5D_BOARD_SNAPSHOT_SCHEMA, PUZZLE5D_DEFAULT_PART_RADIUS};
+use crate::editor::puzzle5d::entities::{part_catalog_rows, puzzle5d_grip_full_id, target_volume_flat_rect, Puzzle5dDocument, Puzzle5dPart, PUZZLE5D_BOARD_SNAPSHOT_SCHEMA, PUZZLE5D_DEFAULT_PART_RADIUS};
 use crate::editor::puzzle5d::view::{puzzle5d_scene_mode, Puzzle5dScene};
 use semio_plugin::{Board2dScene, SurfaceKind, WindowEngagement, WindowEngagementSlot, WindowKindDefinition, WindowMeasure, WindowOptions};
 use semio_ui_contract::BuiltNode;
@@ -99,8 +99,8 @@ fn board_node_value(part: &Puzzle5dPart) -> Value {
     });
     if let Some(object) = node.as_object_mut() {
         if shape == "rectangle" {
-            object.insert("width", json!(part.part_2d.width.unwrap_or(48.0)));
-            object.insert("height", json!(part.part_2d.height.unwrap_or(48.0)));
+            object.insert("width", json!(part.part_2d.width.filter(|value| value.is_finite() && *value > 0.0).unwrap_or(48.0)));
+            object.insert("height", json!(part.part_2d.height.filter(|value| value.is_finite() && *value > 0.0).unwrap_or(48.0)));
         } else {
             object.insert("radius", json!(part.part_2d.radius.filter(|radius| *radius > 0.0).unwrap_or(PUZZLE5D_DEFAULT_PART_RADIUS)));
         }
@@ -125,6 +125,28 @@ pub fn board_kind_catalogs_value(document: &Puzzle5dDocument) -> Value {
         "handles": catalogs.get("grips").cloned().unwrap_or(json!([])),
         "edges": catalogs.get("fasteners").cloned().unwrap_or(json!([])),
         "wires": catalogs.get("ropes").cloned().unwrap_or(json!([])),
+    })
+}
+
+/// 🎨️ Publishes glyph kinds and planner footprints without duplicating representation assets.
+pub(in crate::editor::puzzle5d) fn board_glyph_catalogs_value(document: &Puzzle5dDocument) -> Value {
+    let source = document.kind_catalogs.as_ref();
+    let mut node_kinds = vec![json!({"shape": "circle", "radius": PUZZLE5D_DEFAULT_PART_RADIUS})];
+    for row in part_catalog_rows(source) {
+        let planar = row.get("presentation2d");
+        let text = |key| planar.and_then(|value| value.get(key)).and_then(Value::as_str);
+        let extent = |key: &str, fallback: f64| planar.and_then(|value| value.get(key)).and_then(Value::as_f64).filter(|value| value.is_finite() && *value > 0.0).unwrap_or(fallback);
+        node_kinds.push(json!({
+            "id": row.get("id"), "name": row.get("name"), "label": row.get("label"),
+            "shape": text("shape").unwrap_or("circle"), "iconKind": text("iconKind"), "color": text("color"),
+            "width": extent("width", 48.0), "height": extent("height", 48.0),
+            "radius": extent("radius", PUZZLE5D_DEFAULT_PART_RADIUS),
+        }));
+    }
+    let kind_rows = |key| source.and_then(|catalogs| catalogs.get(key)).cloned().unwrap_or(json!([]));
+    json!({
+        "nodeKinds": node_kinds, "handleKinds": kind_rows("grips"),
+        "edgeKinds": kind_rows("fasteners"), "wireKinds": kind_rows("ropes"),
     })
 }
 
@@ -189,7 +211,7 @@ pub fn puzzle5d_board_scene(envelope: &Puzzle5dScene) -> Board2dScene {
     Board2dScene {
         snapshot_json: board_snapshot_value(&envelope.document, &envelope.runtime.camera2d).to_string(),
         camera_json: board_camera_value(&envelope.runtime.camera2d).to_string(),
-        glyph_catalogs_json: board_kind_catalogs_value(&envelope.document).to_string(),
+        glyph_catalogs_json: board_glyph_catalogs_value(&envelope.document).to_string(),
         selection_json: envelope.interaction.selection_json(),
         highlighted_ids_json: envelope.interaction.referenced_json(),
         interactive: true,

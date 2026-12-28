@@ -12,7 +12,7 @@ export const gzipCoreSuffix = ".gz.bin";
 
 /** 🧩️ Identifies component cores served as raw gzip assets by the static distribution. */
 export function isCompressedBrowserCore(path: string): boolean {
-  return path.endsWith(gzipCoreSuffix) && browserCoreName.test(path.slice(0, -gzipCoreSuffix.length));
+  return path.endsWith(gzipCoreSuffix) && /\.core\d*(?:-[0-9a-f]{16})?\.wasm$/u.test(path.slice(0, -gzipCoreSuffix.length));
 }
 
 /** 🗜️ Streams an unchanged component core into an opaque gzip payload for static hosts. */

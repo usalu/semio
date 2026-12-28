@@ -9,3 +9,7 @@ The dispatcher at lines 901–904 correctly rejects locale and case filters in c
 ## Current candidate gate, 12:31 UTC
 
 The current first-visit case uses a fresh context without the demo query, inserts and edits a primitive, and verifies its evaluated output. Page errors and same-origin request failures are checked before the screenshot-bound proof. Separate engine smokes do not prove full candidate worker and session integration. No additional concrete prerequisite gap was established in this bounded review; complete component closure and the real candidate remain pending. No build was started.
+
+## Current source selector recheck
+
+Graph focused-node and outline selectors match current NodeGraph source; its keymap fixture declares f search, and the primitive extension declares number with value input and number output. No new concrete mismatch was established in this bounded source review. It does not prove browser startup or extension loading. No browser or compiler was launched.

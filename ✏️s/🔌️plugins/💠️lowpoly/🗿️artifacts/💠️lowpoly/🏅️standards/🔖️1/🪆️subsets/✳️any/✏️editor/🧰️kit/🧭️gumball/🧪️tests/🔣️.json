@@ -150,5 +150,65 @@
         0
       ]
     }
-  ]
+  ],
+  "pivotStreams": {
+    "samples": [
+      {
+        "kind": "median",
+        "expected": [
+          50000,
+          150001,
+          -50000
+        ],
+        "reads": 100001
+      },
+      {
+        "kind": "bounds",
+        "expected": [
+          50000,
+          150001,
+          -50000
+        ],
+        "reads": 100001
+      },
+      {
+        "kind": "origin",
+        "expected": [
+          9,
+          10,
+          11
+        ],
+        "reads": 0
+      },
+      {
+        "kind": "last",
+        "expected": [
+          100000,
+          300001,
+          -100000
+        ],
+        "reads": 0
+      },
+      {
+        "kind": "world",
+        "expected": [
+          0,
+          0,
+          0
+        ],
+        "reads": 0
+      }
+    ],
+    "points": 100001,
+    "origin": [
+      9,
+      10,
+      11
+    ],
+    "last": [
+      100000,
+      300001,
+      -100000
+    ]
+  }
 }

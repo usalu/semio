@@ -1,0 +1,249 @@
+[
+  {
+    "name": "primary no window",
+    "primary": {
+      "pluginId": "p",
+      "app": {
+        "id": "a"
+      },
+      "instanceId": 1
+    },
+    "spawned": [],
+    "source": {
+      "pluginId": "p",
+      "app": {
+        "id": "a"
+      },
+      "instanceId": 1
+    },
+    "expected": {
+      "program": null
+    }
+  },
+  {
+    "name": "unique spawned local publication",
+    "primary": {
+      "pluginId": "p",
+      "app": {
+        "id": "a"
+      },
+      "instanceId": 1
+    },
+    "spawned": [
+      {
+        "id": "child",
+        "pluginId": "p",
+        "appId": "a",
+        "instanceId": 2
+      }
+    ],
+    "source": {
+      "pluginId": "p",
+      "app": {
+        "id": "a"
+      },
+      "instanceId": 2
+    },
+    "published": "panel",
+    "expected": {
+      "program": "child",
+      "windowId": "child::panel"
+    }
+  },
+  {
+    "name": "valid host scoped address",
+    "primary": {
+      "pluginId": "p",
+      "app": {
+        "id": "a"
+      },
+      "instanceId": 1
+    },
+    "spawned": [
+      {
+        "id": "child",
+        "pluginId": "p",
+        "appId": "a",
+        "instanceId": 2
+      }
+    ],
+    "source": {
+      "pluginId": "p",
+      "app": {
+        "id": "a"
+      },
+      "instanceId": 2
+    },
+    "addressed": "child::panel",
+    "expected": {
+      "program": "child",
+      "windowId": "child::panel"
+    }
+  },
+  {
+    "name": "duplicate owner refuses",
+    "primary": {
+      "pluginId": "p",
+      "app": {
+        "id": "a"
+      },
+      "instanceId": 1
+    },
+    "spawned": [
+      {
+        "id": "child",
+        "pluginId": "p",
+        "appId": "a",
+        "instanceId": 2
+      },
+      {
+        "id": "other",
+        "pluginId": "p",
+        "appId": "a",
+        "instanceId": 2
+      }
+    ],
+    "source": {
+      "pluginId": "p",
+      "app": {
+        "id": "a"
+      },
+      "instanceId": 2
+    },
+    "expected": null
+  },
+  {
+    "name": "unrelated owner refuses",
+    "primary": {
+      "pluginId": "p",
+      "app": {
+        "id": "a"
+      },
+      "instanceId": 1
+    },
+    "spawned": [
+      {
+        "id": "child",
+        "pluginId": "p",
+        "appId": "a",
+        "instanceId": 2
+      }
+    ],
+    "source": {
+      "pluginId": "q",
+      "app": {
+        "id": "a"
+      },
+      "instanceId": 2
+    },
+    "expected": null
+  },
+  {
+    "name": "empty published refuses",
+    "primary": {
+      "pluginId": "p",
+      "app": {
+        "id": "a"
+      },
+      "instanceId": 1
+    },
+    "spawned": [
+      {
+        "id": "child",
+        "pluginId": "p",
+        "appId": "a",
+        "instanceId": 2
+      }
+    ],
+    "source": {
+      "pluginId": "p",
+      "app": {
+        "id": "a"
+      },
+      "instanceId": 2
+    },
+    "published": "",
+    "expected": null
+  },
+  {
+    "name": "guest scoped publication refuses",
+    "primary": {
+      "pluginId": "p",
+      "app": {
+        "id": "a"
+      },
+      "instanceId": 1
+    },
+    "spawned": [
+      {
+        "id": "child",
+        "pluginId": "p",
+        "appId": "a",
+        "instanceId": 2
+      }
+    ],
+    "source": {
+      "pluginId": "p",
+      "app": {
+        "id": "a"
+      },
+      "instanceId": 2
+    },
+    "published": "child::panel",
+    "expected": null
+  },
+  {
+    "name": "foreign host address refuses",
+    "primary": {
+      "pluginId": "p",
+      "app": {
+        "id": "a"
+      },
+      "instanceId": 1
+    },
+    "spawned": [
+      {
+        "id": "child",
+        "pluginId": "p",
+        "appId": "a",
+        "instanceId": 2
+      }
+    ],
+    "source": {
+      "pluginId": "p",
+      "app": {
+        "id": "a"
+      },
+      "instanceId": 2
+    },
+    "addressed": "foreign::panel",
+    "expected": null
+  },
+  {
+    "name": "primary scoped address refuses",
+    "primary": {
+      "pluginId": "p",
+      "app": {
+        "id": "a"
+      },
+      "instanceId": 1
+    },
+    "spawned": [
+      {
+        "id": "child",
+        "pluginId": "p",
+        "appId": "a",
+        "instanceId": 2
+      }
+    ],
+    "source": {
+      "pluginId": "p",
+      "app": {
+        "id": "a"
+      },
+      "instanceId": 1
+    },
+    "addressed": "child::panel",
+    "expected": null
+  }
+]

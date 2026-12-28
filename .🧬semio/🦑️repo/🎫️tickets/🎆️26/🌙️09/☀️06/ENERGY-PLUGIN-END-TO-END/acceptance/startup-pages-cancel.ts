@@ -12,7 +12,9 @@ const engine = Object.keys(release.large).find(path => path.includes("/🔋️en
 assert.ok(engine);
 const {server: origin, url} = await serveStaticSite(folder);
 const browser = await chromium.launch({headless: true, args});
-const firstChunk = 2 ** 22;
+const engineBody = Bun.file(folder + engine);
+const firstChunk = Math.min(2 ** 22, Math.floor(engineBody.size / 2));
+assert.ok(firstChunk, "The exported engine must have a partial response to cancel");
 let requests = 0;
 const proxy = Bun.serve({
   hostname: "127.0.0.1",
@@ -21,10 +23,9 @@ const proxy = Bun.serve({
   async fetch(request) {
     const incoming = new URL(request.url);
     if (decodeURIComponent(incoming.pathname) === engine && ++requests === 1) {
-      const body = Bun.file(folder + engine);
       return new Response(new ReadableStream({
-        async start(stream) {stream.enqueue(new Uint8Array(await body.slice(0, firstChunk).arrayBuffer()));},
-      }), {headers: {"content-type": "application/octet-stream", "content-length": String(body.size)}});
+        async start(stream) {stream.enqueue(new Uint8Array(await engineBody.slice(0, firstChunk).arrayBuffer()));},
+      }), {headers: {"content-type": "application/octet-stream", "content-length": String(engineBody.size)}});
     }
     return fetch(new URL(incoming.pathname + incoming.search, url), {method: request.method, redirect: "manual", signal: request.signal});
   },
@@ -34,7 +35,7 @@ try {
   const page = await session.newPage();
   const context = siteContext(page, `${proxy.url.href}?plugin=energy`, output, "startup-pages-cancel", {count: 0});
   await page.goto(context.url);
-  await page.waitForFunction(() => Number(document.querySelector('[role="progressbar"]')?.getAttribute("aria-valuenow")) >= 8);
+  await page.waitForFunction(() => Number(document.querySelector('[role="progressbar"]')?.getAttribute("aria-valuenow")) > 0);
   assert.equal(requests, 1);
   await page.getByRole("button", {name: "Cancel download"}).click({timeout: 7000});
   assert.equal(await page.locator("[data-semio-os-ready]").count(), 0);

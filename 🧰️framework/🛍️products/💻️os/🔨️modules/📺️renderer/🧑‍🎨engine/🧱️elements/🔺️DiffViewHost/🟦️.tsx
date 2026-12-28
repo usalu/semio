@@ -6,11 +6,10 @@
 // #region 🔌️Adapters
 import { hostContinuations } from "@semio-tech/framework-async/continuation";
 import { LINE_DIFF_LIMITS, driveLineDiff, lineDiffWork, type LineDiffKind as DiffLineKind, type LineDiffRow as DiffLine, type LineDiffUpdate } from "../../../../../../../🔨️modules/🖱️ui/🧬️contract/🆚️line-diff/🟦️.ts";
-import { useCallback, useContext, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactElement } from "../⚛️react-port/🟦️.ts";
+import { useEffect, useMemo, useRef, useState, type ReactElement } from "../⚛️react-port/🟦️.ts";
 import { type ComponentSceneHostProps, type Conflict } from "@semio-tech/framework";
-import { Button, cn, ContextMenuController, useLabel, type ContextMenuItem } from "@semio-tech/ui-react";
-import { openSurfaceContextMenu, useShellContextMenuFallback, type SurfaceContextMenuResult, useMapContextMenuSpecs } from "../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
-import { WindowInstanceIdContext } from "../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
+import { Button, cn, ContextMenuController, Scrollable, SharedBorderRow, useLabel } from "@semio-tech/ui-react";
+import { useReviewMenu } from "../🗣️Interpreter/🖱️surface-menu/review.ts";
 // #endregion 🔌️Adapters
 
 //#region 🔖️DiffViewHost
@@ -60,7 +59,7 @@ function UnifiedDiff({ lines }: { readonly lines: readonly DiffLine[] }) {
           <span className="text-muted-foreground w-10 shrink-0 select-none text-right tabular-nums">{line.beforeNo ?? ""}</span>
           <span className="text-muted-foreground w-10 shrink-0 select-none text-right tabular-nums">{line.afterNo ?? ""}</span>
           <span className="w-3 shrink-0 select-none">{DIFF_LINE_PREFIX[line.kind]}</span>
-          <span className="min-w-0 flex-1">{line.text}</span>
+          <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{line.text}</span>
         </div>
       ))}
     </div>
@@ -71,18 +70,19 @@ function SplitDiffLine({ line, side }: { readonly line?: DiffLine; readonly side
   return (
     <div className={cn("semio-diff-view-split-pane flex min-w-0 gap-single whitespace-pre-wrap px-single font-mono text-xs", line ? DIFF_LINE_CLASS[line.kind] : "text-muted-foreground")}>
       <span className="text-muted-foreground w-10 shrink-0 select-none text-right tabular-nums">{line ? (side === "left" ? line.beforeNo : line.afterNo) : ""}</span>
-      <span className="min-w-0 flex-1">{line?.text ?? ""}</span>
+      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{line?.text ?? ""}</span>
     </div>
   );
 }
 
 function SplitDiff({ rows }: { readonly rows: readonly SplitRow[] }) {
   return (
-    <div className="semio-diff-view-split min-h-0 w-full">
+    <div className="semio-diff-view-split relative min-h-full w-full">
+      <div aria-hidden data-diff-divider="" className="pointer-events-none absolute inset-y-0 left-[calc(50%-0.5px)] w-px bg-border" />
       {rows.map((row, index) => (
-        <div key={index} className="semio-diff-view-split-row grid grid-cols-[minmax(0,1fr)_1px_minmax(0,1fr)] gap-x-single">
+        <div key={index} className="semio-diff-view-split-row grid grid-cols-[minmax(0,1fr)_1px_minmax(0,1fr)]">
           <SplitDiffLine line={row.left} side="left" />
-          <div className="bg-border" />
+          <span aria-hidden />
           <SplitDiffLine line={row.right} side="right" />
         </div>
       ))}
@@ -138,17 +138,17 @@ function DiffBody({ before, after, split = false }: { readonly before: string; r
   const rows = useMemo(() => update.kind === "complete" && split ? buildSplitRows(update.lines) : [], [update, split]);
   if (update.kind === "complete") return split ? <SplitDiff rows={rows} /> : <UnifiedDiff lines={update.lines} />;
   if (update.kind === "pending") {
-    return <div className="flex flex-wrap items-center gap-single">
-      <div role="status">{comparingLabel}</div>
+    return <SharedBorderRow framed={false} wrap>
+      <div role="status" className="min-w-0 px-single [overflow-wrap:anywhere]">{comparingLabel}</div>
       <progress aria-label={comparingLabel} value={update.compared || undefined} max={update.total} />
       <Button type="button" variant="outline" icon="x" onClick={cancel}>{cancelLabel}</Button>
-    </div>;
+    </SharedBorderRow>;
   }
   if (update.kind === "cancelled") {
-    return <div className="flex flex-wrap items-center gap-single">
-      <div role="status">{cancelledLabel}</div>
+    return <SharedBorderRow framed={false} wrap>
+      <div role="status" className="min-w-0 px-single [overflow-wrap:anywhere]">{cancelledLabel}</div>
       <Button type="button" variant="outline" icon="rotate-ccw" onClick={retry}>{retryLabel}</Button>
-    </div>;
+    </SharedBorderRow>;
   }
   return <div role="status">{update.kind === "budget-exhausted" ? exhaustedLabel : invalidTextLabel}</div>;
 }
@@ -174,70 +174,26 @@ export function ConflictDiffPreview({ before, after }: { readonly before: string
 
 //#region Component
 /** 🆚️ Renders a `DiffViewScene`: a minimal, dependency-free line-based diff between `before`/`after`, unified (default) or split per `mode`. */
-export function DiffViewHost({ node, onAction, requestContextMenu }: ComponentSceneHostProps) {
+export function DiffViewHost(props: ComponentSceneHostProps) {
+  const { node } = props;
   const scene = node.diffView;
-  const windowInstanceId = useContext(WindowInstanceIdContext);
-  const [contextMenu, setContextMenu] = useState<(SurfaceContextMenuResult & { readonly x: number; readonly y: number }) | null>(null);
-  const contextMenuTitleLabel = useLabel(contextMenu?.titleKey ?? "ui.surfaceContextMenu.diff");
-  const dispatch = useCallback(
-    (action: string, args?: Record<string, unknown>) => {
-      onAction({ controllerId: node.controllerId, action, args: { surfaceId: node.surfaceId, ...args } });
-    },
-    [node.controllerId, node.surfaceId, onAction],
-  );
-  const mapContextMenu = useMapContextMenuSpecs(dispatch);
-  const shellContextMenuFallback = useShellContextMenuFallback();
+  const { label, trigger, controller } = useReviewMenu("diffView", props);
   const emptySceneLabel = useLabel("ui.host.emptyScene");
   const before = scene?.before ?? "";
   const after = scene?.after ?? "";
 
-  //#region ContextMenu
-  /** 🖱️ `DiffViewScene` carries only `before`/`after`/`mode` — no per-line pick/selection state reaches this
-   * host — so `hits`/`selection` stay empty per surface convention (see `🌳️GraphTimelineHost`). */
-  const onContextMenu = useCallback(
-    (event: MouseEvent<HTMLDivElement>): void => {
-      if (!requestContextMenu) return;
-      event.preventDefault();
-      event.stopPropagation();
-      void (async () => {
-        const menu = await openSurfaceContextMenu(
-          requestContextMenu,
-          {
-            menu: { id: "diffView", args: null },
-            surface: { surfaceId: node.surfaceId, kind: "diffView", hits: [], selection: [] },
-            windowInstanceId: windowInstanceId ?? undefined,
-            point: { x: event.clientX, y: event.clientY },
-          },
-          mapContextMenu,
-          shellContextMenuFallback,
-        );
-        setContextMenu({ x: event.clientX, y: event.clientY, ...menu });
-      })();
-    },
-    [mapContextMenu, node.surfaceId, requestContextMenu, shellContextMenuFallback, windowInstanceId],
-  );
-  //#endregion ContextMenu
-
   if (!scene) return <div className="semio-diff-view-empty">{emptySceneLabel}</div>;
 
   return (
-    <div
-      className="semio-diff-view-host h-full min-h-0 w-full overflow-auto p-single"
-      data-surface-id={node.surfaceId}
+    <Scrollable orientation="both" viewportClassName="min-h-full"
+      className="semio-diff-view-host overscroll-contain"
+      role="region" aria-label={label} data-surface-id={node.surfaceId}
       data-diff-language={scene.language}
-      onContextMenu={onContextMenu}
+      {...trigger()}
     >
       <DiffBody before={before} after={after} split={scene.mode === "split"} />
-      <ContextMenuController
-        title={contextMenuTitleLabel}
-        open={contextMenu != null}
-        position={contextMenu ?? { x: 0, y: 0 }}
-        items={contextMenu?.items ?? []}
-        onOpenChange={(open) => {
-          if (!open) setContextMenu(null);
-        }}
-      />
-    </div>
+      <ContextMenuController {...controller} />
+    </Scrollable>
   );
 }
 //#endregion Component

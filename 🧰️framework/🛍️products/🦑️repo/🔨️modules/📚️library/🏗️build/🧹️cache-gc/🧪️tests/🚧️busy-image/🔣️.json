@@ -1,0 +1,188 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "id": "an image in use is an answer and closes nothing",
+   "held": [
+    "products"
+   ],
+   "broken": false,
+   "cancelled": false,
+   "steps": [
+    "maintenance",
+    "later"
+   ],
+   "expected": {
+    "answers": [
+     "busy",
+     "ran"
+    ],
+    "exit": 0,
+    "cutLeft": true
+   }
+  },
+  {
+   "id": "products in use: the collection passes them over and ends well",
+   "held": [
+    "products"
+   ],
+   "broken": false,
+   "cancelled": false,
+   "steps": [
+    "source-cut",
+    "tools",
+    "later"
+   ],
+   "expected": {
+    "answers": [
+     "busy",
+     "collected",
+     "ran"
+    ],
+    "exit": 0,
+    "cutLeft": true
+   }
+  },
+  {
+   "id": "tools in use: the collection passes them over and retires the dead cut",
+   "held": [
+    "tools"
+   ],
+   "broken": false,
+   "cancelled": false,
+   "steps": [
+    "tools",
+    "source-cut",
+    "later"
+   ],
+   "expected": {
+    "answers": [
+     "busy",
+     "retired",
+     "ran"
+    ],
+    "exit": 0,
+    "cutLeft": false
+   }
+  },
+  {
+   "id": "both in use: everything else still runs",
+   "held": [
+    "tools",
+    "products"
+   ],
+   "broken": false,
+   "cancelled": false,
+   "steps": [
+    "tools",
+    "source-cut",
+    "later"
+   ],
+   "expected": {
+    "answers": [
+     "busy",
+     "busy",
+     "ran"
+    ],
+    "exit": 0,
+    "cutLeft": true
+   }
+  },
+  {
+   "id": "both free: both collect",
+   "held": [],
+   "broken": false,
+   "cancelled": false,
+   "steps": [
+    "tools",
+    "source-cut",
+    "later"
+   ],
+   "expected": {
+    "answers": [
+     "collected",
+     "retired",
+     "ran"
+    ],
+    "exit": 0,
+    "cutLeft": false
+   }
+  },
+  {
+   "id": "a writer passes over products in use",
+   "held": [
+    "products"
+   ],
+   "broken": false,
+   "cancelled": false,
+   "steps": [
+    "writer",
+    "later"
+   ],
+   "expected": {
+    "answers": [
+     "busy",
+     "ran"
+    ],
+    "exit": 0,
+    "cutLeft": true
+   }
+  },
+  {
+   "id": "a broken products image stays visible and the later steps run",
+   "held": [],
+   "broken": true,
+   "cancelled": false,
+   "steps": [
+    "source-cut",
+    "tools",
+    "later"
+   ],
+   "expected": {
+    "answers": [
+     "failed",
+     "collected",
+     "ran"
+    ],
+    "exit": 1,
+    "cutLeft": true
+   }
+  },
+  {
+   "id": "a writer that fails is a notice and refuses nothing",
+   "held": [],
+   "broken": true,
+   "cancelled": false,
+   "steps": [
+    "writer",
+    "later"
+   ],
+   "expected": {
+    "answers": [
+     "failed",
+     "ran"
+    ],
+    "exit": 0,
+    "cutLeft": true
+   }
+  },
+  {
+   "id": "a cancelled collection ends",
+   "held": [],
+   "broken": false,
+   "cancelled": true,
+   "steps": [
+    "source-cut",
+    "later"
+   ],
+   "expected": {
+    "answers": [
+     "cancelled",
+     "cancelled"
+    ],
+    "exit": 1,
+    "cutLeft": true
+   }
+  }
+ ]
+}

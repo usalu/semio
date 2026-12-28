@@ -1,0 +1,6 @@
+[
+  {"path":[],"work":1,"key":null},
+  {"path":[3],"work":2,"key":null},
+  {"path":[3,2],"work":3,"key":null},
+  {"path":[3,2,1],"work":null,"key":null}
+]

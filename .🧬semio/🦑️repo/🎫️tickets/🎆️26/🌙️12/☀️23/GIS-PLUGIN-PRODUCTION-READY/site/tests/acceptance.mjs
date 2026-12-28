@@ -18,6 +18,12 @@ page.on("console", (message) => { if (message.type() === "error") problems.push(
 const status = () => page.evaluate(() => [...document.querySelectorAll("[role=status],[role=alert]")].map((node) => node.textContent.trim()).filter(Boolean).join(" | "));
 const until = async (test, limit = 8000) => { let seen; for (const start = Date.now(); Date.now() - start < limit; await page.waitForTimeout(100)) if (test(seen = await status())) return [true, seen]; return [false, seen]; };
 const ready = () => page.waitForFunction(() => document.querySelector("canvas") !== null && document.body.innerText.includes("Inspection") && !/Loading|Opening|Rebuilding|Drawing/.test([...document.querySelectorAll("[role=status],[role=alert]")].map((node) => node.textContent).join(" ")), undefined, { timeout: 60000 });
+const openEditor = async (variant) => {
+  const started = performance.now();
+  await page.goto(`${origin}/${variant}/`);
+  await ready();
+  console.log(`${variant}: editor ready in ${Math.round(performance.now() - started)} ms`);
+};
 const drop = (name, text) => page.evaluate(([file, body]) => {
   const data = new DataTransfer(), canvas = [...document.querySelectorAll("canvas")].sort((a, b) => b.clientWidth - a.clientWidth)[0];
   data.items.add(new File([body], file));
@@ -26,11 +32,20 @@ const drop = (name, text) => page.evaluate(([file, body]) => {
 const shot = async (name) => { if (shots) await page.screenshot({ path: `${shots}/${name}.jpg`, type: "jpeg", quality: 60 }); };
 const menuAt = async ([x, y], ...names) => { await page.mouse.click(x, y, { button: "right" }); for (const name of names) await page.getByRole("menuitem", { name }).first().click({ timeout: 5000 }); };
 const selected = (count) => until((text) => text.includes(`${count} features selected`));
+const focusEvidence = (mode) => page.evaluate((mode) => {
+  const describe = (node) => {
+    if (!node) return null;
+    const rect = node.getBoundingClientRect();
+    const ancestors = [];
+    for (let current = node; current; current = current.parentElement) if (current.hidden || current.inert || current.getAttribute("aria-hidden") === "true" || current.hasAttribute("data-window-focus-boundary")) ancestors.push({ tag: current.tagName, id: current.id, hidden: current.hidden, inert: current.inert, ariaHidden: current.getAttribute("aria-hidden"), owner: current.getAttribute("data-window-focus-owner") });
+    return { html: node.outerHTML.slice(0, 500), rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height }, display: getComputedStyle(node).display, visibility: getComputedStyle(node).visibility, ancestors };
+  };
+  return { mode, active: describe(document.activeElement), canvases: [...document.querySelectorAll("canvas[role=application]")].map(describe), dialogs: [...document.querySelectorAll("[role=dialog]")].map(describe), status: [...document.querySelectorAll("[role=status],[role=alert]")].map((node) => node.textContent.trim()).filter(Boolean) };
+}, mode);
 try {
-  await page.goto(`${origin}/map/`);
-  await ready();
+  await openEditor("map");
   await page.waitForTimeout(1500);
-  await page.keyboard.press("Meta+a");
+  await page.keyboard.press("ControlOrMeta+a");
   check("select all by key", ...(await selected(305)));
   await page.keyboard.press("Delete");
   await page.waitForTimeout(1500);
@@ -38,7 +53,7 @@ try {
   check("import is saved", ...(await until((text) => text.includes("Saved in this browser") && !/could not/.test(text), 15000)));
   await page.waitForTimeout(1500);
   await page.mouse.click(220, 500);
-  await page.keyboard.press("Meta+a");
+  await page.keyboard.press("ControlOrMeta+a");
   check("import holds six features", ...(await selected(6)));
   await page.keyboard.press("Escape");
   await page.waitForTimeout(500);
@@ -52,22 +67,22 @@ try {
   check("select by attribute", ...(await until((text) => /Donut selected/.test(text))));
   await menuAt([350, 250], /Geometry/, /Buffer Selection/, /1 km/);
   await page.waitForTimeout(1500);
-  await page.keyboard.press("Meta+a");
+  await page.keyboard.press("ControlOrMeta+a");
   check("buffer adds a region", ...(await selected(7)));
-  await page.keyboard.press("Meta+z");
+  await page.keyboard.press("ControlOrMeta+z");
   await page.waitForTimeout(1500);
-  await page.keyboard.press("Meta+a");
+  await page.keyboard.press("ControlOrMeta+a");
   check("undo removes it", ...(await selected(6)));
-  await page.keyboard.press("Meta+Shift+z");
+  await page.keyboard.press("ControlOrMeta+Shift+z");
   await page.waitForTimeout(1500);
-  await page.keyboard.press("Meta+a");
+  await page.keyboard.press("ControlOrMeta+a");
   check("redo brings it back", ...(await selected(7)));
   await page.waitForTimeout(2500);
   await page.reload();
   await until((text) => text.includes("Saved in this browser"), 30000);
   await ready();
   await page.waitForTimeout(1500);
-  await page.keyboard.press("Meta+a");
+  await page.keyboard.press("ControlOrMeta+a");
   check("reload keeps the map", ...(await selected(7)));
   await page.getByRole("button", { name: "Command" }).first().click();
   await page.getByRole("tab", { name: "Document" }).click();
@@ -81,19 +96,34 @@ try {
   await page.waitForTimeout(2500);
   await page.getByRole("button", { name: "Command" }).first().click();
   await page.waitForTimeout(500);
-  await page.keyboard.press("Meta+z");
+  await page.keyboard.press("ControlOrMeta+z");
   await page.waitForTimeout(1500);
+  await page.locator("canvas[role=application]").first().focus();
+  await page.keyboard.press("ControlOrMeta+a");
+  const [baselineReady, baselineStatus] = await until((text) => /[78] features selected/.test(text));
+  check("viewer baseline selected", baselineReady, baselineStatus);
+  const baselineCount = baselineStatus?.match(/(\d+) features selected/)?.[1];
   await page.getByRole("button", { name: /^Viewer/ }).click();
   await page.waitForTimeout(6000);
   const zoomed = await page.evaluate(() => [...document.querySelectorAll("*")].map((node) => node.childElementCount === 0 ? node.textContent.trim() : "").find((text) => /^[\d.,]+ k?m$/.test(text)) ?? "");
   check("the viewer opens where the features are", /^(?:[1-9]\d?|100) km$/.test(zoomed), zoomed);
   await shot("viewer");
+  const mapCanvas = page.locator("canvas[role=application]").first();
+  await mapCanvas.focus();
+  const viewerFocused = await mapCanvas.evaluate((canvas) => document.activeElement === canvas);
+  if (!viewerFocused) console.log("viewer focus evidence", JSON.stringify(await focusEvidence("viewer")));
+  check("viewer map receives focus", viewerFocused);
   await page.keyboard.press("Delete");
   await page.waitForTimeout(1000);
   await page.getByRole("button", { name: /^Editor/ }).click();
   await page.waitForTimeout(6000);
-  await page.keyboard.press("Meta+a");
-  check("the viewer changes nothing", ...(await until((text) => /[78] features selected/.test(text))));
+  const editorCanvas = page.locator("canvas[role=application]").first();
+  await editorCanvas.focus();
+  const editorFocused = await editorCanvas.evaluate((canvas) => document.activeElement === canvas);
+  await page.keyboard.press("ControlOrMeta+a");
+  const viewerUnchanged = await until((text) => Boolean(baselineCount) && text.includes(`${baselineCount} features selected`));
+  if (!editorFocused || !viewerUnchanged[0]) console.log("editor focus evidence", JSON.stringify({ baselineCount, ...(await focusEvidence("editor")) }));
+  check("the viewer changes nothing", ...viewerUnchanged);
   const coordinates = page.getByRole("combobox", { name: "Search places" });
   await coordinates.fill("46.9480, 7.4474");
   await coordinates.press("Enter");
@@ -104,14 +134,14 @@ try {
   await page.waitForTimeout(4000);
   await drop("second.geojson", JSON.stringify({ type: "FeatureCollection", features: sample.features.slice(3, 5) }));
   await page.waitForTimeout(4000);
-  await page.keyboard.press("Meta+a");
+  await page.keyboard.press("ControlOrMeta+a");
   check("a new document takes an import", ...(await selected(2)));
   await page.waitForTimeout(2500);
   await page.reload();
   await until((text) => text.includes("Saved in this browser"), 30000);
   await ready();
   await page.waitForTimeout(2500);
-  await page.keyboard.press("Meta+a");
+  await page.keyboard.press("ControlOrMeta+a");
   check("reload opens the newest document", ...(await selected(2)));
   const kept = await page.getByRole("button", { name: /Saved documents/ }).innerText();
   check("reload leaves no copies", kept.includes("(2)"), kept);
@@ -120,13 +150,12 @@ try {
   await page.waitForTimeout(5000);
   await page.reload();
   await page.waitForTimeout(8000);
-  await page.keyboard.press("Meta+a");
+  await page.keyboard.press("ControlOrMeta+a");
   check("a forgotten document stays away", !(await status()).includes("2 features selected"), await status());
 
-  await page.goto(`${origin}/terrain/`);
-  await ready();
+  await openEditor("terrain");
   await page.waitForTimeout(2500);
-  await page.keyboard.press("Meta+a");
+  await page.keyboard.press("ControlOrMeta+a");
   check("terrain: select all by key", ...(await selected(4)));
   await page.waitForTimeout(6500);
   check("terrain: the selection stays", ...(await selected(4)));
@@ -158,6 +187,7 @@ try {
   check("no page errors", problems.length === 0, problems);
 } catch (error) {
   await shot("failed");
+  console.error(error);
   check("script", false, String(error));
 } finally { await close(); }
 console.log(failures.length === 0 ? "all passed" : `${failures.length} failed`);

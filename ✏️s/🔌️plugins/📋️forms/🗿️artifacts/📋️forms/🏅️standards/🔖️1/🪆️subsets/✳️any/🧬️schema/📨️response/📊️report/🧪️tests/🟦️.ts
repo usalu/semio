@@ -46,6 +46,16 @@ describe("forms response report", () => {
       expect(positions).toEqual(expected);
     }
   });
+  test("each ordered prefix agrees with d3 and the shared vectors", () => {
+    const item = fixture.orderedPrefixes;
+    for (const [compare, expected] of [[ascending, item.ascending], [descending, item.descending]] as const) {
+      for (let end = 1; end <= item.timestamps.length; end++) {
+        const positions = item.timestamps.slice(0, end).map((_, index) => index)
+          .sort((left, right) => compare(item.timestamps[left]!, item.timestamps[right]!) || left - right);
+        expect(positions).toEqual(expected[end - 1]!);
+      }
+    }
+  });
   test("out-of-order submissions follow timestamp with stable ties", () => {
     const item = resultsFixture.timestampOrder;
     const responses = item.timestamps.map((submittedAt, index) => ({ id: `${index}`, submittedAt, answers: [] }));

@@ -77,7 +77,7 @@ fn queued_publications(_instance_id: u32) -> Vec<OperationPublication> {
 
 /// 🎞️ A UI-progress publication that carries a history patch and no scope.
 fn progress_patch(patch: HistoryPatch) -> OperationPublication {
-    OperationPublication { completed: false, ui_scope: UiDirtyScope::None, history_patch: Some(patch), fault: None, resync: false, requested_effects: Vec::new() }
+    OperationPublication { operation: None, completed: false, ui_scope: UiDirtyScope::None, history_patch: Some(patch), fault: None, resync: false, requested_effects: Vec::new() }
 }
 
 /// 🏛️ The host fixture shell with its guest program's publication lane under the law's hand and nothing owed.
@@ -120,8 +120,8 @@ fn a_typed_operation_that_ends_after_its_host_call_refreshes_and_publishes_its_r
     let row = HistoryEntry { applied: true, ..HistoryEntry::new(41, "setActiveExample", LocalizedLabel::native("Load example", "Beispiel laden"), "command") };
     PUBLISHED.with(|queue| {
         queue.borrow_mut().extend([
-            OperationPublication { completed: false, ui_scope: board.clone(), history_patch: None, fault: None, resync: false, requested_effects: Vec::new() },
-            OperationPublication { completed: true, ui_scope: UiDirtyScope::None, history_patch: Some(HistoryPatch { cursor: 41, upserts: vec![row], ..Default::default() }), fault: None, resync: false, requested_effects: Vec::new() },
+            OperationPublication { operation: None, completed: false, ui_scope: board.clone(), history_patch: None, fault: None, resync: false, requested_effects: Vec::new() },
+            OperationPublication { operation: None, completed: true, ui_scope: UiDirtyScope::None, history_patch: Some(HistoryPatch { cursor: 41, upserts: vec![row], ..Default::default() }), fault: None, resync: false, requested_effects: Vec::new() },
         ])
     });
     assert!(semio_framework_async::block_on(FramePumpsCtx::of(&mut shell).drain_operation_publications()), "the lane alone changed the shell");
@@ -141,7 +141,7 @@ fn a_typed_operation_that_ends_after_its_host_call_refreshes_and_publishes_its_r
 #[test]
 fn a_refused_completion_is_told_as_a_notice() {
     let mut shell = publication_shell();
-    PUBLISHED.with(|queue| queue.borrow_mut().push(OperationPublication { completed: false, ui_scope: UiDirtyScope::None, history_patch: None, fault: Some("browser-actor-publication: noncanonical bytes".into()), resync: false, requested_effects: Vec::new() }));
+    PUBLISHED.with(|queue| queue.borrow_mut().push(OperationPublication { operation: None, completed: false, ui_scope: UiDirtyScope::None, history_patch: None, fault: Some("browser-actor-publication: noncanonical bytes".into()), resync: false, requested_effects: Vec::new() }));
     assert!(semio_framework_async::block_on(FramePumpsCtx::of(&mut shell).drain_operation_publications()), "a told fault repaints");
     let notice = shell.chrome.transient_notice().expect("the refused completion is told");
     assert!(notice.message.contains("noncanonical bytes"), "the notice names what was refused: {}", notice.message);

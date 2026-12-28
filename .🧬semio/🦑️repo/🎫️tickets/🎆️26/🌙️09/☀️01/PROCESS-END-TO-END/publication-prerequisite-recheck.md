@@ -1,0 +1,15 @@
+# Process publication prerequisite recheck
+
+Read-only source audit, 2026-12-28. No build, pack, publication, browser or component verification was run. The fresh canonical Release was still awaiting resources and its artifacts did not yet exist.
+
+The current distribution BuildScript selects owner `os-dev:process3d:react` for the ordinary `process3d react release` route. `buildViteArtifact` collects the completed Vite temporary output, rechecks held inputs, then stages that file set through the repository publication owner. The raw prospective output, if the completed run uses the ordinary live namespace and unchanged layout, is `/Users/ueli/Documents/semio/.cache/b/p/m/vite/release/3cba2831eaad8f2e/out`. This path was absent at the read and is not evidence of an admitted output.
+
+The static packer reads raw `.semio-artifact.json`, requires the precise owner, and checks that every physical file and directory matches the manifest plus the marker itself, with regular single-link files. It observes the same inventory and manifest again after packing. The marker is excluded from static output by the static-site skipped-names rule; adding files or editing the raw output after production invalidates admission. The current Process site requires index, Process bridge and descriptor, and each of the four extension descriptors; it declares no `requiredApps`.
+
+The publication helper accepts exactly raw distribution, same-cut products root and existing checkout, with optional baseline and apply. Current policy names products partition `.cache/b/p` and mount `m`. Without a machine-state override its prospective second argument is `/Users/ueli/Documents/semio/.cache/b/p/m`, not its modules child. The verifier appends `browser/release/modules/<component>` for Process and concrete, metal, robotic, wood. It requires release identity, component and transpile receipt binding, identical published component receipt, and streamed decompressed selected-core length and SHA-256. A product directory alone does not establish same-cut provenance: use the actual completed run namespace and custody. The products partition and raw output were both absent during this check.
+
+After authentic completion and with the independently verified checkout baseline receipt, the dry-run invocation shape is:
+
+`repo tools exec --light bun -- '<ticket>/pages-release.ts' '<completed raw Vite out>' '<same-cut products root>' '/Users/ueli/Documents/process.semio-tech.com' --baseline '<verified baseline receipt>'`
+
+The helper creates and removes a ticket-local packed tree, preserves checkout notice, performs the publication dry-run, verifies all five component streams, and runs its strict browser product, keyboard, archive, Workshop, touch and extension smoke on the exact staged preview. `--apply` invokes the subsequent verified publication stage; it is not part of this read-only audit. The helper resolves all three positional roots before work, so nonexistent prospective paths cannot be used as evidence. Actual inventory, downstream path budget, same-cut receipt bindings and browser acceptance remain to be verified on a successful output.

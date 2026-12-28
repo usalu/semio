@@ -1,0 +1,114 @@
+[
+  {
+    "name": "exact",
+    "request": {
+      "version": 1,
+      "workspace": "/workspace",
+      "repositoryRoot": "/workspace",
+      "sourceRoot": "/workspace",
+      "originalRoot": "/workspace",
+      "mode": "release",
+      "manifest": "a/b/Cargo.toml",
+      "cratePath": "a/b",
+      "pluginId": "example"
+    },
+    "expected": [
+      "describe",
+      "example",
+      "--profile",
+      "release",
+      "--facet",
+      "browser"
+    ]
+  },
+  {
+    "name": "snapshot",
+    "request": {
+      "version": 1,
+      "workspace": "/workspace",
+      "repositoryRoot": "/workspace",
+      "sourceRoot": "/snapshot",
+      "originalRoot": "/workspace",
+      "mode": "release",
+      "manifest": "a/b/Cargo.toml",
+      "cratePath": "a/b",
+      "pluginId": "example"
+    },
+    "expected": null
+  },
+  {
+    "name": "original differs",
+    "request": {
+      "version": 1,
+      "workspace": "/workspace",
+      "repositoryRoot": "/workspace",
+      "sourceRoot": "/workspace",
+      "originalRoot": "/other",
+      "mode": "release",
+      "manifest": "a/b/Cargo.toml",
+      "cratePath": "a/b",
+      "pluginId": "example"
+    },
+    "expected": null
+  },
+  {
+    "name": "wrong crate",
+    "request": {
+      "version": 1,
+      "workspace": "/workspace",
+      "repositoryRoot": "/workspace",
+      "sourceRoot": "/workspace",
+      "originalRoot": "/workspace",
+      "mode": "release",
+      "manifest": "a/b/Cargo.toml",
+      "cratePath": "a/c",
+      "pluginId": "example"
+    },
+    "expected": null
+  },
+  {
+    "name": "traversal",
+    "request": {
+      "version": 1,
+      "workspace": "/workspace",
+      "repositoryRoot": "/workspace",
+      "sourceRoot": "/workspace",
+      "originalRoot": "/workspace",
+      "mode": "release",
+      "manifest": "../Cargo.toml",
+      "cratePath": "..",
+      "pluginId": "example"
+    },
+    "expected": null
+  },
+  {
+    "name": "mode prototype",
+    "request": {
+      "version": 1,
+      "workspace": "/workspace",
+      "repositoryRoot": "/workspace",
+      "sourceRoot": "/workspace",
+      "originalRoot": "/workspace",
+      "mode": "prototype",
+      "manifest": "a/b/Cargo.toml",
+      "cratePath": "a/b",
+      "pluginId": "example"
+    },
+    "expected": null
+  },
+  {
+    "name": "invalid id",
+    "request": {
+      "version": 1,
+      "workspace": "/workspace",
+      "repositoryRoot": "/workspace",
+      "sourceRoot": "/workspace",
+      "originalRoot": "/workspace",
+      "mode": "release",
+      "manifest": "a/b/Cargo.toml",
+      "cratePath": "a/b",
+      "pluginId": "../x"
+    },
+    "expected": null
+  }
+]

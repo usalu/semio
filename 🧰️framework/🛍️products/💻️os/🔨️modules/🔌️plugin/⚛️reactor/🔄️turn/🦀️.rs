@@ -33,7 +33,7 @@ thread_local! {
     static MORE_WORK_TRACE: RefCell<(u64, u64)> = const { RefCell::new((0, 0)) };
     /// 🧮️ Largest guest linear-memory reading this actor has witnessed, in bytes.
     static GUEST_MEMORY_WITNESS: Cell<usize> = const { Cell::new(0) };
-    /// 🧮️ Whether the install-peak ceiling has already been reported for this actor.
+    /// 🧮️ Whether this actor has reported its lifetime linear-memory warning.
     static GUEST_MEMORY_REPORTED: Cell<bool> = const { Cell::new(false) };
     /// 🎯️ Turns sampled by [`trace_guest_memory_pressure`] on this actor.
     static GUEST_MEMORY_TURN: Cell<u64> = const { Cell::new(0) };

@@ -7,14 +7,18 @@
  */
 import assert from "node:assert/strict";
 import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
-import type { DrawingText, Shape } from "../../🧬️schema/🟦️.ts";
+import { readFileSync } from "node:fs";
+import Ajv from "ajv";
+import type { DrawingText, Hatch, Shape } from "../../🧬️schema/🟦️.ts";
 import type { DrawingItem, DrawingScene } from "../../🔨️modules/🔗️contracts/🟦️.ts";
 import { defaultDepictionOptions, depictDrawing, type DrawingOptions } from "../../🔨️modules/🎨️depiction/🟦️.ts";
 import { Canvas, TEXT_SLACK } from "../../🔨️modules/🎨️depiction/🧱️canvas/🟦️.ts";
 import { textWidthMm } from "../../🔨️modules/📐️units/🟦️.ts";
 import { checkVolumes } from "../../🔨️modules/🗂️catalog/🧊️volumes/🟦️.ts";
 import { distanceToRegion, measureCutAgreement, volumeCut } from "../../🔨️modules/🎨️depiction/🏛️drawing/📏️agreement/🟦️.ts";
-import { rolesAssetWith } from "../../🧫️fixtures/🧱️synthetic-figure/🟦️.ts";
+import { validateAsset, validateDrawings } from "../../🔨️modules/🗂️catalog/🟦️.ts";
+import { DEFAULT_PRINT_PROFILE } from "../../🔨️modules/🖨️representation/🟦️.ts";
+import { defaultShapes, rolesAssetWith } from "../../🧫️fixtures/🧱️synthetic-figure/🟦️.ts";
 import { fixture } from "../🧰️support/🧰️.ts";
 
 type Vectors = {
@@ -36,6 +40,7 @@ type Vectors = {
     marker: { line: number[]; ends: number[][]; tips: number[]; letters: { text: string; anchor: string; at: number[] }[] };
     rule: { name: string; shiftM: number; turned: boolean; agrees: boolean; outsideMm: number }[];
   };
+  paperMask: { denominator: number; field: { x: number; y: number; w: number; h: number }; mask: Shape; hatch: Hatch };
   cutRule: { denominator: number; plane: number; boxM: [number, number, number]; cases: { name: string; shiftM: number; cut: boolean; agrees: boolean; outsideMm: number }[] };
 };
 type PathItem = Extract<DrawingItem, { kind: "path" }>;
@@ -73,6 +78,30 @@ const wingHouse = (spans: readonly (readonly [number, number])[]) =>
     volumes: wingVolumes,
   }) as never;
 
+const masking = vectors.paperMask;
+const maskHouse = (mask: Shape | null, inView = false) =>
+  rolesAssetWith(undefined, (rep) => (rep.denominator !== masking.denominator ? rep : {
+    ...rep,
+    hatches: [masking.hatch],
+    geometry: inView && mask !== null ? { ...rep.geometry, plan: [...defaultShapes(), mask] } : rep.geometry,
+    drawings: [{ id: "field-plan", kind: "floor-plan", title: { en: "Plan", de: "Grundriss" }, viewpoint: "plan", facing: "forward", geometry: [{ ...box("field", masking.field.w, masking.field.h), hatch: masking.hatch.id }, ...(mask === null || inView ? [] : [mask])] }],
+  } as never));
+const lengthOf = (scene: DrawingScene, prefix: string): number =>
+  items(scene).reduce((total, item) => {
+    if (item.kind !== "path" || !item.id.startsWith(prefix)) return total;
+    let at = { x: 0, y: 0 };
+    let start = at;
+    let sum = 0;
+    for (const c of item.commands) {
+      const next = c.op === "Z" ? start : (c as { x: number; y: number });
+      if (c.op === "M") start = next;
+      else sum += Math.hypot(next.x - at.x, next.y - at.y);
+      at = next;
+    }
+    return total + sum;
+  }, 0);
+const maskIssues = (asset: ReturnType<typeof maskHouse>): string[] => validateAsset(asset).filter((issue) => issue.code === "shape-mask").map((issue) => issue.path.replace(/\[\d+\]\.mask$|\[\d+\]$/u, ""));
+
 const sceneOf = (id: string): DrawingScene => depictDrawing(house, vectors.denominator, id, defaultDepictionOptions("realistic", "dark-line", "en", vectors.denominator) as DrawingOptions);
 const items = (scene: DrawingScene): DrawingItem[] => scene.layers.flatMap((layer) => layer.items);
 const pathOf = (scene: DrawingScene, id: string): PathItem => items(scene).find((item): item is PathItem => item.kind === "path" && item.id === id)!;
@@ -96,6 +125,21 @@ function markerOf(scene: DrawingScene, id: string, down: boolean) {
 export default defineTestAdapter({
   implementation: "typescript",
   scenarios: {
+    "paper-mask": {
+      subject: () => {
+        const depicted = (mask: Shape | null, view: "light-line" | "light-solid"): DrawingScene => depictDrawing(maskHouse(mask), masking.denominator, "field-plan", defaultDepictionOptions("realistic", view, "en", masking.denominator) as DrawingOptions);
+        const schema = JSON.parse(readFileSync(new URL("../../🧬️schema/🔣️.json", import.meta.url), "utf8"));
+        const ajv = new Ajv({ strict: true });
+        ajv.addSchema(schema);
+        const views = (["light-line", "light-solid"] as const).map((view) => {
+          const scene = depicted(masking.mask, view);
+          const open = depicted(null, view);
+          const fill = pathOf(scene, "shape:mask");
+          return { view, paper: fill.fill?.color === scene.background, stroked: fill.stroke !== undefined || items(scene).some((item) => item.id.startsWith("outline:mask")), hatchKept: Math.round((lengthOf(scene, "hatch:field") / lengthOf(open, "hatch:field")) * 100) / 100, outlineMm: Math.round(lengthOf(scene, "outline:field")) };
+        });
+        return { projection: { schema: ajv.validate({ $ref: `${schema.$id}#/$defs/Shape` }, masking.mask), views, printFindings: validateDrawings(maskHouse(masking.mask), DEFAULT_PRINT_PROFILE).length, inDrawing: maskIssues(maskHouse(masking.mask)), inView: maskIssues(maskHouse(masking.mask, true)), unfilled: maskIssues(maskHouse({ ...masking.mask, filled: false })) } };
+      },
+    },
     "mirrored-elevation": {
       subject: () => {
         const scene = sceneOf(vectors.mirrored.drawing);

@@ -1,0 +1,56 @@
+[
+  {
+    "header": "data:application/octet-stream;base64",
+    "tail": ",AQID",
+    "encoding": "base64",
+    "payload": "AQID"
+  },
+  {
+    "header": "data:image/png",
+    "tail": ",a%20b%3Bbase64%2C",
+    "encoding": "percent",
+    "payload": "a%20b%3Bbase64%2C"
+  },
+  {
+    "header": "data:;base64",
+    "tail": ",",
+    "encoding": "base64",
+    "payload": ""
+  },
+  {
+    "header": "data:;;;;base64",
+    "tail": ",YWJj",
+    "encoding": "base64",
+    "payload": "YWJj"
+  },
+  {
+    "header": "data:;base64;param=x",
+    "tail": ",1",
+    "encoding": "percent",
+    "payload": "1"
+  },
+  {
+    "header": "data:μ",
+    "tail": ",%CE%BC",
+    "encoding": "percent",
+    "payload": "%CE%BC"
+  },
+  {
+    "header": "data:",
+    "repeat": "x",
+    "count": 8190,
+    "tail": ";base64,YWJj",
+    "encoding": "base64",
+    "payload": "YWJj"
+  },
+  {
+    "header": "data:application/octet-stream",
+    "tail": ";base64",
+    "error": "missingSeparator"
+  },
+  {
+    "header": "file:asset",
+    "tail": ",one",
+    "error": "wrongScheme"
+  }
+]

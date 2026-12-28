@@ -1,0 +1,5 @@
+# Action argument gate provider
+
+The failing ♿️action-argument-gate test at 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/♿️action-argument-gate/🟦️.ts renders Tree directly with no ShellScopeProvider. Its generated controls now include PresentValuesProbeV1 from 🧱️elements/🛠️ShellHelpers/🎛️command-registry/🟦️.tsx:538 and 🪟️window-panes/🟦️.tsx:115; that probe consumes shell scope. Production ShellHost wraps its inner shell in ShellScopeProvider at 🧱️elements/🏛️ShellHost/🟦️.tsx:216-219. Existing renderer menu-bar test demonstrates createShellScope with memory storage and ShellScopeProvider at 🧪️tests/🍔️menu-bar/🟦️.tsx:2,14.
+
+The minimal fixture correction is a test render wrapper with a fresh scope and locale for each case, including cleanup/disposal consistent with existing test helpers; rerun the actual Vitest suite after the change. This supports a fixture-provider omission for the observed failure, not a proof of every production mount path. No code or test was edited.

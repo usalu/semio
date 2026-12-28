@@ -532,50 +532,56 @@ pub fn resolve_part_mesh_url(part: &Puzzle5dPart, kind_catalogs: Option<&Value>)
     resolve_part_kind_mesh_url(part.part_kind.as_deref().unwrap_or_default(), kind_catalogs)
 }
 
+/// 📚️ Borrows the stable order of authored part kinds used by board previews.
+pub(super) fn part_catalog_rows(kind_catalogs: Option<&Value>) -> &[Value] {
+    kind_catalogs.and_then(|catalogs| catalogs.get("parts")).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default()
+}
+
+/// 🔎️ Borrows the authored part kind from the board's catalog projection.
+pub(super) fn part_catalog_row<'a>(part_kind: &str, kind_catalogs: Option<&'a Value>) -> Option<&'a Value> {
+    part_catalog_rows(kind_catalogs).iter().find(|row| row.get("id").and_then(Value::as_str) == Some(part_kind))
+}
+
+fn catalog_mesh_url(entry: &Value) -> Option<&str> {
+    entry.get("representations").and_then(Value::as_array).into_iter().flatten()
+        .filter_map(|row| row.get("url").and_then(Value::as_str))
+        .find(|url| !url.trim().is_empty())
+        .or_else(|| entry.get("meshUrl").and_then(Value::as_str).filter(|url| !url.trim().is_empty()))
+}
+
 pub fn resolve_part_kind_mesh_url(part_kind: &str, kind_catalogs: Option<&Value>) -> Option<String> {
-    let parts = kind_catalogs?.get("parts")?.as_array()?;
-    parts.iter().find(|entry| entry.get("id").and_then(|v| v.as_str()) == Some(part_kind)).and_then(|entry| entry.get("meshUrl").and_then(|v| v.as_str()).map(str::to_string))
+    part_catalog_row(part_kind, kind_catalogs).and_then(catalog_mesh_url).map(str::to_owned)
 }
 
 pub fn collect_mesh_urls(document: &Puzzle5dDocument) -> Vec<String> {
-    let mut urls = HashSet::new();
+    let mut urls = std::collections::BTreeSet::new();
     for part in &document.parts {
-        if let Some(url) = resolve_part_mesh_url(part, document.kind_catalogs.as_ref()) {
-            urls.insert(url);
-        }
+        if let Some(url) = resolve_part_mesh_url(part, document.kind_catalogs.as_ref()) { urls.insert(url); }
     }
-    if let Some(parts) = document.kind_catalogs.as_ref().and_then(|catalogs| catalogs.get("parts")).and_then(|v| v.as_array()) {
-        for entry in parts {
-            if let Some(url) = entry.get("meshUrl").and_then(|v| v.as_str()) {
-                urls.insert(url.to_string());
-            }
-        }
+    if let Some(parts) = document.kind_catalogs.as_ref().and_then(|catalogs| catalogs.get("parts")).and_then(Value::as_array) {
+        urls.extend(parts.iter().filter_map(catalog_mesh_url).map(str::to_owned));
     }
     urls.into_iter().collect()
 }
 
-fn part_kind_grip_templates(document: &Puzzle5dDocument, part_kind: &str) -> Vec<Value> {
-    document
-        .kind_catalogs
-        .as_ref()
-        .and_then(|catalogs| catalogs.get("parts"))
-        .and_then(|parts| parts.as_array())
-        .and_then(|parts| parts.iter().find(|entry| entry.get("id").and_then(|v| v.as_str()) == Some(part_kind)))
-        .and_then(|entry| entry.get("grips"))
-        .and_then(|grips| grips.as_array())
-        .cloned()
-        .unwrap_or_default()
-}
-
 pub fn grips_from_templates(document: &Puzzle5dDocument, part_kind: &str) -> Vec<Puzzle5dGrip> {
-    part_kind_grip_templates(document, part_kind)
-        .iter()
+    part_catalog_row(part_kind, document.kind_catalogs.as_ref())
+        .and_then(|entry| entry.get("grips"))
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
         .enumerate()
         .map(|(index, template)| {
-            let grip_kind = template.get("gripKind").and_then(|v| v.as_str()).unwrap_or("grip").to_string();
-            let grip_2d: Puzzle5dGrip2d = template.get("2d").and_then(|v| puzzle5d_record_from_projection(v.clone()).ok()).unwrap_or_default();
-            let grip_3d: Puzzle5dGrip3d = template.get("3d").and_then(|v| puzzle5d_record_from_projection(v.clone()).ok()).unwrap_or_default();
-            Puzzle5dGrip { id: format!("v{index}"), grip_kind: Some(grip_kind), grip_2d, grip_3d }
+            let grip_kind = template.get("gripKind").and_then(Value::as_str).unwrap_or("grip").to_owned();
+            let id = template.get("id").and_then(Value::as_str).filter(|id| !id.is_empty()).map_or_else(|| format!("v{index}"), str::to_owned);
+            let mut grip_2d: Puzzle5dGrip2d = template.get("2d").and_then(|v| puzzle5d_record_from_projection(v.clone()).ok()).unwrap_or_default();
+            if let Some(angle) = template.get("angle2d").and_then(Value::as_f64) { grip_2d.angle = angle; }
+            if let Some(radius) = template.get("radius2d").and_then(Value::as_f64) { grip_2d.radius = Some(radius); }
+            let mut grip_3d: Puzzle5dGrip3d = template.get("3d").and_then(|v| puzzle5d_record_from_projection(v.clone()).ok()).unwrap_or_default();
+            if let Some(point) = template.get("point").and_then(puzzle5d_value_as_f64_3) { grip_3d.position = point; }
+            if let Some(direction) = template.get("direction").and_then(puzzle5d_value_as_f64_3) { grip_3d.direction = Some(direction); }
+            if let Some(radius) = template.get("radius").and_then(Value::as_f64) { grip_3d.radius = Some(radius); }
+            Puzzle5dGrip { id, grip_kind: Some(grip_kind), grip_2d, grip_3d }
         })
         .collect()
 }

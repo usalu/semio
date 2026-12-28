@@ -382,8 +382,7 @@ impl UiTree {
         if let Some((frame, position, fixed, rtl)) = self.table_cell_geometry(parent, child, origin) {
             if position < fixed {
                 let row_layout = self.accepted_layout(parent)?;
-                let child_layout = self.accepted_layout(child)?;
-                child_origin.0 += frozen_column_origin::fixed_child_shift(frame.x, frame.w, row_layout.width, child_layout.x, child_origin.0, position, ui_contract::TABLE_COLUMN_WIDTH_PX, rtl);
+                child_origin.0 += frozen_column_origin::fixed_child_shift(frame.x, frame.w, row_layout.width, child_origin.0, rtl);
             }
         }
         Some(child_origin)

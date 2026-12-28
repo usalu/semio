@@ -11,6 +11,7 @@ import { verifyStaticSiteInputs } from "../../../../../../../🧰️framework/�
 import { closeStaticSite, serveStaticSite } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🗄️host/🟦️.ts";
 import sites from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🎛️sites/🔣️.json" with {type:"json"};
 import { discoverJourneys, formsPreviewJourneyEnvironment, requirePassedJourneys } from "./publish-forms.ts";
+import { copyVerifiedFullBuildV1, fullBuildWitnessV1 } from "./forms-full-build-proof.ts";
 
 type Run = {id?:string; state?:string; exitCode?:number; command?:string};
 
@@ -30,7 +31,7 @@ export function checkFormsPocBuildReceipt(id: string, row: Run, output = ""): bo
  if (!/^\d{8}T\d{9}Z-\d+-[a-z0-9]+$/u.test(id) || row.id !== id || !/current-forms-release\.ts(?:[\s"']|$)/u.test(row.command ?? "")) throw Error("Exact Forms build-only receipt required");
  if (row.state === "running") return false;
  if (row.state !== "finished" || row.exitCode !== 0) throw Error(`Forms build failed: ${id} (${row.state}, ${row.exitCode ?? "unknown"})`);
- formsPocScope(output);
+ if (formsPocScope(output) === "release") fullBuildWitnessV1(id,row,output);
  return true;
 }
 
@@ -59,18 +60,25 @@ if (import.meta.main) {
  try {
   let reportAt = 0;
   let buildOutput = "";
+  let buildWitness: string | undefined;
   while (true) {
    cancel.signal.throwIfAborted();
    const receipt = JSON.parse(await readFile(join(root,".cache/f/runs",id,"run.json"),"utf8")) as Run;
    const output = receipt.state === "running" ? "" : await readFile(join(root,".cache/f/runs",id,"output.log"),"utf8");
-   if (checkFormsPocBuildReceipt(id, receipt, output)) { buildOutput = output; break; }
+   if (checkFormsPocBuildReceipt(id, receipt, output)) {
+    buildOutput = output;
+    if (formsPocScope(output) === "release") buildWitness = fullBuildWitnessV1(id,receipt,output);
+    break;
+   }
    if (Date.now() >= reportAt) { console.log(`Waiting for Forms build: ${id}`); reportAt = Date.now()+30_000; }
    await delay(5000, undefined, {signal:cancel.signal});
   }
   const generated = join(import.meta.dir,"🗑️generated"); await mkdir(generated,{recursive:true});
-  const work = await mkdtemp(join(generated,"p-")), packed = join(work,"b"), target = join(work,"v"), source = formsPocSource(root, buildOutput);
+  const work = await mkdtemp(join(generated,"p-")), packed = join(work,"b"), target = join(work,"v");
+  const artifact = formsPocSource(root, buildOutput), source = buildWitness ? join(work,"a") : artifact;
   const site: StaticSite = sites.forms;
   console.log(`Retained POC files: ${work}`);
+  if (buildWitness) await copyVerifiedFullBuildV1(artifact,source,buildWitness,cancel.signal);
   await verifyStaticSiteInputs(source,site.requiredFiles,cancel.signal);
   await packStaticSite({source,out:packed,documentStorage:site.documentStorage,versioned:site.versioned,signal:cancel.signal,notices:site.packages && {license:join(root,"LICENSE.md"),modules:join(root,"node_modules"),packages:site.packages},progress:({done,total})=>{if(done===total || done%100===0)console.log(`Pack ${done}/${total}`);}});
   await mkdir(join(target,".git"),{recursive:true});

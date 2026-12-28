@@ -1,0 +1,5 @@
+# GIS distribution engine selection
+
+Map and terrain each declare surface and graph in their owned development contribution; their Vite configs consume those values, with an explicit `SEMIO_SITE_ENGINES` override taking precedence. The general GIS contribution remains unchanged. The contribution schema and parser admit and validate the optional engine list. Distribution selects explicit environment, then site engines, then contribution engines. This avoids creating a site declaration with deployment and route policy solely for dependency selection.
+
+The focused distribution test exercises real contribution discovery, both build profiles, engine requests, fonts, every staged Canvas input, precedence and invalid declarations. Ajv checks the language-neutral engine schema and SQLite independently checks membership. `repo tools exec --light bun -- test ./🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🧩️engines/🧪️tests/🟦️.ts` passed 4 tests and 103 assertions. No heavy build was run.

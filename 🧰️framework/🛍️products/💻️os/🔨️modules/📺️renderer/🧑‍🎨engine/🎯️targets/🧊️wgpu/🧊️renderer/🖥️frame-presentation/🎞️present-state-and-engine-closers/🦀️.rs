@@ -17,6 +17,7 @@ pub struct AppPresenter {
     pub(super) pending: Option<AppPresentCursor>,
     pub(super) retirement: Option<AppPresentedRetirement>,
     pub retained_fault: Option<String>,
+    detached_world_gpu_return_pending: bool,
     pub(super) input_pending: bool,
     pub(super) surface_resize: Option<AppSurfaceResizeCursor>,
     pub stall: AppPresentStallWatch,
@@ -269,6 +270,7 @@ impl AppPresenter {
             pending: None,
             retirement: None,
             retained_fault: None,
+            detached_world_gpu_return_pending: false,
             input_pending: false,
             surface_resize: None,
             stall: Default::default(),
@@ -329,6 +331,58 @@ impl AppPresenter {
 
 //#region 📮️RuntimeMailbox
 impl AppPresenter {
+
+    fn advance_detached_world3d_step(
+        &mut self,
+        surfaces: &mut semio_renderer_wgpu_shell_surfaces::SurfaceState,
+        mailbox: &AppMailbox,
+        cx: &mut semio_framework_job::StepContext<'_>,
+    ) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        let pending = surfaces.advance_world3d_retirement_step_in(cx, |scene, grant| {
+            infinite_world::world::world3d_return_native_mesh_gpu_step(scene, grant, |key, source| {
+                let step = self.gpu.retire_original_mesh_source_step(key, source);
+                self.detached_world_gpu_return_pending = matches!(&step, Ok(None));
+                step
+            })
+        })?;
+        if let Some(fault) = surfaces.world3d_retirement_fault() {
+            semio_renderer_wgpu_host_base::log_debug(&format!("[TRACE] retired terrain owner refused: {fault:?}"));
+            mailbox.record_frame_fault("retired terrain owner refused");
+            return Ok(false);
+        }
+        Ok(pending)
+    }
+
+    /// 🧱️ An exact source return keeps the mesh table cursor until its witness is issued.
+    pub fn detached_world_gpu_return_pending(&self) -> bool {
+        self.detached_world_gpu_return_pending
+    }
+
+    /// 🪦 Drives a detached World3d owner at the host's drained-frame boundary.
+    pub fn advance_retired_world3d_step(&mut self, mailbox: &AppMailbox, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        let Ok(mut runtime) = mailbox.try_lock() else { return Ok(self.detached_world_gpu_return_pending); };
+        let Some(interaction) = runtime.interaction_mut() else { return Ok(self.detached_world_gpu_return_pending); };
+        if !interaction.shell.surfaces.world3d_retirement_pending() {
+            return Ok(false);
+        }
+        self.advance_detached_world3d_step(&mut interaction.shell.surfaces, mailbox, cx)
+    }
+
+    /// 🧾️ Returns the component's exact GPU source before releasing its retained scene.
+    pub fn close_component_world_step(
+        &mut self,
+        mailbox: &AppMailbox,
+        target: &semio_renderer_wgpu_contracts::ScenePointerTarget,
+        grant: RetainedCloneGrant,
+        cx: &mut semio_framework_job::StepContext<'_>,
+    ) -> Result<semio_framework_value::RetainedCloneStep, infinite_world::world::WorldSurfaceCloseFailure> {
+        let Ok(mut runtime) = mailbox.try_lock() else { return Ok(semio_framework_value::RetainedCloneStep::Progress(Default::default())); };
+        let Some(interaction) = runtime.interaction_mut() else { return Ok(semio_framework_value::RetainedCloneStep::Progress(Default::default())); };
+        interaction.shell.surfaces.close_component_world_step(target, grant, cx, |scene, grant| {
+            infinite_world::world::world3d_return_native_mesh_gpu_step(scene, grant, |key, source| self.gpu.retire_original_mesh_source_step(key, source))
+        })
+    }
+
     /// 🌍️ Plan section 5.3, inversion I3: the world3d dynamic-resource close step needs the presenter's GPU and the mailbox's runtime, so it lives with the presenter and borrows the mailbox.
     pub fn close_world3d_dynamic_step(&mut self,mailbox:&AppMailbox,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure> {
         if cx.retirement_should_yield(){return Ok(false)}
@@ -345,8 +399,7 @@ impl AppPresenter {
         if !interaction.shell.opening.close_icon_export_step(cx)? || !interaction.shell.opening.close_video_render_step() {
             return Ok(false);
         }
-        if interaction.shell.surfaces.advance_world3d_retirement_step_in(cx)? {
-            if let Some(fault)=interaction.shell.surfaces.world3d_retirement_fault() {{ semio_renderer_wgpu_host_base::log_debug(&format!("[TRACE] retired terrain owner refused: {fault:?}")); mailbox.record_frame_fault("retired terrain owner refused"); };}
+        if self.advance_detached_world3d_step(&mut interaction.shell.surfaces, mailbox, cx)? || interaction.shell.surfaces.world3d_retirement_fault().is_some() {
             return Ok(false);
         }
         let Ok(mut cursor) = mailbox.0.world3d_close_cursor.try_lock() else {

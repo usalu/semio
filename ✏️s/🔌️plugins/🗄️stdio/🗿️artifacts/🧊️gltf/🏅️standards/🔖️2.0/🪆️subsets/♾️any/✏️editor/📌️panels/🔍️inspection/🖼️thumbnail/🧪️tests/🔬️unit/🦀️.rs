@@ -11,3 +11,30 @@ fn a_large_picture_is_box_filtered_to_the_thumbnail_side() {
     let png = semio_framework_pixels_png::encode_png_rgba8(width, height, &small).expect("encodes");
     assert!(of_bytes(&png, "image/png").is_some_and(|source| source.starts_with("data:image/png;base64,")));
 }
+
+#[test]
+fn oversized_preflight_matches_node_fixture_and_original_result() {
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("thumbnail-preflight.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let length=case["length"].as_u64().unwrap() as usize;let mut bytes=vec![49;length];
+        match case["kind"].as_str().unwrap(){"jpeg"=>bytes[..3].copy_from_slice(&[0xff,0xd8,0xff]),"webp"=>{bytes[..4].copy_from_slice(b"RIFF");bytes[8..12].copy_from_slice(b"WEBP");},"png"=>bytes[..4].copy_from_slice(b"\x89PNG"),_=>{}}
+        let mut encoded=semio_framework_io_base64::base64_standard_encode(&bytes);
+        assert_eq!(&encoded[..16],case["prefix"].as_str().unwrap());
+        if case["invalid"].as_bool().unwrap(){encoded.replace_range(20..21,"!");}
+        assert_eq!(oversized_known_image(&encoded),case["preflight"].as_bool().unwrap());
+        let uri=format!("data:image/example;base64,{encoded}");
+        let reference=semio_framework_io_base64::base64_standard_decode(&encoded).ok().and_then(|bytes|of_bytes(&bytes,"image/example"));
+        assert_eq!(of_data_uri(&uri),reference);
+    }
+}
+
+#[test]
+fn concurrent_scaled_cache_misses_recheck_the_winner() {
+    let mut state=1u32;let pixels:Vec<u8>=(0..256*256*4).map(|_|{state^=state<<13;state^=state>>17;state^=state<<5;state as u8}).collect();
+    let png=Arc::new(semio_framework_pixels_png::encode_png_rgba8(256,256,&pixels).unwrap());
+    assert!(png.len()>PASSED_BYTES);
+    let barrier=Arc::new(std::sync::Barrier::new(4));
+    let threads:Vec<_>=(0..4).map(|_|{let bytes=png.clone();let barrier=barrier.clone();std::thread::spawn(move||{barrier.wait();scaled(&bytes).unwrap()})}).collect();
+    let values:Vec<_>=threads.into_iter().map(|thread|thread.join().unwrap()).collect();
+    assert!(values.iter().all(|value|Arc::ptr_eq(value,&values[0])));
+}

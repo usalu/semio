@@ -1,0 +1,7 @@
+# Process release source scope
+
+The Process contribution omitted `browserSessionFactories`, although its authored Vite configuration explicitly supplies an empty list. The generated release target passes the contribution to `playgroundReleaseSourceScopeV1`: an omitted list selects the unrestricted orchestrator branch, while an explicit empty list publishes the Process Vite configuration, browser entry and React renderer as freshness closure roots. The Process contribution now declares that existing factory-free behavior. Default S and Puzzle declarations were not changed.
+
+The adjacent release-source test covers the actual Process contribution and the three expected roots. A lightweight check of the actual helper and authored Vite file, including an independent Ajv schema check of the entries, failed before the declaration (run 20261228T032722832Z-79350-hkl37v) and passed afterward (run 20261228T032740234Z-80202-pxd3ls). The standard `repo test-file` invocation stopped before running tests because the installed runner reads capacity ledger format 10 while an active row uses 11 (run 20261228T032651497Z-77718-5fyqxb).
+
+The generated target still declares `viteBundleSources`, `production`, `^production`, selected owners and other prerequisite inputs. Whether freshness observation reduces the canonical graph below its 1000-project budget requires the planned bounded graph run. This change alone does not establish that the 841 Puzzle-admitted projects disappear or that a release builds.

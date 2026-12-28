@@ -1,0 +1,66 @@
+{
+  "archive": {
+    "parent_pack": [
+      4
+    ],
+    "parent_spr": [
+      5
+    ],
+    "members": [
+      {
+        "ordinal": 0,
+        "reference": {
+          "artifact_id": "kit-1",
+          "artifact_kind": "stdio.semio",
+          "standard": "v1",
+          "subset": "kit"
+        },
+        "owner": {
+          "parent": {
+            "artifact_id": "block-1",
+            "artifact_kind": "block.3d",
+            "standard": "1",
+            "subset": "any"
+          },
+          "slot": "catalog",
+          "child_id": "kit-1"
+        },
+        "envelope_pack": [
+          1,
+          2,
+          3
+        ]
+      }
+    ]
+  },
+  "receipt": {
+    "version": 2,
+    "references": [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:3b"
+    ],
+    "members": [
+      {
+        "ordinal": 0,
+        "reference": {
+          "artifact_id": "kit-1",
+          "artifact_kind": "stdio.semio",
+          "standard": "v1",
+          "subset": "kit"
+        },
+        "owner": {
+          "parent": {
+            "artifact_id": "block-1",
+            "artifact_kind": "block.3d",
+            "standard": "1",
+            "subset": "any"
+          },
+          "slot": "catalog",
+          "child_id": "kit-1"
+        },
+        "references": [
+          "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:5b"
+        ]
+      }
+    ]
+  }
+}

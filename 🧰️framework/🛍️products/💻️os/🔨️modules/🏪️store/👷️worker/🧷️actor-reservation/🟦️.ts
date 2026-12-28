@@ -92,6 +92,8 @@ export class DocumentBrowserActorReservation {
 
   markClaimedDownloadReplyPosted(result: BrowserActorActionResultV1): void { this.hub.session.markClaimedDownloadReplyPosted(result); }
   markOperationReplyPosted(result: BrowserActorActionResultV1): void { this.hub.session.markOperationReplyPosted(result); }
+  markPublicationReplyPosted(result: BrowserActorActionResultV1, clientInstanceId: string): void { this.hub.session.markPublicationReplyPosted(result, clientInstanceId); }
+  receivePublicationReceipt(receipt: import("@semio-tech/framework/browser-bundle/action-handoff").BrowserActorPublicationReceiptV1 & { readonly clientInstanceId: string }): boolean { return this.hub.session.receivePublicationReceipt(receipt); }
 
   get retirementOutcome(): Promise<"retired" | "unconfirmed"> | null {
     return this.hub.session.retirement;
@@ -113,7 +115,24 @@ export class DocumentBrowserActorReservation {
   refreshHostView(): void { this.hub.session.observeHostWindowRoster(); return this.hub.surfaces.refreshHostView(); }
   bindApprovalUndoIfMounted(): void { return this.hub.surfaces.bindApprovalUndoIfMounted(); }
   receiveBackbone(bytes: Uint8Array): Promise<void> { return this.hub.backbone.receiveBackbone(bytes); }
-  dispatchAction(raw: BrowserActorActionRequestV1): Promise<BrowserActorActionResultV1> { return this.hub.actions.dispatchAction(raw); }
+  dispatchAction(raw: BrowserActorActionRequestV1, clientInstanceId?: string): Promise<BrowserActorActionResultV1> {
+    return this.hub.actions.dispatchAction(raw, clientInstanceId);
+  }
+  invalidateMutationPreparation(): void { this.hub.session.mutationBarrier.invalidate(); }
+
+  /** 📬️ Accounts one exact-client legacy send until its handler has settled. */
+  async trackLegacySend(work: () => Promise<void>, current: () => boolean): Promise<void> {
+    const barrier = this.hub.session.mutationBarrier, hold = barrier.admit();
+    if (hold === null) barrier.invalidate();
+    let confirmed = false;
+    try { await work(); confirmed = true; }
+    finally {
+      let owned = false;
+      try { owned = current(); } catch {}
+      if (!owned) barrier.invalidate();
+      hold?.finish(confirmed && owned);
+    }
+  }
   queryDocument(request: BrowserDocumentQueryRequest, signal: AbortSignal): Promise<string | undefined> { return this.hub.actions.queryDocument(request, signal); }
   markWitnessReplyPosted(result: BrowserActorActionResultV1): boolean { return this.hub.session.markWitnessReplyPosted(result); }
   settleWitnessAnswer(answer: WitnessAnswerV1): boolean { return this.hub.session.settleWitnessAnswer(answer); }
@@ -123,6 +142,7 @@ export class DocumentBrowserActorReservation {
   adoptGrant(grant: DocumentBrowserActorGrant): void { return this.hub.link.adoptGrant(grant); }
   resumeLink(socket: WebSocket): boolean { return this.hub.link.resumeLink(socket); }
   readDocumentArchive(current: () => boolean) { return this.hub.snapshots.readArchive(current); }
+  readDocumentArchiveSnapshot(current: () => boolean) { return this.hub.snapshots.readArchiveSnapshot(current); }
   readSnapshotHead(control: import("./📖️snapshot-read/🟦️.ts").SnapshotPackControl): Promise<Uint8Array> { return this.hub.snapshots.readHead(control); }
   readSnapshotCheckpoint(id:string,control:import("./📖️snapshot-read/🟦️.ts").SnapshotPackControl):Promise<Uint8Array>{return this.hub.snapshots.readSelection(control,id); }
   close(): void { return this.hub.retirement.close(); }

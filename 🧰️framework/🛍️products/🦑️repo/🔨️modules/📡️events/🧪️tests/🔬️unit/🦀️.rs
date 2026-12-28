@@ -395,6 +395,48 @@ fn staged_append_recovery() {
     }
 }
 
+#[test]
+fn stale_committed_stage_with_successors() {
+    let rows: serde_json::Value = fixture("🗄️stale-stage.json").unwrap();
+    for row in rows["cases"].as_array().unwrap() {
+        let mutation = row["mutation"].as_str().unwrap();
+        let dir = TempDir::new();
+        let store = Store::new(dir.join("events.jsonl"));
+        let append = |id: &str, number: u8| store.append(&[Input { id: id.into(), kind: "recorded".into(), data: Payload::of(&serde_json::json!({"n": number})).unwrap() }], &Uninterrupted).unwrap();
+        append("first", 1); let first = fs::read(&store.path).unwrap();
+        append("second", 2); let second = fs::read(&store.path).unwrap();
+        let mut third = append("third", 3).remove(0); let full = fs::read(&store.path).unwrap();
+        let mut content = full.clone();
+        if mutation == "truncated" { content.pop(); }
+        if mutation == "utf8" { content[second.len() + 2] = 255; }
+        if mutation == "duplicate-key" {
+            let line = std::str::from_utf8(&full[second.len()..]).unwrap().replacen("{\"schema\":", "{\"schema\":\"semio.event/1\",\"schema\":", 1);
+            content = second.clone(); content.extend(line.as_bytes());
+        }
+        if matches!(mutation, "sequence" | "duplicate" | "checksum") {
+            if mutation == "sequence" { third.sequence = 4; }
+            if mutation == "duplicate" { third.id = "first".into(); }
+            third.checksum = checksum(&third);
+            if mutation == "checksum" { third.checksum = "0".repeat(64); }
+            content = second.clone(); content.extend(serde_json::to_vec(&third).unwrap()); content.push(b'\n');
+        }
+        let prior_size = first.len() - usize::from(mutation == "boundary");
+        let batch_size = second.len() - first.len();
+        let mut stage = Stage { schema: STAGE_SCHEMA.into(), prior_exists: true, prior_size: prior_size as u64, prior_checksum: digest(&content[..prior_size]), batch_size, batch_checksum: digest(&content[prior_size..prior_size + batch_size]) };
+        if mutation == "prefix" { stage.prior_checksum = "0".repeat(64); }
+        if mutation == "batch" { stage.batch_checksum = "0".repeat(64); }
+        let next = PathBuf::from(format!("{}.stage.next", store.path.display()));
+        fs::write(&store.path, &content).unwrap(); fs::write(store.stage_path(), serde_json::to_vec(&stage).unwrap()).unwrap(); fs::write(&next, b"preserve").unwrap();
+        let cancel = CancelAtReplay(Cell::new(false));
+        let interrupt: &dyn Interrupt = if mutation == "cancel" { &cancel } else { &Uninterrupted };
+        let result = store.replay(interrupt);
+        if row["recover"].as_bool().unwrap() { assert_eq!(result.unwrap().len(), 3); assert!(!store.stage_path().exists()); }
+        else { if mutation == "cancel" { assert!(matches!(result, Err(StoreError::Cancelled))); } else { assert!(matches!(result, Err(StoreError::Corrupt(_)))); } assert!(store.stage_path().exists()); }
+        assert_eq!(fs::read(next).unwrap(), b"preserve");
+        assert_eq!(fs::read(&store.path).unwrap(), content);
+    }
+}
+
 //#endregion 🗄️StoreAppendSequence
 
 //#region 📤️ExportContentHash

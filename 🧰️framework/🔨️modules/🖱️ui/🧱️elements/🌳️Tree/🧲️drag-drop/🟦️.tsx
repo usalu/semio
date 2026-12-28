@@ -2,14 +2,13 @@ import * as React from "react";
 import { reactHostPort } from "../../🔌️Ports/⚛️react/🟦️.ts";
 import { useShellScopeOptional, useShellFloatingSurfaceHost } from "../../🐚️ShellScope/🟦️.tsx";
 import { createPortal } from "react-dom";
-import { ephemeralBox } from "@semio-tech/framework-transient";
 import type { TreeDataItem, TreeDataSection } from "../📋️data/🟦️.ts";
 import { dropPlaceAttributes, treeDropBand } from "../../../🔨️modules/🫳️pointer-drag/🟦️.tsx";
 
 /** 🖱️ Pointer-driven external drag when native `draggable` does not start inside scroll panels. */
 export interface TreePointerPaletteDragController {
   readEncodedDragPayload: (dragData: Record<string, string>) => string | undefined;
-  begin: (encoded: string, types: readonly string[]) => void;
+  begin: (encoded: string, types: readonly string[], pointerId: number, owner?: object) => void;
   cancel: () => void;
 }
 
@@ -17,7 +16,7 @@ export interface TreeDragAndDropController {
   rowReorderMime?: string;
   getDragData?: (context: { items: TreeDataItem[]; sourceItem: TreeDataItem; section: TreeDataSection }) => Record<string, string> | undefined;
   pointerPaletteDrag?: TreePointerPaletteDragController;
-  onDragStart?: (context: { items: TreeDataItem[]; sourceItem: TreeDataItem; section: TreeDataSection }) => void;
+  onDragStart?: (context: { owner?: object; items: TreeDataItem[]; sourceItem: TreeDataItem; section: TreeDataSection }) => void;
   onDragEnd?: (context: { items: TreeDataItem[]; sourceItem: TreeDataItem; section: TreeDataSection; pointerRelease?: PointerEvent }) => void;
   handleDrop?: (context: { target: TreeDataItem | TreeDataSection; targetKind: "item" | "section"; data: Record<string, string>; sourceItems: TreeDataItem[]; section: TreeDataSection; dropPosition?: TreeDropPosition }) => void | Promise<void>;
 }
@@ -142,31 +141,66 @@ export function useTreeReorder(onMove: (move: TreeReorderMove) => void, resolveP
 
 export const CATALOGUE_DRAG_MIME = "application/x-semio-catalogue-item";
 
-const activeCatalogueDragPayload = ephemeralBox<string | null>("framework.modules.ui.elements.Tree.component.tsx.activeCatalogueDragPayload", null);
 type CataloguePointerDragData = { readonly payload: string; readonly types: readonly string[] };
-const activeCataloguePointerDragData = ephemeralBox<CataloguePointerDragData | null>("framework.modules.ui.elements.Tree.component.tsx.activeCataloguePointerDragData", null);
-const releasedCataloguePointerDragData = ephemeralBox("framework.modules.ui.elements.Tree.component.tsx.releasedCataloguePointerDragData", new WeakMap<PointerEvent, CataloguePointerDragData>());
+type CatalogueTransfer = { readonly payload: string; readonly pointer?: { id: number; data: CataloguePointerDragData } };
 
-/** 📚️ Payload of the catalogue drag currently in flight — native HTML5 `dragover` can't read `dataTransfer` until drop, so drop targets (e.g. a canvas host previewing a fixture drop) read this instead. */
-export function getActiveCatalogueDragPayload(): string | null {
-  return activeCatalogueDragPayload.current;
+const standalone = {};
+const active = new WeakMap<object, CatalogueTransfer>();
+const released = new WeakMap<PointerEvent, { owner: object; data: CataloguePointerDragData }>();
+const cancellations = new WeakMap<object, Set<() => void>>();
+let nativeOwner: object | undefined;
+
+/** 📚️ Read only this editor's catalogue and retain a completed payload for the exact release event. */
+export function catalogueDragFor(owner: object = standalone) {
+  return {
+    payload: () => active.get(owner)?.payload ?? null,
+    acceptsNative: () => !active.get(owner)?.pointer && (!nativeOwner || nativeOwner === owner),
+    pointer(event?: PointerEvent): CataloguePointerDragData | null {
+      const completed = event && released.get(event);
+      if (completed) return completed.owner === owner ? completed.data : null;
+      const pointer = active.get(owner)?.pointer;
+      return pointer && (!event || event.pointerId === pointer.id) ? pointer.data : null;
+    },
+    onCancel(listener: () => void) {
+      const listeners = cancellations.get(owner) ?? new Set<() => void>();
+      cancellations.set(owner, listeners);
+      listeners.add(listener);
+      return () => { listeners.delete(listener); };
+    },
+  };
 }
 
-/** 📡️ Reads the pointer payload during a drag or throughout the event that released it. */
-export function getActiveCataloguePointerDragData(release?: PointerEvent): CataloguePointerDragData | null {
-  return (release && releasedCataloguePointerDragData.current.get(release)) ?? activeCataloguePointerDragData.current;
+/** 🪟️ All windows in a shell share its catalogue source. */
+export function useCatalogueDrag() {
+  const owner = useShellScopeOptional()?.rootRef;
+  return reactHostPort.useMemo(() => catalogueDragFor(owner), [owner]);
+}
+
+/** 🧹️ Retire only the transfer that is still held by this source. */
+function retireCatalogue(owner: object, transfer: CatalogueTransfer, release?: PointerEvent): void {
+  if (active.get(owner) !== transfer) return;
+  active.delete(owner);
+  if (!transfer.pointer && nativeOwner === owner) nativeOwner = undefined;
+  if (transfer.pointer && release && transfer.pointer.id === release.pointerId) {
+    released.set(release, { owner, data: transfer.pointer.data });
+  } else {
+    cancellations.get(owner)?.forEach(listener => listener());
+  }
 }
 
 /** 📖️ {@link TreeDragAndDropController} for catalogue rows carrying encoded payloads. */
 export function catalogueTreeDragController(mime: string = CATALOGUE_DRAG_MIME): TreeDragAndDropController {
-  let pointerData: CataloguePointerDragData | null = null;
-  const retirePointer = (release?: PointerEvent): void => {
-    const owned = pointerData;
-    pointerData = null;
-    if (!owned || activeCataloguePointerDragData.current !== owned) return;
-    if (release) releasedCataloguePointerDragData.current.set(release, owned);
-    activeCataloguePointerDragData.current = null;
-    activeCatalogueDragPayload.current = null;
+  let finish: ((event?: PointerEvent) => void) | undefined;
+  const start = (owner: object = standalone, transfer: CatalogueTransfer) => {
+    finish?.();
+    const previous = active.get(owner);
+    if (previous) retireCatalogue(owner, previous);
+    active.set(owner, transfer);
+    if (!transfer.pointer) nativeOwner = owner;
+    finish = event => {
+      finish = undefined;
+      retireCatalogue(owner, transfer, event);
+    };
   };
   const readEncoded = (dragData: Record<string, string> | undefined): string | undefined => {
     const payload = dragData?.[mime];
@@ -175,22 +209,14 @@ export function catalogueTreeDragController(mime: string = CATALOGUE_DRAG_MIME):
   return {
     pointerPaletteDrag: {
       readEncodedDragPayload: readEncoded,
-      begin: (encoded, types) => {
-        pointerData = { payload: encoded, types: [...types] };
-        activeCatalogueDragPayload.current = encoded;
-        activeCataloguePointerDragData.current = pointerData;
-      },
-      cancel: () => retirePointer(),
+      begin: (payload, types, id, owner) => start(owner, { payload, pointer: { id, data: { payload, types: [...types] } } }),
+      cancel: () => finish?.(),
     },
-    onDragStart: ({ sourceItem }) => {
-      const encoded = readEncoded(sourceItem.dragData) ?? null;
-      activeCatalogueDragPayload.current = encoded;
-      if (!pointerData) activeCataloguePointerDragData.current = null;
+    onDragStart: ({ sourceItem, owner }) => {
+      const payload = readEncoded(sourceItem.dragData);
+      if (payload && !finish) start(owner, { payload });
     },
-    onDragEnd: ({ pointerRelease }) => {
-      if (pointerData || pointerRelease) retirePointer(pointerRelease);
-      else if (!activeCataloguePointerDragData.current) activeCatalogueDragPayload.current = null;
-    },
+    onDragEnd: ({ pointerRelease }) => finish?.(pointerRelease),
     handleDrop: ({ data, target, targetKind, dropPosition }) => {
       const encoded = readEncoded(data);
       if (!encoded) return;

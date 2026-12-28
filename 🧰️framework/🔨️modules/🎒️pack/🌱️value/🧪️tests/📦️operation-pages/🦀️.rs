@@ -1,5 +1,48 @@
 use super::*;
 
+#[test]
+fn native_chunked_intrinsic_value_round_trips_the_exact_pack_bytes() {
+    use semio_framework_dsl_record::{BorrowedFieldSpec, BorrowedRecordSpec, BorrowedShape, native_encoding::{FieldProjectionSource, FieldProjectionView}};
+    use semio_framework_value::{NativeEncodeControl, paged::Utf8Text};
+
+    struct Chunks(Vec<String>);
+    impl Utf8Text for Chunks {
+        fn text_bytes(&self) -> usize { self.0.iter().map(String::len).sum() }
+        fn text_chunk_count(&self) -> usize { self.0.len() }
+        fn text_chunk(&self, index: usize) -> Option<&str> { self.0.get(index).map(String::as_str) }
+    }
+    struct Source(Chunks);
+    impl FieldProjectionSource for Source {
+        fn projection_view(&self, path: &[usize]) -> Result<FieldProjectionView<'_>, ValueError> {
+            match path {
+                [] => Ok(FieldProjectionView::Record(&[1])),
+                [0] => Ok(FieldProjectionView::intrinsic_native_text(&self.0)),
+                _ => Err(ValueError::literal(ValueRefusalKind::InvalidValue, "native text fixture path")),
+            }
+        }
+    }
+    static FIELDS: [BorrowedFieldSpec; 1] = [BorrowedFieldSpec::new(1, "document", BorrowedShape::Value)];
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🛫️encode/🫳️borrowed/⏳️cursor/🧪️tests/🧫️fixtures/🌧️native-chunks/🔣️.json")).unwrap();
+    for row in fixture["cases"].as_array().unwrap() {
+        let chunks = row["chunks"].as_array().unwrap().iter().map(|value| value.as_str().unwrap().to_owned()).collect();
+        let source = Source(Chunks(chunks));
+        let expected = DslValue::String(row["text"].as_str().unwrap().to_owned());
+        let mut allowed = |_| true;
+        let mut control = NativeEncodeControl::new(65536, &mut allowed);
+        let mut output = semio_framework_replication_codec::io::binary::operation_bytes::OwnedOperationBytes::try_new(4096, 65536).unwrap();
+        let mut operation = BorrowedProjectedPackOperation::from_source(&source, BorrowedRecordSpec { keyword: None, layout: RecordLayout::Inline, fields: &FIELDS });
+        operation.write_body(&EncodeOptions::default(), &mut output, &mut control).unwrap();
+        let actual: Vec<u8> = output.iter().collect();
+        assert_eq!(decode_value_record_body_exact(&actual, 1, &PackLimits::default()).unwrap(), expected);
+        let mut allowed = |_| true;
+        let mut reference = NativeEncodeControl::new(65536, &mut allowed);
+        assert_eq!(actual, encode_value_record_body_controlled(1, &expected, &EncodeOptions::default(), &mut reference).unwrap());
+        finish(&mut output);
+        for _ in 0..32768 { if !operation.retire_one(1, 4096).unwrap().0 { break; } }
+        assert_eq!(operation.allocated_bytes(), 0);
+    }
+}
+
 fn finish(owner: &mut semio_framework_replication_codec::io::binary::operation_bytes::OwnedOperationBytes) {
     for _ in 0..17000 {
         if owner.close_one(1, 4096).unwrap() == semio_framework_replication_codec::io::binary::operation_bytes::OperationByteCloseStep::Complete { break; }

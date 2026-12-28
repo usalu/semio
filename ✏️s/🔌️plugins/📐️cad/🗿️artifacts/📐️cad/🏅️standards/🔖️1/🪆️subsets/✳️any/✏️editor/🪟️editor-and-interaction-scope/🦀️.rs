@@ -17,14 +17,30 @@ use semio_s_artifact_cad_cad_commands::view::{CAD_DISPLAY_MODE_WORDS, CAD_PICK_F
 
 //#region 🔖️PlayApp
 /// 🖱️ The context menu rows that need a selected object.
-const CAD_SELECTION_MENU_ROWS: [&str; 15] = ["translateSelection", "rotateSelection", "scaleSelection", "duplicateObject", "groupSelection", "ungroupSelection", "deleteObject", "copy", "cut", "hideSelection", "hideOthers", "isolateSelection", "lockSelection", "unlockSelection", "zoomSelection"];
+const CAD_SELECTION_MENU_ROWS: [&str; 13] = ["translateSelection", "rotateSelection", "scaleSelection", "duplicateObject", "groupSelection", "ungroupSelection", "deleteObject", "copy", "cut", "hideSelection", "hideOthers", "lockSelection", "unlockSelection"];
+const CAD_WINDOW_SELECTION_ROWS: [&str; 2] = ["zoomSelection", "isolateSelection"];
 
-/// 🚫️ `item` and its submenu rows, each selection-scoped one disabled because of `reason`.
-fn cad_selection_gated(mut item: ContextMenuItemSpec, reason: &str) -> ContextMenuItemSpec {
-    if let Some(children) = item.children.take() {
-        item.children = Some(children.into_iter().map(|child| cad_selection_gated(child, reason)).collect());
+fn window_selection_hint(view: &ViewModel) -> String {
+    LocalizedLabel::native("Select a visible object in this window", "Ein sichtbares Objekt in diesem Fenster auswählen").resolve(view.terminology, view.locale).to_string()
+}
+
+/// 🚫️ Gates the two window commands in the Actions catalogue, retaining its document command state.
+pub(super) fn gate_window_view_catalogue(engagement: &mut WindowEngagement, view: &ViewModel) {
+    for control in engagement.controls.iter_mut().flatten() {
+        if let semio_plugin::WindowEngagementControl::CatalogueState { disabled, reason, .. } = control {
+            disabled.extend(CAD_WINDOW_SELECTION_ROWS.map(edit::catalogue::cad_catalogue_row_id));
+            *reason = Some(window_selection_hint(view));
+        }
     }
-    if CAD_SELECTION_MENU_ROWS.contains(&item.id.as_str()) { item.disabled_because(reason.to_string()) } else { item }
+}
+
+/// 🖱️ Applies each selection requirement to its own context menu row.
+fn cad_selection_gated(mut item: ContextMenuItemSpec, document: Option<&str>, window: Option<&str>) -> ContextMenuItemSpec {
+    if let Some(children) = item.children.take() {
+        item.children = Some(children.into_iter().map(|child| cad_selection_gated(child, document, window)).collect());
+    }
+    let reason = if CAD_WINDOW_SELECTION_ROWS.contains(&item.id.as_str()) { window } else if CAD_SELECTION_MENU_ROWS.contains(&item.id.as_str()) { document } else { None };
+    if let Some(reason) = reason { item.disabled_because(reason.to_string()) } else { item }
 }
 
 /// 🎛️ One row per value of a one-argument command, each named in the viewer's words.
@@ -442,6 +458,17 @@ impl ArtifactEditor for CadPlayApp {
         (domain_id == CAD_INTERACTION_DOMAIN).then(|| cad_select_all(doc.snapshot, &cad_pane_models(doc.snapshot, &doc.children), pane))
     }
 
+    fn interaction_select_all_with_config(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, CadConfig>, view: Option<&ViewModel>, domain_id: &str, selected: &[String]) -> Option<Vec<String>> {
+        let mut ids = Self::interaction_select_all(doc, view, domain_id, selected)?;
+        if cfg.window.is_some() {
+            let view = semio_s_artifact_cad_cad_modes::windows::config::current(cfg).view;
+            if !view.isolation_hidden_ids.is_empty() {
+                ids.retain(|id| view.shows(id));
+            }
+        }
+        Some(ids)
+    }
+
     /// ✂️ The fragment of exactly what [`Self::cut_emit`] removes; it refuses before anything is removed.
     fn cut_fragment(doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, interaction: &semio_plugin::app::InteractionView<'_>) -> Result<ClipboardFragment, ClipboardError> {
         cad_clipboard_fragment(doc.snapshot, &doc.children, &interaction.selection(CAD_INTERACTION_DOMAIN).ids, true)
@@ -510,7 +537,7 @@ impl ArtifactEditor for CadPlayApp {
     /// 🕹️ Interaction-less twin of [`Self::window_engagements_with_request_context`] — the HUD's
     /// selected count reads `0` here, which is correct for an empty `"cad"` domain.
     fn window_engagements(doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, view_state: &ViewModel) -> HashMap<String, WindowEngagement> {
-        Self::window_engagements_body(doc, cfg, view_state, &CadWorldWindowTransient::default(), 0)
+        Self::window_engagements_body(doc, cfg, view_state, &CadWorldWindowTransient::default(), &[])
     }
 
     /// 🕹️ The engagement HUD's `"N selected"` status reads the live framework-owned `"cad"` selection —
@@ -523,7 +550,7 @@ impl ArtifactEditor for CadPlayApp {
         transient: &semio_plugin::TransientView<'_, semio_plugin::NoTransient>,
         interaction: &semio_plugin::app::InteractionView<'_>,
     ) -> HashMap<String, WindowEngagement> {
-        Self::window_engagements_body(doc, cfg, view_state, &window_transient::current(transient), interaction.selection(CAD_INTERACTION_DOMAIN).ids.len())
+        Self::window_engagements_body(doc, cfg, view_state, &window_transient::current(transient), &interaction.selection(CAD_INTERACTION_DOMAIN).ids)
     }
 
     /// 🪟️ Resolves measures for the exact addressed world-window instance.
@@ -571,14 +598,15 @@ impl ArtifactEditor for CadPlayApp {
     /// 🚫️ The rows that act on the selection stay visible and are disabled, with the reason, while nothing is selected.
     fn context_menu_with_request_context(request: &ContextMenuRequest, doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, view_state: &ViewModel, interaction: &semio_plugin::app::InteractionView<'_>, registry: &AppActionRegistry) -> Vec<ContextMenuItemSpec> {
         let items = Self::context_menu(request, doc, cfg, view_state, registry);
-        if !interaction.selection(CAD_INTERACTION_DOMAIN).ids.is_empty() {
-            return items;
-        }
-        let reason = LocalizedLabel::native("Select an object first", "Zuerst ein Objekt auswählen").resolve(view_state.terminology, view_state.locale).to_string();
-        items
-            .into_iter()
-            .map(|item| cad_selection_gated(item, &reason))
-            .collect()
+        let selected = interaction.selection(CAD_INTERACTION_DOMAIN);
+        let document = selected.ids.is_empty().then(|| LocalizedLabel::native("Select an object first", "Zuerst ein Objekt auswählen").resolve(view_state.terminology, view_state.locale).to_string());
+        let shown = !selected.ids.is_empty() && edit::windows::config::cad_pane_from_view(view_state).is_ok_and(|pane| {
+            let panes = CadComposedPanes::compose(doc.snapshot, &doc.children);
+            let config = edit::windows::config::current(cfg);
+            semio_s_artifact_cad_cad_kit::cad_has_visible_selection(doc.snapshot, &panes.pane(pane).objects, &config.view, &selected.ids)
+        });
+        let window = (!shown).then(|| document.clone().unwrap_or_else(|| window_selection_hint(view_state)));
+        items.into_iter().map(|item| cad_selection_gated(item, document.as_deref(), window.as_deref())).collect()
     }
 }
 //#endregion 🔖️PlayApp

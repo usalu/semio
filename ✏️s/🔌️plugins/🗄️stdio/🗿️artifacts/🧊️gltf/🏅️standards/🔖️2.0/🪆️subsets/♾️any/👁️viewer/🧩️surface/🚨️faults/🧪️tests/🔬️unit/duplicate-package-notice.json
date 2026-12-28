@@ -1,0 +1,22 @@
+{
+  "files": [
+    [
+      "model.gltf",
+      "{\"asset\":{\"version\":\"2.0\"}}"
+    ],
+    [
+      "assets/shape.bin",
+      "a"
+    ],
+    [
+      "assets/./shape.bin",
+      "b"
+    ]
+  ],
+  "duplicate": "assets/shape.bin",
+  "key": "package-duplicate-path",
+  "code": "gltf.package.duplicate-path",
+  "en": "Two package files resolve to the same path.",
+  "de": "Zwei Dateien im Paket haben denselben Pfad.",
+  "reported": "assets/./shape.bin"
+}

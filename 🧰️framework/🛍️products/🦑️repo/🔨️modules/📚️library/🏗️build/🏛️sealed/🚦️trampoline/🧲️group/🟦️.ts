@@ -39,7 +39,7 @@ const defaultPortsV1=():GroupRefreshPortsV1=>({
 
 /** 🧲️ Brings the door and the kernels of a start to one coherent group without any command chasing a moving tree: it promotes every entry from ONE read generation (the door first, then the kernels as many at a time as the host admits), reads the pointers the promotions answered and, when the captures agree on the files they share (`partitionUsableV1`), commits that group (`acquirePartitionGroupV1`), which every later start without coherent pointers of its own then runs. A round whose captures disagree (the tree moved meanwhile) is repeated within `promotion.group.rounds` and `promotion.group.maximumMilliseconds`; a promotion that is refused (blocked, unstable) ends the worker with `failed`, and the starts keep running the last coherent group.
  * @see ../🟦️.ts the caller, ./🧪️tests/🟦️.test.ts the laws */
-export async function refreshSealedGroupV1(input:Readonly<{root:string;door:string;kernels:readonly string[];environment:NodeJS.ProcessEnv;signal:AbortSignal;policy?:SealedPolicyV1;ports?:Partial<GroupRefreshPortsV1>}>):Promise<Readonly<{status:GroupRefreshStatusV1;rounds:number;promotions:number}>>{
+export async function refreshSealedGroupV1(input:Readonly<{root:string;door:string;kernels:readonly string[];environment:NodeJS.ProcessEnv;signal:AbortSignal;policy?:SealedPolicyV1;ports?:Partial<GroupRefreshPortsV1>}>):Promise<Readonly<{status:GroupRefreshStatusV1;rounds:number;promotions:number;message?:string}>>{
  const policy=input.policy??sealedPolicyV1,ports={...defaultPortsV1(),...input.ports},{promoteBatchV1}=await import("../🟦️.ts"),startedAtMs=ports.now(),all=[input.door,...input.kernels];
  let promotions=0,rounds=0;
  for(;rounds<policy.promotion.group.rounds&&ports.now()-startedAtMs<policy.promotion.group.maximumMilliseconds;){
@@ -50,13 +50,13 @@ export async function refreshSealedGroupV1(input:Readonly<{root:string;door:stri
     const generation=createNxAuthorizerReadSessionV1(),run=async(path:string)=>{signal.throwIfAborted();promotions++;const entry=entrySessionV1(generation,due);try{const answer=await ports.promote(input.root,path,admitted,signal,entry.session,due,startedAtMs);answers.set(path,answer);if(!acceptedV1.includes(answer.status))refused=true;return answer;}finally{entry.release();}};
     try{
      const first=await promoteBatchV1(all.slice(0,1),run,1);
-     const rest=first.some(row=>"error" in row)||refused?[]:await promoteBatchV1(all.slice(1),run,ports.parallel(policy,admitted));
+     const rest=first.some(row=>"error" in row)||refused?[]:await promoteBatchV1(all.slice(1),run,publicationSegmentedV1(due)?1:ports.parallel(policy,admitted));
      const failed=[...first,...rest].find(row=>"error" in row);if(failed&&"error" in failed)throw failed.error;
      return 0;
     }finally{releaseNxAuthorizerReadSessionV1(generation);}
    });
    if(status!==0)return{status:"failed",rounds,promotions};
-  }catch(error){if(input.signal.aborted)return{status:"cancelled",rounds,promotions};return{status:"failed",rounds,promotions};}
+  }catch(error){if(input.signal.aborted)return{status:"cancelled",rounds,promotions};return{status:"failed",rounds,promotions,...(error as{code?:string}|null)?.code==="SEMIO_PUBLICATION_DEFERRED"?{message:String((error as Error).message).slice(0,600)}:{}};}
   if(refused)return{status:"failed",rounds,promotions};
   const pointers=all.map(path=>readSealedPointerV1(sealedEntryOfV1(input.root,path,policy)));
   if(pointers.every((pointer):pointer is SealedPointerV1=>pointer!==undefined)){

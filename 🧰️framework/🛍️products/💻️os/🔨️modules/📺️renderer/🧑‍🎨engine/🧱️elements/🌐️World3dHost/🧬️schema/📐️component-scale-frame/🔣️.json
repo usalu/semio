@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "World component scale action",
+  "type": "object",
+  "required": [
+    "mode",
+    "ids",
+    "sx",
+    "sy",
+    "sz"
+  ],
+  "properties": {
+    "mode": {
+      "enum": [
+        "vertex",
+        "edge",
+        "face"
+      ]
+    },
+    "ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "sx": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "sy": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "sz": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "scaleFrame": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 4,
+      "maxItems": 4
+    }
+  }
+}

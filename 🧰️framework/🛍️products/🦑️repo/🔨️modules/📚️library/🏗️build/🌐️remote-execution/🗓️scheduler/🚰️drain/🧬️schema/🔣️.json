@@ -1,0 +1,47 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "🚰️ Scheduler drain marks",
+  "description": "EN: The marks an operator sets on the hub so that the scheduler gives a worker nothing new: one machine-local file beside the scheduler's own state, written by the drain command with an atomic rename, never replicated. A missing or damaged file and a row past its end drain nothing. DE: Die Marken, die ein Betreiber am Hub setzt, damit die Planung einem Worker nichts Neues gibt: eine maschinenlokale Datei neben dem eigenen Zustand der Planung, vom Sperrbefehl mit atomarem Umbenennen geschrieben, nie repliziert. Eine fehlende oder beschädigte Datei und eine abgelaufene Zeile sperren nichts.",
+  "definitions": {
+    "Policy": {
+      "const": {"file": "build-scheduler.drain.json", "maximumSeconds": 604800, "readEveryMilliseconds": 3000, "maximumBytes": 65536}
+    },
+    "Row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["origin", "reason", "setBy", "setAtMs", "untilMs"],
+      "properties": {
+        "origin": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$"},
+        "reason": {"type": "string", "minLength": 1, "maxLength": 200, "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\"]+$"},
+        "setBy": {"type": "string", "pattern": "^[A-Za-z0-9._@-]{1,64}$"},
+        "setAtMs": {"type": "integer", "minimum": 0},
+        "untilMs": {"type": "integer", "minimum": 0}
+      }
+    },
+    "File": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "rows"],
+      "properties": {"version": {"const": 1}, "rows": {"type": "array", "maxItems": 64, "items": {"$ref": "#/definitions/Row"}}}
+    }
+  },
+  "texts": {
+    "drained": {"en": "drained at the hub until {until}: {reason}", "de": "am Hub bis {until} gesperrt: {reason}"},
+    "allDrained": {"en": "every compatible worker is drained at the hub, the first returns at {earliest}; this one until {until}: {reason}", "de": "alle passenden Worker sind am Hub gesperrt, der erste kommt um {earliest} zurück; dieser bis {until}: {reason}"},
+    "damaged": {"en": "the drain marks in {path} are damaged and drain nothing: {problem}", "de": "die Sperrmarken in {path} sind beschädigt und sperren nichts: {problem}"},
+    "set": {"en": "{origin} is drained until {until} (set by {by}): {reason}. Running steps finish.", "de": "{origin} ist bis {until} gesperrt (gesetzt von {by}): {reason}. Laufende Schritte werden beendet."},
+    "row": {"en": "{origin} until {until}, set by {by} at {at}: {reason}", "de": "{origin} bis {until}, gesetzt von {by} um {at}: {reason}"},
+    "none": {"en": "No worker is drained.", "de": "Kein Worker ist gesperrt."},
+    "cleared": {"en": "Taken back: {origins}.", "de": "Zurückgenommen: {origins}."},
+    "nothing": {"en": "{origin} was not drained.", "de": "{origin} war nicht gesperrt."},
+    "replaced": {"en": "The damaged file is replaced.", "de": "Die beschädigte Datei wird ersetzt."},
+    "syntax": {"en": "Use: drain set <origin> --reason <text> (--for <n>m|h|d | --until <ISO time>) [--by <name>] | drain show | drain clear <origin|all>", "de": "Aufruf: drain set <origin> --reason <Text> (--for <n>m|h|d | --until <ISO-Zeit>) [--by <Name>] | drain show | drain clear <origin|all>"},
+    "end": {"en": "The end must lie in the future and at most {days} days ahead.", "de": "Das Ende muss in der Zukunft und höchstens {days} Tage entfernt liegen."},
+    "invalid": {"en": "Not a valid mark: {problem}", "de": "Keine gültige Marke: {problem}"},
+    "notHub": {"en": "Drain marks are set on the hub only; this machine is {origin}.", "de": "Sperrmarken werden nur am Hub gesetzt; diese Maschine ist {origin}."},
+    "unknown": {"en": "No worker is known here as {origin}; nothing was set. Known and near: {near}", "de": "Kein Worker ist hier als {origin} bekannt; nichts wurde gesetzt. Bekannt und ähnlich: {near}"},
+    "unchecked": {"en": "The name {origin} could not be checked: the list of known machines cannot be read.", "de": "Der Name {origin} konnte nicht geprüft werden: die Liste der bekannten Maschinen ist nicht lesbar."},
+    "running": {"en": "{origin} has {count} step(s) running now; they finish.", "de": "Auf {origin} laufen gerade {count} Schritt(e); sie werden beendet."},
+    "busy": {"en": "Another writer is changing the drain marks; try again.", "de": "Ein anderer Schreiber ändert gerade die Sperrmarken; bitte erneut versuchen."}
+  }
+}

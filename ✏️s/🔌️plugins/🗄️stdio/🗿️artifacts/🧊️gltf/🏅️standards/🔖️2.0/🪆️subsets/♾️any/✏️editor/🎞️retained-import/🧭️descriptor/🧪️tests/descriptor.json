@@ -1,0 +1,82 @@
+{
+  "cases": [
+    {
+      "names": [
+        "scene.GLB"
+      ],
+      "kinds": [
+        "direct"
+      ],
+      "result": "direct",
+      "ordinal": 0
+    },
+    {
+      "names": [
+        "__MACOSX/x.glb"
+      ],
+      "kinds": [
+        "direct"
+      ],
+      "result": "missing"
+    },
+    {
+      "names": [
+        "buffers/main.bin",
+        "sub/scene.gltf",
+        "a.GLB"
+      ],
+      "kinds": [
+        "direct",
+        "direct",
+        "direct"
+      ],
+      "result": "policy"
+    },
+    {
+      "names": [
+        "scene.gltf",
+        "backup.ZIP"
+      ],
+      "kinds": [
+        "direct",
+        "archive"
+      ],
+      "result": "archive",
+      "ordinal": 1
+    },
+    {
+      "names": [
+        "models/../scene.gltf"
+      ],
+      "kinds": [
+        "direct"
+      ],
+      "result": "normalize"
+    },
+    {
+      "names": [
+        "/unsafe.gltf"
+      ],
+      "kinds": [
+        "direct"
+      ],
+      "result": "unsafe"
+    },
+    {
+      "names": [
+        "scene.gltf",
+        "scene.gltf"
+      ],
+      "kinds": [
+        "direct",
+        "direct"
+      ],
+      "result": "policy"
+    },
+    {
+      "names": [],
+      "kinds": [],
+      "result": "missing"
+    }
+  ]
+}

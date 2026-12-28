@@ -1,20 +1,21 @@
 {
   "provenance": {
     "what": "Language-neutral vectors for the table model: fixed 192px column tracks with the actions strip, horizontal scroll, row and column keys, selection merge, sort and aria-sort, the empty label and avatar initials.",
-    "rule": "Fixed-width tracks minmax(192px,192px), actions = n x size-medium + n x spacing-single, header and rows share one template, content scrolls horizontally; keys follow tableWindowNextRowV1.",
+    "rule": "Columns reserve 192px and the final visible track fills remaining space at the end of the data. Actions share edges at the row pitch after all column spacers. Header and rows use one template.",
     "implementations": {
       "rust": "🧰️framework/🔨️modules/🖱️ui/🧪️tests/📊️table-column-model/🦀️.rs",
       "typescript": "🧰️framework/🔨️modules/🖱️ui/🧪️tests/📊️table-column-model/🟦️.ts"
     }
   },
-  "metrics": { "sizeMediumPx": 22.4, "spacingSinglePx": 3.2, "columnWidthPx": 192.0 },
+  "metrics": { "rowPx": 24, "columnWidthPx": 192.0 },
   "templates": [
-    { "columns": 2, "actions": 0, "leading": 0, "trailing": 0, "template": "minmax(192px, 192px) minmax(192px, 192px)" },
-    { "columns": 2, "actions": 2, "leading": 0, "trailing": 0, "template": "minmax(192px, 192px) minmax(192px, 192px) calc(2 * var(--size-medium) + 2 * var(--spacing-single))" },
-    { "columns": 1, "actions": 1, "leading": 2, "trailing": 1, "template": "minmax(384px, 384px) minmax(192px, 192px) calc(1 * var(--size-medium) + 1 * var(--spacing-single)) minmax(192px, 192px)" }
+    { "columns": 2, "actions": 0, "leading": 0, "trailing": 0, "rowPx": 24, "frozen": 0, "template": "minmax(192px, 192px) minmax(192px, 1fr)" },
+    { "columns": 2, "actions": 2, "leading": 0, "trailing": 0, "rowPx": 24, "frozen": 0, "template": "minmax(192px, 192px) minmax(192px, 1fr) 48px" },
+    { "columns": 1, "actions": 1, "leading": 2, "trailing": 1, "rowPx": 24, "frozen": 0, "template": "minmax(384px, 384px) minmax(192px, 192px) minmax(192px, 192px) 24px" },
+    { "columns": 3, "actions": 2, "leading": 2, "trailing": 0, "rowPx": 44, "frozen": 1, "template": "minmax(192px, 192px) minmax(384px, 384px) minmax(192px, 192px) minmax(192px, 1fr) 88px" }
   ],
   "tracks": [
-    { "name": "two fixed columns and two actions", "columns": 2, "actions": 2, "viewport": 300.0, "widths": [192.0, 192.0, 51.2], "starts": [0.0, 192.0, 384.0], "content": 435.2, "maxScrollLeft": 135.2 },
+    { "name": "two minimum columns and two actions", "columns": 2, "actions": 2, "viewport": 300.0, "widths": [192.0, 192.0, 48.0], "starts": [0.0, 192.0, 384.0], "content": 432.0, "maxScrollLeft": 132.0 },
     { "name": "content narrower than the viewport does not scroll", "columns": 1, "actions": 0, "viewport": 480.0, "widths": [192.0], "starts": [0.0], "content": 192.0, "maxScrollLeft": 0.0 }
   ],
   "scrollLeftForColumn": [

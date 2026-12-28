@@ -1,9 +1,10 @@
 /** 🚦 Waits for current owner runs and advances the verified Forms Pages release in order. */
 import { spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { isAbsolute, join, resolve } from "node:path";
+import { parseArgs } from "node:util";
 import { setTimeout as delay } from "node:timers/promises";
-import { formsFullBuildDigestV1, fullBuildWitnessV1 } from "./forms-full-build-proof.ts";
+import { formsFullBuildDigestV1, formsWorkspaceLockCommandV1, formsWorkspaceV1, fullBuildWitnessV1 } from "./forms-full-build-proof.ts";
 import { playgroundReactOutputPath } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/📍️output/🟦️.ts";
 import { waitForGraphReceiptV1 } from "./graph-custody.ts";
 
@@ -74,6 +75,21 @@ async function step(label: string, args: string[], environment: NodeJS.ProcessEn
   });
 }
 
+/** 🧭️ Selects one scoped preview or full build and its owner receipts. */
+export function parseFormsBuildOptionsV1(args: string[]) {
+  const { values, positionals, tokens } = parseArgs({args, allowPositionals:true, tokens:true, options:{"omit-graph":{type:"boolean"},"poc-preview":{type:"boolean"},"build-only":{type:"boolean"},"lock-run":{type:"string"},"snapshot-root":{type:"string"}}});
+  const names = tokens.filter(token => token.kind === "option").map(token => token.name);
+  if (new Set(names).size !== names.length) throw Error("Duplicate Forms build option");
+  const preview = values["poc-preview"] === true, snapshotRoot = values["snapshot-root"], lockOwner = values["lock-run"];
+  if (!preview && values["build-only"] !== true) throw Error("Build with --build-only, then stage with --publish-after and both receipts.");
+  if (preview !== (values["omit-graph"] === true) || preview === (values["build-only"] === true) || (snapshotRoot !== undefined && (!preview || !isAbsolute(snapshotRoot)))) throw Error("Snapshot root requires an absolute path and an editor-only preview");
+  const [descriptor, transpiler, editor, graph] = positionals;
+  const graphFile = graph?.match(/^@(graph-[A-Za-z0-9_-]{1,48}\.txt)$/u)?.[1];
+  const owners = [descriptor, transpiler, editor, ...(preview || graphFile ? [] : [graph]), ...(lockOwner ? [lockOwner] : [])];
+  if (positionals.length !== (preview ? 3 : 4) || new Set(owners).size !== owners.length || owners.some(id => !/^\d{8}T\d{9}Z-\d+-[a-z0-9]+$/u.test(id ?? ""))) throw Error("Exact Forms owner receipts required");
+  return {descriptor:descriptor!,transpiler:transpiler!,editor:editor!,graph,graphFile,preview,snapshotRoot,lockOwner};
+}
+
 const args = process.argv.slice(2);
 if (args[0] === "--publish-after") {
   const [, build, nativeFile] = args;
@@ -85,44 +101,32 @@ if (args[0] === "--publish-after") {
   fullBuildWitnessV1(build, JSON.parse(await readFile(join(receipt, "run.json"), "utf8")), await readFile(join(receipt, "output.log"), "utf8"));
   await step("packed Forms Chromium acceptance and Pages staging", [join(ticket, "publish-forms.ts"), "--native-run-file", nativeFile, "--build-run", build]);
 } else {
-  const [descriptor, transpiler, editor, graph, forms, lockOption, lockRun] = args;
-  const preview = forms === "--poc-preview";
-  const buildOnly = preview || forms === "--build-only";
-  const lockOwner = lockOption === "--lock-run" ? lockRun : undefined;
-  const graphFile = graph?.match(/^@(graph-[A-Za-z0-9_-]{1,48}\.txt)$/u)?.[1];
-  const owners = [descriptor, transpiler, editor, ...(preview || graphFile ? [] : [graph]), ...(buildOnly ? [] : [forms]), ...lockOwner ? [lockOwner] : []];
-  if ((args.length !== 5 && (args.length !== 7 || !lockOwner)) || (preview && graph !== "--omit-graph") ||
-      new Set(owners).size !== owners.length || owners.some(id => !/^\d{8}T\d{9}Z-\d+-[a-z0-9]+$/u.test(id ?? ""))) {
-    throw Error("Provide the descriptor, transpiler, Editor and NodeGraph owner, then the Forms native run id or --build-only. Use --omit-graph --poc-preview for the scoped preview, followed optionally by --lock-run and the Forms workspace lock run id.");
-  }
+  const {descriptor, transpiler, editor, graph, graphFile, preview, snapshotRoot, lockOwner} = parseFormsBuildOptionsV1(args);
 
   await waitForOwners("native release tools and Forms workspace lock", [descriptor!, transpiler!, ...lockOwner ? [lockOwner] : []]);
   if (lockOwner) {
-    const formsWorkspace = "🌎️hub/🧩️compositions/📋️forms";
     const receipt = JSON.parse(await readFile(join(workspace, ".cache", "f", "runs", lockOwner, "run.json"), "utf8")) as {command?: string};
-    const lock = await readFile(join(workspace, formsWorkspace, "Cargo.lock"), "utf8");
-    if (!receipt.command?.includes("cargo -- update --workspace") ||
-        !receipt.command.includes(formsWorkspace + "/Cargo.toml") ||
+    const lock = await readFile(join(snapshotRoot ?? workspace, formsWorkspaceV1, "Cargo.lock"), "utf8");
+    if (!formsWorkspaceLockCommandV1(receipt.command, workspace) ||
         !lock.includes('name = "semio-hub-forms"') || !lock.includes('name = "semio-hub-forms-component"')) {
       throw Error("The current Forms workspace lock receipt is required.");
     }
   }
-  await step("Forms component and descriptor pair", ["./📜️script.ts", "dev", "browser-describe", "forms"], { SEMIO_BUILD_MODE: "release" });
-  await step("catalog generation", [join(ticket, "site-stage.ts"), "✏️s/🧑‍💻dev", "./🧩️catalog/📣️publication/📜️script.ts", "generate"], { SEMIO_BUILD_MODE: "release" });
-  await step("Forms registry session", launch(`${os}/🔌️plugin/📇️registry/📜️script.ts`, "session", "forms"), { SITE_PLUGIN_CATALOG: catalog });
-  const distribution = `${os}/🧑‍💻dev/🚚️distribution/📜️script.ts`;
-  const environment = { SITE_PLUGIN_CATALOG: catalog, SEMIO_STATIC_SITE: "1", S_HUB_URL: "", S_DATA_DIR: "" };
+  await step("Forms component and descriptor pair", ["./📜️script.ts", "dev", "browser-describe", "forms", ...(snapshotRoot ? ["--snapshot-root", snapshotRoot] : [])], { SEMIO_BUILD_MODE: "release" });
   if (preview) {
+    await step("catalog generation", [join(ticket, "site-stage.ts"), "✏️s/🧑‍💻dev", "./🧩️catalog/📣️publication/📜️script.ts", "generate"], { SEMIO_BUILD_MODE: "release" });
+    await step("Forms registry session", launch(`${os}/🔌️plugin/📇️registry/📜️script.ts`, "session", "forms"), { SITE_PLUGIN_CATALOG: catalog });
+    const distribution = `${os}/🧑‍💻dev/🚚️distribution/📜️script.ts`;
+    const environment = { SITE_PLUGIN_CATALOG: catalog, SEMIO_STATIC_SITE: "1", S_HUB_URL: "", S_DATA_DIR: "" };
     await waitForOwners("release editor engine", [editor!]);
     await step("Forms static React preview", launch(distribution, "build-preview", "forms", "react", "release"), environment);
   } else {
     const graphOwner = graphFile ? await waitForGraphOwner(graphFile) : graph!;
     await waitForOwners("release editor engine", [editor!]);
     await waitForGraphReceiptV1(workspace, graphOwner, cancel.signal);
-    await step("Forms static React build", launch(distribution, "build", "forms", "react", "release"), {
-      ...environment, SEMIO_SITE_ENGINES: "editor,graph",
+    await step("Forms static React build", ["./📜️script.ts", "dev", "browser-build", "forms", "release"], {
+      SEMIO_BUILD_MODE: "release", SEMIO_PLUGIN_CATALOG: undefined, SEMIO_STATIC_SITE: "1", S_HUB_URL: "", S_DATA_DIR: "", SEMIO_SITE_ENGINES: "editor,graph",
     });
     console.log("FORMS_FULL_BUILD_V1 " + await formsFullBuildDigestV1(playgroundReactOutputPath(workspace, workspace, { variant: "forms" }, "release"), cancel.signal));
   }
-  if (!buildOnly) await step("packed Forms Chromium acceptance and Pages staging", [join(ticket, "publish-forms.ts"), "--native-run", forms!]);
 }

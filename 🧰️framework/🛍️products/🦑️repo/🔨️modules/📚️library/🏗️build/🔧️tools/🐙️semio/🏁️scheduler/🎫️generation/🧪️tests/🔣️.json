@@ -1,0 +1,35 @@
+{
+  "declaration": {
+    "producer": "fixture:bundle:release",
+    "graph": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "outputs": [
+      {
+        "path": "products/example",
+        "owner": "fixture:owner"
+      }
+    ]
+  },
+  "receipt": {
+    "version": 1,
+    "producer": "fixture:bundle:release",
+    "graph": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "artifacts": [
+      {
+        "path": "products/example",
+        "owner": "fixture:owner",
+        "files": [
+          {
+            "path": ".semio-artifact.json",
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 10
+          },
+          {
+            "path": "asset.bin",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 3
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+[
+  {"leading": 3, "frozen": 1, "columns": 2, "trailing": 2, "actions": 1, "tracks": [192, 576, 192, 384, "actions"], "standard": 31, "coarse": false, "pitch": 31},
+  {"leading": 0, "columns": 1, "trailing": 0, "actions": 1, "tracks": ["fill", "actions"], "standard": 27.5, "coarse": false, "pitch": 28},
+  {"leading": 0, "columns": 2, "trailing": 0, "actions": 0, "tracks": [192, "fill"], "standard": 16, "coarse": false, "pitch": 24},
+  {"leading": 2, "columns": 2, "trailing": 3, "actions": 2, "tracks": [384, 192, 192, 576, "actions"], "standard": 28, "coarse": false, "pitch": 28},
+  {"leading": 0, "columns": 1, "trailing": 4, "actions": 1, "tracks": [192, 768, "actions"], "standard": 28, "coarse": true, "pitch": 44},
+  {"leading": 3, "columns": 1, "trailing": 0, "actions": 3, "tracks": [576, "fill", "actions"], "standard": 52, "coarse": true, "pitch": 52}
+]

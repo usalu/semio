@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { gzipSync } from "node:zlib";
 import { dirname, join, relative } from "node:path";
-import { publishStaticSite, recoverStaticSite, staticSiteFindings, staticSiteHtml, staticSiteNotFoundHtml, staticSiteOmits } from "../🟦️.ts";
+import { admitStaticSiteV1, publishStaticSite, recoverStaticSite, staticSiteFindings, staticSiteHtml, staticSiteNotFoundHtml, staticSiteOmits } from "../🟦️.ts";
 import { assertStaticSiteInstallationPathsV1, installPreparedStaticSiteV1, prepareStaticSiteInstallationV1 } from "../📤️installation/🟦️.ts";
 import { verifyStaticSiteInputs } from "../🎛️sites/🟦️.ts";
 import { packStaticSite } from "../📦️pack/🟦️.ts";
@@ -119,7 +119,7 @@ test("admission preserves the deployed release across repeated staging before a 
       [stable]: "{}",
     });
     const verifiedPreview = await publishStaticSite({ source, target: preview, site, image, dryRun: true });
-    return publishStaticSite({ source, target, site, image, verifiedPreview, ...evidence });
+    return publishStaticSite({ source, target, site, image, verifiedPreview: { scope: "distribution", receipt: verifiedPreview }, ...evidence });
   };
   const changed = { ...baseline, files: baseline.files.map(file => file.path === boot(deployed) ? { ...file, sha256: "0".repeat(64) } : file) };
   await expect(promote(staged, { baseline: changed, deployedRelease: deployed })).rejects.toThrow("A previously published file changed");
@@ -332,8 +332,24 @@ test("a dry run lists what a publication writes, replaces and removes and change
   await publishStaticSite({ source: first, target, site: fixture.site, image });
   const snapshot = () => listing(target).map(path => `${path}\n${readFileSync(join(target, path), "utf8")}`);
   const before = snapshot();
-  let planned: unknown;
-  await publishStaticSite({ source: second, target, site: fixture.site, image, dryRun: true, changes: changes => { planned = changes; } });
+  let planned: unknown, preview: string | undefined;
+  const receipt = await publishStaticSite({
+    source: second, target, site: fixture.site, image, dryRun: true,
+    changes: changes => { planned = changes; },
+    inspectPreview: async (folder, evidence) => {
+      preview = folder;
+      for (const name of ["index.html", "404.html"]) {
+        const bytes = readFileSync(join(folder, name));
+        const row = evidence.files.find(file => file.path === name);
+        expect(row).toEqual({ path: name, bytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") });
+        expect(parse(bytes.toString()).childNodes.some(node => node.nodeName === "html")).toBe(true);
+      }
+      expect(snapshot()).toEqual(before);
+    },
+  });
+  expect(receipt.files.length).toBeGreaterThan(0);
+  expect(preview).toBeDefined();
+  expect(existsSync(preview!)).toBe(false);
   expect(planned).toEqual(fixture.plan);
   expect(snapshot()).toEqual(before);
   expect(existsSync(`${target}.publishing`)).toBe(false);
@@ -344,7 +360,7 @@ test("leaving out a part of a split file refuses the publication", async () => {
   write(target, fixture.checkout);
   write(source, { "index.html": fixture.index });
   const bytes = new TextEncoder().encode("module"), part = gzipSync(bytes);
-  write(source, { "semio-site.json": JSON.stringify({ version: 1, entries: [], files: [{ path: "/core.wasm", type: "application/wasm", bytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex"), parts: [{ path: "/semio-parts/a.gzpart", bytes: part.length }] }] }) });
+  write(source, { "semio-site.json": JSON.stringify({ version: 1, entries: [], files: [{ path: "/core.wasm", load: "startup", type: "application/wasm", bytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex"), parts: [{ path: "/semio-parts/a.gzpart", bytes: part.length }] }] }) });
   mkdirSync(join(source, "semio-parts"), { recursive: true });
   writeFileSync(join(source, "semio-parts/a.gzpart"), part);
   await expect(publishStaticSite({ source, target, site: { ...fixture.site, omit: ["*.gzpart"] }, image })).rejects.toThrow("leaves out a part");
@@ -416,4 +432,43 @@ test("publication refuses a journal path above the limit before staging", async 
   await expect(publishStaticSite({ source, target, site: fixture.site, image })).rejects.toThrow("Path exceeds 256 characters");
   expect(listing(target)).toEqual(before);
   expect(existsSync(target + ".publishing")).toBe(false);
+});
+
+
+
+test("site admission accepts authored startup roots and refuses malformed roots", () => {
+  const value = { ...fixture.site, startupRoots: ["plugin/core"] };
+  const validate = new Ajv({ strict: false }).compile({ ...schema, $ref: "#/definitions/Site" });
+  expect(validate(value)).toBe(true);
+  expect(admitStaticSiteV1(value)).toEqual(value);
+  expect(() => admitStaticSiteV1({ ...value, startupRoots: ["../escape"] })).toThrow();
+});
+
+test("verified dry-run includes retained release files and cannot inspect a live publication", async () => {
+  const root = join(work, "retained-preview"), target = join(root, "checkout"), one = join(root, "one"), two = join(root, "two");
+  const site = { ...fixture.site, versioned: { stableRoots: ["assets"] } };
+  const build = (folder: string, id: string) => write(folder, {
+    "index.html": '<html><head></head><body></body></html>',
+    "semio-site.json": JSON.stringify({ version: 1, release: id, entries: [`/r/${id}/app.js`], files: [] }),
+    [`r/${id}/semio-boot.js`]: 'import("./app.js");',
+    [`r/${id}/app.js`]: 'export {};',
+    "assets/shared.json": '{}',
+  });
+  const first = "111111111111", second = "222222222222";
+  write(target, fixture.checkout); build(one, first); build(two, second);
+  await publishStaticSite({ source: one, target, site, image });
+  let inspected = false;
+  const preview = await publishStaticSite({ source: two, target, site, image, dryRun: true, inspectPreview: async (folder, receipt) => {
+    for (const row of receipt.files) {
+      const bytes = readFileSync(join(folder, row.path));
+      expect({ bytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") }).toEqual({ bytes: row.bytes, sha256: row.sha256 });
+    }
+    inspected = true;
+  } });
+  expect(inspected).toBe(true);
+  const incomplete = { ...preview, files: preview.files.filter(file => file.path !== `r/${first}/app.js`) };
+  expect(incomplete.files.length).toBe(preview.files.length - 1);
+  await expect(publishStaticSite({ source: two, target, site, image, verifiedPreview: { scope: "publication", receipt: incomplete } })).rejects.toThrow("Verified package changed");
+  await expect(publishStaticSite({ source: two, target, site, image, verifiedPreview: { scope: "publication", receipt: preview } })).resolves.toEqual(preview);
+  await expect(publishStaticSite({ source: two, target, site, image, inspectPreview: async () => {} })).rejects.toThrow("dry run");
 });

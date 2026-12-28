@@ -264,38 +264,11 @@ impl<const N: usize> FromValue for PagedBytes<N> {
 }
 
 /// 📝️ Arbitrary valid UTF-8 retained as fixed-size, character-boundary-preserving chunks.
-pub trait Utf8Text {
-    fn text_bytes(&self) -> usize;
-    fn text_chunk_count(&self) -> usize;
-    fn text_chunk(&self, index: usize) -> Option<&str>;
-}
-impl Utf8Text for semio_framework_value_shared_utf8::SharedUtf8 {
-    fn text_bytes(&self) -> usize { self.len() }
-    fn text_chunk_count(&self) -> usize { self.as_str().text_chunk_count() }
-    fn text_chunk(&self, index: usize) -> Option<&str> { self.as_str().text_chunk(index) }
-}
+pub use semio_framework_value_control_contract::Utf8Text;
 
 #[path = "🎮️append/🦀️.rs"]
 mod append;
 pub use append::PagedUtf8AppendCursor;
-
-impl Utf8Text for str {
-    fn text_bytes(&self) -> usize { self.len() }
-    fn text_chunk_count(&self) -> usize { usize::from(!self.is_empty()) }
-    fn text_chunk(&self, index: usize) -> Option<&str> { (index == 0 && !self.is_empty()).then_some(self) }
-}
-
-impl Utf8Text for String {
-    fn text_bytes(&self) -> usize { self.len() }
-    fn text_chunk_count(&self) -> usize { self.as_str().text_chunk_count() }
-    fn text_chunk(&self, index: usize) -> Option<&str> { self.as_str().text_chunk(index) }
-}
-
-impl<T: Utf8Text + ?Sized> Utf8Text for &T {
-    fn text_bytes(&self) -> usize { (**self).text_bytes() }
-    fn text_chunk_count(&self) -> usize { (**self).text_chunk_count() }
-    fn text_chunk(&self, index: usize) -> Option<&str> { (**self).text_chunk(index) }
-}
 
 pub struct PagedUtf8<const N: usize> {
     #[doc(hidden)] pub chunks: PagedList<String, N>,

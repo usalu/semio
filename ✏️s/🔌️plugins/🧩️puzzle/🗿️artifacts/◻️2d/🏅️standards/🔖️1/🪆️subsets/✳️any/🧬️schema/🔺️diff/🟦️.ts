@@ -40,7 +40,7 @@ export interface Puzzle2dDiff {
   meta?: Puzzle2dMetaPatch;
 }
 
-export interface Puzzle2dKindCompatibilityKey { source: string; target: string; }
+export interface Puzzle2dKindCompatibilityKey { source: string; target: string; catalogId?: string; ruleId?: string; }
 export interface Puzzle2dHandlePatch {
   handleKind?: string | null;
   angle?: number;
@@ -188,11 +188,14 @@ export const puzzlePuzzle2dDiffGuardConstant = <T extends string | number | bool
 //#endregion 🚪️Parsers
 
 export function parsePuzzle2dKindCompatibilityKey(value: unknown, at = "$"): Puzzle2dKindCompatibilityKey {
-  const row = puzzlePuzzle2dDiffGuardClosed(puzzlePuzzle2dDiffGuardObject(value, at), at, ["source", "target"]);
-  return {
-    source: puzzlePuzzle2dDiffGuardString(row["source"], `${at}.source`),
-    target: puzzlePuzzle2dDiffGuardString(row["target"], `${at}.target`),
-  };
+  const row = puzzlePuzzle2dDiffGuardClosed(puzzlePuzzle2dDiffGuardObject(value, at), at, ["source", "target", "catalogId", "ruleId"]);
+  const source = puzzlePuzzle2dDiffGuardString(row.source, `${at}.source`);
+  const target = puzzlePuzzle2dDiffGuardString(row.target, `${at}.target`);
+  if (row.catalogId === undefined && row.ruleId === undefined) return {source, target};
+  const catalogId = puzzlePuzzle2dDiffGuardString(row.catalogId, `${at}.catalogId`);
+  const ruleId = puzzlePuzzle2dDiffGuardString(row.ruleId, `${at}.ruleId`);
+  if (!catalogId || !ruleId) throw new TypeError(`${at} requires nonempty catalogId and ruleId`);
+  return {source, target, catalogId, ruleId};
 }
 
 export function parsePuzzle2dHandlePatch(value: unknown, at = "$"): Puzzle2dHandlePatch {

@@ -184,7 +184,11 @@ pub fn encode_epw(snap: &EpwSnapshot) -> String {
 
 #[path = "⏳️writer.rs"]
 mod writer;
-pub use writer::EpwWriter;
+pub use writer::{EpwCaptureBuffer, EpwWriter, EpwWriterPosition};
+
+#[path = "🌧️capture.rs"]
+mod capture;
+pub use capture::{EpwPagedCapture, EPW_CAPTURE_MAX_BYTES};
 
 /// 📝️ Writes canonical EPW text into the caller's sink without collecting a second copy of the records.
 // 🚫️async: E1 pure codec helper, consumed by the synchronous natural-file format.

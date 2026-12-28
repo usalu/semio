@@ -1,0 +1,52 @@
+[
+  {
+    "id": "literal user text stays literal",
+    "message": "New document",
+    "locale": "de",
+    "terminology": "reuse",
+    "expected": "New document"
+  },
+  {
+    "id": "a localized text row uses the current language",
+    "message": {
+      "en": "Saved",
+      "de": "Gespeichert"
+    },
+    "locale": "de-CH",
+    "terminology": "native",
+    "expected": "Gespeichert"
+  },
+  {
+    "id": "a manifest notice uses terminology and language",
+    "message": {
+      "native": {
+        "en": "Edge",
+        "de": "Kante"
+      },
+      "reuse": {
+        "en": "Link",
+        "de": "Verbindung"
+      }
+    },
+    "locale": "de",
+    "terminology": "reuse",
+    "expected": "Verbindung"
+  },
+  {
+    "id": "an Error contributes its message",
+    "message": "The file changed",
+    "asError": true,
+    "locale": "en",
+    "terminology": "native",
+    "expected": "The file changed"
+  },
+  {
+    "id": "an unrecognized object has a localized fallback",
+    "message": {
+      "internal": "pointer-token"
+    },
+    "locale": "de",
+    "terminology": "native",
+    "expected": "Der Vorgang ist fehlgeschlagen."
+  }
+]

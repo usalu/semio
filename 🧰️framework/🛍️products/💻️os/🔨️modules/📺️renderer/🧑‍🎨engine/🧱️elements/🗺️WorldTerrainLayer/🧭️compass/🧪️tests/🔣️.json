@@ -1,0 +1,22 @@
+{
+  "from": { "position": [40, -30, 50], "target": [10, 20, 5] },
+  "views": [
+    { "view": "north-up", "heading": 0, "tilt": null },
+    { "view": "top", "heading": 0, "tilt": 0.0573 },
+    { "view": "north", "heading": 0, "tilt": 65 },
+    { "view": "east", "heading": 90, "tilt": 65 },
+    { "view": "south", "heading": 180, "tilt": 65 },
+    { "view": "west", "heading": 270, "tilt": 65 }
+  ],
+  "chords": [
+    { "code": "KeyN", "shiftKey": true, "view": "north-up" },
+    { "code": "Digit3", "shiftKey": true, "view": "top" },
+    { "code": "Digit5", "shiftKey": true, "view": "east" },
+    { "code": "Digit7", "shiftKey": true, "view": "west" },
+    { "code": "KeyN", "shiftKey": false, "view": null },
+    { "code": "Digit3", "shiftKey": false, "view": null },
+    { "code": "Digit1", "shiftKey": true, "view": null },
+    { "code": "Digit2", "shiftKey": true, "view": null }
+  ],
+  "turn": { "from": 350, "to": 20, "half": 5 }
+}

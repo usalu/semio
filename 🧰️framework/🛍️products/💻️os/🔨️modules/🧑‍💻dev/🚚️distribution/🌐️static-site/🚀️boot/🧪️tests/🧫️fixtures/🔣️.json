@@ -8,6 +8,7 @@
     "retry": "Try again"
   },
   "concurrent": { "parts": [[0], [1], [2], [3], [4]], "peak": 2, "repeatAnnouncements": 0 },
+  "pausedResponse": { "reason": "Download paused", "settlementMs": 150 },
   "tabLocks": [
     { "name": "a lone tab remains quiet", "concurrent": false, "pending": false, "notice": false },
     { "name": "a concurrent tab is reported after acquisition", "concurrent": true, "pending": false, "notice": true },

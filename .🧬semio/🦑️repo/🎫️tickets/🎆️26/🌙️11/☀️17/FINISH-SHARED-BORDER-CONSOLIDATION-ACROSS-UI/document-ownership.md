@@ -1,0 +1,23 @@
+# Shell document ownership and editor consistency
+
+## Behavior
+
+- One shell root owns document switching, deferred input, camera acknowledgements, active document and library view, archive comparison, and writer bindings. Editor windows in that shell share them. Sibling roots have separate sessions. The browser store, author identity and writer arbitration still coordinate access to the same data. The page owner alone starts the automatic browser library. A thumbnail tracker now accepts the owning view explicitly. No live caller of that tracker was found.
+- The history tree and its inline controls omit manual check-in only for a shell that owns browser storage. Retained trees and tables observe their nearest shell’s interaction selection. Previously a registration by the last shell could replace selection for the whole page.
+- Grids respect frozen bands, streamed logical coordinates, authored keyboard boundaries, dirty drafts and composition. Modified Home and End move focus and selection together, including after the requested cells arrive. A passive selection scrolls its matching window and table without sending a second pick or taking focus. A different authored table remounts the view so an old pending pick cannot apply to it.
+- A graph host uses its stable pane and window identity across record renumbering. A temporarily unavailable mesh keeps its outstanding request without spinning. Camera transitions no longer overwrite the file camera flag. The React package exposes the material and texture filter types used by the renderer.
+- Unbound drafts use the record key and ID when no explicit target or binding exists. Exact numeric text bypasses rounded idle display. Keyboard stepping works from the draft value. Table metadata is checked against unsigned coordinate and materialized size limits at the renderer boundary.
+
+## Verification
+
+- New language-neutral cases under input-order and table-picks cover matching and distinct shell roots, history controls and malformed table metadata. The table-cell fixture is shared with the Rust contract. Lodash equality, Node byte lengths and Testing Library serve as independent checks. Tests were exercised before adding the new exports.
+- The ticket Vitest config ran through Node via repo tools exec. All 323 tests across three files passed, including all 310 interpreter tests. The initial focused run had 13 failures and the first full Vitest invocation using the default runtime had 19. The final Node run emitted React act environment warnings. It does not certify every runtime.
+- The Bun DOM run passed 34 tests in six files. Chromium and Bun passed 30 library, switch and busy indicator tests, including reload, second tab and simultaneous editor and viewer sessions on one page. The separate browser cover test passed 26 assertions. The camera suite passed four tests.
+- Browser document widths and scrolling passed 14 cases for each combination of three display scales and two pointer profiles. Table groups passed the same six profiles. The browser check derives its expected groups from the fixture, including the frozen layout. It measures group edges, gaps and 24 or 44 pixel heights. Ticket editor, navigation, held input, document, list, canvas and table checks passed.
+- The table reveal test now accounts for the change in logical row when moving the target from row 901 to row 902. The embedded tree test accepts a tree item or a button for the disclosure. The row action test supplies the pointer modifiers required by the activation handler.
+- A source scan found no surviving references to the retired global interaction-selection and row exclusion functions. No tracked sources were copied into the ticket.
+
+## Outstanding verification and limits
+
+- The renderer diagnostic run covered 1,123 selected sources in a 7,856-file TypeScript program. Eight diagnostics remain around missing utilityGroups and repeatMerges in generated declarations. The generated table types also lag the Rust schema. The live framework generation request timed out after 300 seconds with capacity contention, following an earlier snapshot timeout. The capacity blocker was reported. Generated manifests were not edited.
+- The wider keyboard and integration run had 111 passes and two worker-cell failures. The wgpu engine declares a missing table-reveal.rs and the lifecycle target needs SEMIO_SCRIPT_PROVIDERS. Rust, Windows, Linux, devcontainer and full app parity remain unverified. These results cover the specific renderer surfaces and shared contracts above. They do not establish that the full monorepo is consistent.

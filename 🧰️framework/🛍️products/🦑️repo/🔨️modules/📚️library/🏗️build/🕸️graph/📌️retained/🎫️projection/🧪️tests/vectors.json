@@ -1,0 +1,86 @@
+[
+  {
+    "expected": {
+      "graphPath": "/graph/a",
+      "graphDigest": "a",
+      "sourceRoot": "/source",
+      "sourceDigest": "b",
+      "taskId": "site:release",
+      "sourceHolder": "holder",
+      "leaseDirectory": "/leases"
+    },
+    "actual": {
+      "graphPath": "/graph/a",
+      "graphDigest": "a",
+      "sourceRoot": "/source",
+      "sourceDigest": "b",
+      "taskId": "site:release",
+      "sourceHolder": "holder",
+      "leaseDirectory": "/leases"
+    },
+    "accepted": true
+  },
+  {
+    "expected": {
+      "graphPath": "/graph/a",
+      "graphDigest": "a",
+      "sourceRoot": "/source",
+      "sourceDigest": "b",
+      "taskId": "site:release",
+      "sourceHolder": "holder",
+      "leaseDirectory": "/leases"
+    },
+    "actual": {
+      "graphPath": "/graph/b",
+      "graphDigest": "a",
+      "sourceRoot": "/source",
+      "sourceDigest": "b",
+      "taskId": "site:release",
+      "sourceHolder": "holder",
+      "leaseDirectory": "/leases"
+    },
+    "accepted": false
+  },
+  {
+    "expected": {
+      "graphPath": "/graph/a",
+      "graphDigest": "a",
+      "sourceRoot": "/source",
+      "sourceDigest": "b",
+      "taskId": "site:release",
+      "sourceHolder": "holder",
+      "leaseDirectory": "/leases"
+    },
+    "actual": {
+      "graphPath": "/graph/a",
+      "graphDigest": "a",
+      "sourceRoot": "/source",
+      "sourceDigest": "b",
+      "taskId": "flow:release",
+      "sourceHolder": "holder",
+      "leaseDirectory": "/leases"
+    },
+    "accepted": false
+  },
+  {
+    "expected": {
+      "graphPath": "/graph/a",
+      "graphDigest": "a",
+      "sourceRoot": "/source",
+      "sourceDigest": "b",
+      "taskId": "site:release",
+      "sourceHolder": "holder",
+      "leaseDirectory": "/leases"
+    },
+    "actual": {
+      "graphPath": "/graph/a",
+      "graphDigest": "a",
+      "sourceRoot": "/source",
+      "sourceDigest": "c",
+      "taskId": "site:release",
+      "sourceHolder": "holder",
+      "leaseDirectory": "/leases"
+    },
+    "accepted": false
+  }
+]

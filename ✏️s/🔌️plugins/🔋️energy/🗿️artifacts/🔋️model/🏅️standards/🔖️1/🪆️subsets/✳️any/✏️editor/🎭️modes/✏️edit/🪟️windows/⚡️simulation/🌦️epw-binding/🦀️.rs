@@ -262,10 +262,9 @@ fn notice(id: &str, text: &str, busy: bool) -> UiAssemblyResult<BuiltNode> {
     Ok(node)
 }
 
-/// 🛰️ The station entries of a linked artifact: the open and read entries while nothing is known, the read in progress, or
-/// the problem with what can be done about it. Nothing once the station or a run's weather is shown.
-pub fn station_controls(weather: Option<&store::ArtifactLink>, station: Option<&Station>, read_by_run: bool, locale: Locale) -> UiAssemblyResult<Vec<BuiltNode>> {
-    if read_by_run || weather.map(EnergyWeatherSource::of) != Some(EnergyWeatherSource::Linked) {
+/// 🛰️ Opens or refreshes a linked station and announces its current read or refusal.
+pub fn station_controls(weather: Option<&store::ArtifactLink>, station: Option<&Station>, locale: Locale) -> UiAssemblyResult<Vec<BuiltNode>> {
+    if weather.map(EnergyWeatherSource::of) != Some(EnergyWeatherSource::Linked) {
         return Ok(Vec::new());
     }
     let entry = |id: &str, text: &str, action: &str| -> UiAssemblyResult<BuiltNode> { semio_plugin::tree_item_with_action(id, ui_label(text)?, None, energy_model_action(action, None)?) };
@@ -278,7 +277,7 @@ pub fn station_controls(weather: Option<&store::ArtifactLink>, station: Option<&
     };
     let Some(station) = station else { return Ok(vec![open()?, read()?]) };
     if station.summary.is_some() {
-        return Ok(Vec::new());
+        return Ok(vec![open()?, read()?]);
     }
     Ok(match station.problem.as_str() {
         "" => vec![notice("energy-weather-station-reading", say(locale, "Reading the station…", "Station wird gelesen…"), true)?],

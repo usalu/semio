@@ -110,19 +110,24 @@ pub fn pane_world_solids(kernel: &mut Brep, objects: &[CadObject], geometry: Opt
 
 /// 🧱️ [`pane_world_solids`], each solid with the position in `objects` of the object it realises.
 pub fn pane_world_solids_of(kernel: &mut Brep, objects: &[CadObject], geometry: Option<&CadGeometry>) -> Vec<(usize, GeometryHandle)> {
-    let handles = geometry.map(|geometry| import_geometry_handles(kernel, geometry)).unwrap_or_default();
+    let mut authored_handles = None;
     objects
         .iter()
         .enumerate()
         .filter(|(_, object)| object.visible)
         .filter_map(|(index, object)| {
-            if let Some(geometry) = geometry.filter(|geometry| object.solid_handle.as_ref().is_some_and(|id| geometry.owned_meshes.contains_key(id))) {
+            if let Some(geometry) = geometry.filter(|geometry| {
+                object.solid_handle.as_ref().is_some_and(|id| geometry.owned_breps.contains_key(id) || geometry.owned_meshes.contains_key(id))
+            }) {
                 let snapshot = geometry.owned_breps.get(object.solid_handle.as_ref()?)?.0.as_deref()?;
                 let body = semio_s_artifact_stdio_semio_brep::schema::snapshot::body::body_from_snapshot(snapshot).ok()?;
                 let local = kernel.merge_representation(body);
                 return Some(local.into_iter().filter_map(|solid| place_object_solid(kernel, solid, object)).map(|solid| (index, solid)).collect::<Vec<_>>());
             }
-            let local = geometry.filter(|_| !object.primitives.is_empty()).and_then(|geometry| host_snapshot_local_solid(kernel, object, geometry, &handles)).or_else(|| typology_local_solid(kernel, &object.typology, object.extent))?;
+            let local = geometry.filter(|_| !object.primitives.is_empty()).and_then(|geometry| {
+                let handles = authored_handles.get_or_insert_with(|| import_geometry_handles(kernel, geometry));
+                host_snapshot_local_solid(kernel, object, geometry, handles)
+            }).or_else(|| typology_local_solid(kernel, &object.typology, object.extent))?;
             place_object_solid(kernel, local, object).map(|solid| vec![(index, solid)])
         })
         .flatten()
@@ -494,4 +499,27 @@ pub fn validate_cad_computer_contributions(contributions_json: &str) -> Vec<CadC
         })
         .collect()
 }
+
+pub fn accepted_cad_computer_stat_ids(contributions_json: &str) -> Vec<(String, String)> {
+    validate_cad_computer_contributions(contributions_json)
+        .into_iter()
+        .flat_map(|contribution| {
+            let Ok(computers) = semio_framework_pack_json::from_json_str::<semio_framework_value::DslValue>(&contribution.computers_json, semio_framework_pack_json::JsonMemberPolicy::Reject) else {
+                return Vec::new();
+            };
+            computers
+                .get("statComputers")
+                .and_then(semio_framework_value::DslValue::as_array)
+                .into_iter()
+                .flatten()
+                .filter_map(semio_framework_value::DslValue::as_str)
+                .map(|stat_id| (contribution.module_id.clone(), stat_id.to_string()))
+                .collect::<Vec<_>>()
+        })
+        .collect()
+}
 //#endregion 🧩️Contributions
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

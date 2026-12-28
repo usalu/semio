@@ -79,10 +79,10 @@ const refused = content => async s => {
 const small = async s => {
   await s.newDocument();
   await s.box(95, 320);
-  await s.search("sphere"); await s.click(215, 370); await s.click(245, 385); await sleep(1200);
+  await s.interaction("sphere"); await s.click(215, 370); await s.click(245, 385); await sleep(1200);
   const solids = await s.count();
   await s.box(120, 330);
-  await s.search("difference"); await s.click(105, 310); await s.page.keyboard.press("Enter"); await sleep(900); await s.click(160, 325); await s.page.keyboard.press("Enter"); await sleep(2500);
+  await s.interaction("difference"); await s.click(105, 310); await s.page.keyboard.press("Enter"); await sleep(900); await s.click(160, 325); await s.page.keyboard.press("Enter"); await sleep(2500);
   await s.settle();
   console.log(`  small document: ${await s.count()} objects (${solids} before the difference's two boxes)`);
 };

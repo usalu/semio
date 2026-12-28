@@ -444,6 +444,22 @@ pub fn publish_world3d_plan_step(
             builder.end_container()?;
             reservation.publish()?;
         }
+        WorldFlatActionKind::EngagementPointerCancel => {
+            let controller = plan.string(action.strings[0].expect("engagement controller span"));
+            let surface = plan.string(action.strings[1].expect("engagement surface span"));
+            let window = plan.string(action.strings[2].expect("engagement window span"));
+            if session_state.window_instance_id.as_deref() != Some(window) || session_state.surface_id != surface || session_state.controller_id != controller || !world3d_declares_action(session_state, "worldPointerCancel") {
+                return Ok(WorldInteractionStep::Stale);
+            }
+            let pane = surface.rsplit('/').next().expect("engagement pane suffix");
+            let bytes = semio_ui_action::checked_action_string_bytes(&[controller, "worldPointerCancel", "pane", pane])?;
+            let mut reservation = input.reserve_action(controller, "worldPointerCancel", bytes)?;
+            let builder = reservation.builder();
+            builder.begin_object(None)?;
+            builder.string(Some("pane"), pane)?;
+            builder.end_container()?;
+            reservation.publish()?;
+        }
         WorldFlatActionKind::EngagementPointerDown | WorldFlatActionKind::EngagementPointerMove | WorldFlatActionKind::EngagementPointerUp => {
             if !publish_world3d_engagement_pointer(session_state, selection_state, plan, action, input)? {
                 return Ok(WorldInteractionStep::Stale);
@@ -664,6 +680,7 @@ pub(crate) struct TerrainPositionPress {
 pub struct WorldInteractionAuthority {
     pub queue: WorldInteractionIntentQueue,
     pub blocked: Option<WorldInteractionIntent>,
+    pub(crate) pending_cancel: Option<WorldInteractionIntent>,
     pub registry: Option<WorldInteractionRegistryBuildCursor>,
     pub active: Option<WorldInteractionActive>,
     pub right_press: Option<[f32; 2]>,
@@ -679,6 +696,7 @@ pub struct WorldInteractionAuthority {
     /// 🚦️ A retry or cancel press the host has not applied yet.
     pub terrain_load_request: Option<TerrainOverlayAction>,
     pub(crate) engagement_press: bool,
+    pub(crate) engagement_cancel_followup: bool,
     /// 👆️ The press the tool pick claimed; it owns the release.
     pub(crate) tool_press: Option<WorldToolPress>,
     /// 👻️ The point whose tool hover is still to be found.
@@ -702,7 +720,7 @@ pub struct WorldInteractionAuthority {
 
 impl Default for WorldInteractionAuthority {
     fn default() -> Self {
-        Self { queue: WorldInteractionIntentQueue::default(), blocked: None, registry: None, active: None, right_press: None, right_dragged: false, terrain_press: None, terrain_stroke_limited: false, terrain_position_press: None, terrain_measure: TerrainMeasureState::default(), terrain_measure_press: None, terrain_button_press: false, terrain_load_request: None, engagement_press: false, tool_press: None, tool_hover: None, tool_passed: None, left_orbit: false, left_orbit_origin: [0.0, 0.0], left_orbit_moved: false, marquee: None, gumball: None, released_component: None, handles: WorldHandleDrag::default(), gumball_swallow: false, next_generation: 1, faulted: false, closing: false }
+        Self { queue: WorldInteractionIntentQueue::default(), blocked: None, pending_cancel: None, registry: None, active: None, right_press: None, right_dragged: false, terrain_press: None, terrain_stroke_limited: false, terrain_position_press: None, terrain_measure: TerrainMeasureState::default(), terrain_measure_press: None, terrain_button_press: false, terrain_load_request: None, engagement_press: false, engagement_cancel_followup: false, tool_press: None, tool_hover: None, tool_passed: None, left_orbit: false, left_orbit_origin: [0.0, 0.0], left_orbit_moved: false, marquee: None, gumball: None, released_component: None, handles: WorldHandleDrag::default(), gumball_swallow: false, next_generation: 1, faulted: false, closing: false }
     }
 }
 //#endregion 🧵️WorldInteractionTransaction

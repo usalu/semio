@@ -14,6 +14,9 @@ use data_url::BrepDataUrl;
 #[path = "🧱️representation/🦀️.rs"]
 mod representation;
 use representation::BrepRepresentation;
+#[path = "📬️publication/🦀️.rs"]
+mod publication;
+pub(crate) use publication::Block3dPickedBrepWork;
 
 #[derive(Default)]
 pub(super) struct Block3dBrepImportSource {
@@ -163,11 +166,6 @@ impl Block3dBrepImportSource {
         }
     }
 
-    pub(super) fn data_url(&self) -> Option<&str> {
-        if self.closing { return None; }
-        self.data_url.url()
-    }
-
     fn advance_preview(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
         if self.closing || cx.is_cancelled() || cx.should_yield() { return Ok(false); }
         if self.glb.is_some() { return Ok(true); }
@@ -192,11 +190,7 @@ impl Block3dBrepImportSource {
         Ok(self.glb.is_some())
     }
 
-    pub(super) fn preview(&self) -> Option<&[u8]> {
-        if self.closing { return None; }
-        self.glb.as_deref()
-    }
-
+    #[cfg(test)]
     pub(super) fn source(&self) -> Option<(&PreparedSourceCarrier, &SemioBrepSnapshot)> {
         if self.closing { return None; }
         self.prepared.as_ref().zip(self.decoded.as_ref())

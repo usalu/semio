@@ -11,6 +11,7 @@ import {availableParallelism,loadavg} from "node:os";
 import {dirname,join,resolve} from "node:path";
 import {readTypecheckPolicyV1,resolveTypecheckPathsV1,renderTypecheckResultV1,runTypecheckV1,typecheckCacheDirectoryV1,typecheckImportersV1,type TypecheckPolicyV1} from "../../🔬️typecheck/🟦️.ts";
 import {readTestFilePolicyV1,readTestFileTablesV1} from "../../🔬️test-file/🟦️.ts";
+import {readTestFileBansV1,testFileBannedV1,TEST_FILE_BANNED_EXIT_V1} from "../../🔬️test-file/🚫️banned/🟦️.ts";
 import {selectAffectedTestsV1} from "../../🔬️test-file/🎯️affected/🟦️.ts";
 import {MACHINE_STATE_PROTOCOL_V1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {writeDiagnosticLineV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📤️output/🟦️.ts";
@@ -51,7 +52,7 @@ export type LandGateRowV1=Readonly<{id:LandGateIdV1;status:"passed"|"failed"|"sk
 /** 🧪️ The outcome of a test run: the lines to show and, per failing file, the names of its failing tests (empty when the file failed without naming one, then `detail` holds the tail of its output). `bound` marks a failure caused by the live workspace binding of the file. */
 export type LandTestFailureV1=Readonly<{file:string;names:readonly string[];detail:string;bound?:boolean;timedOut?:readonly string[]}>;
 /** 🙈️ A test file that was not verified: its declared needs are unmet on the machine that ran it (`missing` says which), so it neither passed nor failed. */
-export type LandNotVerifiedV1=Readonly<{file:string;missing:string;fault?:boolean}>;
+export type LandNotVerifiedV1=Readonly<{file:string;missing:string;fault?:boolean;banned?:boolean}>;
 /** ⏱️ A test file that did not run because its wait for a capacity grant outlasted the declared bound (stopped by the gate, or reported not run by `repo test-file`); `holder` is the wait line it printed (who it was waiting behind). It is not a failure: no test ran. */
 export type LandExpiredV1=Readonly<{file:string;holder:string}>;
 export type LandTestOutcomeV1=Readonly<{passed:boolean;lines:readonly string[];failures?:readonly LandTestFailureV1[];notVerified?:readonly LandNotVerifiedV1[];expired?:readonly LandExpiredV1[];ran?:LandRanV1;unverified?:boolean;liveRed?:boolean;reason?:"capacity"|"too-large"|"baseline";tail?:string;seconds?:number;blame?:readonly string[];unsteady?:readonly string[]}>;
@@ -208,6 +209,7 @@ export function landTestRowsV1(result:unknown,limits:LandPolicyV1=readLandPolicy
  const lines:string[]=[],failures:LandTestFailureV1[]=[],notVerified:LandNotVerifiedV1[]=[],expired:LandExpiredV1[]=[];
  for(const row of (result as {files:readonly {file:string;status:string;error?:string;tail?:string;unverified?:readonly unknown[];notRun?:string}[]}).files)if(row.unverified!==undefined)notVerified.push({file:row.file,missing:row.error??""});
  else if(row.notRun==="capacity")expired.push({file:row.file,holder:row.error??""});
+ else if(row.notRun==="banned"){lines.push(row.error??row.file);notVerified.push({file:row.file,missing:row.error??"",banned:true});}
  else if(row.notRun==="fault")notVerified.push({file:row.file,missing:row.error??"",fault:true});
  else if(row.status!=="passed"){
   const output=(row.error??"")+"\n"+(row.tail??""),detail=row.status+" "+output.split("\n").filter(Boolean).slice(-6).join(" | "),tool=missingPinnedToolV1(output);
@@ -289,6 +291,9 @@ function holdEnvironmentV1(name:string,value:string):()=>void{
  };
 }
 
+/** 🚫️ Whether the list bans one of the files on a fleet worker: then the gate does not offer them to one. With no usable list nothing is held back here, because the worker itself then starts nothing. */
+const bannedOnWorkerV1=(liveRoot:string,root:string,files:readonly string[],language:LandLanguageV1):boolean=>{const bans=readTestFileBansV1(liveRoot);return !bans.unusable&&testFileBannedV1({root,liveRoot,files,place:"worker",environment:{},language},bans).refused.size>0;};
+
 /** ⚙️ The default test run: `repo test-file --json` per file, in the overlay, with the checkout-test offload switched off (a worker would run the live copy of the files, not the overlay). The files queue for capacity as one caller: the gate takes its place in the line when its first file asks and every later file asks from that same place (`capacityQueuedSinceMs`), so newer arrivals never overtake a landing that is half through its files, and they wait together for at most `gates.grantWait.deadlineMilliseconds` of waiting (the time a file runs never counts, a running file is bounded by the runner only). While a file waits the gate says every `progressMilliseconds` where it stands (position and holders as the capacity gate prints them); a file that waited past `offloadAfterMilliseconds` is offered to the fleet (`offload`) and a verdict ends its local wait. Files that find the deadline spent are reported expired with the last wait named, so nothing ran and nothing failed; a file whose declared needs this machine cannot meet is reported as not verified with the missing needs, and neither passes silently nor refuses the landing.
  * @see ../⏳️grant-wait/🟦️.ts */
 export async function landTestFilesV1(request:LandTestRequestV1,seams:LandTestSeamsV1={}):Promise<LandTestOutcomeV1>{
@@ -310,10 +315,10 @@ export async function landTestFilesV1(request:LandTestRequestV1,seams:LandTestSe
      const state=landGrantWaitV1(rule,{finishedMs:finished+tap.closed(),waitingSinceMs:held.since,nowMs:now(),offloaded:offered,...progressed===undefined?{}:{progressedAtMs:progressed}});
      last=tap.latest();
      if(state.expired){lapsed=true;own.abort();accept("expired");return;}
-     if(state.offload&&request.offload!==undefined){offered=true;void request.offload(file,own.signal).then(outcome=>{if(outcome?.kind==="verdict"){verdict=outcome;own.abort();accept("offloaded");}},()=>{});}
+     if(state.offload&&request.offload!==undefined&&!bannedOnWorkerV1(request.machineRoot??real,real,[file],language)){offered=true;void request.offload(file,own.signal).then(outcome=>{if(outcome?.kind==="verdict"){verdict=outcome;own.abort();accept("offloaded");}},()=>{});}
      if(state.progress){progressed=now();say(rule.deadlineMilliseconds===undefined?landTextV1(language,"tests.queue-waiting-open",{file,index:at+1,total:request.files.length,waited:Math.round((now()-held.since)/1000),line:last||"-"}):landTextV1(language,"tests.queue-waiting",{file,index:at+1,total:request.files.length,waited:Math.round((now()-held.since)/1000),remaining:Math.round(state.remainingMs/1000),deadline:Math.round(rule.deadlineMilliseconds/1000),line:last||"-"}));}
     },Math.max(5,Math.min(1000,Math.floor(Math.min(rule.progressMilliseconds,rule.deadlineMilliseconds??rule.progressMilliseconds)/4))));});
-    code=await Promise.race([run(real,["--json","--",file],{...process.env,...policy.gates.offloadEnvironment},line=>out.push(line),{directory:real,notice:line=>{printed.push(line);writeDiagnosticLineV1(line);},run:{...request.machineRoot===undefined?{}:{toolRoot:request.machineRoot},capacityWaitMs:Number.isFinite(before.remainingMs)?before.remainingMs:null,capacityQueuedSinceMs:queuedSinceMs,capacitySignal:own.signal}}),stopped]);
+    code=await Promise.race([run(real,["--json","--",file],{...process.env,...policy.gates.offloadEnvironment},line=>out.push(line),{directory:real,ban:{overlay:true,...request.machineRoot===undefined?{}:{liveRoot:request.machineRoot}},notice:line=>{printed.push(line);writeDiagnosticLineV1(line);},run:{...request.machineRoot===undefined?{}:{toolRoot:request.machineRoot},capacityWaitMs:Number.isFinite(before.remainingMs)?before.remainingMs:null,capacityQueuedSinceMs:queuedSinceMs,capacitySignal:own.signal}}),stopped]);
     finished+=spent();
     if(code==="cancelled"){red=true;break;}
     if(verdict!==undefined){
@@ -323,10 +328,10 @@ export async function landTestFilesV1(request:LandTestRequestV1,seams:LandTestSe
      continue;
     }
     if(lapsed||code==="expired"){expired.push({file,holder:tap.latest()||last});continue;}
-    if(code!==0&&code!==3)red=true;
+    if(code!==0&&code!==3&&code!==TEST_FILE_BANNED_EXIT_V1)red=true;
    }finally{clearInterval(handle);tap.release();if(offered)own.abort();}
    let rows:ReturnType<typeof landTestRowsV1>;
-   try{rows=landTestRowsV1(JSON.parse(out.join("\n")),policy);}catch{rows=typeof code==="number"&&code!==0&&code!==3?landUnansweredRowsV1(file,code,[...printed,...out],policy):{lines:out.slice(-6),failures:[],notVerified:[],expired:[]};}
+   try{rows=landTestRowsV1(JSON.parse(out.join("\n")),policy);}catch{rows=typeof code==="number"&&code!==0&&code!==3&&code!==TEST_FILE_BANNED_EXIT_V1?landUnansweredRowsV1(file,code,[...printed,...out],policy):{lines:out.slice(-6),failures:[],notVerified:[],expired:[]};}
    lines.push(...rows.lines);failures.push(...rows.failures);notVerified.push(...rows.notVerified);expired.push(...rows.expired);
   }
  }finally{release();}
@@ -390,6 +395,7 @@ export async function landRunGatesV1(input:Readonly<{root:string;overlay:string;
  };
  const circuit=landFleetCircuitV1(limits.gates.fleetCircuit.infrastructureRefusals),stop=new AbortController(),refusedGates=new Set<LandGateIdV1>(),refusedFiles=new Set<string>(),busy=limits.gates.remote.capacityReasons;
  const fleet=(gate:Readonly<{kind:"typecheck"|"tests";paths:readonly string[]}>,signal:AbortSignal|undefined=ports.signal):Promise<LandRemoteOutcomeV1|undefined>=>{
+  if(gate.kind==="tests"&&bannedOnWorkerV1(input.root,input.overlay,gate.paths,language))return Promise.resolve(undefined);
   if(ports.remote===undefined)return Promise.resolve(undefined);
   if(circuit.open())return Promise.resolve({kind:"unavailable",reason:LAND_FLEET_CIRCUIT_REASON_V1,detail:text("remote.circuit",{count:circuit.streak()})});
   notice(text("remote.progress",{gate:gate.kind,files:gate.paths.length}));

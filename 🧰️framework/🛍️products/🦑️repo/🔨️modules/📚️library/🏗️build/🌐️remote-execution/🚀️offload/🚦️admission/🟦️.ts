@@ -1,4 +1,4 @@
-import {existsSync,mkdirSync,readdirSync,readFileSync,renameSync,statSync,writeFileSync} from "node:fs";
+import {rmSync,existsSync,mkdirSync,readdirSync,readFileSync,renameSync,statSync,writeFileSync} from "node:fs";
 import {dirname,isAbsolute,join} from "node:path";
 import {randomBytes} from "node:crypto";
 import {availableParallelism,loadavg} from "node:os";
@@ -284,13 +284,24 @@ export function readUnitExpenseV1(root:string,crate:string,types:readonly string
  return Object.freeze({peak,expense:offloadExpenseV1({...recorded===undefined?{}:{recordedMilliseconds:recorded},...family===undefined?{}:{familyMilliseconds:family},...learned===undefined?{}:{learnedMegabytes:learned},placedMegabytes:peak,linked})});
 }
 /** 🖊️ Records a measured peak of a compile at `threads` codegen threads (a local compile runs at a one-job grant: one; a worker says how many it granted) by the rule of `offloadLearnPeakMegabytesV1` against the measurement at that thread count, or a peak a worker's kill taught (`force`), which replaces it; the measurements at other thread counts stay. */
-export function writeUnitPeakV1(root:string,crate:string,megabytes:number,threads:number,force:boolean=false):void{
+export function writeUnitPeakV1(root:string,crate:string,megabytes:number,threads:number,force:boolean=false,tree:boolean=false):void{
  try{
   if(!Number.isFinite(megabytes)||megabytes<=0||!Number.isSafeInteger(threads)||threads<1)return;
-  const samples=readUnitPeaksV1(root,crate),next=force?Math.ceil(megabytes):offloadLearnPeakMegabytesV1(samples[String(threads)],megabytes),path=costPath(root,crate)+".peak",temporary=path+"."+randomBytes(3).toString("hex");
-  mkdirSync(join(root,"c"),{recursive:true});writeFileSync(temporary,JSON.stringify({...samples,[String(threads)]:next}));renameSync(temporary,path);
+  const bound=costPath(root,crate)+".atleast",summed=costPath(root,crate)+".tree",replaces=force||existsSync(bound);
+  if(!tree&&!replaces&&existsSync(summed)&&megabytes<(readUnitPeaksV1(root,crate)[String(threads)]??0))return;
+  const samples=readUnitPeaksV1(root,crate),next=replaces?Math.ceil(megabytes):offloadLearnPeakMegabytesV1(samples[String(threads)],megabytes),path=costPath(root,crate)+".peak",temporary=path+"."+randomBytes(3).toString("hex");
+  mkdirSync(join(root,"c"),{recursive:true});writeFileSync(temporary,JSON.stringify({...replaces&&!force?{}:samples,[String(threads)]:next}));renameSync(temporary,path);rmSync(bound,{force:true});if(tree)writeFileSync(summed,"");else rmSync(summed,{force:true});
  }catch{}
 }
+/** ⛔️ Records what a killed compile had at least reached: the peak of the unit becomes `megabytes` and stays marked as a lower bound until a complete measurement replaces it. */
+export function writeUnitPeakAtLeastV1(root:string,crate:string,megabytes:number,threads:number):void{
+ writeUnitPeakV1(root,crate,megabytes,threads,true,true);
+ try{writeFileSync(costPath(root,crate)+".atleast","");}catch{}
+}
+/** 🌳️ Whether the kept peak of a unit was measured over a whole process tree (compiler and linker at one time), as a worker measures it; a local run sees only the larger of the two. */
+export const unitPeakIsSummedV1=(root:string,crate:string):boolean=>existsSync(costPath(root,crate)+".tree");
+/** ⛔️ Whether the kept peak of a unit is only what a killed compile had at least reached. */
+export const unitPeakIsAtLeastV1=(root:string,crate:string):boolean=>existsSync(costPath(root,crate)+".atleast");
 /** 🎯️ What a round trip costs a unit beyond its own compile, in milliseconds: the average of the measured overheads of the units that ran on a worker (the whole round trip minus the compile time the worker reports, so queue, input fetch, output upload, download and token waits are in it), else the authored floor `roundTripMilliseconds`. A measurement that no offload refreshed decays toward the floor with the half-life `overheadHalfLifeMilliseconds` (by the age of its file): the estimate is only learned from offloaded units, so an estimate above the cost of every unit would otherwise stop all offloading and never be corrected.
  * @see ../🧪️tests/🚪️gate/🟦️.ts */
 export function readOffloadOverheadV1(root:string,nowMs:number=Date.now()):number{

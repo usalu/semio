@@ -49,7 +49,7 @@ fn puzzle3d_projection_dsl_round_trips() {
         hidden: false,
     });
     projection.meta =
-        Puzzle3dMeta { kind_catalogs: None, kind_compatibility: vec![Puzzle3dKindCompatibility { source: "b-l".into(), target: "b-l".into(), bidirectional: true, important: false, specificity: crate::Puzzle3dCompatSpecificity::Vortex }] };
+        Puzzle3dMeta { kind_catalogs: None, kind_compatibility: vec![Puzzle3dKindCompatibility { source: "b-l".into(), target: "b-l".into(), bidirectional: true, important: false, specificity: crate::Puzzle3dCompatSpecificity::Vortex, id: None }] };
     semio_os_store_test_support::assert_dsl_round_trip(&projection);
     semio_os_store_test_support::assert_dsl_pack_equivalence(&projection);
 }

@@ -35,5 +35,14 @@
       "{workspaceRoot}/✏️s/🧑‍💻dev/🎭️variants/🌊️flow/🚀️entry/🟦️.ts",
       "{workspaceRoot}/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🖥️renderer/⚛️react.ts"
     ]
+  },
+  "authoredXlsx": {
+    "entries": [
+      "{workspaceRoot}/✏️s/🧑‍💻dev/🎭️variants/📕️stdio-xlsx/🏗️builder/🌐️vite/📦️release.ts",
+      "{workspaceRoot}/✏️s/🧑‍💻dev/🎭️variants/📕️stdio-xlsx/🚀️entry/🟦️.ts",
+      "{workspaceRoot}/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🖥️renderer/⚛️react.ts"
+    ],
+    "serve": "{workspaceRoot}/✏️s/🧑‍💻dev/🎭️variants/📕️stdio-xlsx/🏗️builder/🌐️vite/🟦️.ts",
+    "releaseBuilder": "/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📦️release.ts"
   }
 }

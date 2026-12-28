@@ -1,4 +1,5 @@
 {
+  "sparseRead": {"leaves": 2048, "fill": 173, "leafIndex": 1597, "localOffset": 9, "length": 3, "links": 1},
   "content": "byte i of a file = (i + seed + floor(i / 65536) * 7) mod 251",
   "files": [
     {
@@ -115,5 +116,47 @@
     "semio-blob:abababababababababababababababababababababababababababababababab:4x4",
     "semio-blob:abababababababababababababababababababababababababababababababab:1073741825b",
     "semio-blob:abababababababababababababababababababababababababababababababab:1b cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd:1b"
+  ],
+  "ranges": [
+    {
+      "name": "empty",
+      "file": "three chunks",
+      "from": 65536,
+      "to": 65536,
+      "leaves": 0,
+      "nodes": 0
+    },
+    {
+      "name": "inside chunk",
+      "file": "three chunks",
+      "from": 65538,
+      "to": 65545,
+      "leaves": 1,
+      "nodes": 1
+    },
+    {
+      "name": "across boundary",
+      "file": "three chunks",
+      "from": 65534,
+      "to": 65539,
+      "leaves": 2,
+      "nodes": 1
+    },
+    {
+      "name": "whole file",
+      "file": "three chunks",
+      "from": 0,
+      "to": 196608,
+      "leaves": 3,
+      "nodes": 1
+    },
+    {
+      "name": "across node boundary",
+      "file": "two node levels",
+      "from": 134217727,
+      "to": 134217729,
+      "leaves": 2,
+      "nodes": 3
+    }
   ]
 }

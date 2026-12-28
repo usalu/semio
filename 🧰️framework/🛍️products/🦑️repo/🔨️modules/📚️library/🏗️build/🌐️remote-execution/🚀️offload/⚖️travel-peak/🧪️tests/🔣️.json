@@ -1,0 +1,384 @@
+{
+ "version": 1,
+ "crate": "semio_heavy",
+ "package": "semio-heavy",
+ "sizes": [
+  {
+   "id": "the unit's own measurement travels with the margin",
+   "own": 5000,
+   "other": 7168,
+   "hint": 8123,
+   "hintNewer": false,
+   "damaged": false,
+   "kind": "library",
+   "summed": false,
+   "expected": {
+    "megabytes": 6250,
+    "source": "measured"
+   }
+  },
+  {
+   "id": "a tiny measurement of another profile never lowers the default",
+   "own": null,
+   "other": 3,
+   "hint": null,
+   "hintNewer": false,
+   "damaged": false,
+   "kind": "library",
+   "summed": false,
+   "expected": {
+    "megabytes": 3072,
+    "source": "default"
+   }
+  },
+  {
+   "id": "a tiny measurement of another profile does not stand before the hint",
+   "own": null,
+   "other": 124,
+   "hint": 5000,
+   "hintNewer": false,
+   "damaged": false,
+   "kind": "library",
+   "summed": false,
+   "expected": {
+    "megabytes": 5000,
+    "source": "predicted"
+   }
+  },
+  {
+   "id": "a large measurement of another profile counts and says so",
+   "own": null,
+   "other": 7168,
+   "hint": 4000,
+   "hintNewer": false,
+   "damaged": false,
+   "kind": "library",
+   "summed": false,
+   "expected": {
+    "megabytes": 8960,
+    "source": "measured-other-profile"
+   }
+  },
+  {
+   "id": "a prediction alone is capped",
+   "own": null,
+   "other": null,
+   "hint": 8123,
+   "hintNewer": false,
+   "damaged": false,
+   "kind": "library",
+   "summed": false,
+   "expected": {
+    "megabytes": 6144,
+    "source": "predicted"
+   }
+  },
+  {
+   "id": "a small prediction is taken as it is",
+   "own": null,
+   "other": null,
+   "hint": 721,
+   "hintNewer": false,
+   "damaged": false,
+   "kind": "library",
+   "summed": false,
+   "expected": {
+    "megabytes": 721,
+    "source": "predicted"
+   }
+  },
+  {
+   "id": "a newer and larger prediction overrides a measurement",
+   "own": 1000,
+   "other": null,
+   "hint": 4000,
+   "hintNewer": true,
+   "damaged": false,
+   "kind": "library",
+   "summed": false,
+   "expected": {
+    "megabytes": 4000,
+    "source": "predicted"
+   }
+  },
+  {
+   "id": "an older prediction does not",
+   "own": 1000,
+   "other": null,
+   "hint": 4000,
+   "hintNewer": false,
+   "damaged": false,
+   "kind": "library",
+   "summed": false,
+   "expected": {
+    "megabytes": 1250,
+    "source": "measured"
+   }
+  },
+  {
+   "id": "known nowhere",
+   "own": null,
+   "other": null,
+   "hint": null,
+   "hintNewer": false,
+   "damaged": false,
+   "kind": "library",
+   "summed": false,
+   "expected": {
+    "megabytes": 3072,
+    "source": "default"
+   }
+  },
+  {
+   "id": "a damaged hints folder is as none",
+   "own": null,
+   "other": null,
+   "hint": null,
+   "hintNewer": false,
+   "damaged": true,
+   "kind": "library",
+   "summed": false,
+   "expected": {
+    "megabytes": 3072,
+    "source": "default"
+   }
+  },
+  {
+   "id": "a test with full debug information known nowhere takes the careful value of its kind",
+   "own": null,
+   "other": null,
+   "hint": null,
+   "hintNewer": false,
+   "damaged": false,
+   "kind": "debug-test",
+   "summed": false,
+   "expected": {
+    "megabytes": 6144,
+    "source": "default"
+   }
+  },
+  {
+   "id": "a binary without debug information takes the careful value of linked units",
+   "own": null,
+   "other": null,
+   "hint": null,
+   "hintNewer": false,
+   "damaged": false,
+   "kind": "binary",
+   "summed": false,
+   "expected": {
+    "megabytes": 3072,
+    "source": "default"
+   }
+  },
+  {
+   "id": "a small local figure of a build script stays small: twice the larger process",
+   "own": 300,
+   "other": null,
+   "hint": null,
+   "hintNewer": false,
+   "damaged": false,
+   "kind": "binary",
+   "summed": false,
+   "expected": {
+    "megabytes": 750,
+    "source": "measured-largest-process"
+   }
+  },
+  {
+   "id": "a local figure of a debug test is raised to its careful value",
+   "own": 4000,
+   "other": null,
+   "hint": null,
+   "hintNewer": false,
+   "damaged": false,
+   "kind": "debug-test",
+   "summed": false,
+   "expected": {
+    "megabytes": 6144,
+    "source": "measured-largest-process"
+   }
+  },
+  {
+   "id": "a local figure above the careful value travels as it is",
+   "own": 5900,
+   "other": null,
+   "hint": null,
+   "hintNewer": false,
+   "damaged": false,
+   "kind": "debug-test",
+   "summed": false,
+   "expected": {
+    "megabytes": 7375,
+    "source": "measured-largest-process"
+   }
+  },
+  {
+   "id": "a figure a worker measured over the whole tree counts as it is",
+   "own": 4000,
+   "other": null,
+   "hint": null,
+   "hintNewer": false,
+   "damaged": false,
+   "kind": "debug-test",
+   "summed": true,
+   "expected": {
+    "megabytes": 5000,
+    "source": "measured"
+   }
+  },
+  {
+   "id": "a prediction never takes a linked unit below its careful value",
+   "own": null,
+   "other": null,
+   "hint": 721,
+   "hintNewer": false,
+   "damaged": false,
+   "kind": "debug-test",
+   "summed": false,
+   "expected": {
+    "megabytes": 6144,
+    "source": "predicted"
+   }
+  }
+ ],
+ "fleet": [
+  {
+   "id": "three steps of 7 GB and two machines of 16 GB: one each, the third stays with the sender",
+   "held": [
+    [],
+    []
+   ],
+   "steps": [
+    7168,
+    7168,
+    7168
+   ],
+   "expected": [
+    "a",
+    "b",
+    "sender"
+   ]
+  },
+  {
+   "id": "the same when the running steps hold memory the sample does not show: still never two large ones on one machine",
+   "used": true,
+   "held": [
+    [],
+    []
+   ],
+   "steps": [
+    7168,
+    7168,
+    7168
+   ],
+   "expected": [
+    "a",
+    "b",
+    "sender"
+   ]
+  },
+  {
+   "id": "the same with capped predictions while the sample lags",
+   "used": true,
+   "held": [
+    [],
+    []
+   ],
+   "steps": [
+    6144,
+    6144,
+    6144
+   ],
+   "expected": [
+    "a",
+    "b",
+    "sender"
+   ]
+  },
+  {
+   "id": "two large units on a 64 GB machine whose free memory would hold both still do not share it",
+   "machine": {
+    "totalMegabytes": 65536,
+    "availableMegabytes": 64000,
+    "spareMegabytes": 53248
+   },
+   "held": [
+    [],
+    []
+   ],
+   "steps": [
+    25000,
+    25000,
+    25000
+   ],
+   "expected": [
+    "a",
+    "b",
+    "sender"
+   ]
+  },
+  {
+   "id": "the same with capped predictions",
+   "held": [
+    [],
+    []
+   ],
+   "steps": [
+    6144,
+    6144,
+    6144
+   ],
+   "expected": [
+    "a",
+    "b",
+    "sender"
+   ]
+  },
+  {
+   "id": "a large step beside small ones, and small ones beside it",
+   "held": [
+    [
+     768,
+     768
+    ],
+    []
+   ],
+   "steps": [
+    7168,
+    768
+   ],
+   "expected": [
+    "a",
+    "a"
+   ]
+  },
+  {
+   "id": "two steps below the large share may share a machine",
+   "held": [
+    [],
+    []
+   ],
+   "steps": [
+    4096,
+    4096
+   ],
+   "expected": [
+    "a",
+    "a"
+   ]
+  }
+ ],
+ "machine": {
+  "totalMegabytes": 16384,
+  "availableMegabytes": 16000,
+  "spareMegabytes": 9831
+ },
+ "killed": {
+  "placed": 3072,
+  "observed": 7168,
+  "atLeast": 8960,
+  "then": 6000,
+  "measured": 7500
+ }
+}

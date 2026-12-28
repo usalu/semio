@@ -74,6 +74,7 @@ fn cell(input: &mut Lexer<'_>, token: Token) -> Result<XlsxCellValue, ClipboardE
             match key.as_str() {
                 "formula" => XlsxCellValue::Formula { expr: value, cached: None },
                 "error" => XlsxCellValue::Error(value),
+                "isoDate" => XlsxCellValue::IsoDate(value),
                 _ => return Err(invalid("malformed worksheet clipboard cell")),
             }
         }

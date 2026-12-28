@@ -1,0 +1,108 @@
+{
+  "document": {
+    "asset": {
+      "version": "2.0"
+    },
+    "buffers": [
+      {
+        "byteLength": 3
+      }
+    ]
+  },
+  "bin": [
+    1,
+    2,
+    3
+  ],
+  "invalidTrailingHeaderLengths": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "orders": [
+    {
+      "chunks": [
+        "JSON",
+        "BIN",
+        "EXTR"
+      ],
+      "accepted": true
+    },
+    {
+      "chunks": [
+        "JSON",
+        "EXTR",
+        "EXTR"
+      ],
+      "accepted": true
+    },
+    {
+      "chunks": [
+        "JSON",
+        "BIN",
+        "JSON"
+      ],
+      "accepted": false,
+      "error": "DuplicateJson"
+    },
+    {
+      "chunks": [
+        "JSON",
+        "BIN",
+        "BIN"
+      ],
+      "accepted": false,
+      "error": "DuplicateBin"
+    },
+    {
+      "chunks": [
+        "JSON",
+        "EXTR",
+        "BIN"
+      ],
+      "accepted": false,
+      "error": "BinNotSecond"
+    }
+  ],
+  "headerPageItems": [
+    1,
+    3,
+    7,
+    9,
+    16
+  ],
+  "canonicalExports": [
+    {
+      "asset": {
+        "version": "2.0"
+      },
+      "bin": null
+    },
+    {
+      "asset": {
+        "version": "2.0"
+      },
+      "bin": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "asset": {
+        "version": "2.0",
+        "generator": "odd"
+      },
+      "bin": [
+        7,
+        8,
+        9,
+        10
+      ]
+    }
+  ]
+}

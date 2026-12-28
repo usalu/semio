@@ -1,4 +1,5 @@
 /** 🎚️ Render quality laws over `🧫️fixtures/🎚️render-quality.json`: profiles, frame-time adaptation, the persisted choice and its accessible control. */
+import "../🧊️scene-refs/🟦️.ts";
 import { getAllByRole, getByRole } from "@testing-library/dom";
 import { act, cleanup, fireEvent, render, renderHook } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
@@ -14,7 +15,7 @@ const canvas = vi.hoisted(() => ({ props: {} as Record<string, unknown>, datum: 
 vi.mock("@react-three/fiber", async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
   const three = await import("three");
-  const state = { camera: new three.PerspectiveCamera(), gl: { domElement: { clientWidth: 800, clientHeight: 800 } }, scene: new three.Scene(), size: { width: 800, height: 800 }, raycaster: new three.Raycaster(), invalidate: () => {}, clock: { elapsedTime: 0 } };
+  const state = { events: { connected: document.createElement("canvas") }, camera: new three.PerspectiveCamera(), gl: { domElement: { clientWidth: 800, clientHeight: 800 } }, scene: new three.Scene(), size: { width: 800, height: 800 }, raycaster: new three.Raycaster(), invalidate: () => {}, clock: { elapsedTime: 0 } };
   return { ...actual, useFrame: () => {}, useThree: (selector?: (value: typeof state) => unknown) => (selector ? selector(state) : state), useLoader: () => null };
 });
 

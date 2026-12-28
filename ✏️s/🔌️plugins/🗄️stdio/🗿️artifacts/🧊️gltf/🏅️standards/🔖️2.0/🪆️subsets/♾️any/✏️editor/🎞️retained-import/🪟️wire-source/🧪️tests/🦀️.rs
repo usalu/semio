@@ -1,0 +1,21 @@
+//! 🧪️ Wire slices borrow the original frozen bytes across bounded turns.
+use super::*;
+use semio_plugin::artifact_app_laws::OriginalWorkFixture;
+#[test]
+fn neutral_cases_return_original_json_and_bin_ranges(){
+ let fixture:serde_json::Value=serde_json::from_str(include_str!("wire.json")).unwrap();for case in fixture["cases"].as_array().unwrap(){let bytes:Vec<u8>=case["bytes"].as_array().unwrap().iter().map(|n|n.as_u64().unwrap() as u8).collect();let pointer=bytes.as_ptr();let files=vec![(case["name"].as_str().unwrap().to_owned(),bytes)];let mut wire=WireSource::default();let mut caller=OriginalWorkFixture::new();let grant=OriginalWorkFixture::stock();caller.work_turn(grant,0,|cx|{assert!(!wire.step(&files,0,cx)?);Ok(())}).unwrap();for _ in 0..10000{if wire.ready(){break}caller.work_turn(grant,32,|cx|{wire.step(&files,0,cx)?;Ok(())}).unwrap()}assert!(wire.ready());caller.work_turn(grant,0,|cx|{assert!(wire.view(&files,cx)?.is_none());Ok(())}).unwrap();caller.work_turn(grant,32,|cx|{let view=wire.view(&files,cx)?.unwrap();let expected=&case["json"];assert_eq!((view.json_range.start,view.json_range.end),(expected[0].as_u64().unwrap() as usize,expected[1].as_u64().unwrap() as usize));assert_eq!(view.json.as_ptr(),pointer.wrapping_add(view.json_range.start));assert_eq!(view.kind,if case["kind"]=="glb"{WireKind::Glb}else{WireKind::Json});if let Some(range)=view.bin_range{assert_eq!(range.start,case["bin"][0].as_u64().unwrap() as usize);assert_eq!(range.end,case["bin"][1].as_u64().unwrap() as usize)}else{assert!(case["bin"].is_null())}Ok(())}).unwrap();caller.retire_owned(files,grant);caller.finish();}
+}
+#[test]
+fn long_glb_padding_is_trimmed_across_bounded_turns(){
+ let fixture:serde_json::Value=serde_json::from_str(include_str!("wire.json")).unwrap();let pad=fixture["padding"].as_u64().unwrap() as usize;let chunk_len=2+pad;assert_eq!(chunk_len%4,0);let mut bytes=Vec::new();bytes.extend_from_slice(b"glTF");bytes.extend_from_slice(&2u32.to_le_bytes());bytes.extend_from_slice(&((20+chunk_len) as u32).to_le_bytes());bytes.extend_from_slice(&(chunk_len as u32).to_le_bytes());bytes.extend_from_slice(b"JSON{}");bytes.resize(20+chunk_len,0);let files=vec![("scene.glb".to_owned(),bytes)];let mut wire=WireSource::default();let mut caller=OriginalWorkFixture::new();let grant=OriginalWorkFixture::stock();let mut turns=0;for _ in 0..10000{if wire.ready(){break}let before=wire.work_done();caller.work_turn(grant,32,|cx|{wire.step(&files,0,cx)?;Ok(())}).unwrap();assert!(wire.work_done()-before<=32);turns+=1}assert!(wire.ready());assert!(turns>50);caller.work_turn(grant,32,|cx|{let view=wire.view(&files,cx)?.unwrap();assert_eq!(view.json,b"{}");Ok(())}).unwrap();caller.retire_owned(files,grant);caller.finish();
+}
+
+#[test]
+fn malformed_glb_keeps_the_exact_typed_cursor_failure(){
+ let fixture:serde_json::Value=serde_json::from_str(include_str!("wire.json")).unwrap();for case in fixture["invalid"].as_array().unwrap(){let bytes:Vec<u8>=case["bytes"].as_array().unwrap().iter().map(|n|n.as_u64().unwrap() as u8).collect();let files=vec![(case["name"].as_str().unwrap().to_owned(),bytes)];let mut wire=WireSource::default();let mut caller=OriginalWorkFixture::new();let grant=OriginalWorkFixture::stock();let mut refused=false;for _ in 0..10000{if caller.work_turn(grant,32,|cx|{wire.step(&files,0,cx)?;Ok(())}).is_err(){refused=true;break}}assert!(refused);assert_eq!(wire.failure(),Some(if case["error"]=="duplicate-json"{GlbChunkError::DuplicateJson}else{GlbChunkError::JsonNotFirst}));assert!(!wire.ready());caller.retire_owned(files,grant);caller.finish();}
+}
+
+#[test]
+fn a_bound_wire_cannot_be_reused_with_another_original_file(){
+ let fixture:serde_json::Value=serde_json::from_str(include_str!("wire.json")).unwrap();let bytes:Vec<u8>=fixture["cases"][2]["bytes"].as_array().unwrap().iter().map(|n|n.as_u64().unwrap() as u8).collect();let files=vec![("a.gltf".to_owned(),bytes.clone()),("b.gltf".to_owned(),bytes)];let mut wire=WireSource::default();let mut caller=OriginalWorkFixture::new();let grant=OriginalWorkFixture::stock();caller.work_turn(grant,32,|cx|{assert!(wire.step(&files,0,cx)?);Ok(())}).unwrap();assert!(caller.work_turn(grant,32,|cx|{wire.step(&files,1,cx)?;Ok(())}).is_err());caller.retire_owned(files,grant);caller.finish();
+}

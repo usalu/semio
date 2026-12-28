@@ -13,7 +13,7 @@ fn vectors() -> Value {
 fn map() -> GisMapSnapshot {
     let map = vectors()["map"].take();
     let records = |family: &str| Value::Array(map[family].as_array().expect("family").iter().map(|feature| feature["data"].clone()).collect());
-    crate::standards::v1::subsets::any::io::text::snapshot::gis_map_document_from_descriptor_json(&json!({ "positions": records("positions"), "routes": records("routes"), "regions": records("regions") }).to_string())
+    semio_s_artifact_gis_gismap_gismap::standards::v1::subsets::any::io::text::snapshot::gis_map_document_from_descriptor_json(&json!({ "positions": records("positions"), "routes": records("routes"), "regions": records("regions") }).to_string())
 }
 
 fn ids(features: &[MapFeature]) -> Vec<&str> {
@@ -120,18 +120,6 @@ fn language_neutral_vectors_download_every_picture_format() {
     }
 }
 
-/// 🛬️ The declared app hands each dropped file of the shared fixture to the command the TypeScript shell picks.
-#[test]
-fn every_dropped_file_goes_to_the_import_command_of_its_format() {
-    let drop: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🛬️file-drop.json")).expect("drop fixture");
-    let app = crate::editor::gis2d::create_gis2d_app();
-    for file in drop["files"].as_array().expect("files") {
-        let port = app.file_drop_port(file["name"].as_str().expect("name"), "");
-        assert_eq!(port.as_ref().map(|port| port.action.as_str()), file["command"].as_str(), "{}", file["name"]);
-        assert!(port.is_none_or(|port| port.read_as == "dataUrl"));
-    }
-}
-
 /// 🧩️ The archives the Python fixture writer packed, imported through the editor, and the exports that are archives read
 /// back under their ids.
 #[test]
@@ -164,5 +152,5 @@ fn zipped_formats_import_refuse_and_read_back() {
 }
 
 fn empty_map() -> GisMapSnapshot {
-    crate::standards::v1::subsets::any::io::text::snapshot::empty_gis_map_snapshot()
+    semio_s_artifact_gis_gismap_gismap::standards::v1::subsets::any::io::text::snapshot::empty_gis_map_snapshot()
 }

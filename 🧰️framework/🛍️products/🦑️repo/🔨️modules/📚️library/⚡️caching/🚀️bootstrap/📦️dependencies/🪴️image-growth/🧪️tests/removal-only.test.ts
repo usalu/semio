@@ -1,11 +1,13 @@
-/** 🪴️ Contract: the growth of a dependencies image runs under removal-only access, because the image it cures is by definition over its cap and a metered opening refuses exactly that image (incident of workers m03 and m06: 31991 MiB measured against a 27826 MiB cap, 33665 MiB against 32768 MiB). The same measured tree is refused by the metered port and admitted by the removal-only port, the typed overflow still plans the growth, and the wiring never drops the access.
+/** 🪴️ Contract: the growth of a dependencies image uses exclusive whole-image access without reserving the store, because the image it cures is by definition over its cap and a metered opening refuses exactly that image (incident of workers m03 and m06: 31991 MiB measured against a 27826 MiB cap, 33665 MiB against 32768 MiB). The same measured tree is refused by the metered port and admitted by the removal-only port, the typed overflow still plans the growth, and the exclusive boundary does not require the metered reservation.
  * @see ../🟦️.ts
  * @see ../../../../💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts */
 import {expect,test} from "bun:test";
+import {AsyncLocalStorage} from "node:async_hooks";
+import {loadProductFunctionsV1} from "../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧩️extracted-function/🟦️.ts";
 import {readFileSync} from "node:fs";
 import {createNativeDirectoryMeterV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🟦️.ts";
 import {removalOnlyNativeStoragePortV1,type NativeStoragePortV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️port/🟦️.ts";
-import {concurrentGrowthV1} from "../../🚦️concurrent/🟦️.ts";
+import {concurrentGrowthV1,concurrentProtocolV1} from "../../🚦️concurrent/🟦️.ts";
 import {javascriptDependencyAdmissionRefusalV1} from "../🟦️.ts";
 
 const MiB=1048576,incidents=[{origin:"m03",cap:27826*MiB,measured:31991*MiB},{origin:"m06",cap:32768*MiB,measured:33665*MiB}];
@@ -19,15 +21,20 @@ test("an image over its cap is refused by the metered port, admitted by the remo
   await expect(removalOnlyNativeStoragePortV1(port).measure!(backing,{mode:"recheck",requestBytes:0},control),row.origin).resolves.toBeUndefined();
   await expect(removalOnlyNativeStoragePortV1(port).measure!(backing,{mode:"quote",requestBytes:1},control),row.origin).rejects.toThrow("cannot reserve");
   const found=javascriptDependencyAdmissionRefusalV1(refusal)!;
-  expect(found.freeBytes,row.origin).toBe(0);expect(found.neededBytes,row.origin).toBe(row.measured-row.cap);
+  expect(found.freeBytes,row.origin).toBe(0);expect(found.neededBytes,row.origin).toBe(row.measured-row.cap+concurrentProtocolV1.admission.growth.stepBytes);
+  const reserve=await port.measure!(backing,{mode:"reserve",requestBytes:1},control).then(()=>undefined,error=>error as Error);
+  expect(javascriptDependencyAdmissionRefusalV1(reserve)?.neededBytes,row.origin).toBe(row.measured-row.cap+1);
   const plan=concurrentGrowthV1({capacityBytes:row.cap,freeBytes:found.freeBytes,requiredBytes:found.neededBytes,hostFreeBytes:200*1024**3,hostFloorBytes:20*1024**3});
-  expect(plan.kind,row.origin).toBe("grow");if(plan.kind==="grow")expect(plan.toBytes-plan.fromBytes,row.origin).toBeGreaterThanOrEqual(row.measured-row.cap);
+  expect(plan.kind,row.origin).toBe("grow");if(plan.kind==="grow")expect(plan.toBytes-plan.fromBytes,row.origin).toBeGreaterThanOrEqual(found.neededBytes);
  }
 });
 
-test("the growth opens its maintenance removal-only and the store opens the reservation through the removal-only port",()=>{
- const growth=readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),store=readFileSync(new URL("../../../../💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts",import.meta.url),"utf8");
- expect(growth).toContain('},"removal-only");');
- expect(store).toContain('repositoryCacheStoreReservationV1(workspace,id,opened,control,false,removalOnly)');
- expect(store).toContain('access==="removal-only"');
+test("growth uses exclusive whole-image custody without a reservation",async()=>{
+ const growth=readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8");
+ expect(growth).toContain("withRepositoryCacheImageExclusiveV1(");
+ const consumerFrames=new AsyncLocalStorage<object>(),originalCacheStores=new AsyncLocalStorage<ReadonlyMap<string,never>>(),control={},steps:string[]=[];
+ const image={withExclusiveMaintenance:async(request:{wait:boolean},body:(port:unknown,custody:object)=>Promise<unknown>)=>{expect(request.wait).toBe(true);steps.push("exclusive");return {acquired:true,value:await body(null,{kind:"kernel-ex",control})};},close:async()=>{steps.push("close");}};
+ const {withRepositoryCacheImageExclusiveV1}=await loadProductFunctionsV1(new URL("../../../../💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts",import.meta.url),["withRepositoryCacheImageExclusiveV1"],{consumerFrames,originalCacheStores,validateJsonSchemaSubset:()=>[],requireIssuedResourceControlInvocationV1:()=>{},callerMachineWorkspaceV1:()=>"/w",repositoryCacheBudgetV1:()=>({}),requireRepositoryCachePartitionV1:()=>({directory:"/w/dependencies"}),withRequestedIssuedResourceControlV1:(current:object,_wait:number,body:(control:object)=>unknown)=>body(current),openRepositoryCachePartitionV1:async()=>{steps.push("open");return image;}});
+ const result=await withRepositoryCacheImageExclusiveV1("/w","dependencies",{capabilities:{}},control,{version:1,mode:"queued",maximumWaitMilliseconds:1},async(actual:unknown)=>{expect(actual).toBe(image);steps.push("grow");return true;});
+ expect(result).toBe(true);expect(steps).toEqual(["open","exclusive","grow","close"]);
 });

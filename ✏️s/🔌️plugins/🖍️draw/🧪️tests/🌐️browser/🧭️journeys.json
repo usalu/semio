@@ -15,24 +15,28 @@
       "zoomFit": "Zoom to fit",
       "format": "PNG",
       "documentFormat": "JSON",
+      "clippingMask": "Clipping Mask",
       "alignLeft": "Align Left",
       "outline": "Layers on the canvas",
       "rectangle": "Rectangle",
       "ellipse": "Ellipse",
       "nothingSelected": "Nothing selected",
-      "undo": "Undo"
+      "undo": "Undo",
+      "linearGradient": "Linear Gradient"
     },
     "de": {
       "pasteInPlace": "An Originalposition einfügen",
       "zoomFit": "Auf Inhalt zoomen",
       "format": "PNG",
       "documentFormat": "JSON",
+      "clippingMask": "Schnittmaske",
       "alignLeft": "Links ausrichten",
       "outline": "Ebenen auf der Zeichenfläche",
       "rectangle": "Rechteck",
       "ellipse": "Ellipse",
       "nothingSelected": "Nichts ausgewählt",
-      "undo": "Rückgängig"
+      "undo": "Rückgängig",
+      "linearGradient": "Linearer Verlauf"
     }
   },
   "shapes": {

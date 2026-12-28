@@ -1,6 +1,8 @@
 /** 🎯️ Three.js independently validates the transformed selection fixture. */
 import { expect, test } from "bun:test";
+import { DOMMatrix } from "@napi-rs/canvas";
 import { Box2, CubicBezierCurve, Line3, Matrix3, ShapeUtils, Vector2, Vector3 } from "three";
+import keyboardGroup from "../🧫️fixtures/🔷️keyboard-group.json";
 import fixture from "../🧫️fixtures/🎯️selection/🔣️.json";
 import shapeDrags from "../🧫️fixtures/🔷️shape-drags/🔣️.json";
 import toolGestures from "../🧫️fixtures/✍️tool-gestures/🔣️.json";
@@ -48,4 +50,10 @@ test("constrained and centred drags agree with independent vector geometry", () 
       expect(corner.y).toBeCloseTo(item.corners[index]![1]!, 9);
     });
   }
+});
+
+/** 🔷️ Canvas independently inverts the entered group transform for keyboard-created shapes. */
+test("keyboard shape group transform agrees with DOMMatrix", () => {
+  const inverse = new DOMMatrix(keyboardGroup.parentMatrix).inverse();
+  [inverse.a, inverse.b, inverse.c, inverse.d, inverse.e, inverse.f].forEach((value, index) => expect(value).toBeCloseTo(keyboardGroup.expectedLocalMatrix[index]!, 12));
 });

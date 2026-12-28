@@ -51,6 +51,7 @@ pub fn render_xlsx_cell_value(value: &XlsxCellValue, shared_strings: &[String], 
         XlsxCellValue::Number(n) => format_xlsx_number(*n, locale),
         XlsxCellValue::SharedString(index) => shared_strings.get(*index).map_or_else(|| format!("#{index}"), |text| spell_xlsx_text(text, locale)),
         XlsxCellValue::InlineString(text) => spell_xlsx_text(text, locale),
+        XlsxCellValue::IsoDate(text) => text.clone(),
         XlsxCellValue::Boolean(flag) => flag.to_string(),
         XlsxCellValue::Error(error) => error.clone(),
         XlsxCellValue::Formula { expr, .. } => {
@@ -74,6 +75,11 @@ pub fn render_xlsx_cell_presentation(value: &XlsxCellValue, shared_strings: &[St
             .unwrap_or_else(|| format_xlsx_number(*number, locale)),
         XlsxCellValue::SharedString(index) => shared_strings.get(*index).cloned().unwrap_or_else(|| format!("#{index}")),
         XlsxCellValue::InlineString(text) | XlsxCellValue::Error(text) => text.clone(),
+        XlsxCellValue::IsoDate(text) => format.zip(locale).and_then(|(format, locale)| {
+            use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::iso_date::{parse_xlsx_iso_date, XlsxIsoEpoch};
+            let epoch = match format.date_system? { super::XlsxDateSystem::Calendar1900 => XlsxIsoEpoch::Calendar1900, super::XlsxDateSystem::Calendar1904 => XlsxIsoEpoch::Calendar1904 };
+            parse_xlsx_iso_date(text).ok().and_then(|value| format_presented_number(value.serial(epoch), format, locale))
+        }).unwrap_or_else(|| text.clone()),
         XlsxCellValue::Boolean(flag) => if *flag { "TRUE" } else { "FALSE" }.into(),
         XlsxCellValue::Empty => String::new(),
         XlsxCellValue::Formula { .. } => return None,

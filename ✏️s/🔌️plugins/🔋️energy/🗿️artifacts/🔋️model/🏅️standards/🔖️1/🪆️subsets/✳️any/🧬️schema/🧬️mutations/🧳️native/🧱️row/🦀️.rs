@@ -8,6 +8,7 @@ use crate::retained::{Done,Flight,Reply,conclude,native_child};
 use std::mem::size_of;
 #[path="📤️output/🦀️.rs"]mod output;pub use output::{BranchOutput,DirectBranchOutput,NestedBranchPath,NestedBranchOutput,ScheduleBranchOutput,SiteBranchOutput,GroundBranchOutput,RunPeriodBranchOutput};
 #[path="📋️change/🦀️.rs"]mod change;pub use change::RowChange;pub use change::RowListPreparation;
+#[path="📋️carry/🦀️.rs"]mod carry;pub use carry::RowCarry;
 /// 🧭️ The authored row path supplies the exact persistent collection and owning sealed branch.
 pub trait RowBranchPath:Send+Sync+'static{
  type Row:RetireOwned+Send+Sync;

@@ -65,6 +65,12 @@
       "inside": true,
       "markup": "<div tabindex=\"0\"></div>",
       "pans": true
+    },
+    {
+      "name": "another canvas owns its Space gesture",
+      "inside": false,
+      "markup": "<div tabindex=\"0\"></div>",
+      "pans": false
     }
   ]
 }

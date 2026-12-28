@@ -14,6 +14,7 @@ pub(super) struct TablePointerDrag {
     pub revision: u64,
     pub anchor: (u32, u32),
     pub last: (u32, u32),
+    pub moved: bool,
 }
 
 pub(super) struct TablePick {

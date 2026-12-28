@@ -3,15 +3,19 @@
 import { renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const dragged = { current: null as { payload: string; types: string[] } | null };
-vi.mock("@semio-tech/ui-react", () => ({ getActiveCataloguePointerDragData: () => dragged.current }));
-const { useGraphPaletteDrop } = await import("../🟦️.ts");
+import { createElement } from "react";
+import { render, fireEvent } from "@testing-library/react";
+import { createMemoryStoragePort } from "@semio-tech/framework";
+import { createShellScope, ShellScopeProvider, Tree, CATALOGUE_DRAG_MIME, catalogueTreeDragController } from "@semio-tech/ui-react";
+import { useGraphPaletteDrop } from "../🟦️.ts";
+import cases from "./catalogue-owners.json" with { type: "json" };
 
-afterEach(() => { dragged.current = null; });
+const hitTest = document.elementFromPoint;
+afterEach(() => { document.elementFromPoint = hitTest; });
 
 const release = (over: Element | null, x: number, y: number): void => {
   document.elementFromPoint = () => over;
-  window.dispatchEvent(new MouseEvent("pointerup", { clientX: x, clientY: y, bubbles: true }));
+  window.dispatchEvent(new PointerEvent("pointerup", { pointerId: 7, clientX: x, clientY: y, bubbles: true }));
 };
 
 describe("🧲️ catalogue drops on a graph", () => {
@@ -22,13 +26,45 @@ describe("🧲️ catalogue drops on a graph", () => {
     const view = renderHook(() => useGraphPaletteDrop({ current: canvas }, place));
     release(layer, 5, 6);
     expect(place).not.toHaveBeenCalled();
-    dragged.current = { payload: '{"kind":"Base"}', types: [] };
+    const source = catalogueTreeDragController().pointerPaletteDrag!;
+    source.begin('{"kind":"Base"}', [CATALOGUE_DRAG_MIME], 7);
     release(panel, 5, 6);
     expect(place).not.toHaveBeenCalled();
     release(layer, 5, 6);
     expect(place.mock.calls).toEqual([['{"kind":"Base"}', 5, 6]]);
     view.unmount();
     release(layer, 5, 6);
+    source.cancel();
     expect(place).toHaveBeenCalledTimes(1);
   });
+});
+
+it.each(cases)("$name", ({ target, pointer, drops }) => {
+  const mount = (id: string) => {
+    const scope = createShellScope({ shellId: id, storage: createMemoryStoragePort(), initialLocale: "en" });
+    const canvas = document.createElement("div");
+    const place = vi.fn();
+    const Graph = () => {
+      useGraphPaletteDrop({ current: canvas }, place);
+      return null;
+    };
+    const source = createElement(Tree, {
+      dragAndDropController: catalogueTreeDragController(),
+      sections: [{ id, label: id, defaultOpen: true, items: [{ id, label: id + " row", dragData: { [CATALOGUE_DRAG_MIME]: id } }] }],
+    });
+    const view = render(createElement(ShellScopeProvider, { scope, children: createElement("div", { ref: scope.rootRef }, source, createElement(Graph)) }));
+    return { canvas, place, view };
+  };
+  const left = mount("left");
+  const right = mount("right");
+  try {
+    fireEvent.pointerDown(right.view.getByText("right row"), { button: 0, pointerId: 7, clientX: 2, clientY: 3 });
+    fireEvent.pointerMove(window, { pointerId: 7, clientX: 40, clientY: 50 });
+    document.elementFromPoint = () => target === "right" ? right.canvas : left.canvas;
+    fireEvent.pointerUp(window, { pointerId: pointer, clientX: 40, clientY: 50 });
+    expect([left.place.mock.calls.length, right.place.mock.calls.length]).toEqual(drops);
+  } finally {
+    right.view.unmount();
+    left.view.unmount();
+  }
 });

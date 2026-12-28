@@ -1,6 +1,6 @@
 //! 🌐️ Lowpoly play app — the Model window: the live 3D world-3d mesh scene (every mesh-editing/
-//! transform/UV-unwrap operation runs here; paint operations are scoped on BOTH this window and the UV
-//! window since the paint utilities apply to both).
+//! transform/UV-unwrap operation runs here). The app-wide paint tools also accept gestures from the UV
+//! window.
 
 use semio_s_artifact_lowpoly_lowpoly_config::LowpolyConfig;
 use semio_s_artifact_lowpoly_lowpoly_engine::LowpolyDocument;
@@ -219,50 +219,53 @@ fn meshes_json(snapshot: &semio_s_artifact_lowpoly_lowpoly_model::snapshot::Lowp
 /// 🧲️ The gumball's anchor under the chosen pivot, `None` when nothing is selected: the median or bounding box centre of the
 /// selection's vertices, the active object's origin, what was selected last, or the world origin.
 fn gumball_pivot(view: LowpolyView<'_>, loaded: &LowpolyDocument, selection: &LowpolyWorldSelection) -> Option<[f64; 3]> {
-    let placed = |object_index: usize, vertices: &[VertexId]| -> Vec<[f64; 3]> {
-        let (Some(object), Some(mesh)) = (view.snapshot.objects.get(object_index), loaded.mesh_at(object_index)) else { return Vec::new() };
-        let rotation = euler_degrees_to_quaternion(object.transform.rotation);
-        let point = |vertex: &VertexId| {
-            let position = mesh.vertex_position(*vertex).ok()?;
-            let scaled = std::array::from_fn(|axis| f64::from(position.0[axis] * object.transform.scale[axis]));
-            let rotated = rotate(rotation, scaled);
-            Some(std::array::from_fn(|axis| rotated[axis] + f64::from(object.transform.position[axis])))
-        };
-        vertices.iter().filter_map(point).collect()
-    };
-    let object_level = selection.granularity == MESH_GRANULARITY_OBJECT;
     let index_of = |id: &str| view.snapshot.objects.iter().position(|object| object.id == id);
-    let mut points: Vec<[f64; 3]> = Vec::new();
+    let pivot = LowpolyPivot::read(view.config);
+    let origin = index_of(&selection.active_object_id).map_or([0.0; 3], |index| view.snapshot.objects[index].transform.position.map(f64::from));
+    let world = [0.0; 3];
+    if selection.granularity == MESH_GRANULARITY_OBJECT {
+        let objects = selection.object_ids.iter().filter_map(|id| index_of(id)).filter_map(|index| {
+            Some((&view.snapshot.objects.get(index)?.transform, loaded.mesh_at(index)?))
+        });
+        let last = (pivot == LowpolyPivot::Last).then(|| objects.clone().last().map(|(transform, _)| transform.position.map(f64::from))).flatten();
+        let mut points = objects.flat_map(|(transform, mesh)| {
+            let rotation = euler_degrees_to_quaternion(transform.rotation);
+            (0..mesh.vertex_count()).filter_map(move |index| placed_pivot_vertex(mesh, VertexId(index as u32), transform, rotation))
+        }).peekable();
+        points.peek()?;
+        return Some(to_view(pivot.of_iter(points, origin, last, world)));
+    }
+
+    let index = index_of(&selection.active_object_id)?;
+    let transform = &view.snapshot.objects[index].transform;
+    let mesh = loaded.mesh_at(index)?;
+    let rotation = euler_degrees_to_quaternion(transform.rotation);
+    let place = |vertex| placed_pivot_vertex(mesh, vertex, transform, rotation);
+    let mut vertices = Vec::new();
     let mut last = None;
-    if object_level {
-        for index in selection.object_ids.iter().filter_map(|id| index_of(id)) {
-            let Some(mesh) = loaded.mesh_at(index) else { continue };
-            let vertices: Vec<VertexId> = (0..mesh.vertex_count()).map(|vertex| VertexId(vertex as u32)).collect();
-            points.extend(placed(index, &vertices));
-            last = view.snapshot.objects.get(index).map(|object| object.transform.position.map(f64::from));
-        }
-    } else if let Some(index) = index_of(&selection.active_object_id) {
-        if let Some(mesh) = loaded.mesh_at(index) {
-            let mut vertices = Vec::new();
-            for id in &selection.component_ids {
-                let held = component_vertices(mesh, &selection.granularity, *id);
-                last = median(&placed(index, &held));
-                vertices.extend(held);
+    for (index, id) in selection.component_ids.iter().enumerate() {
+        let held = component_vertices(mesh, &selection.granularity, *id);
+        if pivot == LowpolyPivot::Last && index + 1 == selection.component_ids.len() {
+            let mut selected = held.iter().copied().filter_map(place).peekable();
+            if selected.peek().is_some() {
+                last = Some(LowpolyPivot::Median.of_iter(selected, origin, None, world));
             }
-            vertices.sort_by_key(|vertex| vertex.0);
-            vertices.dedup_by_key(|vertex| vertex.0);
-            points = placed(index, &vertices);
         }
+        vertices.extend(held);
     }
-    if points.is_empty() {
-        return None;
-    }
-    let origin = index_of(&selection.active_object_id).and_then(|index| view.snapshot.objects.get(index)).map_or([0.0; 3], |object| object.transform.position.map(f64::from));
-    Some(to_view(LowpolyPivot::read(view.config).of(&points, origin, last, [0.0; 3])))
+    vertices.sort_unstable_by_key(|vertex| vertex.0);
+    vertices.dedup_by_key(|vertex| vertex.0);
+    let mut points = vertices.into_iter().filter_map(place).peekable();
+    points.peek()?;
+    Some(to_view(pivot.of_iter(points, origin, last, world)))
 }
 
-fn median(points: &[[f64; 3]]) -> Option<[f64; 3]> {
-    (!points.is_empty()).then(|| LowpolyPivot::Median.of(points, [0.0; 3], None, [0.0; 3]))
+/// 🧮️ Places one borrowed mesh vertex in the document coordinate frame used by the gumball.
+fn placed_pivot_vertex(mesh: &HalfedgeMesh, vertex: VertexId, transform: &semio_s_artifact_lowpoly_lowpoly_model::snapshot::LowpolyTransform, rotation: [f64; 4]) -> Option<[f64; 3]> {
+    let position = mesh.vertex_position(vertex).ok()?;
+    let scaled = std::array::from_fn(|axis| f64::from(position.0[axis] * transform.scale[axis]));
+    let rotated = rotate(rotation, scaled);
+    Some(std::array::from_fn(|axis| rotated[axis] + f64::from(transform.position[axis])))
 }
 
 fn component_vertices(mesh: &HalfedgeMesh, granularity: &str, id: u32) -> Vec<VertexId> {
@@ -308,20 +311,26 @@ fn gumball_frame(view: LowpolyView<'_>, loaded: &LowpolyDocument, selection: &Lo
         "local" => gumball::local_frame(rotation),
         "normal" if selection.granularity != MESH_GRANULARITY_OBJECT => {
             let Some(mesh) = loaded.mesh_at(index) else { return gumball::local_frame(rotation) };
-            let scale = object.transform.scale.map(f64::from);
-            let mut sum = [0.0_f64; 3];
-            for id in selected_normal_faces(mesh, &selection.granularity, &selection.component_ids) {
-                if let Ok(normal) = mesh.face_normal(FaceId(id)) {
-                    let scaled = std::array::from_fn(|axis| if scale[axis] == 0.0 { 0.0 } else { f64::from(normal.0[axis]) / scale[axis] });
-                    let turned = rotate(rotation, scaled);
-                    sum = std::array::from_fn(|axis| sum[axis] + turned[axis]);
-                }
-            }
+            let normals = selected_normal_faces(mesh, &selection.granularity, &selection.component_ids)
+                .into_iter().filter_map(|id| mesh.face_normal(FaceId(id)).ok().map(|normal| normal.0));
+            let sum = placed_normal_sum(normals, object.transform.scale.map(f64::from), rotation);
             gumball::normal_frame(to_view(sum))
         }
         "normal" => gumball::local_frame(rotation),
         _ => [0.0, 0.0, 0.0, 1.0],
     }
+}
+
+fn placed_normal_sum(normals: impl IntoIterator<Item = [f32; 3]>, scale: [f64; 3], rotation: [f64; 4]) -> [f64; 3] {
+    let mut sum = [0.0_f64; 3];
+    for normal in normals {
+        let scaled: [f64; 3] = std::array::from_fn(|axis| if scale[axis] == 0.0 { 0.0 } else { f64::from(normal[axis]) / scale[axis] });
+        let length = scaled.iter().map(|component| component * component).sum::<f64>().sqrt();
+        if length.is_finite() && length > 0.0 {
+            sum = std::array::from_fn(|axis| sum[axis] + scaled[axis] / length);
+        }
+    }
+    rotate(rotation, sum)
 }
 
 fn rotate(q: [f64; 4], v: [f64; 3]) -> [f64; 3] {
@@ -415,6 +424,22 @@ mod tests {
             let expected: Vec<u32> = serde_json::from_value(row["faces"].clone()).unwrap();
             let actual: Vec<u32> = selected_normal_faces(&mesh, row["mode"].as_str().unwrap(), &ids).into_iter().collect();
             assert_eq!(actual, expected);
+        }
+    }
+
+    #[test]
+    fn component_placed_normals_average_unit_directions() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🔣️normal-neighborhood.json")).unwrap();
+        for row in fixture["placedNormals"].as_array().unwrap() {
+            let normals: Vec<[f32; 3]> = serde_json::from_value(row["normals"].clone()).unwrap();
+            let scale: [f64; 3] = serde_json::from_value(row["scale"].clone()).unwrap();
+            let rotation: [f64; 4] = serde_json::from_value(row["rotation"].clone()).unwrap();
+            let expected: [f64; 3] = serde_json::from_value(row["direction"].clone()).unwrap();
+            let actual = placed_normal_sum(normals, scale, rotation);
+            let length = actual.iter().map(|component| component * component).sum::<f64>().sqrt();
+            for (actual, expected) in actual.into_iter().zip(expected) {
+                assert!(((if length > 0.0 { actual / length } else { 0.0 }) - expected).abs() < 1e-12);
+            }
         }
     }
 

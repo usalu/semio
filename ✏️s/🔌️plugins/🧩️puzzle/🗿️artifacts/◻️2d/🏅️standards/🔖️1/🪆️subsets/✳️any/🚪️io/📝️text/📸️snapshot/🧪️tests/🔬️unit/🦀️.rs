@@ -59,7 +59,7 @@ fn puzzle2d_projection_dsl_round_trips() {
     with_content.edges.push(Puzzle2dEdge { id: "e1".into(), source: "n1:v0".into(), target: "n2".into(), edge_kind: Some("edge.link".into()), source_tip: None, target_tip: Some("arrow".into()), visible: None, locked: None, ..Default::default() });
     with_content.meta = Puzzle2dMeta {
         manifest_id: Some("concrete-forest".into()),
-        kind_compatibility: vec![Puzzle2dKindCompatibility { source: "b-l".into(), target: "b-l".into(), bidirectional: true, important: false, specificity: Puzzle2dCompatSpecificity::Vortex }].into(),
+        kind_compatibility: vec![Puzzle2dKindCompatibility { source: "b-l".into(), target: "b-l".into(), bidirectional: true, important: false, specificity: Puzzle2dCompatSpecificity::Vortex, id: None, catalog_id: None }].into(),
         kind_catalogs: None,
     };
     semio_os_store_test_support::assert_dsl_round_trip(&with_content);
@@ -114,4 +114,17 @@ fn puzzle2d_dsl_parses_edge_with_all_connection_params() {
     assert_eq!(edge.tilt, 30.0);
     assert_eq!(edge.x, 4.0);
     assert_eq!(edge.y, 5.0);
+}
+
+/// 🗂️ The text snapshot retains independently owned definitions of the same handle kind.
+#[test]
+fn puzzle2d_owned_handle_kind_catalogs_round_trip_as_dsl() {
+    use crate::standards::v1::subsets::any::schema::records::{Puzzle2dCatalogHandleKind, Puzzle2dKindCatalogs};
+    let mut snapshot = Puzzle2dSnapshot::default();
+    let handles = [
+        Puzzle2dCatalogHandleKind { id: "shared.port".into(), catalog_id: Some("Catalog.α".into()), label: Some("Blue socket".into()), color: "#328aff".into(), ..Default::default() },
+        Puzzle2dCatalogHandleKind { id: "shared.port".into(), catalog_id: Some("Catalog.β".into()), label: Some("Gold socket".into()), color: "#dd9944".into(), ..Default::default() },
+    ].into_iter().collect();
+    snapshot.meta.kind_catalogs = Some(Puzzle2dKindCatalogs { handles, ..Default::default() });
+    assert_eq!(parse_dsl(&print_dsl(&snapshot)).expect("owned handle kinds parse"), snapshot);
 }

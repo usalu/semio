@@ -6,7 +6,7 @@ use super::*;
 
 // #region 🔖️Design
 /// 🔥️ Electric, gas or heat-pump heating coil; a heat pump's efficiency is its coefficient of performance.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, ToValueDerive, FromValueDerive, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, ToValueDerive, FromValueDerive, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value_derive::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
 pub struct AirHeatingCoilDesign {
     pub source: HeatSourceKind,
@@ -15,7 +15,7 @@ pub struct AirHeatingCoilDesign {
 }
 
 /// ❄️ Direct-expansion cooling coil with total capacity, electric COP and sensible heat ratio.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, ToValueDerive, FromValueDerive, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, ToValueDerive, FromValueDerive, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value_derive::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
 pub struct AirCoolingCoilDesign {
     pub capacity_w: f64,
@@ -24,7 +24,7 @@ pub struct AirCoolingCoilDesign {
 }
 
 /// 🌿️ When the outdoor air damper may open beyond its minimum.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, ToValueDerive, FromValueDerive, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, ToValueDerive, FromValueDerive, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value_derive::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
 pub enum AirEconomizerDesign {
     DifferentialDryBulb,
@@ -33,7 +33,7 @@ pub enum AirEconomizerDesign {
 }
 
 /// 🚪️ One terminal zone: its constant supply flow (per zone instance) and optional reheat coil.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, ToValueDerive, FromValueDerive, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, ToValueDerive, FromValueDerive, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value_derive::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
 pub struct AirTerminalDesign {
     pub zone_id: EntityId,
@@ -77,6 +77,54 @@ impl AirHeatingCoilDesign {
     }
 }
 
+/// 🧭️ Incremental terminal reference and flow validation with no retained allocation.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, ToValueDerive, FromValueDerive, semio_framework_value::RetireOwned)]
+pub struct AirTerminalValidationWork {
+    terminal: usize,
+    cursor: usize,
+    phase: u8,
+    multiplier: u32,
+    total_m3_s: f64,
+}
+
+impl AirTerminalValidationWork {
+    /// 🔄️ Examines at most one zone, loop reference or preceding terminal per funded turn.
+    pub fn step(&mut self, design: &AirSystemDesign, model: &Model, air_loop: &ModelAirLoop, grant: semio_framework_value::RetainedCloneGrant) -> Result<(bool, semio_framework_value::RetainedCloneProgress), &'static str> {
+        if grant.maximum_items < 1 || grant.maximum_depth < 1 { return Ok((false, Default::default())); }
+        if design.terminals.is_empty() || design.terminals.len() != air_loop.terminal_zone_ids.len() { return Err("air-design-terminals"); }
+        let progress = semio_framework_value::RetainedCloneProgress { copied_items: 1, ..Default::default() };
+        let Some(terminal) = design.terminals.get(self.terminal) else { return Ok((true, progress)); };
+        if !positive(terminal.supply_flow_m3_s) { return Err("air-design-terminals"); }
+        match self.phase {
+            0 => {
+                let zone = model.zones.get(self.cursor).ok_or("air-design-terminals")?;
+                self.cursor += 1;
+                if zone.id == terminal.zone_id { self.multiplier = zone.multiplier.max(1); self.cursor = 0; self.phase = 1; }
+            }
+            1 => {
+                let zone = air_loop.terminal_zone_ids.get(self.cursor).ok_or("air-design-terminals")?;
+                self.cursor += 1;
+                if *zone == terminal.zone_id { self.cursor = 0; self.phase = 2; }
+            }
+            _ => {
+                if self.cursor < self.terminal {
+                    if design.terminals[self.cursor].zone_id == terminal.zone_id { return Err("air-design-terminals"); }
+                    self.cursor += 1;
+                } else {
+                    self.total_m3_s += terminal.supply_flow_m3_s * f64::from(self.multiplier);
+                    self.terminal += 1;
+                    self.cursor = 0;
+                    self.phase = 0;
+                }
+            }
+        }
+        Ok((false, progress))
+    }
+
+    /// 📏️ Total supply flow after completion, including zone multipliers.
+    pub fn total_m3_s(&self) -> f64 { self.total_m3_s }
+}
+
 impl AirSystemDesign {
     /// ✅️ Checks the design against the model it belongs to; the error is a finding code.
     pub fn validate(&self, model: &Model) -> Result<(), &'static str> {
@@ -106,19 +154,11 @@ impl AirSystemDesign {
         if !(cooling && self.heating.is_none_or(|coil| coil.is_valid()) && self.terminals.iter().all(|terminal| terminal.reheat.is_none_or(|coil| coil.is_valid()))) {
             return Err("air-design-coil");
         }
-        let mut served = HashSet::new();
-        let mut total = 0.0;
-        for terminal in &self.terminals {
-            let zone = model.zones.iter().find(|zone| zone.id == terminal.zone_id).ok_or("air-design-terminals")?;
-            if !(served.insert(terminal.zone_id) && air_loop.terminal_zone_ids.contains(&terminal.zone_id) && positive(terminal.supply_flow_m3_s)) {
-                return Err("air-design-terminals");
-            }
-            total += terminal.supply_flow_m3_s * f64::from(zone.multiplier.max(1));
-        }
+        let mut terminals = AirTerminalValidationWork::default();
+        let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 0, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 1 };
+        while !terminals.step(self, model, air_loop, grant)?.0 {}
+        let total = terminals.total_m3_s();
         let design = air_loop.design_supply_air_flow_m3_s;
-        if served.is_empty() || served.len() != air_loop.terminal_zone_ids.len() {
-            return Err("air-design-terminals");
-        }
         if !(positive(design) && (total - design).abs() <= 1.0e-6 * design) {
             return Err("air-design-flow");
         }

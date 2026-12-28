@@ -339,7 +339,13 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttach
         held = null;
         session.pointerCancel?.(ev.pointerId);
       }
-      if (enablePointer) canvas.setPointerCapture(ev.pointerId);
+      if (enablePointer) {
+        try {
+          canvas.setPointerCapture(ev.pointerId);
+        } catch (error) {
+          if (ev.isTrusted || !(error instanceof DOMException) || error.name !== "NotFoundError") throw error;
+        }
+      }
       const verdict = gestures.down(gesturePoint(ev));
       if (verdict.kind === "pinchBegin") {
         held = null;

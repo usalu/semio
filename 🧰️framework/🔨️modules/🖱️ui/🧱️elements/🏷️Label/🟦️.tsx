@@ -40,39 +40,14 @@ export function useLabel(id: UiTranslationKey | UiRegisteredTranslationKey, opti
 export function useLabel(id: UiTranslationKey | UiRegisteredTranslationKey | undefined, options?: Record<string, unknown>): UiLabel | undefined;
 export function useLabel(id: UiTranslationKey | UiRegisteredTranslationKey | undefined, options?: Record<string, unknown>): UiLabel | undefined {
   const { t } = useUiTranslation();
-  const labelTier = activeUiDriver().labelTier;
-  if (!id) return undefined;
-  const value = t(id as UiTranslationKey, options);
-
-  if (typeof value === "string") return value as UiLabel;
-
-  if (value && typeof value === "object" && "label" in value) {
-    const label = value.label;
-
-    if (typeof label === "string") {
-      return label as UiLabel;
-    }
-
-    if (label && typeof label === "object") {
-      if (labelTier === "beginner" && "beginner" in label && label.beginner !== undefined) {
-        return String(label.beginner) as UiLabel;
-      }
-      if ("normal" in label && label.normal !== undefined) {
-        return String(label.normal) as UiLabel;
-      }
-      if ("beginner" in label && label.beginner !== undefined) {
-        return String(label.beginner) as UiLabel;
-      }
-    }
-  }
-
-  return undefined;
+  const labelTier = useUiDriver().labelTier;
+  return id ? resolveUiLabel(t(id as UiTranslationKey, options), labelTier) as UiLabel | undefined : undefined;
 }
 /** 🏷️ {@link useLabel} for a label interpolated per call — one label, many items (e.g. "{{label}} is waiting to start" for every page of a
  * list): returns a formatter bound to the current locale and label tier. */
 export function useLabelFormatter(id: UiTranslationKey | UiRegisteredTranslationKey): (options?: Record<string, unknown>) => UiLabel {
   const { t } = useUiTranslation();
-  const labelTier = activeUiDriver().labelTier;
+  const labelTier = useUiDriver().labelTier;
   return React.useCallback((options?: Record<string, unknown>) => (resolveUiLabel(t(id as UiTranslationKey, options), labelTier) ?? id) as UiLabel, [t, id, labelTier]);
 }
 /**
@@ -83,34 +58,9 @@ export function useLabelFormatter(id: UiTranslationKey | UiRegisteredTranslation
  * were a translation — unlike an engine's default missing-key behavior (answering the key itself).
  **/
 export function useIdLabel(id: string | undefined): UiLabel | undefined {
-  const { t, i18n } = useUiTranslation();
-  const labelTier = activeUiDriver().labelTier;
-  if (!id || !i18n.exists(id)) return undefined;
-  const value = t(id as UiTranslationKey);
-
-  if (typeof value === "string") return value as UiLabel;
-
-  if (value && typeof value === "object" && "label" in value) {
-    const label = value.label;
-
-    if (typeof label === "string") {
-      return label as UiLabel;
-    }
-
-    if (label && typeof label === "object") {
-      if (labelTier === "beginner" && "beginner" in label && label.beginner !== undefined) {
-        return String(label.beginner) as UiLabel;
-      }
-      if ("normal" in label && label.normal !== undefined) {
-        return String(label.normal) as UiLabel;
-      }
-      if ("beginner" in label && label.beginner !== undefined) {
-        return String(label.beginner) as UiLabel;
-      }
-    }
-  }
-
-  return undefined;
+  const instance = useUiI18nInstance();
+  const { labelTier } = useUiDriver();
+  return id && instance.exists(id) ? resolveUiLabel(instance.t(id), labelTier) as UiLabel | undefined : undefined;
 }
 /**
  * 🗃️ Resolves a localized string from a raw translation value and driver label tier.
@@ -122,14 +72,17 @@ export function resolveTranslationLabel(value: unknown): string | undefined {
 }
 /** ♿️ Resolves the user-facing caption for a control (i18n, explicit text, or `ui.*` fallback). */
 export function useControlAccessibleLabel(id: string | undefined, text?: string): string | undefined {
+  const { labelTier } = useUiDriver();
+  const instance = useUiI18nInstance();
+  const lookup = (key: string) => instance.exists(key) ? resolveUiLabel(instance.t(key), labelTier) : undefined;
   if (text !== undefined && text !== "") return text;
   if (!id || isInternalChromeControlId(id)) return undefined;
   const labelId = resolveControlLabelId(id);
-  const localized = useIdLabel(labelId);
+  const localized = lookup(labelId);
   if (localized) return localized;
   const panelKind = panelKindFromPanelToggleControlId(id);
   if (panelKind) {
-    const fromUiPanel = useIdLabel(`ui.panelToggle.${panelKind}`);
+    const fromUiPanel = lookup(`ui.panelToggle.${panelKind}`);
     if (fromUiPanel) return fromUiPanel;
     return humanizeEngagementStepId(panelKind);
   }
@@ -148,16 +101,19 @@ export interface ControlTooltipTextOptions {
 }
 /** 💡️ Resolves native hover tooltip text for icon-only chrome controls, appending hotkeys when present. */
 export function useControlTooltipText(id: string | undefined, text?: string, options?: ControlTooltipTextOptions): string | undefined {
+  return useControlLabels(id, text, options).tooltipText;
+}
+
+/** 🏷️ Shares one translated caption across a control's inline text, accessible name and hotkey hint. */
+export function useControlLabels(id: string | undefined, text?: string, options?: ControlTooltipTextOptions) {
   const driver = useUiDriver();
-  const inlineText = useControlInlineText(id, text);
   const accessibleLabel = useControlAccessibleLabel(id, text);
+  const inlineText = driver.labels === "icons" ? undefined : accessibleLabel;
   const hotkey = useControlHotkey(id);
-  if (driver.tooltips === "none") return undefined;
-  if (!options?.always && inlineText) return undefined;
-  const label = text ?? accessibleLabel;
-  if (!label) return undefined;
-  const resolvedHotkey = driver.hotkeys !== "none" ? hotkey : undefined;
-  return formatControlTooltipText({ label, hotkey: resolvedHotkey });
+  const tooltipText = driver.tooltips !== "none" && (options?.always || !inlineText) && accessibleLabel
+    ? formatControlTooltipText({ label: accessibleLabel, hotkey: driver.hotkeys !== "none" ? hotkey : undefined })
+    : undefined;
+  return { accessibleLabel, inlineText, tooltipText };
 }
 // Foundational internal components like Label.
 // Consumers MUST use these as building blocks for inputs.

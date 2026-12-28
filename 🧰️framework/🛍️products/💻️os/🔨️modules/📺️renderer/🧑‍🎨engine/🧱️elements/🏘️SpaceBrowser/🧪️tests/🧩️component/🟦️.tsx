@@ -475,7 +475,9 @@ describe("space browser surface", () => {
     const view = render(<BrowserHarness invite={{ spaceId: "space-mine", link: `${ORIGIN}/#semio-invite=${INVITE_TOKEN}`, copy: "idle" }} />);
     const list = view.container.querySelector<HTMLElement>('[data-element-alias="os.hub.spaces.list"]')!;
     expect(list.getAttribute("data-shared-border-cells")).toBe("");
-    expect(list.getAttribute("data-shared-border-frame")).toBe("");
+    expect(list.parentElement?.getAttribute("data-shared-border-frame")).toBe("");
+    expect(list.hasAttribute("data-shared-border-frame")).toBe(false);
+    expect(list.dataset.sharedBorderScroll).toBe("vertical");
     expect(list.getAttribute("data-orientation")).toBe("vertical");
     expect(list.className).not.toMatch(/\bgap-/u);
     const items = Array.from(list.querySelectorAll<HTMLElement>("[data-space-id]"));

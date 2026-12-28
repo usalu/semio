@@ -179,12 +179,12 @@ impl<'ctx> PointerCtx<'ctx> {
             drag.drag_data.clone()
         });
         if let Some(ref drag_data) = tree_drag_payload {
-            let graph_surfaces = self.surfaces.node_graph_states.iter().map(|(id, surface)| (id.as_str(), surface.bounds)).collect::<Vec<_>>();
-            semio_renderer_wgpu_engine_graph::node_graph::node_graph_sync_flow_widget_ghost(x, y, drag_data, &graph_surfaces);
-            drop(graph_surfaces);
-            self.surfaces.sync_world3d_catalogue_drop_preview(x, y, drag_data);
+            let target = self.input.scene_pointer_target_at(x, y, input, theme);
+            let graph = self.surfaces.graph_drop_surface(target.as_ref(), x, y).map(|(id, bounds, _)| (id, bounds));
+            semio_renderer_wgpu_engine_graph::node_graph::node_graph_sync_flow_widget_ghost(x, y, drag_data, graph.as_slice());
+            self.surfaces.sync_world3d_catalogue_drop_preview(target.as_ref(), x, y, drag_data);
         } else {
-            self.input.sync_world3d_catalogue_drop_preview_from_retained_ui(&mut self.surfaces);
+            self.input.sync_world3d_catalogue_drop_preview_from_retained_ui(&mut self.surfaces, input, theme);
         }
         let retained_drag_data = tree_drag_payload
             .is_none()

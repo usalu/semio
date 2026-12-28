@@ -455,10 +455,9 @@ impl Store {
     }
 
     fn recover(&self, interrupt: &dyn Interrupt) -> Result<(), StoreError> {
-        let _ = fs::remove_file(self.next_path());
         let data = match fs::File::open(self.stage_path()) {
             Ok(file) => read_bytes(file, interrupt)?,
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => { let _ = fs::remove_file(self.next_path()); return Ok(()); },
             Err(error) => return Err(error.into()),
         };
         let staged: Stage = serde_json::from_slice(&data)
@@ -478,14 +477,30 @@ impl Store {
             Err(error) => return Err(error.into()),
         };
         let size = content.len() as u64;
-        if size < staged.prior_size || size > staged.prior_size + staged.batch_size as u64 {
+        let end = staged.prior_size.checked_add(staged.batch_size as u64).ok_or_else(|| StoreError::Corrupt("invalid append stage".into()))?;
+        if size < staged.prior_size {
             return Err(StoreError::Corrupt("staged append size".into()));
         }
         let prior_size = staged.prior_size as usize;
         if checked_digest(&content[..prior_size], interrupt)? != staged.prior_checksum {
             return Err(StoreError::Corrupt("staged append prefix".into()));
         }
-        let committed = size == staged.prior_size + staged.batch_size as u64
+        if size > end {
+            let end = end as usize;
+            if (!staged.prior_exists && prior_size != 0) || (prior_size > 0 && content[prior_size - 1] != b'\n') || content[end - 1] != b'\n' || checked_digest(&content[prior_size..end], interrupt)? != staged.batch_checksum {
+                return Err(StoreError::Corrupt("staged append successor".into()));
+            }
+            match self.replay_locked(interrupt) {
+                Ok(_) => {},
+                Err(StoreError::Duplicate(_)) => return Err(StoreError::Corrupt("staged append successor".into())),
+                Err(error) => return Err(error),
+            }
+            check(interrupt)?;
+            fs::remove_file(self.stage_path())?;
+            return Ok(());
+        }
+        let _ = fs::remove_file(self.next_path());
+        let committed = size == end
             && checked_digest(&content[prior_size..], interrupt)? == staged.batch_checksum;
         check(interrupt)?;
         if !committed && size != staged.prior_size {

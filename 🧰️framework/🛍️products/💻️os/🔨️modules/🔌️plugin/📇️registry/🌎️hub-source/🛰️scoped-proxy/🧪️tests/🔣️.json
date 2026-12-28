@@ -1,0 +1,42 @@
+[
+  {
+    "name": "query",
+    "suffix": "?x=1",
+    "status": 404
+  },
+  {
+    "name": "fragment",
+    "suffix": "#x",
+    "status": 404
+  },
+  {
+    "name": "extra segment",
+    "suffix": "/not-a-digest",
+    "status": 404
+  },
+  {
+    "name": "malformed escape",
+    "suffix": "/%ZZ",
+    "status": 404
+  },
+  {
+    "name": "encoded slash",
+    "suffix": "/%2F",
+    "status": 404
+  },
+  {
+    "name": "trailing slash",
+    "suffix": "/",
+    "status": 404
+  },
+  {
+    "name": "empty query",
+    "suffix": "?",
+    "status": 404
+  },
+  {
+    "name": "empty fragment",
+    "suffix": "#",
+    "status": 404
+  }
+]

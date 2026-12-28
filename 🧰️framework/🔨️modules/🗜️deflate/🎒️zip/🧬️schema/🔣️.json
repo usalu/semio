@@ -1,0 +1,159 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ZipEntryStep",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "actions",
+    "copyBytes",
+    "work",
+    "read",
+    "written",
+    "done"
+  ],
+  "properties": {
+    "actions": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "copyBytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "work": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "read": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "written": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "done": {
+      "type": "boolean"
+    }
+  },
+  "$defs": {
+    "DirectoryBudget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reads",
+        "work",
+        "readWork",
+        "items",
+        "copyBytes"
+      ],
+      "properties": {
+        "reads": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "work": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "readWork": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "items": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "copyBytes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "DirectoryProgress": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reads",
+        "work",
+        "done",
+        "items",
+        "copyBytes"
+      ],
+      "properties": {
+        "reads": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "work": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "done": {
+          "type": "boolean"
+        },
+        "entry": {
+          "$ref": "#/$defs/IndexedEntry"
+        },
+        "items": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "copyBytes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "IndexedEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "nameStart",
+        "nameEnd",
+        "method",
+        "crc",
+        "compressedLen",
+        "rawLen",
+        "directory"
+      ],
+      "properties": {
+        "nameStart": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "nameEnd": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "dataStart": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "dataEnd": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "method": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "crc": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "compressedLen": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rawLen": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "directory": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

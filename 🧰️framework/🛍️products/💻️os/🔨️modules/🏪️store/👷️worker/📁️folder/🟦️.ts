@@ -1,3 +1,4 @@
+import { publishTrackedArchiveV1 } from "./📬️archive-receipt/🟦️.ts";
 import { fetchWithTimeout } from "@semio-tech/framework";
 import type { PersistenceBinding } from "../../../../🟦️";
 import type { FolderCanonicalBootstrapMirrorOwner } from "./🏷️mirror-owner/🟦️.ts";
@@ -73,12 +74,12 @@ export async function publishFolderCanonicalBootstrapMirror(state: ArtifactState
  * before, announces `documentArchiveAbsent` once; a later empty answer only forgets the archive the folder held. Any answer
  * is ignored if a write landed while that read was in flight. The first archive read is announced even when edits are already
  * pending: nothing was read before them, so nothing diverged, and the program has to merge it before anything is written. */
-export async function pollFolderOnce(state: ArtifactState, binding: ArchiveBinding): Promise<void> {
+export async function pollFolderOnce(state: ArtifactState, binding: ArchiveBinding): Promise<boolean> {
   try {
     const held = state.folderArchive;
     const response = await archiveRequest(state, binding, undefined, [], !state.folderBootstrapped);
     if (response.status === 204 || response.status === 404) {
-      if (state.folderArchive !== held) return;
+      if (state.folderArchive !== held) return true;
       if (!state.folderBootstrapped) emitEvent(state, { kind: "documentArchiveAbsent" });
       state.folderBootstrapped = true;
       if (held !== null) state.folderArchive = null;
@@ -86,31 +87,33 @@ export async function pollFolderOnce(state: ArtifactState, binding: ArchiveBindi
         resumeBlockedFolderArchive(state, binding);
         setStatus(state, { writeFailure: undefined });
       } else if (held !== null) setStatus(state, {});
-            seedConfigFacet(state, null);
-return;
+      seedConfigFacet(state, null);
+      return true;
     }
     if (!response.ok) throw archiveFailure("folder backbone read failed", response);
     const archive = new Uint8Array(await response.arrayBuffer());
-    if (state.folderArchive !== held) return;
+    if (state.folderArchive !== held) return true;
     decodeDocumentArchiveBytes(archive);
     if (state.follows()) state.followedPeer = true;
     const echo = state.folderArchive !== null && equalByteArrays(state.folderArchive, archive);
     if (!echo && state.folderBootstrapped && state.facetBacklog.length === 0 && (binding.kind !== "browser" || state.folderArchive !== null) && !state.followedPeer && folderWorkUnacknowledged(state)) {
       setStatus(state, { writeFailure: { code: "external-divergence" } });
-      return;
+      return false;
     }
     state.folderArchive = archive;
     state.folderBootstrapped = true;
-    if (!echo) emitEvent(state, { kind: "documentArchiveReplaced", archive });
+    if (!echo) publishTrackedArchiveV1(state, archive);
     resumeBlockedFolderArchive(state, binding);
     if (echo) resumeFollowedArchive(state, binding);
     if (state.status.writeFailure?.code === "external-divergence" || state.status.writeFailure?.code === "folder-unreadable") setStatus(state, { writeFailure: undefined });
     else setStatus(state, {});
-      if (!echo || state.facetValue === undefined) seedConfigFacet(state, archive);
-} catch (error) {
-    if (state.docAbort.signal.aborted) return;
+    if (!echo || state.facetValue === undefined) seedConfigFacet(state, archive);
+    return true;
+  } catch (error) {
+    if (state.docAbort.signal.aborted) return false;
     console.error("[backbone-worker] folder poll failed", state.config.documentId, error);
     setStatus(state, { writeFailure: { code: (error as { saveFailureCode?: string }).saveFailureCode ?? "folder-unreadable" } });
+    return false;
   }
 }
 

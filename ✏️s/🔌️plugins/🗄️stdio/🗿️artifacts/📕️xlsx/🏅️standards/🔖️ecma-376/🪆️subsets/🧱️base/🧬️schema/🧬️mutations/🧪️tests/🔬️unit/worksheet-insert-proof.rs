@@ -133,7 +133,7 @@ fn worksheet_append_inventory_refuses_stale_or_occupied_package_rows() {
         let relationship = &mut package.relationships.as_mut().unwrap().modified[0].patch.relationships.inserted[0];
         let part = &mut diff.xml_parts.as_mut().unwrap().inserted[0];
         match case["change"].as_str().unwrap() {
-            "none" => {},
+            "none" => { part.index = case["partIndex"].as_u64().unwrap() as usize; },
             "wrongWorkbook" => workbook_part = original.xml_parts.iter().position(|part| part.path != workbook_path).unwrap(),
             "occupiedId" => relationship.row.id.clone_from(&original.opc.relationships_for(workbook_path)[0].id),
             "relationshipIndex" => relationship.index = usize::MAX,
@@ -157,7 +157,8 @@ fn worksheet_append_inventory_refuses_stale_or_occupied_package_rows() {
             assert_eq!(actual.is_some(), expected, "{case}");
             if let Some(inventory) = actual {
                 assert_eq!(inventory.workbook_part, workbook_part);
-                assert_eq!(inventory.part_ordinal, 2);
+                assert_eq!(inventory.part_ordinal, case["partOrdinal"].as_u64().unwrap() as usize);
+                assert_eq!(inventory.part_insert_index, case["partIndex"].as_u64().unwrap() as usize);
                 assert_eq!(original.opc.relationships.as_rows()[inventory.relationship_owner].0, workbook_path);
                 assert!(cursor.advance(&original.clone(), workbook_part, &diff, grant).is_err());
             }

@@ -167,9 +167,9 @@ test("a collection removes retired roots, aged and over-budget units and undecla
  expect(result.removed.map(row=>row.target+"/"+row.name+":"+row.reason).sort()).toEqual(planned.removed.map(row=>row.target+"/"+row.name+":"+row.reason).sort());
  expect(existsSync(join(workspace,"r/cache/old"))).toBe(false);
  expect(existsSync(join(workspace,"r/cache/tools/dead"))).toBe(false);
- expect(sorted(join(workspace,"r/cache/tools"))).toEqual(["play","young"]);
+ expect(sorted(join(workspace,"r/cache/tools"))).toEqual(["mystery","play","young"]);
  expect(sorted(join(workspace,"r/cache/tools/play"))).toEqual(["new"]);
- expect(existsSync(join(workspace,"r/cache/e1"))).toBe(false);
+ expect(existsSync(join(workspace,"r/cache/e1"))).toBe(true);
  expect(existsSync(join(workspace,"r/cache/e2"))).toBe(true);
  expect(existsSync(join(workspace,"r/cache/.DS_Store"))).toBe(true);
  expect(sorted(join(workspace,"r/cache/t1"))).toEqual(["fine","quiet"]);
@@ -411,7 +411,7 @@ test("a collection records the sizes it saw and forgets what it removed, and the
  expect(result.failed).toEqual([]);
  expect(records.t1).toEqual({usedBytes:fine,partial:false,atMs:now});
  expect(records["retired:repository:old"]).toBeUndefined();
- expect(records["undeclared:repository:e1"]).toBeUndefined();
+ expect(records["undeclared:repository:e1"]).toMatchObject({atMs:now});
  expect(records["undeclared:repository:e2"]).toMatchObject({atMs:now});
  expect(readdirSync(join(workspace,"r/cache")).filter(name=>name.endsWith(".tmp"))).toEqual([]);
  await recordCacheSizesV1(workspace,ledger,{t1:null,"x:y":{usedBytes:1,partial:true,atMs:5}});

@@ -143,7 +143,7 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
       }
       const applyResponseAs = (owner: ReturnType<typeof captureEffectOwner>): EffectInvocationSink => async (response, target) => {
         applyHistoryPatch(response.historyPatch, false, { pluginId: target.pluginId, instanceId: target.instanceId });
-        applyLeftoverInteractionView(response.output);
+        applyLeftoverInteractionView(response.output, undefined, target);
         const started = startedTypedOperationV1(response.output);
         if (started) noteShellOperationCauseV1(target.pluginId, target.instanceId, started.operation, owner.inputSeq);
         await applyHostEffects(response.requestedEffects ?? [], target, resolveUiDirtyScope(response.uiScope), owner);
@@ -184,10 +184,11 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
           const toolId = effect.setActiveTool.toolId;
           const emitter = effectProgramV1(core, baseSession);
           if (!emitter) continue;
-          const changed = (emitter.toolCell.read().value ?? "") !== toolId;
-          nextViewState = applySetActiveToolEffect({ program: emitter, writeToolRegister, effect, nextViewState });
+          const applied = applySetActiveToolEffect({ program: emitter, writeToolRegister, effect, nextViewState });
+          nextViewState = applied.viewState;
+          if (!applied.changed) continue;
           const program = loadedPlugins.find((entry) => entry.handle.pluginId === baseSession.pluginId)?.handle;
-          if (!changed || !program) continue;
+          if (!program) continue;
           const resolved = { ...resolvedTargetViewState(baseSession), activeToolId: toolId || undefined };
           const windowId = toolNotificationWindowV1(baseSession.viewState.windowId, resolvedTargetViewState(baseSession, true).windowId, resolved.windowInstances);
           const target = { ...baseSession, viewState: (windowId ? windowViewContext(resolved, windowId) : undefined) ?? resolved };

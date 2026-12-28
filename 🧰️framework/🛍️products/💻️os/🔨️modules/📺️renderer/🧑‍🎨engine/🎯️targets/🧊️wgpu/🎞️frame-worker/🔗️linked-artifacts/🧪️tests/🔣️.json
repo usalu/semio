@@ -1,0 +1,37 @@
+{
+  "document": {
+    "documentId": "drawing",
+    "storage": "folder",
+    "target": "/work/project",
+    "surface": {
+      "pluginId": "fixture",
+      "appId": "s.stdio.epw@energyplus/*#editor"
+    },
+    "schema": "fixture.schema"
+  },
+  "archive": [
+    0,
+    1,
+    127,
+    255
+  ],
+  "baseRevision": "9007199254740993",
+  "instance": 17,
+  "plugin": "fixture",
+  "app": "s.stdio.epw@energyplus/*#editor",
+  "link": {
+    "target": {
+      "artifactId": "drawing",
+      "dialect": {
+        "artifactKind": "s.stdio.epw",
+        "standard": "energyplus",
+        "subset": "*"
+      }
+    },
+    "pin": {
+      "kind": "head"
+    },
+    "role": "weather"
+  },
+  "schema": "fixture.schema"
+}

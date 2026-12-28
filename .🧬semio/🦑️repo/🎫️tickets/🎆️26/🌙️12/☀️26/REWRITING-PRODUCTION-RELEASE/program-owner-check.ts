@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import Ajv from "ajv";
+const { spawnedIdOfWindowInstanceV1, SPAWNED_WINDOW_SEPARATOR, bindingRosterKeyV1, retiredBindingsV1 } = await import(process.cwd()+"/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🗃️state-shapes/program-owner.ts");
+const rows = JSON.parse(await readFile(new URL("./program-owner-fixture.json", import.meta.url), "utf8"));
+const validate = new Ajv().compile({type:"array",items:{type:"object",required:["window","ids","expected"],properties:{window:{type:"string"},ids:{type:"array",items:{type:"string"}},expected:{anyOf:[{type:"string"},{type:"null"}]}}}});
+assert.equal(validate(rows),true,JSON.stringify(validate.errors));
+assert.equal(SPAWNED_WINDOW_SEPARATOR,"::");
+for (const row of rows) assert.equal(spawnedIdOfWindowInstanceV1(row.window,row.ids),row.expected);
+const before = [{id:"slot",pluginId:"p",appId:"a",instanceId:1}];
+assert.deepEqual(retiredBindingsV1(before,[{...before[0]}]),[]);
+assert.deepEqual(retiredBindingsV1(before,[{...before[0],instanceId:2}]),before);
+assert.notEqual(bindingRosterKeyV1(before),bindingRosterKeyV1([{...before[0],instanceId:2}]));
+console.log(JSON.stringify({cases:rows.length,result:"passed"}));

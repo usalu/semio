@@ -48,8 +48,13 @@ export function handleBrowserActorUiPatchMessage({ openDocumentSessionsRef, brow
       const currentEntry = openDocumentSessionsRef.current.get(runtimeKey);
       const currentActor = browserActorUiByRuntimeKeyRef.current.get(runtimeKey);
       if (!isWorkerCurrent() || currentEntry !== entry || currentActor?.actions !== actions || currentActor.clientInstanceId !== entry.clientInstanceId || currentActor.sessionInstanceId !== entry.session.instanceId) return;
-      const { kind: _kind, payload: _payload, commitWitness: _witness, ...owner } = request;
+      const { actionSequence, activationGeneration, appChannelVersion, instanceId, scope, surfaceRevision, verifiedSurfaceId } = request;
+      const owner = { actionSequence, activationGeneration, appChannelVersion, instanceId, scope, surfaceRevision, verifiedSurfaceId };
       worker.postMessage({ wire: encodeBackboneWorkerRequest({ kind: "browser-actor-witness-cancel", clientInstanceId: entry.clientInstanceId, owner }) });
+    }, receipt => {
+      if (!isWorkerCurrent()) return false;
+      worker.postMessage({ wire: encodeBackboneWorkerRequest({ ...receipt, clientInstanceId: entry.clientInstanceId }) });
+      return true;
     });
     const queries = new BrowserDocumentQueryMailbox(request => worker.postMessage({ wire: encodeBackboneWorkerRequest(request) }));
     browserActorUiByRuntimeKeyRef.current.set(runtimeKey, { clientInstanceId: message.clientInstanceId, activationGeneration: message.activationGeneration, verifiedSurfaceId: message.verifiedSurfaceId, scope: { ...message.scope }, sessionInstanceId: entry.session.instanceId, windows: applied.stores.windows, panels: applied.stores.panels, sections: applied.stores.sections, identity: null, actions, queries });

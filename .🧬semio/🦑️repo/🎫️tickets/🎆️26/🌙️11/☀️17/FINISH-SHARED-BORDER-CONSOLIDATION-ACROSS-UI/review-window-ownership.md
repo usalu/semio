@@ -1,0 +1,28 @@
+# Window routing, draft isolation and import feedback
+
+## Tool and action routing
+
+The [window builder](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🟠️mode-windows/🟦️.tsx) now passes tools declared by the active mode to the shared multilingual search index. The app supplies the tool register. Each window supplies its own utility register and fault. Both primary and spawned windows consult the current registers on blur. The [search transition fixture](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🛣️route-and-chrome/🧪️tests/🧫️fixtures/window-search.json) and [hook tests](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🟠️mode-windows/🧪️tests/🟦️.tsx) cover active interactions, old callbacks after a switch away and back, and removal. A selection made before a peer window started its own interaction used to dispatch twice. Retiring the old callbacks now leaves one intentional dispatch with the correct window provenance.
+
+The wider suite exposed conflicting versions of the search and fault interfaces in the shared tree. The shell's own root now anchors the gesture and transfer paths. The catalogue still reserves idle input for commands. Running interactions retain their own values.
+
+## Local text editing
+
+The [text editor](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/✏️TextEditor/🟦️.tsx) mounts its session for one window, controller and surface. The [fixture](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/✏️TextEditor/🧪️tests/🧫️fixtures/📝️explicit-draft/🪟️windows.json) and [mounted checks](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/✏️TextEditor/🧪️tests/📝️explicit-draft/🟦️.tsx) exposed four failures. Delayed Apply admission could overwrite another window or a replacement document, and failure descriptions could resolve to the wrong field. Updates now follow the retained draft's listeners, with a separate publication snapshot for each owner. Input, rename and recovery IDs are local to the mount. A user can switch back and recover the original draft and failure.
+
+Editor diagnostics and peer caret names now use the nearest translation provider. Before the change the English and German editors both displayed combined diagnostic labels and English carets. The same locale source now drives [peer overlays](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/👕️canvas-presence/🟦️.tsx), the [canvas navigator](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗺️navigator/🟦️.tsx), [view menu](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🟠️context-menu/🟦️.tsx) and [3D editor](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🟦️.tsx). Terrain contour sprites still consult the page locale. A separate 3D rendering check remains necessary.
+
+## Transfers and verification
+
+The shared tree had a single-picture presentation alongside the multi-transfer store. The [window progress strip](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🫥️pending-picture/🟦️.tsx) now subscribes to the [same store](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🫥️pending-picture/🟦️.ts) as the paint overlay. Each transfer has a named cancel button. Progress becomes indeterminate during processing. Changing documents hides other previews. An unrelated layer cannot dismiss a transfer. See [import checks](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🧪️tests/🫥️pending-import/🟦️.tsx) and [transfer identity](import-identity.md).
+
+- 64 tests passed in seven text, presence, navigation and archive suites. Archive helpers and their own tests appeared in the shared worktree during verification. The duplicate local test was removed and the maintained checks ran against the shared implementation.
+- 53 tests passed in five import suites, including Chromium desktop and touch geometry for ten concurrent transfers.
+- 29 tests passed in two search suites. The broader renderer suite passed 982 tests in 48 files. These counts overlap.
+- Three focused TypeScript runs selected 13, 10 and 5 files respectively and reported zero errors. The test process also reported multiple Three.js instances.
+
+## Native verification
+
+Run 20261228T120003559Z-37207-rc814n stopped before tests with a missing fixture and private module errors in the Pack companion crate. The missing [UTF-8 fixture](../../../../../../../🧰️framework/🔨️modules/🎒️pack/🌱️value/🛫️encode/🫳️borrowed/⏳️cursor/🧪️tests/🧫️fixtures/🌧️native-chunks/🔣️.json) now covers four encodings and four output widths. The [independent byte check](native-chunks.cjs) passed all 16 cases. The registered tests also exist directly in the owning cursor crate, where they can access the private implementation. Its Cargo run includes the original two filters and the native chunked text test. The companion package itself remains unresolved.
+
+Run 20261228T115403520Z-22046-gvxjv1 stopped at a missing ByteTreeRangeDemand re-export. The shared mutation module now exports it. The navigation check was requeued after the failed run ended. Five native commands remain pending or compiling. No native success is inferred from browser tests. The broader consolidation remains open.

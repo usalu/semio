@@ -1,0 +1,74 @@
+{
+  "objects": [
+    {
+      "id": "shape",
+      "pane": "cad-play-shape"
+    },
+    {
+      "id": "wall-a",
+      "pane": "cad-play-building"
+    },
+    {
+      "id": "wall-b",
+      "pane": "cad-play-building"
+    }
+  ],
+  "cases": [
+    {
+      "name": "same pane shown",
+      "pane": "cad-play-shape",
+      "selected": [
+        "shape"
+      ],
+      "hidden": [],
+      "disabled": []
+    },
+    {
+      "name": "other pane",
+      "pane": "cad-play-building",
+      "selected": [
+        "shape"
+      ],
+      "hidden": [],
+      "disabled": [
+        "zoomSelection",
+        "isolateSelection"
+      ]
+    },
+    {
+      "name": "no selection",
+      "pane": "cad-play-building",
+      "selected": [],
+      "hidden": [],
+      "disabled": [
+        "zoomSelection",
+        "isolateSelection",
+        "deleteObject",
+        "cut"
+      ]
+    },
+    {
+      "name": "one visible building object",
+      "pane": "cad-play-building",
+      "selected": [
+        "wall-b"
+      ],
+      "hidden": [],
+      "disabled": []
+    },
+    {
+      "name": "selected object isolated away",
+      "pane": "cad-play-building",
+      "selected": [
+        "wall-b"
+      ],
+      "hidden": [
+        "wall-b"
+      ],
+      "disabled": [
+        "zoomSelection",
+        "isolateSelection"
+      ]
+    }
+  ]
+}

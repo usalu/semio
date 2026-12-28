@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import Ajv2020 from "ajv/dist/2020.js";
+import userEvent from "@testing-library/user-event";
 import { cleanup, fireEvent, render, screen } from "@semio-tech/ui-react/test";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createAccessibilityMirror } from "@semio-tech/framework-renderer-wgpu/accessibility-mirror";
@@ -15,7 +16,8 @@ afterEach(() => {
 });
 
 describe("EventFeed accessible entry parity", () => {
-  it("validates the neutral entry contract and mounts the actual React role, name, and action", () => {
+  it("validates the neutral entry contract and mounts the actual React role, name, and action", async () => {
+    const user = userEvent.setup();
     vi.spyOn(Date.prototype, "toLocaleTimeString").mockReturnValue(fixture.acceptedTimeLabel);
 
     for (const row of fixture.cases) {
@@ -35,9 +37,8 @@ describe("EventFeed accessible entry parity", () => {
       if (row.expected.role === "button") {
         const entry = screen.getByRole("button", { name: row.expected.accessibleName! });
         expect(entry.tabIndex).toBe(0);
-        fireEvent.click(entry);
-        fireEvent.keyDown(entry, { key: "Enter" });
-        fireEvent.keyDown(entry, { key: " " });
+        await user.click(entry);
+        await user.keyboard("{Enter}[Space]");
         expect(onAction).toHaveBeenCalledTimes(3);
         for (const call of onAction.mock.calls) expect(call).toEqual([row.expected.action]);
       } else {

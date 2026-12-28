@@ -23,6 +23,17 @@ describe("👻️ board catalogue drop geometry", () => {
     expect(boardCatalogueDropPointOverRect(10, 121, rect)).toBe(false);
   });
 
+  it("keeps a remounted pane registered when its predecessor retires", () => {
+    const retire = registerBoardCatalogueDropHost("board", "main", () => false);
+    const release = registerBoardCatalogueDropHost("board", "main", () => true);
+    retire();
+    try {
+      expect(boardCatalogueDropHostContainsPoint("board", 10, 20)).toBe(true);
+    } finally {
+      release();
+    }
+  });
+
   it("registerBoardCatalogueDropHost keeps sibling panes from clearing a shared ghost", () => {
     const unregisterA = registerBoardCatalogueDropHost("ctrl", "pane.a", (x, y) => x >= 0 && x < 100 && y >= 0 && y < 100);
     const unregisterB = registerBoardCatalogueDropHost("ctrl", "pane.b", (x, y) => x >= 100 && x < 200 && y >= 0 && y < 100);

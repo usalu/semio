@@ -3,10 +3,12 @@
 /** 🔎️ What a canvas holds right now: a running gesture, and whether Tab has a target on it. */
 export type GestureProbeV1 = () => { readonly running: boolean; readonly cycle: boolean };
 
-const probes = new Map<string, Set<GestureProbeV1>>();
+const probesByShell = new WeakMap<object, Map<string, Set<GestureProbeV1>>>();
 
 /** 📡️ Registers one canvas of `windowId` and returns its removal. */
-export function registerGestureProbeV1(windowId: string, probe: GestureProbeV1): () => void {
+export function registerGestureProbeV1(windowId: string, probe: GestureProbeV1, shell: object): () => void {
+  const probes = probesByShell.get(shell) ?? new Map<string, Set<GestureProbeV1>>();
+  probesByShell.set(shell, probes);
   const owners = probes.get(windowId) ?? new Set<GestureProbeV1>();
   probes.set(windowId, owners.add(probe));
   return () => {
@@ -16,20 +18,20 @@ export function registerGestureProbeV1(windowId: string, probe: GestureProbeV1):
 }
 
 /** 🎯️ Only the addressed window can report a running gesture. */
-export function windowGestureRunningV1(windowId: string | null | undefined): boolean {
+export function windowGestureRunningV1(windowId: string | null | undefined, shell: object): boolean {
   if (!windowId) return false;
-  for (const probe of probes.get(windowId) ?? []) if (probe().running) return true;
+  for (const probe of probesByShell.get(shell)?.get(windowId) ?? []) if (probe().running) return true;
   return false;
 }
 
 /** 🧭️ Selects the first addressed window whose canvas holds a running gesture. */
-export function gestureWindowV1(windowIds: readonly (string | null | undefined)[]): string | null {
-  return windowIds.find(windowGestureRunningV1) ?? null;
+export function gestureWindowV1(windowIds: readonly (string | null | undefined)[], shell: object): string | null {
+  return windowIds.find(id => windowGestureRunningV1(id, shell)) ?? null;
 }
 
 /** 🔁️ Whether Tab has a target on the canvas of `windowId`. */
-export function cycleWindowV1(windowId: string | null): boolean {
-  return windowId !== null && [...(probes.get(windowId) ?? [])].some((probe) => probe().cycle);
+export function cycleWindowV1(windowId: string | null, shell: object): boolean {
+  return windowId !== null && [...(probesByShell.get(shell)?.get(windowId) ?? [])].some((probe) => probe().cycle);
 }
 
 /** 🖼️ The window of the drawing surface `target` is focused in, `null` off any drawing surface. */
@@ -108,6 +110,26 @@ export function resolveGestureKeyV1(state: GestureKeyStateV1): GestureKeyDecisio
   if (key === "Tab" && bound !== null) return state.surface && state.cycle ? { kind: "dispatch", actionId: bound } : { kind: "native" };
   if (key === " " && !state.modified && bound !== null) return { kind: "tap", actionId: bound };
   return { kind: "continue" };
+}
+
+/** ⏯️ A Space gesture can finish once, in the shell and mounted window that received the press. */
+export function createGestureTapV1() {
+  let pending: { windowId: string; kind: string; run: () => void } | undefined;
+  return {
+    hold(windowId: string, kind: string, run: () => void) {
+      pending = { windowId, kind, run };
+    },
+    cancel() {
+      pending = undefined;
+    },
+    release(ownsInput: boolean, windowId: string | null, kind: string | undefined): boolean {
+      const tap = pending;
+      pending = undefined;
+      if (!ownsInput || !tap || tap.windowId !== windowId || tap.kind !== kind) return false;
+      tap.run();
+      return true;
+    },
+  };
 }
 
 /** 👆️ Focuses a pressed drawing surface, but leaves a focused entry line where the typing goes on. */

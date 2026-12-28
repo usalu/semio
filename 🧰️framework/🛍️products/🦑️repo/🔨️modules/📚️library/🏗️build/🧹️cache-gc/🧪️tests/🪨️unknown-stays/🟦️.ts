@@ -1,4 +1,4 @@
-/** 🪨️ Contract: no collection removes anything below the checkout cache root that the ledger does not name, whatever its age and however little room is left; it names each with size and age in English and German. Declared units and retired roots go as before, other roots are unchanged. Equals an independent Python model.
+/** 🪨️ Contract: no collection removes anything below any cache root that the ledger does not name, whatever its age and however little room is left; it names each with size and age in English and German. Declared units and retired roots go as before. Equals an independent Python model.
  * @see ./🔣️.json, ./🐍️.py, ../../🏃️runner/🟦️.ts */
 import {spawnSync} from "node:child_process";
 import {existsSync,mkdirSync,mkdtempSync,rmSync,utimesSync,writeFileSync} from "node:fs";
@@ -33,8 +33,9 @@ test("a year-old unknown entry below the checkout cache stays and is named under
    for(const path of expected[at]!.named){
     const line=lines.filter(line=>line.includes(path+" ("));
     expect(line,`${label} ${path}`).toHaveLength(1);
-    expect(line[0],label).toContain(language==="en"?"never removed automatically":"wird nie automatisch entfernt");
-    expect(line[0],label).toMatch(language==="en"?/last used 36\d days ago/u:/zuletzt vor 36\d Tagen/u);
+    expect(line[0],label).toContain(language==="en"?"so no program deletes it":"deshalb löscht ihn kein Programm");
+    expect(line[0],label).toMatch(language==="en"?/unused for 87\d\d h\)/u:/seit 87\d\d h unbenutzt\)/u);
+    expect(line[0],label).not.toMatch(/\brm\b|rmdir|repo cache/u);
     expect(line[0],label).toMatch(/\d+(\.\d+)? (B|KiB|MiB)/u);
    }
    expect(result.removed.filter(row=>row.target==="native:undeclared"),label).toEqual([]);

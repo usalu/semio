@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, it, expect } from "bun:test";
-import { clearColorResolveCache, resolveColorHex, resolveSemanticColorHex, resolveSpatialAxisColors, SPATIAL_AXIS_COLOR_REFS, resolveColorRgba, serializeCanvasThemeJson, STYLING_BOARD_PALETTES, STYLING_TOKENS, syncSessionCanvasTheme } from "../../../📦️packages/🟦️typescript/🟦️.ts";
+import { applyUiThemeToRoot, clearUiThemeFromRoot, semioTheme, clearColorResolveCache, resolveColorHex, resolveSemanticColorHex, resolveSpatialAxisColors, SPATIAL_AXIS_COLOR_REFS, resolveColorRgba, serializeCanvasThemeJson, STYLING_BOARD_PALETTES, STYLING_TOKENS, syncSessionCanvasTheme } from "../../../📦️packages/🟦️typescript/🟦️.ts";
 import { paletteCss, uiCss } from "../🧰️suite-build-server/🟦️.ts";
 
 describe("styling resolve", () => {
@@ -88,11 +88,13 @@ describe("styling resolve", () => {
   });
 
   it("keeps scrolled-into-view rows of a panel clear of the tab strip it scrolls under", () => {
+    expect(uiCss).toContain("--panel-scroll-end: var(--window-frame-bottom-clearance, 0px);");
+    expect(uiCss).toContain("--panel-scroll-end: max(0px, var(--window-frame-bottom-clearance, 0px) - var(--footer-band-height));");
     expect(uiCss).toMatch(
-      /\[data-slot="panel-content"\] > \[data-slot="scroll-area"\],\s*\[data-slot="panel-content"\] > \[data-slot="panel-body-stack"\] > \[data-slot="scroll-area"\]\s*\{\s*scroll-padding-block-end: var\(--window-frame-bottom-clearance, 0px\);/,
+      /\[data-slot="panel-content"\] > \[data-slot="scroll-area"\],\s*\[data-slot="panel-content"\] > \[data-slot="panel-body-stack"\] > \[data-slot="scroll-area"\]\s*\{\s*scroll-padding-block-start: var\(--window-frame-top-clearance, 0px\);\s*scroll-padding-block-end: var\(--panel-scroll-end\);/,
     );
     expect(uiCss).toMatch(
-      /\[data-slot="panel-content"\] > \[data-slot="panel-body-stack"\] > \[data-slot="scroll-area"\] > \[data-slot="scroll-area-viewport"\]\s*\{\s*padding-block: var\(--window-frame-top-clearance, 0px\) var\(--window-frame-bottom-clearance, 0px\);/,
+      /\[data-slot="panel-content"\] > \[data-slot="panel-body-stack"\] > \[data-slot="scroll-area"\] > \[data-slot="scroll-area-viewport"\]\s*\{\s*padding-block: var\(--window-frame-top-clearance, 0px\) var\(--panel-scroll-end\);/,
     );
   });
 
@@ -211,6 +213,39 @@ describe("styling resolve", () => {
     } finally {
       globalThis.document = previousDocument;
       clearColorResolveCache();
+    }
+  });
+
+  it("keeps WASM session palettes independent for two drafts with the same theme id", () => {
+    const makeRoot = (dark: boolean) => ({
+      classList: { contains: (name: string) => dark && name === "dark" },
+      dataset: {},
+      style: { setProperty() {}, removeProperty() {} },
+    }) as unknown as HTMLElement;
+    const left = makeRoot(false), right = makeRoot(true);
+    const draft = (hex: string) => {
+      const theme = semioTheme();
+      const light = theme.appearances.light;
+      return { ...theme, appearances: { ...theme.appearances, light: { ...light, board: { ...light.board, labelFill: { hex } } } } };
+    };
+    const label = (root: HTMLElement) => {
+      let result: number[] = [];
+      syncSessionCanvasTheme({ setCanvasThemeJson(json) { result = JSON.parse(json).labelFill; } }, root);
+      return result;
+    };
+    try {
+      applyUiThemeToRoot(left, draft("#17b189"));
+      applyUiThemeToRoot(right, draft("#138acf"));
+      expect(label(left)).toEqual([23, 177, 137, 255]);
+      expect(label(right)).toEqual(STYLING_BOARD_PALETTES.dark.labelFill);
+      applyUiThemeToRoot(left, draft("#da6853"));
+      expect(label(left)).toEqual([218, 104, 83, 255]);
+      clearUiThemeFromRoot(left);
+      expect(label(left)).toEqual(STYLING_BOARD_PALETTES.light.labelFill);
+      expect(label(right)).toEqual(STYLING_BOARD_PALETTES.dark.labelFill);
+    } finally {
+      clearUiThemeFromRoot(left);
+      clearUiThemeFromRoot(right);
     }
   });
 

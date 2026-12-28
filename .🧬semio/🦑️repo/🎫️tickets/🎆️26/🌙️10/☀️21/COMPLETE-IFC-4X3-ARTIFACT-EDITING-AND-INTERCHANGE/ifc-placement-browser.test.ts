@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { chromium } from "playwright";
+import { restoreProbeDraft } from "./ifc-restore-probe-draft.ts";
 import { readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -42,8 +43,8 @@ test("the selected occurrence moves along the axes of its IFC parent placement",
     expect(edited).toEqual(Buffer.from(source.replace("#17=IFCCARTESIANPOINT((0.,0.,0.));",
       "#17=IFCCARTESIANPOINT((2.5,-1.25,0.75));")));
     expect(await view.screenshot()).not.toEqual(initialPixels);
-    await writeFile(join(import.meta.dirname, "🗑️generated/ifc-placement-original.ifc"), original);
-    await writeFile(join(import.meta.dirname, "🗑️generated/ifc-placement-edited.ifc"), edited);
+    await writeFile(join(process.env.IFC_CAPTURE_DIR ?? join(import.meta.dirname, "🗑️generated"), "ifc-placement-original.ifc"), original);
+    await writeFile(join(process.env.IFC_CAPTURE_DIR ?? join(import.meta.dirname, "🗑️generated"), "ifc-placement-edited.ifc"), edited);
     await page.locator("#undo").click();
     expect(await download()).toEqual(original);
     expect(await Promise.all(fields.map(field => field.inputValue()))).toEqual(vector.original.map(String));
@@ -55,8 +56,7 @@ test("the selected occurrence moves along the axes of its IFC parent placement",
     await page.waitForFunction(() => document.querySelector("#draft-status")?.textContent === "Local draft saved");
     await page.reload();
     await page.locator("#language").selectOption("en");
-    await page.locator("#draft-resume").click();
-    await page.waitForFunction(() => document.querySelector("#draft-status")?.textContent === "Local draft restored");
+    await restoreProbeDraft(page);
     expect(await download()).toEqual(original);
     await page.locator("#entity").selectOption(vector.product);
     await page.locator("#redo").click();
@@ -77,8 +77,8 @@ test("the selected occurrence moves along the axes of its IFC parent placement",
     expect(copied.toString()).toContain("#9=IFCLOCALPLACEMENT($,#18);");
     expect(copied.toString()).toContain("#17=IFCCARTESIANPOINT((3.5,0.,0.));");
     expect(copied.toString()).toContain("#18=IFCAXIS2PLACEMENT3D(#17,#2,#3);");
-    await writeFile(join(import.meta.dirname, "🗑️generated/ifc-placement-shared-source.ifc"), sample);
-    await writeFile(join(import.meta.dirname, "🗑️generated/ifc-placement-shared-copy.ifc"), copied);
+    await writeFile(join(process.env.IFC_CAPTURE_DIR ?? join(import.meta.dirname, "🗑️generated"), "ifc-placement-shared-source.ifc"), sample);
+    await writeFile(join(process.env.IFC_CAPTURE_DIR ?? join(import.meta.dirname, "🗑️generated"), "ifc-placement-shared-copy.ifc"), copied);
     expect(await fields[0]!.inputValue()).toBe("3.5");
     await fields[1]!.fill("-2");
     await page.locator("#placement-apply").click();

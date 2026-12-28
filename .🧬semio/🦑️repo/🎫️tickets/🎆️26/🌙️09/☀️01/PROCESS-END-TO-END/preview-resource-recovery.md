@@ -1,0 +1,7 @@
+# Paint preview resource recovery and WGPU type export
+
+Release run 20261228T032802776Z-81404-2xbrnr reported a missing transform preview resource. The live importer SHA-256 e2c9a853c54c92c8812f3315087ceac9d39680505e07b9c408eb14c65becfdb3 matches both g1-m01 and g1-m14. Both supplied the same 1,562-byte resource SHA-256 8c362ecc41c6c3f57df22ce07f2ff14e5e669a5f4f53a0ba279a953097ea8dec. The local editing tree had no other definition. The exact peer bytes were restored with exclusive creation.
+
+The ticket-local preview-resource-check.mjs exercises bitmap ownership, duplicate admission, late disposal and split-canvas cleanup; run 20261228T034146273Z-10940-g2mymc passed. Renderer focused Vitest run 20261228T034043291Z-8543-hkvltw failed before tests on a different missing DocumentLibrary thumbnail browser saved-picture.ts import. This run does not establish a renderer test pass.
+
+The WGPU dynamic-extension package referenced nonexistent WgpuDynamicExtensionAdmission only in its package entry. The current function returns WgpuDynamicExtensionLeaseV1 and its preparation callback receives WgpuPreparedDynamicExtensionV1. The owner exports the actual lease, and the package explicitly reexports both actual types. TypeScript compiler API diagnostics 2305, 2307 and 2459 for that entry passed in run 20261228T034158055Z-11245-u4935b; this is a targeted export-resolution check, not a full typecheck.

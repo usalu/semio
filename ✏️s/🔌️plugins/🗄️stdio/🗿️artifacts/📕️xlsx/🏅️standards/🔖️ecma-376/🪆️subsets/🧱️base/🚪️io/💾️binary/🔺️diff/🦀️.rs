@@ -91,6 +91,10 @@ pub fn enc_cell_value_bin(v: &XlsxCellValue, out: &mut Vec<u8>) {
             out.push(2);
             write_str_lp(out, s);
         }
+        XlsxCellValue::IsoDate(s) => {
+            out.push(7);
+            write_str_lp(out, s);
+        }
         XlsxCellValue::Boolean(b) => {
             out.push(3);
             out.push(*b as u8);
@@ -129,6 +133,7 @@ pub fn dec_cell_value_bin(reader: &mut store::ByteReader<'_>) -> Result<XlsxCell
         }
         5 => Ok(XlsxCellValue::Empty),
         6 => Ok(XlsxCellValue::Error(read_str_lp(reader)?)),
+        7 => Ok(XlsxCellValue::IsoDate(read_str_lp(reader)?)),
         other => Err(format!("cell value binary: unknown tag {other}")),
     }
 }

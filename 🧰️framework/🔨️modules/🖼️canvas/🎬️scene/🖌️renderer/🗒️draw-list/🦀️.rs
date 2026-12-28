@@ -220,7 +220,7 @@ fn push_command(out: &mut String, command: &SceneCommand, options: DrawListOptio
             push_shape(out, shape, options);
             out.push(']');
         }
-        SceneCommand::DrawImage { image, transform } => {
+        SceneCommand::DrawImage { image, transform, .. } => {
             out.push_str(&format!(r#"["i",{},{},"#, image.width(), image.height()));
             push_base64(out, &image.data);
             out.push(',');

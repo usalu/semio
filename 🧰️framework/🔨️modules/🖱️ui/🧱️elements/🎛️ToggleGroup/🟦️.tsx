@@ -16,7 +16,7 @@ import { surfaceClass } from "../../🔨️modules/🌈️surface-presentation/�
 import { ControlHotkeyBadge } from "../../🔨️modules/⌨️control-hotkey-presentation/🟦️.tsx";
 import { chromeControlGroupClass, chromeControlGroupSiblingDividerClass, chromeControlItemClass, chromeControlItemOnClass } from "../../🔨️modules/🎛️chrome-control-presentation/🟦️.ts";
 import { type Level, useLevel } from "../🌈️Surface/🟦️.tsx";
-import { Label, useControlInlineText, useControlAccessibleLabel, useControlTooltipText } from "../🏷️Label/🟦️.tsx";
+import { Label, useControlLabels } from "../🏷️Label/🟦️.tsx";
 import { renderControlIcon, type ControlIcon } from "../🔣️Icons/🟦️.tsx";
 // #endregion 🔌️Adapters
 
@@ -70,6 +70,7 @@ type ToggleGroupProps = ToggleGroupSingleProps | ToggleGroupMultipleProps;
 interface ToggleGroupContextValue {
   level: Level;
   radio: boolean;
+  wrapped: boolean;
   disabled: boolean;
   orientation: ToggleGroupOrientation;
   dir: ToggleGroupDirection;
@@ -87,12 +88,35 @@ interface ToggleGroupContextValue {
 const toggleVariants = styleVariants(cn(chromeControlItemClass, chromeControlItemOnClass));
 const ToggleGroupContext = reactHostPort.createContext<ToggleGroupContextValue | null>(null);
 
+/** 🧭️ Picks the closest enabled control on the adjacent visible line, measured after any pane resize. */
+function adjacentToggleLine(buttons: readonly HTMLButtonElement[], current: HTMLButtonElement, direction: 1 | -1, loop: boolean) {
+  const origin = current.getBoundingClientRect();
+  const center = origin.left + origin.width / 2;
+  let best: HTMLButtonElement | undefined;
+  let line: number | undefined;
+  let distance = Infinity;
+  for (const button of buttons) {
+    const rect = button.getBoundingClientRect();
+    const delta = (rect.top - origin.top) * direction;
+    if (!rect.width || !rect.height || Math.abs(delta) <= 1) continue;
+    const offset = Math.abs(rect.left + rect.width / 2 - center);
+    const closerLine = line === undefined || (delta > 0 && line < 0) || (Math.sign(delta) === Math.sign(line) && delta < line);
+    if (closerLine || (delta === line && offset < distance)) {
+      best = button;
+      line = delta;
+      distance = offset;
+    }
+  }
+  return !loop && line !== undefined && line < 0 ? current : best;
+}
+
 /** 🎛️ Owns exact single/multiple selection and independent roving focus. */
 function ToggleGroup(props: ToggleGroupProps) {
   const { className, id, showLabel, items, kind = "single", disabled = false, orientation = "horizontal", dir = "ltr", loop = true, rovingFocus = true, wrap = false, ref, ...rootProps } = props;
   const frameRef = useSharedBorderFrameRef(ref);
   const rootRef = React.useRef<HTMLElement | null>(null);
-  useSharedBorderWrap(rootRef, wrap);
+  const wrapped = wrap && orientation === "horizontal";
+  useSharedBorderWrap(rootRef, wrapped);
   const borderRef = React.useCallback((node: HTMLDivElement | null) => {
     rootRef.current = node;
     return frameRef(node);
@@ -137,26 +161,28 @@ function ToggleGroup(props: ToggleGroupProps) {
       const nextKey = orientation === "vertical" ? "ArrowDown" : dir === "rtl" ? "ArrowLeft" : "ArrowRight";
       const crossPreviousKey = radio ? (orientation === "vertical" ? "ArrowLeft" : "ArrowUp") : previousKey;
       const crossNextKey = radio ? (orientation === "vertical" ? "ArrowRight" : "ArrowDown") : nextKey;
-      if (![previousKey, nextKey, crossPreviousKey, crossNextKey, "Home", "End"].includes(event.key)) return;
-      const currentIndex = enabledItems.findIndex((item) => item.value === itemValue);
-      if (currentIndex < 0 || enabledItems.length === 0) return;
-      let nextIndex = event.key === "Home" ? 0 : event.key === "End" ? enabledItems.length - 1 : event.key === previousKey || event.key === crossPreviousKey ? currentIndex - 1 : currentIndex + 1;
-      if (loop) nextIndex = (nextIndex + enabledItems.length) % enabledItems.length;
-      else nextIndex = Math.max(0, Math.min(enabledItems.length - 1, nextIndex));
-      const nextValue = enabledItems[nextIndex]?.value;
-      if (nextValue === undefined || nextValue === itemValue) return;
+      const across = wrapped && (event.key === "ArrowUp" || event.key === "ArrowDown");
+      if (!across && ![previousKey, nextKey, crossPreviousKey, crossNextKey, "Home", "End"].includes(event.key)) return;
+      const buttons = Array.from(rootRef.current?.querySelectorAll<HTMLButtonElement>(':scope > [data-slot="toggle-group-item-shell"] > [data-slot="toggle-group-item"]:not(:disabled):not([hidden])') ?? []);
+      const currentIndex = buttons.indexOf(event.currentTarget);
+      if (currentIndex < 0) return;
+      let next = across ? adjacentToggleLine(buttons, event.currentTarget, event.key === "ArrowUp" ? -1 : 1, loop) : undefined;
+      if (!next && (!across || radio)) {
+        const index = event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1 : event.key === previousKey || event.key === crossPreviousKey ? currentIndex - 1 : currentIndex + 1;
+        next = buttons[loop ? (index + buttons.length) % buttons.length : index];
+      }
+      const nextValue = next?.dataset.toggleValue;
+      if (!next || nextValue === undefined || nextValue === itemValue) return;
       event.preventDefault();
-      const root = event.currentTarget.closest('[data-slot="toggle-group"]');
-      const next = Array.from(root?.querySelectorAll<HTMLButtonElement>('[data-slot="toggle-group-item"]') ?? []).find((item) => item.dataset.toggleValue === nextValue);
-      next?.focus();
+      next.focus();
       setFocusValue(nextValue);
       if (radio) activate(nextValue);
     },
-    [activate, dir, enabledItems, loop, orientation, radio, rovingFocus],
+    [activate, dir, loop, orientation, radio, rovingFocus, wrapped],
   );
   const context = React.useMemo<ToggleGroupContextValue>(
-    () => ({ level, radio, disabled, orientation, dir, loop, rovingFocus, focusValue: (radio ? enabledItems.find((item) => selected.has(item.value))?.value : undefined) ?? focusValue, selected, activate, moveFocus, setFocusValue }),
-    [activate, dir, disabled, enabledItems, focusValue, level, loop, moveFocus, orientation, radio, rovingFocus, selected],
+    () => ({ level, radio, wrapped, disabled, orientation, dir, loop, rovingFocus, focusValue: (radio ? enabledItems.find((item) => selected.has(item.value))?.value : undefined) ?? focusValue, selected, activate, moveFocus, setFocusValue }),
+    [activate, dir, disabled, enabledItems, focusValue, level, loop, moveFocus, orientation, radio, rovingFocus, selected, wrapped],
   );
   const rootSelection = selected.size > 0 ? "on" : "off";
   const { value: _value, defaultValue: _defaultValue, onValueChange: _onValueChange, semantics: _semantics, ...htmlProps } = rootProps as ToggleGroupBaseProps & { value?: unknown; defaultValue?: unknown; onValueChange?: unknown; semantics?: unknown };
@@ -169,14 +195,14 @@ function ToggleGroup(props: ToggleGroupProps) {
       dir={dir}
       aria-disabled={disabled || undefined}
       data-slot="toggle-group"
-      data-shared-border-wrap={wrap ? "" : undefined}
+      data-shared-border-wrap={wrapped ? "" : undefined}
       data-shared-border-frame=""
       data-shared-border-edges="top right bottom left"
       data-detail-panel-control="fit"
       data-selection={rootSelection}
       data-disabled={disabled ? "" : undefined}
       data-orientation={orientation}
-      className={cn(chromeControlGroupClass, "relative group/toggle-group has-[_[data-slot=inline-label]]:overflow-visible", orientation === "vertical" && "flex-col h-auto [&>*]:min-h-medium", wrap && orientation === "horizontal" && "flex-wrap h-auto [&>*]:min-h-medium", className)}
+      className={cn(chromeControlGroupClass, "relative group/toggle-group has-[_[data-slot=inline-label]]:overflow-visible", orientation === "vertical" && "flex-col h-auto [&>*]:min-h-medium", wrapped && "flex-wrap h-auto [&>*]:min-h-medium", className)}
     >
       <ToggleGroupContext.Provider value={context}>
         {items.map((item) => (
@@ -201,13 +227,11 @@ function ToggleGroupItem({ className, id, icon, text, action, value, disabled = 
   const itemDisabled = context.disabled || disabled;
   const pressed = context.selected.has(value);
   const level = context.level ?? "base";
-  const inlineText = useControlInlineText(id, text);
-  const accessibleLabel = useControlAccessibleLabel(id, text);
-  const tooltipText = useControlTooltipText(id, text);
+  const { inlineText, accessibleLabel, tooltipText } = useControlLabels(id, text);
   const ariaLabel = suppliedAriaLabel ?? (inlineText ? undefined : accessibleLabel);
   const title = suppliedTitle ?? tooltipText;
   return (
-    <div data-slot="toggle-group-item-shell" data-shared-border-cell="" data-shared-border-group={action ? "" : undefined} data-orientation={action ? "horizontal" : context.orientation} className={cn("flex min-w-0 items-stretch", action ? "shrink-0" : inlineText ? "w-auto shrink-0" : "flex-1", chromeControlGroupSiblingDividerClass)}>
+    <div data-slot="toggle-group-item-shell" data-shared-border-cell="" data-shared-border-group={action ? "" : undefined} data-orientation={action ? "horizontal" : context.orientation} className={cn("flex min-w-0 items-stretch", action ? "shrink-0" : inlineText ? "w-auto shrink-0" : context.wrapped ? "flex-auto min-w-medium" : "flex-1", chromeControlGroupSiblingDividerClass)}>
       <button
         {...props}
         ref={ref}
@@ -232,6 +256,7 @@ function ToggleGroupItem({ className, id, icon, text, action, value, disabled = 
           inlineText ? "w-auto shrink-0 grow focus:z-panel focus-visible:z-panel" : "min-w-medium flex-1 shrink-0 focus:z-panel focus-visible:z-panel",
           (inlineText || action) && "flex items-center gap-single py-single px-double aspect-auto",
           inlineText && "w-auto",
+          inlineText && context.wrapped && "min-w-0 shrink whitespace-normal",
           className,
         )}
         onClick={(event) => {
@@ -248,7 +273,7 @@ function ToggleGroupItem({ className, id, icon, text, action, value, disabled = 
         }}
       >
         {inlineText ? (
-          <span data-slot="inline-label" className="text-xs whitespace-nowrap">
+          <span data-slot="inline-label" className={cn("text-xs", context.wrapped ? "min-w-0 whitespace-normal [overflow-wrap:anywhere]" : "whitespace-nowrap")}>
             {inlineText}
           </span>
         ) : null}
@@ -256,7 +281,7 @@ function ToggleGroupItem({ className, id, icon, text, action, value, disabled = 
         <span className={action ? "flex-1 flex items-center justify-center" : undefined}>{renderControlIcon(icon)}</span>
       </button>
       {action ? (
-        <div data-slot="toggle-group-item-action" data-shared-border-cell="" data-shared-border-cells="" data-orientation="horizontal" aria-disabled={itemDisabled || undefined} className={cn("flex items-center justify-center aspect-square self-stretch flex-shrink-0", surfaceClass, text && "ms-single")}>
+        <div data-slot="toggle-group-item-action" data-shared-border-cell="" data-shared-border-cells="" data-orientation="horizontal" aria-disabled={itemDisabled || undefined} className={cn("flex items-center justify-center min-w-medium self-stretch shrink-0", surfaceClass)}>
           {action}
         </div>
       ) : null}

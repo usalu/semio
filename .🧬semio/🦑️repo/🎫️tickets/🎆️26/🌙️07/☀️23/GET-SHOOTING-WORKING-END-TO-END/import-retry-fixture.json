@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "invalidName": "broken.glb",
+  "invalidHex": "676c54460200000000040000",
+  "invalidValidatorCode": "GLB_LENGTH_MISMATCH",
+  "invalidNotice": "\"broken.glb\" was not imported: the file is damaged or incomplete.",
+  "forestBytes": 86112,
+  "forestSha256": "3e7a899f252df311a7f0423f86c1628500f1237f5b63c800564137abe29a9ea2"
+}

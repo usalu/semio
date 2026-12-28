@@ -107,5 +107,7 @@
       "Sheet 0"
     ],
     "refused": true
-  }
+  },
+  {"action":"freeze-top-row","args":{"name":"Sheet 0"},"sheets":["Sheet 0"]},
+  {"action":"unfreeze-panes","args":{"name":"Sheet 0"},"sheets":["Sheet 0"]}
 ]

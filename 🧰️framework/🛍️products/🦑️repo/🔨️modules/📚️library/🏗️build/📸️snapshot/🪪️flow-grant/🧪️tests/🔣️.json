@@ -1,0 +1,70 @@
+[
+  {
+    "name": "exact",
+    "value": {
+      "version": 1,
+      "sourceDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "binding": {
+        "producer": "semio-framework-os-flow-browser-package:wasm:release",
+        "graph": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "outputs": [
+          {
+            "path": "/products/flow",
+            "owner": "fixture"
+          }
+        ]
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "wrong producer",
+    "value": {
+      "version": 1,
+      "sourceDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "binding": {
+        "producer": "other",
+        "graph": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "outputs": [
+          {
+            "path": "/products/flow",
+            "owner": "fixture"
+          }
+        ]
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "extra property",
+    "value": {
+      "version": 1,
+      "sourceDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "binding": {
+        "producer": "semio-framework-os-flow-browser-package:wasm:release",
+        "graph": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "outputs": [
+          {
+            "path": "/products/flow",
+            "owner": "fixture"
+          }
+        ]
+      },
+      "extra": true
+    },
+    "valid": false
+  },
+  {
+    "name": "missing output",
+    "value": {
+      "version": 1,
+      "sourceDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "binding": {
+        "producer": "semio-framework-os-flow-browser-package:wasm:release",
+        "graph": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "outputs": []
+      }
+    },
+    "valid": false
+  }
+]

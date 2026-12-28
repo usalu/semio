@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "title": {
+    "en": "Forms · semio",
+    "de": "Formulare · semio"
+  },
+  "purpose": {
+    "en": "Design forms with fields and validation and fill them in, right in your browser.",
+    "de": "Formulare mit Feldern und Prüfregeln gestalten und ausfüllen, direkt im Browser."
+  },
+  "icon": "emblem.svg",
+  "budgetBytes": 300000000,
+  "editors": [
+    {
+      "variant": "forms",
+      "name": {
+        "en": "Forms",
+        "de": "Formulare"
+      },
+      "purpose": {
+        "en": "Design forms with fields and validation and fill them in, right in your browser.",
+        "de": "Formulare mit Feldern und Prüfregeln gestalten und ausfüllen, direkt im Browser."
+      },
+      "picture": "emblem.svg"
+    }
+  ],
+  "staticLocalStorage": true
+}

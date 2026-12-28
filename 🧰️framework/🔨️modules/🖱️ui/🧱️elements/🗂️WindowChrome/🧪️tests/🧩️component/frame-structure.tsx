@@ -7,7 +7,6 @@ import { SharedBorderRow } from "../../../🪢️SharedBorderRow/🟦️.tsx";
 import { LEVELS, Surface, useLevel, useSurface } from "../../../🌈️Surface/🟦️.tsx";
 import { windowFrameLines, windowFrameOutline } from "../../shared-border.ts";
 import { Window } from "../../../🪟️Window/🟦️.tsx";
-import { Layout } from "../../../📐️Layout/🟦️.tsx";
 import { ContextMenuChrome } from "../../../🖱️ContextMenu/🥣️chrome/🟦️.tsx";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "../../../🔽️Select/🟦️.tsx";
 
@@ -196,11 +195,6 @@ describe("🪟️ visual defects that markup alone hid", () => {
     const hosted = render(<WindowChrome level="window" titleChips={<span>t</span>} body={<Window id="hosted">body</Window>} />).container.querySelector<HTMLElement>('[data-slot="window"]')!;
     expect(hosted.hasAttribute("data-shared-border-frame")).toBe(false);
     expect(hosted.hasAttribute("data-shared-border-edges")).toBe(false);
-  });
-
-  it("keeps a floor under a layout whose canvas is a full-bleed layer, so a host of automatic height never collapses it onto its bands", () => {
-    const layout = render(<Layout canvas={<div />} navbar={<div />} footer={<div />} />).container.querySelector<HTMLElement>('[data-slot="layout"]')!;
-    expect(layout.style.minBlockSize).toBe("24rem");
   });
 
   it("renders the context menu body with no inline padding so its rows span the frame", () => {

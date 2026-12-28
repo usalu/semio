@@ -1,0 +1,11 @@
+[
+  { "change": "none", "reads": 1, "writes": 1 },
+  { "change": "revision", "reads": 1, "writes": 1 },
+  { "change": "window", "reads": 1, "writes": 0 },
+  { "change": "surface", "reads": 1, "writes": 0 },
+  { "change": "document", "reads": 1, "writes": 0 },
+  { "change": "readonly", "reads": 1, "writes": 0 },
+  { "change": "unmount", "reads": 1, "writes": 0 },
+  { "change": "textbox", "reads": 0, "writes": 0 },
+  { "change": "handled", "reads": 0, "writes": 0 }
+]

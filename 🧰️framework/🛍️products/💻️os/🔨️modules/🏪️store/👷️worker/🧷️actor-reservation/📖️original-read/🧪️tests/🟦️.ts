@@ -61,6 +61,18 @@ describe("signed actor original close", () => {
     canvasOriginalFrame(h.state, { OriginalError: { request_id, code: "Unavailable" } });
     expect([...await effect("document-original-poll", { owner })]).toEqual([5, 2]);
   });
+  it("keeps the terminal Hub receipt when close arrives before the guest polls it", async () => {
+    for (const row of closeCases.terminalBeforeClose) {
+      const pending = await effect("document-original-open", { documentId: "doc", link: "image", expectedHash: hash });
+      const owner = new DataView(pending.buffer, pending.byteOffset).getBigUint64(1, true);
+      const request_id = h.sent.at(-1).OriginalOpen.request_id;
+      canvasOriginalFrame(h.state, { OriginalError: { request_id, code: row.code } } as never);
+      const sent = h.sent.length;
+      expect((await effect("document-original-close", { owner }))[0]).toBe(0);
+      expect(h.sent).toHaveLength(sent);
+      expect([...await effect("document-original-poll", { owner })]).toEqual(row.receipt);
+    }
+  });
   it("keeps the signed caller pending until the Hub acknowledges cancellation", async () => {
     const pending = await effect("document-original-open", { documentId: "doc", link: "image", expectedHash: hash });
     const owner = new DataView(pending.buffer, pending.byteOffset).getBigUint64(1, true), request_id = h.sent[0].OriginalOpen.request_id;

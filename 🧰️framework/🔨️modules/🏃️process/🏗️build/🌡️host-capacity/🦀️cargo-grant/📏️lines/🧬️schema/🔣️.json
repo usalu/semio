@@ -1,0 +1,14 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "https://semio.tech/framework/process/build/host-capacity/cargo-grant/lines/v1",
+ "title": "Cache of the measured source lines",
+ "description": "The line count of a root source, kept with the size and modification time of every file and directory it rests on (a missing file has size -1), so that a second ask only compares them.",
+ "definitions": {
+  "Policy": {
+   "const": {
+    "file": "cargo-source-lines.json",
+    "version": 1
+   }
+  }
+ }
+}

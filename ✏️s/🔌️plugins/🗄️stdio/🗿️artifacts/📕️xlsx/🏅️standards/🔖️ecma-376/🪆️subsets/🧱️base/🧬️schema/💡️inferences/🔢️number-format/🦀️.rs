@@ -12,6 +12,9 @@ mod display;
 pub use display::format_standard_number;
 #[path = "🎨️inherited-style/🦀️.rs"]
 pub mod inherited_style;
+#[path = "cell-protection.rs"]
+mod cell_protection;
+pub use cell_protection::first_locked_worksheet_cell;
 #[path = "cell-value.rs"]
 mod cell_value;
 pub use cell_value::{parse_xlsx_cell_value,render_xlsx_cell_presentation,render_xlsx_cell_value,xlsx_canonical_cell_text};
@@ -53,13 +56,26 @@ fn child_elements<'a>(parent:&'a XmlNode,scope:&[(String,String)],namespace:&str
 }
 fn unique_child<'a>(parent:&'a XmlNode,scope:&[(String,String)],namespace:&str,name:&str)->Result<Option<&'a XmlNode>,String>{let mut children=child_elements(parent,scope,namespace,name)?;if children.len()>1{return Err(format!("duplicate {name} element"))}Ok(children.pop())}
 fn unsigned<T:std::str::FromStr>(node:&XmlNode,name:&str)->Result<Option<T>,String>{attribute(node,name)?.map(|value|value.parse().map_err(|_|format!("invalid {name}"))).transpose()}
-fn boolean(node:&XmlNode,name:&str)->Result<Option<bool>,String>{match attribute(node,name)?{None=>Ok(None),Some("0"|"false")=>Ok(Some(false)),Some("1"|"true")=>Ok(Some(true)),Some(_)=>Err(format!("invalid {name}"))}}
+fn boolean(node:&XmlNode,name:&str)->Result<Option<bool>,String>{match attribute(node,name)?.map(|value|value.trim_matches([' ', '\t', '\r', '\n'])){None=>Ok(None),Some("0"|"false")=>Ok(Some(false)),Some("1"|"true")=>Ok(Some(true)),Some(_)=>Err(format!("invalid {name}"))}}
 fn built_in(id:u32)->Option<&'static str>{match id{0=>Some("General"),1=>Some("0"),2=>Some("0.00"),3=>Some("#,##0"),4=>Some("#,##0.00"),9=>Some("0%"),10=>Some("0.00%"),12=>Some("# ?/?"),13=>Some("# ??/??"),14=>Some("mm-dd-yy"),15=>Some("d-mmm-yy"),16=>Some("d-mmm"),17=>Some("mmm-yy"),18=>Some("h:mm AM/PM"),19=>Some("h:mm:ss AM/PM"),20=>Some("h:mm"),21=>Some("h:mm:ss"),22=>Some("m/d/yy h:mm"),45=>Some("mm:ss"),46=>Some("[h]:mm:ss"),47=>Some("mmss.0"),_=>None}}
 fn document_root<'a>(snapshot:&'a XlsxSnapshot,path:&str)->Result<&'a XmlNode,String>{snapshot.xml_part(path).and_then(|part|part.document.root.as_ref()).ok_or_else(||format!("missing XML part {path}"))}
 fn document_scope(root:&XmlNode,expected:&str)->Result<(Vec<(String,String)>,String),String>{
     let scope=namespace_scope(&[],root);let XmlNode::Element{name,..}=root else{return Err(format!("missing {expected} root"))};let (namespace,local)=expanded_element_name(name,&scope)?;
     if local!=expected||![SML_NS,SML_NS_STRICT].contains(&namespace.as_str()){return Err(format!("invalid {expected} namespace"))}Ok((scope,namespace))
 }
+fn style_document<'a>(snapshot: &'a XlsxSnapshot, workbook: &str) -> Result<Option<&'a XmlNode>, String> {
+    let mut relationships = snapshot.opc.relationships_for(workbook).iter().filter(|relation| matches!(
+        relation.rel_type.as_str(),
+        "http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" | "http://purl.oclc.org/ooxml/officeDocument/relationships/styles"
+    ));
+    let Some(relationship) = relationships.next() else { return Ok(None); };
+    if relationships.next().is_some() || relationship.target_mode != OpcTargetMode::Internal {
+        return Err("invalid workbook styles relationship".into());
+    }
+    let path = resolve_relationship_target(workbook, &relationship.target);
+    document_root(snapshot, &path).map(Some)
+}
+
 /// 📚 Resolves the styles relationship and all indexed cell formats without changing the snapshot.
 pub fn prepare_number_formats(snapshot: &XlsxSnapshot) -> Result<XlsxNumberFormats, String> {
     prepare_number_formats_matching(snapshot, |_| true)
@@ -73,16 +89,14 @@ pub fn prepare_number_formats_for(snapshot: &XlsxSnapshot, indices: impl IntoIte
 
 fn prepare_number_formats_matching(snapshot: &XlsxSnapshot, includes: impl Fn(usize) -> bool) -> Result<XlsxNumberFormats, String> {
     let workbook=snapshot.workbook_part_path().ok_or_else(||"missing workbook relationship".to_string())?;let root=document_root(snapshot,&workbook)?;document_scope(root,"workbook")?;let date_system=semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_date_1904(snapshot).map_err(|error|format!("{error:?}"))?.map(|flag|if flag{XlsxDateSystem::Calendar1904}else{XlsxDateSystem::Calendar1900});
-    let mut relationships=snapshot.opc.relationships_for(&workbook).iter().filter(|relation|matches!(relation.rel_type.as_str(),"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles"|"http://purl.oclc.org/ooxml/officeDocument/relationships/styles"));
-    let Some(relationship) = relationships.next() else {
+    let Some(root) = style_document(snapshot, &workbook)? else {
         let formats = includes(0).then(|| XlsxCellNumberFormat {
             style_index: 0, format_id: 0, format_code: Some("General".into()),
             base_style_index: None, apply_number_format: None, date_system,
         }).into_iter().collect();
         return Ok(XlsxNumberFormats { formats });
     };
-    if relationships.next().is_some()||relationship.target_mode==OpcTargetMode::External{return Err("invalid workbook styles relationship".into())}
-    let path=resolve_relationship_target(&workbook,&relationship.target);let root=document_root(snapshot,&path)?;let (scope,namespace)=document_scope(root,"styleSheet")?;
+    let (scope, namespace) = document_scope(root, "styleSheet")?;
     let mut custom=BTreeMap::<u32, &str>::new();
     if let Some(formats)=unique_child(root,&scope,&namespace,"numFmts")?{let inner=namespace_scope(&scope,formats);for format in child_elements(formats,&inner,&namespace,"numFmt")?{let id=unsigned::<u32>(format,"numFmtId")?.ok_or("number format id missing")?;let code=attribute(format,"formatCode")?.ok_or("number format code missing")?;if custom.insert(id,code).is_some(){return Err("duplicate number format id".into())}}}
     let mut base=Vec::new();

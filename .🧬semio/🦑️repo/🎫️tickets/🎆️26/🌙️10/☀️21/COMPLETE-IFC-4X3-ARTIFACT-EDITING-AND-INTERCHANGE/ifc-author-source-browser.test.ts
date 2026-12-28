@@ -42,13 +42,13 @@ test("wall insertion and later edits preserve the retained IFC source and append
     expect(inserted?.trim().split(/\r?\n/u)).toHaveLength(scenario.lastNew - scenario.firstNew + 1);
     expect(inserted).toContain("#" + scenario.lastNew + "=IFCWALL");
     const expected = source.replace("(#" + scenario.baseWall + ")", "(#" + scenario.baseWall + ",#" + scenario.lastNew + ")")
-      .replace("ENDSEC;\r\nEND-ISO", inserted + "ENDSEC;\r\nEND-ISO");
+      .replace("ENDSEC;\r\nEND-ISO", delimiter => inserted + delimiter);
     expect(exported).toEqual(Buffer.from(expected));
     await page.locator("#name").fill(scenario.revisedName);
     await page.locator("#apply").click();
     const edited = await readDownload();
     expect(edited).toEqual(Buffer.from(expected.replace("'" + dimensions.second.name + "'", "'" + scenario.revisedName + "'")));
-    await writeFile(join(import.meta.dirname, "🗑️generated/ifc-authored-source-updated.ifc"), edited);
+    await writeFile(join(process.env.IFC_CAPTURE_DIR ?? join(import.meta.dirname, "🗑️generated"), "ifc-authored-source-updated.ifc"), edited);
     await page.locator("#undo").click();
     expect(await readDownload()).toEqual(exported);
     await page.locator("#undo").click();

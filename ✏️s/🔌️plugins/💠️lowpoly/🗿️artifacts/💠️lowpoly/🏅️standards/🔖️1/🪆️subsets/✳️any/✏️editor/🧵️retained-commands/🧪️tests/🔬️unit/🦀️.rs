@@ -384,7 +384,8 @@ fn import_factory_owns_only_import_payload_capacity() {
     let ordinary = LowpolyCommandJobFactory::new("fixture");
     let import = LowpolyImportJobFactory::new("fixture");
     assert!(!LOWPOLY_MIGRATED_TOOL_IDS.contains(&"importMeshFile"));
-    assert_eq!(LOWPOLY_IMPORT_TOOL_IDS, &["importMeshFile", "importSnapshotJson", "replaceSnapshotJson"]);
+    let import_commands: Vec<_> = fixture["importCommands"].as_array().unwrap().iter().map(|value| value.as_str().unwrap()).collect();
+    assert_eq!(LOWPOLY_IMPORT_TOOL_IDS, import_commands.as_slice());
     assert_eq!(ordinary.execution_contract().max_raw_wire_bytes, fixture["limits"]["ordinaryCommandBytes"].as_u64().unwrap() as usize);
     assert_eq!(import.execution_contract().max_raw_wire_bytes, LOWPOLY_IMPORT_RAW_BYTES);
     let proofs = <LowpolyPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs();

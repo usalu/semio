@@ -1,0 +1,7 @@
+# Puzzle graph source trace
+
+The Process contribution explicitly declares an empty `browserSessionFactories` array. The engine delivery contract's `frameworkOsEngineFacetV1([])` selects `renderer`; `frameworkOsDistributionEngineOwnersV1` excludes Puzzle for that facet, and the distribution runtime passes contribution factories into `distributionArtifactInputsV1`. The previously refused plan did not have this explicit declaration; the newly running canonical plan `20261228T034629660Z-21419-071zq2` must establish whether the current graph inference honors it.
+
+The shared generated catalog still contains Puzzle, and Process calls `composeSpecificOsCatalogV1` without a session, which admits all generated plugin rows as catalog data and module URLs. These observations do not prove that the shared rows caused the earlier 841 Puzzle file admissions. The terminal graph trace names aggregate admitter counts but not the individual causal path.
+
+If the new plan still admits Puzzle, the focused next investigation is whether graph inference passes `undefined` factories to the existing distribution-owner contract, which deliberately chooses the broader `distribution` facet, and whether the same parsed contribution data can be carried to that contract. A blanket filter of the shared catalog would change runtime semantics without evidence. The run remained active/unverified at inspection. No graph, compile, or source change was launched here.

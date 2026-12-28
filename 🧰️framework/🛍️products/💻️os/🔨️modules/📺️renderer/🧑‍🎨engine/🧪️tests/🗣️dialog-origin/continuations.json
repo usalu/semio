@@ -1,0 +1,7 @@
+[
+  { "name": "preview action after a focus change", "action": "flowEvalTick", "target": "preview-2", "kind": "preview", "channel": "action", "view": "preview-2", "utility": "pick" },
+  { "name": "explicit background action", "action": "flowEvalTick", "target": "hidden", "kind": "preview", "channel": "action", "view": "hidden", "utility": null },
+  { "name": "missing instance without a declared kind", "action": "flowEvalTick", "target": "closed", "channel": "refuse" },
+  { "name": "app command with a target argument", "action": "regenerate", "target": "preview-2", "channel": "command", "view": "main", "utility": "brush" },
+  { "name": "command without a typed port", "action": "regenerate", "target": "main", "missingPort": true, "channel": "refuse" }
+]

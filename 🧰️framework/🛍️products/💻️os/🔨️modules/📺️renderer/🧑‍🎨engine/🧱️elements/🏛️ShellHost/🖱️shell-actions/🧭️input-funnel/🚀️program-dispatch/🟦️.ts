@@ -1,9 +1,10 @@
 import { GESTURE_WATCH_V1, type GestureWatchV1 } from "../../../../📐️Canvas2dHost/🫥️lost-gesture/🟦️.ts";
+import { BrowserActorPublicationError } from "../../../🛫️spawned-session/🟢️request-service-operation/publication.ts";
 import { busySignV1 } from "../../../⏳️busy-sign/🟦️.ts";
 /** 🚀️ The browser actor route and the plugin route that run a dispatched action and settle its ledger entry.
  *
  * 🧱️ Child module of {@link ../../🟦️.ts | useShellActions}: each function is one stage of the shell input funnel (`onAction`), moved verbatim. */
-import { RELEASE_MARK_V1, noteCanvasReleaseV1 } from "../../../🧰️tool-choice/🟦️.ts";
+import { RELEASE_MARK_V1, toolChoiceForShellV1 } from "../../../🧰️tool-choice/🟦️.ts";
 import { loadInterruptionTextV1 } from "../../../🔀️document-switch/🟦️.ts";
 import { resolveManifestLabel } from "../../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { noteShellOperationCauseV1, settleShellOperationCauseV1 } from "../../../🚧️agent-replacement-guard/🟦️";
@@ -24,10 +25,11 @@ import historyLabels from "./🔣️.json" with { type: "json" };
 import { viewerReadOnlyNoticeText } from "../../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import type { BrowserActorOperationCompletionV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
 import { browserActorActionRefusalReasonV1, browserActorAuthenticatedRejectionV1 } from "@semio-tech/framework/browser-bundle/action-handoff/requests";
-import { startedTypedOperationV1, typedOperationCancellationActionV1, watchOperationStallV1, operationProgressedV1, type StartedTypedOperationV1, OVERTAKEN_RETRY_LIMIT_V1 } from "../../../🏁️operation-settle/🟦️.ts";
+import { startedTypedOperationV1, typedOperationCancellationActionV1, operationDocumentCancellationTargetV1, watchOperationStallV1, operationProgressedV1, type StartedTypedOperationV1, OVERTAKEN_RETRY_LIMIT_V1 } from "../../../🏁️operation-settle/🟦️.ts";
 import { beginDispatchedOperationTaskV1 } from "../../../🏁️operation-settle/🧵️tasks/🟦️.ts";
 import { documentLoadRefusalDetailV1 } from "../../../⏳️document-load-gate/🟦️.ts";
-import { encodeWindowActionInvocation, windowActionInvocation } from "../../../📨️window-invocation/🟦️.ts";
+import { windowActionInvocation } from "../../../📨️window-invocation/🟦️.ts";
+import { browserMediaInvocationV1 } from "../../../📨️program-invocation/download-negotiation.ts";
 import { invokeProgramInputV1, programInputResultV1, settledProgramOutputV1 } from "../../../📨️program-invocation/🟦️.ts";
 import { OBSERVED_INTERACTION_ACTION_IDS } from "../../../🎬️tutorial-recorder/🟦️.tsx";
 import type { ShellCoreAfterShellUriAndDocuments } from "../../../🗄️shell-uri-documents/🟦️.ts";
@@ -92,7 +94,10 @@ export async function dispatchDirectBrowserActorAction({ dispatchDirectBrowserAc
       }
       const parsedStart = startedTypedOperationV1(result.started);
       const started = parsedStart?.operation === 0n ? undefined : parsedStart;
-      if (started !== undefined && operationLifecycle !== undefined && !operationLifecycle.current()) return refuse("owner-mismatch", "typed operation owner is no longer current");
+      if (started !== undefined && operationLifecycle !== undefined && !operationLifecycle.current()) {
+        directBrowserActor.retained.actions.releaseOperationCompletion(result);
+        return refuse("owner-mismatch", "typed operation owner is no longer current");
+      }
       if (started !== undefined && operationLifecycle?.current()) {
         const cancel = () => operationLifecycle.cancel(started);
         const title = operationLifecycle.lifecycle?.taskTitle;
@@ -132,6 +137,7 @@ export async function dispatchDirectBrowserActorAction({ dispatchDirectBrowserAc
       }
       return applied(result.commit ?? undefined);
     } catch (actionError) {
+      if (actionError instanceof BrowserActorPublicationError) return refuse("completion-unconfirmed", actionError.message);
       if (actionError instanceof SemioFaultError && actionError.fault.code === STALE_FAULT_CODE) {
         if (attempt < OVERTAKEN_RETRY_LIMIT_V1) continue;
         if (inputActionNotifiesV1(inputOrigin, action.action)) core.showTransientNotice(localizedLabelTextV1(historyLabels.overtaken, core.uiLocaleRef.current), "warning", STALE_FAULT_CODE);
@@ -219,7 +225,7 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
   const entries = () => programHistoryProjectionV1(historyStore.get(), programHistoryKeyV1(targetSession), EMPTY_SHELL_HISTORY_PROJECTION_V1).editCount;
   const enteredBefore = gesture === undefined ? 0 : entries();
   const release = (action.args as Readonly<{ [RELEASE_MARK_V1]?: number }> | null | undefined)?.[RELEASE_MARK_V1];
-  if (release !== undefined) noteCanvasReleaseV1(core.activeWindowIdRef, entry.provenance.inputSeq, release);
+  if (release !== undefined) toolChoiceForShellV1(core.activeWindowIdRef).delivers(entry.provenance.inputSeq, release);
   const historyRows = () => programHistoryProjectionV1(historyStore.get(), programHistoryKeyV1(targetSession), EMPTY_SHELL_HISTORY_PROJECTION_V1).entries;
   const settleStaleTraversal = async (verb: HistoryVerbV1, before: ShellHistoryProjectionV1["entries"], commit?: InputCommitReceiptV1): Promise<InputOutcomeV1> => {
     await refreshHistorySnapshot({ pluginId: targetSession.pluginId, instanceId: targetSession.instanceId });
@@ -235,9 +241,11 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
   try {
     const origin = entry.provenance.origin, person = origin !== "guest" && origin !== "replay" && origin !== "tick";
     const commits = action.action !== "canvasPointerMove" && action.action !== "setCamera" && lifecycle?.taskTitle === undefined && !/^(export|import)/.test(action.action);
-    if (commits) held = await plugin.commitHold?.(targetSession.instanceId, person);
-    else if (person) await plugin.commitTurn?.(targetSession.instanceId);
-    else await plugin.commitSettled?.(targetSession.instanceId);
+    if (operationDocumentCancellationTargetV1(action, targetSession.instanceId) === undefined) {
+      if (commits) held = await plugin.commitHold?.(targetSession.instanceId, person);
+      else if (person) await plugin.commitTurn?.(targetSession.instanceId);
+      else await plugin.commitSettled?.(targetSession.instanceId);
+    }
     for (let attempt = 0; ; attempt += 1) {
       const lane = attempt === 0 ? undefined : await enterStaleLane(targetSession);
       let task: ReturnType<typeof beginDispatchedOperationTaskV1> | undefined;
@@ -253,7 +261,15 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
       let response: Awaited<ReturnType<typeof plugin.handleAction>>;
       if (entry.provenance.origin === "user" && action.action !== "canvasPointerMove" && action.action !== "setCamera") atWork = busySignV1.begin();
       try {
-        response = await invokeProgramInputV1(plugin, targetSession.instanceId, action, () => encodeWindowActionInvocation({ ...targetSession, viewState: dispatchViewState }, action, dispatchExtraInstances, dispatchWindowId, expectedDocumentRevision), dispatchViewState, { order: causalOrderKeyV1(entry.provenance) });
+        const invocation = action.commandAddress
+          ? { address: action.commandAddress, arguments: typeof action.args === "object" && action.args !== null ? action.args as Record<string, unknown> : {} }
+          : windowActionInvocation({ ...targetSession, viewState: dispatchViewState }, action, dispatchExtraInstances, dispatchWindowId, expectedDocumentRevision);
+        const currentOwner = isCurrentEffectOwner(actionOwner);
+        const negotiated = browserMediaInvocationV1(invocation, targetSession, {
+          zip: currentOwner && typeof plugin.queryInstance === "function",
+          mesh: currentOwner && typeof plugin.openOriginalMediaIngress === "function" && typeof globalThis.indexedDB !== "undefined",
+        });
+        response = await invokeProgramInputV1(plugin, targetSession.instanceId, { ...action, args: negotiated.arguments }, () => JSON.stringify(negotiated), dispatchViewState, { order: causalOrderKeyV1(entry.provenance) });
       } catch (invokeError) {
         const verb = invokeError instanceof SemioFaultError ? staleHistoryVerbV1(action, invokeError.fault.code) : null;
         if (verb !== null) return await settleStaleTraversal(verb, rowsBefore);
@@ -272,7 +288,7 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
         lifecycle?.started({ operationId: startedOperation.operationId, generation: startedOperation.generation, cancel });
       }
       applyHistoryPatch(response.historyPatch, false, { pluginId: targetSession.pluginId, instanceId: targetSession.instanceId });
-      applyLeftoverInteractionView(response.output, hostWindowId);
+      applyLeftoverInteractionView(response.output, hostWindowId, targetSession);
       const rejectedNotice = historyOutputNoticeV1(response.output, programHistoryProjectionV1(historyStore.get(), programHistoryKeyV1(targetSession), EMPTY_SHELL_HISTORY_PROJECTION_V1).editCount);
       if (rejectedNotice !== null) core.showTransientNotice(rejectedNotice.text, rejectedNotice.kind, rejectedNotice.code);
       const ignoredRefusal = historySilentRefusalOfOutputV1(response.output);

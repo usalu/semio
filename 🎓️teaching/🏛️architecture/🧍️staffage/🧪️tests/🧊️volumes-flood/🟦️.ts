@@ -10,16 +10,17 @@ import { expect } from "vitest";
 import { Box3, Ray, Vector3 } from "three";
 import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
 import type { Asset } from "../../🧬️schema/🟦️.ts";
-import { measureVolumes } from "../../🔨️modules/🗂️catalog/🧊️volumes/🟦️.ts";
+import { evaluate } from "../../🔨️modules/🧮️evaluation/🟦️.ts";
+import { checkVolumes, measureVolumes } from "../../🔨️modules/🗂️catalog/🧊️volumes/🟦️.ts";
 import { FLOOD_LIMITS, floodOutside } from "../../🔨️modules/🗂️catalog/🧊️volumes/🌊️flood/🟦️.ts";
 import { COVER_FEATURES, FLOOD_FEATURES, exposedArea, exposedShares, outerOfShares, outsideOf, seenFromOutside } from "../../🔨️modules/🗂️catalog/🧊️volumes/🧮️measures/🟦️.ts";
-import type { World } from "../../🔨️modules/🗂️catalog/🧊️volumes/🌓️silhouette/🟦️.ts";
+import { worldSolids, type World } from "../../🔨️modules/🗂️catalog/🧊️volumes/🌓️silhouette/🟦️.ts";
 import { tessellateSolid } from "../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
 import { fixture } from "../🧰️support/🧰️.ts";
 
 type Solid = { region: string; kind: "tube"; outerRadiusM: number; innerRadiusM: number; segments: number; from: number; to: number } | { region: string; kind: "box"; min: number[]; max: number[] };
 type Case = { name: string; hand: string; solids: Solid[]; target: string; areaM2: number; unfloodedM2?: number; transparent?: string[]; seenM2?: number; opaqueSeenM2?: number };
-type Vectors = { featureM: number; cellM: number; probeM: number; seamM: number; coverM: number; toleranceFraction: number; toleranceM2: number; cases: Case[]; sample: { scale: 50; region: string; remove: string; rod: { id: string }; tube: { id: string }; caps: { id: string }[]; open: string; openGainM2: number; toleranceFraction: number; unresolvedPassageM: number; resolvedPassageM: number } };
+type Vectors = { featureM: number; cellM: number; probeM: number; seamM: number; coverM: number; toleranceFraction: number; toleranceM2: number; cases: Case[]; sample: { scale: 50; region: string; remove: string; rod: { id: string }; tube: { id: string }; caps: { id: string }[]; open: string; openGainM2: number; toleranceFraction: number; unresolvedPassageM: number; resolvedPassageM: number }; poses: { scale: 50; pose: { id: string; bone: string; angleDeg: number }; insert: { region: string; areaM2: number }; casing: { region: string; areaM2: number }; solids: (Record<string, unknown> & { region: string })[] } };
 
 const vectors = fixture<Vectors>("🧊️volumes-flood");
 const sample: Asset = fixture<{ asset: Asset }>("👤️sample-figure").asset;
@@ -100,6 +101,23 @@ const arms = () => {
   return { rod: variant([s.rod]), closed, open: variant([s.tube, ...s.caps.filter((cap) => cap.id !== s.open)]) };
 };
 
+const p = vectors.poses;
+const inserted = (poses: readonly string[]): Asset => {
+  const copy = structuredClone(sample) as any;
+  const like = copy.thermal.regions[0];
+  for (const region of [p.casing, p.insert]) copy.thermal.regions.push({ ...like, id: region.region, areaM2: region.areaM2 });
+  copy.poses = copy.poses.filter((pose: { id: string }) => pose.id === copy.presentation.defaultPose);
+  copy.poses.push(...poses.map((id) => ({ ...copy.poses[0], id, bones: { [p.pose.bone]: { angleDeg: p.pose.angleDeg } } })));
+  copy.volumes[String(p.scale)].thermal = p.solids;
+  return copy as Asset;
+};
+const cavityReported = (asset: Asset): boolean => checkVolumes(asset, { scale: p.scale, rules: ["volumes-thermal-coverage"] }, {}).some((finding) => finding.message.en.includes(`"${p.insert.region}"`) && finding.message.en.includes("closed cavity"));
+const posedSolids = (asset: Asset, pose: string) => {
+  const bones = evaluate(asset, { kind: "pose", pose }).bones;
+  const body = worldSolids(asset, bones, p.scale, "body");
+  return worldSolids(asset, bones, p.scale, "thermal", body).map((w) => ({ region: p.solids.find((solid) => solid.id === w.id)!.region, positions: [...w.positions], indices: [...w.indices] }));
+};
+
 export default defineTestAdapter({
   implementation: "typescript",
   scenarios: {
@@ -116,6 +134,16 @@ export default defineTestAdapter({
         return {
           raw: rawOf({ pitch: vectors.cellM, eps: vectors.probeM, cover: vectors.coverM, seam: vectors.seamM, cases }),
           projection: vectors.cases.map((c) => ({ name: c.name, oracleAreaWithinHand: true, ownedAgreesWithOracle: true, ...(c.seenM2 === undefined ? {} : { oracleSeenWithinHand: true }) })),
+        };
+      },
+    },
+    "open-in-another-pose": {
+      subject: () => {
+        const home = sample.presentation.defaultPose;
+        const open = inserted([p.pose.id]);
+        return {
+          raw: rawOf({ pitch: vectors.cellM, eps: vectors.probeM, target: p.insert.region, poses: [home, p.pose.id].map((id) => ({ id, solids: posedSolids(open, id) })) }),
+          projection: { reportedWithoutThePose: cavityReported(inserted([])), reportedWithThePose: cavityReported(open) },
         };
       },
     },

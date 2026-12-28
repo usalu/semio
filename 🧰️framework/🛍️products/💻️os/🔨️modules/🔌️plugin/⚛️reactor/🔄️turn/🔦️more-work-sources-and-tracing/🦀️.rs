@@ -53,11 +53,20 @@ pub(super) fn trace_guest_line(line: &str) {
     eprintln!("{line}");
 }
 
+#[cfg(test)]
+#[path = "../🧪️tests/🧮️memory-warning/🦀️.rs"]
+mod memory_warning_tests;
+
+fn guest_memory_pressure_warning(bytes: usize, witnessed: usize, ceiling: usize, reported: bool, percent: usize, grant: usize, threshold: usize) -> Option<String> {
+    if bytes <= witnessed || bytes < ceiling || reported { return None; }
+    Some(format!("guest linear memory at {bytes} B — {percent}% of the {grant} B budget (~{} MiB of ~{} MiB), at or above the {threshold}% lifetime warning threshold", bytes / 1_048_576, grant / 1_048_576))
+}
+
 /// 🧮️ Weighs the guest's own linear memory once per turn — one `memory.size` on wasm, nothing at all
 /// off it. Reaching the wasm `maximum` is a bare `rust_oom` → `unreachable` with no Rust panic and no
 /// diagnosis (boot #9b trapped at `189328 bytes failed` inside the exported `poll`'s own task box),
-/// so the guest says how full it is BEFORE it traps: once, on first crossing the schema's install-peak
-/// ceiling, unconditionally — and every 16 MiB of further growth under
+/// so the guest says how full it is BEFORE it traps: once, on first crossing the schema's 60%
+/// threshold over the instance lifetime, unconditionally — and every turn under
 /// [`semio_framework_trace::runtime_diagnostics_enabled`]
 /// (ticket 26/09/09/PROCEDURAL-3D-END-TO-END).
 pub(super) fn trace_guest_memory_pressure() {
@@ -68,13 +77,9 @@ pub(super) fn trace_guest_memory_pressure() {
     let delta = bytes as i64 - witnessed as i64;
     if bytes > witnessed {
         GUEST_MEMORY_WITNESS.set(bytes);
-        if bytes >= semio_framework_trace::guest_linear_memory_install_peak_ceiling_bytes() && !GUEST_MEMORY_REPORTED.replace(true) {
-            eprintln!(
-                "guest linear memory at {bytes} B — {}% of the {} B budget, past the {}% install-peak ceiling",
-                semio_framework_trace::guest_linear_memory_percent(bytes),
-                semio_framework_trace::guest_linear_memory_grant_bytes(),
-                semio_framework_trace::GUEST_LINEAR_MEMORY_INSTALL_PEAK_PERCENT
-            );
+        if let Some(warning) = guest_memory_pressure_warning(bytes, witnessed, semio_framework_trace::guest_linear_memory_install_peak_ceiling_bytes(), GUEST_MEMORY_REPORTED.get(), semio_framework_trace::guest_linear_memory_percent(bytes), semio_framework_trace::guest_linear_memory_grant_bytes(), semio_framework_trace::GUEST_LINEAR_MEMORY_INSTALL_PEAK_PERCENT) {
+            GUEST_MEMORY_REPORTED.set(true);
+            eprintln!("{warning}");
         }
     }
     if semio_framework_trace::runtime_diagnostics_enabled() {

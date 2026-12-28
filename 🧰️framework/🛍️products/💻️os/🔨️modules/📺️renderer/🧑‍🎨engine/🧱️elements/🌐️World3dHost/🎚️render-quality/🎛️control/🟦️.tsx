@@ -1,6 +1,7 @@
 /** 🎛️ The window pane that chooses the render quality, the hook that resolves it and the frame-time sampler inside the canvas. */
+import { surfaceControlProps } from "../../../🛠️ShellHelpers/🎛️surface-controls/🟦️.ts";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "../../../⚛️react-port/🟦️.ts";
-import { childElementId, Pane, uiDataLabel, usePaneSlot, windowMeasuresBodyClass, type Anchor } from "@semio-tech/ui-react";
+import { childElementId, SharedBorderRow, Pane, uiDataLabel, usePaneSlot, windowMeasuresBodyClass, type Anchor } from "@semio-tech/ui-react";
 import type { StoragePort } from "@semio-tech/framework";
 import { useFrame } from "../../🎨️mesh-render/🟦️.tsx";
 import { readWorld3dQualityV1, subscribeWorld3dQualityV1, WORLD3D_QUALITY_LEVELS, world3dFrameMonitorV1, world3dFrameSampleV1, world3dQualityProfileV1, writeWorld3dQualityV1, type World3dQualityLevelV1, type World3dQualityTierV1 } from "../🟦️.ts";
@@ -63,16 +64,16 @@ export function World3dRenderQualityChoice({ id, level, tier, locale, onLevel }:
   const labels = labelsOf(locale);
   if (!labels) return null;
   return (
-    <fieldset className="pointer-events-auto flex flex-col gap-half px-single py-half text-xs" data-slot="world-render-quality">
-      <legend>{labels.title}</legend>
+    <SharedBorderRow as="fieldset" {...surfaceControlProps} orientation="vertical" framed={false} className="pointer-events-auto m-0 min-w-0 border-0 p-0 text-xs" data-slot="world-render-quality">
+      <legend className="sr-only">{labels.title}</legend>
       {WORLD3D_QUALITY_LEVELS.map((option) => (
-        <label key={option} className="flex items-center gap-single">
-          <input type="radio" name={id} value={option} checked={level === option} onChange={() => onLevel(option)} />
+        <label key={option} data-shared-border-cell="" className="flex min-h-6 cursor-pointer items-center px-single py-1 hover:bg-muted pointer-coarse:min-h-[44px]">
+          <input className="me-single" type="radio" name={id} value={option} checked={level === option} onChange={() => onLevel(option)} />
           {labels.levels[option]}
         </label>
       ))}
-      <span role="status">{level === "auto" ? `${labels.current}: ${labels.levels[tier]}` : ""}</span>
-    </fieldset>
+      <span role="status" data-shared-border-cell="" className={level === "auto" ? "px-single py-1" : "sr-only"}>{level === "auto" ? `${labels.current}: ${labels.levels[tier]}` : ""}</span>
+    </SharedBorderRow>
   );
 }
 

@@ -1,0 +1,9 @@
+# GIS viewer acceptance state trace
+
+The acceptance harness concatenates every page status and alert (tests/acceptance.mjs:18–19). At lines 103–105 it waits for a 7- or 8-feature selection anywhere in that concatenation but extracts the first arbitrary feature count, so a preceding unrelated status can become the return baseline. The return predicate at line 124 again searches the entire concatenation. Neither predicate scopes the announcement to the active map.
+
+Lines 101–125 select the first canvas with role application, without restricting it to the active surface, and wait fixed six-second intervals after switching. The return canvas focus result is diagnostic only; the count check follows a keyboard shortcut even when focus failed. The code therefore cannot independently distinguish changed document data from a shortcut sent outside the editor. These are source-level limitations, not proof of the cause of the frozen run.
+
+The repository-owned CommandDialog (framework/ui/elements/⌨️Command/🟦️.tsx:266–287) uses Dialog. Dialog syncModalEnvironment (framework/ui/elements/💬️Dialog/🟦️.tsx:198–223) applies inert and aria-hidden to sibling branches between the top portal and its isolation root. DialogContent registers on open and unregisters on cleanup (lines 464–488), and traps outside focus (lines 492–506). An open modal can thus prevent canvas focus. The source does not prove a dialog remained open in the failing run; focusEvidence captures dialog nodes and inert ancestors if the failure recurs.
+
+The earlier VIEWER-CANVAS-SOURCE-AUDIT.md establishes the Viewer surface identity and camera retention but not Editor selection or document preservation across app transitions. A fresh simple browser probe reported one visible focusable canvas per mode; the longer exact-sequence rerun is necessary to distinguish a product issue from the test ambiguities above.

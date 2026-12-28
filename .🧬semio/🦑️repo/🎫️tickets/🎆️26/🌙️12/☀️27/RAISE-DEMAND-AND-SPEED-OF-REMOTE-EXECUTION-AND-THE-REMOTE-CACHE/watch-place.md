@@ -1,0 +1,1 @@
+Logs and measuring data of this ticket: `~/.local/share/semio/rce-logs/` on the hub (since 28 December 06:55, by the main session's rule: nothing above 200 KB and nothing written oftener than every 30 minutes into a ticket folder). Older documents that name `🗑️generated/<name>` mean `rce-logs/<name>`.

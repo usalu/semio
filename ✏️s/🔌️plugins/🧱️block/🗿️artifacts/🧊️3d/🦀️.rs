@@ -8,19 +8,21 @@ extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
 extern crate semio_os_kernel as vcs;
 
-pub trait ArtifactApps:
-    semio_plugin::PluginApp
-    + From<semio_plugin::app::VcsArtifactApp<semio_plugin::app::EditorApp<semio_s_artifact_block_3d_editor::Block3dPlayApp>>>
-    + From<semio_plugin::app::VcsArtifactApp<semio_plugin::app::ViewerApp<semio_s_artifact_block_3d_viewer::Block3dViewer>>>
-{
-}
+type Editor = semio_s_artifact_block_3d_editor::Block3dPlayApp;
+type Viewer = semio_s_artifact_block_3d_viewer::Block3dViewer;
 
-impl<PA> ArtifactApps for PA where
-    PA: semio_plugin::PluginApp
-        + From<semio_plugin::app::VcsArtifactApp<semio_plugin::app::EditorApp<semio_s_artifact_block_3d_editor::Block3dPlayApp>>>
-        + From<semio_plugin::app::VcsArtifactApp<semio_plugin::app::ViewerApp<semio_s_artifact_block_3d_viewer::Block3dViewer>>>
-{
-}
+pub type Block3dEditorApp = semio_plugin::app::VcsArtifactApp<
+    semio_plugin::app::EditorApp<Editor>,
+    <Editor as semio_plugin::ArtifactEditor>::Members,
+>;
+pub type Block3dViewerApp = semio_plugin::app::VcsArtifactApp<
+    semio_plugin::app::ViewerApp<Viewer>,
+    <Viewer as semio_plugin::ArtifactViewer>::Members,
+>;
+
+pub trait ArtifactApps: semio_plugin::PluginApp + From<Block3dEditorApp> + From<Block3dViewerApp> {}
+
+impl<PA> ArtifactApps for PA where PA: semio_plugin::PluginApp + From<Block3dEditorApp> + From<Block3dViewerApp> {}
 
 use semio_plugin::{ArtifactKindSpec, MediaClass, MediaForm, MediaType, OsMediaCapability};
 use semio_s_artifact_stdio_semio_kit::schema::snapshot::{SemioKitSnapshot, SemioKitType};

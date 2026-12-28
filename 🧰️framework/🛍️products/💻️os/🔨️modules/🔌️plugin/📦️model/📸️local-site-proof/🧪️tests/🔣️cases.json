@@ -1,0 +1,76 @@
+{
+  "cases": [
+    {
+      "name": "strict current",
+      "snapshot": "none",
+      "lock": "equal",
+      "other": "same",
+      "expected": true
+    },
+    {
+      "name": "strict changed lock",
+      "snapshot": "none",
+      "lock": "unrelated",
+      "other": "same",
+      "expected": false
+    },
+    {
+      "name": "held equivalent",
+      "snapshot": "matching",
+      "lock": "unrelated",
+      "other": "same",
+      "expected": true
+    },
+    {
+      "name": "selected dependency changed",
+      "snapshot": "matching",
+      "lock": "selected",
+      "other": "same",
+      "expected": false
+    },
+    {
+      "name": "different source changed",
+      "snapshot": "matching",
+      "lock": "unrelated",
+      "other": "changed",
+      "expected": false
+    },
+    {
+      "name": "forged reference bytes",
+      "snapshot": "matching",
+      "lock": "forged",
+      "other": "same",
+      "expected": false
+    },
+    {
+      "name": "wrong cut",
+      "snapshot": "wrong",
+      "lock": "unrelated",
+      "other": "same",
+      "expected": false
+    },
+    {
+      "name": "missing cut",
+      "snapshot": "missing",
+      "lock": "unrelated",
+      "other": "same",
+      "expected": false
+    },
+    {
+      "name": "graph refreshed model passes raw live witness",
+      "snapshot": "matching",
+      "lock": "selected",
+      "model": "live",
+      "other": "same",
+      "expected": true
+    },
+    {
+      "name": "graph refreshed model still checks all live sources",
+      "snapshot": "matching",
+      "lock": "selected",
+      "model": "live",
+      "other": "changed",
+      "expected": false
+    }
+  ]
+}

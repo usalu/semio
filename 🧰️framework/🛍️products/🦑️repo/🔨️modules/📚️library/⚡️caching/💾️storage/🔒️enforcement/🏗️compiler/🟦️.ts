@@ -64,7 +64,8 @@ async function withRepositoryCompilerStoreOwnedV1<T>(host:string,workspace:strin
  requireIssuedResourceControlInvocationV1(control,original);mode=readBuildMode(mode);const declaration=repositoryStrictStorageV1(host);
  const {issuedCompilerPlacementV1}=await import("./📍️placement/🟦️.ts"),placement=await issuedCompilerPlacementV1(workspace,original);
  const mounted=placement==="registered"&&process.platform===DARWIN_RUST_COMPILER_SUBSTRATE_V1.platform?await import("./🍎️substrate/📍️layout/⚓️active.ts"):undefined;
- const adopted=await mounted?.repositoryRegisteredDarwinCompilerPlacementV1(host,control)??(mounted&&await(async()=>{await(await import("./🍎️substrate/🌱️birth/🛠️setup.ts")).ensureDarwinCompilerLaneV1(original,control);return mounted.repositoryRegisteredDarwinCompilerPlacementV1(host,control);})());
+ if(mounted)await(await import("./🍎️substrate/🌱️birth/🛠️setup.ts")).ensureDarwinCompilerLaneV1(original,control);
+ const adopted=await mounted?.repositoryRegisteredDarwinCompilerPlacementV1(host,control);
  const waitingRun=()=>{const session=currentAgentSessionV1({environment});return Object.freeze({owner:Object.freeze({session:agentSessionAddressV1(session),agent:session.agent.id}),...laneSource===undefined?{}:{origin:componentOriginIdentityV1(laneSource).digest}});};
  const refuseCase=():Error=>{process.stderr.write(DARWIN_COMPILER_LANE_HINT_V1.en+" / "+DARWIN_COMPILER_LANE_HINT_V1.de+"\n");return Error(nativeDirectoryProtocolV1().refusals.caseInsensitive);};
  type SelectedCompilerImageV1=Readonly<{root:string;maximumPhysicalBytes:number;recheck:()=>Promise<void>;image:NativeImageStorageV1;control:ResourceLeaseControl}>;

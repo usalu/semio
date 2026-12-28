@@ -1,6 +1,6 @@
 /** 📮️ Bounded, in-order action replies owned by one displayed browser-actor lifetime. */
 import type { ActionInvocation, CommandInvocation, UiIntent, PluginViewState } from "@semio-tech/framework";
-import { BROWSER_ACTOR_OPERATION_COMPLETIONS_MAXIMUM, browserActorActionOwnerMatchesV1, parseBrowserActorActionRequestV1, parseBrowserActorActionResultV1, parseBrowserActorClaimedDownloadOfferV1, parseBrowserActorOperationCompletionV1, type BrowserActorOperationCompletionV1, type BrowserActorClaimedDownloadOfferV1, type BrowserActorActionOwnerV1, type BrowserActorActionRequestV1, type BrowserActorActionResultV1, type BrowserActorMountedDownloadRequestV1, type BrowserActorMountedDownloadReceiptV1, type SignedOriginalMediaInput, type BrowserActorNaturalSourceStepV1 } from "../🟦️.ts";
+import { BROWSER_ACTOR_OPERATION_COMPLETIONS_MAXIMUM, browserActorActionOwnerMatchesV1, parseBrowserActorActionRequestV1, parseBrowserActorActionResultV1, parseBrowserActorClaimedDownloadOfferV1, parseBrowserActorOperationCompletionV1, type BrowserActorOperationCompletionV1, type BrowserActorPublicationReceiptV1, type BrowserActorClaimedDownloadOfferV1, type BrowserActorActionOwnerV1, type BrowserActorActionRequestV1, type BrowserActorActionResultV1, type BrowserActorMountedDownloadRequestV1, type BrowserActorMountedDownloadReceiptV1, type SignedOriginalMediaInput, type BrowserActorNaturalSourceStepV1 } from "../🟦️.ts";
 import { createBrowserActorAppCommandRequestV1 } from "../🎛️command/🟦️.ts";
 import { createBrowserActorUiIntentRequestV1 } from "../🧭️intent/🟦️.ts";
 import { CommitWitnessReceiversV1 } from "../🧾️commit-witness/📥️receiver/🟦️.ts";
@@ -60,10 +60,11 @@ export class BrowserActorActionMailboxV1 {
   private readonly witnesses: CommitWitnessReceiversV1;
   private readonly downloads = new Map<number, DownloadOfferSlot>();
   private readonly completions = new Map<number, CompletionSlot>();
+  private readonly publications = new WeakMap<BrowserActorActionResultV1, BrowserActorActionOwnerV1>();
 
   /** 🧮️ `capacity` bounds the requests WAITING behind the in-flight one; `timeoutMs` bounds each request from its send, not its issue. */
   private readonly send: (request: BrowserActorActionRequestV1) => void;private readonly timeoutMs: number;private readonly capacity: number;
-  constructor(send: (request: BrowserActorActionRequestV1) => void, timeoutMs = 30_000, capacity = 32, cancelWitness?: (request: BrowserActorActionRequestV1) => void) {
+  constructor(send: (request: BrowserActorActionRequestV1) => void, timeoutMs = 30_000, capacity = 32, cancelWitness?: (request: BrowserActorActionRequestV1) => void, private readonly sendPublication?: (receipt: BrowserActorPublicationReceiptV1) => boolean) {
     this.send = send;
     this.timeoutMs = timeoutMs;
     this.capacity = capacity;
@@ -76,15 +77,20 @@ export class BrowserActorActionMailboxV1 {
 
   /** 🎯️ Captures an intent made on one rendered surface (the window or a panel body) before handing its immutable
    * bytes to the worker transport. */
-  async dispatchIntent(owner: Omit<BrowserActorActionOwnerV1, "actionSequence">, surfaceKey: string, intent: UiIntent): Promise<BrowserActorActionResultV1> {
-    return await this.dispatchRequest(actionSequence => createBrowserActorUiIntentRequestV1({ ...owner, actionSequence }, surfaceKey, intent));
+  async dispatchIntent(owner: Omit<BrowserActorActionOwnerV1, "actionSequence">, surfaceKey: string, intent: UiIntent, publicationReceipt = false): Promise<BrowserActorActionResultV1> {
+    return await this.dispatchRequest(actionSequence => {
+      const request = createBrowserActorUiIntentRequestV1({ ...owner, actionSequence }, surfaceKey, intent);
+      return publicationReceipt && this.sendPublication ? parseBrowserActorActionRequestV1({ ...request, publicationReceipt: true }) : request;
+    });
   }
 
   /** 🎛️ Captures a complete catalog invocation and view state on the same in-order owner. */
-  async dispatchCommand(owner: Omit<BrowserActorActionOwnerV1, "actionSequence">, invocation: ActionInvocation | CommandInvocation, viewState: PluginViewState, operationCompletion = false): Promise<BrowserActorActionResultV1> {
+  async dispatchCommand(owner: Omit<BrowserActorActionOwnerV1, "actionSequence">, invocation: ActionInvocation | CommandInvocation, viewState: PluginViewState, operationCompletion = false, publicationReceipt = false): Promise<BrowserActorActionResultV1> {
     return await this.dispatchRequest(actionSequence => {
       const request = createBrowserActorAppCommandRequestV1({ ...owner, actionSequence }, invocation, viewState);
-      return operationCompletion ? parseBrowserActorActionRequestV1({ ...request, operationCompletion: true }) : request;
+      const publication = publicationReceipt && this.sendPublication;
+      if (!operationCompletion && !publication) return request;
+      return parseBrowserActorActionRequestV1({ ...request, ...(operationCompletion ? { operationCompletion: true } : {}), ...(publication ? { publicationReceipt: true } : {}) });
     });
   }
 
@@ -161,6 +167,10 @@ export class BrowserActorActionMailboxV1 {
     while (!this.closed && this.inFlight === null) {
       const next = this.queue.shift();
       if (next === undefined) return;
+      if (next.request.operationCompletion && this.completions.size >= BROWSER_ACTOR_OPERATION_COMPLETIONS_MAXIMUM) {
+        next.reject(new Error("browser-actor-action: completion queue full"));
+        continue;
+      }
       this.inFlight = next;
       next.timer = setTimeout(() => this.expire(next), this.timeoutMs);
       try {
@@ -227,10 +237,7 @@ export class BrowserActorActionMailboxV1 {
       } else if (media !== undefined) return false;
       if ((payload.kind === "natural-source") !== (result.naturalSourceReceipt !== undefined)) return false;
     }
-    this.retire(current);
-    this.witnesses.started(result);
     if (current.request.operationCompletion && result.reason === undefined && result.started !== undefined && result.started.operationId !== "0") {
-      if (this.completions.size >= BROWSER_ACTOR_OPERATION_COMPLETIONS_MAXIMUM) this.completions.delete(this.completions.keys().next().value!);
       const completion = current.completions?.find(value => value.started.operationId === result.started!.operationId && value.started.generation === result.started!.generation);
       this.completions.set(result.actionSequence, { reply: result, completion });
     }
@@ -238,6 +245,12 @@ export class BrowserActorActionMailboxV1 {
       if (this.downloads.size >= 64) this.downloads.delete(this.downloads.keys().next().value!);
       this.downloads.set(result.actionSequence, { reply: result });
     }
+    if (current.request.publicationReceipt && result.reason === undefined) {
+      const { actionSequence, activationGeneration, appChannelVersion, instanceId, scope, surfaceRevision, verifiedSurfaceId } = current.request;
+      this.publications.set(result, { actionSequence, activationGeneration, appChannelVersion, instanceId, scope: { ...scope }, surfaceRevision, verifiedSurfaceId });
+    }
+    this.retire(current);
+    this.witnesses.started(result);
     if (result.reason !== undefined) {
       const error = new Error(result.reason);
       authenticatedRejections.set(error, result.reason);
@@ -245,6 +258,15 @@ export class BrowserActorActionMailboxV1 {
     } else current.resolve(result);
     this.pump();
     return true;
+  }
+
+  /** 📰️ Acknowledges publication exactly once for a result owned by this mailbox. */
+  acknowledgePublication(result: BrowserActorActionResultV1, status: BrowserActorPublicationReceiptV1["status"]): boolean {
+    const owner = this.publications.get(result);
+    if (this.closed || owner === undefined || this.sendPublication === undefined) return false;
+    this.publications.delete(result);
+    try { return this.sendPublication({ ...owner, kind: "browser-actor-publication-receipt", status }); }
+    catch { return false; }
   }
 
   watchClaimedDownload(result: BrowserActorActionResultV1, receive: DownloadOfferReceiver): void {
@@ -279,7 +301,12 @@ export class BrowserActorActionMailboxV1 {
       this.completions.delete(result.actionSequence);
       receive(slot.completion);
     } else slot.receive = receive;
-    return () => { if (this.completions.get(result.actionSequence) === slot) this.completions.delete(result.actionSequence); };
+    return () => { this.releaseOperationCompletion(result); };
+  }
+
+  /** 🧹️ Releases one exact completion observation whose caller can no longer consume it. */
+  releaseOperationCompletion(result: BrowserActorActionResultV1): boolean {
+    return this.completions.get(result.actionSequence)?.reply === result && this.completions.delete(result.actionSequence);
   }
 
   /** 📩️ Accepts only an observed owner's matching terminal, including one arriving before its acknowledgement. */

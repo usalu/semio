@@ -36,7 +36,7 @@ use constants_examples_and_scene::{BOARD_DEFAULT_HEIGHT, BOARD_DEFAULT_WIDTH};
 #[path = "📇️kind-catalogs-and-shipped-kinds/🦀️.rs"]
 mod kind_catalogs_and_shipped_kinds;
 pub use kind_catalogs_and_shipped_kinds::{
-    board_kind_catalogs_json, board_kind_catalogs_json_or_inferred, inferred_kind_entries,
+    board_kind_catalogs_json, board_kind_catalogs_json_or_inferred, board_kind_catalogs_or_inferred, inferred_kind_entries,
     inferred_node_kind_rows, manifest_board_kind_catalogs_json, puzzle2d_node_kind_arg,
     puzzle2d_node_kind_options, puzzle2d_node_kind_rows, PUZZLE2D_SHIPPED_NODE_KINDS,
 };
@@ -47,7 +47,7 @@ pub use node_labels_ids_and_placement_geometry::{
     new_edge_id, new_node_id, patched_field_value, puzzle2d_absolute_or_delta,
     puzzle2d_addresses_locked_entity, puzzle2d_area_brush_extent_world,
     puzzle2d_clipboard_media_type, puzzle2d_entity_hidden, puzzle2d_entity_label,
-    puzzle2d_handle_kind, puzzle2d_handle_world_position, puzzle2d_kind_catalog_label,
+    puzzle2d_handle_kind, puzzle2d_handle_kind_label, puzzle2d_handle_world_position, puzzle2d_kind_catalog_label,
     puzzle2d_kind_ids, puzzle2d_kinds_compatible, puzzle2d_next_node_label,
     puzzle2d_node_display_label, puzzle2d_node_reach, puzzle2d_occupied_handles,
     puzzle2d_placed_handles, puzzle2d_push_edge, puzzle2d_region_bounds, puzzle2d_selected_node_ids,

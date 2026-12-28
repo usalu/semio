@@ -1,8 +1,9 @@
 /** ⌨️ Holds keys and button clicks while a command that can change what they mean is unsettled, in one order with the viewport's pointer input. Cancelling never waits for longer than the command itself. */
 import { shellOwnsInputV1 } from "@semio-tech/ui-react";
-import { captureEditorInputOwner, isEditableEventTarget } from "../../⌨️editor-input/🟦️.ts";
+import { isPlainActivationKey } from "@semio-tech/ui/modules/dom-event-binding";
+import { captureEditorInputOwner, captureInputIdentity, isEditableEventTarget } from "../../⌨️editor-input/🟦️.ts";
 import { useEffect } from "../../⚛️react-port/🟦️.ts";
-import { bindInputBarrierToEventV1, inputBarrierForRootV1, type HeldDeliveryV1, type InputBarrierV1 } from "../../🚦️input-order/🟦️.ts";
+import { bindInputBarrierToEventV1, heldEventCopyV1, inputBarrierForRootV1, type HeldDeliveryV1, type InputBarrierV1 } from "../../🚦️input-order/🟦️.ts";
 import { useHeldInputFlushV1 } from "../../🚦️input-order/⚛️use/🟦️.ts";
 import type { RaiseTransientNotice } from "../🍞️transient-notice/📣️port/🟦️.ts";
 
@@ -43,10 +44,18 @@ const textFieldV1 = (element: EventTarget | null): HTMLInputElement | HTMLTextAr
 
 /** ⌨️ Whether a captured key has the native button activation default that replay must restore. */
 export const activatesButtonV1 = (event: Pick<KeyboardEvent, "isTrusted" | "key" | "ctrlKey" | "shiftKey" | "altKey" | "metaKey">): boolean =>
-  event.isTrusted && event.key === "Enter" && !event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey;
+  event.isTrusted && event.key === "Enter" && isPlainActivationKey(event);
+
+/** 🔐 Replay an activation only while the same enabled control still represents the same action. */
+function captureControl(control: Element) {
+  const current = captureInputIdentity(control, ["data-menu-action", "data-gesture-command", "data-semio-action", "data-semio-focus"]);
+  const disabled = () => control.matches(':disabled,[aria-disabled="true"]');
+  const unavailable = disabled();
+  return () => !unavailable && !disabled() && current();
+}
 
 /** 🍔️ What a menu row would do, published by the row itself: a held choice keeps this and not the row, which is gone once its menu closes. */
-type MenuActivationV1 = Readonly<{ run(): void; close(): void }>;
+type MenuActivationV1 = Readonly<{ owner(): HTMLElement | null; accepts(event: MouseEvent): boolean; run(): void; close(): void }>;
 const menuActivationV1 = (control: Element | null): MenuActivationV1 | undefined => (control as (Element & { [key: symbol]: MenuActivationV1 | undefined }) | null)?.[Symbol.for("semio.menu-activation")];
 
 export function useShellHeldControlsV1(rootRef: { readonly current: HTMLElement | null }, language: string | undefined, raise: RaiseTransientNotice, barrier: InputBarrierV1 = inputBarrierForRootV1(rootRef)): void {
@@ -54,14 +63,23 @@ export function useShellHeldControlsV1(rootRef: { readonly current: HTMLElement 
 
   useEffect(() => {
     const ours = (target: EventTarget | null): target is Element => target instanceof Element && shellOwnsInputV1(rootRef.current, target);
-    const hold = (event: Event, press: boolean, deliver: () => HeldDeliveryV1): boolean => {
-      if (!queue.held.offer({ press, turns: true, deliver }, false)) return false;
+    type HeldSpace = { target: Element; owns: (target: Element) => boolean; released: boolean; cancelled: boolean; pointers: Map<number, Element> };
+    let space: HeldSpace | null = null;
+    const replayed = new WeakSet<Event>();
+    const hold = (event: Event, press: boolean, deliver: () => HeldDeliveryV1, hover = false): boolean => {
+      if (!queue.held.offer({ press, turns: true, deliver }, hover)) return false;
       event.stopImmediatePropagation();
       event.preventDefault();
       return true;
     };
     const choose = (event: Event, activation: MenuActivationV1) => {
-      if (hold(event, true, () => (activation.run(), "used"))) activation.close();
+      const owner = activation.owner();
+      const owns = owner && captureEditorInputOwner(owner);
+      if (hold(event, true, () => {
+        if (owner && (!owner.isConnected || !ours(owner) || !owns?.(owner))) return "gone";
+        activation.run();
+        return "used";
+      })) activation.close();
     };
     const key = (event: KeyboardEvent) => {
       const target = event.target;
@@ -70,15 +88,21 @@ export function useShellHeldControlsV1(rootRef: { readonly current: HTMLElement 
       const typedBehind = writes && textFieldV1(target) !== null && queue.held.size() > 0;
       const movedBehind = queue.held.size() > 0 && navigatesV1(event, target);
       if (!typedBehind && !movedBehind && !heldKeyV1(event, target)) return;
-      const chosen = event.key === "Enter" || event.key === " " ? menuActivationV1(target) : undefined;
+      const activates = isPlainActivationKey(event);
+      const chosen = activates ? menuActivationV1(target) : undefined;
       if (chosen) return choose(event, chosen);
       const init = Object.fromEntries(KEY_FIELDS.map((field) => [field, event[field]]));
       const key = event.key;
       const button = activatesButtonV1(event) && target instanceof HTMLButtonElement && document.activeElement === target && !target.matches(":disabled") ? target : null;
       const owns = captureEditorInputOwner(target);
+      const control = activates && target.closest(CONTROL_SELECTOR);
+      const available = control && captureControl(control);
       const original = writes ? textFieldV1(target) : null;
-      hold(event, true, () => {
+      let heldSpace: HeldSpace | null = null;
+      const held = hold(event, true, () => {
+        if (heldSpace?.cancelled) return "gone";
         if (!target.isConnected || !ours(target) || !owns(target)) return "gone";
+        if (available && !available()) return "off";
         const focused = writes && !original ? textFieldV1(document.activeElement) : null;
         const field = original ?? (focused && ours(focused) && owns(focused) ? focused : null);
         if (field) {
@@ -98,6 +122,38 @@ export function useShellHeldControlsV1(rootRef: { readonly current: HTMLElement 
         }
         return "used";
       });
+      if (held && event.code === "Space" && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey && target.closest("[data-pixel-editing]")) {
+        heldSpace = space = { target, owns, released: false, cancelled: false, pointers: new Map() };
+      }
+    };
+    const gesture = (event: KeyboardEvent | PointerEvent) => {
+      const current = space;
+      if (!current || replayed.has(event)) return;
+      let target: Element | undefined;
+      if (event.type === "keyup") {
+        if (!(event instanceof KeyboardEvent) || event.code !== "Space" || current.released) return;
+        current.released = true;
+        target = current.target;
+      } else {
+        const pointer = event as PointerEvent;
+        if (event.type === "pointerdown") {
+          if (current.released || !ours(event.target) || !(event.target as Element).closest("[data-pixel-editing]")) return;
+          current.pointers.set(pointer.pointerId, event.target as Element);
+        } else if (!current.pointers.has(pointer.pointerId)) return;
+        target = current.pointers.get(pointer.pointerId);
+        if (event.type === "pointerup" || event.type === "pointercancel") current.pointers.delete(pointer.pointerId);
+      }
+      if (target instanceof Element) {
+        const destination = target;
+        const copy = heldEventCopyV1(event);
+        replayed.add(copy);
+        hold(event, event.type === "pointerdown", () => {
+          if (current.cancelled || !destination.isConnected || !ours(destination) || !current.owns(destination)) return "gone";
+          destination.dispatchEvent(copy);
+          return "used";
+        }, event.type === "pointermove");
+      }
+      if (current.released && current.pointers.size === 0) space = null;
     };
     const click = (event: MouseEvent) => {
       const target = event.target;
@@ -105,12 +161,14 @@ export function useShellHeldControlsV1(rootRef: { readonly current: HTMLElement 
       const control = target.closest<HTMLElement>(CONTROL_SELECTOR);
       if (!control) return;
       const activation = menuActivationV1(control);
+      if (activation && !activation.accepts(event)) return;
       if (activation) return choose(event, activation);
       const owns = captureEditorInputOwner(control);
+      const available = captureControl(control);
       const init = Object.fromEntries(CLICK_FIELDS.map((field) => [field, event[field]]));
       hold(event, true, () => {
         if (!control.isConnected || !ours(control) || !owns(control)) return "gone";
-        if ((control as HTMLButtonElement).disabled) return "off";
+        if (!available()) return "off";
         control.dispatchEvent(new MouseEvent("click", init));
         return "used";
       });
@@ -118,12 +176,17 @@ export function useShellHeldControlsV1(rootRef: { readonly current: HTMLElement 
     const observePress = (event: MouseEvent) => {
       if (event.button === 0 && ours(event.target)) bindInputBarrierToEventV1(event, barrier);
     };
+    const blur = () => { if (space) space.cancelled = true; space = null; };
     window.addEventListener("mousedown", observePress, true);
+    window.addEventListener("blur", blur);
     window.addEventListener("keydown", key, true);
+    for (const type of ["keyup", "pointerdown", "pointermove", "pointerup", "pointercancel"]) window.addEventListener(type, gesture as EventListener, true);
     window.addEventListener("click", click, true);
     return () => {
       window.removeEventListener("mousedown", observePress, true);
+      window.removeEventListener("blur", blur);
       window.removeEventListener("keydown", key, true);
+      for (const type of ["keyup", "pointerdown", "pointermove", "pointerup", "pointercancel"]) window.removeEventListener(type, gesture as EventListener, true);
       window.removeEventListener("click", click, true);
     };
   }, [rootRef, queue, barrier]);

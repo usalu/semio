@@ -138,7 +138,7 @@ pub struct TreeRowMetrics {
     pub drag_handle_extent: f32,
     pub action_gap: f32,
     pub inline: ui_contract::FlowInline,
-    /// 📊️ A table row's metrics: its action slots are React's `size-medium` buttons `spacing-single` apart.
+    /// 📊️ Table action slots share one edge and follow the header pitch across all materialised rows.
     pub table: bool,
     standard_row_height: f32,
     standard_control_width: f32,
@@ -363,9 +363,8 @@ pub fn tree_row_control_rect_before_drag(row_width: f32, metrics: &TreeRowMetric
 /// the row shows one.
 pub fn tree_row_action_rect(row_width: f32, row_height: f32, slot: usize, trailing: f32, metrics: &TreeRowMetrics) -> Rect {
     if metrics.table {
-        let extent = metrics.content_line_height();
-        let pitch = extent + metrics.gap;
-        let x = if metrics.inline.is_rtl() { trailing + (slot as f32 - 1.0) * pitch + metrics.gap } else { row_width - trailing - slot as f32 * pitch };
+        let extent = table_actions_width(1, metrics);
+        let x = if metrics.inline.is_rtl() { trailing + (slot as f32 - 1.0) * extent } else { row_width - trailing - slot as f32 * extent };
         return Rect::new(x, (row_height - extent) * 0.5, extent, extent);
     }
     let extent = metrics.drag_handle_extent;
@@ -384,7 +383,7 @@ pub fn tree_row_action_at(item: &UiTreeItemNode, row_width: f32, row_height: f32
 /// 📊️ The trailing actions column of a table whose widest row carries `slots` actions — the span its
 /// [`tree_row_action_rect`] slots occupy, so the header's actions label, the cells and the icons agree.
 pub fn table_actions_width(slots: usize, metrics: &TreeRowMetrics) -> f32 {
-    crate::table::table_actions_track_px(slots, metrics.control_height, metrics.gap)
+    crate::table::table_actions_track_px(slots, metrics.header_height.ceil())
 }
 
 /// 🗄️ Column `column` of a table row (or its header), relative to the row's own top-left: every column is a fixed

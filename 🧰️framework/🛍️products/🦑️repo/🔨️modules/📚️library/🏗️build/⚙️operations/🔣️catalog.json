@@ -72,6 +72,16 @@
       "description": { "en": "Comma list of target names or * patterns.", "de": "Kommaliste von Target-Namen oder *-Mustern." }
     },
     {
+      "name": "--compiler-placement",
+      "value": "required",
+      "valueName": "repository",
+      "operations": ["run"],
+      "description": {
+        "en": "Use the repository compiler volume for this owned run; only --compiler-placement=repository is admitted.",
+        "de": "Nutzt das Compiler-Volume des Repositorys für diesen autorisierten Lauf; nur --compiler-placement=repository ist zulässig."
+      }
+    },
+    {
       "name": "--configuration",
       "aliases": ["-c"],
       "value": "required",
@@ -1249,7 +1259,7 @@
       "dryRun": true,
       "progress": true,
       "cancellable": true,
-      "flags": ["--configuration", "--parallel", "--bail", "--verbose", "--output", "--skip-cache", "--skip-remote-cache", "--exclude-dependencies", "--source", "--snapshot", "--dry-run", "--graph"],
+      "flags": ["--compiler-placement", "--configuration", "--parallel", "--bail", "--verbose", "--output", "--skip-cache", "--skip-remote-cache", "--exclude-dependencies", "--source", "--snapshot", "--dry-run", "--graph"],
       "examples": [
         {
           "command": "repo run @semio-tech/semio-tech-play:serve",

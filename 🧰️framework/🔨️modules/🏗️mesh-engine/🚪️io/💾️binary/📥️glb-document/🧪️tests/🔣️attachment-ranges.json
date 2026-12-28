@@ -1,0 +1,9 @@
+{
+  "name": "SEMIO_brep",
+  "attachmentOffset": 196612,
+  "attachment": [83, 66, 82, 80, 1, 0, 7],
+  "binaryLength": 262144,
+  "headerReadBytes": 12,
+  "chunkHeaderReadBytes": 8,
+  "unknownChunkLength": 65536
+}

@@ -197,3 +197,6 @@ mod tests;
 #[cfg(test)]
 pub(crate) use semio_framework_3d_testing_support as test_support;
 //#endregion 🧪️TestSupport
+
+/// 🪟️ The kernel’s bounded indexed cylinder and cone face preview.
+pub use semio_framework_3d_brep_axial_face_preview::{IndexedAxialFace, IndexedAxialPlan, indexed_axial_face, plan_indexed_axial_face};

@@ -2998,6 +2998,96 @@
                 }
               }
             }
+          },
+          {
+            "id": "beginFileImportStaging",
+            "label": {
+              "native": {
+                "en": "Begin File Import Staging",
+                "de": "Dateiimport beginnen"
+              },
+              "reuse": {
+                "en": "Begin File Import Staging",
+                "de": "Dateiimport beginnen"
+              }
+            },
+            "kind": "view",
+            "iconId": "file",
+            "args": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
+          },
+          {
+            "id": "cancelFileImportStaging",
+            "label": {
+              "native": {
+                "en": "Cancel File Import Staging",
+                "de": "Dateiimport abbrechen"
+              },
+              "reuse": {
+                "en": "Cancel File Import Staging",
+                "de": "Dateiimport abbrechen"
+              }
+            },
+            "kind": "view",
+            "iconId": "square",
+            "args": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
           }
         ],
         "panelTabs": [
@@ -5532,6 +5622,96 @@
                   "en": "Tells the program that a window lost focus, lost the pointer capture of a gesture or is about to close, so an open gesture there ends without a trace.",
                   "de": "Teilt dem Programm mit, dass ein Fenster den Fokus oder die Zeigererfassung einer Geste verloren hat oder gleich geschlossen wird, damit eine offene Geste dort spurlos endet."
                 }
+              }
+            }
+          },
+          {
+            "id": "beginFileImportStaging",
+            "label": {
+              "native": {
+                "en": "Begin File Import Staging",
+                "de": "Dateiimport beginnen"
+              },
+              "reuse": {
+                "en": "Begin File Import Staging",
+                "de": "Dateiimport beginnen"
+              }
+            },
+            "kind": "view",
+            "iconId": "file",
+            "args": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
+          },
+          {
+            "id": "cancelFileImportStaging",
+            "label": {
+              "native": {
+                "en": "Cancel File Import Staging",
+                "de": "Dateiimport abbrechen"
+              },
+              "reuse": {
+                "en": "Cancel File Import Staging",
+                "de": "Dateiimport abbrechen"
+              }
+            },
+            "kind": "view",
+            "iconId": "square",
+            "args": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
               }
             }
           }
@@ -9291,7 +9471,7 @@
                 },
                 {
                   "claims": [],
-                  "descriptorSha256": "dc6fd56326663d7a068c96081cb8c5f35fdb8b33849f0de3e0e16f434197e769",
+                  "descriptorSha256": "946ea4b2d93e4fc961ed0fcb18a8c73a174aea0d1d122363899d0528892c910c",
                   "executable": true,
                   "identity": "s.stdio.gltf.standard.2-0.codec.native-document.v1",
                   "kind": "codec",
@@ -21400,7 +21580,7 @@
                 },
                 {
                   "claims": [],
-                  "descriptorSha256": "dc6fd56326663d7a068c96081cb8c5f35fdb8b33849f0de3e0e16f434197e769",
+                  "descriptorSha256": "946ea4b2d93e4fc961ed0fcb18a8c73a174aea0d1d122363899d0528892c910c",
                   "executable": true,
                   "identity": "s.stdio.gltf.standard.2-0.codec.native-document.v1",
                   "kind": "codec",

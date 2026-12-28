@@ -1,0 +1,11 @@
+{
+  "pluginId": "fixture-extension",
+  "packageId": "semio:fixture-extension",
+  "host": "fixture-host",
+  "directoryName": "🧩️fixture-extension",
+  "version": "1.2.3",
+  "dependencies": [{ "pluginId": "fixture-host", "version": "=1.2.3" }],
+  "capabilities": ["fixture-capability"],
+  "topicContributions": [{ "topic": "fixture-topic" }],
+  "contributions": [{ "kind": "fixture-contribution" }]
+}

@@ -1,0 +1,5 @@
+[
+  { "operation": "cargo build", "arguments": { "workspace": ["."], "target": "wasm32-wasip2", "configuration": "release", "packages": "semio-test-component" }, "inherits": true },
+  { "operation": "cargo check", "arguments": { "workspace": ["."], "lib": true }, "inherits": true },
+  { "operation": "tools setup", "arguments": { "targets": ["all"] }, "inherits": false }
+]

@@ -26,6 +26,25 @@ fn close_all<T:semio_framework_value::retirement::RetireOwned>(owner:&mut Contro
 #[test]
 fn complete_receiving_borrows_original_slots_without_a_heap_mirror(){let f=fixture();let value=receiving();let pointers=[value.primary.as_ref().unwrap().message.as_ptr(),value.retirement_failure.as_ref().unwrap().primary().unwrap().message.as_ptr(),value.allocation_failure.as_ref().unwrap().forwarded_post.as_ref().unwrap().owned().unwrap().message.as_ptr(),value.native_allocation.as_ref().unwrap().settlement_refusal.as_ref().unwrap().owned().unwrap().message.as_ptr(),value.receipt_refusal.as_ref().unwrap().message.as_ptr()];let owner=OriginalNativeSnapshotFailure::from(NativeSnapshotFailure::from(value).with_receipt_refusal(error("outer receipt")).with_context_refusal(error("outer context")).with_work_post(error("outer work")).unwrap().with_settlement_refusal(error("outer settlement")).unwrap().with_allocation(NativeSnapshotAllocationFailure::Encode(encode())).unwrap());let(_,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||{keys(&owner,&[],&f["keys"]["snapshot"]);let original=owner.original.receiving_primary().unwrap();assert!(matches!(project_original_receiving_primary(original,&[]).unwrap(),V::IntrinsicObject(9)));for(index,key)in f["keys"]["receiving"].as_array().unwrap().iter().enumerate(){assert_eq!(key_original_receiving_primary(original,&[],index).unwrap(),key.as_str().unwrap())}for(path,pointer)in[([0,1],pointers[0]),([7,1],pointers[4])]{assert!(matches!(project_original_receiving_primary(original,&path).unwrap(),V::IntrinsicText(message)if message.as_ptr()==pointer));}assert!(matches!(project_original_receiving_primary(original,&[5,6,1]).unwrap(),V::IntrinsicText(message)if message.as_ptr()==pointers[2]));keys(&owner,&[0],&f["keys"]["snapshotReceiving"]);keys(&owner,&[0,6],&f["keys"]["snapshotRetirement"]);keys(&owner,&[0,7],&f["keys"]["nativeAllocation"]);keys(&owner,&[0,7,12],&f["keys"]["allocationProgress"]);keys(&owner,&[0,8],&f["keys"]["decode"]);keys(&owner,&[1],&f["keys"]["encode"]);keys(&owner,&[1,1],&f["keys"]["request"]);assert_eq!([text(&owner,&[0,1,1]).0,text(&owner,&[0,6,0,1]).0,text(&owner,&[0,7,6,1]).0,text(&owner,&[0,8,6,1]).0,text(&owner,&[0,9,1]).0],pointers);assert!(matches!(owner.projection_view(&[2]).unwrap(),V::IntrinsicNull));assert!(owner.projection_view(&[0,12]).is_err());});assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));let wire=json(&owner,&mut Vec::new());let mut observe=|_|true;let mut encoder=semio_framework_value::NativeEncodeControl::new(1048576,&mut observe);let canonical=owner.original.to_value_controlled(&mut encoder).unwrap();drop(encoder);assert_eq!(wire,serde_json::to_value(&canonical).unwrap());let mut canonical=ControlledRetirement::retain(canonical);close_all(&mut canonical,9185);assert!(canonical.terminal_is_empty());assert_eq!(wire["cause"]["allocationFailure"]["forwardedPost"]["message"],"forwarded post 源");assert_eq!(wire["cause"]["nativeAllocation"]["actual"],11);assert_eq!(wire["cause"]["retirementFailure"]["primary"]["message"],"retirement primary 源");assert_eq!(wire["contextRefusal"]["message"],"outer context 源");let mut close=ControlledRetirement::retain(owner);close_all(&mut close,9186);assert!(close.terminal_is_empty());}
 #[test]
+fn incomplete_nested_allocation_refuses_both_projection_routes(){
+ let mut original=receiving();original.allocation_failure.as_mut().unwrap().progress.requested_bytes=None;
+ assert!(project_original_receiving_primary(&original,&[5]).is_err());
+ assert!(key_original_receiving_primary(&original,&[5],0).is_err());
+ let owner=OriginalNativeSnapshotFailure::from(NativeSnapshotFailure::from(original));
+ assert!(owner.projection_view(&[0,7]).is_err());
+ assert!(owner.projection_key(&[0,7],0).is_err());
+}
+#[test]
+fn retained_allocation_refusal_is_not_projected_as_null(){
+ let mut vault=semio_framework_value_retained_clone::NativeAllocationRefusalVault::default();
+ let handle=vault.retain(error("retained")).unwrap();let mut original=receiving();
+ original.allocation_failure.as_mut().unwrap().forwarded_post=Some(NativeAllocationRefusal::Retained(handle));
+ assert!(matches!(project_original_receiving_primary(&original,&[5]).err().unwrap().kind,ValueRefusalKind::UnsupportedOwner));
+ assert!(matches!(key_original_receiving_primary(&original,&[5],0).err().unwrap().kind,ValueRefusalKind::UnsupportedOwner));
+ let Some(NativeAllocationRefusal::Retained(handle))=original.allocation_failure.as_mut().unwrap().forwarded_post.take()else{panic!("expected retained handle")};
+ let _=vault.take(handle).unwrap();assert!(vault.terminal_is_empty());
+}
+#[test]
 fn effect_causes_project_every_original_owner_without_a_mirror(){
  let f=fixture();
  let cases=[

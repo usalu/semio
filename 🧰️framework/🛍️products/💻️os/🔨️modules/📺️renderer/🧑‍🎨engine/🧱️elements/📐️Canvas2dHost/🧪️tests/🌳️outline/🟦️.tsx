@@ -1,4 +1,5 @@
 /** 🌳️ The canvas outline reads the retained scene lane, maps its keys, pages without selecting and is a multi select listbox to a role query. */
+import surfaceRows from "../../../../🧪️tests/🎞️editor-feedback/surface-rows.json";
 import { cleanup, fireEvent, render, screen } from "@semio-tech/ui-react/test";
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -45,7 +46,8 @@ describe("canvas outline", () => {
 
   it("opens from its pager trigger and closes when focus leaves", () => {
     const paged = { ...outline, total: 101, after: "d", page: { ...outline.page, earlier: "Earlier", later: "Later" } };
-    const view = render(createElement(SelectionOutlineV1, { outline: paged, onAction: vi.fn(), onLeave: vi.fn() }));
+    const onAction = vi.fn();
+    const view = render(createElement(SelectionOutlineV1, { outline: paged, onAction, onLeave: vi.fn() }));
     const trigger = screen.getByRole("button", { name: "Layers" });
     const panel = view.container.querySelector("[data-canvas-outline]")!;
     trigger.focus();
@@ -54,6 +56,16 @@ describe("canvas outline", () => {
     const list = screen.getByRole("listbox", { name: "Layers" });
     expect(document.activeElement).toBe(list);
     expect(panel.className).toContain("flex-col");
+    expect(panel.hasAttribute("data-shared-border-frame")).toBe(true);
+    expect(list.getAttribute("data-orientation")).toBe(surfaceRows.outline.axis);
+    const pages = screen.getAllByRole("button");
+    expect(pages.map(button => button.textContent)).toEqual(surfaceRows.outline.pages);
+    expect(pages.every(button => button.hasAttribute("data-shared-border-cell"))).toBe(true);
+    expect(pages[0]?.parentElement?.hasAttribute("data-shared-border-cells")).toBe(true);
+    fireEvent.click(pages[1]!);
+    const { action, args } = selectionOutlinePageActionV1(paged, surfaceRows.outline.offset);
+    expect(onAction).toHaveBeenCalledWith(action, args);
+    expect(document.activeElement).toBe(list);
     fireEvent.blur(list, { relatedTarget: document.body });
     expect(panel.className).not.toContain("flex-col");
   });

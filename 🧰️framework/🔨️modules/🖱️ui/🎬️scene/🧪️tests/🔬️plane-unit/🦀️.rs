@@ -344,12 +344,17 @@ const PAINT2D_SCENE_LANE_CONTRACT: &str = include_str!("../🧫️fixtures/🚚�
 fn paint2d_editing_options_preserve_the_neutral_carrier(){
     let fixture:Value=serde_json::from_str(include_str!("../🧫️fixtures/🎚️paint2d-editing/🔣️.json")).unwrap();
     let options:Paint2dEditingOptions=serde_json::from_value(fixture["options"].clone()).unwrap();
+    assert!(options.paint_tools.magic_contiguous);
     assert_eq!(serde_json::to_value(&options).unwrap(),fixture["options"]);
     assert_eq!(Paint2dEditingOptions::from_value(options.to_value()).unwrap(),options);
     let mut scene=paint2d_probe_scene();scene.editing_options=options.clone();
     let (spine,_)=scene.split_lanes();assert_eq!(spine.editing_options,options);
     assert_eq!(Paint2dScene::from_value(scene.to_value()).unwrap(),scene);
-    let edge:Paint2dEditingOptions=serde_json::from_value(fixture["edge"].clone()).unwrap();assert_eq!(Paint2dEditingOptions::from_value(edge.to_value()).unwrap(),edge);
+    let edge:Paint2dEditingOptions=serde_json::from_value(fixture["edge"].clone()).unwrap();assert!(!edge.paint_tools.magic_contiguous);assert_eq!(serde_json::to_value(&edge).unwrap(),fixture["edge"]);assert_eq!(Paint2dEditingOptions::from_value(edge.to_value()).unwrap(),edge);
+    let mut missing=fixture["edge"].clone();missing["paintTools"].as_object_mut().unwrap().remove("magicContiguous");assert!(serde_json::from_value::<Paint2dEditingOptions>(missing).is_err());
+    let DslValue::Object(mut tools)=edge.paint_tools.to_value() else { panic!("paint tools object") };tools.retain(|(field,_)|field!="magicContiguous");assert!(Paint2dPaintTools::from_value(DslValue::Object(tools)).is_err());
+    let mut invalid_type=fixture["edge"].clone();invalid_type["paintTools"]["magicContiguous"]=Value::String("false".into());assert!(serde_json::from_value::<Paint2dEditingOptions>(invalid_type).is_err());
+    let DslValue::Object(mut tools)=edge.paint_tools.to_value() else { panic!("paint tools object") };tools.iter_mut().find(|(field,_)|field=="magicContiguous").unwrap().1=DslValue::String("false".into());assert!(Paint2dPaintTools::from_value(DslValue::Object(tools)).is_err());
     for invalid in fixture["invalid"].as_array().unwrap(){assert!(serde_json::from_value::<Paint2dEditingOptions>(invalid.clone()).is_err());}
     let DslValue::Object(entries)=options.to_value()else{panic!("options object")};
     let mut unknown=entries.clone();unknown.push(("extra".into(),DslValue::Bool(true)));assert!(Paint2dEditingOptions::from_value(DslValue::Object(unknown)).is_err());

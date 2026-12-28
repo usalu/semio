@@ -109,17 +109,24 @@ fn original_record_fields(input:&DeriveInput,value_crate:&syn::Path,generics:&Ge
 }
 
 /// 🌿 Forms an ordered retirement tree with logarithmic depth across sibling fields.
-fn retirement_fields(value: &syn::Path, fields: &[(&syn::Field, &syn::Ident)]) -> (TokenStream, TokenStream) {
+fn retirement_fields(value: &syn::Path, owner: &Type, fields: &[(&syn::Field, &syn::Ident)]) -> (TokenStream, TokenStream) {
     match fields {
         [] => (quote!(#value::retirement::RetirementFieldsEnd), quote!(#value::retirement::RetirementFieldsEnd)),
         [(field, binding)] => {
-            let ty = &field.ty;
+            let mut ty = field.ty.clone();
+            struct ResolveSelf<'a>(&'a Type);
+            impl syn::visit_mut::VisitMut for ResolveSelf<'_> {
+                fn visit_type_mut(&mut self, ty: &mut Type) {
+                    if matches!(ty, Type::Path(path) if path.qself.is_none() && path.path.is_ident("Self")) { *ty = self.0.clone(); } else { syn::visit_mut::visit_type_mut(self, ty); }
+                }
+            }
+            syn::visit_mut::VisitMut::visit_type_mut(&mut ResolveSelf(owner), &mut ty);
             (quote!(#value::retirement::Deferred<#ty>), quote!(#value::retirement::deferred(#binding)))
         }
         _ => {
             let (left, right) = fields.split_at(fields.len() / 2);
-            let (left_type, left_seed) = retirement_fields(value, left);
-            let (right_type, right_seed) = retirement_fields(value, right);
+            let (left_type, left_seed) = retirement_fields(value, owner, left);
+            let (right_type, right_seed) = retirement_fields(value, owner, right);
             (
                 quote!(#value::retirement::RetirementFieldsPair<#left_type, #right_type>),
                 quote!(#value::retirement::RetirementFieldsPair::new(#left_seed, #right_seed)),
@@ -136,6 +143,7 @@ pub fn expand_retire_owned(input: &DeriveInput) -> syn::Result<TokenStream> {
     let cursor_name=format_ident!("__{name}OwnedRetirementSeed");
     let inner_name=format_ident!("__{name}OwnedRetirementFields");
     let visibility=&input.vis;
+    let owner: Type = parse_quote!(#name #ty_generics);
     let rows=match &input.data{
       Data::Struct(data)=>{let(pattern,values)=destructure_fields(name,&data.fields,None);vec![(format_ident!("Owner"),&data.fields,pattern,values)]},
       Data::Enum(data)=>data.variants.iter().map(|variant|{let(pattern,values)=destructure_fields(name,&variant.fields,Some(&variant.ident));(variant.ident.clone(),&variant.fields,pattern,values)}).collect::<Vec<_>>(),
@@ -143,7 +151,7 @@ pub fn expand_retire_owned(input: &DeriveInput) -> syn::Result<TokenStream> {
     };
     let (variants, arms): (Vec<_>, Vec<_>) = rows.iter().map(|(variant, fields, pattern, values)| {
         let fields: Vec<_> = fields.iter().zip(values).collect();
-        let (ty, seed) = retirement_fields(&value_crate, &fields);
+        let (ty, seed) = retirement_fields(&value_crate, &owner, &fields);
         (quote!(#variant(#ty)), quote!(#pattern => #value_crate::retirement::ShellCursor(#cursor_name { inner: #inner_name::#variant(#seed) })))
     }).unzip();
     let (cursor_declaration,cursor_type,body)={
@@ -430,4 +438,4 @@ fn borrowed_variant_pattern(name: &syn::Ident, variant: &syn::Variant, variant_i
         }
         Fields::Unit => (quote!(#name::#variant_name), Vec::new()),
     }
-}
+}

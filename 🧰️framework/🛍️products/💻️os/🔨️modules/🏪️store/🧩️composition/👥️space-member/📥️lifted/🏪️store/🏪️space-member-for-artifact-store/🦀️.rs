@@ -64,6 +64,17 @@ where
         self.envelope().owner.clone()
     }
 
+    fn archive_byte_reference_history_empty(&self) -> bool {
+        let envelope = self.envelope();
+        envelope.vcs.edits.iter().next().is_none() && envelope.transitions.iter().next().is_none()
+    }
+
+    fn archive_byte_references_for_read(&self, read: &ErasedSnapshotRead, output: &mut [semio_os_spr::ByteReference], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> {
+        if !read.belongs_to(&self.owners.snapshot_read_leases) { return None; }
+        let count = read.get::<P>()?.archive_byte_references(output, admit)?;
+        (count <= output.len()).then_some(count)
+    }
+
     fn child_restore_projection(&self) -> Result<ChildRestoreProjection<'_>, ChildRestoreProjectionError> {
         ChildRestoreProjection::from_snapshot(self.snapshot_ref())
     }

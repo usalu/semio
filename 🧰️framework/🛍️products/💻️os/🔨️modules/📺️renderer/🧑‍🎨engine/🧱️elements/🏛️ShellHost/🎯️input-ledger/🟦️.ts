@@ -58,6 +58,8 @@ export type ShellInputActionV1 = Readonly<{
   args?: unknown;
   /** 🎯️ The program a control was built for: the funnel addresses exactly it or refuses, whatever took focus meanwhile. */
   targetProgram?: Readonly<{ pluginId: string; appId: string; instanceId: number; spawnedId: string | null }>;
+  /** 🪟️ The issuing shortcut’s window and mount, captured before deferred dispatch. */
+  shortcutWindow?: Readonly<{ id: string | null; mount: symbol | null }>;
   /** 🪪️ `inputSeq` is re-minted by `issue`, so a caller stamping a follow-up names only what it knows. */
   provenance?: Omit<InputProvenanceV1, "inputSeq"> & Partial<Pick<InputProvenanceV1, "inputSeq">>;
 }>;
@@ -74,8 +76,18 @@ export function windowOwnedDispatchV1<Rest extends readonly unknown[], Out>(disp
 
 /** 🧭️ Control ownership precedes explicit chrome targets and the currently focused window. */
 export function inputActionWindowV1(action: ShellInputActionV1, focusedWindowId: string | null): string | null {
+  if (action.shortcutWindow) return action.shortcutWindow.id;
   const args = action.args as { windowId?: unknown } | null | undefined;
   return action.provenance?.windowId ?? (typeof args?.windowId === "string" ? args.windowId : focusedWindowId);
+}
+
+/** ⌨️ Captures a shortcut’s program and window mounts before a gesture barrier can delay its dispatch. */
+export function captureShortcutDispatchV1<Out>(dispatch: (action: ShellInputActionV1) => Out, program: NonNullable<ShellInputActionV1["targetProgram"]>, focusedWindowId: string | null, mounts: ReadonlyMap<string, symbol>): (action: ShellInputActionV1) => Out {
+  const owner = { ...program }, capturedMounts = new Map(mounts);
+  return (action) => {
+    const id = inputActionWindowV1(action, focusedWindowId);
+    return dispatch({ ...action, targetProgram: owner, shortcutWindow: { id, mount: id === null ? null : capturedMounts.get(id) ?? null } });
+  };
 }
 
 /** 🔗️ The sort key L2 dequeues by: a follow-up inherits its cause's position, a root input its own. */
@@ -412,6 +424,7 @@ export type VersionedWriteV1<T> =
 
 export type VersionedRegisterCellV1<T> = {
   readonly read: () => VersionedRegisterV1<T>;
+  readonly subscribe: (notify: () => void) => () => void;
   /** ✍️ Compare-and-set. `expectedGeneration === null` is the UNCONDITIONAL write reserved for the shell's own
    * authoritative paths (a session switch, a tool activation clearing every window's utility); every
    * widget- or guest-originated write passes the generation it observed. */
@@ -419,15 +432,23 @@ export type VersionedRegisterCellV1<T> = {
 };
 
 export function createVersionedRegisterV1<T>(initial: T, equals: (a: T, b: T) => boolean = Object.is): VersionedRegisterCellV1<T> {
+  const listeners = new Set<() => void>();
   let register: VersionedRegisterV1<T> = { value: initial, generation: 0 };
   return {
     read: () => register,
+    subscribe(notify) {
+      listeners.add(notify);
+      return () => { listeners.delete(notify); };
+    },
     write(next, expectedGeneration) {
       if (expectedGeneration !== null && expectedGeneration !== register.generation) {
         return { kind: "refused", reason: "stale-generation", register, expected: expectedGeneration };
       }
       const changed = !equals(register.value, next);
-      if (changed) register = { value: next, generation: register.generation + 1 };
+      if (changed) {
+        register = { value: next, generation: register.generation + 1 };
+        for (const notify of listeners) notify();
+      }
       return { kind: "applied", register, changed };
     },
   };
@@ -449,6 +470,7 @@ export function createToolRegistersV1() {
       const register = createVersionedRegisterV1<string | null>(null);
       const cell: VersionedRegisterCellV1<string | null> = {
         read: register.read,
+        subscribe: register.subscribe,
         write(value, expected) {
           const result = register.write(value, expected);
           if (result.kind === "applied" && result.changed && cells.get(app) === cell) {
@@ -674,6 +696,15 @@ export function createGestureSampleLaneV1<Sample, Extra>(ports: GestureSampleLan
 /** 🧭️ The canvas gesture lanes of this renderer realm, held weakly. Key-initiated commands that act on gesture state (Enter commits a draft, Escape cancels it, Delete deletes what a drag selected) must run in input order with the presses and releases the lane still owes, so they register a barrier here instead of racing the lane. */
 const gestureLanesV1 = new WeakMap<object, Set<WeakRef<GestureBarrierLaneV1>>>();
 const turnsRunningV1 = new WeakMap<object, number>();
+const heldReleaseSourcesV1 = new WeakMap<object, Set<() => Promise<void> | null>>();
+
+/** ✋️ Registers a held input source under its owning shell until the returned cleanup runs. */
+export function registerHeldReleaseSourceV1(root: object, source: () => Promise<void> | null): () => void {
+  const sources = heldReleaseSourcesV1.get(root) ?? new Set<() => Promise<void> | null>();
+  const registered = () => source();
+  heldReleaseSourcesV1.set(root, sources.add(registered));
+  return () => { sources.delete(registered); if (sources.size === 0 && heldReleaseSourcesV1.get(root) === sources) heldReleaseSourcesV1.delete(root); };
+}
 
 /** 🔂️ Whether a turn behind the gesture lanes of `root` is running: what it asks for is already in that order. */
 export const gestureTurnRunningV1 = (root: object): boolean => (turnsRunningV1.get(root) ?? 0) > 0;
@@ -707,10 +738,36 @@ export function runAfterGestureLanesV1<T>(root: object, run: () => Promise<T>, h
   });
 }
 
-/** ✋️ [`runAfterGestureLanesV1`] once no press is held: an undo pressed during a drag takes effect after its release. */
-export function runAfterReleaseV1<T>(root: object, run: () => Promise<T>): Promise<T> {
-  const held = [...(gestureLanesV1.get(root) ?? [])].flatMap((reference) => reference.deref()?.held?.() ?? []);
-  return held.length === 0 ? runAfterGestureLanesV1(root, run) : Promise.all(held).then(() => runAfterReleaseV1(root, run));
+/** ✋️ Runs after the owned presses and gestures settle; an optional signal cancels the wait before work starts. */
+export function runAfterReleaseV1<T>(root: object, run: () => Promise<T>, signal?: AbortSignal): Promise<T> {
+  const wait = (ready: () => Promise<T>): Promise<T> => {
+    if (signal?.aborted) return Promise.reject(signal.reason);
+    const held = [
+      ...[...(gestureLanesV1.get(root) ?? [])].flatMap(reference => reference.deref()?.held?.() ?? []),
+      ...[...(heldReleaseSourcesV1.get(root) ?? [])].flatMap(source => source() ?? []),
+    ];
+    return held.length === 0 ? runAfterGestureLanesV1(root, ready) : Promise.all(held).then(() => wait(ready));
+  };
+  if (!signal) return wait(run);
+  if (signal.aborted) return Promise.reject(signal.reason);
+  const outcome = Promise.withResolvers<T>();
+  const abort = () => outcome.reject(signal.reason);
+  const detach = () => signal.removeEventListener("abort", abort);
+  signal.addEventListener("abort", abort, { once: true });
+  const start = () => {
+    signal.throwIfAborted();
+    detach();
+    return run();
+  };
+  void Promise.resolve().then(() => wait(start)).then(outcome.resolve, outcome.reject).finally(detach);
+  return outcome.promise;
+}
+
+/** 💾️ Settles input before a document snapshot unless the caller already owns its running gesture turn. */
+export async function awaitSnapshotGestureReleaseV1(root: object, signal: AbortSignal): Promise<void> {
+  signal.throwIfAborted();
+  if (!gestureTurnRunningV1(root)) await runAfterReleaseV1(root, async () => {}, signal);
+  signal.throwIfAborted();
 }
 //#endregion 🖱️GestureSampleLane
 

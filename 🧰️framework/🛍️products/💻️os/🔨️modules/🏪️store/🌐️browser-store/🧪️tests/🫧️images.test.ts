@@ -27,3 +27,19 @@ test("an image that is not on this device refuses the save",async()=>{
  await expect(keepBrowserImagesV1(blobs,"doc",lines)).rejects.toThrow("not on this device");
  expect(await blobs.holders()).toEqual([]);
 });
+
+
+test("an archive restore can only hand off the identical tree from its own holder", async () => {
+ const blobs=browserBlobStore({factory:new IndexedDbDouble().factory});
+ const input=[...encoded].map(([hash,bytes])=>({hash,mediaType:"application/octet-stream",bytes}));
+ const hashes=new Set(encoded.keys());
+ await blobs.cache(input);
+ await expect(keepBrowserImagesV1(blobs,"doc",lines,undefined,undefined,{holder:"restore",hashes})).rejects.toThrow("browser-archive.source-custody");
+ await blobs.pin("foreign",input);
+ await expect(keepBrowserImagesV1(blobs,"doc",lines,undefined,undefined,{holder:"restore",hashes})).rejects.toThrow("browser-archive.source-custody");
+ await blobs.pin("restore",input);
+ await expect(keepBrowserImagesV1(blobs,"doc",lines,undefined,undefined,{holder:"restore",hashes:new Set()})).rejects.toThrow("browser-archive.source-roster");
+ expect(await blobs.holders()).toEqual(["foreign","restore"]);
+ expect(await keepBrowserImagesV1(blobs,"doc",lines,undefined,undefined,{holder:"restore",hashes})).toEqual([...hashes].sort());
+ expect(await blobs.holders()).toEqual(["browser:doc","foreign","restore"]);
+});

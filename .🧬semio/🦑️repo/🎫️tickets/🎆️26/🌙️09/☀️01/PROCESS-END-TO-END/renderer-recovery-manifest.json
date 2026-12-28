@@ -1,0 +1,430 @@
+[
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📐️layout-hotkeys/🔸️apply-named-layout/mode-tools.ts",
+    "sha256": "4480950ba6b896d730ca20657c3dbd03a44c6dd298ecc1f07862ddd566d5eea2",
+    "bytes": 387,
+    "peers": [
+      "g1-m21",
+      "g1-m02"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧯️blocked-storage/🟦️.ts",
+    "sha256": "165c88994169b9b2ba0fafb8ad4f938b9e6f30948a11bddc65a3257bcc79b1af",
+    "bytes": 1099,
+    "peers": [
+      "g1-m21",
+      "g1-m02"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⏳️busy-sign/🟦️.ts",
+    "sha256": "524bfe4f979cfee74fde7fc24253d43e3f541fcdfcf533104bf486e67c5c7b3e",
+    "bytes": 1445,
+    "peers": [
+      "g1-m21",
+      "g1-m02"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🕳️empty-hint/🟦️.tsx",
+    "sha256": "867159cdac557fff685d87b26475848e64fb46157d05995d399b324cc796fd8e",
+    "bytes": 1500,
+    "peers": [
+      "g1-m21",
+      "g1-m02"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️document-switch/🪟️cover/🟦️.tsx",
+    "sha256": "745d96e96ed68f52cecad19b802fe3ef870a0036d1431655a49ccc9892cd1f63",
+    "bytes": 2332,
+    "peers": [
+      "g1-m21",
+      "g1-m02"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎨️hex-field/🟦️.tsx",
+    "sha256": "4c1f702a0b92ff398a67449aef88f07c4bea026a1f6a55476dfc61d4f8b21a16",
+    "bytes": 2488,
+    "peers": [
+      "g1-m21",
+      "g1-m02"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧾️meta/🟦️.ts",
+    "sha256": "cc66c0b22790289daf9cdf82fc3563f1ddc0b1b61aba4c3824d68138599370ad",
+    "bytes": 2833,
+    "peers": [
+      "g1-m21",
+      "g1-m02"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🫥️lost-gesture/🟦️.ts",
+    "sha256": "fe74ab09cab2d72ac0a65480e70a17c20a0dbf5b23f7be9d224970bfc212863c",
+    "bytes": 3103,
+    "peers": [
+      "g1-m21",
+      "g1-m02"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⏸️held-command/🟦️.ts",
+    "sha256": "cb7cc2e40d728fec6ccb28afde3f499cbcd65fd7e152d2eb06a18449303c4dda",
+    "bytes": 3388,
+    "peers": [
+      "g1-m21",
+      "g1-m02"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⏳️creation-progress/🟦️.ts",
+    "sha256": "99a33dff407eda6dc8d3e956984074d7d35ebe32dc44fc65923358987ce39d4e",
+    "bytes": 3869,
+    "peers": [
+      "g1-m21",
+      "g1-m02"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🌐️browser-store/🧱️readable/🟦️.ts",
+    "sha256": "d3ee75fa6c7e6f9d9b50e48597bb1e3da37a8ede97d491d8adbd77d1bc08ca14",
+    "bytes": 4601,
+    "peers": [
+      "g1-m21",
+      "g1-m02"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔤️type-ahead/🟦️.tsx",
+    "sha256": "f877e02190752936aa3eb781b41b9ad07374b34630f5b3433ab931f802e6f65c",
+    "bytes": 7193,
+    "peers": [
+      "g1-m21",
+      "g1-m02"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️document-switch/🟦️.ts",
+    "sha256": "8773b254e36a9770f5d61a33e9d2505ff1f9f7e01fd28a89f3106a4118c31e5d",
+    "bytes": 13099,
+    "peers": [
+      "g1-m21",
+      "g1-m02"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🌐️browser-store/🟦️.ts",
+    "sha256": "063d83b5a38264b3c11f2d8df240ad5e3b6b5cb775004edfc0bad92682e20b71",
+    "bytes": 20134,
+    "peers": [
+      "g1-m21",
+      "g1-m02"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🏷️labels/🗺️manifest.ts",
+    "sha256": "5b57353bfff7bd7f364e1a70858a14513e0bf989ba8845e20e53fc4ceedf9b88",
+    "bytes": 748,
+    "peers": [
+      "g1-m20",
+      "g1-m02"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧰️tool-choice/🟦️.ts",
+    "sha256": "55e8e5dcf49e87d54a466d525e9504d4fd711da0810976d2b396462ddc39951b",
+    "bytes": 1140,
+    "peers": [
+      "g1-m20",
+      "g1-m02"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⏳️creation-progress/🟦️.tsx",
+    "sha256": "a0d11d845cbb04d68588c7d00709b8211bbd2ee4f2f0ee72a6836029fb4cc938",
+    "bytes": 1379,
+    "peers": [
+      "g1-m20",
+      "g1-m02"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔤️notice-words/🟦️.ts",
+    "sha256": "f1c1e0a8d2fb93585032bcc905a86d67c75f5df595de870de40ebe183fddd250",
+    "bytes": 1422,
+    "peers": [
+      "g1-m20",
+      "g1-m02"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧱️storage-limit/🟦️.ts",
+    "sha256": "8d7c9941f83dd8993a5a1bf8fae132e6532453b7e9f6103a1749721b0075bf45",
+    "bytes": 4200,
+    "peers": [
+      "g1-m20",
+      "g1-m02"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧭️session/🟦️.ts",
+    "sha256": "267f97305cef966a0ba3a07ff8c2ccbe63d6f424f7a9b1f883b4ff01f99df617",
+    "bytes": 13044,
+    "peers": [
+      "g1-m20",
+      "g1-m02"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️LanguageSwitch/🔣️.json",
+    "sha256": "e5a2ac52673a8132c50ebd02242f9aa657de88e1506c125f62ba2dfc777ee073",
+    "bytes": 197,
+    "peers": [
+      "g1-m21",
+      "g1-m20"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/💾️saved-state/📏️document-size/🧮️archive.ts",
+    "sha256": "7e9231f2a2e8af2f43c05125c7f3ec3337aa296107531fa0316838d8fce83be8",
+    "bytes": 3076,
+    "peers": [
+      "g1-m21",
+      "g1-m20"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+    "bytes": 54278,
+    "sha256": "d088590e31aa9d24b966139da30950b8cae6057802be2c5851eb5652bd20413e",
+    "peers": [
+      "g1-m08",
+      "g1-m14"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⏳️busy-sign/🔣️.json",
+    "bytes": 125,
+    "sha256": "d7ee4699495873e4da3fb0d9d7bba2c40e222726bfdb984cbdaa0cd6d0a4dd65",
+    "peers": [
+      "g1-m21",
+      "g1-m20",
+      "g1-m02"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⏳️creation-progress/🔣️.json",
+    "bytes": 431,
+    "sha256": "3405211dab7aa3a1ec08b4dc6ecc56af51b3636da71ab04a7bbafbfdfb62d7d6",
+    "peers": [
+      "g1-m21",
+      "g1-m20",
+      "g1-m02"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧱️storage-limit/🔣️.json",
+    "bytes": 1755,
+    "sha256": "ea4819c112e21a5b29c56752c3aa42ca3e949891fdc96f36c9e344d8a87e1b3a",
+    "peers": [
+      "g1-m20",
+      "g1-m02"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️document-switch/🪟️cover/🔣️.json",
+    "bytes": 250,
+    "sha256": "29f96c57dac7b89a554c6a2e846c1d06e5ea96322e9cd25e04cfd52d48831aff",
+    "peers": [
+      "g1-m21",
+      "g1-m20",
+      "g1-m02"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️document-switch/🔣️.json",
+    "bytes": 2116,
+    "sha256": "a3dabbbd71247ca16f4895bfac1bd947389ff99b8ee4a26a9c7dade67b5823ed",
+    "peers": [
+      "g1-m21",
+      "g1-m20",
+      "g1-m02"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔤️notice-words/🔣️.json",
+    "bytes": 195,
+    "sha256": "81d2cb465e6b97a3185ff841a076abce2ee74721909918f5c0dd6560efe31f23",
+    "peers": [
+      "g1-m20",
+      "g1-m02"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔤️type-ahead/🧫️keys/🟦️.ts",
+    "bytes": 673,
+    "sha256": "3e7fa4df5a056ab87c93752dbe8f5c8034dbb3e4a63238f7e5b4617a0b37079b",
+    "peers": [
+      "g1-m21",
+      "g1-m20",
+      "g1-m02"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🗄️browser-documents/🟦️.ts",
+    "sha256": "3f2a8179ec416dec3525ac3dcff9d80d217b8c92d859acf300e451d162c4ef36",
+    "bytes": 419,
+    "peers": [
+      "g1-m08",
+      "g1-m14"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⏳️busy-sign/🟦️.tsx",
+    "sha256": "7356af68b33086289b0bf6e5cfb780983c300aee4d963571fd9c7fe5f1e08b68",
+    "bytes": 651,
+    "peers": [
+      "g1-m08",
+      "g1-m14"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/📛️name/🟦️.ts",
+    "sha256": "94d22e537a81279074fb1e082f9426abcebac23c420e151a1cedc5f0ab541cdc",
+    "bytes": 759,
+    "peers": [
+      "g1-m08",
+      "g1-m14"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🌐️browser-store/🫧️images/🟦️.ts",
+    "sha256": "b3ccc1fae64cfc16d655bf2b6b71a58580937a2e48cf92b57c411c538619fdb4",
+    "bytes": 1816,
+    "peers": [
+      "g1-m08",
+      "g1-m14"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/💾️save-state/🟦️.tsx",
+    "sha256": "a6925efa77b5b43907179066ed27a51d2f41efbb7ac31b3e8627c604c01460e3",
+    "bytes": 2184,
+    "peers": [
+      "g1-m08",
+      "g1-m14"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🌐️browser-store/📄️files/🟦️.ts",
+    "sha256": "90be62e22e89fc83958928bb9e70c704eb909d3d3474ee67a28a89b4f19a3358",
+    "bytes": 2656,
+    "peers": [
+      "g1-m08",
+      "g1-m14"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🌐️browser-store/🗄️indexed-db/🟦️.ts",
+    "sha256": "1bce1f03a3aab626da6a0cd20996a3b30a9eeae45f496ed66ca96b48d2fa3b4c",
+    "bytes": 2746,
+    "peers": [
+      "g1-m08",
+      "g1-m14"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🚪️starting-cover/🟦️.ts",
+    "sha256": "afd27ce7bbb302320676135815bf63ee79790845075fd967c75dfd0687bc874a",
+    "bytes": 2889,
+    "peers": [
+      "g1-m08",
+      "g1-m14"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧱️storage-limit/🟦️.tsx",
+    "sha256": "8b54beece4c9b2ddd11df9400db072c37ea9a3c1febbdcc5698059ae4747e1c2",
+    "bytes": 3268,
+    "peers": [
+      "g1-m08",
+      "g1-m14"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🚪️opening/🟦️.ts",
+    "sha256": "5368b01d4376fe2bb28189ff7895ab57348666f391028e80f18822c60c093704",
+    "bytes": 3471,
+    "peers": [
+      "g1-m08",
+      "g1-m14"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️document-switch/🟦️.tsx",
+    "sha256": "aa072d3c6c30a96551e81c287cf67b8f08d720a672b4af029d6a1bca6c2a383a",
+    "bytes": 3744,
+    "peers": [
+      "g1-m08",
+      "g1-m14"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🌐️browser-store/🤝️handover/🟦️.ts",
+    "sha256": "29219c4118ada8613fc41258df556d7462f6d6c677bab8873d412feb3d50d439",
+    "bytes": 4484,
+    "peers": [
+      "g1-m08",
+      "g1-m14"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⌨️editor-input/🟦️.ts",
+    "sha256": "516ef2581b9cfbb2da551d0cfe640729bd378f0055490275a7bb7ff5f227a1b6",
+    "bytes": 5093,
+    "peers": [
+      "g1-m08",
+      "g1-m14"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🌐️browser-store/📚️library/🟦️.ts",
+    "sha256": "c4ab0a0d1cb945209dab5dc58498e884d96f9bc17ae725f72a4d6558f0c9f3d4",
+    "bytes": 7634,
+    "peers": [
+      "g1-m08",
+      "g1-m14"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🟦️.tsx",
+    "sha256": "134e6c9ee2a6c0b794f39a2bba22c73be184765c945a8ea1e8ed6fb530a22ce5",
+    "bytes": 18887,
+    "peers": [
+      "g1-m08",
+      "g1-m14"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧬️schema/🔣️.json",
+    "bytes": 8658,
+    "sha256": "be1ce035665611d1429fd0531005b7d367da4f163e5086553337d54a9bba37f5",
+    "peers": [
+      "g1-m08",
+      "g1-m14"
+    ]
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🗄️browser-documents/🎟️writers/🟦️.ts",
+    "bytes": 3330,
+    "sha256": "fc74a54596e69b7b716c17b2f05f766542fcc46af7b3d10440c84de091ea4011",
+    "peers": [
+      "g1-m08",
+      "g1-m14"
+    ]
+  }
+]

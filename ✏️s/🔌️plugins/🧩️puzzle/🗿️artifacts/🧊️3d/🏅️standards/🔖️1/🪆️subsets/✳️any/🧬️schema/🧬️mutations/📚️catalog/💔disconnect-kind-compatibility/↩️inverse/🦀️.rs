@@ -11,7 +11,7 @@ pub fn inverse<Op: From<DisconnectKindCompatibility> + From<ConnectKindCompatibi
         return Vec::new();
     };
     let row = &base.meta.kind_compatibility[at];
-    vec![crate::connect_kind_compatibility::mutation::connect_kind_compatibility(row.source.clone(), row.target.clone(), row.bidirectional, row.important, row.specificity, Some(at))]
+    vec![crate::connect_kind_compatibility::mutation::connect_kind_compatibility(row.clone(), Some(at))]
 
     })())
 }

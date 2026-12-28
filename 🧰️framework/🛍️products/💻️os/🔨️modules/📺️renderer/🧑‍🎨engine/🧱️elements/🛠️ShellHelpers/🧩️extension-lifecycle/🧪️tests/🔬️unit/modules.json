@@ -1,0 +1,11 @@
+{
+  "plugins": [
+    { "pluginId": "editor", "rebuiltAt": 17 },
+    { "pluginId": "unknown" },
+    { "pluginId": "addon", "moduleUrl": "./addon.mjs", "rebuiltAt": 29 }
+  ],
+  "load": [
+    { "pluginId": "editor", "rebuiltAt": 17 },
+    { "pluginId": "addon", "moduleUrl": "./addon.mjs", "rebuiltAt": 29 }
+  ]
+}

@@ -12,7 +12,7 @@ import {CACHE_GC_LIMITS_V1} from "../🧬️schema/🟦️.ts";
 import {runCacheWithinV1} from "../🏃️runner/⏱️within/🟦️.ts";
 import {runGlobalOrphanSweepsV1} from "./🧹️orphan-scope/🟦️.ts";
 import {retirePublishedOutputsV1} from "../📤️published-outputs/🟦️.ts";
-import {collectSourceCutProductsForGcV1,reclaimSourceCutProductsV1} from "../🪦️source-cut-products/🟦️.ts";
+import {collectSourceCutProductsForArgsV1,reclaimSourceCutProductsV1} from "../🪦️source-cut-products/🟦️.ts";
 import {cacheSizeChargeV1,CACHE_RUNTIME_V1,cacheAreaDirectoryV1,cacheAreaImageDirectoryV1,cacheFundedImageDirectoriesV1,cacheLedgerV1,cacheRootDirectoryV1,cacheTextV1,formatCacheBytesV1,formatCacheReportV1,type CacheLanguageV1,type CacheLedgerV1,type CachePartitionBudgetsV1,type CacheSizeRecordV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 import type {MemberScanControlV1,MemberVerifyReportV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🗂️members/🔎️scan/🟦️.ts";
 import {formatMachinePlanV1,machineHostReserveV1,machinePolicyV1,parseMachineBytesV1,planMachineBudgetV1,resolveMachineTotalV1,type MachinePolicyV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🟦️.ts";
@@ -442,7 +442,7 @@ export async function runCacheLedgerV1(root:string,args:readonly string[],invoca
  if(code!==0)process.exitCode=code;
  if(invocation.control.signal.aborted||code===130)return;
  if(wholeGc||dependencyArea){await collectDependencies(args.includes("--dry-run"),false);}
- await collectSourceCutProductsForGcV1(cacheArgumentsV1(args),(language,dryRun)=>reclaimSourceCutProductsV1(root,dryRun,language,phaseControl,invocation),writeResultLineV1);
+  await collectSourceCutProductsForArgsV1(args,cacheArgumentsV1,(language,dryRun)=>reclaimSourceCutProductsV1(root,dryRun,language,phaseControl,invocation),writeResultLineV1);
  if(args[0]==="gc")await sweepOrphanState(args.includes("--dry-run"));
   if(collecting&&!invocation.control.signal.aborted&&single!.cacheGcVerifiesToolsV1(cacheArgumentsV1(args).only))await verifyToolsAfterCollection(missingBefore);
  });

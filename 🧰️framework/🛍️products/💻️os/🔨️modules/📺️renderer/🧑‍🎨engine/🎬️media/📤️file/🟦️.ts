@@ -65,23 +65,39 @@ export function mediaFileDescriptorMatchesV1(value: unknown, declaration: MediaF
     && descriptor.wire.format_kind === declaration.formatKind;
 }
 
+function waitForDeliveryV1<T>(signal: AbortSignal, start: () => Promise<T>): Promise<T> {
+  signal.throwIfAborted();
+  const cancelled = Promise.withResolvers<never>();
+  const onAbort = () => cancelled.reject(signal.reason);
+  signal.addEventListener("abort", onAbort, { once: true });
+  const result = Promise.resolve().then(() => { signal.throwIfAborted(); return start(); });
+  return Promise.race([result, cancelled.promise]).finally(() => signal.removeEventListener("abort", onAbort));
+}
+
+async function retireDeliveryV1(sink: SegmentedDownloadSink, reason: unknown): Promise<void> {
+  try { await sink.abort(reason); } catch {}
+}
+
 /** 💾️ Delivers fully drained bytes only while the original saved document revision still belongs to the caller. */
 export async function downloadDeclaredMediaFileV1(operation: MediaFileExportOperationV1): Promise<boolean> {
-  const { declaration, port, instanceId } = operation;
-  const cancelled = (): boolean => operation.signal.aborted || !operation.current();
-  if (cancelled()) return false;
-  const identity = await port.readAppDocumentIdentity(instanceId);
-  if (cancelled()) return false;
-  if (identity.app_instance_id !== instanceId || !identity.parent_document_id) throw new Error("media-export.document-owner");
-  const sourceCurrent = (latest: AppDocumentIdentity): boolean => latest.app_instance_id === identity.app_instance_id && latest.parent_document_id === identity.parent_document_id && latest.base_revision === identity.base_revision;
-  operation.progress(0, null);
+  const { declaration, port, instanceId, signal } = operation;
+  const cancelled = (): boolean => signal.aborted || !operation.current();
+  const cancellationReason = () => signal.aborted ? signal.reason : "media-export.cancelled";
   const delivery: { sink?: SegmentedDownloadSink } = {};
-  const abort = async (reason: unknown): Promise<void> => {
+  const abort = (reason: unknown): false => {
     const sink = delivery.sink;
     delete delivery.sink;
-    await sink?.abort(reason);
+    if (sink !== undefined) void retireDeliveryV1(sink, reason);
+    return false;
   };
+  let closing = false;
   try {
+    if (cancelled()) return false;
+    const identity = await waitForDeliveryV1(signal, () => port.readAppDocumentIdentity(instanceId));
+    if (cancelled()) return false;
+    if (identity.app_instance_id !== instanceId || !identity.parent_document_id) throw new Error("media-export.document-owner");
+    const sourceCurrent = (latest: AppDocumentIdentity): boolean => latest.app_instance_id === identity.app_instance_id && latest.parent_document_id === identity.parent_document_id && latest.base_revision === identity.base_revision;
+    operation.progress(0, null);
     const exported = await receiveMediaExportBytes({
       instanceId, parentDocumentId: identity.parent_document_id, revision: identity.base_revision,
       outputPort: declaration.outputPort, mediaType: declaration.mediaType, port, cancelled,
@@ -90,28 +106,35 @@ export async function downloadDeclaredMediaFileV1(operation: MediaFileExportOper
     }, {
       begin: async descriptor => {
         if (!mediaFileDescriptorMatchesV1(decodePackValue(Uint8Array.from(descriptor)), declaration)) throw new Error("media-export.descriptor-mismatch");
-        const latest = await port.readAppDocumentIdentity(instanceId);
+        const latest = await waitForDeliveryV1(signal, () => port.readAppDocumentIdentity(instanceId));
         if (cancelled()) return;
         if (!sourceCurrent(latest)) throw new Error("media-export.source-changed");
-        delivery.sink = await operation.sinkFactory(declaration.filename, declaration.mediaType);
+        await waitForDeliveryV1(signal, async () => {
+          const sink = await operation.sinkFactory(declaration.filename, declaration.mediaType);
+          if (cancelled()) void retireDeliveryV1(sink, cancellationReason());
+          else delivery.sink = sink;
+        });
       },
       page: async (chunk, completed, total) => {
-        if (delivery.sink === undefined) throw new Error("media-export.sink-unavailable");
-        await delivery.sink.write(chunk);
-        operation.progress(completed, total);
+        const sink = delivery.sink;
+        if (sink === undefined) throw new Error("media-export.sink-unavailable");
+        await waitForDeliveryV1(signal, () => sink.write(chunk));
+        if (!cancelled()) operation.progress(completed, total);
       },
     });
-    if (!exported || cancelled()) { await abort("media-export.cancelled"); return false; }
+    if (!exported || cancelled()) return abort(cancellationReason());
     if (delivery.sink === undefined) throw new Error("media-export.sink-unavailable");
-    await operation.beforeDelivery?.();
-    if (cancelled()) { await abort("media-export.cancelled"); return false; }
-    const beforeDelivery = await port.readAppDocumentIdentity(instanceId);
-    if (cancelled()) { await abort("media-export.cancelled"); return false; }
+    if (operation.beforeDelivery !== undefined) await waitForDeliveryV1(signal, () => operation.beforeDelivery!());
+    if (cancelled()) return abort(cancellationReason());
+    const beforeDelivery = await waitForDeliveryV1(signal, () => port.readAppDocumentIdentity(instanceId));
+    if (cancelled()) return abort(cancellationReason());
     if (!sourceCurrent(beforeDelivery)) throw new Error("media-export.source-changed");
+    closing = true;
     await delivery.sink.close();
     return true;
   } catch (error) {
-    await abort(error);
+    if (!closing && cancelled()) return abort(cancellationReason());
+    abort(error);
     throw error;
   }
 }

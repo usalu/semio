@@ -7,6 +7,7 @@ import { resolve } from "node:path";
 import Ajv from "ajv/dist/2020.js";
 import cases from "./compositor.cases.json";
 import schema from "./compositor.schema.json";
+import nestedScroll from "./nested-scroll.json";
 import scrollSeams from "./scroll-seams.json";
 import { snapClippedCellEdges, BorderCompositor, isPaintOnlyStyleChange, isSharedBorderCell, retainSharedBorderRoot, sizeSharedBorderOverlay, useSharedBorderFrameRef, useSharedWindowBorder } from "./shared-border.ts";
 import { WindowChromeFrameBorder, measureWindowFrameMetrics } from "./🟦️.tsx";
@@ -857,6 +858,18 @@ describe("root border compositor", () => {
         const numbers = hovered.flatMap(segment => segment.d.match(/-?\d+(?:\.\d+)?/g)!.map(Number));
         expect(Math.max(...numbers)).toBe(99);
         expect(updates.get("w")!.every(segment => segment.state === "hover")).toBe(true);
+      } finally { h.done(); }
+    });
+
+    test.each(nestedScroll)("wrapped controls share the clipped outer frame at $rowEnd", ({ height, rowEnd, separators }) => {
+      const h = harness('<main class="semio-scope"><section id="frame" data-shared-border-frame><div id="clip" style="overflow:auto"><article id="group" data-shared-border-group data-shared-border-cells><div id="a" data-shared-border-cell></div><div id="b" data-shared-border-cell></div></article></div></section></main>', {
+        frame: rect(0, 0, 200, height), clip: rect(0, 0, 200, height), group: rect(0, 0, 200, height + 24),
+        a: rect(0, 0, 200, rowEnd), b: rect(0, rowEnd, 200, height + 24 - rowEnd),
+      });
+      try {
+        h.compositor.schedule();
+        const lines = h.painted("normal").map(path => path!.split(" "));
+        expect(lines.filter(([, x, y, , endX, endY]) => x !== endX && y === endY && Number(y) > height - 8)).toHaveLength(1 + separators);
       } finally { h.done(); }
     });
 

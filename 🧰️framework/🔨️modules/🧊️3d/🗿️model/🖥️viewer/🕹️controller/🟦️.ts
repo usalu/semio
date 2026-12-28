@@ -19,7 +19,7 @@ import { trackTimes } from "../../🎞️keys/🟦️.ts";
 import type { Animation, ModelDocument, Operation, Quality, Slug, TransformPatch } from "../../🧬️schema/🟦️.ts";
 import type { BackendStatus, Bounds, Frame, RenderBackend, Scene, V4 } from "../🧬️contract/🟦️.ts";
 import type { ViewportPixels } from "../📸️capture/🟦️.ts";
-import { cameraOf, fitCamera, orbit, pan, withPreset, zoom, type CameraPreset, type CameraState } from "../📷️camera/🟦️.ts";
+import { PRESETS, cameraOf, fitCamera, orbit, pan, withPreset, zoom, type CameraPreset, type CameraState, type Projection } from "../📷️camera/🟦️.ts";
 import { createFollowState, type RootMotion, type ViewerFollow } from "../🎥️follow/🟦️.ts";
 import { boundsOf, createFrame, frameOf, type Lighting } from "../🎞️frame/🟦️.ts";
 import { pickAt, type Hit } from "../🎯️picking/🟦️.ts";
@@ -77,6 +77,14 @@ export type ModelViewerOptions = {
   readonly scene?: Slug;
 };
 
+/** 🏛️ How a model presents itself: directions that replace those of camera presets, the solids the camera frames (the rest, e.g. a plot, is cropped by the picture), the free space around them and the light. Absent members keep the viewer's own. */
+export type Presentation = {
+  readonly views?: Partial<Record<CameraPreset, { readonly yaw: number; readonly pitch: number }>>;
+  readonly focus?: (solid: Slug) => boolean;
+  readonly fitMargin?: number;
+  readonly lighting?: Lighting;
+};
+
 /** 📣️ Events by name. */
 export type ViewerEvents = {
   progress: { fraction: number };
@@ -121,6 +129,7 @@ export class ModelViewer {
   private timeS = 0;
   private rate = 1;
   private loopOverride: boolean | null = null;
+  private presentation: Presentation = {};
   private playing = false;
   private variant: Slug | null = null;
   private sceneId: Slug | null = null;
@@ -243,7 +252,7 @@ export class ModelViewer {
       this.cssHeight = Math.max(1, r.height || c.clientHeight || 1);
       this.ratio = clamp(globalThis.devicePixelRatio || 1, 1, this.options.maxPixelRatio ?? 3);
       this.backend?.resize(this.cssWidth, this.cssHeight, this.ratio);
-      if (this.fitted && this.options.frameAnimation && this.animation && this.aspect !== previousAspect) this.fit(false);
+      if (this.fitted && ((this.options.frameAnimation && this.animation) || this.presentation.focus !== undefined) && this.aspect !== previousAspect) this.fit(false);
       this.requestRender();
     };
     measure();
@@ -429,10 +438,24 @@ export class ModelViewer {
     this.announce({ kind: "scene", scene: this.activeScene! });
   }
 
+  /** 🏛️ Sets how the next and the shown model present themselves; the camera moves to the direction its preset has there and frames anew. */
+  present(presentation: Presentation): void {
+    this.presentation = presentation;
+    this.animationBounds.clear();
+    if (this.preset !== null) this.camera = { ...this.camera, ...this.viewOf(this.preset) };
+    if (this.scene) this.fit(false);
+    else this.requestRender();
+  }
+
+  /** 🧭️ The direction and projection of a preset under the presentation. */
+  viewOf(preset: CameraPreset): { yaw: number; pitch: number; projection: Projection } {
+    return { ...PRESETS[preset], ...this.presentation.views?.[preset] };
+  }
+
   /** 📷️ Moves the camera into a preset direction and frames the model. */
   setPreset(preset: CameraPreset): void {
     this.preset = preset;
-    this.camera = withPreset(this.camera, preset);
+    this.camera = { ...this.camera, ...this.viewOf(preset) };
     this.fit(false);
     this.emit("preset", { preset });
     this.announce({ kind: "preset", preset });
@@ -442,10 +465,14 @@ export class ModelViewer {
   fit(announce = true): void {
     if (this.fittingDeferred) { if (announce) this.announce({ kind: "fit" }); return; }
     if (this.scene && this.frame) {
-      const bounds = this.options.frameAnimation && this.animation
+      const whole = this.options.frameAnimation && this.animation
         ? this.boundsDuring(this.scene, this.animation)
         : boundsOf(this.scene, this.poseFrame());
-      this.camera = fitCamera(this.camera, bounds, this.aspect, this.options.fitMargin ?? 1.1);
+      const focus = this.presentation.focus;
+      const points: number[] = [];
+      const framed = focus === undefined ? null : boundsOf(this.scene, this.poseFrame(), focus, points);
+      const focused = framed !== null && framed.min[0] <= framed.max[0];
+      this.camera = fitCamera(this.camera, focused ? framed : whole, this.aspect, this.presentation.fitMargin ?? this.options.fitMargin ?? 1.1, focused ? whole : undefined, focused ? points : undefined);
       this.fitted = true;
     }
     if (announce) this.announce({ kind: "fit" });
@@ -586,7 +613,7 @@ export class ModelViewer {
     const timeS = !wraps && a?.loop ? Math.min(this.timeS, a.durationS * (1 - 1e-12)) : this.timeS;
     const nodes = a && this.options.sampleNodes?.(a.id, timeS, scene.document.id);
     const pose = a ? { animation: a.id, timeS, ...(nodes ? { nodes } : {}) } : this.poseId;
-    const frame = frameOf(scene, { pose, variant: this.variant, scene: this.sceneId ?? undefined, camera: this.camera, aspect: this.aspect, lighting: this.options.lighting, rootMotion: this.motion, rootNode: this.options.rootNode, follow: { mode: this.followMode, state: this.followState, dtS: this.dtS, smoothingS: this.options.followSmoothingS ?? 0.25 } }, this.frame!);
+    const frame = frameOf(scene, { pose, variant: this.variant, scene: this.sceneId ?? undefined, camera: this.camera, aspect: this.aspect, lighting: this.presentation.lighting ?? this.options.lighting, rootMotion: this.motion, rootNode: this.options.rootNode, follow: { mode: this.followMode, state: this.followState, dtS: this.dtS, smoothingS: this.options.followSmoothingS ?? 0.25 } }, this.frame!);
     if (this.followMode !== "off" && this.followState.ready) {
       const t = this.followState.target;
       if (this.camera.target !== t) this.camera = { ...this.camera, target: t };

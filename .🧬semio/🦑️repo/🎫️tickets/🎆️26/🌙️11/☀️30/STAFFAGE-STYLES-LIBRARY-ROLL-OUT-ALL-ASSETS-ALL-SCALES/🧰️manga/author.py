@@ -8,18 +8,18 @@ a scale the realistic asset does not draw is skipped (a rendition never offers i
 
 Usage: python3 author.py [--draft <dir>] <category>/<slug> ...   (`--draft` writes `<dir>/<slug>.json` instead of the catalog)
 """
-import glob
 import json
 import math
 import os
-import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 T2 = os.path.dirname(HERE)
-T1 = os.path.normpath(os.path.join(T2, "../../☀️29/STAFFAGE-STYLES-REALISTIC-GOOFY-AQUARELL-MANGA-FUTURISTIC-RETRO"))
+T1 = os.environ.get("STAFFAGE_STYLES_T1") or os.path.normpath(os.path.join(T2, "../../☀️29/STAFFAGE-STYLES-REALISTIC-GOOFY-AQUARELL-MANGA-FUTURISTIC-RETRO"))
 STAFFAGE = os.path.normpath(os.path.join(T2, "../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage"))
 CREATED = "2026-11-30"
+sys.path.insert(0, T2)
+import engine
 
 
 def helpers(name):
@@ -34,12 +34,7 @@ FLAT, SOLID = helpers("🧰️manga-author.py"), helpers("🧰️manga-volumes-a
 
 
 def facts(path):
-    slug = path.split("/")[1]
-    cache = os.path.join(T2, "🗑️generated/manga/eval", slug + ".json")
-    if not os.path.exists(cache):
-        bun = sorted(glob.glob(os.path.expanduser("~/Library/Caches/semio/runtimes/bun/*/bun")) + glob.glob(os.path.join(STAFFAGE, "../../../.cache/b/t/m/bun/*/bun")))
-        subprocess.run([bun[0], os.path.join(HERE, "eval.ts"), path], check=True, capture_output=True)
-    return json.load(open(cache))
+    return json.load(open(engine.facts("manga", path), encoding="utf-8"))
 
 
 def main():
@@ -54,9 +49,9 @@ def main():
         scope = {**{k: FLAT[k] for k in ("P", "G", "S", "R", "L", "KL", "E", "K", "mx", "my", "text")}, "math": math}
         sheet_file = os.path.join(HERE, slug + ".py")
         exec(compile(open(sheet_file).read(), sheet_file, "exec"), scope)
-        target = os.path.join(STAFFAGE, "🗂️catalog", category, slug, "🎭️styles/manga/🔣️.json")
-        if os.path.exists(target):
-            document = json.load(open(target))
+        published, target = engine.rendition(path, "manga")
+        if os.path.exists(published):
+            document = json.load(open(published))
         else:
             document = {"$schema": "../../../../../🧬️schema/🎭️style/🔣️.json", "version": "semio.staffage-style/v1", "rendition": {"asset": slug, "style": "manga", "provenance": {"author": scope.get("AUTHOR", "semio manga atelier (Claude)"), "method": "handcrafted", "created": scope.get("CREATED", CREATED), "notes": scope["NOTES"]}, "representations": {}, "volumes": {}}}
         rendition = document["rendition"]

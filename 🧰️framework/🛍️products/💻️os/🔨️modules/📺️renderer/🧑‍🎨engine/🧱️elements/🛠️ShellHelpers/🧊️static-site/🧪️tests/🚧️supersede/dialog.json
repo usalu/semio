@@ -1,0 +1,8 @@
+[
+  {"locale":"en","choice":"cancel","allowed":false,"save":"saved"},
+  {"locale":"de","choice":"escape","allowed":false,"save":"saved"},
+  {"locale":"en","choice":"discard","allowed":true,"save":"saved"},
+  {"locale":"de","choice":"save","allowed":true,"save":"saved"},
+  {"locale":"en","choice":"save","allowed":false,"save":"failed"},
+  {"locale":"de","choice":"save","allowed":false,"save":"too-large"}
+]

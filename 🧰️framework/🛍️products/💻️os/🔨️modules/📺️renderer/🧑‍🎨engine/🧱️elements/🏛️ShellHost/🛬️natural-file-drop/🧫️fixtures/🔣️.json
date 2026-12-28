@@ -1,5 +1,17 @@
 {
   "page": "<header id=\"bar\">bar</header><aside id=\"panel\">panel</aside><div data-slot=\"window\" id=\"first\"><canvas id=\"one\"></canvas></div><div data-slot=\"window\" id=\"active\"><canvas id=\"two\"></canvas></div><canvas id=\"standalone\"></canvas>",
+  "receivers": {
+    "shells": [
+      "left",
+      "right"
+    ],
+    "target": "right",
+    "active": "active",
+    "name": "drawing.png",
+    "opened": [
+      "right"
+    ]
+  },
   "windows": [
     {
       "name": "a drop on a window is for that window",
@@ -115,6 +127,44 @@
         "Files"
       ],
       "marked": null
+    }
+  ],
+  "styles": [
+    {
+      "name": "missing constructable replacement",
+      "adopted": true,
+      "replacement": false
+    },
+    {
+      "name": "missing adopted stylesheets",
+      "adopted": false,
+      "replacement": true
+    }
+  ],
+  "programs": [
+    {
+      "window": "sheet",
+      "focus": "guest::sheet",
+      "loaded": true,
+      "owner": "host"
+    },
+    {
+      "window": "guest::sheet",
+      "focus": "sheet",
+      "loaded": true,
+      "owner": "guest"
+    },
+    {
+      "window": "guest::sheet",
+      "focus": "sheet",
+      "loaded": false,
+      "owner": null
+    },
+    {
+      "window": "closed::sheet",
+      "focus": "sheet",
+      "loaded": true,
+      "owner": null
     }
   ]
 }

@@ -62,6 +62,7 @@
       ]
     }
   ],
+  "scaleOnly": [1.25, 2],
   "retired": {
     "width": 600,
     "height": 350,

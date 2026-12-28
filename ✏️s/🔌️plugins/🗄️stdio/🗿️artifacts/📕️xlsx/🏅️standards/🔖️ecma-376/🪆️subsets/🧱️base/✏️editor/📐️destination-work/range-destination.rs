@@ -4,7 +4,7 @@ use super::{NumericPreview,OriginalWorksheetRead,XlsxSnapshot,Arc,StepContext,Or
 use semio_plugin::retained_command::__job::OriginalSourceBinding;
 use semio_s_artifact_stdio_xlsx_base_commands::array_preview::{range_expression::{RangeExpression,RangeExpressionStatus},range_expression_work::RangeExpressionWork};
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::array_anchor_lexemes::ArrayAnchorCoordinates;
-use semio_s_artifact_stdio_xlsx_base_commands::array_preview::AnchorPlacementFacts;
+use semio_s_artifact_stdio_xlsx_base_commands::array_preview::DetachedAnchorPlacement;
 
 /// 🚦 Unsupported expressions and differently shaped destinations retain the general route.
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
@@ -29,19 +29,20 @@ impl RangeDestination {
         if output.is_some(){return Err(ValueError::invariant("range destination slot occupied").into())}
         let expression=match range.status(read,generation,revision,owner,preview,cx)?{
             RangeExpressionStatus::Progress=>return Ok(S::Waiting),
-            RangeExpressionStatus::GeneralRequired=>return Ok(S::NeedGeneral),
+            RangeExpressionStatus::NeedGeneral=>return Ok(S::NeedGeneral),
             RangeExpressionStatus::Complete(expression)=>expression,
         };
         let bounds=preview.destination_bounds(read,generation,revision,owner,cx)?;
         let (first_row,first_col,last_row,last_col)=bounds;
-        if last_row-first_row!=expression.last_row()-expression.first_row()||last_col-first_col!=expression.last_col()-expression.first_col(){return Ok(S::ShapeMismatch)}
+        let (height, width) = expression.shape();
+        if last_row - first_row + 1 != height || last_col - first_col + 1 != width { return Ok(S::ShapeMismatch); }
         let formula=preview.direct_formula_identity(read,generation,revision,owner,cx)?;
         let lease=read.lease().ok_or_else(||ValueError::invariant("range destination lease absent"))?;
         let binding=OriginalSourceBinding::borrow(cx);let snapshot=std::ptr::from_ref(read.snapshot()) as usize;let pointer=std::ptr::from_ref(preview) as usize;let demand=Self::birth_demand();
         if cx.is_cancelled()||cx.should_yield()||cx.fuel_remaining()==0||!cx.retained_work_can_enter(demand){return Ok(S::Waiting)}
         let Some((result,work))=cx.with_original_source_effect(cx.retained_grant(),|cx,effect|->Result<RetainedCloneStep,ValueError>{
             if !effect.performed(1)?{return Ok(RetainedCloneStep::Progress(Default::default()))}
-            if range.status(read,generation,revision,owner,preview,cx)?!=RangeExpressionStatus::Complete(expression)||preview.destination_bounds(read,generation,revision,owner,cx)?!=bounds||preview.direct_formula_identity(read,generation,revision,owner,cx)?!=formula{return Err(ValueError::invariant("range destination source changed"))}
+            if range.status(read,generation,revision,owner,preview,cx).map_err(|_| ValueError::invariant("range source changed during destination admission"))?!=RangeExpressionStatus::Complete(expression)||preview.destination_bounds(read,generation,revision,owner,cx)?!=bounds||preview.direct_formula_identity(read,generation,revision,owner,cx)?!=formula{return Err(ValueError::invariant("range destination source changed"))}
             *output=Some(Self{binding,lease,snapshot,preview:pointer,formula,bounds,expression,settled:false});
             Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))
         })? else{return Ok(S::Waiting)};
@@ -54,11 +55,14 @@ impl RangeDestination {
     pub fn matches(&self,range:&RangeExpressionWork,read:&OriginalWorksheetRead,generation:u64,revision:[u8;32],owner:&Arc<XlsxSnapshot>,preview:&NumericPreview,cx:&StepContext<'_>)->Result<bool,ValueError>{
         Ok(self.settled&&self.binding.matches(cx)&&read.matches_turn(cx)&&read.matches(generation,revision,owner)&&read.lease()==Some(self.lease)&&std::ptr::from_ref(read.snapshot()) as usize==self.snapshot&&std::ptr::from_ref(preview) as usize==self.preview
             &&preview.direct_formula_identity(read,generation,revision,owner,cx)?==self.formula&&preview.destination_bounds(read,generation,revision,owner,cx)?==self.bounds
-            &&range.status(read,generation,revision,owner,preview,cx)?==RangeExpressionStatus::Complete(self.expression))
+            &&range.status(read,generation,revision,owner,preview,cx).map_err(|_| ValueError::invariant("range destination source changed"))?==RangeExpressionStatus::Complete(self.expression))
     }
 
     /// 🔢 Returns the number of row-major destination elements.
-    pub fn count(&self)->u64 { self.expression.cell_count() }
+    pub fn count(&self) -> u64 {
+        let (height, width) = self.expression.shape();
+        u64::from(height) * u64::from(width)
+    }
 
     /// 📏 Quotes original-source witness retirement.
     pub fn close_demand()->RetirementDemand { RetirementDemand{copy_bytes:size_of::<Option<Self>>(),depth:1,..Default::default()} }
@@ -81,7 +85,7 @@ impl RangeDestination {
 /// 📍 Holds the fixed coordinates of the original paid anchor placement.
 pub struct RangePlacementCapture {
     binding:OriginalSourceBinding,lease:(usize,u16,u64),snapshot:usize,preview:usize,
-    placement:Option<AnchorPlacementFacts>,settled:bool,
+    placement:Option<DetachedAnchorPlacement>,settled:bool,
 }
 impl Drop for RangePlacementCapture{fn drop(&mut self){assert!(std::thread::panicking()||self.placement.is_none(),"range placement requires original retirement")}}
 impl RangePlacementCapture {
@@ -104,12 +108,12 @@ impl RangePlacementCapture {
         if !self.settled||!self.binding.matches(cx)||read.lease()!=Some(self.lease)||std::ptr::from_ref(read.snapshot()) as usize!=self.snapshot||std::ptr::from_ref(preview) as usize!=self.preview||!destination.matches(range,read,generation,revision,owner,preview,cx)?{return Err(ValueError::invariant("range placement source changed"))}Ok(())
     }
     /// 📏 Quotes projection of the original anchor placement.
-    pub fn placement_demand()->RetirementDemand { NumericPreview::anchor_placement_into_demand() }
+    pub fn placement_demand()->RetirementDemand { NumericPreview::detached_placement_demand() }
     /// ⏭️ Captures the original placement under its own work grant.
     pub fn capture(&mut self,destination:&RangeDestination,range:&RangeExpressionWork,read:&OriginalWorksheetRead,generation:u64,revision:[u8;32],owner:&Arc<XlsxSnapshot>,preview:&NumericPreview,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
         self.current(destination,range,read,generation,revision,owner,preview,cx)?;
         if self.placement.is_some(){return Ok(true)}
-        preview.anchor_placement_into(read,generation,revision,owner,&mut self.placement,&mut self.settled,cx)
+        preview.detached_placement_into(read,generation,revision,owner,&mut self.placement,&mut self.settled,cx)
     }
     /// ✅ Reports that the fixed original coordinates have settled.
     pub fn has_placement(&self) -> bool { self.settled && self.placement.is_some() }
@@ -120,7 +124,7 @@ impl RangePlacementCapture {
     }
 
     /// 📏 Quotes detached fixed-size placement authority.
-    pub fn issue_demand()->RetirementDemand { RetirementDemand{copy_bytes:size_of::<Option<RangePlacement>>()+size_of::<Option<AnchorPlacementFacts>>()+2*size_of::<bool>(),depth:1,..Default::default()} }
+    pub fn issue_demand()->RetirementDemand { RetirementDemand{copy_bytes:size_of::<Option<RangePlacement>>()+size_of::<Option<DetachedAnchorPlacement>>()+2*size_of::<bool>(),depth:1,..Default::default()} }
     /// 📤 Transfers the exact captured anchor without retaining a self-borrow.
     pub fn issue(&mut self,destination:&RangeDestination,range:&RangeExpressionWork,read:&OriginalWorksheetRead,generation:u64,revision:[u8;32],owner:&Arc<XlsxSnapshot>,preview:&NumericPreview,output:&mut Option<RangePlacement>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
         self.current(destination,range,read,generation,revision,owner,preview,cx)?;
@@ -130,7 +134,7 @@ impl RangePlacementCapture {
             if !effect.performed(1)?{return Ok(RetainedCloneStep::Progress(Default::default()))}
             self.current(destination,range,read,generation,revision,owner,preview,cx)?;
             let placement=self.placement.take().expect("placement checked");
-            *output=Some(RangePlacement{binding:self.binding,lease:self.lease,snapshot:self.snapshot,preview:self.preview,worksheet:placement.worksheet_identity,formula:destination.formula,bounds:destination.bounds,expression:destination.expression,sheet_data:placement.sheet_data,row:placement.row,child:placement.child,coordinates:placement.coordinates,settled:false,closed:false});
+            *output=Some(RangePlacement{binding:self.binding,lease:self.lease,snapshot:self.snapshot,preview:self.preview,worksheet:placement.worksheet_identity(),formula:destination.formula,bounds:destination.bounds,expression:destination.expression,sheet_data:placement.sheet_data(),row:placement.row(),child:placement.child(),coordinates:placement.coordinates(),settled:false,closed:false});
             Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))
         })? else{return Ok(false)};
         receive_original_retained_work(cx,RetainedWorkOutcome{result,work})?;if let Some(value)=output.as_mut(){value.settled=true}Ok(output.is_some())

@@ -172,7 +172,7 @@ fn an_unowned_app_chord_falls_through_to_the_framework_edit_verbs() {
     let mut input = InputState::<ActionDescriptor>::default();
     let modifiers = PointerModifiers { meta: true, ..PointerModifiers::default() };
 
-    assert!(shell.docs.match_app_keybinding(shell.windows.active_window_id.as_deref(), &shell.plugins, &semio_ui_wgpu_input::KeyAction::Char("z".into()), &modifiers, &shell.chrome).is_some(), "⌨️ the app claims the chord");
+    assert!(shell.docs.match_app_keybinding(shell.windows.active_window_id.as_deref(), shell.windows.active_window_id.as_deref().and_then(|id| shell.dock.dock.window_kind_id(id)), &shell.plugins, &semio_ui_wgpu_input::KeyAction::Char("z".into()), &modifiers, &shell.chrome).is_some(), "⌨️ the app claims the chord");
     let outcome = semio_framework_async::block_on(PointerCtx::of(&mut shell).handle_keyboard_async(semio_ui_wgpu_input::KeyAction::Char("z".into()), &modifiers, &mut input));
     assert_eq!(shell.chrome.transient_notice().map(|notice| notice.code.clone()), Some(Some(KEYBINDING_UNOWNED_CODE.to_string())), "⌨️ the app rung ran and found no window to address");
     assert_eq!(outcome.err().as_deref(), Some("action program missing"), "⌨️ and the framework's own undo still crossed the dispatch funnel");
@@ -191,8 +191,9 @@ fn a_file_dropped_on_a_window_goes_to_its_import_command() {
     let mut input = InputState::<ActionDescriptor>::default();
     PanelsViewCtx::of(&mut shell).publish_retained_input_for_test(&mut input, &Theme::light());
     shell.windows.active_window_id = None;
-    let port = semio_framework::FileDropPort { action: "importModel".into(), accept: vec![".glb".into()], maximum_bytes: 1024, read_as: "dataUrl" };
-    let target = (shell.docs.session.as_ref().expect("session").app.controller_id.clone(), port);
+    let port = semio_framework::FileDropPort { action: "importModel".into(), accept: vec![".glb".into()], maximum_bytes: 1024, read_as: "dataUrl", pick: false };
+    let session = shell.docs.session.as_ref().expect("session");
+    let target = ((session.plugin_id.clone(), session.instance_id), session.app.controller_id.clone(), port);
     let pointer = PointerCtx::of(&mut shell);
     assert_eq!(pointer.file_drop_target("Chair.GLB", "", Some([AIM.0, AIM.1])), Some(target.clone()));
     assert_eq!(pointer.file_drop_target("chair.obj", "", Some([AIM.0, AIM.1])), None);
@@ -200,6 +201,49 @@ fn a_file_dropped_on_a_window_goes_to_its_import_command() {
     assert_eq!(pointer.file_drop_target("chair.glb", "", None), None);
     shell.windows.active_window_id = Some("scene".into());
     assert_eq!(PointerCtx::of(&mut shell).file_drop_target("chair.glb", "", None), Some(target));
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn native_drop_only_answers_its_exact_owned_loan_and_supersession() {
+    use semio_framework::{DslValue as V, kernel::ORIGINAL_MEDIA_COMMAND_KIND};
+    use semio_renderer_wgpu_program_bridge::NativeOriginalMediaRequest;
+    fn loan(operation: u64, generation: u64, instance: u32) -> NativeOriginalMediaRequest {
+        let fields = V::object([
+            ("operationId".into(), V::String(format!("{operation:016x}"))),
+            ("generation".into(), V::String(format!("{generation:016x}"))),
+            ("instanceId".into(), V::uint(instance.into())),
+            ("documentId".into(), V::String("document".into())),
+            ("baseRevision".into(), V::String("0".repeat(64))),
+        ]);
+        let request = V::object([
+            ("loan".into(), fields),
+            ("kind".into(), V::uint(u64::from(ORIGINAL_MEDIA_COMMAND_KIND))),
+            ("maximumFileBytes".into(), V::uint(1024)),
+        ]);
+        NativeOriginalMediaRequest::parse(&V::object([("originalMedia".into(), request)]), instance).unwrap().unwrap()
+    }
+    let mut shell = shell_with_escape_binding();
+    let owner = ("test".to_owned(), 1);
+    let other = ("other".to_owned(), 1);
+    assert!(shell.opening.arm_native_drop(owner.clone(), "open".into(), "first.sbrep".into()));
+    shell.opening.bind_native_drop(&other, "open", Some((11, 2)));
+    assert!(shell.opening.native_drop_loans.is_empty());
+    shell.opening.bind_native_drop(&owner, "open", Some((11, 2)));
+    assert!(shell.opening.take_native_drop(&owner, &loan(11, 2, 1), Some(12)).is_err());
+    assert!(shell.opening.take_native_drop(&other, &loan(11, 2, 1), Some(11)).unwrap().is_none());
+    assert!(shell.opening.take_native_drop(&owner, &loan(11, 3, 1), Some(11)).unwrap().is_none());
+    assert!(shell.opening.arm_native_drop(owner.clone(), "open".into(), "second.sbrep".into()));
+    shell.opening.bind_native_drop(&owner, "open", Some((12, 3)));
+    assert_eq!(shell.opening.take_native_drop(&owner, &loan(11, 2, 1), Some(11)).unwrap(), Some(None));
+    assert_eq!(shell.opening.take_native_drop(&owner, &loan(12, 3, 1), Some(12)).unwrap(), Some(Some("second.sbrep".into())));
+    assert_eq!(shell.opening.take_native_drop(&owner, &loan(12, 3, 1), Some(12)).unwrap(), Some(None));
+    assert!(shell.opening.arm_native_drop(owner.clone(), "open".into(), "failed.sbrep".into()));
+    shell.opening.bind_native_drop(&owner, "open", Some((13, 4)));
+    shell.opening.cancel_native_drop_operation(&owner, 13);
+    assert_eq!(shell.opening.take_native_drop(&owner, &loan(13, 4, 1), Some(13)).unwrap(), Some(None));
+    for operation in 20..1041 { shell.opening.native_drop_loans.push((owner.clone(), operation, 1, None)); }
+    assert!(!shell.opening.arm_native_drop(owner, "open".into(), "third.sbrep".into()));
 }
 
 /// ⚖️ LAW: a press anywhere inside a window's own box ACTIVATES that window, and a real in-session

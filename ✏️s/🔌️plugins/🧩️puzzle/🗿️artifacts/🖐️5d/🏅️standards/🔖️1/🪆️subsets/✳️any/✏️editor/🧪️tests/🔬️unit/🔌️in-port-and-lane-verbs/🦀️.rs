@@ -90,6 +90,225 @@ async fn kit_in_block5d_profile_keeps_ordered_representation_identity_and_reject
     }
 }
 
+
+#[semio_framework_async_macros::async_test]
+async fn block_catalog_geometry_file_merges_through_the_mounted_import_action() {
+    let fixture = parse(include_str!("../../../../../../../../../../../🧱️block/🔨️modules/🔀️exchange/🖐️5d/🧪️tests/🔣️catalog-geometry.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let mut app = app_with_registry();
+    let before = projection_of(&app);
+    let name = fixture["download"]["filename"].as_str().unwrap();
+    let dispatch_catalog = |app: &mut _, text: String| {
+        let args = semio_framework_pack_json::json!({"name": name, "payload": text});
+        dispatch_through_action(app, "importSnapshot", &semio_framework_pack_json::to_dsl_value(&args))
+    };
+    let json = fixture["wire"].to_string();
+    let mime = fixture["download"]["mimeType"].as_str().unwrap();
+    let encoded = semio_framework_io_base64::base64_standard_encode(json.as_bytes());
+    let imported = dispatch_catalog(&mut app, format!("data:{mime};base64,{encoded}")).expect("mounted catalog import");
+    assert!(!imported.requested_effects.iter().any(|effect| matches!(effect, Effect::LoadDocument { .. })));
+    let committed = projection_of(&app);
+    assert_eq!(committed.get("parts"), before.get("parts"));
+    let typed = app.snapshot().expect("imported catalog");
+    let state = typed.typed();
+    let catalog = crate::standards::v1::subsets::any::schema::kind_catalogs::kind_catalogs_of(&state.kind_catalogs, &state.kind_catalogs_extra).unwrap();
+    let part = catalog.parts.iter().find(|row| row.id == "part-a").expect("imported catalog kind");
+    assert_eq!(part.presentation_2d.as_ref().unwrap().width.unwrap().to_bits(), (-0.0f64).to_bits());
+    let view = part.block_source.as_ref().expect("imported Block preview context");
+    assert_eq!(view.compatibility.iter().map(|rule| rule.id.as_str()).collect::<Vec<_>>(), ["compatibility-0", "symmetric-join"]);
+    assert!(state.kind_compatibility.iter().any(|rule| rule.source == "gk-a" && rule.target == "gk-b" && !rule.bidirectional));
+    assert!(state.kind_compatibility.iter().any(|rule| rule.source == "gk-b" && rule.target == "gk-a" && rule.bidirectional));
+    assert_eq!(view.camera2d[0].to_bits(), (-0.0f64).to_bits());
+    assert_eq!(view.camera3d, [30.0, -30.0, 20.0, 7.0, 0.0, 3.0, 3.0]);
+    assert_eq!(view.description, "Preview étagère");
+    assert_eq!(view.variant.as_deref(), Some("édition 🧊"));
+    assert_eq!(part.attributes.iter().map(|attribute| attribute.value.as_str()).collect::<Vec<_>>(), ["béton", "secondary"]);
+    assert_eq!(part.authors.iter().map(|author| author.email.as_deref()).collect::<Vec<_>>(), [None, Some(""), Some("example@example.com")]);
+    drop(typed);
+    dispatch_catalog(&mut app, fixture["wire"].to_string()).expect("idempotent file import");
+    dispatch_catalog(&mut app, "{\"schema\":0}".into()).expect("malformed file is refused by the action");
+    assert_eq!(projection_of(&app), committed);
+    dispatch(&mut app, "undo", None, None).expect("one undo removes the imported catalog");
+    assert_eq!(projection_of(&app), before);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn block_catalog_geometry_bundle_mounts_binary_mesh_into_the_catalog() {
+    use crate::editor::puzzle5d::session::geometry::geometry_bundle_fixture;
+    use crate::standards::v1::subsets::any::schema::kind_catalogs::kind_catalogs_of;
+    let (_, original, bundle) = geometry_bundle_fixture(1);
+    let params = |bytes: &[u8]| {
+        let payload = format!("data:application/zip;base64,{}", semio_framework_io_base64::base64_standard_encode(bytes));
+        semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({"name":"bracket.puzzle-catalog.zip","payload":payload}))
+    };
+    let mut app = app_with_registry();
+    let before = projection_of(&app);
+    let invalid = geometry_bundle_fixture(0).2;
+    dispatch_through_action(&mut app, "importSnapshot", &params(&invalid)).expect("refuse a differently owned asset");
+    assert_eq!(projection_of(&app), before);
+    dispatch_through_action(&mut app, "importSnapshot", &params(&bundle)).expect("mount catalog archive");
+    let snapshot = app.snapshot().expect("imported catalog");
+    let state = snapshot.typed();
+    let catalog = kind_catalogs_of(&state.kind_catalogs, &state.kind_catalogs_extra).unwrap();
+    let part = catalog.parts.iter().find(|row| row.id == "part-a").expect("mounted catalog kind");
+    let url = &part.representations[1].url;
+    let encoded = url.strip_prefix("data:model/gltf-binary;base64,").unwrap();
+    assert_eq!(semio_framework_io_base64::base64_standard_decode(encoded).unwrap(), original);
+    drop(snapshot);
+    dispatch(&mut app, "undo", None, None).expect("undo complete archive import");
+    assert_eq!(projection_of(&app), before);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn kit_in_geometry_bundle_transfers_intrinsic_bytes_and_is_undoable() {
+    use crate::editor::puzzle5d::session::geometry::{geometry_bundle_fixture, media::{GEOMETRY_BUNDLE_SCHEMA, GEOMETRY_MEDIA_SCHEMA}};
+    use crate::standards::v1::subsets::any::schema::kind_catalogs::kind_catalogs_of;
+    use semio_framework_value::{DslValue, ToValue};
+    use semio_plugin::{MediaArtifact, MediaArtifactDescriptor, MediaWireFormat, artifact_app_laws::consume_media};
+    let (_, original, bundle) = geometry_bundle_fixture(1);
+    let kind = MediaType { class: MediaClass::Kit, form: MediaForm::Type };
+    let wire = |schema: &str, value: DslValue| {
+        let descriptor = MediaArtifactDescriptor {
+            edge_id: None, port_id: Some("geometry:out".into()), kind_id: None,
+            media_type: Some(kind), wire: MediaWireFormat::Intrinsic { schema: schema.into() }, blob_hash: None,
+        };
+        let descriptor_wire = store::pack_rt::encode_wire_value(&descriptor.to_value());
+        let transported = store::pack_rt::decode_wire_value(&descriptor_wire).unwrap();
+        MediaArtifact {
+            descriptor: semio_framework_value::FromValue::from_value(transported).unwrap(),
+            data: store::pack_rt::encode_wire_value(&value),
+        }
+    };
+    let mut app = app_with_registry();
+    let before = projection_of(&app);
+    let malformed = wire(GEOMETRY_BUNDLE_SCHEMA, DslValue::String("not archive bytes".into()));
+    assert!(consume_media(&mut app.0, "kit:in", malformed, app.1.cx()).await.is_err());
+    assert_eq!(projection_of(&app), before);
+    let bundled = wire(GEOMETRY_BUNDLE_SCHEMA, DslValue::Bytes(bundle));
+    let mut malformed_pack = bundled.clone();
+    malformed_pack.data.push(0);
+    assert!(consume_media(&mut app.0, "kit:in", malformed_pack, app.1.cx()).await.is_err());
+    assert_eq!(projection_of(&app), before);
+    consume_media(&mut app.0, "kit:in", bundled.clone(), app.1.cx()).await.expect("import live ZIP media");
+    let committed = projection_of(&app);
+    let snapshot = app.snapshot().expect("imported catalog");
+    let state = snapshot.typed();
+    let catalog = kind_catalogs_of(&state.kind_catalogs, &state.kind_catalogs_extra).unwrap();
+    let part = catalog.parts.iter().find(|row| row.id == "part-a").expect("imported part");
+    let encoded = part.representations[1].url.strip_prefix("data:model/gltf-binary;base64,").unwrap();
+    assert_eq!(semio_framework_io_base64::base64_standard_decode(encoded).unwrap(), original);
+    assert!(state.kind_compatibility.iter().any(|rule| rule.source == "gk-a" && rule.target == "gk-b"));
+    drop(snapshot);
+    consume_media(&mut app.0, "kit:in", bundled, app.1.cx()).await.expect("repeated archive media is idempotent");
+    assert_eq!(projection_of(&app), committed);
+    dispatch(&mut app, "undo", None, None).expect("undo complete live archive import");
+    assert_eq!(projection_of(&app), before);
+
+    let fixture = parse(include_str!("../../../../../../../../../../../🧱️block/🔨️modules/🔀️exchange/🖐️5d/🧪️tests/🔣️catalog-geometry.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let inline = wire(GEOMETRY_MEDIA_SCHEMA, DslValue::String(fixture["wire"].to_string()));
+    consume_media(&mut app.0, "kit:in", inline, app.1.cx()).await.expect("import live inline JSON");
+    let snapshot = app.snapshot().expect("inline catalog");
+    let state = snapshot.typed();
+    let catalog = kind_catalogs_of(&state.kind_catalogs, &state.kind_catalogs_extra).unwrap();
+    let part = catalog.parts.iter().find(|row| row.id == "part-a").expect("inline part");
+    assert_eq!(part.representations[1].url, fixture["wire"]["representations"][1]["url"].as_str().unwrap());
+    drop(snapshot);
+    dispatch(&mut app, "undo", None, None).expect("undo complete inline import");
+    assert_eq!(projection_of(&app), before);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn kit_in_exact_geometry_is_atomic_idempotent_and_undoable() {
+    use crate::editor::puzzle5d::session::geometry::media::GEOMETRY_MEDIA_SCHEMA;
+    use crate::standards::v1::subsets::any::schema::kind_catalogs::kind_catalogs_of;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../🧱️block/🔨️modules/🔀️exchange/🖐️5d/🧪️tests/🔣️catalog-geometry.json")).unwrap();
+    let wire = fixture["wire"].clone();
+    let media_type = MediaType { class: MediaClass::Kit, form: MediaForm::Type };
+    assert!(Puzzle5dPlayApp::accepts_original_structured_media("kit:in", GEOMETRY_MEDIA_SCHEMA, &media_type));
+    let media = |wire: &serde_json::Value| Media { media_type, payload: semio_plugin::MediaPayload::Structured {
+        schema: GEOMETRY_MEDIA_SCHEMA.into(), json: wire.to_string(),
+    } };
+    let mut app = app_with_registry();
+    let before = projection_of(&app);
+    let mut operation = mount_original_import(&mut app, "kit:in", media(&wire)).await;
+    finish_original_import(&mut app, "kit:in", &mut operation).await.expect("publish exact geometry");
+
+    let committed = projection_of(&app);
+    let snapshot = app.snapshot().expect("live Puzzle document");
+    let typed = snapshot.typed();
+    let catalog = kind_catalogs_of(&typed.kind_catalogs, &typed.kind_catalogs_extra).expect("exact catalog");
+    let part = catalog.parts.iter().find(|row| row.id == "part-a").expect("imported part");
+    assert_eq!(part.presentation_2d.as_ref().unwrap().width.unwrap().to_bits(), (-0.0f64).to_bits());
+    let view = part.block_source.as_ref().expect("imported Block preview context");
+    assert_eq!(view.compatibility.iter().map(|rule| rule.id.as_str()).collect::<Vec<_>>(), ["compatibility-0", "symmetric-join"]);
+    assert!(typed.kind_compatibility.iter().any(|rule| rule.source == "gk-a" && rule.target == "gk-b" && !rule.bidirectional));
+    assert!(typed.kind_compatibility.iter().any(|rule| rule.source == "gk-b" && rule.target == "gk-a" && rule.bidirectional));
+    assert_eq!(view.camera2d[0].to_bits(), (-0.0f64).to_bits());
+    assert_eq!(view.camera3d, [30.0, -30.0, 20.0, 7.0, 0.0, 3.0, 3.0]);
+    assert_eq!(view.description, "Preview étagère");
+    assert_eq!(view.variant.as_deref(), Some("édition 🧊"));
+    assert_eq!(part.attributes.iter().map(|attribute| attribute.value.as_str()).collect::<Vec<_>>(), ["béton", "secondary"]);
+    assert_eq!(part.authors.iter().map(|author| author.email.as_deref()).collect::<Vec<_>>(), [None, Some(""), Some("example@example.com")]);
+    assert_eq!(part.presentation_3d.as_ref().unwrap().scale, Some([2.0, 3.0, 4.0]));
+    assert_eq!(part.representations.iter().map(|row| row.id.as_str()).collect::<Vec<_>>(), ["reference", "capsule-shell"]);
+    assert!(part.representations[0].url.is_empty());
+    assert_eq!(part.representations[0].attributes[0].value, "reference only");
+    assert_eq!(part.representations[1].attributes[0].value, "émaillé");
+    assert_eq!(part.representations[1].attributes[1].definition.as_deref(), Some(""));
+    assert_eq!(part.representations[1].url, "/mesh/🧊️capsule_J.glb");
+    assert_eq!(part.grips[0].id, "g-asym");
+    drop(snapshot);
+
+    let mut repeat = mount_original_import(&mut app, "kit:in", media(&wire)).await;
+    finish_original_import(&mut app, "kit:in", &mut repeat).await.expect("identical import");
+    assert_eq!(projection_of(&app), committed);
+    let mut conflict = wire.clone();
+    conflict["presentation2d"]["width"]["bits"] = serde_json::json!("0000000000000000");
+    let mut rejected = mount_original_import(&mut app, "kit:in", media(&conflict)).await;
+    finish_original_import(&mut app, "kit:in", &mut rejected).await.expect_err("changed signed zero must conflict");
+    assert_eq!(projection_of(&app), committed);
+    let mut view_conflict = wire.clone();
+    view_conflict["blockSource"]["camera2d"][0]["bits"] = serde_json::json!("0000000000000000");
+    let mut rejected = mount_original_import(&mut app, "kit:in", media(&view_conflict)).await;
+    finish_original_import(&mut app, "kit:in", &mut rejected).await.expect_err("changed camera signed zero must conflict");
+    assert_eq!(projection_of(&app), committed);
+    let mut variant_conflict = wire.clone();
+    variant_conflict["blockSource"]["variant"] = serde_json::json!("another edition");
+    let mut rejected = mount_original_import(&mut app, "kit:in", media(&variant_conflict)).await;
+    finish_original_import(&mut app, "kit:in", &mut rejected).await.expect_err("changed Block variant must conflict");
+    assert_eq!(projection_of(&app), committed);
+    for (field, replacement) in [("target", serde_json::json!("unavailable-grip-kind")), ("bidirectional", serde_json::json!(true))] {
+        let mut bad_rule = wire.clone();
+        bad_rule["blockSource"]["compatibility"][0][field] = replacement;
+        let mut rejected = mount_original_import(&mut app, "kit:in", media(&bad_rule)).await;
+        finish_original_import(&mut app, "kit:in", &mut rejected).await.expect_err("the invalid rule must refuse the whole import");
+        assert_eq!(projection_of(&app), committed);
+    }
+    let mut unresolved_rope = wire;
+    unresolved_rope["gripKinds"][0]["defaultRopeKind"] = serde_json::json!("absent-rope");
+    let mut rejected = mount_original_import(&mut app, "kit:in", media(&unresolved_rope)).await;
+    finish_original_import(&mut app, "kit:in", &mut rejected).await.expect_err("named rope must exist in the target catalog");
+    assert_eq!(projection_of(&app), committed);
+
+    let args = semio_framework_pack_json::json!({"kind": "part-a", "x": 180.0, "y": 120.0});
+    dispatch(&mut app, "addNode", Some(&args), None).expect("place imported geometry");
+    let snapshot = app.snapshot().expect("placed Puzzle part");
+    let placed = snapshot.typed().parts.iter().last().expect("placed part");
+    assert_eq!(placed.part_2d.shape.as_deref(), Some("rectangle"));
+    assert_eq!(placed.part_2d.width.unwrap().to_bits(), (-0.0f64).to_bits());
+    assert_eq!(placed.part_2d.height, Some(14.0));
+    assert_eq!(placed.part_2d.icon_kind.as_deref(), Some("crown"));
+    assert_eq!(placed.part_3d.mesh_url.as_deref(), Some("/mesh/🧊️capsule_J.glb"));
+    assert_eq!(placed.part_3d.scale, Some(crate::standards::v1::subsets::any::schema::document_records::Puzzle5dScale::Vec3([2.0, 3.0, 4.0])));
+    assert_eq!(placed.part_3d.orientation.unwrap()[2].to_bits(), 0x3fe6_a09e_667f_3bcd);
+    assert_eq!(placed.grips[0].id, "g-asym");
+    drop(snapshot);
+    dispatch(&mut app, "undo", None, None).expect("revert part placement");
+    assert_eq!(projection_of(&app), committed);
+
+    dispatch(&mut app, "undo", None, None).expect("revert catalog import");
+    assert_eq!(projection_of(&app), before);
+}
+
 #[semio_framework_async_macros::async_test]
 async fn kit_in_block5d_cancelled_mount_does_not_publish_catalog() {
     let mut app = app_with_registry();

@@ -1,0 +1,11 @@
+# Renderer late import recovery
+
+The runtime review menu was exclusively restored byte-for-byte from authenticated g1-m01 (`774dff465c7bb1b5eb06ce8628832f590321569bcd0088c2e1f3c2d82c58ce11`). Its EventFeedHost consumer matches live (`f967725d3499c64e465c41db1ab5d71f4443909f9cb4613940d09bf3b431034b`). The candidate imports three existing live provider exports with matching signatures; the alternative g1-m21 module imports two APIs absent in the live provider. Other inspected peers lacked the file. The g1-m01 provider has newer additional APIs absent live; they are not used by the restored module.
+
+World3d scene-refs was exclusively restored from g1-m21 (`85a3d4a9cf8122d7f38598101adbd4bfb643d2aa8b7997f2f2cc444c655824d0`); all six importing test files match that peer. The m01 candidate additionally imports a separate adapter and its component consumer differs, so it was not chosen.
+
+Other exact peer JSON restorations, each valid JSON with byte-matching importing test: Board2d window utility, m11 (m15 agrees), `bcbf971d9a9e654ced266e57376c1d5da92fad541a257e0149639643960ed617`; Shell program cancellation, m01, `95b0eccf9ea2dc39f2c5d050676b0df536168f695fcacf1b64b9d25d7838dd2a`; NodeGraph overlay, m21, `775ec763400c53fadadf6ca2ad22cb1f22436a60a929bcf10557e9875a4e92b1`; editor controls, m02, `e1f313bbd83c36f65da66dc5f46892d3d7cab8d55d47f7d07efae038e8d0e50d`; World3d window utility, m21, `0f235d872ab2e8cb795990e67d104d0124c2827c130cd652d4f9fd9aedfada22`. These peers differ in individual sample vectors; the chosen inputs fit the observed consumer interface. No behavioral test suite was run.
+
+TiledMap window utility fixture remains absent. g1-m01, m02, m15, and m21 had fixture candidates but their test consumers differed from live; m10, m11, m14, m17, and m22 lacked it. No matching authority established. No build was launched.
+
+Follow-up: TiledMap utility JSON restored exclusively from g1-m21; g1-m15 agrees at SHA256 `b64f0d3e920de85dd3824a3614f95b08877f64323d17a54e68fe65829596fdcd`. Its sole `mapWindow` use and the complete assertion block are unchanged from live. The consumer diff adds unrelated menu imports, a menu-enabled mount wrapper (null menu for this test), and an appended menu test. Additional g1-m05/m08/m12/m14/m16/m18 checks found no fixture. JSON parses and retains all eight peer cases; no behavior suite was run.

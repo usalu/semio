@@ -337,6 +337,7 @@ impl ProgramBridgeEntry {
             ProgramBridgeBackend::Wasm { client, .. } => {
                 wasm_program_exchange::forget_ephemeral_snapshot(instance_id);
                 native_handle_doors::forget_document_pack(instance_id);
+                crate::native_query_replies::retire_owner(&self.plugin_id, instance_id);
                 extension_invoke::close_session(&self.plugin_id, instance_id);
                 client.destroy_app(instance_id);
             }
@@ -856,6 +857,62 @@ impl ProgramBridgeEntry {
     /// and UI-progress frames, React's `subscribeOperationCompletions` and `subscribeOperationProgress` lanes. The
     /// browser takes them off the JS bridge's queue (`takeOperationPublications`); natively they are what the kernel
     /// pool's background operations published.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn take_js_settlements(&self, instance_id: u32) -> (Vec<((u64, u64), Option<semio_framework::Fault>)>, bool) {
+        let ProgramBridgeBackend::Js(handle) = &self.backend;
+        let Some(take) = Reflect::get(handle.as_ref(), &JsValue::from_str("takeOperationSettlements")).ok().and_then(|value| value.dyn_into::<Function>().ok()) else { return (Vec::new(), true) };
+        let Some(json) = take.call1(handle.as_ref(), &JsValue::from_f64(instance_id as f64)).ok().and_then(|value| value.as_string()) else { return (Vec::new(), true) };
+        let Ok(batch) = serde_json::from_str::<serde_json::Value>(&json) else { return (Vec::new(), true) };
+        let Some(rows) = batch.get("receipts").and_then(|value| value.as_array()) else { return (Vec::new(), true) };
+        let mut overflow = batch.get("overflow").and_then(|value| value.as_bool()).unwrap_or(true);
+        let mut settled = Vec::new();
+        for row in rows {
+            let parsed = (|| {
+            let operation = row.get("operation")?.as_str()?.parse().ok()?;
+            let generation = row.get("generation")?.as_str()?.parse().ok()?;
+            let status = row.get("status")?.as_str()?;
+            let fault = match status {
+                "succeeded" => None,
+                "cancelled" => Some(semio_framework::Fault::new(semio_framework::FaultOrigin::Framework, "interactive-job.cancelled", "The operation was cancelled")),
+                "faulted" => Some(semio_framework::Fault::new(semio_framework::FaultOrigin::Framework, semio_framework::FaultCode::new(row.get("code").and_then(|value| value.as_str()).unwrap_or("interactive-job.publication-refused")), row.get("message").and_then(|value| value.as_str()).unwrap_or("The operation was refused during publication"))),
+                _ => Some(semio_framework::Fault::new(semio_framework::FaultOrigin::Framework, "interactive-job.unconfirmed-terminal", "The operation\x27s terminal result could not be confirmed")),
+            };
+            Some(((operation, generation), fault))
+            })();
+            if let Some(value) = parsed { settled.push(value); } else { overflow = true; }
+        }
+        (settled, overflow)
+    }
+
+    /// 📨 Begins a bounded current-byte query with its full turn retained in the pool publication barrier.
+    /// The returned fallback outcome remains owned by the caller if pool custody cannot be completed.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub async fn begin_native_current_byte_query(&self, instance_id: u32, payload: &str) -> Result<(crate::native_query_replies::NativeQueryWait, ExchangeOutcome), ProgramFault> {
+        if payload != "identity" && (payload.len() > 87 || !payload.starts_with("semio-blob:")) { return Err("native-query.invalid-payload".into()); }
+        let (req, wait) = crate::native_query_replies::reserve(&self.plugin_id, instance_id).map_err(ProgramFault::from)?;
+        let event = semio_framework::kernel::Event::Request { req, from: semio_framework::kernel::MessageEndpoint::Shell { instance: semio_framework::kernel::PluginInstanceId(instance_id.to_string()) }, capability: "current-byte-reference-v1".into(), payload: payload.as_bytes().to_vec() };
+        let ProgramBridgeBackend::Wasm { client, .. } = &self.backend;
+        let mut outcome = client.exchange_current_byte_query_published(instance_id, event).await?;
+        crate::native_query_replies::route(&self.plugin_id, instance_id, &mut outcome.effects);
+        Ok((wait, outcome))
+    }
+
+    /// 🧾 Applies only typed result pages owned and understood by the native settlement route.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn settle_native_query_typed(&self, instance_id: u32, outcome: &mut ExchangeOutcome) -> bool {
+        if !semio_renderer_wgpu_program_exchange::native_settlements::accepts(instance_id, &outcome.typed_results) { return false; }
+        semio_renderer_wgpu_program_exchange::native_settlements::observe(instance_id, &outcome.typed_results);
+        outcome.typed_results.clear();
+        true
+    }
+
+    /// 📬 Takes the pool-owned query outcome without releasing subsequent publications.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn take_native_query_publication(&self, instance_id: u32) -> Option<crate::NativeQueryPublication> {
+        let ProgramBridgeBackend::Wasm { client, .. } = &self.backend;
+        client.take_current_byte_query_publication(instance_id)
+    }
+
     pub fn take_operation_publications(&self, instance_id: u32) -> Vec<OperationPublication> {
         #[cfg(any(test, feature = "testkit"))]
         if let Some(publications) = self.fixture_publications {
@@ -865,13 +922,14 @@ impl ProgramBridgeEntry {
             #[cfg(not(target_arch = "wasm32"))]
             ProgramBridgeBackend::Wasm { client, .. } => wasm_program_exchange::take_published_operations(client, instance_id)
                 .into_iter()
-                .map(|operation| OperationPublication {
-                    completed: operation.completed,
-                    ui_scope: operation.ui_scope,
-                    history_patch: operation.history_patch,
-                    fault: operation.fault,
-                    resync: operation.resync,
-                    requested_effects: operation.requested_effects,
+                .map(|mut operation| {
+                    if operation.resync || operation.fault.is_some() { crate::native_query_replies::fail_owner(&self.plugin_id, instance_id); }
+                    crate::native_query_replies::route(&self.plugin_id, instance_id, &mut operation.requested_effects);
+                    OperationPublication {
+                        completed: operation.completed, operation: operation.operation, ui_scope: operation.ui_scope,
+                        history_patch: operation.history_patch, fault: operation.fault, resync: operation.resync,
+                        requested_effects: operation.requested_effects,
+                    }
                 })
                 .collect(),
             #[cfg(target_arch = "wasm32")]

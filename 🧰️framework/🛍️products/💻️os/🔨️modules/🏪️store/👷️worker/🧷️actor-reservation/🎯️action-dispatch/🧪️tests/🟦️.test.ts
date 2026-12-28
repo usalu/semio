@@ -1,4 +1,6 @@
 import {createBrowserActorAppCommandRequestV1} from "../../../../../../../../🔨️modules/🌐️browser-bundle/🎯️action-handoff/🎛️command/🟦️.ts";
+import { DocumentBrowserActorReservation } from "../../🟦️.ts";
+import { ActorMutationBarrierV1 } from "../../🛑️mutation-barrier/🟦️.ts";
 import {WorkerWitnessReceiversV1} from "../../📥️commit-witness/🟦️.ts";
 import {commitWitnessAdmittedV1} from "../../../🪪️execution-lease/🟦️.ts";
 import {COMMIT_WITNESS_UNAVAILABLE} from "../🟦️.ts";
@@ -55,13 +57,16 @@ test("worker crosses the exact raw WIT media receipt and waits through pending c
   expect(cancelled.receipt.result).toBe("accepted");
   expect(() => owner.verify(mediaLoan)).toThrow("signed-original-media.stale-owner");
 
-  transfer.register(mediaLoan, 5);
-  const stale = await cross({ phase: "cancel" }, async (offered, observe) => {
+  expect(() => transfer.register(mediaLoan, 5)).toThrow("loan-reused");
+  const next = { ...mediaLoan, loan: { ...mediaLoan.loan, operationId: "0000000000000003" } };
+  transfer.register(next, 5);
+  const stale = await transfer.advance({ kind: "original-media", issued: next, frame: { phase: "cancel" } }, async (offered, observe) => {
     expect(offered?.events).toMatchObject([{ tag: "original-media-control", val: { seq: 5n, extent: 0, control: { tag: "cancel" } } }]);
-    observe(ack("cancel", "stale", 5n, 0));
+    const reply = ack("cancel", "stale", 5n, 0);
+    observe({ ...reply, originalMediaAck: { ...reply.originalMediaAck, loan: next.loan } });
   });
   expect(stale.receipt.result).toBe("stale");
-  expect(() => owner.verify(mediaLoan)).toThrow("signed-original-media.stale-owner");
+  expect(() => owner.verify(next)).toThrow("signed-original-media.stale-owner");
 });
 
 function setup(retireAfter = false) {
@@ -76,6 +81,7 @@ function setup(retireAfter = false) {
     },
   };
   const session = {
+    mutationBarrier: new ActorMutationBarrierV1(8),
     pendingUiPatch: null, viewRefresh: null, child, closed: false, pollTail: Promise.resolve(), turnTail: Promise.resolve(),
     lease: { fields: () => ({ scope: fixture.owner.scope, surface: { surfaceId: fixture.owner.verifiedSurfaceId, windowKindId: "terrain" } }) },
     renderedSurfaceRevisions: new Map([["terrain", 3]]), generation: BigInt(fixture.owner.activationGeneration),
@@ -179,7 +185,7 @@ test("operation start preserves the exact action owner through the worker wire",
 
 async function witnessDispatchFixture() {
  const actionOwner={...fixture.owner,actionSequence:1};const invocation={address:{pluginId:"p",appId:"a",modeId:"edit",windowKindId:"terrain",windowInstanceId:"terrain",actionId:"draw"},arguments:{}};
- const plain=createBrowserActorAppCommandRequestV1(actionOwner as any,invocation as any,{} as any);const make=(negotiated=true)=>{const child={},receiver=new WorkerWitnessReceiversV1(1),pages:any[]=[];let allocated=0;const session={child,pendingUiPatch:null,viewRefresh:null,lease:{fields:()=>({scope:fixture.owner.scope,surface:{surfaceId:fixture.owner.verifiedSurfaceId,windowKindId:"terrain",appId:"a"},package:{pluginId:"p"}}),browserActorCommitWitnessNegotiated:(candidate:object)=>commitWitnessAdmittedV1(26,negotiated?1:undefined)&&candidate===child,browserActorPickerCustodyNegotiated:()=>false},generation:BigInt(fixture.owner.activationGeneration),windowKeys:new Set(["terrain"]),renderedSurfaceRevisions:new Map([["terrain",3]]),lastActionSequence:0,documentBinding:{},documentBackboneReady:true,coldApplied:{},coldTransfer:null,artifact:{docAbort:{signal:{aborted:true}},artifactBootstrap:null,artifactRebootstrapRequired:false,requiredTailFrontier:null,actorRecovery:{losses:0,lastMountedAtMs:null,exhausted:false}},pickerActions:new PickerActionRegistry(() => ({ child, activationGeneration: BigInt(fixture.owner.activationGeneration), closed: false }), () => false),claimedDownloads:new ClaimedDownloadRegistry(),witnessReceivers:()=>{allocated++;return receiver;}};
+ const plain=createBrowserActorAppCommandRequestV1(actionOwner as any,invocation as any,{} as any);const make=(negotiated=true)=>{const child={},receiver=new WorkerWitnessReceiversV1(1),pages:any[]=[];let allocated=0;const session={mutationBarrier:new ActorMutationBarrierV1(8),child,pendingUiPatch:null,viewRefresh:null,lease:{fields:()=>({scope:fixture.owner.scope,surface:{surfaceId:fixture.owner.verifiedSurfaceId,windowKindId:"terrain",appId:"a"},package:{pluginId:"p"}}),browserActorCommitWitnessNegotiated:(candidate:object)=>commitWitnessAdmittedV1(fixture.owner.appChannelVersion,negotiated?1:undefined)&&candidate===child,browserActorPickerCustodyNegotiated:()=>false},generation:BigInt(fixture.owner.activationGeneration),windowKeys:new Set(["terrain"]),renderedSurfaceRevisions:new Map([["terrain",3]]),lastActionSequence:0,documentBinding:{},documentBackboneReady:true,coldApplied:{},coldTransfer:null,artifact:{docAbort:{signal:{aborted:true}},artifactBootstrap:null,artifactRebootstrapRequired:false,requiredTailFrontier:null,actorRecovery:{losses:0,lastMountedAtMs:null,exhausted:false}},pickerActions:new PickerActionRegistry(() => ({ child, activationGeneration: BigInt(fixture.owner.activationGeneration), closed: false }), () => false),claimedDownloads:new ClaimedDownloadRegistry(),witnessReceivers:()=>{allocated++;return receiver;}};
  const hub={session,backbone:{assertDocumentOwnerCurrent(){}},lanes:{enqueueTurn:(f:any)=>f(),invokeCommandPage:async(_child:any,page:any)=>{pages.push(page);return {status:{tag:"idle"},commandIngress:{kind:4}};}},patches:{driveTurnResult:async(_r:any,_c:any,_a:any,publication:any)=>{publication.frames=1;publication.started={operationId:"7",generation:"2"};return 0;}},surfaces:{refreshDocumentSurfaces:async()=>{}},retirement:{close(){}}} as any;return {dispatch:new ReservationActionDispatch(hub),pages,receiver,session,child,hub,allocated:()=>allocated};};
  const request={...plain,commitWitness:{version:1 as const}};
  return {make, plain, request};
@@ -188,6 +194,21 @@ async function witnessDispatchFixture() {
 test("worker refuses unavailable witness before invoking the guest",async()=>{
  const {make,request}=await witnessDispatchFixture();
  const unsupported=make(false);const refused=await unsupported.dispatch.dispatchAction(request);expect(refused.outcome).toBe("rejected");expect(refused.reason).toBe(`action-refused: ${COMMIT_WITNESS_UNAVAILABLE}`);expect(unsupported.allocated()).toBe(0);expect(unsupported.pages).toHaveLength(0);expect(unsupported.session.lastActionSequence).toBe(0);
+});
+
+test("the public reservation admits a command once at single-action capacity", async () => {
+  const { make, plain } = await witnessDispatchFixture();
+  const actor = make();
+  actor.session.mutationBarrier = new ActorMutationBarrierV1(1);
+  const reservation = Object.assign(Object.create(DocumentBrowserActorReservation.prototype), {
+    hub: { ...actor.hub, actions: actor.dispatch },
+  }) as DocumentBrowserActorReservation;
+  const result = await reservation.dispatchAction(plain, fixture.clientInstanceId);
+  expect(result.outcome).toBe("guest-applied");
+  expect(actor.pages.length).toBeGreaterThan(0);
+  const pause = actor.session.mutationBarrier.pause()!;
+  expect(await pause.wait(new AbortController().signal)).toBe(true);
+  pause.release();
 });
 
 test("ordinary actor commands expose the operation start without reserving a witness", async () => {

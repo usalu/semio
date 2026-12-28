@@ -1,0 +1,9 @@
+{
+  "cases": [
+    { "label": "Buffer Selection", "expected": "Buffer Selection…" },
+    { "label": "Import Elevation File…", "expected": "Import Elevation File…" },
+    { "label": "Höhendatei importieren…", "expected": "Höhendatei importieren…" },
+    { "label": "Open...", "expected": "Open..." }
+  ],
+  "categories": [{ "id": "inference", "en": "Inference", "de": "Inferenz" }]
+}

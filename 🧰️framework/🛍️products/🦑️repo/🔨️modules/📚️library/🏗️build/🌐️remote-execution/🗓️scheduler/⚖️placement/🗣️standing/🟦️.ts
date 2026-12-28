@@ -1,10 +1,11 @@
+import {schedulerDrainBothV1,schedulerDrainTimeV1} from "../../🚰️drain/🟦️.ts";
 import {OFFLOAD_POLICY_V1} from "../../../🚀️offload/📐️policy/🟦️.ts";
 import {remoteExecutionMatchPropertiesV1,type RemoteExecutionPropertyV1} from "../../../🟦️.ts";
 import {REMOTE_OPERATION_PROPERTY_V1,remoteOperationTextV1,remoteOperationUsableMegabytesV1} from "../../../🚀️offload/🛰️remote-operation/📐️policy/🟦️.ts";
 import {placementSparedV1,placementHasHeadroomV1,placementKeyV1,placementNeedWhyV1,placementRequiredV1,placementServesV1,type PlacementOperationV1,type PlacementWorkerV1,type RemoteExecutionLoadEntryV1,type RemoteExecutionLoadTableV1} from "../🟦️.ts";
 
-/** 🧭️ Why one worker takes or does not take an action: `open` it can; `requester` and `tried` exclude it by identity; `platform` it lacks a required property (the pin is not one: it is counted apart); `not-serving` it serves only recovery operations until its implementation is promoted and this is none; `draining`, `slots`, `cooling`, `need`, `silent`, `pressure`, `headroom`, `memory` (the free memory of its capacity ledger is below the declared peak), `reserved` (the strained coordinator, left out while another machine can take the action), `generation` (an older generation that reports no free physical memory, which a remote operation is judged by) and `physical` (the physical memory above the reserve is below the declared peak) are the ways it has no room; `absent` is a pinned machine that has no registered worker. */
-export type PlacementStandingStateV1="open"|"requester"|"tried"|"platform"|"not-serving"|"draining"|"slots"|"cooling"|"need"|"silent"|"pressure"|"headroom"|"memory"|"generation"|"physical"|"reserved"|"absent";
+/** 🧭️ Why one worker takes or does not take an action: `open` it can; `requester` and `tried` exclude it by identity; `platform` it lacks a required property (the pin is not one: it is counted apart); `not-serving` it serves only recovery operations until its implementation is promoted and this is none; `drained` an operator marked it at the hub until a stated time; `draining`, `slots`, `cooling`, `need`, `silent`, `pressure`, `headroom`, `memory` (the free memory of its capacity ledger is below the declared peak), `reserved` (the strained coordinator, left out while another machine can take the action), `generation` (an older generation that reports no free physical memory, which a remote operation is judged by) and `physical` (the physical memory above the reserve is below the declared peak) are the ways it has no room; `absent` is a pinned machine that has no registered worker. */
+export type PlacementStandingStateV1="open"|"requester"|"tried"|"platform"|"not-serving"|"drained"|"draining"|"slots"|"cooling"|"need"|"silent"|"pressure"|"headroom"|"memory"|"generation"|"physical"|"reserved"|"absent";
 
 /** 👷️ One worker's standing for one action: the identity that names it (origin, else name), its state and the reason in English and German. */
 export type PlacementStandingRowV1=Readonly<{key:string;state:PlacementStandingStateV1;why:string;have?:number;need?:number}>;
@@ -20,6 +21,7 @@ function lacking(required:readonly RemoteExecutionPropertyV1[],offered:readonly 
 
 function noRoomV1(worker:PlacementWorkerV1,entry:RemoteExecutionLoadEntryV1|undefined,nowMs:number,operation:PlacementOperationV1):Readonly<{state:PlacementStandingStateV1;why:string;have?:number;need?:number}>{
  const peak=operation.peakMegabytes??0,report=entry?.report;
+ if(worker.drained!==undefined)return{state:"drained",why:schedulerDrainBothV1("drained",{until:schedulerDrainTimeV1(worker.drained.untilMs),reason:worker.drained.reason})};
  if(worker.draining)return{state:"draining",why:bilingual("is draining","fährt herunter")};
  if(worker.running>=worker.concurrency)return{state:"slots",why:bilingual(`all ${worker.concurrency} action slots are taken`,`alle ${worker.concurrency} Aktionsplätze sind belegt`)};
  if(nowMs<worker.refusedUntilMs)return{state:"cooling",why:bilingual(`cooling down for ${Math.ceil((worker.refusedUntilMs-nowMs)/1000)} s after a refusal`,`kühlt noch ${Math.ceil((worker.refusedUntilMs-nowMs)/1000)} s nach einer Ablehnung ab`)};

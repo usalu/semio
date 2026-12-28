@@ -3,17 +3,24 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | World3dHost}, which re-exports every public name below so import specifiers stay unchanged.
  */
 
-import { useLayoutEffect, useSyncExternalStore, Suspense, type RefObject } from "../../⚛️react-port/🟦️.ts";
+import { createPreviewHosts, type PreviewChannel } from "../../🛠️ShellHelpers/👻️preview-peers/🟦️.ts";
+import { WorldMeshAsset } from "../⏳️mesh-loading/🟦️.tsx";
+import { useLayoutEffect, useSyncExternalStore, type RefObject } from "../../⚛️react-port/🟦️.ts";
 import type { ThreeCamera } from "@semio-tech/ui-react";
 import { useThree } from "../🎨️mesh-render/🟦️.tsx";
 import type { MeshVisuals } from "../🎨️mesh-render/🔺️mesh-geometry-and-appearance/🟦️.ts";
 import { type MeshStylePalette } from "../🎨️mesh-render/🖌️mesh-style-palette/🟦️.ts";
-import { GlbInstanceMesh } from "../🧩️glb-surface/🟦️.tsx";
+import { GlbInstanceMesh, resetWorldGlbCache, retainWorldGlbSource, worldGlbSourceCanCancel } from "../🧩️glb-surface/🟦️.tsx";
 import { GUMBALL_TRANSFORM_EPSILON } from "../🧮️gumball-math/🟦️.ts";
 import { raycastGroundPoint } from "../🎯️marquee-and-bridges/🟦️.tsx";
 
 //#region 🔖️World3dHost
 //#region CatalogueDrop
+export function catalogueHostOwnsPoint(host: HTMLElement, x: number, y: number): boolean {
+  const document = host.ownerDocument;
+  return typeof document.elementFromPoint !== "function" || host.contains(document.elementFromPoint(x, y));
+}
+
 type Puzzle3dCatalogueDropPayload = {
   readonly objectKind: string;
   readonly meshUrl?: string;
@@ -134,10 +141,8 @@ export function resolveCatalogueDropOrigin(clientX: number, clientY: number, hos
 
 //#region WorldCatalogueDropPreviewStore
 /** 👻️ Shared world-space catalogue-drop ghosts keyed by controller — every {@link World3dHost} pane of that controller subscribes so the preview is never clipped to the hovered window. */
-const worldCatalogueDropPreviewByController = new Map<string, Puzzle3dCatalogueDropPreview>();
+const worldCatalogueDropPreviewByController = new Map<PreviewChannel, Puzzle3dCatalogueDropPreview>();
 const worldCatalogueDropPreviewListeners = new Set<() => void>();
-const worldCatalogueDropHostHitTests = new Map<string, { readonly controllerId: string; readonly hitTest: (clientX: number, clientY: number) => boolean }>();
-
 function worldCatalogueDropPreviewsEqual(a: Puzzle3dCatalogueDropPreview | null | undefined, b: Puzzle3dCatalogueDropPreview | null | undefined): boolean {
   if (a === b) return true;
   if (!a || !b) return false;
@@ -158,17 +163,17 @@ export function subscribeWorldCatalogueDropPreview(listener: () => void): () => 
 }
 
 /** 👻️ Current shared world-space catalogue-drop preview for `controllerId`, or `null` when no catalogue drag is live. */
-export function getWorldCatalogueDropPreview(controllerId: string): Puzzle3dCatalogueDropPreview | null {
+export function getWorldCatalogueDropPreview(controllerId: PreviewChannel): Puzzle3dCatalogueDropPreview | null {
   return worldCatalogueDropPreviewByController.get(controllerId) ?? null;
 }
 
 /** 👻️ SSR snapshot for {@link useSyncExternalStore} — catalogue drops never hydrate with a live ghost. */
-export function getWorldCatalogueDropPreviewServerSnapshot(_controllerId: string): Puzzle3dCatalogueDropPreview | null {
+export function getWorldCatalogueDropPreviewServerSnapshot(_controllerId: PreviewChannel): Puzzle3dCatalogueDropPreview | null {
   return null;
 }
 
 /** 👻️ Publish a world-space catalogue-drop ghost visible in every World3d pane of `controllerId`. */
-export function setWorldCatalogueDropPreview(controllerId: string, preview: Puzzle3dCatalogueDropPreview | null): void {
+export function setWorldCatalogueDropPreview(controllerId: PreviewChannel, preview: Puzzle3dCatalogueDropPreview | null): void {
   const previous = worldCatalogueDropPreviewByController.get(controllerId) ?? null;
   if (worldCatalogueDropPreviewsEqual(previous, preview)) return;
   if (preview) worldCatalogueDropPreviewByController.set(controllerId, preview);
@@ -177,32 +182,16 @@ export function setWorldCatalogueDropPreview(controllerId: string, preview: Puzz
 }
 
 /** 👻️ Clears the shared catalogue-drop ghost across all World3d panes of `controllerId`. */
-export function clearWorldCatalogueDropPreview(controllerId: string, owner?: symbol): void {
+export function clearWorldCatalogueDropPreview(controllerId: PreviewChannel, owner?: symbol): void {
   const preview = getWorldCatalogueDropPreview(controllerId);
   if (preview && preview.owner === owner) setWorldCatalogueDropPreview(controllerId, null);
 }
 
-/** 🎯️ Registers a World3d pane's hit-test so shared clear logic can tell whether the pointer is over *any* pane of that controller. */
-export function registerWorldCatalogueDropHost(controllerId: string, hostId: string, hitTest: (clientX: number, clientY: number) => boolean): () => void {
-  const key = `${controllerId}\0${hostId}`;
-  worldCatalogueDropHostHitTests.set(key, { controllerId, hitTest });
-  return () => {
-    worldCatalogueDropHostHitTests.delete(key);
-  };
-}
-
-/** 🎯️ True when any registered World3d pane of `controllerId` contains the client point. */
-export function worldCatalogueDropHostContainsPoint(controllerId: string, clientX: number, clientY: number): boolean {
-  for (const entry of worldCatalogueDropHostHitTests.values()) {
-    if (entry.controllerId !== controllerId) continue;
-    if (entry.hitTest(clientX, clientY)) return true;
-  }
-  return false;
-}
+export const { register: registerWorldCatalogueDropHost, containsPoint: worldCatalogueDropHostContainsPoint } = createPreviewHosts();
 //#endregion WorldCatalogueDropPreviewStore
 
 /** 👻️ Keeps per-pointer ghost updates inside the canvas and invalidates its demand frame on appearance, motion and removal. */
-export function CatalogueDropGhost({ controllerId, hostRef, meshVisuals, palette }: { readonly controllerId: string; readonly hostRef: RefObject<HTMLDivElement | null>; readonly meshVisuals: ReadonlyMap<string, MeshVisuals>; readonly palette: MeshStylePalette }) {
+export function CatalogueDropGhost({ controllerId, hostRef, meshVisuals, palette }: { readonly controllerId: PreviewChannel; readonly hostRef: RefObject<HTMLDivElement | null>; readonly meshVisuals: ReadonlyMap<string, MeshVisuals>; readonly palette: MeshStylePalette }) {
   const preview = useSyncExternalStore(
     subscribeWorldCatalogueDropPreview,
     () => getWorldCatalogueDropPreview(controllerId),
@@ -231,9 +220,9 @@ export function CatalogueDropGhost({ controllerId, hostRef, meshVisuals, palette
   return (
     <group position={preview.origin as [number, number, number]} quaternion={preview.rotation as [number, number, number, number] | undefined} scale={preview.scale as [number, number, number] | undefined} raycast={() => null}>
       {url ? (
-        <Suspense fallback={fallback}>
+        <WorldMeshAsset url={url} fallback={fallback} resetCache={resetWorldGlbCache} retainSource={retainWorldGlbSource} canCancelSource={worldGlbSourceCanCancel}>
           <GlbInstanceMesh url={url} color={style.meshColor} emissive={style.meshColor} emissiveIntensity={0.6} opacity={0.88} borderColor={palette.neutral.lineColor} revision="highlighted" pickEnabled={false} />
-        </Suspense>
+        </WorldMeshAsset>
       ) : fallback}
     </group>
   );
@@ -249,7 +238,7 @@ export type WorldSelectionPreview = {
 };
 
 /** 🎯️ Live selection previews keyed by controller so every sibling World3d pane paints the same in-progress marquee selection before the plugin round-trip commits it. */
-const worldSelectionPreviewByController = new Map<string, WorldSelectionPreview>();
+const worldSelectionPreviewByController = new Map<PreviewChannel, WorldSelectionPreview>();
 const worldSelectionPreviewListeners = new Set<() => void>();
 
 function worldSelectionPreviewsEqual(a: WorldSelectionPreview | null | undefined, b: WorldSelectionPreview | null | undefined): boolean {
@@ -272,17 +261,17 @@ export function subscribeWorldSelectionPreview(listener: () => void): () => void
 }
 
 /** 🎯️ Returns the live selection preview for `controllerId`, or `null` outside an in-progress gesture. */
-export function getWorldSelectionPreview(controllerId: string): WorldSelectionPreview | null {
+export function getWorldSelectionPreview(controllerId: PreviewChannel): WorldSelectionPreview | null {
   return worldSelectionPreviewByController.get(controllerId) ?? null;
 }
 
 /** 🎯️ SSR snapshot for {@link useSyncExternalStore}; selection gestures never hydrate in progress. */
-export function getWorldSelectionPreviewServerSnapshot(_controllerId: string): WorldSelectionPreview | null {
+export function getWorldSelectionPreviewServerSnapshot(_controllerId: PreviewChannel): WorldSelectionPreview | null {
   return null;
 }
 
 /** 🎯️ Publishes an in-progress marquee result to every World3d pane using the same controller. */
-export function setWorldSelectionPreview(controllerId: string, preview: WorldSelectionPreview | null): void {
+export function setWorldSelectionPreview(controllerId: PreviewChannel, preview: WorldSelectionPreview | null): void {
   const previous = worldSelectionPreviewByController.get(controllerId) ?? null;
   if (worldSelectionPreviewsEqual(previous, preview)) return;
   if (preview) worldSelectionPreviewByController.set(controllerId, preview);
@@ -291,7 +280,7 @@ export function setWorldSelectionPreview(controllerId: string, preview: WorldSel
 }
 
 /** 🎯️ Clears a preview only when `sourceId` still owns it, preventing an idle sibling pane from cancelling the active pane's gesture. */
-export function clearWorldSelectionPreview(controllerId: string, sourceId?: string): void {
+export function clearWorldSelectionPreview(controllerId: PreviewChannel, sourceId?: string): void {
   const current = worldSelectionPreviewByController.get(controllerId);
   if (!current || (sourceId && current.sourceId !== sourceId)) return;
   setWorldSelectionPreview(controllerId, null);

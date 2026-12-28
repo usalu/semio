@@ -1,5 +1,5 @@
 #!/bin/sh
-# 🏠 The whole check of goofy houses in ONE capacity grant, one house and one scale per process: `repo capacity run --memory=2000 --cpu=1 -- sh houses-final.sh <slug>…` renews frames and rendition of each house, judges each file against the style schema, looks at its four scales at rest and makes the review sheets, at 1:100 in the pose `glazing-open` and at 1:200 in one clip (`swing` at 0.8 s where the house has a swing, else `doors-open` at 2 s).
+# 🏠 The whole check of goofy houses, one house and one scale per process: `sh houses-final.sh <slug>…` renews frames and rendition of each house, judges each file against the style schema, looks at its four scales at rest and makes the review sheets, at 1:100 in the pose `glazing-open` and at 1:200 in one clip (`swing` at 0.8 s where the house has a swing, else `doors-open` at 2 s).
 here="$(cd "$(dirname "$0")" && pwd)"
 for slug in "$@"; do
   repo tools exec --light bun -- "$here/frames.ts" "🏠️houses/$slug" > /dev/null

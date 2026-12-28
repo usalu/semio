@@ -280,19 +280,22 @@ pub enum ToolRunTraceShape2d {
 pub const BOARD2D_TOOL_RUN_TRACE_KIND_SIZE: f64 = 96.0;
 
 /// 🔷️ The footprint of every `glyphCatalogsJson.nodeKinds` row, in row order — the index a placement2d subject's
-/// `shape` names: `kindSize × scale` (a scale that is absent, non-finite or not positive reads 1), a square for
-/// shape `rectangle`, else a circle of that diameter. A malformed document has no footprints. Pinned by
+/// `shape` names. Positive explicit dimensions are in board units. Missing or invalid dimensions use
+/// `kindSize × scale` for sides or circle diameter, with a default scale of 1. A malformed document has no footprints. Pinned by
 /// `🖱️ui/🎬️scene/🧫️fixtures/🚚️board2d-scene-lanes/🔣️.json` `traceShapes`, mirrored by React's `board2dToolRunTraceShapes`.
 pub fn board2d_tool_run_trace_shapes(glyph_catalogs_json: &str) -> Vec<ToolRunTraceShape2d> {
     let Ok(catalogs) = serde_json::from_str::<serde_json::Value>(glyph_catalogs_json) else { return Vec::new() };
     let Some(rows) = catalogs.get("nodeKinds").and_then(serde_json::Value::as_array) else { return Vec::new() };
     rows.iter()
         .map(|row| {
-            let scale = row.get("scale").and_then(serde_json::Value::as_f64).filter(|scale| scale.is_finite() && *scale > 0.0).unwrap_or(1.0);
-            let size = BOARD2D_TOOL_RUN_TRACE_KIND_SIZE * scale;
+            let extent = |key: &str| row.get(key).and_then(serde_json::Value::as_f64).filter(|value| value.is_finite() && *value > 0.0);
+            let scaled = BOARD2D_TOOL_RUN_TRACE_KIND_SIZE * extent("scale").unwrap_or(1.0);
+            let size = if scaled.is_finite() { scaled } else { BOARD2D_TOOL_RUN_TRACE_KIND_SIZE };
             match row.get("shape").and_then(serde_json::Value::as_str) {
-                Some("rectangle") => ToolRunTraceShape2d::Rectangle { width: size, height: size },
-                _ => ToolRunTraceShape2d::Circle { radius: size * 0.5 },
+                Some("rectangle") => ToolRunTraceShape2d::Rectangle {
+                    width: extent("width").unwrap_or(size), height: extent("height").unwrap_or(size),
+                },
+                _ => ToolRunTraceShape2d::Circle { radius: extent("radius").unwrap_or(size * 0.5) },
             }
         })
         .collect()

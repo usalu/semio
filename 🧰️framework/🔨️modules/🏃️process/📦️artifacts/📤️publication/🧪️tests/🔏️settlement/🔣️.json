@@ -1,0 +1,7 @@
+[
+  {"name": "new-success", "reuse": false, "fault": "none", "settled": true},
+  {"name": "reused-success", "reuse": true, "fault": "none", "settled": true},
+  {"name": "callback-error", "reuse": false, "fault": "throw", "settled": false},
+  {"name": "changed-generation", "reuse": false, "fault": "change", "settled": false},
+  {"name": "reused-changed-generation", "reuse": true, "fault": "change", "settled": false}
+]

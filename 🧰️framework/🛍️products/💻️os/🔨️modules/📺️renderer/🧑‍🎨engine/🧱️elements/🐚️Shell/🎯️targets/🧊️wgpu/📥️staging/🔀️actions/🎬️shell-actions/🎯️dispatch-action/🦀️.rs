@@ -73,19 +73,30 @@ impl<'ctx> ActionsCtx<'ctx> {
 
     /// 🚧️ Runs a picker's follow-up action under the agent run that asked for the pick.
     pub fn dispatch_action_for_owner<'a>(&'a mut self, action: ActionDescriptor, action_owner: Option<(String, u32)>) -> ShellTurn<'a, Result<(), String>> {
+        shell_turn(self.dispatch_with_cause(action, action_owner, None))
+    }
+
+    /// 🎫️ Returns the retained operation identity from this exact invocation, when one started.
+    pub fn dispatch_action_for_owner_receipt<'a>(&'a mut self, action: ActionDescriptor, action_owner: Option<(String, u32)>) -> ShellTurn<'a, Result<Option<(u64, u64)>, String>> {
         shell_turn(async move {
-            let guard = &mut self.chrome.chrome_build.agent.replacement_guard;
-            let previous = guard.current();
-            let cause = previous.or_else(|| guard.action_cause(&action.controller_id, &action.action));
-            guard.enter(cause);
-            let dispatched = self.dispatch_caused_action(action, action_owner).await;
-            self.chrome.chrome_build.agent.replacement_guard.enter(previous);
-            dispatched
+            let mut receipt = None;
+            self.dispatch_with_cause(action, action_owner, Some(&mut receipt)).await?;
+            Ok(receipt)
         })
     }
 
+    async fn dispatch_with_cause(&mut self, action: ActionDescriptor, action_owner: Option<(String, u32)>, receipt: Option<&mut Option<(u64, u64)>>) -> Result<(), String> {
+        let guard = &mut self.chrome.chrome_build.agent.replacement_guard;
+        let previous = guard.current();
+        let cause = previous.or_else(|| guard.action_cause(&action.controller_id, &action.action));
+        guard.enter(cause);
+        let dispatched = self.dispatch_caused_action(action, action_owner, receipt).await;
+        self.chrome.chrome_build.agent.replacement_guard.enter(previous);
+        dispatched
+    }
+
     /// 🪪️ Dispatches a callback to its retained app owner, refusing a retired instance.
-    fn dispatch_caused_action<'a>(&'a mut self, mut action: ActionDescriptor, action_owner: Option<(String, u32)>) -> ShellTurn<'a, Result<(), String>> {
+    fn dispatch_caused_action<'a>(&'a mut self, mut action: ActionDescriptor, action_owner: Option<(String, u32)>, receipt: Option<&'a mut Option<(u64, u64)>>) -> ShellTurn<'a, Result<(), String>> {
 
         shell_turn(async move {
             self.chrome.chrome_build.refused_guest_fault = None;
@@ -154,12 +165,12 @@ impl<'ctx> ActionsCtx<'ctx> {
             if matches!(action.action.as_str(), semio_framework::manifest::EXPORT_MEDIA_FILE_ACTION_ID | semio_framework::manifest::EXPORT_SNAPSHOT_FILE_ACTION_ID | semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID) {
                 let session = self.docs.action_session_for_owner(&action, &self.plugins, action_owner.as_ref().map(|(plugin, instance)| (plugin.as_str(), *instance))).ok_or("media-export.document-owner")?;
                 let natural_save = action.action == semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID;
-                let primary = self.docs.session.as_ref().is_some_and(|owner| owner.plugin_id == session.plugin_id && owner.instance_id == session.instance_id);
+                let primary = self.docs.is_primary_session(session);
                 if natural_save && primary && self.history.history_time_travel().is_some() {
                     return Err("timeTravel.frozen".into());
                 }
                 if let Some(window_id) = action.args.as_ref().and_then(|args| args.get("windowId")).and_then(semio_framework_value::DslValue::as_str) {
-                    let spawned = window_id == "spawned" && self.plugins.space_mode && self.docs.spawned_session.as_ref().is_some_and(|current| current.instance_id == session.instance_id);
+                    let spawned = window_id == "spawned" && self.plugins.space_mode && self.docs.spawned_session.as_ref().is_some_and(|current| same_session(current, session));
                     if !spawned && !session.view_state.window_instances.iter().any(|window| window.id == window_id) {
                         return Err("media-export.window-owner".into());
                     }
@@ -183,11 +194,12 @@ impl<'ctx> ActionsCtx<'ctx> {
                             if let Some(id) = session.view_state.window_id.as_deref() { scope_action_to_window(&mut action, id); }
                         }
                         let (view, arguments) = self.command_action_context(&session, &action)?;
+                        let receipt = receipt.filter(|_| action_owner.as_ref().is_some_and(|(plugin, instance)| plugin == &session.plugin_id && *instance == session.instance_id));
                         return self
-                            .dispatch_session_command_with_view(semio_framework::manifest::CommandInvocation {
+                            .dispatch_session_command_with_view_receipt(semio_framework::manifest::CommandInvocation {
                                 address,
                                 arguments,
-                            }, session, Some(view))
+                            }, session, Some(view), receipt)
                             .await;
                     }
                 }
@@ -252,6 +264,7 @@ impl<'ctx> ActionsCtx<'ctx> {
                     "setCatalogueQuery" => return self.framework_set_catalogue_query(&action).await,
                     "setEngagementInput" => return self.framework_set_engagement_input(&action).await,
                     "releaseEngagementInput" => return self.framework_release_engagement_input(&action).await,
+                    "selectSearchTool" | "selectSearchAction" => return self.framework_select_search_row(&action).await,
                     "toggleSearchPossibles" => return self.framework_toggle_search_possibles(&action).await,
                     "setWorldProjectionTemplate" => return self.framework_set_world_projection_template(&action).await,
                     "setLayoutSaveLabel" => return self.framework_set_layout_save_label(&action).await,
@@ -334,6 +347,12 @@ impl<'ctx> ActionsCtx<'ctx> {
                     .or(self.windows.active_window_id.as_deref())
                     .or(session.view_state.window_id.as_deref())
                     .ok_or("utility activation needs a window")?.to_owned();
+                if let Some(expected) = args.get("expectedGeneration") {
+                    let generation = expected.as_u64().ok_or("utility generation must be an unsigned integer")?;
+                    if self.windows.utility_generation(&window_id) != generation {
+                        return Ok(());
+                    }
+                }
                 let utility = (!utility_id.is_empty()).then_some(utility_id);
                 let (_, kind) = self.dock.utility_owner(self.docs, self.plugins, &window_id, utility)
                     .filter(|(owner, _)| same_session(owner, &session))
@@ -347,7 +366,7 @@ impl<'ctx> ActionsCtx<'ctx> {
             }
             let mut cancelled_handoff = None;
             if action.action == "cancelTypedOperation" {
-                if let Some((operation, generation)) = document_operation_cancel(action.args.as_ref()).filter(|_| self.docs.session.as_ref().is_some_and(|owner| owner.plugin_id == session.plugin_id && owner.instance_id == session.instance_id)) {
+                if let Some((operation, generation)) = document_operation_cancel(action.args.as_ref()).filter(|_| self.docs.is_primary_session(&session)) {
                     let key = semio_renderer_wgpu_shell_surfaces::DocumentLoadOperation { plugin: session.plugin_id.clone(), instance: session.instance_id, operation, generation };
                     if self.settle.document_load_operations.committed.contains(&key) {
                         let code = "interactive-job.cancellation-already-finished";
@@ -378,8 +397,21 @@ impl<'ctx> ActionsCtx<'ctx> {
                 live_view_state
             };
             let action_json = semio_framework_pack_json::to_json_string(&invocation);
+            if receipt.is_some() {
+                let owner = (session.plugin_id.clone(), session.instance_id);
+                if self.opening.pick_schedule.busy(&owner) { return Err("pick.awaiting-terminal".into()); }
+                program.take_landed_receipts(session.instance_id);
+            }
             let answer = program.handle_action(session.instance_id, &action_json, &live_view_state).await;
             let mut result = answer.map_err(|refusal| self.prefs.refused_guest_call(refusal, &session.app, &mut self.chrome))?;
+            if let Some(receipt) = receipt.filter(|_| action_owner.as_ref().is_some_and(|(plugin, instance)| plugin == &session.plugin_id && *instance == session.instance_id)) {
+                let decimal = |name| {
+                    let text = result.output.get(name)?.as_str()?;
+                    let value = text.parse::<u64>().ok()?;
+                    (text == value.to_string()).then_some(value)
+                };
+                *receipt = decimal("operationId").zip(decimal("generation"));
+            }
             if action_owner.is_some() && self.docs.session.as_ref().is_none_or(|focused| focused.plugin_id != session.plugin_id || focused.instance_id != session.instance_id) && result.requested_effects.iter().any(|effect| matches!(effect, semio_framework::kernel::Effect::LoadDocument { .. } | semio_framework::kernel::Effect::LoadOperationDocument { .. })) {
                 let code = "document.load-owner-not-focused";
                 let mut refusal = semio_renderer_wgpu_program_bridge::ProgramFault::from(code);
@@ -389,7 +421,9 @@ impl<'ctx> ActionsCtx<'ctx> {
             if let Some(key) = &cancelled_handoff { self.settle.document_load_operations.discard_cancelled_handoff(key, &mut result.requested_effects); }
             self.chrome.chrome_build.agent.observe_agent_run(&session.plugin_id, session.instance_id, &result.output, crate::loads_document(&result.requested_effects));
             if let Some(operation) = semio_renderer_wgpu_shell_surfaces::started_operation(&result.output) { self.chrome.chrome_build.agent.replacement_guard.note_operation(&session.plugin_id, session.instance_id, operation); }
-            self.observe_invocation_history(result.history_patch.as_ref()).await;
+            if self.docs.is_primary_session(&session) {
+                self.observe_invocation_history(result.history_patch.as_ref()).await;
+            }
             self.input.observe_interaction_output(&result.output);
             if record_tutorial_after_acceptance {
                 self.as_window_actions().tutorial_start_recording();
@@ -412,7 +446,7 @@ impl<'ctx> ActionsCtx<'ctx> {
             }
             let scope = result.ui_scope.clone().merged_with(self.docs.host_effect_earned_scope(&queued)).merged_with(activation_scope);
             debug_log(&format!("[TRACE] wgpu-shell dispatch action={} scope={}", action.action, refresh_scope_label(&scope)));
-            self.as_window_actions().queue_owned_host_effects(&action.controller_id.clone(), queued, action_owner.clone());
+            self.as_window_actions().queue_session_effects(&session, queued);
             let operations: Vec<String> = result.mutations.iter().filter_map(|operation| serde_json::to_string(&operation.diff.payload).ok()).collect();
             self.apply_ops_inner(&operations, true, scope, Some(session)).await
 

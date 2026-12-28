@@ -11,6 +11,7 @@ pub const SCHEMA: &str = include_str!("🧬️schema/🔣️.json");
 #[serde(rename_all = "camelCase")]
 struct Policy {
     values: Vec<String>,
+    compiler_placement: String,
     booleans: Vec<String>,
     optional: Vec<String>,
     output_style: Vec<String>,
@@ -106,7 +107,7 @@ fn task_options<'a>(arguments: &[&'a str], cancelled: &dyn Fn() -> bool) -> Resu
     let boundary = arguments.iter().position(|word| *word == "--");
     let (head, tail) = boundary.map_or((arguments, &[][..]), |at| (&arguments[..at], &arguments[at + 1..]));
     let mut head = head.iter().copied().peekable();
-    let mut options = Vec::new();
+    let mut options: Vec<OptionWord<'_>> = Vec::new();
     while let Some(word) = head.next() {
         if cancelled() { return Err(ParseError::Cancelled); }
         let Some(flag) = word.strip_prefix('-') else { return Err(refuse("Unexpected build argument before --", word)); };
@@ -114,6 +115,7 @@ fn task_options<'a>(arguments: &[&'a str], cancelled: &dyn Fn() -> bool) -> Resu
         let flag = flag.strip_prefix('-').unwrap_or(flag);
         let (name, value) = flag.split_once('=').map_or((flag, None), |(name, value)| (name, Some(value)));
         let candidate = head.peek().copied().filter(|next| !next.is_empty() && !next.starts_with('-'));
+        if name == "compiler-placement" && (word != POLICY.compiler_placement || options.iter().any(|row| row.name == name)) { return Err(refuse("Unsupported build option", word)); }
         let contains = |rules: &[String]| rules.iter().any(|option| option == name);
         let value = if contains(&POLICY.values) {
             if value.is_none() && candidate.is_none() { return Err(refuse("Build option requires a value", word)); }
@@ -150,7 +152,9 @@ fn task_options<'a>(arguments: &[&'a str], cancelled: &dyn Fn() -> bool) -> Resu
 
 /// 🚦️ Validates the portable options and preserves the first literal argument boundary.
 pub fn parse<'a>(arguments: &[&'a str], cancelled: &dyn Fn() -> bool) -> Result<Request<'a>, ParseError> {
-    Ok(task_options(arguments, cancelled)?.request())
+    let options = task_options(arguments, cancelled)?;
+    if options.rows.iter().any(|row| row.name == "compiler-placement") { return Err(refuse("Unsupported build option", &POLICY.compiler_placement)); }
+    Ok(options.request())
 }
 
 #[path = "pinned_plan.rs"]
@@ -158,6 +162,7 @@ pub mod pinned_plan;
 
 fn affected_options<'a>(arguments: &[&'a str], cancelled: &dyn Fn() -> bool) -> Result<TaskOptions<'a>, ParseError> {
     let options = task_options(arguments, cancelled)?;
+    if options.rows.iter().any(|row| row.name == "compiler-placement") { return Err(refuse("Unsupported build option", &POLICY.compiler_placement)); }
     if options.last(&["projects", "p"]).is_some() {
         return Err(ParseError::Refusal("Affected cannot be narrowed with --projects; select the projects with run-many or drop --projects".into()));
     }
@@ -201,7 +206,7 @@ pub fn parse_run<'a>(arguments: &[&'a str], cancelled: &dyn Fn() -> bool) -> Res
     if cancelled() { return Err(ParseError::Cancelled); }
     let (task, options) = arguments.split_first().filter(|(task, _)| **task != "--")
         .ok_or_else(|| ParseError::Refusal("Expected repo run project:target[:configuration]".to_owned()))?;
-    let request = parse(options, cancelled)?;
+    let request = task_options(options, cancelled)?.request();
     Ok(SingleTask { task, args: request.args, configuration: request.configuration, exclude_dependencies: request.exclude_dependencies })
 }
 

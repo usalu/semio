@@ -1,0 +1,22 @@
+# Editor surface focus, table activation and picker layout
+
+## Input ownership
+
+The [surface focus suite](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧪️tests/♿️surface-focus/🟦️.tsx) initially stopped at a missing JSON file. The new [handoff cases](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧪️tests/♿️surface-focus/focus-handoff.json) cover focus following a renderer change in both directions and staying outside after a deliberate focus move. They were authored for the existing test contract.
+
+[Drawing surfaces](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/♿️surface-shell/🟦️.tsx), [table rows](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧱️node-tree/🟦️.tsx), [paint rulers](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/📏️view-aids/🟦️.tsx) and the [text and shape overlays](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🔤️content/🟦️.tsx) use the same [activation rule](../../../../../../../🧰️framework/🔨️modules/🖱️ui/🔨️modules/👂️dom-event-binding/🟦️.ts). The [input cases](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧪️tests/♿️surface-focus/activation.json) reproduced unintended actions on modified Enter and Space, repeated keydown and text composition. An unhandled, unmodified initial Enter or Space activates once. Modified keys remain available to app commands. The [paint tests](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧪️tests/♿️surface-focus/paint.test.tsx) cover both axes, beginning text entry and adding a shape.
+
+A nested surface can no longer trigger its parent. A newly mounted editor with its own drawing target takes focus ahead of a toolbar button. Hidden, inert, disabled and negative-tab-index targets cannot take over the shell tab stop.
+
+## Table and colour layout
+
+The table's grid role and row counts now belong to the scroll viewport. The live range announcement sits beside the grid. Keeping the viewport directly under the measured root preserves scroll reporting for rows outside the mounted range. The [table suite](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧪️tests/📊️table/🟦️.tsx) checks keyboard and row behavior and runs axe-core. The [Chromium checks](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧪️tests/📊️table/viewport.test.ts) cover sticky headers, paging, compact layouts and frame alignment.
+
+The [colour picker](../../../../../../../🧰️framework/🔨️modules/🖱️ui/🧱️elements/🎨️ColourPicker/🟦️.tsx) again has one bounded scrolling area inside a fixed popover. Swatch-only fields keep the field name and expose the value in the title. Full controls include their current value in the accessible name. The model fields, palette, recent choices and harmony rows use shared edges. Both advanced sections still fold. A centred 256 px picker in a 375 px viewport put the right edge at 315.5 px. The shared border snapped to 316 px and caused one pixel of overflow. Aligning with the trigger’s leading edge removed it.
+
+## Checks and limitations
+
+- [Surface and interpreter checks](vitest-surface-activation.config.ts) passed 365 tests in eight files. [Colour input and interpreter checks](vitest-colour-inputs.config.ts) passed 436 in nine files. These runs overlap and logged React act environment warnings.
+- [Picker checks](vitest-surface-colour.config.ts) passed nine tests. The [browser checks](surface-colour-browser.cjs) covered English and German at 260 × 330, 375 × 520 and 1080 × 760 with mouse and touch. All six layouts had zero horizontal overflow in the dialog and scroll area, 16 adjoining swatches and a reachable final button. Minimum swatch dimensions were 24 px with mouse and 44 px with touch.
+- [TypeScript](surface-activation-types.cjs) reported zero diagnostics in nine selected sources. The focus and paint activation tests used simulated events. The layout tests ran in Chromium.
+- The linked navigation, mounted pane shortcut and headless routing jobs were still waiting for capacity at the latest poll. The complete native editor and platform audit remains open.

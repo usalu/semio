@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "title": {
+    "en": "GIS editors · semio",
+    "de": "GIS-Editoren · semio"
+  },
+  "purpose": {
+    "en": "Explore and edit geographic information in your browser.",
+    "de": "Geografische Informationen im Browser erkunden und bearbeiten."
+  },
+  "icon": "gis.svg",
+  "budgetBytes": 300000000,
+  "staticLocalStorage": true,
+  "engines": [
+    "surface",
+    "graph"
+  ],
+  "editors": [
+    {
+      "variant": "gis2d",
+      "name": {
+        "en": "Map",
+        "de": "Karte"
+      },
+      "purpose": {
+        "en": "Explore geographic information on a map.",
+        "de": "Geografische Informationen auf einer Karte erkunden."
+      },
+      "picture": "gis.svg"
+    }
+  ]
+}

@@ -39,15 +39,22 @@ pub fn effective_plugin_groups(
     groups
 }
 
-/// 📋️ Selects tagged source members, with admitted resident tags taking precedence for present IDs.
+/// 📋️ Selects tagged members from the source and includes withdrawn residents when unloading.
 pub fn source_plugin_group_ids(
     tag: &str,
     source: impl IntoIterator<Item = (String, Vec<String>)>,
     residents: impl IntoIterator<Item = (String, Vec<String>)>,
+    unloading: bool,
 ) -> Vec<String> {
     let mut groups: std::collections::BTreeMap<_, _> = source.into_iter().collect();
-    for (id, tags) in residents {
-        if let Some(current) = groups.get_mut(&id) { *current = tags; }
+    if unloading {
+        groups.extend(residents);
+    } else {
+        for (id, tags) in residents {
+            if let Some(current) = groups.get_mut(&id) {
+                *current = tags;
+            }
+        }
     }
     groups.into_iter().filter(|(_, tags)| tags.iter().any(|value| value == tag)).map(|(id, _)| id).collect()
 }
@@ -69,8 +76,9 @@ mod plugin_group_metadata_tests {
         for case in cases.as_array().unwrap() {
             let metadata = |key: &str| serde_json::from_value::<Vec<(String, Vec<String>)>>(case[key].clone()).unwrap();
             let tag = case["tag"].as_str().unwrap();
-            let prior = source_plugin_group_ids(tag, metadata("before"), metadata("resident"));
-            let observed = source_plugin_group_ids(tag, metadata("after"), metadata("resident"));
+            let unloading = case["unloading"].as_bool().unwrap();
+            let prior = source_plugin_group_ids(tag, metadata("before"), metadata("resident"), unloading);
+            let observed = source_plugin_group_ids(tag, metadata("after"), metadata("resident"), unloading);
             assert_eq!(prior, serde_json::from_value::<Vec<String>>(case["prior"].clone()).unwrap(), "{}", case["name"]);
             assert_eq!(observed, serde_json::from_value::<Vec<String>>(case["current"].clone()).unwrap(), "{}", case["name"]);
             assert_eq!(prior == observed, case["stable"].as_bool().unwrap(), "{}", case["name"]);

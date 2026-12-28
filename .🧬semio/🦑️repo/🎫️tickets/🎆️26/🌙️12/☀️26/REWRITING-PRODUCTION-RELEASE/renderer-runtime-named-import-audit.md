@@ -1,0 +1,7 @@
+# Renderer runtime named-import audit
+
+No missing named runtime export was established in this bounded live-source pass. The ticket-local `🔬️renderer-named-import-audit.ts`, adapted from the prior release audit, parsed 19 selected entry and facade files and examined 366 relative named imports, named re-exports, simple destructured dynamic imports and simple dynamic namespace member references. Run `20261228T144226610Z-11117-tabni7` reported no missing target files and no missing named candidates.
+
+The selected sources include Canvas2dHost, World3dHost, WorldTerrainLayer, both surface-controls files, the shared and three host tool-run-trace modules, the React renderer entry and its four direct facade files, and five static distribution, site production, browser materialization and Vite artifact/generation inputs. Input paths are explicit in the script.
+
+The scan parses source with the existing TypeScript parser but does not instantiate a whole-repository TypeScript program or run a build. It checks direct relative named bindings only; bare-package imports, default/namespace binding correctness, computed dynamic imports, semantic types, arbitrary dynamic aliasing and exports outside those selected files are outside its proof. Re-export syntax is examined at these facades, but this is not a full transitive runtime linkage proof or a guarantee about any separately captured snapshot. Product sources were not edited, no build was started, and no tooling was promoted.

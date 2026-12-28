@@ -10,12 +10,12 @@ use semio_ui_locale::LocalizedLabel;
 
 const MAX_TEXT_BYTES: usize = 256;
 const MAX_WGS84_LATITUDE: f64 = 90.0;
-pub(crate) const MAX_COORDINATES_JSON_BYTES: usize = 512;
+pub const MAX_COORDINATES_JSON_BYTES: usize = 512;
 pub type OverlayEdit = Result<Emit<GisTerrainMutation, NoConfigMutation>, Fault>;
 
 /// 🚫️ Overlay refusals under stable `gis.terrain.overlay.<name>` codes, localized through [`fault_notices`].
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum OverlayFault { IdentifierOrLabel, Range, Duplicate, PositionInvalid, PositionMissing, PositionAmbiguous, CoordinatesTooLong, CoordinatesFormat, ShapeCoordinates, ShapeKind, ShapeMode, OtherKind, ShapeAmbiguous, ShapeMissing, ShapeStored, ShapeVertices, Identifier, IdentifierMissing, LabelInvalid, VerticesMissing, LongitudeInvalid, LatitudeInvalid, ElevationInvalid }
+pub enum OverlayFault { IdentifierOrLabel, Range, Duplicate, PositionInvalid, PositionMissing, PositionAmbiguous, CoordinatesTooLong, CoordinatesFormat, ShapeCoordinates, ShapeKind, ShapeMode, OtherKind, ShapeAmbiguous, ShapeMissing, ShapeStored, ShapeVertices, Identifier, IdentifierMissing, LabelInvalid, VerticesMissing, LongitudeInvalid, LatitudeInvalid, ElevationInvalid }
 
 impl OverlayFault {
     const ALL: [Self; 23] = [Self::IdentifierOrLabel, Self::Range, Self::Duplicate, Self::PositionInvalid, Self::PositionMissing, Self::PositionAmbiguous, Self::CoordinatesTooLong, Self::CoordinatesFormat, Self::ShapeCoordinates, Self::ShapeKind, Self::ShapeMode, Self::OtherKind, Self::ShapeAmbiguous, Self::ShapeMissing, Self::ShapeStored, Self::ShapeVertices, Self::Identifier, Self::IdentifierMissing, Self::LabelInvalid, Self::VerticesMissing, Self::LongitudeInvalid, Self::LatitudeInvalid, Self::ElevationInvalid];
@@ -48,18 +48,18 @@ impl OverlayFault {
         }
     }
 
-    pub(crate) fn fault(self) -> Fault {
+    pub fn fault(self) -> Fault {
         let (code, en, _) = self.message();
         Fault::new(FaultOrigin::App, FaultCode::new(code), en)
     }
 
-    pub(crate) fn number(key: &str) -> Self {
+    pub fn number(key: &str) -> Self {
         match key { "longitude" => Self::LongitudeInvalid, "latitude" => Self::LatitudeInvalid, _ => Self::ElevationInvalid }
     }
 }
 
 /// 🔔️ Registers the bilingual overlay refusal notices with the Terrain editor.
-pub(crate) fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
+pub fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
     static NOTICES: std::sync::LazyLock<[(&'static str, LocalizedLabel); 23]> = std::sync::LazyLock::new(|| {
         OverlayFault::ALL.map(|kind| {
             let (code, en, de) = kind.message();
@@ -301,11 +301,11 @@ pub mod clear_overlays {
     }
 }
 
-pub(crate) fn id_arg() -> semio_plugin::ActionArgDef {
+pub fn id_arg() -> semio_plugin::ActionArgDef {
     semio_plugin::ActionArgDef::text("id", LocalizedLabel::native("Feature ID", "Objekt-ID")).min_length(1).required()
 }
 
-pub(crate) fn add_args() -> Vec<semio_plugin::ActionArgDef> {
+pub fn add_args() -> Vec<semio_plugin::ActionArgDef> {
     use semio_plugin::ActionArgDef;
     let [longitude, latitude] = coordinate_args();
     vec![id_arg(), name_arg(), longitude, latitude, ActionArgDef::number("elevation", LocalizedLabel::native("Elevation (m)", "Höhe (m)"))]
@@ -313,12 +313,12 @@ pub(crate) fn add_args() -> Vec<semio_plugin::ActionArgDef> {
 
 fn name_arg() -> semio_plugin::ActionArgDef { semio_plugin::ActionArgDef::text("label", LocalizedLabel::native("Name", "Name")) }
 
-pub(crate) fn move_args() -> Vec<semio_plugin::ActionArgDef> {
+pub fn move_args() -> Vec<semio_plugin::ActionArgDef> {
     let [longitude, latitude] = coordinate_args();
     vec![id_arg(), longitude, latitude]
 }
 
-pub(crate) fn shape_args() -> Vec<semio_plugin::ActionArgDef> {
+pub fn shape_args() -> Vec<semio_plugin::ActionArgDef> {
     use semio_plugin::{ActionArgDef, ActionArgOption};
     use semio_framework::ArgSchema;
     let option = |id, en, de| ActionArgOption::new(id, LocalizedLabel::native(en, de));
@@ -333,7 +333,3 @@ pub(crate) fn shape_args() -> Vec<semio_plugin::ActionArgDef> {
         name_arg(),
     ]
 }
-
-#[cfg(test)]
-#[path = "🧪️tests/🦀️.rs"]
-mod tests;

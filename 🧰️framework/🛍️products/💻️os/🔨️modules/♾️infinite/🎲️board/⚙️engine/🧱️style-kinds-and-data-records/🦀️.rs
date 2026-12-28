@@ -61,10 +61,26 @@ pub struct NodeKindDef {
     pub name: String,
     pub scale: f64,
     pub shape: NodeShape,
+    pub radius: Option<f64>,
+    pub width: Option<f64>,
+    pub height: Option<f64>,
     pub handles: Vec<NodeKindHandleTemplate>,
     pub icon: Option<String>,
     pub color_fill: Option<Color>,
 }
+
+impl NodeKindDef {
+    /// 📏️ Resolves the authored footprint, using the brush size for each missing dimension.
+    pub fn dimensions(&self, brush_size: f64) -> (f64, f64, f64) {
+        let size = brush_size * self.scale;
+        let radius = self.radius.unwrap_or(size * 0.5);
+        match self.shape {
+            NodeShape::Circle => (radius, radius * 2.0, radius * 2.0),
+            NodeShape::Rectangle => (radius, self.width.unwrap_or(size), self.height.unwrap_or(size)),
+        }
+    }
+}
+
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ActiveUtility {

@@ -127,3 +127,7 @@ fn decimal(mut value: u64, output: &mut [u8; 20]) -> usize {
         if value == 0 { return output.len() - start; }
     }
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

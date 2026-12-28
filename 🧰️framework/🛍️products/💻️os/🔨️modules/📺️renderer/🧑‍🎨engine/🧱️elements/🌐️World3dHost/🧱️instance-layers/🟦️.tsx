@@ -6,6 +6,7 @@
  * the public names from the module that owns each of them.
  */
 
+import type { PreviewChannel } from "../../🛠️ShellHelpers/👻️preview-peers/🟦️.ts";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "../../⚛️react-port/🟦️.ts";
 import { hopTrace } from "@semio-tech/framework-trace";
 
@@ -28,7 +29,7 @@ import { applyGumballLivePreviewDeltaToPose, gumballCommitAnsweredV1, clearWorld
 import { componentPickMergeMode, resolveWorldMergeMode } from "../🎯️marquee-and-bridges/🟦️.tsx";
 import { SceneGumball } from "./🎛️scene-gumball/🟦️.tsx";
 import { createWorldComponentPreview } from "./🧬️component-preview/🟦️.ts";
-import { createComponentPreviewGroupV1 } from "./🤝️component-preview-group/🟦️.ts";
+import { componentPreviewTargetsV1, createComponentPreviewGroupV1 } from "./🤝️component-preview-group/🟦️.ts";
 import { createComponentVisualBarrierV1 } from "./🤝️component-preview-group/🧱️visual-barrier.ts";
 import type { WorldGumballLivePreviewDelta } from "../🧮️gumball-math/🟦️.ts";
 import { WorldBrushOutline, type WorldBrushOutlineHandle } from "./🖌️brush-outline/🟦️.tsx";
@@ -218,7 +219,7 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
   readonly onComponentHover: (args: { objectId: string; mode: string; id: number } | null) => void;
   readonly onPaintAt?: (objectId: string, u: number, v: number, origin: WorldPaintOrigin) => void;
   readonly gumballDragActive: boolean;
-  readonly controllerId: string;
+  readonly controllerId: PreviewChannel;
   readonly gumballPreviewSourceId: string;
   readonly sharedGumballPreview: WorldGumballTransformPreview | null;
   readonly onGumballDraggingChanged: (dragging: boolean) => void;
@@ -363,6 +364,7 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
     const targets = selection.componentTransforms?.map(entry => entry.instanceId) ?? (selection.componentTransform ? [selection.componentTransform.instanceId] : []);
     return new Set(targets);
   }, [selection.componentTransform, selection.componentTransforms]);
+  const celebrating = useCelebratingWorldInstanceIds();
   const partition = useMemo(() => {
     const activeId = selectionMode === "mesh" || selectionMode === "object" ? undefined : selection.activeObjectId;
     const dragged = gumballVisible && selectedIds.length <= WORLD_INSTANCE_BATCH_THRESHOLD ? new Set(selectedIds) : null;
@@ -382,7 +384,7 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
           || (instance.matrix !== undefined && worldMatrixMirrors(instance.matrix));
       },
       transient: (instance) =>
-        componentTransformInstances.has(instance.id) || instance.provisional === true || instance.animated === true
+        celebrating.has(instance.id) || componentTransformInstances.has(instance.id) || instance.provisional === true || instance.animated === true
         || (instance.componentSource !== undefined && componentSplit.has(instance.id))
         || provisionalIds.has(instance.id) || (instance.interactionId !== undefined && provisionalIds.has(instance.interactionId))
         || (activeId != null && (instance.id === activeId || instance.interactionId === activeId))
@@ -393,8 +395,7 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
       },
     });
     return { ...plan, drawable, waiting: instances.length - drawable.length };
-  }, [componentSplit, componentTransformInstances, gumballVisible, instances, meshById, meshVisuals, paintMode, provisionalIds, selection.activeObjectId, selectedIds, selectionMode, viewOptions]);
-  const celebrating = useCelebratingWorldInstanceIds();
+  }, [celebrating, componentSplit, componentTransformInstances, gumballVisible, instances, meshById, meshVisuals, paintMode, provisionalIds, selection.activeObjectId, selectedIds, selectionMode, viewOptions]);
   const statusRef = useRef<{ batches: WorldBatchStatus | null; merged: WorldBatchStatus | null; waiting: number }>({ batches: null, merged: null, waiting: 0 });
   const onBatchStatusRef = useRef(onBatchStatus);
   onBatchStatusRef.current = onBatchStatus;
@@ -608,7 +609,7 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
       gumballPreviewPivotRef.current = selection.gumballTarget ?? [before.position[0], before.position[1], before.position[2]];
       gumballUseSelectionPivotRef.current = selection.gumballPivotScope === "selection";
       const grouped = selection.componentTransforms !== undefined;
-      const transforms = selection.componentTransforms ?? (selection.componentTransform ? [selection.componentTransform] : undefined);
+      const transforms = componentPreviewTargetsV1(selection);
       if (transforms?.length) {
         const unique = new Set(transforms.map(entry => entry.instanceId));
         const entries = transforms.map(entry => {

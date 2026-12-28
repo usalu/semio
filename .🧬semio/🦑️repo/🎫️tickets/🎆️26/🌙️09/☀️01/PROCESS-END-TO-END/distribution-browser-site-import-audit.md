@@ -1,0 +1,7 @@
+# Distribution and browser-site import recheck
+
+Canonical Release run `20261228T090338167Z-13678-noivcd` reported missing browser-site selection from source snapshot `c1f78ca951cf1289bdb7d5c7d3e09afa1098813b64a47fa3b41af922b92ac7c4`. A bounded TypeScript preprocessor scan of 42 non-test modules across OS Dev distribution and browser-site in `20261228T091155523Z-35506-vwjx2e` also identified missing browser-site `🎫️generation/🟦️.ts`, imported dynamically at distribution script line 145 (and type-imported at line 3). The assigned recovery peer was notified.
+
+A static named-import scan over 39 then-existing non-test TS/TSX modules and resolved relative/workspace alias targets loaded 90 modules and found no other missing named exports in `20261228T091244538Z-37671-2idba6`. It did not certify absent targets, unresolved aliases, dynamic destructured imports, or snapshot inclusion.
+
+Both files appeared live after that scan. Their direct literal relative imports, including schema JSON, all existed in `20261228T091313664Z-38873-eysk7o`. At that observation the current snapshot mount still lacked both files while its distribution importer matched live SHA-256 `fd72cb61d546e72c7e4a23644c4794914833319c141e96149d1f96ea7843ad51`; the failed snapshot therefore cannot demonstrate that a fresh cut omits their parent. A further textual named-identifier check in `20261228T091332941Z-39635-wl91rd` found no absent identifier spellings in direct relative imported files; it is not an export-resolution or runtime proof. No source was changed and no build was started.

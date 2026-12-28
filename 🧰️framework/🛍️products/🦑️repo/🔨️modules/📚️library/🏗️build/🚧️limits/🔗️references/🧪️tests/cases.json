@@ -1,0 +1,134 @@
+[
+  {
+    "id": "undeclared package namespace",
+    "beta": "use semio_alpha::apply_change;\nfn run(){ apply_change(); }",
+    "alpha": "pub fn apply_change() {}",
+    "dependency": false,
+    "paths": [
+      "beta/lib.rs"
+    ],
+    "expected": [
+      [
+        "crate-undeclared",
+        "beta/lib.rs",
+        "semio_alpha"
+      ]
+    ]
+  },
+  {
+    "id": "a current declared call stays valid",
+    "beta": "fn run(){ semio_alpha::apply_change(); }",
+    "alpha": "pub fn apply_change() {}",
+    "dependency": true,
+    "paths": [
+      "alpha/lib.rs",
+      "beta/lib.rs"
+    ],
+    "expected": []
+  },
+  {
+    "id": "indirect source break is attributed to the actual dependent",
+    "beta": "fn run(){ semio_alpha::apply_change(); }",
+    "alpha": "pub fn replaced() {}",
+    "dependency": true,
+    "paths": [
+      "alpha/lib.rs"
+    ],
+    "expected": [
+      [
+        "function-removed",
+        "beta/lib.rs",
+        "apply_change"
+      ]
+    ]
+  },
+  {
+    "id": "source references ignore comments and strings",
+    "beta": "// semio_ghost::fake();\nconst X:&str=\"semio_ghost::fake()\";",
+    "alpha": "",
+    "dependency": false,
+    "paths": [
+      "beta/lib.rs"
+    ],
+    "expected": []
+  },
+  {
+    "id": "two methods in different impls are distinct",
+    "beta": "struct A; struct B;\nimpl A { fn apply_change() {} }\nimpl B { fn apply_change() {} }",
+    "alpha": "",
+    "dependency": false,
+    "paths": [
+      "beta/lib.rs"
+    ],
+    "expected": []
+  },
+  {
+    "id": "duplicate functions in one scope are identified",
+    "beta": "fn apply_change() {}\nfn apply_change() {}",
+    "alpha": "",
+    "dependency": false,
+    "paths": [
+      "beta/lib.rs"
+    ],
+    "expected": [
+      [
+        "name-duplicate",
+        "beta/lib.rs",
+        "apply_change"
+      ]
+    ]
+  },
+  {
+    "id": "missing function in the crate root is identified",
+    "beta": "fn run(){ apply_change(); }",
+    "alpha": "",
+    "dependency": false,
+    "paths": [
+      "beta/lib.rs"
+    ],
+    "expected": [
+      [
+        "function-undefined",
+        "beta/lib.rs",
+        "apply_change"
+      ]
+    ]
+  },
+  {
+    "id": "mutually configured declarations are distinct",
+    "beta": "#[cfg(unix)] fn apply_change() {}\n#[cfg(windows)] fn apply_change() {}",
+    "alpha": "",
+    "dependency": false,
+    "paths": [
+      "beta/lib.rs"
+    ],
+    "expected": []
+  },
+  {
+    "id": "removed dependency declaration is reported in changed package",
+    "beta": "fn run(){ semio_alpha::apply_change(); }",
+    "alpha": "pub fn apply_change() {}",
+    "dependency": false,
+    "paths": [
+      "beta/Cargo.toml"
+    ],
+    "expected": [
+      [
+        "crate-undeclared",
+        "beta/lib.rs",
+        "semio_alpha"
+      ]
+    ]
+  },
+  {
+    "id": "a historical source preimage restores the declaration",
+    "beta": "fn run(){ semio_alpha::apply_change(); }",
+    "alpha": "pub fn replaced() {}",
+    "base": "pub fn apply_change() {}",
+    "dependency": true,
+    "paths": [
+      "alpha/lib.rs"
+    ],
+    "expected": []
+  }
+]

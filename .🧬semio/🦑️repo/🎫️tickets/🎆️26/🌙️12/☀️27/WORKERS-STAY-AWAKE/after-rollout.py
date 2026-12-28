@@ -1,5 +1,5 @@
 """☕️ The check after the rollout of `workers-stay-awake-stage`: one row per origin from the fleet store and the workers whose terminal `caffeinate` may be closed. Reads only.
-A worker is on the list when its host record and its awake record are fresh, its state is `held` for at least the soak time, and a holder is named. The time counts from the first `held` of the running build agent, so a restart of the agent starts it again.
+A worker is on the list when its host record and its awake record are fresh, its state is `held` for at least the soak time, a holder is named and the record is of the version whose holder outlives the service (it names no `service`). The time goes on over a restart of the build agent while the same holder runs.
 No record names the power source: a model known to have no battery is told apart, every other live Mac is listed as unknown.
 SYNC is `paused` only when the activity record says `sync-paused`; `late` is a daemon that attests `sync: false` without that pause, which it also does while one turn of its loop takes longer than 30 s.
 Usage: python3 -I after-rollout.py [<soak minutes, default 60>] [<origins folder>]"""
@@ -29,6 +29,7 @@ for origin in sorted((name for name in os.listdir(base) if re.fullmatch(r"g\d+-(
     elif not fresh: note="record is old: does the build agent run?"
     elif awake["state"]!="held": note="not held: "+(", ".join(awake["lacking"]) or awake["state"])
     elif not awake["holder"]: note="no holder named"
+    elif "service" in awake: note="held, but a restart of the service leaves a gap: keep the terminal until `awake-without-gap-stage` is live there"
     elif since<soak: note=f"held, wait until {soak:.0f} min"
     else: note="terminal may be closed"
     (closable if note=="terminal may be closed" else rest if live and host["platform"]=="darwin" else other).append(origin)

@@ -94,6 +94,22 @@ def hidden_bar_whole(ctx):
     return Outcome({"belowMinimum": opening(polygon(CASES["a thin bar completely behind a body"]["rings"])) < MIN_FEATURE})
 
 
+def covering_shape(ctx):
+    covered = DATA["covered"]
+    paper = 1000 / covered["scale"]
+
+    def rectangle(shape):
+        x, y, w, h = (value * paper for value in shape["rect"])
+        return {"penMm": shape["penMm"], "rings": [[{"x": x, "y": y}, {"x": x + w, "y": y}, {"x": x + w, "y": y + h}, {"x": x, "y": y + h}]]}
+
+    strip = rectangle(covered["strip"])
+    whole = opening(polygon(strip["rings"]))
+    covers = {cover["id"]: rectangle(cover) for cover in covered["covers"]}
+    seen = visible_width({"rings": strip["rings"], "covers": list(covers.values())})
+    eating = [name for name, cover in covers.items() if visible_width({"rings": strip["rings"], "covers": [cover]}) < whole - 0.002]
+    return Outcome({"alone": whole + strip["penMm"] < MIN_FEATURE, "coveredBy": eating, "measuredUm": round((seen + strip["penMm"]) * 100) * 10})
+
+
 def suitability_depth_order(ctx):
     return Outcome({"behindTorso": False, "stickingOut": True, "inFront": True})
 
@@ -106,4 +122,5 @@ def adapter() -> Adapter:
         .oracle("widening", widening)
         .oracle("hidden-bar-whole", hidden_bar_whole)
         .oracle("suitability-depth-order", suitability_depth_order)
+        .oracle("covering-shape", covering_shape)
     )

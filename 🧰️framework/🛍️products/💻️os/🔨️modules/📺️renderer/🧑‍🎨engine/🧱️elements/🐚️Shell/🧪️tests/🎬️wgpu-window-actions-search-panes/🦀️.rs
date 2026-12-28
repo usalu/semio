@@ -398,19 +398,39 @@ fn a_requested_utility_applies_once_per_revision_and_never_on_first_sight() {
     let mut shell = actions_shell();
     let mut faults = Vec::new();
     shell.windows.install_window_engagements_section(engagements_section_document(&fixture["section"], 44), &mut faults, &mut shell.docs).expect("the canonical section installs");
-    let request = |revision| Some(semio_ui_layout::layout::WindowEngagementUtilityRequest { utility: "select".into(), revision });
-    shell.windows.window_engagements.get_mut("pane-top").expect("the engagement").requested_utility = request(4);
-    shell.windows.apply_requested_utilities(&mut shell.chrome, &mut shell.docs);
-    assert_eq!(shell.windows.active_utility_for_window("pane-top"), None, "a first sight only records");
-    shell.windows.set_active_utility("pane-top", Some("cut"), &mut shell.chrome, &mut shell.docs);
-    shell.windows.apply_requested_utilities(&mut shell.chrome, &mut shell.docs);
-    assert_eq!(shell.windows.active_utility_for_window("pane-top"), Some("cut"), "a repeated revision never re-applies");
-    shell.windows.window_engagements.get_mut("pane-top").expect("the engagement").requested_utility = request(5);
-    shell.windows.apply_requested_utilities(&mut shell.chrome, &mut shell.docs);
-    assert_eq!(shell.windows.active_utility_for_window("pane-top"), Some("select"), "a newer revision applies");
-    shell.windows.set_active_utility("pane-top", Some("cut"), &mut shell.chrome, &mut shell.docs);
-    shell.windows.apply_requested_utilities(&mut shell.chrome, &mut shell.docs);
-    assert_eq!(shell.windows.active_utility_for_window("pane-top"), Some("cut"), "a revision applies once");
+    let trace: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🎯️requested-utility/lifetime.json")).unwrap();
+    let id = trace["window"].as_str().unwrap();
+    let session = shell.docs.session.as_mut().unwrap();
+    for utility in trace["registered"].as_array().unwrap() {
+        let name = utility.as_str().unwrap();
+        session.app.utilities.push(UtilityDefinition::new(name, LocalizedLabel::data(name), "lock"));
+    }
+    let kind = session.app.window_kinds.first_mut();
+    kind.utilities = trace["offered"].as_array().unwrap().iter().map(|name| name.as_str().unwrap().into()).collect();
+    let mut writes = Vec::new();
+    for event in trace["events"].as_array().unwrap() {
+        match event[0].as_str().unwrap() {
+            "retired" => {
+                shell.windows.utility_request_revisions.remove(id);
+                shell.windows.active_utility_by_window.remove(id);
+                continue;
+            }
+            "hidden" => continue,
+            _ => {}
+        }
+        let revision = event[1].as_u64().unwrap() as u32;
+        let utility = event[2].as_str().unwrap().into();
+        shell.windows.window_engagements.get_mut(id).unwrap().requested_utility = Some(semio_ui_layout::layout::WindowEngagementUtilityRequest { utility, revision });
+        let generation = shell.windows.utility_generation(id);
+        shell.dock.apply_requested_utilities(&mut shell.windows, &shell.plugins, &mut shell.chrome, &mut shell.docs);
+        if shell.windows.utility_generation(id) != generation {
+            writes.push(serde_json::json!(shell.windows.active_utility_for_window(id)));
+        }
+    }
+    assert_eq!(serde_json::Value::Array(writes), trace["writes"]);
+    shell.windows.set_active_utility(id, None, &mut shell.chrome, &mut shell.docs);
+    shell.dock.apply_requested_utilities(&mut shell.windows, &shell.plugins, &mut shell.chrome, &mut shell.docs);
+    assert_eq!(shell.windows.active_utility_for_window(id), None, "a repeated revision cannot undo a manual choice");
 }
 
 #[test]
@@ -755,10 +775,11 @@ fn catalogue_windows_separate_idle_commands_from_running_value_input() {
         })).unwrap();
         shell.windows.window_engagements.insert("pane-top".into(), engagement);
         let engagement = &shell.windows.window_engagements["pane-top"];
-        let idle = shell.docs.idle_catalogue_search_options("pane-top", engagement, &shell.chrome, &shell.plugins, &shell.prefs);
+        let idle = shell.docs.idle_window_search_commands("pane-top", engagement, &shell.chrome, &shell.plugins, &shell.prefs);
         if let Some(rows) = idle.as_ref() {
             assert!(rows.iter().any(|row| row.label == "Save"));
-            assert!(!rows.iter().any(|row| row.label == "Line" || row.id == "curve.line"));
+            assert!(rows.iter().any(|row| row.id.ends_with(".fixture.measure") && row.label == "Line"));
+            assert!(!rows.iter().any(|row| row.id.ends_with(".fixture.line") || row.id == "curve.line"));
         }
         let interaction = shell.windows.window_interaction_input("pane-top", true);
         assert_eq!(interaction.then_some("interaction"), case["expectedSurface"].as_str());
@@ -864,20 +885,20 @@ fn retain_draft_only_for_the_same_window_input() {
     for row in fixture["draftIdentity"].as_array().unwrap() {
         let mut shell = actions_shell();
         let mut faults = Vec::new();
-        let install = |shell: &mut ShellState, faults: &mut Vec<_>, id: Option<&str>, sequence| {
+        let install = |shell: &mut ShellState, faults: &mut Vec<_>, id: Option<&str>, active: bool, sequence| {
             let input = id.map(|id| serde_json::json!({"id": id, "value": ""}));
             let section = serde_json::json!({
-                "pane-top": {"input": input},
+                "pane-top": {"input": input, "sessionActive": active},
                 "pane-perspective": {"input": {"id": "independent", "value": ""}}
             });
             shell.windows.install_window_engagements_section(
                 engagements_section_document(&section, sequence), faults, &mut shell.docs,
             ).unwrap();
         };
-        install(&mut shell, &mut faults, row["before"].as_str(), 45);
+        install(&mut shell, &mut faults, row["before"].as_str(), row["wasRunning"] == true, 45);
         shell.windows.engagement_inputs.insert("pane-top".into(), "edited".into());
         shell.windows.engagement_inputs.insert("pane-perspective".into(), "other".into());
-        install(&mut shell, &mut faults, row["after"].as_str(), 46);
+        install(&mut shell, &mut faults, row["after"].as_str(), row["running"] == true, 46);
         assert!(faults.is_empty());
         assert_eq!(shell.windows.engagement_inputs.get("pane-top").map(String::as_str), row["keepsDraft"].as_bool().unwrap().then_some("edited"));
         assert_eq!(shell.windows.engagement_inputs.get("pane-perspective").map(String::as_str), Some("other"));
@@ -1107,4 +1128,108 @@ fn fixed_stage_without_native_frontier_has_no_enabled_action_row() {
     let row = stack.children.iter().filter_map(|child| if let UiNode::Tree(tree) = child { Some(tree) } else { None }).flat_map(|tree| tree.sections.iter()).flat_map(|section| section.items.iter()).find(|item| item.id == "action.openAddObjectDialog").unwrap();
     assert!(matches!(row.presence.state, semio_ui_layout::layout::UiState::Disabled));
     assert!(row.action.is_none());
+}
+
+#[test]
+fn shared_search_only_offers_idle_declared_peer_tools_by_id() {
+    let fixture: Value = serde_json::from_str(include_str!("../../../🛠️ShellHelpers/🛣️route-and-chrome/🧪️tests/🧫️fixtures/window-search.json")).unwrap();
+    let tools = fixture["tools"].as_array().unwrap().iter().map(|tool| tool["value"].as_str().unwrap()).collect();
+    let rows = |source: &Value, active: bool| -> WindowEngagement {
+        let options = source.as_array().unwrap().iter().map(|row| serde_json::json!({
+            "id": row["id"], "label": row["label"], "action": { "controllerId": "cad", "action": "choose" }
+        })).collect::<Vec<_>>();
+        serde_json::from_value(serde_json::json!({"sessionActive": active, "possibleEngagements": options})).unwrap()
+    };
+    let own = rows(&serde_json::json!([fixture["mixed"][0]]), false);
+    let peer = rows(&fixture["mixed"], false);
+    let busy = rows(&fixture["mixed"], true);
+    let offers = semio_renderer_wgpu_shell_window_actions::window_peer_tools(&own, &tools, [("busy", &busy), ("second", &peer), ("third", &peer)]);
+    assert_eq!(offers.len(), 1);
+    assert_eq!(offers[0].0, "second");
+    assert_eq!(format!("tool.{}", offers[0].1.id), fixture["visible"][3].as_str().unwrap());
+    assert!(semio_renderer_wgpu_shell_window_actions::window_peer_tools(&busy, &tools, [("second", &peer)]).is_empty());
+}
+
+#[test]
+fn idle_window_search_binds_actions_to_the_live_pane_and_retires_them_during_interaction() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let mut shell = actions_shell();
+    let input: WindowEngagement = serde_json::from_value(serde_json::json!({ "input": { "id": "find" } })).unwrap();
+    shell.windows.window_engagements.insert("pane-top".into(), input.clone());
+    shell.windows.window_engagements.insert("pane-perspective".into(), input);
+    let select = |shell: &mut ShellState, window: &str| {
+        let (_, choices) = WindowActionsCtx::of(shell).window_search_options(window);
+        let rows = choices.unwrap();
+        assert!(!rows.iter().any(|entry| entry.id == "window-action.worldPointerDown"));
+        rows.into_iter().find(|row| row.id == "window-action.openAddObjectDialog").unwrap().action.unwrap()
+    };
+    let stale = select(&mut shell, "pane-top");
+    let other = select(&mut shell, "pane-perspective");
+    assert_ne!(stale, other);
+    shell.windows.window_engagements.get_mut("pane-top").unwrap().session_active = Some(true);
+    semio_framework_async::block_on(ActionsCtx::of(&mut shell).dispatch_action(stale)).unwrap();
+    assert!(!shell.windows.action_panel_expanded.contains_key("pane-top"));
+    semio_framework_async::block_on(ActionsCtx::of(&mut shell).dispatch_action(other)).unwrap();
+    assert_eq!(shell.windows.action_panel_expanded.get("pane-perspective").map(String::as_str), Some("openAddObjectDialog"));
+}
+
+#[test]
+fn confirmation_tracks_the_chosen_tool_and_preserves_command_spaces() {
+    use semio_renderer_wgpu_shell_commands::{SearchChoice, search_confirmed_index};
+    use semio_ui_layout::layout::WindowEngagementPossible;
+    let fixture: Value = serde_json::from_str(include_str!("../../../../../../../../../🔨️modules/🖱️ui/🧱️elements/🔍️WindowSearch/🧪️tests/🧩️component/confirmation.json")).unwrap();
+    let options: Vec<WindowEngagementPossible> = fixture["rows"].as_array().unwrap().iter().map(|row| WindowEngagementPossible {
+        id: row["id"].as_str().unwrap().into(), label: row["label"].as_str().unwrap().into(), detail: None, shortcut: None,
+        action: row["verb"].as_str().map(|verb| ActionDescriptor { controller_id: "framework".into(), action: verb.into(), args: None }),
+    }).collect();
+    for (index, row) in options.iter().enumerate() {
+        assert_eq!(semio_renderer_wgpu_shell_commands::search_row_label(row), fixture["labels"][index].as_str().unwrap());
+    }
+    for case in fixture["filters"].as_array().unwrap() {
+        let matches = filter_search_possibles(case["draft"].as_str().unwrap(), &options);
+        let expected = case["order"].as_array().unwrap().iter().map(|index| options[index.as_u64().unwrap() as usize].id.as_str()).collect::<Vec<_>>();
+        assert_eq!(matches.iter().map(|row| row.id.as_str()).collect::<Vec<_>>(), expected, "{case}");
+    }
+    for case in fixture["cases"].as_array().unwrap() {
+        let rows: Vec<_> = case["order"].as_array().unwrap().iter().map(|index| options[index.as_u64().unwrap() as usize].clone()).collect();
+        let draft = case["draft"].as_str().unwrap();
+        let choice = case["choice"].as_str().map(|id| SearchChoice::new(case["query"].as_str().unwrap(), id));
+        let chosen = choice.and_then(|choice| choice.index(draft, rows.iter()));
+        assert_eq!(chosen.unwrap_or(0), case["active"].as_u64().unwrap() as usize);
+        for key in ["enter", "space"] {
+            let confirmed = search_confirmed_index(draft, &rows, chosen, key == "space" && case["open"] != true);
+            assert_eq!(confirmed.map(|i| rows[i].id.as_str()), case[key].as_str(), "{case} {key}");
+        }
+    }
+}
+
+#[test]
+fn action_rows_and_interaction_share_the_embedded_window() {
+    use semio_renderer_wgpu_shell_window_actions::{window_actions_above_interaction, window_interaction_rect};
+    let fixture: Value = serde_json::from_str(include_str!("../../../🛠️ShellHelpers/🪟️window-panes/🧪️tests/🗂️catalogue/rail.json")).unwrap();
+    let theme = Theme::light();
+    for size in fixture["interaction"]["paneSizes"].as_array().unwrap() {
+        let body = Rect::new(13.0, 27.0, size[0].as_f64().unwrap() as f32, size[1].as_f64().unwrap() as f32);
+        let line = window_interaction_rect(&theme, body, body.h);
+        let actions = window_actions_above_interaction(&theme, body, body.h, line);
+        assert!(line.h > 0.0 && actions.h > 0.0);
+        assert_eq!(line.x + line.w * 0.5, body.x + body.w * 0.5);
+        assert!(line.x >= body.x && line.x + line.w <= body.x + body.w);
+        assert_eq!(line.y + line.h, body.y + body.h - theme.control_height);
+        assert_eq!(actions.y + actions.h, line.y);
+    }
+}
+
+#[test]
+fn utility_focus_follows_only_the_activated_page_in_its_own_window() {
+    use semio_renderer_wgpu_shell_windows::WindowState;
+    let fixture: Value = serde_json::from_str(include_str!("../../../🛠️ShellHelpers/🪟️window-panes/🧪️tests/🗂️catalogue/rail.json")).unwrap();
+    for case in fixture["utilityFocus"].as_array().unwrap() {
+        let mut focus = case["focus"].as_str().map(str::to_owned);
+        let before = focus.clone();
+        let start = case["start"].as_u64().unwrap() as usize;
+        WindowState::focus_utility_page(&mut focus, case["window"].as_str().unwrap(), start, "new-first");
+        let expected = if case["transfer"] == true { Some("new-first") } else { before.as_deref() };
+        assert_eq!(focus.as_deref(), expected, "{case}");
+    }
 }

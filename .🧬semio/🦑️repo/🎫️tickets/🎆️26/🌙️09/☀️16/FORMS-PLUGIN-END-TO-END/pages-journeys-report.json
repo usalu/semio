@@ -1,0 +1,33 @@
+{
+  "errors": [],
+  "suites": [
+    {
+      "suites": [
+        {
+          "specs": [
+            {
+              "id": "journey-en",
+              "tests": [
+                {
+                  "projectId": "chromium",
+                  "expectedStatus": "passed",
+                  "results": []
+                }
+              ]
+            },
+            {
+              "id": "journey-de",
+              "tests": [
+                {
+                  "projectId": "chromium",
+                  "expectedStatus": "passed",
+                  "results": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

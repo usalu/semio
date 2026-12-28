@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "implementationPolicies": ["🚪️admission/💰️budget/🟦️.ts", "🚪️admission/💰️budget/🧬️schema/🔣️.json"],
   "rows":[
     {"id":"root-reference","observations":[{"kind":"exists","path":"@ROOT/inputs","fact":true},0],"valid":true},
     {"id":"nested-reference","observations":[{"kind":"exists","path":"@ROOT/inputs","fact":true},{"kind":"analysis","path":"@ROOT/a.rs","fact":{"nestedObservations":[0]}},1],"valid":true},

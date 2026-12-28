@@ -40,6 +40,14 @@ export type NativeImageGiveBackFactsV1=Readonly<{allocatedBytes:number;usedBytes
 export function nativeImageGiveBackPlanV1(rule:NativeImageReclaimRuleV1,rows:readonly NativeImageGiveBackFactsV1[],minimumIntervalMilliseconds:number=protocol.minimumIntervalMilliseconds):readonly NativeImageGiveBackVerdictV1[]{
  return rows.map(row=>!row.measured?"unmeasured":!nativeImageReclaimDueV1(rule,row.allocatedBytes,row.usedBytes,row.hostFreeBytes)?"not-due":row.held?"held":!row.unmapCapable?"reattach":row.sinceLastKickMilliseconds<minimumIntervalMilliseconds?"not-due":row.backedOff?"backed-off":"kick");
 }
+/** 🚫️ The sibling volume this run created or took over is no longer the listed one of its own container, so nothing is mounted, unmounted or deleted. `code` is `image-sibling-foreign`; the texts are bilingual. */
+export class NativeImageSiblingForeignErrorV1 extends Error{
+ readonly code="image-sibling-foreign" as const;readonly device:string;readonly en:string;readonly de:string;
+ constructor(image:string,device:string){
+  const [en,de]=(["en","de"] as const).map(language=>protocol.messages.foreign[language].replace(/\{(\w+)\}/gu,(_,key:string)=>({image,device}) [key as "image"|"device"]??""));
+  super(en+" | "+de);this.name="NativeImageSiblingForeignErrorV1";this.device=device;this.en=en!;this.de=de!;
+ }
+}
 /** 🔌️ Supplies the effects of one kick; `ensure` prepares what the platform needs (macOS: the sibling volume of the container, created online once), `kick` makes the filesystem flush its trim, `allocatedBytes` reads the host blocks of the backing and `dispose` undoes every effect of the cycle, also after a failure. */
 export type NativeImageKickPortV1=Readonly<{ensure():Promise<void>;kick():Promise<void>;allocatedBytes():number;dispose():Promise<void>;canary?():Readonly<{bytes:number;allocatedAfterWrite:number}>|undefined}>;
 /** 🚦️ Supplies cancellation, progress and the settle sleep to the kick. */
@@ -86,7 +94,7 @@ export async function kickNativeImageV1(port:NativeImageKickPortV1,hooks:NativeI
 /** 🍎️ Builds the macOS port: `diskutil info` names the APFS container of the mount point, `diskutil apfs list` finds the sibling volume `semio-trim` and `diskutil apfs addVolume -nomount` creates it online when absent (a container below the minimum size refuses). The kick mounts that sibling at a private scratch mount point and unmounts it: the unmount makes the container flush its trim to the UNMAP-capable image stack while the main volume stays mounted and in use. Disposal unmounts the sibling again (forced: only this cycle ever uses it), deletes it (an image with a second volume cannot be attached at a mount point again: `diskutil image attach --mountPoint` works only for an image with a single mountable entity) and removes the scratch directory. See https://ss64.com/mac/diskutil.html */
 export function createNativeImageDarwinKickPortV1(given:Readonly<{image:string;mountPoint:string;run:CommandRunnerV1;cleanupRun?:CommandRunnerV1;allocated?:(image:string)=>number;signal?:AbortSignal;commandMilliseconds?:number}>):NativeImageKickPortV1{
  const mechanism=protocol.mechanisms.darwin,bound=(run:CommandRunnerV1,signal?:AbortSignal)=>nativeImageBoundedRunnerV1(run,{milliseconds:given.commandMilliseconds??protocol.commandMilliseconds,...signal===undefined?{}:{signal}}),run=bound(given.run,given.signal),cleanup=bound(given.cleanupRun??given.run);
- let device:string|undefined,scratch:string|undefined,mounted=false,measured:Readonly<{bytes:number;allocatedAfterWrite:number}>|undefined;
+ let device:string|undefined,identity:Readonly<{container:string;uuid:unknown}>|undefined,scratch:string|undefined,added:string|undefined,mounted=false,measured:Readonly<{bytes:number;allocatedAfterWrite:number}>|undefined;
 const unmount=async(runner:CommandRunnerV1,force:boolean)=>{const request={mount:scratch!,device:"/dev/"+device!,force,byDevice:true} as const;requireImageDetachedV1(await unmountVolumeAsyncV1(request,{run:imageRunOfThrowingV1((program,args)=>runner(program,args))}),{image:given.image,mount:scratch});};
  const allocated=()=>(given.allocated??(image=>lstatSync(image).blocks*512))(given.image);
  const probe=(directory:string)=>{
@@ -98,35 +106,47 @@ const unmount=async(runner:CommandRunnerV1,force:boolean)=>{const request={mount
   measured=Object.freeze({bytes:protocol.canaryBytes,allocatedAfterWrite:allocated()});
   rmSync(file);const directoryHandle=openSync(directory,"r");try{fsyncSync(directoryHandle);}finally{closeSync(directoryHandle);}
  };
- const find=async(container:string):Promise<string|undefined>=>{
-  const containers=nativeImageInformationV1(await run(mechanism.program,fill(mechanism.listArguments,{container})))[mechanism.containersKey];
-  for(const row of Array.isArray(containers)?containers as Record<string,unknown>[]:[])for(const volume of Array.isArray(row[mechanism.volumesKey])?row[mechanism.volumesKey] as Record<string,unknown>[]:[])if(volume[mechanism.nameKey]===mechanism.volumeName&&typeof volume[mechanism.deviceKey]==="string")return volume[mechanism.deviceKey] as string;
-  return undefined;
+ const siblings=async(runner:CommandRunnerV1,container:string):Promise<readonly Record<string,unknown>[]>=>{
+  const containers=nativeImageInformationV1(await runner(mechanism.program,fill(mechanism.listArguments,{container})))[mechanism.containersKey];
+  return(Array.isArray(containers)?containers as Record<string,unknown>[]:[]).flatMap(row=>Array.isArray(row[mechanism.volumesKey])?row[mechanism.volumesKey] as Record<string,unknown>[]:[]).filter(volume=>volume[mechanism.nameKey]===mechanism.volumeName&&typeof volume[mechanism.deviceKey]==="string");
+ };
+ const owns=async(runner:CommandRunnerV1,container:string):Promise<boolean>=>{
+  const rows=nativeImageInformationV1(await runner(nativeImageProgramV1(mechanism.ownerProgram),[...mechanism.ownerArguments]))[mechanism.imagesKey],image=(Array.isArray(rows)?rows as Record<string,unknown>[]:[]).find(row=>row[mechanism.imagePathKey]===given.image),entities=image?.[mechanism.entitiesKey];
+  return Array.isArray(entities)&&(entities as Record<string,unknown>[]).some(entity=>entity[mechanism.entryKey]==="/dev/"+container);
+ };
+ const requireOwn=async(runner:CommandRunnerV1)=>{
+  if(!await owns(runner,identity!.container)||!(await siblings(runner,identity!.container)).some(volume=>volume[mechanism.deviceKey]===device&&(identity!.uuid===undefined||volume[mechanism.uuidKey]===identity!.uuid)))throw new NativeImageSiblingForeignErrorV1(given.image,device!);
  };
  return Object.freeze({
   async ensure(){
    const information=nativeImageInformationV1(await run(mechanism.program,fill(mechanism.infoArguments,{mountPoint:given.mountPoint}))),container=information[mechanism.containerKey];
    if(!nativeImageUnmapCapableV1(information[mechanism.unmapKey]))throw new NativeImageLegacyAttachErrorV1(given.image);
    if(typeof container!=="string"||!/^disk\d+$/u.test(container))throw refuseNativeBuildV1("invalid","storage.apfs-container-of-required",{mountPoint:String(given.mountPoint)});
-   const rows=nativeImageInformationV1(await run(nativeImageProgramV1(mechanism.ownerProgram),[...mechanism.ownerArguments]))[mechanism.imagesKey],image=(Array.isArray(rows)?rows as Record<string,unknown>[]:[]).find(row=>row[mechanism.imagePathKey]===given.image),entities=image?.[mechanism.entitiesKey];
-   if(!Array.isArray(entities)||!(entities as Record<string,unknown>[]).some(entity=>entity[mechanism.entryKey]==="/dev/"+container))throw refuseNativeBuildV1("invalid","storage.apfs-container-does-not-belong-to-the",{container:String(container),image:String(given.image)});
-   device=await find(container);
-   if(device===undefined){await run(mechanism.program,fill(mechanism.addArguments,{container,filesystem:mechanism.filesystem,name:mechanism.volumeName}));device=await find(container);}
+   if(!await owns(run,container))throw refuseNativeBuildV1("invalid","storage.apfs-container-does-not-belong-to-the",{container:String(container),image:String(given.image)});
+   let found=(await siblings(run,container))[0];
+   if(found===undefined){added=container;await run(mechanism.program,fill(mechanism.addArguments,{container,filesystem:mechanism.filesystem,name:mechanism.volumeName}));found=(await siblings(run,container))[0];}
+   device=found?.[mechanism.deviceKey] as string|undefined;identity=found&&{container,uuid:found[mechanism.uuidKey]};
    if(device===undefined)throw refuseNativeBuildV1("invalid","storage.sibling-volume-required-in",{volumeName:String(mechanism.volumeName),container:String(container)});
+   added=undefined;
   },
   async kick(){
    if(device===undefined)throw refuseNativeBuildV1("invalid","storage.ensured-sibling-volume-required");
    scratch=mkdtempSync(join(tmpdir(),protocol.scratchPrefix));
+   await requireOwn(run);
    await run(mechanism.program,fill(mechanism.mountArguments,{scratch,device}));mounted=true;
    try{probe(scratch);}catch{measured=undefined;}
-   await unmount(run,false);mounted=false;
+   await requireOwn(run);await unmount(run,false);mounted=false;
   },
   allocatedBytes:allocated,
   canary:()=>measured,
   async dispose(){
    try{
-    if(mounted&&device!==undefined){await unmount(cleanup,true);mounted=false;}
-    if(!mounted&&device!==undefined){await cleanup(mechanism.program,fill(mechanism.deleteArguments,{device}));device=undefined;}
+    if(added!==undefined){
+     if(await owns(cleanup,added))for(const volume of await siblings(cleanup,added))await cleanup(mechanism.program,fill(mechanism.deleteArguments,{device:volume[mechanism.deviceKey] as string}));
+     added=undefined;
+    }
+    if(mounted&&device!==undefined){await requireOwn(cleanup);await unmount(cleanup,true);mounted=false;}
+    if(!mounted&&device!==undefined){await requireOwn(cleanup);await cleanup(mechanism.program,fill(mechanism.deleteArguments,{device}));device=undefined;}
    }
    finally{if(scratch!==undefined&&!mounted){try{rmdirSync(scratch);}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;}scratch=undefined;}}
   }

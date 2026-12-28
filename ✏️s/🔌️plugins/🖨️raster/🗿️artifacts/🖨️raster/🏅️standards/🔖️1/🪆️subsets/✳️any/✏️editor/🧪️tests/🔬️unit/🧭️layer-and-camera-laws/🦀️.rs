@@ -360,3 +360,16 @@ async fn raster_file_picker_cancel_retires_mounted_operation_without_publication
     assert_eq!((after.layers.len(), after.assets.len()), (layers, assets), "cancelled import must not publish");
     semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(after);
 }
+
+/// 🪣️ The renderer receives the current magic selection setting, including a changed non-default value.
+#[semio_framework_async_macros::async_test]
+async fn raster_scene_projects_magic_contiguous() {
+    let document = semio_s_artifact_raster_raster_io::testing::raster_image_test_snapshot();
+    let mut config = semio_s_artifact_raster_raster_editor::config::RasterConfig::default();
+    for value in [true, false] {
+        config.paint_tools.magic_contiguous = value;
+        let scene = raster_scene(&document, &config, "paintMagicEraser", "composite", &[], None);
+        assert_eq!(scene.editing_options.paint_tools.magic_contiguous, value);
+    }
+    semio_s_artifact_raster_raster_model::retire_raster_value_cold(document);
+}

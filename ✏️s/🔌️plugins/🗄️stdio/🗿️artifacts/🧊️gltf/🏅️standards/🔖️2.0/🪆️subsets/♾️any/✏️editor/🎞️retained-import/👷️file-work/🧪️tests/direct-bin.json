@@ -1,0 +1,24 @@
+[
+  {
+    "name": "scene.glb",
+    "payload": "data:application/octet-stream;base64,Z2xURgIAAABYAAAAOAAAAEpTT057ImFzc2V0Ijp7InZlcnNpb24iOiIyLjAifSwiYnVmZmVycyI6W3siYnl0ZUxlbmd0aCI6M31dfQQAAABCSU4AEzV/AA==",
+    "result": "bin",
+    "rawBytes": 88,
+    "bin": [
+      19,
+      53,
+      127
+    ]
+  },
+  {
+    "name": "scene.glb",
+    "payload": "data:application/octet-stream;base64,Z2xURgIAAACQAAAAcAAAAEpTT057ImFzc2V0Ijp7InZlcnNpb24iOiIyLjAifSwiYnVmZmVycyI6W3siYnl0ZUxlbmd0aCI6M31dLCJpbWFnZXMiOlt7InVyaSI6InNjZW5lLmdsYiIsIm1pbWVUeXBlIjoiaW1hZ2UvcG5nIn1dfSAgBAAAAEJJTgATNX8A",
+    "result": "package",
+    "rawBytes": 144,
+    "bin": [
+      19,
+      53,
+      127
+    ]
+  }
+]

@@ -39,6 +39,53 @@
         assert!(translated_candidates > 0, "translated document catalogs must yield brush candidates, got {translated_candidates}");
     }
 
+    #[test]
+    fn board_style_inherits_the_authored_rectangular_footprint() {
+        let snapshot = json!({ "meta": { "kindCatalogs": { "nodes": [{
+            "id": "test-block",
+            "name": "Test Block",
+            "label": "Authored label",
+            "presentation": { "shape": "rectangle", "width": 73.875, "height": 42.375, "color": "#2758bc", "iconKind": "kit.α" },
+            "handles": []
+        }] } } });
+        let catalogs = crate::editor::puzzle2d::snapshot::board_kind_catalogs_json_or_inferred(&snapshot).expect("catalogs");
+        let mut host = BoardHost::new();
+        host.style.set_board_kind_catalogs_from_json(&catalogs).expect("board kind data");
+        let kind = host.style.node_kinds.get("test-block").expect("imported kind");
+        assert_eq!(kind.dimensions(96.0), (48.0, 73.875, 42.375));
+        assert_eq!(kind.dimensions(20.0), (10.0, 73.875, 42.375));
+        assert_eq!(kind.icon.as_deref(), Some("kit.α"));
+        assert!(kind.color_fill.is_some());
+    }
+
+    #[test]
+    fn imported_block_kinds_extend_the_shipped_picker_and_engine_catalogs() {
+        use crate::editor::puzzle2d::snapshot::{board_kind_catalogs_json, puzzle2d_node_kind_rows};
+        use semio_framework_pack_json::{Value, JsonMemberPolicy, from_json_str};
+
+        let base = json!({ "meta": { "manifestId": "nakagin" } });
+        let snapshot = json!({ "meta": { "manifestId": "nakagin", "kindCatalogs": {
+            "nodes": [{ "id": "test-block", "name": "Test Block", "label": "Authored label", "handles": [] }],
+            "handles": [], "wires": [], "edges": []
+        } } });
+        let board = |snapshot| {
+            let text = board_kind_catalogs_json(snapshot).expect("catalogs");
+            from_json_str(&text, JsonMemberPolicy::Reject).expect("board catalog")
+        };
+        let baseline = board(&base);
+        let merged = board(&snapshot);
+        for slice in ["handleKinds", "wireKinds", "edgeKinds"] {
+            assert_eq!(baseline[slice], merged[slice]);
+        }
+        let shipped = baseline["nodeKinds"].as_array().expect("shipped kinds");
+        let engine_rows = merged["nodeKinds"].as_array().expect("merged kinds");
+        assert_eq!(&engine_rows[..shipped.len()], shipped);
+        assert_eq!(engine_rows.last().and_then(|row| row.get("id")).and_then(Value::as_str), Some("test-block"));
+        let picker = puzzle2d_node_kind_rows(&snapshot);
+        assert_eq!(&picker[..shipped.len()], shipped);
+        assert_eq!(picker.last().and_then(|row| row.get("label")).and_then(Value::as_str), Some("Authored label"));
+    }
+
     /// 🖌️ Drives a real brush hover over the one free handle of [`brush_single_free_handle_scene`] and
     /// returns how many candidates the engine offered. Counting candidates is the only sound signal:
     /// `brushPreview` fires even when `node_kinds` is empty — the engine previews the slot regardless

@@ -16,7 +16,7 @@ Feature: Water-bearing thermal regions
   @id-plate-response
   @level-quick
   @mode-differential
-  Scenario: A plate heated by the water of a heating circuit follows the oracle response
+  Scenario: A plate heated or cooled by the water of a circuit follows the oracle response
     Given every plate case of the fixture
     When its transient thermal response is solved at the times of the fixture
     Then the surface temperature equals the oracle within 0.05 K
@@ -24,10 +24,10 @@ Feature: Water-bearing thermal regions
   @id-plate-steady
   @level-quick
   @mode-differential
-  Scenario: A plate settles below its water and the supply
+  Scenario: A plate settles short of its water and the supply
     Given every plate case of the fixture
     When its steady temperature is solved
-    Then it equals the oracle steady state within 0.05 K, no surface temperature exceeds the water temperature or the supply temperature
+    Then it equals the oracle steady state within 0.05 K, no surface temperature passes beyond the water temperature or the supply temperature, and a heating circuit gives heat while a chilled circuit takes it
 
   @id-coupled-rows
   @level-quick

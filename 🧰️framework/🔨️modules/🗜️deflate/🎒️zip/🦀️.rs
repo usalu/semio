@@ -6,6 +6,11 @@
 
 use crate::{deflate, inflate, DeflateError};
 
+#[path = "🧵️stream/🦀️.rs"]
+pub mod stream;
+#[path = "📚️bundle/🦀️.rs"]
+pub mod bundle;
+
 const LOCAL_HEADER: u32 = 0x0403_4b50;
 const CENTRAL_HEADER: u32 = 0x0201_4b50;
 const END_OF_CENTRAL_DIRECTORY: u32 = 0x0605_4b50;
@@ -26,6 +31,7 @@ pub enum ZipArchiveError {
     Signature(&'static str),
     Unsupported(&'static str),
     UnsupportedMethod(u16),
+    EntryLimit { count: usize, maximum: usize },
     NameNotUtf8,
     MissingEntry(String),
     TooLarge(String),
@@ -40,6 +46,7 @@ impl std::fmt::Display for ZipArchiveError {
             Self::Signature(what) => write!(formatter, "zip: bad {what} signature"),
             Self::Unsupported(what) => write!(formatter, "zip: unsupported {what}"),
             Self::UnsupportedMethod(method) => write!(formatter, "zip: unsupported compression method {method}"),
+            Self::EntryLimit { count, maximum } => write!(formatter, "zip: {count} entries exceed limit {maximum}"),
             Self::NameNotUtf8 => write!(formatter, "zip: entry name is not UTF-8"),
             Self::MissingEntry(name) => write!(formatter, "zip: missing entry {name}"),
             Self::TooLarge(name) => write!(formatter, "zip: entry {name} exceeds its size bound"),
@@ -179,6 +186,11 @@ pub struct ZipArchive<'bytes> {
 impl<'bytes> ZipArchive<'bytes> {
     /// 🔎️ Finds the end record (searching back over a trailing comment), then parses every central directory entry.
     pub fn parse(bytes: &'bytes [u8]) -> Result<Self, ZipArchiveError> {
+        Self::parse_with_entry_limit(bytes, usize::MAX)
+    }
+
+    /// 📏️ Refuses a declared central-directory count before allocating or scanning headers.
+    pub fn parse_with_entry_limit(bytes: &'bytes [u8], maximum: usize) -> Result<Self, ZipArchiveError> {
         if bytes.len() < END_RECORD_LEN {
             return Err(ZipArchiveError::Truncated("end of central directory"));
         }
@@ -192,6 +204,7 @@ impl<'bytes> ZipArchive<'bytes> {
         if count == u16::MAX || central_offset == u32::MAX {
             return Err(ZipArchiveError::Unsupported("zip64 archive"));
         }
+        if usize::from(count) > maximum { return Err(ZipArchiveError::EntryLimit { count: usize::from(count), maximum }); }
         let mut at = central_offset as usize;
         let mut entries = Vec::with_capacity(usize::from(count));
         for _ in 0..count {
@@ -249,7 +262,10 @@ impl<'bytes> ZipArchive<'bytes> {
         }
         let stored = &self.bytes[self.data_range(header)?];
         let bytes = match header.method {
-            METHOD_STORED => stored.to_vec(),
+            METHOD_STORED => {
+                if stored.len() != header.raw_len as usize { return Err(ZipArchiveError::Crc(header.name.clone())); }
+                stored.to_vec()
+            },
             METHOD_DEFLATED => inflate(stored, header.raw_len as usize).map_err(|error| ZipArchiveError::Inflate(header.name.clone(), error))?,
             method => return Err(ZipArchiveError::UnsupportedMethod(method)),
         };
@@ -259,6 +275,14 @@ impl<'bytes> ZipArchive<'bytes> {
         Ok(bytes)
     }
 }
+
+#[path = "📑️directory/🦀️.rs"]
+mod directory;
+pub use directory::*;
+
+#[path = "🚰️entry/🦀️.rs"]
+mod entry;
+pub use entry::*;
 
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]

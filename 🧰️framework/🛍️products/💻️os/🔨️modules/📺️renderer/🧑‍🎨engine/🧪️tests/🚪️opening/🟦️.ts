@@ -4,16 +4,15 @@ import { type ValidateFunction } from "ajv";
 import { applyPatch } from "fast-json-patch";
 import openingScopeFixture from "../../🧱️elements/🏛️ShellHost/🧭️opening/🧪️tests/🧫️fixtures/📍️scope/🔣️.json";
 import { AppRouter, type AppRouterManifest, type OpeningPreferences } from "@semio-tech/framework";
-import { resolveArtifactOpeningRelay, type DirectoryEvent } from "@semio-tech/framework-os";
+import type { DirectoryEvent } from "@semio-tech/framework-os";
+import { resolveArtifactOpeningRelay } from "@semio-tech/framework/backbone";
 import { describe, expect, it } from "vitest";
 import { resolveDocumentOpeningBindings, resolveDocumentOpeningTarget, sharedDocumentOpeningRoleV1, sharedDocumentRoleSwitchRefusedV1 } from "../../🧱️elements/🏛️ShellHost/🧭️opening/🟦️.ts";
 import openPlanFixture from "../../../../../🧪️tests/🧫️fixtures/📇️directory/🧭️document-open-plan-v1.json";
 import rendererSchema from "../../../🧬️schema/🔣️.json" with { type: "json" };
 import artifactOpeningFixture from "../../🧱️elements/🛠️ShellHelpers/🧪️tests/🧫️fixtures/🚪️open-artifact/🔣️.json";
 import { semioSchemaAjvV1 } from "@semio-tech/schema-ts/oracles/validator";
-import { createFrameworkOsHostPortsV1 } from "@semio-tech/framework-os-dev/host-ports";
-
-const documentAccess = createFrameworkOsHostPortsV1().documentAccess;
+import { DOCUMENT_ACCESS_PORT_V1 as documentAccess } from "@semio-tech/framework-os-dev/host-ports/document-access";
 
 const ownedExports = semioSchemaAjvV1({ strict: true, allErrors: true }).addSchema(rendererSchema);
 /** 🧬️ Compiles one named `$defs` export of the `os.renderer` schema module. */

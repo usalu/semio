@@ -1,0 +1,7 @@
+[
+  { "name": "reordered groups", "order": ["other", "edit"], "expected": ["edit.apply"] },
+  { "name": "replaced group with the same leaf id", "order": ["other"], "expected": [] },
+  { "name": "disabled after opening", "order": ["edit", "other"], "disabled": true, "expected": [] },
+  { "name": "disabled before opening", "order": ["edit"], "disabled": true, "initiallyDisabled": true, "expected": [] },
+  { "name": "outside focus", "order": ["other", "edit"], "outside": true, "expected": [] }
+]

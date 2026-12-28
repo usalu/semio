@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { chromium } from "playwright";
+import { restoreProbeDraft } from "./ifc-restore-probe-draft.ts";
 import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -28,8 +29,7 @@ test("an explicit local IFC draft restores model bytes and redo history after re
       await page.reload();
       expect(await page.locator("#language").inputValue()).toBe("");
       await selectLanguage();
-      await page.locator("#draft-resume").click();
-      await page.waitForFunction(() => document.querySelector("#draft-status")?.textContent === "Local draft restored");
+      await restoreProbeDraft(page);
     };
     await selectLanguage();
     await page.locator("#sample").click();

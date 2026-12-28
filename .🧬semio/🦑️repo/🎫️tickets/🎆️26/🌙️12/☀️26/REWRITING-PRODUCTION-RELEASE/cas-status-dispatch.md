@@ -1,0 +1,9 @@
+# CAS status dispatch
+
+Run `20261228T044301486Z-10762-rgpuqt` printed a CAS status report and then failed with the generic cache syntax error. Its script route calls `runCacheLedgerCommandV1`, which correctly dispatches `cas` to `runCasCommandV1` and returns its result. The enclosing cache script then unconditionally called `cacheArgumentsV1(args)` for the source-cut products postphase. That generic parser accepts only `status`, `gc`, `verify` and `dedupe`, so it rejected `cas` after the report was already emitted; `disk` had the same exposure. The live source contained this call, so the result was not solely an old installed implementation.
+
+The source-cut schema now names its collecting operation, `gc`. The postphase checks that operation before invoking the generic parser, then retains the existing selected-area, dry-run and language behavior. No CAS status implementation, capacity policy, collection policy, native binary or installed promotion was changed.
+
+The new neutral routing cases include CAS status and dry-run GC, disk status, generic status, verification and dedupe, plus whole, products-only and unrelated-area GC. SQLite independently checks the expected selection. The new boundary test was red on its missing guarded entry in `20261228T044535929Z-31156-ooioo8`. Final run `20261228T044700919Z-41372-2uk1gc` passed 2 tests and 30 assertions, including the actual CAS status handler followed by the postphase in an isolated absent-home context: one JSON report and exit code 0. Existing collector selection and command wiring tests passed in `20261228T044807050Z-53869-crj2l0` (2 tests, 9 assertions).
+
+These are source-level tests. The installed or promoted CLI was not refreshed or rerun, and its end-to-end status remains unverified. No heavy compiler or build was started.

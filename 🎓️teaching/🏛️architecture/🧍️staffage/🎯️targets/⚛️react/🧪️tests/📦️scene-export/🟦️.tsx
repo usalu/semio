@@ -104,6 +104,29 @@ describe("playground model export", () => {
     expect(() => encodePlaygroundModel(scene, "glb", { ...opts, range: { startS: 1, endS: 1, fps: 4 } })).toThrow();
     expect(() => encodePlaygroundModel(scene, "glb", { ...opts, range: { startS: 0, endS: 2, fps: 0 } })).toThrow();
   });
+  it("keeps GLB animation times strictly increasing when sampled and authored keys collide in float32", async () => {
+    const source = { ...scene, animations: [{ id: "timeline", title, durationS: 2, loop: false, times: [0, 1.00000001, 2], events: [], tracks: [{ target: { node: "slot-0", path: "translation" as const }, interpolation: "linear" as const, keys: [0, 1, 2], values: [0, 0, 0, 0, 0, 1, 0, 0, 2] }] }] };
+    const bytes = encodePlaygroundModel(source, "glb", { ...opts, range: { startS: 0, endS: 2, fps: 1 } });
+    const gltf = await new GLTFLoader().parseAsync(buffer(bytes), "");
+    const track = gltf.animations[0]!.tracks.find((item) => item.name.includes("slot-0") && item.name.endsWith(".position"))!;
+    expect([...track.times].every((time, index, times) => index === 0 || time > times[index - 1]!)).toBe(true);
+    expect(gltf.animations[0]!.duration).toBeCloseTo(2, 6);
+    expect(track.values[2]).toBeCloseTo(0, 6);
+    expect(track.values[track.values.length - 1]).toBeCloseTo(2, 6);
+    const validator = await import("gltf-validator");
+    const report = await validator.default.validateBytes(bytes);
+    expect(report.issues.numErrors).toBe(0);
+  });
+  it("retains the post-transition value when colliding GLB step keys round to one timestamp", async () => {
+    const source = { ...scene, animations: [{ id: "timeline", title, durationS: 2, loop: false, times: [0, 1.00000001, 2], events: [], tracks: [{ target: { node: "slot-0", path: "translation" as const }, interpolation: "step" as const, keys: [0, 1, 2], values: [0, 0, 0, 0, 0, 1, 0, 0, 1] }] }] };
+    const gltf = await new GLTFLoader().parseAsync(buffer(encodePlaygroundModel(source, "glb", { ...opts, range: { startS: 0, endS: 2, fps: 1 } })), "");
+    const track = gltf.animations[0]!.tracks.find((item) => item.name.includes("slot-0") && item.name.endsWith(".position"))!;
+    expect([...track.times].every((time, index, times) => index === 0 || time > times[index - 1]!)).toBe(true);
+    const mixer = new AnimationMixer(gltf.scene);
+    mixer.clipAction(gltf.animations[0]!).play();
+    mixer.setTime(1);
+    expect(gltf.scene.getObjectByName("slot-0")?.position.z).toBeCloseTo(1, 6);
+  });
   it("retains step transitions, quaternion interpolation and in-range events", () => {
     const source = { id: "timeline", title, durationS: 2, loop: false, times: [0, 0.3333333334, 2], events: [{ t: 0.5, id: "inside" }, { t: 1.9, id: "outside" }], tracks: [
       { target: { node: "slot-0", path: "translation" } as const, interpolation: "step" as const, keys: [0, 1, 2], values: [0, 0, 0, 1, 0, 0, 2, 0, 0] },

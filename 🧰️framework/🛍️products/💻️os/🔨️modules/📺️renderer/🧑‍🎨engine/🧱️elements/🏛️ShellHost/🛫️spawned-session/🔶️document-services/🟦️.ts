@@ -1,6 +1,8 @@
 /** 🔶️ The document services phase of useSpawnedSession. */
+import { localizedLabelTextV1 } from "../../📣️replay-refusal/🟦️.ts";
+import { applyProgramUtilitiesV1 } from "../../🎯️requested-utility/🟦️.ts";
 import { useCallback, useEffect, useRef } from "../../../⚛️react-port/🟦️.ts";
-import { panelTabKindId, pendingWindowUiNode, windowLayoutWindowIdsV1, type BuiltNode, type UiDirtyScope, type WindowEngagement, type WindowMeasure } from "@semio-tech/framework";
+import { panelTabKindId, pendingWindowUiNode, windowLayoutWindowIdsV1, type BuiltNode, type UiDirtyScope, type WindowMeasure } from "@semio-tech/framework";
 import { focusedProgramKeyV1, programKeyedEntriesV1, withProgramEntriesV1, spawnedProgramViewStateV1, programInputsV1, spawnedGuestBodyKeyOfV1, treeWindowViewFieldsOfProgramV1, spawnedWindowInstanceIdV1 } from "../../🪟️spawned-program/🟦️.ts";
 import type { WindowLayoutNode } from "@semio-tech/ui-layout";
 import { sessionProgramsV1 } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
@@ -27,7 +29,7 @@ export function useDocumentServicesState({ core }: { readonly core: ShellCoreAft
     inferencePortOpeningRef, openDocumentSessionsRef, browserActorUiByRuntimeKeyRef, loadedPluginsRef,
     pluginSupervisorByIdRef, reportRefreshFault, documentServiceInventoryRef, ensureBackboneWorker,
     establishPrimaryWithShardRetry, panel, spawnedIdsRef, focusedProgram, focusedApp, focusedSpawnedId,
-    activeUtilityByWindowIdRef, activeToolIdRef, writeToolRegister, activeWindowIdRef, shellStateRef,
+    activeUtilityByWindowIdRef, activeToolIdRef, writeToolRegister, writeUtilityRegister, activeWindowIdRef, shellStateRef,
     toolRegisters, publishContributions, refreshUi, treeWindowSchedulerRef, spawnedWorkspacesRef
   } = core;
   const focusedBinding = focusedSpawnedId ? panel?.spawnedApps.find(entry => entry.id === focusedSpawnedId) : undefined;
@@ -35,25 +37,28 @@ export function useDocumentServicesState({ core }: { readonly core: ShellCoreAft
   const scopedLayoutRef = useRef(scopedLayout);
   scopedLayoutRef.current = scopedLayout;
   const scopedLayoutKey = scopedLayout === null ? null : JSON.stringify([scopedLayout.owner, scopedLayout.generation, [...scopedLayout.mounted].sort()]);
-  /** 🔁️ The instance each spawned program id last finished a full refresh for: a different instance under the same id means the program was replaced in place. */
-  const refreshedInstanceByProgramRef = useRef(new Map<string, number>());
   const refreshSpawnedUiPass = useCallback(
     async (spawned: SpawnedAppEntry, viewState: ViewModel) => {
+      const workspace = spawnedWorkspacesRef.current.read(spawned);
+      if (!workspace) return;
+      const owners = spawnedIdsRef.current;
+      const replace = <T,>(current: Readonly<Record<string, T>>, entries: readonly (readonly [string, T])[]) =>
+        mergeRecordPreservingIdentity(current, withProgramEntriesV1(current, spawned.id, owners, entries));
       const loadedPlugins = loadedPluginsRef.current;
       const pluginEntry = loadedPlugins.find((entry) => entry.handle.pluginId === spawned.pluginId);
       const plugin = pluginEntry?.handle;
       const app = pluginEntry?.manifest.apps.find((candidate) => candidate.id === spawned.appId);
       if (!plugin || !app) {
         console.warn("[os-shell] refreshSpawnedUi: plugin/app unavailable", { pluginId: spawned.pluginId, appId: spawned.appId });
-        const unavailableWindowId = spawnedWindowInstanceIdV1(spawned.id, "main");
-        publishBuiltNodesV1(builtNodeStoreCacheRef.current, [[`spawned:${unavailableWindowId}`, { ...pendingWindowUiNode(), activity: "idle", component: { type: "text", value: `Plugin unavailable: ${spawned.pluginId}/${spawned.appId}`, emphasize: null, dataAttributes: null } } satisfies BuiltNode]]);
-        dispatch({ type: "SET_SPAWNED_WINDOW_ACTIVITY", value: { [unavailableWindowId]: "idle" } });
-        dispatch({ type: "SET_SPAWNED_WINDOW_ENGAGEMENTS", value: {} });
-        dispatch({ type: "SET_SPAWNED_WINDOW_MEASURES", value: {} });
+        const ids = workspace.windows.map(window => spawnedWindowInstanceIdV1(spawned.id, window.id));
+        const message = localizedLabelTextV1({ en: "Plugin unavailable", de: "Plugin nicht verfügbar" }, uiLocale);
+        const unavailable = { ...pendingWindowUiNode(), activity: "idle", component: { type: "text", value: message + " · " + spawned.pluginId + "/" + spawned.appId, emphasize: null, dataAttributes: null } } satisfies BuiltNode;
+        publishBuiltNodesV1(builtNodeStoreCacheRef.current, ids.map(id => [`spawned:${id}`, unavailable] as const));
+        dispatch({ type: "SET_SPAWNED_WINDOW_ACTIVITY", faults: (current) => replace(current, []), value: (current) => replace(current, ids.map(id => [id, "idle"] as const)) });
+        dispatch({ type: "SET_SPAWNED_WINDOW_ENGAGEMENTS", value: (current) => replace(current, []) });
+        dispatch({ type: "SET_SPAWNED_WINDOW_MEASURES", value: (current) => replace(current, []) });
         return;
       }
-      const workspace = spawnedWorkspacesRef.current.read(spawned);
-      if (!workspace) return;
       const spawnedSeed = `${spawned.pluginId}:${spawned.appId}:${spawned.instanceId}`;
       const ledger = spawnedRefreshLedgerRef.current;
       const cache = ledger.enter(spawned.id, spawnedSeed);
@@ -90,13 +95,13 @@ export function useDocumentServicesState({ core }: { readonly core: ShellCoreAft
       }
       const uiByWindowId = Object.fromEntries(windowKinds.map((kind) => [spawnedWindowInstanceIdV1(spawned.id, kind.id), (cache.get(`window:${kind.id}`)?.value as BuiltNode | undefined) ?? pendingWindowUiNode()] as const));
       const spawnedKeyed = <T,>(byGuestWindowId: Readonly<Record<string, T>>): Readonly<Record<string, T>> =>
-        Object.fromEntries(Object.entries(byGuestWindowId).map(([windowId, value]) => [spawnedWindowInstanceIdV1(spawned.id, windowId), value] as const));
-      const dynamicEngagements = spawnedKeyed((cache.get("engagements")?.value as Readonly<Record<string, WindowEngagement>> | undefined) ?? {});
+        Object.fromEntries(windowKinds.flatMap(({ id }) => Object.hasOwn(byGuestWindowId, id) ? [[spawnedWindowInstanceIdV1(spawned.id, id), byGuestWindowId[id]!] as const] : []));
+      const dynamicEngagements = spawnedKeyed(applyProgramUtilitiesV1(cache, app, windowKinds, spawned.id, writeUtilityRegister));
       const dynamicMeasures = spawnedKeyed((cache.get("measures")?.value as Readonly<Record<string, readonly WindowMeasure[]>> | undefined) ?? {});
       publishBuiltNodesV1(builtNodeStoreCacheRef.current, Object.entries(uiByWindowId).map(([windowId, node]) => [`spawned:${windowId}`, node] as const));
-      dispatch({ type: "SET_SPAWNED_WINDOW_ACTIVITY", value: (current) => mergeRecordPreservingIdentity(current, Object.entries(uiByWindowId).map(([windowId, node]) => [windowId, node.activity] as const)) });
-      dispatch({ type: "SET_SPAWNED_WINDOW_ENGAGEMENTS", value: (current) => mergeRecordPreservingIdentity(current, Object.entries(dynamicEngagements)) });
-      dispatch({ type: "SET_SPAWNED_WINDOW_MEASURES", value: (current) => mergeRecordPreservingIdentity(current, Object.entries(dynamicMeasures)) });
+      dispatch({ type: "SET_SPAWNED_WINDOW_ACTIVITY", faults: (current) => replace(current, []), value: (current) => replace(current, Object.entries(uiByWindowId).map(([windowId, node]) => [windowId, node.activity] as const)) });
+      dispatch({ type: "SET_SPAWNED_WINDOW_ENGAGEMENTS", value: (current) => replace(current, Object.entries(dynamicEngagements)) });
+      dispatch({ type: "SET_SPAWNED_WINDOW_MEASURES", value: (current) => replace(current, Object.entries(dynamicMeasures)) });
       const panelBodies = programKeyedEntriesV1(
         spawned.id,
         Object.fromEntries(panelTabLeaves.filter((tab) => tab.bodyKey).map((tab) => [panelTabKindId(tab.kind), cache.get(`panel:${panelTabKindId(tab.kind)}`)?.value as BuiltNode | undefined] as const)),
@@ -105,14 +110,9 @@ export function useDocumentServicesState({ core }: { readonly core: ShellCoreAft
       dispatch({ type: "SET_PANEL_BODY_STORE_BY_KEY", value: (current) => mergeRecordPreservingIdentity(current, withProgramEntriesV1(current, spawned.id, spawnedIdsRef.current, panelStores)) });
       const toolMeasures = programKeyedEntriesV1(spawned.id, (cache.get("tools")?.value as Readonly<Record<string, readonly WindowMeasure[]>> | undefined) ?? {});
       dispatch({ type: "SET_TOOL_MEASURES_BY_TOOL_ID", value: (current) => mergeRecordPreservingIdentity(current, withProgramEntriesV1(current, spawned.id, spawnedIdsRef.current, Object.entries(toolMeasures))) });
-      const refreshed = refreshedInstanceByProgramRef.current;
-      for (const programId of [...refreshed.keys()]) if (!spawnedIdsRef.current.includes(programId)) refreshed.delete(programId);
       ledger.retire(spawnedIdsRef.current);
-      const replacedInstanceId = refreshed.get(spawned.id);
-      refreshed.set(spawned.id, spawned.instanceId);
-      if (replacedInstanceId !== undefined && replacedInstanceId !== spawned.instanceId) dispatch({ type: "PROGRAM_INSTANCE_REPLACED", programId: spawned.id, replacedInstanceId, liveWindowIds: Object.keys(uiByWindowId) });
     },
-    [toolRegisters, publishContributions, uiLocale, uiTerminology],
+    [toolRegisters, publishContributions, uiLocale, uiTerminology, writeUtilityRegister],
   );
   const refreshSpawnedUiPassRef = useRef(refreshSpawnedUiPass);
   refreshSpawnedUiPassRef.current = refreshSpawnedUiPass;
@@ -134,22 +134,33 @@ export function useDocumentServicesState({ core }: { readonly core: ShellCoreAft
 
   useEffect(() => {
     if (!hostMode || !session) {
-      dispatch({ type: "SET_SPAWNED_WINDOW_ACTIVITY", value: {} });
+      dispatch({ type: "SET_SPAWNED_WINDOW_ACTIVITY", value: {}, faults: {} });
       dispatch({ type: "SET_SPAWNED_WINDOW_ENGAGEMENTS", value: {} });
       dispatch({ type: "SET_SPAWNED_WINDOW_MEASURES", value: {} });
       return;
     }
     const activeSpawned = panel?.spawnedApps.find((entry) => entry.id === panel.activeSpawnedId);
     if (!activeSpawned) {
-      dispatch({ type: "SET_SPAWNED_WINDOW_ACTIVITY", value: {} });
+      dispatch({ type: "SET_SPAWNED_WINDOW_ACTIVITY", value: {}, faults: {} });
       dispatch({ type: "SET_SPAWNED_WINDOW_ENGAGEMENTS", value: {} });
       dispatch({ type: "SET_SPAWNED_WINDOW_MEASURES", value: {} });
       return;
     }
+    const workspace = spawnedWorkspacesRef.current.read(activeSpawned);
+    let live = true;
     void refreshSpawnedUi(activeSpawned, session.viewState).catch((renderError) => {
+      if (!live || !workspace || spawnedWorkspacesRef.current.read(activeSpawned)?.generation !== workspace.generation) return;
       const fault = liveInstanceWindowFaultV1(renderError, pluginSupervisorByIdRef.current[activeSpawned.pluginId], isPluginInstanceRetiredV1);
-      if (fault !== null) dispatch({ type: "SET_SPAWNED_WINDOW_ACTIVITY", value: {}, fault });
+      if (fault === null) return;
+      const owners = spawnedIdsRef.current;
+      const failures = workspace.windows.map(window => [spawnedWindowInstanceIdV1(activeSpawned.id, window.id), fault] as const);
+      dispatch({
+        type: "SET_SPAWNED_WINDOW_ACTIVITY",
+        value: current => mergeRecordPreservingIdentity(current, withProgramEntriesV1(current, activeSpawned.id, owners, [])),
+        faults: current => mergeRecordPreservingIdentity(current, withProgramEntriesV1(current, activeSpawned.id, owners, failures)),
+      });
     });
+    return () => { live = false; };
   }, [panel, refreshSpawnedUi, refreshSpawnedUiPass, session, hostMode, scopedLayoutKey]);
 
   /** 🪟️ The session layout the shell was showing when a spawned program took the canvas — restored

@@ -1,0 +1,18 @@
+[
+  {
+    "locale": "en",
+    "expected": "Checking in is not available for drawings kept in this browser."
+  },
+  {
+    "locale": "de",
+    "expected": "Für Zeichnungen, die in diesem Browser gespeichert sind, gibt es kein Einchecken."
+  },
+  {
+    "locale": "de-CH",
+    "expected": "Für Zeichnungen, die in diesem Browser gespeichert sind, gibt es kein Einchecken."
+  },
+  {
+    "locale": "fr",
+    "expected": "Checking in is not available for drawings kept in this browser. | Für Zeichnungen, die in diesem Browser gespeichert sind, gibt es kein Einchecken."
+  }
+]

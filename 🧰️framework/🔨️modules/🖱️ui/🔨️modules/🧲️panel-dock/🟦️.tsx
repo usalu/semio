@@ -1,8 +1,7 @@
 /** 🧲 Owns the panel dock context, dock targets and the tree-unit drag session shared by panels and tab bars. */
-import { ephemeralBox, ephemeralSet } from "@semio-tech/framework-transient";
 import * as React from "react";
 import { reactHostPort } from "../../🧱️elements/🔌️Ports/⚛️react/🟦️.ts";
-import { panelGhostSessionBridge } from "../../🧱️elements/👻️PanelGhost/🟦️.tsx";
+import { useShellScopeOptional } from "../../🧱️elements/🐚️ShellScope/🟦️.tsx";
 import { type Anchor } from "../⚓️panel-anchor/🟦️.ts";
 
 /** 🎯️ Where a dragged tab lands: `"insert"` places it among `parentPath`'s children at `index` (root when `parentPath` is empty); `"child"` appends it as the last child of the branch tab `parentId` (leaf targets never promote to branches in v1). */
@@ -34,37 +33,69 @@ export interface PanelTreeUnitDragSession {
   readonly label: string;
 }
 
-const activePanelTreeUnitDragSession = ephemeralBox<PanelTreeUnitDragSession | null>("framework.modules.ui.packages.typescript.targets.react.index.tsx.activePanelTreeUnitDragSession", null);
-
-const panelTreeUnitDragListeners = ephemeralSet<() => void>("framework.modules.ui.packages.typescript.targets.react.index.tsx.panelTreeUnitDragListeners");
-
-/** ▶️ Records the active tree-unit drag until drop or dragend. */
-export function beginPanelTreeUnitDrag(session: PanelTreeUnitDragSession): void {
-  activePanelTreeUnitDragSession.current = session;
-  panelGhostSessionBridge?.begin(null);
-  panelTreeUnitDragListeners.forEach((listener) => listener());
+interface DockDrag {
+  session: PanelTreeUnitDragSession | null;
+  finish?: () => void;
+  listeners: Set<() => void>;
 }
 
-/** ⏹️ Clears the active tree-unit drag session. */
-export function endPanelTreeUnitDrag(): void {
-  activePanelTreeUnitDragSession.current = null;
-  panelGhostSessionBridge?.end();
-  panelTreeUnitDragListeners.forEach((listener) => listener());
+const dockDrags = new WeakMap<object, DockDrag>();
+
+function dragFor(owner: object): DockDrag {
+  let drag = dockDrags.get(owner);
+  if (!drag) {
+    drag = { session: null, listeners: new Set() };
+    dockDrags.set(owner, drag);
+  }
+  return drag;
 }
 
-/** 📖️ Returns the in-flight tree-unit drag, if any. */
-export function readActivePanelTreeUnitDrag(): PanelTreeUnitDragSession | null {
-  return activePanelTreeUnitDragSession.current;
+/** 🪟️ All docks of one shell share a drag owner. Standalone docks are independent. */
+export function usePanelDragOwner() {
+  const scope = useShellScopeOptional();
+  const dock = usePanelDockContext();
+  return scope?.rootRef ?? dock;
 }
 
-/** 🔔️ True while a tree-unit drag is in flight — re-renders drop-zone consumers. */
+/** 🧲️ Start one unit transfer and return a cancellation bound to that transfer. */
+export function beginPanelTreeUnitDrag(session: PanelTreeUnitDragSession, owner: object, finish?: () => void): () => void {
+  const drag = dragFor(owner);
+  drag.finish?.();
+  drag.session = session;
+  drag.finish = finish;
+  drag.listeners.forEach(listener => listener());
+  return () => {
+    if (drag.session === session) endPanelTreeUnitDrag(owner);
+  };
+}
+
+/** ⏹️ Retire the transfer before publishing its drop or cancellation. */
+export function endPanelTreeUnitDrag(owner: object): void {
+  const drag = dockDrags.get(owner);
+  if (!drag?.session) return;
+  const finish = drag.finish;
+  drag.session = null;
+  drag.finish = undefined;
+  finish?.();
+  drag.listeners.forEach(listener => listener());
+}
+
+/** 📖️ Read only this dock's transfer. */
+export function readActivePanelTreeUnitDrag(owner: object): PanelTreeUnitDragSession | null {
+  return dockDrags.get(owner)?.session ?? null;
+}
+
+/** 🔔️ Subscribe to the enclosing shell's available destinations. */
 export function usePanelTreeUnitDragActive(): boolean {
+  const owner = usePanelDragOwner();
   return reactHostPort.useSyncExternalStore(
-    (listener) => {
-      panelTreeUnitDragListeners.add(listener);
-      return () => panelTreeUnitDragListeners.delete(listener);
+    listener => {
+      if (!owner) return () => {};
+      const { listeners } = dragFor(owner);
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
     },
-    () => activePanelTreeUnitDragSession.current !== null,
+    () => !!owner && readActivePanelTreeUnitDrag(owner) !== null,
     () => false,
   );
 }

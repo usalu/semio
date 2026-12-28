@@ -27,6 +27,7 @@ pub struct WorksheetInsertInventory {
     pub workbook_part: usize,
     pub relationship_owner: usize,
     pub part_ordinal: usize,
+    pub part_insert_index: usize,
 }
 
 /// 🛡️ Checks original workbook and package references before reserving candidate storage.
@@ -102,7 +103,7 @@ impl WorksheetInsertInventoryCursor {
                     if shape.relationship.index > rows.len() {
                         return Err("worksheet relationship position is outside the original owner");
                     }
-                    self.inventory = Some(WorksheetInsertInventory { workbook_part, relationship_owner, part_ordinal: self.part_ordinal });
+                    self.inventory = Some(WorksheetInsertInventory { workbook_part, relationship_owner, part_ordinal: self.part_ordinal, part_insert_index: shape.part.index });
                     Stage::Part
                 }
                 Stage::Part => {

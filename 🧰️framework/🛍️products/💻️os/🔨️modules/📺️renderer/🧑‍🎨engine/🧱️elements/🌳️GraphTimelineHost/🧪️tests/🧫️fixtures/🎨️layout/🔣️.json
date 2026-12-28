@@ -44,7 +44,7 @@
     }
   ],
   "expected": {
-    "hostPaddingPx": 3.2,
+    "hostPaddingPx": 0,
     "rowHeightPx": 24,
     "graphWidthPx": 64,
     "graphColumnWidthPx": 104,

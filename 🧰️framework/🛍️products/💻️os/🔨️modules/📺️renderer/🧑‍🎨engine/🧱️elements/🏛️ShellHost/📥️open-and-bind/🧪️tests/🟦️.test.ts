@@ -1,5 +1,6 @@
 /** 📥️ A binding Open file gesture keeps the picked file open and answers the asking program with its address. */
 import { expect, test } from "bun:test";
+import { Database } from "bun:sqlite";
 import fixture from "../../🧪️tests/🧫️fixtures/📥️open-and-bind/🔣️.json" with { type: "json" };
 import { openPickedFileV1, type PickedFileFlowPortV1 } from "../../📂️picked-file-opening/🟦️.ts";
 import { boundPickedFileFlowV1, linkedOpenV1, naturalBindV1, openLinkedArtifactV1 } from "../🟦️.ts";
@@ -77,14 +78,26 @@ test("arguments missing either half are a plain open", () => {
 for (const row of fixture.openLinked) {
   test(row.name, async () => {
     const seen: string[] = [];
+    const invokingBefore = !("invokingBefore" in row) || row.invokingBefore !== false;
+    const invokingAfter = !("invokingAfter" in row) || row.invokingAfter !== false;
+    const opened = !("opened" in row) || row.opened !== false;
+    let active = invokingBefore;
     await openLinkedArtifactV1(linkedOpenV1(row.args)!, {
       hasTabs: row.tabs,
+      invokingAlive: () => active,
       isKept: () => row.kept,
-      openKept: async (documentId, show) => { seen.push(`kept:${documentId}:${show ? "shown" : "unseen"}`); },
-      openOther: async () => { seen.push("router"); },
+      openKept: async (documentId, show) => { seen.push(`kept:${documentId}:${show ? "shown" : "unseen"}`); await Promise.resolve(); active = invokingAfter; return opened; },
+      openOther: async () => { seen.push("router"); await Promise.resolve(); active = invokingAfter; },
       returnToInvoker: () => seen.push("returned"),
       dispatch: (action) => seen.push(`then:${action}`),
     });
+    const database = new Database(":memory:");
+    try {
+      const {opening, focus, followUp} = database.query("SELECT ?1 AS opening, ?1 AND ?2 AND ?3 AND ?4 AS focus, ?1 AND ?2 AND ?4 AS followUp")
+        .get(Number(invokingBefore), Number(invokingAfter), Number(row.tabs), Number(opened)) as {opening: number; focus: number; followUp: number};
+      expect([seen.some(event => event.startsWith("kept:") || event === "router"), seen.includes("returned"), seen.some(event => event.startsWith("then:"))])
+        .toEqual([opening, focus, followUp].map(Boolean));
+    } finally {database.close();}
     expect(seen).toEqual(row.expected);
   });
 }

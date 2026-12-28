@@ -1,18 +1,145 @@
 [
- {"args": ["dependencies", "sync", "--all"], "demand": true},
- {"args": ["dependencies", "ensure"], "demand": true},
- {"args": ["cache", "gc"], "demand": true},
- {"args": ["cache", "gc", "--dry-run"], "demand": true},
- {"args": ["run-many", "--projects=repo-mcp", "--targets=build"], "demand": true},
- {"args": ["run", "repo-mcp:build"], "demand": true},
- {"args": ["test", "some/file.test.ts"], "demand": true},
- {"args": ["cargo", "--store=shared", "--", "check"], "demand": true},
- {"args": ["dev", "playground", "raster", "react", "prototype"], "demand": true},
- {"args": ["dev", "mcp"], "demand": false},
- {"args": ["graph"], "demand": false},
- {"args": ["cache", "status"], "demand": false},
- {"args": ["dependencies", "lock", "--all"], "demand": false},
- {"args": ["dependencies"], "demand": false},
- {"args": ["tools", "setup", "all"], "demand": false},
- {"args": [], "demand": false}
+  {
+    "args": [
+      "dependencies",
+      "sync",
+      "--all"
+    ],
+    "demand": true
+  },
+  {
+    "args": [
+      "dependencies",
+      "ensure"
+    ],
+    "demand": true
+  },
+  {
+    "args": [
+      "cache",
+      "gc"
+    ],
+    "demand": true
+  },
+  {
+    "args": [
+      "cache",
+      "gc",
+      "--dry-run"
+    ],
+    "demand": true
+  },
+  {
+    "args": [
+      "run-many",
+      "--projects=repo-mcp",
+      "--targets=build"
+    ],
+    "demand": true
+  },
+  {
+    "args": [
+      "run",
+      "repo-mcp:build"
+    ],
+    "demand": true
+  },
+  {
+    "args": [
+      "test",
+      "some/file.test.ts"
+    ],
+    "demand": true
+  },
+  {
+    "args": [
+      "cargo",
+      "--store=shared",
+      "--",
+      "check"
+    ],
+    "demand": true
+  },
+  {
+    "args": [
+      "dev",
+      "playground",
+      "raster",
+      "react",
+      "prototype"
+    ],
+    "demand": true
+  },
+  {
+    "args": [
+      "dev",
+      "mcp"
+    ],
+    "demand": false
+  },
+  {
+    "args": [
+      "graph"
+    ],
+    "demand": false
+  },
+  {
+    "args": [
+      "cache",
+      "status"
+    ],
+    "demand": false
+  },
+  {
+    "args": [
+      "dependencies",
+      "lock",
+      "--all"
+    ],
+    "demand": false
+  },
+  {
+    "args": [
+      "dependencies"
+    ],
+    "demand": false
+  },
+  {
+    "args": [
+      "tools",
+      "setup",
+      "all"
+    ],
+    "demand": false
+  },
+  {
+    "args": [],
+    "demand": false
+  },
+  {
+    "args": [
+      "components",
+      "describe",
+      "draw",
+      "--profile",
+      "release",
+      "--facet",
+      "model"
+    ],
+    "demand": true
+  },
+  {
+    "args": [
+      "components",
+      "iterate",
+      "draw"
+    ],
+    "demand": false
+  },
+  {
+    "args": [
+      "components"
+    ],
+    "demand": false
+  }
 ]

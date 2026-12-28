@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import {
+  PickLifecycle,
   IMPORT_ARGUMENT_CHUNK,
   IMPORT_ARGUMENT_CHUNK_COUNT,
   IMPORT_ARGUMENT_INDEX,
@@ -146,4 +147,11 @@ export function testFileOpenImportContract(): void {
   assert.deepEqual(long.map((chunk) => chunk.payload.length), [IMPORT_CHUNK_BYTES, IMPORT_CHUNK_BYTES, 7]);
 
   console.log(`file-open-import wire=${fixture.wireCases.length} chunks=${fixture.chunkCases.length} arguments=${fixture.argumentCases.length} extent=${IMPORT_CHUNK_BYTES} oracle=Buffer.byteLength`);
+}
+
+
+{
+  const fixture = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../🧫️fixtures/📤️file-open-import/pick-lifecycle.json"), "utf8"));
+  const lifecycle = new PickLifecycle();
+  for (const row of fixture.cases) assert.equal(lifecycle.apply(row.event, row.sequence), row.accepted, JSON.stringify(row));
 }

@@ -1,0 +1,7 @@
+{
+  "boundMilliseconds": 5000,
+  "deadlineMilliseconds": 1500,
+  "maximumProcesses": 5,
+  "hang": "for(;;){}",
+  "answers": { "text": "answered", "status": 3 }
+}

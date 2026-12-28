@@ -1,0 +1,7 @@
+# Projected admission blocker bf5875
+
+Canonical run `20261228T120553845Z-86781-fwfyrh` reported `command bf5875 (admission pending)` with varying 1,033, 1,254 and 1,329 MB in different samples. Native status identified full ID `bf587568871bf005299134b41d6446b2` as a waiting batch `command`, PID 79146, minimum 1,024 MB, with no ledger grant. A read-only process snapshot (`20261228T121244532Z-6511-dium7q`) identified the still-live command as another ticket’s GIS site acceptance script; canonical PID 86798 was a separate waiting run.
+
+Native `📏️decision/🧾️blockers/🦀️.rs` lines 39–47 describes a projected blocker as an earlier decision of `admit` in the current evaluation for which no ledger grant yet exists. The TypeScript rule matches it. This is a hypothetical ahead charge for that evaluation, not a held 1,329 MB reservation. The same canonical log alternates between evaluations that include the projected waiter and ones that do not; current native status shows it waiting. This is consistent with changes in sampled capacity and does not prove a stranded lease.
+
+Native status `🎫️gate/📖️status/🦀️.rs` lines 190–205 filters queue rows older than `pollMilliseconds * 30` and checks PID/start identity. The TypeScript reader applies the same freshness and identity tests and reclaims stale entries when enabled. The observed waiter is live and fresh, so neither criterion is established. No process, queue row, grant, or source was changed.

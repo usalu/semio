@@ -1,0 +1,3 @@
+# Browser Store restoration
+
+Restored browser-store/🧬️schema/🔣️.json and 🛤️archive-lane/🟦️.ts from matching g1-m20 and g1-m02 bytes using exclusive creation. Their paths, sizes and SHA-256 values are in browser-store-authority.json and browser-store-archive-authority.json. Restore receipts are 20261227T081049202Z-27430-0dvm2q and 20261227T081334392Z-34115-te4uxn. A normalized literal relative-import scan of production Store TS/TSX, excluding tests and stories, returned no missing paths (20261227T081410797Z-35541-yytoy1). It does not validate aliases, types or mounted behavior; no build was run.

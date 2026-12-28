@@ -194,7 +194,13 @@ export async function stroke(page: Page, surface: Locator, point: { x: number; y
       return { key, milliseconds: performance.now() - releaseStarted };
     }),
     surface.getByRole("status").filter({ hasText: /^Edit applied$/ }).waitFor({ timeout: 30_000 }),
-  ]);
+  ]).catch(async (error: unknown) => {
+    if (process.env.RASTER_WORKFLOW_TRACE_BRUSH === "1") console.log("[DIAG-BRUSH] Timeout", JSON.stringify(await page.evaluate(({ selector, x, y }) => {
+      const surface = document.querySelector(selector), hit = document.elementFromPoint(x, y);
+      return { point: { x, y }, canvas: surface?.querySelector("canvas")?.getBoundingClientRect().toJSON(), surface: surface?.outerHTML.slice(0, 6000), selected: [...document.querySelectorAll('[role="treeitem"][aria-selected="true"]')].map(node => ({ text: node.textContent?.trim().slice(0, 200), id: node.id, html: node.outerHTML.slice(0, 1200) })), hit: hit?.outerHTML.slice(0, 1200), cover: [...document.querySelectorAll("[data-semio-document-switch],[inert]")].map(node => node.outerHTML.slice(0, 300)), notices: [...document.querySelectorAll('[data-notice-code],[role="alert"],[role="status"]')].map(node => ({ code: node.getAttribute("data-notice-code"), text: node.textContent?.trim().slice(0, 200) })).filter(row => row.text), receipts: [...document.querySelectorAll("[data-semio-command-receipt]")].map(node => node.getAttribute("data-semio-command-receipt")), log: (window as any).__h?.log?.slice(-10) };
+    }, { selector: surfaceSelector, x, y })));
+    throw error;
+  });
   console.log(`[STAGE] Stroke release to published image asset: ${Math.round(asset.milliseconds)} ms`);
   return asset.key;
 }

@@ -59,8 +59,7 @@ pub fn brush_pointer_move(scene: &mut BoardSceneState, focus: &mut BoardFocusSta
 
 fn drop_preview_effective_dims(style: &BoardStyleState, brush: &BoardBrushState, preview: &DropPreviewSnapshot) -> (NodeShape, f64, f64, f64) {
     if let Some(kind) = style.node_kinds.get(preview.node_kind_id.as_str()) {
-        let radius = brush.brush_node_size * 0.5 * kind.scale;
-        let (width, height) = if kind.shape == NodeShape::Rectangle { (brush.brush_node_size * kind.scale, brush.brush_node_size * kind.scale) } else { (radius * 2.0, radius * 2.0) };
+        let (radius, width, height) = kind.dimensions(brush.brush_node_size);
         return (kind.shape, radius, width, height);
     }
     (preview.shape, preview.radius, preview.width, preview.height)

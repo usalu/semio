@@ -1,4 +1,6 @@
 {
+  "pendingRead": {
+    "previews": [{ "ready": true, "control": "picture" }, { "ready": false, "control": "progress notice" }], "bytes": [137, 80, 78, 71, 13, 10, 26, 10], "action": "importPngFile", "maximumPixels": 16, "maximumBytes": 1024 },
   "pluginId": "raster",
   "instanceId": 17,
   "windowId": "raster-editor",
@@ -88,6 +90,14 @@
       }
     ]
   },
+  "importFeedback": [
+    { "id": "changed", "changes": true, "effects": [], "fallback": false },
+    { "id": "silent-unchanged", "changes": false, "effects": [], "fallback": true },
+    { "id": "localized-notice", "changes": false, "effects": [{ "notify": { "message": "The ZIP could not be read." } }], "fallback": false },
+    { "id": "empty-notice", "changes": false, "effects": [{ "notify": { "message": "" } }], "fallback": true },
+    { "id": "archive-load", "changes": false, "effects": [{ "loadDocument": { "pack": [1], "spr": [2] } }], "fallback": false },
+    { "id": "archive-load-missing-bytes", "changes": false, "effects": [{ "loadDocument": { "pack": [1] } }], "fallback": true }
+  ],
   "importTurns": {
     "files": [
       "first.png",

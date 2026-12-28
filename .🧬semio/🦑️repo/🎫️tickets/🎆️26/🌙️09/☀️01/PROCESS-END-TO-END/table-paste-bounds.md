@@ -1,0 +1,7 @@
+# Bounded HTML table clipboard conversion
+
+The restored m15 implementation accepted unbounded clipboard HTML and expanded table spans without a limit; its `Math.max(...rows)` also scaled with unbounded row count. The authenticated m02 variant provided concrete limits but normalized all whitespace, removed delimiters, and did not preserve the current rectangular quoted output, so its implementation was not copied. Its policy bytes `9731dd47602b718a2547f693d3c462bfc250a1e36d6508ee9483b26c8ecd8796` are used in `📊️table-paste/🔣️.json` with an adjacent policy schema.
+
+The conversion now bounds HTML code units, clipboard item count and blob bytes, rows, columns, expanded span cells, traversed nodes, and final quoted output. It retains the existing CR normalization, escaped quoted fields, span positions, and rectangular padding within the admitted limits. Inputs beyond the policy return no table rather than expanding indefinitely. The live caller still imports the same two functions.
+
+Neutral JSON vectors assert tabs, quotes, embedded line breaks, rectangular rows and spans using JSDOM; Ajv independently validates the limits schema. Focused run `20261228T094642526Z-25908-bccy6v` was red for unbounded row and clipboard items. Final `repo tools exec --light vitest -- run` with ticket `table-paste-vitest.config.mjs`, run `20261228T094753344Z-28885-pevl2c`, passed all six cases including encoded quote expansion and oversized inputs. No browser or Release build was started.

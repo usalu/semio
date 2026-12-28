@@ -39,3 +39,11 @@ Feature: All seven modes draw the selected representation
     Given the flow layers streams, moisture and pathlines after four seconds of developed air
     When the line and thermal views are depicted
     Then the scene gains flow marks and their legends and nothing else
+
+  @id-shared-preparation
+  @level-quick
+  @mode-differential
+  Scenario: Reused preparation preserves every scene
+    Given a pose at three scales and each planar viewpoint
+    When line and solid modes are drawn through the viewer pipeline
+    Then every scene exactly matches its independent depiction

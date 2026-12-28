@@ -293,6 +293,14 @@ impl WorldInteractionAuthority {
                 }
             }
         }
+        if self.blocked.is_none() {
+            if let Some(cancel) = self.pending_cancel.take() {
+                match self.queue.push(cancel) {
+                    Ok(()) => { context.consume_fuel(1); return WorldInteractionAuthorityStep::Pending; }
+                    Err(cancel) => self.pending_cancel = Some(cancel),
+                }
+            }
+        }
         let Some(intent) = self.queue.front().copied() else {
             if let Some(plan) = plan_world3d_camera_settle(session_state, camera_state, generation) {
                 self.active = Some(WorldInteractionActive::Plan { plan, retirement: None });
@@ -327,6 +335,21 @@ impl WorldInteractionAuthority {
         if intent.generation > generation {
             self.faulted = true;
             return WorldInteractionAuthorityStep::Fault;
+        }
+        if intent.phase == WorldInteractionPhase::Cancel && self.engagement_press && selection_state.engagement_cancel && world3d_declares_action(session_state, "worldPointerCancel") {
+            if let Some(window) = session_state.window_instance_id.as_deref() {
+                let mut plan = WorldInteractionPlan::new(session_state.interaction_revision, intent.generation);
+                if let (Some(controller), Some(surface), Some(window)) = (plan.push_string(&session_state.controller_id), plan.push_string(&session_state.surface_id), plan.push_string(window)) {
+                    let action = WorldFlatAction { kind: WorldFlatActionKind::EngagementPointerCancel, strings: [Some(controller), Some(surface), Some(window), None, None, None, None, None], numbers: [0.0; 10] };
+                    if plan.push_action(action) {
+                        self.engagement_press = false;
+                        self.engagement_cancel_followup = true;
+                        self.active = Some(WorldInteractionActive::Plan { plan, retirement: None });
+                        context.consume_fuel(1);
+                        return WorldInteractionAuthorityStep::Pending;
+                    }
+                }
+            }
         }
         if matches!(intent.phase, WorldInteractionPhase::Cancel | WorldInteractionPhase::Close) || intent.phase == WorldInteractionPhase::PointerButton && intent.button == 0 && intent.down {
             self.released_component = None;
@@ -758,6 +781,11 @@ impl WorldInteractionAuthority {
             WorldInteractionActive::Plan { mut plan, retirement } => {
                 if let Some(outcome) = retirement {
                     if plan.close_step() {
+                        if self.engagement_cancel_followup && outcome == WorldInteractionAuthorityStep::Stale {
+                            self.engagement_cancel_followup = false;
+                            return WorldInteractionAuthorityStep::Pending;
+                        }
+                        self.engagement_cancel_followup = false;
                         self.queue.retire_front(plan.generation);
                         return outcome;
                     }
@@ -771,8 +799,13 @@ impl WorldInteractionAuthority {
                         WorldInteractionAuthorityStep::Pending
                     }
                     Ok(WorldInteractionStep::Complete) => {
-                        self.queue.retire_front(plan.generation);
-                        WorldInteractionAuthorityStep::Complete
+                        if self.engagement_cancel_followup {
+                            self.engagement_cancel_followup = false;
+                            WorldInteractionAuthorityStep::Pending
+                        } else {
+                            self.queue.retire_front(plan.generation);
+                            WorldInteractionAuthorityStep::Complete
+                        }
                     }
                     Ok(WorldInteractionStep::Stale) => {
                         self.active = Some(WorldInteractionActive::Plan { plan, retirement: Some(WorldInteractionAuthorityStep::Stale) });

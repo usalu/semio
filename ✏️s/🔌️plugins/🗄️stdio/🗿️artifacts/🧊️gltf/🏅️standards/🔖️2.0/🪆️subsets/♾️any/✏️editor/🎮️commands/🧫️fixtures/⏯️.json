@@ -1,0 +1,66 @@
+{
+  "positionView": {
+    "byteStride": 16,
+    "storedFloats": [1, 2, 3, 900, 4, 5, 6, 901],
+    "positions": [1, 2, 3, 4, 5, 6]
+  },
+  "cases": [
+    {
+      "path": "translation",
+      "kind": "VEC3",
+      "components": 3,
+      "times": [0, 2],
+      "from": "LINEAR",
+      "to": "CUBICSPLINE",
+      "values": [1, 2, 3, 4, 5, 6],
+      "expected": [0, 0, 0, 1, 2, 3, 0, 0, 0, 0, 0, 0, 4, 5, 6, 0, 0, 0],
+      "edits": [
+        { "field": "keyTime", "key": 1, "value": 3, "times": [0, 3], "values": [1, 2, 3, 4, 5, 6] },
+        { "field": "keyTime", "key": 0, "value": 2, "refused": true },
+        { "field": "keyValue", "key": 0, "component": 2, "value": 8, "times": [0, 2], "values": [1, 2, 8, 4, 5, 6] },
+        { "field": "keyDuplicate", "key": 0, "times": [0, 1, 2], "values": [1, 2, 3, 1, 2, 3, 4, 5, 6] },
+        { "field": "keyRemove", "key": 0, "times": [2], "values": [4, 5, 6] }
+      ]
+    },
+    {
+      "path": "weights",
+      "kind": "SCALAR",
+      "components": 1,
+      "times": [0, 1],
+      "from": "CUBICSPLINE",
+      "to": "STEP",
+      "values": [1, 2, 0.1, 0.2, 3, 4, 5, 6, 0.7, 0.8, 7, 8],
+      "expected": [0.1, 0.2, 0.7, 0.8],
+      "edits": [
+        { "field": "keyIncomingTangent", "key": 1, "component": 1, "value": -2, "times": [0, 1], "values": [1, 2, 0.1, 0.2, 3, 4, 5, -2, 0.7, 0.8, 7, 8] },
+        { "field": "keyDuplicate", "key": 1, "times": [0, 1, 2], "values": [1, 2, 0.1, 0.2, 3, 4, 5, 6, 0.7, 0.8, 7, 8, 0, 0, 0.7, 0.8, 0, 0] },
+        { "field": "keyRemove", "key": 0, "refused": true }
+      ]
+    },
+    {
+      "path": "rotation",
+      "kind": "VEC4",
+      "components": 4,
+      "times": [0, 1],
+      "from": "STEP",
+      "to": "CUBICSPLINE",
+      "values": [0, 0, 0, 1, 0, 0, 0, -1],
+      "expected": [0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0],
+      "edits": [
+        { "field": "keyValue", "key": 0, "component": 0, "value": 1, "times": [0, 1], "values": [0.70710677, 0, 0, 0.70710677, 0, 0, 0, -1] },
+        { "field": "keyValue", "key": 0, "component": 3, "value": 0, "refused": true },
+        { "field": "keyOutgoingTangent", "key": 0, "component": 0, "value": 1, "refused": true }
+      ]
+    },
+    {
+      "path": "translation",
+      "kind": "VEC3",
+      "components": 3,
+      "times": [0],
+      "from": "LINEAR",
+      "to": "CUBICSPLINE",
+      "values": [1, 2, 3],
+      "expected": null
+    }
+  ]
+}

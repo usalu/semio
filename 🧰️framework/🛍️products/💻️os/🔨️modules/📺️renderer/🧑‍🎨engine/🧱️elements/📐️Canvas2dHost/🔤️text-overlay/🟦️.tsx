@@ -1,6 +1,6 @@
 /** 🔤️ The DOM field of the canvas text overlay: an unpainted native textarea owns composition, clipboard and undo; caret, selection, pointer and line keys follow the engine lines the canvas paints. */
 import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "../../⚛️react-port/🟦️.ts";
-import { usePrefersReducedMotion } from "../../🌐️World3dHost/⏯️tool-run-trace/🟦️.tsx";
+import { usePrefersReducedMotion } from "../../⏯️tool-run-trace/🟦️.tsx";
 import { canvas2dLayerRecords, parseTextOverlay, textOverlayAdmits, textOverlayCaret, textOverlayCaretSegment, textOverlayLine, textOverlayLineBounds, textOverlayOffsetAt, textOverlayPlacement, textOverlaySelectionPieces, TextOverlaySession, textOverlayVertical, type TextOverlay, type TextOverlayEvent, type TextOverlayLine } from "@semio-tech/framework";
 
 /** 🔎️ Reads the overlay a canvas publishes on whichever of its `meta` layers carries one. */

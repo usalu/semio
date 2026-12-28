@@ -9,6 +9,10 @@
     "🔌️plugin-modules/answer/answer.core2.wasm",
     "index.html"
   ],
+  "unpackedSizeCases": [
+    { "lengthDelta": -1, "code": "corrupt" },
+    { "lengthDelta": 1, "code": "corrupt" }
+  ],
   "faults": [
     {
       "damage": "missing",
@@ -28,12 +32,34 @@
     "deliveredBytes": 400,
     "parallelParts": 3
   },
+  "rangeRefusal": {
+    "status": 416,
+    "partRequests": 3
+  },
   "cacheFaults": [
     "match",
     "read",
     "delete"
   ],
   "manifestFailureStatus": 503,
+  "manifestRecovery": [
+    {
+      "response": "reset",
+      "code": "network",
+      "alerts": {
+        "en": "The program could not be loaded. Check the connection.",
+        "de": "Das Programm konnte nicht geladen werden. Bitte die Verbindung prüfen."
+      }
+    },
+    {
+      "response": "invalid-json",
+      "code": "corrupt",
+      "alerts": {
+        "en": "A part of the program is damaged: 🧾️packed.json",
+        "de": "Ein Teil des Programms ist beschädigt: 🧾️packed.json"
+      }
+    }
+  ],
   "scopes": [
     "page-a",
     "page-b"

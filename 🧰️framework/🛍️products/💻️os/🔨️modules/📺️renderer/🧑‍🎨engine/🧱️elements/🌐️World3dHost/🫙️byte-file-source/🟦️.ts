@@ -1,49 +1,111 @@
 /** 🫙️ Where a mesh loader reads a model that a scene names by reference: the file is read blob by blob from this device's
  * store, asking the shared sources for what is missing, and handed to the loader as an object URL.
  * @see ../../../../../🏪️store/👷️worker/🫧️blob-transfer/🙋️want/🟦️.ts */
-import { parseByteFileUrl, readByteFile } from "../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
+import { worldMeshProgressEvents } from "../⏳️mesh-loading/📏️progress/🟦️.ts";
+import { parseByteFileUrl, visitByteFileBlobs } from "../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
 import { fetchWantedBlobBytes } from "../../../../../🏪️store/👷️worker/🫧️blob-transfer/🙋️want/🟦️.ts";
 import { browserBlobStore, type BrowserBlobStore } from "../../../../../🏪️store/👷️worker/🧱️blob-cache/🗄️store/🟦️.ts";
 
 export type ByteFileSourceHost = Readonly<{ store: Pick<BrowserBlobStore, "get">; missing: typeof fetchWantedBlobBytes }>;
 
-type Entry = { pending: Promise<void>; url?: string; error?: unknown; read: number; total: number };
+type Entry = {
+  pending: Promise<void>;
+  controller: AbortController;
+  settled: boolean;
+  url?: string;
+  error?: unknown;
+  read: number;
+  total: number;
+};
 
-/** 🗃️ One object URL per named file for as long as the page lives; a failed read is forgotten so that it can be asked again.
- * `suspend` answers in the React Suspense way: the URL, or a thrown promise, or the thrown failure. */
+/** 🗃️ Shares a replicated byte-file read until its last consumer releases it. Completed object URLs stay available to the page. */
 export function byteFileSources(host: () => ByteFileSourceHost) {
   const entries = new Map<string, Entry>();
+  const owners = new Map<string, number>();
+  const retain = (url: string) => {
+    owners.set(url, (owners.get(url) ?? 0) + 1);
+    let active = true;
+    return () => {
+      if (!active) return;
+      active = false;
+      const count = owners.get(url)!;
+      if (count > 1) {
+        owners.set(url, count - 1);
+        return;
+      }
+      owners.delete(url);
+      const entry = entries.get(url);
+      if (!entry || entry.url) return;
+      queueMicrotask(() => {
+        if (owners.has(url) || entries.get(url) !== entry || entry.url) return;
+        entries.delete(url);
+        worldMeshProgressEvents.update();
+        if (!entry.settled) entry.controller.abort();
+      });
+    };
+  };
   const open = (url: string): Entry => {
     const known = entries.get(url);
     if (known) return known;
     const file = parseByteFileUrl(url);
     if (file === null) throw new Error(`not a byte file URL: ${url}`);
-    const entry: Entry = { pending: Promise.resolve(), read: 0, total: file.byteSize };
+    const controller = new AbortController();
+    const entry: Entry = { pending: Promise.resolve(), controller, settled: false, read: 0, total: file.byteSize };
     entries.set(url, entry);
+    worldMeshProgressEvents.update();
+    const signal = controller.signal;
     entry.pending = (async () => {
       const { store, missing } = host();
-      const load = async (hash: string) => (await store.get(hash))?.bytes ?? (await missing(hash, async () => (await store.get(hash))?.bytes));
-      const bytes = await readByteFile(file, load, { progress: (read) => (entry.read = read) });
-      entry.url = URL.createObjectURL(new Blob([bytes as BlobPart]));
+      const stored = async (hash: string) => {
+        const bytes = (await store.get(hash))?.bytes;
+        signal.throwIfAborted();
+        return bytes;
+      };
+      const load = async (hash: string) => (await stored(hash)) ?? (await missing(hash, () => stored(hash), signal));
+      const parts: Blob[] = [];
+      await visitByteFileBlobs(file, load, (link, bytes) => {
+        if (link.kind !== "chunk") return;
+        parts.push(new Blob([bytes as BlobPart]));
+        entry.read += bytes.byteLength;
+        worldMeshProgressEvents.update();
+      }, signal);
+      signal.throwIfAborted();
+      entry.url = URL.createObjectURL(new Blob(parts));
     })().catch((error: unknown) => {
       entry.error = error;
+    }).finally(() => {
+      entry.settled = true;
+      worldMeshProgressEvents.update();
     });
     return entry;
   };
   return {
+    retain,
     async load(url: string): Promise<string> {
-      const entry = open(url);
-      await entry.pending;
-      if (entry.url !== undefined) return entry.url;
-      entries.delete(url);
-      throw entry.error;
+      const release = retain(url);
+      try {
+        const entry = open(url);
+        await entry.pending;
+        if (entry.url !== undefined) return entry.url;
+        throw entry.error;
+      } finally {
+        release();
+      }
     },
     suspend(url: string): string {
       const entry = open(url);
       if (entry.url !== undefined) return entry.url;
-      if (entry.error === undefined) throw entry.pending;
-      entries.delete(url);
+      if (!entry.settled) throw entry.pending;
       throw entry.error;
+    },
+    resetFailed(url: string): void {
+      const entry = entries.get(url);
+      if (entry?.settled && !entry.url) entries.delete(url);
+    },
+    resolvedUrl(url: string): string | undefined { return entries.get(url)?.url; },
+    downloading(url: string) {
+      const entry = entries.get(url);
+      return entry && !entry.settled ? { key: url, read: entry.read, total: entry.total } : undefined;
     },
     progress(url: string): Readonly<{ read: number; total: number }> | undefined {
       const entry = entries.get(url);

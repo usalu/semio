@@ -128,3 +128,6 @@ fn paged_original_jpeg_preserves_donor_and_matches_independent_decoder(){
     }
     assert!(decoder.progress().done);drain(decoder);
 }
+
+#[path="🎞️bands/🦀️.rs"]
+mod bands;

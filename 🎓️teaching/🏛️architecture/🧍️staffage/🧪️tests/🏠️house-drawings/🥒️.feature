@@ -83,3 +83,11 @@ Feature: An architectural drawing is depicted mirrored, with its cut in the heav
     Given the U-shaped volume at 1:100 and sections T-T whose drawn cut is the turned cut, shifted by 0.05 and 0.2 m along it, or the cut of the unturned plane
     When the rule volumes-drawing-cut checks them
     Then the distance of the drawn cut from the turned cut of the volume in paper millimetres equals the shapely distance and only the shift of 0.2 m and the unturned cut are findings
+
+  @id-paper-mask
+  @level-quick
+  @mode-differential
+  Scenario: A mask keeps a hatched field clear for a label without an outline
+    Given a plan with a hatched field 4 m by 2 m at 1:100 and a mask 1 m wide across it
+    When the plan is depicted in a line and a solid view and the asset is validated
+    Then the mask is filled in the paper tone and never stroked, the hatch and the outline of the field lose what shapely subtracts, and a mask outside a drawing or without fill is refused

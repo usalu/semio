@@ -153,7 +153,7 @@ impl<'ctx> PointerCtx<'ctx> {
         Ok(())
     }
 
-    pub async fn finish_tree_drag(&mut self, x: f32, y: f32, input: &mut InputState<ActionDescriptor>) -> Result<(), String> {
+    pub async fn finish_tree_drag(&mut self, x: f32, y: f32, input: &mut InputState<ActionDescriptor>, theme: &Theme) -> Result<(), String> {
         let Some(drag) = self.input.tree_drag.take() else {
             return Ok(());
         };
@@ -163,28 +163,22 @@ impl<'ctx> PointerCtx<'ctx> {
             return Ok(());
         }
         semio_renderer_wgpu_scene_render::cancel_canvas_catalogue_drag(input);
-        let surfaces = self.surfaces.node_graph_states.iter().map(|(id, surface)| (id.as_str(), surface.bounds, surface.controller_id.as_str())).collect::<Vec<_>>();
-        if let Some(action) = semio_renderer_wgpu_engine_graph::node_graph::node_graph_insert_drop_action(x, y, &drag.drag_data, &surfaces) {
-            semio_renderer_wgpu_engine_graph::node_graph::node_graph_clear_all_ghost_widgets();
-            self.surfaces.clear_world3d_catalogue_drop_previews();
-            self.as_actions().dispatch_action(action).await?;
-            return Ok(());
-        }
-        if let Some(action) = semio_renderer_wgpu_engine_graph::node_graph::node_graph_flow_widget_drop_action(x, y, &drag.drag_data, &surfaces) {
-            semio_renderer_wgpu_engine_graph::node_graph::node_graph_clear_all_ghost_widgets();
-            self.surfaces.clear_world3d_catalogue_drop_previews();
-            self.as_actions().dispatch_action(action).await?;
-            return Ok(());
-        }
-        if let Some(action) = self.surfaces.world3d_catalogue_drop_action(x, y, &drag.drag_data) {
-            semio_renderer_wgpu_engine_graph::node_graph::node_graph_clear_all_ghost_widgets();
-            self.surfaces.clear_world3d_catalogue_drop_previews();
-            self.as_actions().dispatch_action(action).await?;
-            return Ok(());
-        }
-        if let Some(action) = semio_renderer_wgpu_engine_graph::node_graph::node_graph_catalogue_drop_action(x, y, &drag.drag_data, &surfaces) {
-            semio_renderer_wgpu_engine_graph::node_graph::node_graph_clear_all_ghost_widgets();
-            self.surfaces.clear_world3d_catalogue_drop_previews();
+        let target = self.input.scene_pointer_target_at(x, y, input, theme);
+        let action = target.as_ref().and_then(|owner| {
+            let graph = self.surfaces.graph_drop_surface(Some(owner), x, y);
+            if graph.is_none() {
+                return self.surfaces.world3d_catalogue_drop_action(Some(owner), x, y, &drag.drag_data);
+            }
+            use semio_renderer_wgpu_engine_graph::node_graph::{node_graph_insert_drop_action, node_graph_flow_widget_drop_action, node_graph_catalogue_drop_action};
+            let mut action = node_graph_insert_drop_action(x, y, &drag.drag_data, graph.as_slice())
+                .or_else(|| node_graph_flow_widget_drop_action(x, y, &drag.drag_data, graph.as_slice()))
+                .or_else(|| node_graph_catalogue_drop_action(x, y, &drag.drag_data, graph.as_slice()))?;
+            scope_action_to_surface(&mut action, &owner.window_id, Some(&owner.surface_id));
+            Some(action)
+        });
+        semio_renderer_wgpu_engine_graph::node_graph::node_graph_clear_all_ghost_widgets();
+        self.surfaces.clear_world3d_catalogue_drop_previews();
+        if let Some(action) = action {
             self.as_actions().dispatch_action(action).await?;
             return Ok(());
         }
@@ -197,8 +191,6 @@ impl<'ctx> PointerCtx<'ctx> {
                 }
             }
         }
-        semio_renderer_wgpu_engine_graph::node_graph::node_graph_clear_all_ghost_widgets();
-        self.surfaces.clear_world3d_catalogue_drop_previews();
         Ok(())
     }
 
@@ -311,7 +303,7 @@ impl<'ctx> PointerCtx<'ctx> {
         }
         let owner = Some((session.plugin_id.clone(), session.instance_id));
         let mounted: Vec<WindowScopeInstanceV1> = self.dock.dock.window_instances().into_iter().map(|(id, window_kind_id)| WindowScopeInstanceV1 { id, window_kind_id }).collect();
-        let focused = self.windows.active_window_id.clone().or_else(|| session.view_state.window_id.clone());
+        let focused = self.windows.active_window_id.clone();
         if descriptor.action == semio_framework::SET_ACTIVE_UTILITY_ACTION_ID {
             let Some(utility_id) = descriptor.args.as_ref().and_then(|args| args.get("utilityId")).and_then(|value| value.as_str()).map(str::to_owned) else {
                 return Ok(false);

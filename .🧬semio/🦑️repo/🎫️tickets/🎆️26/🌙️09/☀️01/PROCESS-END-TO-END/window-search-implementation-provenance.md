@@ -1,0 +1,7 @@
+# WindowSearch implementation comparison
+
+Live implementation initially measured 42,797 bytes SHA-256 `4c8bafc4dc3643f967875bbb3b9f513f7b49814e46316b72da40bc448fe201cc`. Managed fleet mesh read identified g1-m02 candidate, 45,579 bytes SHA-256 `2489a22ecc48b3f0921c85235fbccab39248ae058122a1e92f1dc688205f7771`; its consumer and ownership fixture differ from the live test, so this is not proof of compatibility. A digest-verified temporary copy was provided at `🗑️generated/search-m02.tsx` to the coordinator.
+
+The m02 candidate scopes input lookup by explicit event owner, focused window or unique active window and threads event targets through Space, printable-key, Escape and draft routing. It tracks selected row identity, supports expanded-list arrow navigation and closed-space confirmation, and retires drafts across session transitions via `previousSession`. It also adds unrelated `surface` and `focusOnActivate` API; changes must be reviewed against concurrent live work, not blindly copied.
+
+The m06/m10/m14 implementation SHA-256 `39a3f1f58b473e1558972379cd088207d97e0765cf56b1fdac195193883fcf14` retains global lookup and lacks session reset and identity selection. m21 SHA-256 `c487709c08e578d7731fb8e36e2bae1f63a2accacfb515d47fff8b814224e361` includes target lookup and identity/navigation handling but lacks the session transition reset. No tests were run or product source changed in this audit.

@@ -1,0 +1,1 @@
+{ "name": "a closed session keeps no document bytes", "heldArchiveBytes": 1048576, "pendingBytes": 4096, "pending": 2, "after": { "heldArchive": null, "pendingBytes": 0, "pending": 0, "port": null } }

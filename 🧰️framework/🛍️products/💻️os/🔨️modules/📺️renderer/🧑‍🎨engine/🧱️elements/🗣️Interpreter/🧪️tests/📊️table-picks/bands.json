@@ -1,0 +1,6 @@
+[
+  {"props":{"frozenRows":1,"frozenColumns":2,"keyboardEnd":{"row":2,"column":3}},"expected":[1,2,{"row":2,"column":3}]},
+  {"props":{},"expected":[0,0,null]},
+  {"props":{"frozenRows":-1,"frozenColumns":1.5,"keyboardEnd":{"row":0,"column":-1}},"expected":[0,0,null]},
+  {"props":{"frozenRows":8,"frozenColumns":4,"keyboardEnd":{"row":4294967296,"column":0}},"expected":[0,0,null]}
+]

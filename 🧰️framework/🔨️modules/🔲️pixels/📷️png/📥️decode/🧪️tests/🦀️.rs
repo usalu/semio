@@ -298,3 +298,22 @@ fn png_steady_inflate_receipts_fit_finite_copy_stock() {
         drain(decoder);
     }
 }
+
+#[test]
+fn filters_resume_with_exact_small_work_grants(){
+ let fixture:serde_json::Value=serde_json::from_str(include_str!("../🏃️batch/🧪️tests/png-filters.json")).unwrap();
+ for row in fixture["rows"].as_array().unwrap(){
+  let data:Vec<u8>=serde_json::from_value(row["data"].clone()).unwrap();let expected:Vec<u8>=serde_json::from_value(row["rgba"].clone()).unwrap();assert_eq!(oracle(&data).pixels,expected);
+  let mut decoder=job(PngDecodeInput{data,max_pixels:8,max_bytes:67108864,max_chunks:65536});
+  for _ in 0..100000{if decoder.progress().phase=="filtering"{break}let grant=grant(&decoder);advance_with(&mut decoder,grant).unwrap();}
+  assert_eq!(decoder.progress().phase,"filtering");let before=decoder.column;let g=grant(&decoder);let(turn,performed)=effect::with_effect(g,0,&mut None,|effect|{let turn=decoder.advance(effect);(turn,effect.performed_work())});let(progress,receipt)=turn.unwrap();assert_eq!(progress.phase,"filtering");assert_eq!(decoder.column,before);assert_eq!(performed,0);assert_eq!(receipt.copied_items,0);
+  while decoder.progress().phase=="filtering"{let grant=grant(&decoder);let prior=decoder.progress().work;let(turn,performed)=effect::with_effect(grant,3,&mut None,|effect|{let turn=decoder.advance(effect);(turn,effect.performed_work())});let(progress,receipt)=turn.unwrap();assert!(performed>0&&performed<=3);assert_eq!(u128::from(progress.work-prior),performed);assert!(receipt.fits(grant));}
+  finish(&mut decoder,1).unwrap();let image=output(&mut decoder);assert_eq!(image.pixels,expected);drain(decoder);drain(image);
+ }
+}
+
+#[test]
+fn filtering_cancellation_stops_before_more_row_work(){
+ let fixture:serde_json::Value=serde_json::from_str(include_str!("../🏃️batch/🧪️tests/png-filters.json")).unwrap();let data:Vec<u8>=serde_json::from_value(fixture["rows"][9]["data"].clone()).unwrap();let mut decoder=job(PngDecodeInput{data,max_pixels:8,max_bytes:67108864,max_chunks:65536});
+ for _ in 0..100000{if decoder.progress().phase=="filtering"{break}let grant=grant(&decoder);advance_with(&mut decoder,grant).unwrap();}assert_eq!(decoder.progress().phase,"filtering");let before=decoder.current.clone();decoder.cancel();let grant=grant(&decoder);assert!(matches!(advance_with(&mut decoder,grant),Err(PngDecodeError::Cancelled)));assert_eq!(decoder.current,before);drain(decoder);
+}

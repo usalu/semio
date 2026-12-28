@@ -19,10 +19,60 @@ macro_rules! retained_row_id {
 
 retained_row_id!(Puzzle2dHandle, Puzzle2dNode, Puzzle2dEdge, Puzzle2dTargetRegion);
 
+type KindKeyText = PagedUtf8<{ usize::MAX }>;
+
+/// 🔑️ Authored rules are identified by their catalog and rule ID; board rules are identified by their kind pair.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Puzzle2dCompatibilityIdentity<'a> {
+    Pair(&'a KindKeyText, &'a KindKeyText),
+    Authored(&'a KindKeyText, &'a KindKeyText),
+}
+
+impl<'a> Puzzle2dCompatibilityIdentity<'a> {
+    /// 🧭️ Selects the authored identity only when both owner and ID are present.
+    pub fn from_parts(source: &'a KindKeyText, target: &'a KindKeyText, catalog: Option<&'a KindKeyText>, id: Option<&'a KindKeyText>) -> Self {
+        match (catalog, id) {
+            (Some(catalog), Some(id)) => Self::Authored(catalog, id),
+            _ => Self::Pair(source, target),
+        }
+    }
+
+    fn parts(&self) -> (u8, &'a KindKeyText, &'a KindKeyText) {
+        match *self {
+            Self::Pair(source, target) => (0, source, target),
+            Self::Authored(catalog, id) => (1, catalog, id),
+        }
+    }
+}
+
+impl RetainedKeyBytes for Puzzle2dCompatibilityIdentity<'_> {
+    fn key_len(&self) -> usize {
+        let (_, first, second) = self.parts();
+        1 + kind_pair_key_len(first, second)
+    }
+
+    fn key_byte(&self, at: usize) -> u8 {
+        let (tag, first, second) = self.parts();
+        at.checked_sub(1).map_or(tag, |at| kind_pair_key_byte(first, second, at))
+    }
+
+    fn key_byte_step(&self, at: usize, cursor: &mut RetainedKeyByteCursor) -> Poll<u8> {
+        let (tag, first, second) = self.parts();
+        at.checked_sub(1).map_or(Poll::Ready(tag), |at| kind_pair_key_byte_step(first, second, at, cursor))
+    }
+}
+
+impl Puzzle2dKindCompatibility {
+    /// 🏷️ Borrows the identity used by both cold and retained mutations.
+    pub fn identity(&self) -> Puzzle2dCompatibilityIdentity<'_> {
+        Puzzle2dCompatibilityIdentity::from_parts(&self.source, &self.target, self.catalog_id.as_ref(), self.id.as_ref())
+    }
+}
+
 impl RetainedKeyBytes for Puzzle2dKindCompatibility {
-    fn key_len(&self) -> usize { kind_pair_key_len(&self.source, &self.target) }
-    fn key_byte(&self, at: usize) -> u8 { kind_pair_key_byte(&self.source, &self.target, at) }
-    fn key_byte_step(&self, at: usize, cursor: &mut RetainedKeyByteCursor) -> Poll<u8> { kind_pair_key_byte_step(&self.source, &self.target, at, cursor) }
+    fn key_len(&self) -> usize { self.identity().key_len() }
+    fn key_byte(&self, at: usize) -> u8 { self.identity().key_byte(at) }
+    fn key_byte_step(&self, at: usize, cursor: &mut RetainedKeyByteCursor) -> Poll<u8> { self.identity().key_byte_step(at, cursor) }
 }
 
 pub const PUZZLE_2D_SCHEMA: &str = "board.ports.directed.v1";
@@ -264,6 +314,12 @@ pub struct Puzzle2dKindCompatibility {
     #[value(default)]
     pub important: bool,
     pub specificity: Puzzle2dCompatSpecificity,
+    #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<PagedUtf8<{ usize::MAX }>>,
+    #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub catalog_id: Option<PagedUtf8<{ usize::MAX }>>,
 }
 
 /// 🏷️ Key/value attribute on a catalog kind (compose `Attribute` parity).
@@ -290,7 +346,9 @@ pub struct Puzzle2dAttribute {
 pub struct Puzzle2dAuthor {
     pub id: PagedUtf8<{ usize::MAX }>,
     pub name: PagedUtf8<{ usize::MAX }>,
-    pub email: PagedUtf8<{ usize::MAX }>,
+    #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub email: Option<PagedUtf8<{ usize::MAX }>>,
     #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Option::is_none"))]
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub role: Option<PagedUtf8<{ usize::MAX }>>,
@@ -355,6 +413,33 @@ impl Default for Puzzle2dHandleTemplate {
     }
 }
 
+/// 🎨️ Authored appearance and unscaled geometry inherited by placements of a catalog kind.
+#[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_dsl_record_derive::DslOwnedReceiving)]
+#[canonical_json(owner=semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "testkit"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "testkit"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub struct Puzzle2dNodeKindPresentation {
+    #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub shape: Option<PagedUtf8<{ usize::MAX }>>,
+    #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub radius: Option<f64>,
+    #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub width: Option<f64>,
+    #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub height: Option<f64>,
+    #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<PagedUtf8<{ usize::MAX }>>,
+    #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub icon_kind: Option<PagedUtf8<{ usize::MAX }>>,
+}
+
 /// 🧩 Type-like node-kind catalog row (compose `Type` parity).
 #[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_dsl_record_derive::DslOwnedReceiving)]
 #[canonical_json(owner=semio_framework_pack_json)]
@@ -367,9 +452,13 @@ pub struct Puzzle2dCatalogNodeKind {
     pub name: PagedUtf8<{ usize::MAX }>,
     pub label: PagedUtf8<{ usize::MAX }>,
     pub description: PagedUtf8<{ usize::MAX }>,
-    pub icon: PagedUtf8<{ usize::MAX }>,
+    #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub icon: Option<PagedUtf8<{ usize::MAX }>>,
     pub image: PagedUtf8<{ usize::MAX }>,
-    pub unit: PagedUtf8<{ usize::MAX }>,
+    #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub unit: Option<PagedUtf8<{ usize::MAX }>>,
     #[cfg_attr(any(test, feature = "testkit"), serde(default, rename = "abstract"))]
     #[value(default, rename = "abstract")]
     pub is_abstract: bool,
@@ -388,6 +477,12 @@ pub struct Puzzle2dCatalogNodeKind {
     #[cfg_attr(any(test, feature = "testkit"), serde(default))]
     #[value(default)]
     pub authors: PagedList<Puzzle2dAuthor, { usize::MAX }>,
+    #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub presentation: Option<Puzzle2dNodeKindPresentation>,
+    #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub variant: Option<PagedUtf8<{ usize::MAX }>>,
 }
 
 /// 🔌️ Port-like handle-kind catalog row (compose `Port` parity).
@@ -415,6 +510,12 @@ pub struct Puzzle2dCatalogHandleKind {
     pub icon: PagedUtf8<{ usize::MAX }>,
     pub color: PagedUtf8<{ usize::MAX }>,
     pub default_wire_kind: PagedUtf8<{ usize::MAX }>,
+    #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<PagedUtf8<{ usize::MAX }>>,
+    #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub catalog_id: Option<PagedUtf8<{ usize::MAX }>>,
 }
 
 /// ➡️ Edge-kind catalog row.
@@ -643,10 +744,19 @@ pub fn puzzle2d_region_invariant(region: &crate::standards::v1::subsets::any::sc
     puzzle2d_finite(&[("region x", region.x), ("region y", region.y), ("region width", region.width), ("region height", region.height)])
 }
 
+/// 📐️ A catalog presentation uses supported shapes and positive finite dimensions.
+pub fn puzzle2d_presentation_invariant(presentation: &Puzzle2dNodeKindPresentation) -> Result<(), String> {
+    puzzle2d_shape("catalog node shape", presentation.shape.as_ref())?;
+    puzzle2d_positive(&[("catalog node radius", presentation.radius), ("catalog node width", presentation.width), ("catalog node height", presentation.height)])
+}
+
 /// 📚️ Kind catalogue bounds: a handle template's finite angle, positive radius and rim parameter `t` within
 /// `0..=1`, a non-negative author rank and a non-negative handle-kind order.
 pub fn puzzle2d_catalogs_invariant(catalogs: &crate::standards::v1::subsets::any::schema::records::Puzzle2dKindCatalogs) -> Result<(), String> {
     for kind in &catalogs.nodes {
+        if let Some(presentation) = &kind.presentation {
+            puzzle2d_presentation_invariant(presentation)?;
+        }
         for template in &kind.handles {
             puzzle2d_finite(&[("template angle", template.angle)])?;
             puzzle2d_positive(&[("template radius", template.radius)])?;

@@ -1,5 +1,5 @@
 """🧷️ Proposes the Cargo.lock of a workspace from its manifests, for packages of our own only; Cargo decides whether the proposal is right.
-Rules: a member (listed, or a path dependency inside the workspace folder that belongs to it) carries all its dependencies; any other package carries normal and build dependencies, optional ones only if they were locked before. A needed external package that the lock lacks is a problem, never added."""
+Rules: an optional dependency is carried if it was locked before, and in the wider proposal also if an enabled feature switches it on; a member (listed, or a path dependency inside the workspace folder that belongs to it) carries all its dependencies; any other package carries normal and build dependencies, optional ones only if they were locked before. A needed external package that the lock lacks is a problem, never added."""
 import collections, glob, os, re
 
 SECTIONS = ('dependencies', 'build-dependencies', 'dev-dependencies')
@@ -74,7 +74,7 @@ class Tree:
         return result
 
     def resolve(self, folder):
-        """📦️ Name, version and dependencies (name, dev, optional, path) of the package in a folder."""
+        """📦️ Name, version and dependencies (name, dev, optional, path, key, features asked for) of the package in a folder."""
         manifest = self.load(os.path.join(folder, 'Cargo.toml'))
         home = self.home(folder, manifest)
         workspace = self.load(os.path.join(home, 'Cargo.toml'))['workspace'] if home else {}
@@ -87,18 +87,92 @@ class Tree:
                     if value.get('workspace'):
                         shared = workspace.get('dependencies', {}).get(name)
                         shared = {'version': shared} if isinstance(shared, str) else dict(shared or {})
-                        value = {**shared, **{k: v for k, v in value.items() if k != 'workspace'}}
+                        value = {**shared, **{k: v for k, v in value.items() if k != 'workspace'}, 'features': [*shared.get('features', []), *value.get('features', [])]}
                         base = home
                     path = os.path.normpath(os.path.join(base, value['path'])) if 'path' in value else None
-                    found.append((value.get('package', name), section == 'dev-dependencies', bool(value.get('optional')), path))
+                    asked = [*value.get('features', []), *(['default'] if value.get('default-features', value.get('default_features', True)) else [])]
+                    found.append((value.get('package', name), section == 'dev-dependencies', bool(value.get('optional')), path, name, asked))
         version = manifest['package'].get('version', '0.0.0')
         if isinstance(version, dict):
             version = workspace.get('package', {}).get('version', '0.0.0')
         return manifest['package']['name'], version, found
 
-    def propose(self, folder, before, focus=()):
+    def joins(self, path, folder, excluded):
+        """🤝️ A path dependency inside the workspace folder that belongs to this workspace is a member too."""
+        return path.startswith(folder + os.sep) and not any(path == e or path.startswith(e + os.sep) for e in excluded) and os.path.isfile(os.path.join(path, 'Cargo.toml')) and self.home(path, self.load(os.path.join(path, 'Cargo.toml'))) == folder
+
+    def switched(self, folder):
+        """🎚️ {package folder: optional dependency keys that enabled features switch on}. Members have all their features on; features unify."""
+        manifest = self.load(os.path.join(folder, 'Cargo.toml'))
+        excluded = [os.path.normpath(os.path.join(folder, e)) for e in manifest.get('workspace', {}).get('exclude', [])]
+        inside = members(folder, manifest) | ({folder} if 'package' in manifest else set())
+        on, weak, asked, seen, todo = collections.defaultdict(set), collections.defaultdict(set), set(), set(), []
+
+        def declared(current):
+            if not os.path.isfile(os.path.join(current, 'Cargo.toml')):
+                return {}, []
+            return self.load(os.path.join(current, 'Cargo.toml')).get('features', {}), self.table(current)[2]
+
+        def follow(current, key, path, features):
+            if path:
+                todo.extend([(path, None), *((path, f) for f in [*features, *weak[current, key]])])
+
+        def switch(current, key):
+            if key not in on[current]:
+                on[current].add(key)
+                for _, dev, optional, path, name, features in declared(current)[1]:
+                    if name == key and optional and (not dev or current in inside):
+                        follow(current, key, path, features)
+
+        def pass_on(current, key, feature):
+            weak[current, key].add(feature)
+            for _, dev, optional, path, name, _ in declared(current)[1]:
+                if name == key and path and (not optional or key in on[current]) and (not dev or current in inside):
+                    todo.append((path, feature))
+
+        todo.extend((current, None) for current in inside)
+        while todo:
+            current, feature = todo.pop()
+            table, dependencies = declared(current)
+            if current not in seen:
+                seen.add(current)
+                for _, dev, optional, path, key, features in dependencies:
+                    if path and current in inside and path not in inside and self.joins(path, folder, excluded):
+                        inside.add(path)
+                        seen.discard(path)
+                        todo.append((path, None))
+                    if not optional and (not dev or current in inside):
+                        follow(current, key, path, features)
+                if current in inside:
+                    todo.extend((current, f) for f in table)
+                    for _, _, optional, _, key, _ in dependencies:
+                        if optional:
+                            switch(current, key)
+            if feature is None or (current, feature) in asked:
+                continue
+            asked.add((current, feature))
+            optionals = {key for _, _, optional, _, key, _ in dependencies if optional}
+            if feature not in table:
+                if feature in optionals:
+                    switch(current, feature)
+                continue
+            for item in table[feature]:
+                if item.startswith('dep:'):
+                    switch(current, item[4:])
+                elif '/' in item:
+                    key, wanted = item.split('/', 1)
+                    if not key.endswith('?') and key in optionals:
+                        switch(current, key)
+                        if key in table:
+                            todo.append((current, key))
+                    pass_on(current, key.rstrip('?'), wanted)
+                else:
+                    todo.append((current, item))
+        return on
+
+    def propose(self, folder, before, focus=(), wide=False):
         """🔮️ For the workspace in `folder` whose lock is `before`: the one-line change for the packages named in `focus` (None when that cannot be),
-        the full proposal, and the problems that forbid the full one."""
+        the full proposal, and the problems that forbid the full one. `wide` also carries the optional dependencies that features switch on."""
         manifest = self.load(os.path.join(folder, 'Cargo.toml'))
         head, parts, tail = blocks(before)
         old = {field(b, 'name'): b for b in parts if not external(b)}
@@ -110,6 +184,7 @@ class Tree:
         inside = members(folder, manifest) | ({folder} if 'package' in manifest else set())
         excluded = [os.path.normpath(os.path.join(folder, e)) for e in workspace.get('exclude', [])]
         problems, new, todo, seen = [], {}, sorted(inside), set()
+        switched = self.switched(folder) if wide else {}
         while todo:
             current = todo.pop()
             if current in seen:
@@ -121,12 +196,12 @@ class Tree:
             name, version, dependencies = self.table(current)
             was = {row.split(' ')[0]: row for row in rows(old.get(name, ''))}
             want = {}
-            for dependency, dev, optional, path in dependencies:
-                if current not in inside and (dev or optional and dependency not in was):
+            for dependency, dev, optional, path, key, _ in dependencies:
+                if current not in inside and (dev or optional and dependency not in was and key not in switched.get(current, ())):
                     continue
                 want[dependency] = path
                 if path:
-                    if current in inside and path not in inside and path.startswith(folder + os.sep) and not any(path == e or path.startswith(e + os.sep) for e in excluded) and os.path.isfile(os.path.join(path, 'Cargo.toml')) and self.home(path, self.load(os.path.join(path, 'Cargo.toml'))) == folder:
+                    if current in inside and path not in inside and self.joins(path, folder, excluded):
                         inside.add(path)
                         seen.discard(path)
                     todo.append(path)

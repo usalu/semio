@@ -1,0 +1,9 @@
+# Replica integrity and restoration
+
+Live Process viewer source at inspection had SHA-256 prefix `2c66264996ec1d92`, lacked ImportedMesh and imported_bounds; captured release cut `b94876e8c49a19da` contained both. Live viewer test `e7be4debd21ed751` lacked imported mesh tests; captured `0a66dfa2e9ae46d9` contained them. Search throughout the live Process tree found no moved imported_bounds or imported_mesh_frame_bounds_include_the_transformed_vertices. The live imported-mesh JSON and third-party oracle already matched the captured hashes `c3107a825db33206` and `4bd4b446b1dab969`. Restored the viewer render chunk, its two tests and its existing framework dependency placement surgically.
+
+The other Process scan found localized_commands_match_fixture at its live original engagement test path; engagement_hint_matches_the_selected_language and stepping_at_a_boundary_preserves_follow_all were absent live and present in the cut. Their implementation is outside this agent scope.
+
+The live generic component wrapper contains a newer site-aware gzip policy and static asset filter absent from the capture; both were preserved. Canonical BuildScript sets SEMIO_STATIC_SITE only when the dev contribution declares site; Process contribution does not. The Process Vite config now supplies the existing staticLocalStorage site policy and the generic builder forwards it to the existing component wrapper. The Process config, builder and test retain all other live changes.
+
+Lightweight checks: Process site policy fixture 1/1; existing gzip and shard tests 5/5; GLB third-party oracle passed; Three.js camera oracle passed. No Cargo, browser, release, or graph tests were run. The installed repo reported a contract mismatch and served these commands through its last coherent sealed implementation; the direct file operations examined the live and captured filesystem paths.

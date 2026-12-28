@@ -5,11 +5,13 @@
 // #endregion 🧲️Header
 
 // #region 🔌️Adapters
+import { surfaceActionArgs } from "../🗣️Interpreter/🌉️scene-host-contract/surface-action.ts";
 import * as React from "../⚛️react-port/🟦️.ts";
 import { useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent as ReactPointerEvent } from "../⚛️react-port/🟦️.ts";
 import { blockListPaletteTargetStepIdV1, type BlockListBlock, type BlockListCommand, type BlockListStep, type ActionDescriptor, type ComponentSceneHostProps } from "@semio-tech/framework";
 import {
   Button,
+  ButtonGroupItem,
   cn,
   ContextMenuController,
   DragHandle,
@@ -22,7 +24,7 @@ import {
   type IconName,
   type UiTranslationKey,
   sharedBorderlessBoxProps } from "@semio-tech/ui-react";
-import { openSurfaceContextMenu, useShellContextMenuFallback, useMapContextMenuSpecs } from "../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
+import { useWindowSurfaceMenuV1, useShellContextMenuFallback, useMapContextMenuSpecs } from "../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
 import { WindowInstanceIdContext } from "../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
 import { blockListCountV1, blockListKeyIntentV1, blockListMoveEventsV1, blockListMoveTargetV1, blockListNamesStepV1, blockListStepKeyV1, blockListStepSelectedV1, blockListOrderV1, blockListPickV1, blockListPositionsV1, blockListSpaceV1, blockListWindowV1, type BlockListIntentV1, type BlockListEventV1, type BlockListPlaceV1 } from "./🧭️model/🟦️.ts";
 import { blockListInsertionAtV1, useBlockListDragV1, type BlockListDragSubjectV1, type BlockListInsertionV1 } from "./🖐️drag/🟦️.ts";
@@ -122,11 +124,11 @@ function RowActions({ api, label }: { readonly api: RowApi; readonly label: stri
   const moreLabel = useLabel("ui.blockList.moreTarget", { target: label });
   return (
     <>
-      <Button aria-label={moreLabel} aria-haspopup="menu" className={cn("shrink-0 px-2", TOUCH_TARGET)} icon="more-horizontal" type="button" variant="outline" tabIndex={api.active ? 0 : -1} onClick={(event: MouseEvent<HTMLElement>) => {
+      <ButtonGroupItem aria-label={moreLabel} aria-haspopup="menu" className={cn("flex-none", TOUCH_TARGET)} icon="more-horizontal" type="button" variant="outline" tabIndex={api.active ? 0 : -1} onClick={(event: MouseEvent<HTMLElement>) => {
         const rect = event.currentTarget.getBoundingClientRect();
         api.onMenu(rect.left, rect.bottom);
       }} />
-      <Button aria-label={`${deleteLabel}: ${label}`} className={cn("shrink-0 px-2", TOUCH_TARGET)} icon="trash-2" type="button" variant="outline" tabIndex={api.active ? 0 : -1} onClick={api.onRemove} />
+      <ButtonGroupItem aria-label={`${deleteLabel}: ${label}`} className={cn("flex-none", TOUCH_TARGET)} icon="trash-2" type="button" variant="outline" tabIndex={api.active ? 0 : -1} onClick={api.onRemove} />
     </>
   );
 }
@@ -215,11 +217,12 @@ export function BlockListHost({ node, onAction, requestContextMenu }: ComponentS
   const windowInstanceId = useContext(WindowInstanceIdContext);
   const surfaceDrag = useUiDriverDragSurface();
   const helpId = useId();
-  const dispatch = useCallback((action: string, args?: Record<string, unknown>) => onAction({ controllerId: node.controllerId, action, args: { surfaceId: node.surfaceId, ...args } }), [node.controllerId, node.surfaceId, onAction]);
+  const dispatch = useCallback((action: string, args?: Record<string, unknown>) => onAction({ controllerId: node.controllerId, action, args: surfaceActionArgs(node.surfaceId, args) }), [node.controllerId, node.surfaceId, onAction]);
   const send = useCallback((action: string, args: Record<string, unknown>) => onAction({ controllerId: node.controllerId, action, args }), [node.controllerId, onAction]);
   const mapContextMenu = useMapContextMenuSpecs(dispatch);
   const shellContextMenuFallback = useShellContextMenuFallback();
   const [menu, setMenu] = useState<{ readonly x: number; readonly y: number; readonly items: readonly ContextMenuItem[]; readonly titleKey: UiTranslationKey } | null>(null);
+  const startMenu = useWindowSurfaceMenuV1(node.controllerId, node.surfaceId, !!scene && (!!requestContextMenu || "local"), setMenu);
   const menuTitle = useLabel(menu?.titleKey ?? "ui.surfaceContextMenu.step");
   const stepsLabel = useLabel("ui.blockList.steps");
   const addStepLabel = useLabel("ui.blockList.addStep");
@@ -607,7 +610,9 @@ export function BlockListHost({ node, onAction, requestContextMenu }: ComponentS
       ...entry("block-list.move-next", moveNextItem, "arrow-down-to-line", () => moveRow(row, "nextStep"), row.kind === "block"),
       { id: "block-list.delete", label: deleteItem, icon: "trash-2", destructive: true, onSelect: () => removeRow(row) },
     ];
-    setMenu({ x, y, items, titleKey: row.kind === "step" ? "ui.surfaceContextMenu.step" : "ui.surfaceContextMenu.block" });
+    void startMenu(scrollRef.current, async (_open, _current, bind) => {
+      setMenu({ x, y, items: bind(items), titleKey: row.kind === "step" ? "ui.surfaceContextMenu.step" : "ui.surfaceContextMenu.block" });
+    });
   };
   /** 🖱️ The surface menu of the empty area: `BlockListScene` names no plugin pick, so `hits` and `selection` stay empty. */
   const onContextMenu = useCallback(
@@ -616,17 +621,18 @@ export function BlockListHost({ node, onAction, requestContextMenu }: ComponentS
       event.preventDefault();
       event.stopPropagation();
       const point = { x: event.clientX, y: event.clientY };
-      void (async () => {
-        const result = await openSurfaceContextMenu(
+      void startMenu(event.currentTarget, async (openMenu) => {
+        const result = await openMenu(
           requestContextMenu,
-          { menu: { id: "blockList", args: null }, surface: { surfaceId: node.surfaceId, kind: "blockList", hits: [], selection: [] }, windowInstanceId: windowInstanceId ?? undefined, point },
+          { menu: { id: "blockList", args: null }, surface: { surfaceId: node.surfaceId, kind: "blockList", hits: [], selection: [] }, point },
           mapContextMenu,
           shellContextMenuFallback,
         );
+        if (!result) return;
         setMenu({ ...point, ...result });
-      })();
+      });
     },
-    [mapContextMenu, node.surfaceId, requestContextMenu, shellContextMenuFallback, windowInstanceId],
+    [startMenu, mapContextMenu, node.surfaceId, requestContextMenu, shellContextMenuFallback, windowInstanceId],
   );
   //#endregion Menu
 

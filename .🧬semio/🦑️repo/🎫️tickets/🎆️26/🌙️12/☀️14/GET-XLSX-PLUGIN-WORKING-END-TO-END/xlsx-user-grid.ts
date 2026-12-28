@@ -48,7 +48,6 @@ async function seat(locale: Locale, journey: string, out: string) {
     }).observe(document, { childList: true, subtree: true, characterData: true, attributes: true });
   });
   page.on("console", message => { if (message.type() === "error" && !matrix.NOISE.test(message.text()) && !message.text().includes("[stallprobe]") && !(process.env.XLSX_STALE_STDIO === "1" && message.text().startsWith(STALE_STDIO))) s.faults.push(`console.error: ${message.text().slice(0, 300)}`); });
-  await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(target.url).origin });
 
   let shots = 0, seenFaults = 0;
   const shot = (name: string) => s.shot(`${String(++shots).padStart(2, "0")}-${name.replace(/\W+/gu, "-")}`);
@@ -156,7 +155,12 @@ async function seat(locale: Locale, journey: string, out: string) {
   };
   const click = async (sheet: string, ref: string, modifiers: "Shift"[] = []) => {
     await reveal(sheet, ref);
-    await cell(sheet, ref).click({ modifiers, timeout: 15_000 });
+    const targetCell = cell(sheet, ref);
+    if (process.env.XLSX_TOUCH && modifiers.length === 0) {
+      await targetCell.tap({ timeout: 15_000 });
+    } else {
+      await targetCell.click({ modifiers, timeout: 15_000 });
+    }
   };
   const editor = async (sheet: string, ref: string) => {
     const input = cell(sheet, ref).locator("input:not([data-table-pending-editor])").first();
@@ -273,13 +277,14 @@ export type Seat = Awaited<ReturnType<typeof seat>>;
 export type Run = (locale: Locale, journey: string, out: string) => Promise<void>;
 
 /** 💺️ Runs a journey body in a fresh browser and closes it whatever happens. */
-export const inBrowser = (body: (j: Seat) => Promise<void>): Run => async (locale, journey, out) => {
+export const inBrowser = (body: (j: Seat) => Promise<void>, { clipboard = true } = {}): Run => async (locale, journey, out) => {
   const j = await seat(locale, journey, out);
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
+    if (clipboard) await j.page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(target.url).origin });
     await Promise.race([body(j), new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(`journey exceeded ${deadline} ms`)), deadline); })]);
   } catch (error) {
-    await j.shot("journey-stopped");
+    await j.shot("journey-stopped").catch(() => undefined);
     throw error;
   } finally {
     clearTimeout(timer);

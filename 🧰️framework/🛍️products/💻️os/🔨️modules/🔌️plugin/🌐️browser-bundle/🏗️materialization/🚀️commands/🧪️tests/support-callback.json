@@ -1,0 +1,6 @@
+{
+  "owners": [
+    "browser-support:preview2",
+    "browser-support:shard"
+  ]
+}

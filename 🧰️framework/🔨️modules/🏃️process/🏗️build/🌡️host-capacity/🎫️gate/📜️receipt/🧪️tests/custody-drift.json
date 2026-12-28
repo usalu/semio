@@ -1,0 +1,16 @@
+{
+  "owner": {"id":"held-1234","pid":41,"startMs":1000,"bootAtMs":500,"admittedAtMs":2000,"operation":"cargo","jobs":1,"cpu":1,"reservedMegabytes":1248,
+    "plan":{"version":1,"id":"held-1234","jobs":1,"cpu":1,"memoryMegabytes":0,"fixedMegabytes":1248,"floorMegabytes":3276}},
+  "fields": ["id","pid","startMs","bootAtMs","admittedAtMs","operation","jobs","cpu","reservedMegabytes","plan","rebuildScope","rebuildScopeMode","processAttachmentMode","mandatoryMegabytes","retainReservation","quiet","lentSinceMs"],
+  "cases": [
+    {"id":"heartbeat","set":{"revision":7,"observedMegabytes":100},"field":null},
+    {"id":"other-holder","set":{"pid":42},"field":"pid"},
+    {"id":"shrunk","set":{"reservedMegabytes":624},"field":"reservedMegabytes"},
+    {"id":"grown","set":{"jobs":2,"cpu":2,"reservedMegabytes":2496},"field":"jobs"},
+    {"id":"replanned","set":{"plan":null},"field":"plan"},
+    {"id":"scoped","set":{"rebuildScope":"held-1234"},"field":"rebuildScope"},
+    {"id":"retained","set":{"retainReservation":true},"field":"retainReservation"},
+    {"id":"quiet","set":{"quiet":true},"field":"quiet"},
+    {"id":"lent","set":{"lentSinceMs":3000},"field":"lentSinceMs"}
+  ]
+}

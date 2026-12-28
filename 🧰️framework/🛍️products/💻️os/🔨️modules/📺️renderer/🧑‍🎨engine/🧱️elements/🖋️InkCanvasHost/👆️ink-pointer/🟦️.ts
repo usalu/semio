@@ -6,9 +6,9 @@ import { useHandleWheelState } from "./🟠️handle-wheel/🟦️.ts";
 // #region InkCanvasHost
 /** 👆️ Builds the pointer, wheel and double click handlers of the ink canvas. */
 export function useInkPointer(core: InkCore2) {
-  const { rootRef, doc, presencePointerRef, publishInkPresenceView, gestureRecognizer, pinchCameraRef, setDraftDoc, dragState, interactive, publishInteractionHover, dispatch, liveGesture, setMarqueePoints, setDragState, commitGesture, takePendingLive, gestureActiveRef, marqueePoints, publishInteractionSelection, abortGesture, isNavigator, setTableEdit, setTextEdit, atomicGesture, handleBlockPointerDown, handlePointerDown, handlePointerDownCapture, handleResizePointerDown } = useAbortGestureState({ core });
-  const { handlePointerCancel, handlePointerMove, handlePointerUp, releaseContact } = useHandlePointerMoveState({ rootRef, doc, presencePointerRef, publishInkPresenceView, gestureRecognizer, pinchCameraRef, setDraftDoc, dragState, interactive, publishInteractionHover, dispatch, liveGesture, setMarqueePoints, setDragState, commitGesture, takePendingLive, gestureActiveRef, marqueePoints, publishInteractionSelection, abortGesture });
-  const { handleDoubleClick, handleWheel } = useHandleWheelState({ rootRef, doc, isNavigator, setDraftDoc, dispatch, interactive, setTableEdit, setTextEdit, publishInteractionSelection, atomicGesture });
+  const { handleBlockPointerDown, handlePointerDown, handlePointerDownCapture, handleResizePointerDown } = useAbortGestureState({ core });
+  const { handlePointerCancel, handlePointerMove, handlePointerUp, releaseContact } = useHandlePointerMoveState(core);
+  const { handleDoubleClick, handleWheel } = useHandleWheelState(core);
   return { handleBlockPointerDown, handleDoubleClick, handlePointerCancel, handlePointerDown, handlePointerDownCapture, handlePointerMove, handlePointerUp, handleResizePointerDown, handleWheel, releaseContact };
 }
 

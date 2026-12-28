@@ -1,0 +1,17 @@
+//! 🧪️ Bounded input descriptors defer package-wide normalization and uniqueness.
+use super::*;
+use semio_plugin::artifact_app_laws::OriginalWorkFixture;
+#[test]
+fn direct_and_archive_descriptors_follow_neutral_cases(){
+ let fixture:serde_json::Value=serde_json::from_str(include_str!("descriptor.json")).unwrap();for case in fixture["cases"].as_array().unwrap(){let files:Files=case["names"].as_array().unwrap().iter().map(|name|(name.as_str().unwrap().to_owned(),vec![1,2,3])).collect();let mut caller=OriginalWorkFixture::new();let grant=OriginalWorkFixture::stock();let mut preflight=DescriptorPreflight::default();caller.work_turn(grant,0,|cx|{assert_eq!(preflight.step(&files,cx)?,DescriptorStep::Pending);Ok(())}).unwrap();let mut result=None;let mut error=false;let mut descriptors=Vec::new();for _ in 0..100000{let turn=caller.work_turn(grant,32,|cx|preflight.step(&files,cx));match turn{Ok(DescriptorStep::File(file))=>descriptors.push(file),Ok(DescriptorStep::Complete(value))=>{result=Some(value);break},Ok(DescriptorStep::Pending)=>{},Err(_)=>{error=true;break}}}let expected=case["kinds"].as_array().unwrap();assert_eq!(descriptors.len(),expected.len());for(index,(descriptor,kind)) in descriptors.iter().zip(expected).enumerate(){assert_eq!(descriptor.ordinal,index);assert_eq!(descriptor.bytes,3);assert_eq!(descriptor.kind,if kind=="archive"{DescriptorKind::Archive}else{DescriptorKind::Direct});}match case["result"].as_str().unwrap(){"direct"=>assert_eq!(result,Some(DescriptorResult::Direct(case["ordinal"].as_u64().unwrap() as usize))),"archive"=>assert_eq!(result,Some(DescriptorResult::NeedsArchive(case["ordinal"].as_u64().unwrap() as usize))),"missing"=>assert_eq!(result,Some(DescriptorResult::MissingDocument)),"normalize"=>assert_eq!(result,Some(DescriptorResult::NeedsNormalization)),"policy"=>assert_eq!(result,Some(DescriptorResult::NeedsPackagePolicy)),"unsafe"=>assert!(error),_=>panic!("fixture outcome")};caller.retire_owned(files,grant);caller.finish();}
+}
+
+#[test]
+fn long_single_path_yields_with_small_physical_work_grants(){
+ let files=vec![(format!("{}.gltf","x".repeat(10240)),vec![1])];let mut preflight=DescriptorPreflight::default();let mut caller=OriginalWorkFixture::new();let grant=OriginalWorkFixture::stock();let mut turns=0;let mut result=None;for _ in 0..100000{let before=preflight.work_done();caller.work_turn(grant,32,|cx|{if let DescriptorStep::Complete(value)=preflight.step(&files,cx)?{result=Some(value)}Ok(())}).unwrap();let spent=preflight.work_done()-before;assert!(spent<=32);turns+=1;if result.is_some(){break}}assert_eq!(result,Some(DescriptorResult::Direct(0)));assert!(turns>100);caller.retire_owned(files,grant);caller.finish();
+}
+
+#[test]
+fn many_files_emit_once_each_and_defer_uniqueness_to_the_package_index(){
+ let files:Files=(0..128).map(|i|(format!("sidecar-{i}.bin"),vec![i as u8])).collect();let mut caller=OriginalWorkFixture::new();let grant=OriginalWorkFixture::stock();let mut preflight=DescriptorPreflight::default();let mut seen=0;let mut turns=0;let mut result=None;for _ in 0..300{caller.work_turn(grant,32,|cx|{match preflight.step(&files,cx)?{DescriptorStep::File(file)=>{assert_eq!(file.ordinal,seen);seen+=1},DescriptorStep::Complete(value)=>result=Some(value),DescriptorStep::Pending=>{}}Ok(())}).unwrap();turns+=1;if result.is_some(){break}}assert_eq!(seen,files.len());assert_eq!(result,Some(DescriptorResult::NeedsPackagePolicy));assert!(turns<=files.len()+2);caller.retire_owned(files,grant);caller.finish();
+}

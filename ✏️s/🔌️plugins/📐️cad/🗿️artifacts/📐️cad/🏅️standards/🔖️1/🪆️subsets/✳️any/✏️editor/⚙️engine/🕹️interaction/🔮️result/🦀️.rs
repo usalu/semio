@@ -5,7 +5,7 @@
 //! window together with its document, so that two open documents never share a slot.
 //! @see [`super::edits`]
 
-use super::edits::{Edit, EditJob, EditRequest, SceneSource};
+use super::edits::{Edit, EditJob, EditProgress, EditRequest, SceneSource};
 use super::{at_end, can_commit, compiled_by_id, evaluate_expr, CadEngagementScratch, CommitRefusal, CommitScene};
 use semio_framework_value::DslValue;
 use semio_s_artifact_cad_cad_interaction_spec::{DefinitionPass, DisplayItemSpec, ExprEnv};
@@ -51,8 +51,8 @@ struct Slot {
     /// 🌍️ The scene revision the held job reads its operands from.
     revision: Option<u64>,
     job: Option<(u64, EditJob)>,
-    /// 📶️ The last reported part of the progress.
-    reported: usize,
+    /// 📶️ The last phase and bucket that triggered a refresh of the tool status.
+    reported: Option<EditProgress>,
     /// 🕰️ When the slot was last used, counted in uses.
     used: u64,
     finished: Option<Arc<Finished>>,
@@ -106,6 +106,11 @@ impl AttachedResult {
     /// 🎯️ The finished edit `key` names, for the commit.
     pub(super) fn outcome(&self, key: u64) -> Option<Outcome> {
         self.view.as_ref()?.finished.as_ref().filter(|finished| finished.key == key).map(|finished| finished.outcome.clone())
+    }
+
+    /// ⛔️ Why the current requested edit was refused.
+    pub(super) fn refusal(&self) -> Option<&CommitRefusal> {
+        self.view.as_ref()?.finished.as_ref()?.outcome.as_ref().err()
     }
 
     /// 🏷️ The value of the path root `result`.
@@ -189,8 +194,12 @@ pub fn take_hop(window: &str) -> bool {
 /// 📶️ Whether the running edit of `window` got visibly further since the last answer.
 pub fn progressed(window: &str) -> bool {
     slots().lock().ok().as_mut().and_then(|slots| slots.get_mut(window)).is_some_and(|slot| {
-        let part = slot.job.as_ref().and_then(|(_, job)| job.progress()).filter(|(_, total)| *total > 0).map_or(0, |(done, total)| done * PROGRESS_PARTS / total);
-        std::mem::replace(&mut slot.reported, part) != part
+        let part = |done: usize, total| done.saturating_mul(PROGRESS_PARTS).checked_div(total).unwrap_or_default();
+        let bucket = slot.job.as_ref().and_then(|(_, job)| job.progress()).map(|progress| match progress {
+            EditProgress::Kernel { done, total } => EditProgress::Kernel { done: part(done, total), total: PROGRESS_PARTS },
+            EditProgress::LoadingSolids { done, total } => EditProgress::LoadingSolids { done: part(done, total), total },
+        });
+        std::mem::replace(&mut slot.reported, bucket) != bucket
     })
 }
 
@@ -301,9 +310,16 @@ pub fn settle(session: &mut CadEngagementScratch, scene: &dyn Fn() -> Arc<Commit
     finished
 }
 
-fn computing(progress: Option<(usize, usize)>) -> DslValue {
-    let share = progress.filter(|(_, total)| *total > 0).map_or(0.0, |(done, total)| done as f64 / total as f64);
-    DslValue::object([("status".to_string(), DslValue::String("computing".into())), ("progress".to_string(), DslValue::float(share))])
+fn computing(progress: Option<EditProgress>) -> DslValue {
+    let share = match progress {
+        Some(EditProgress::Kernel { done, total }) if total > 0 => done as f64 / total as f64,
+        _ => 0.0,
+    };
+    let mut fields = vec![("status".to_string(), DslValue::String("computing".into())), ("progress".to_string(), DslValue::float(share))];
+    if let Some(EditProgress::LoadingSolids { done, total }) = progress {
+        fields.extend([("solidsLoaded".to_string(), DslValue::uint(done as u64)), ("solidCount".to_string(), DslValue::uint(total as u64))]);
+    }
+    DslValue::object(fields)
 }
 
 /// 🏷️ The value of `result` for a finished edit: its status, its measures or the reason it is refused.

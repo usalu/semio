@@ -1,3 +1,5 @@
+import { decodeJsonSyntax } from "../../../../../../../../../🔨️modules/🎒️pack/🔤️json/📥️decode/🟦️.ts";
+import { JsonMemberPolicy } from "../../../../../../../../../🔨️modules/🎒️pack/🔤️json/🧩️members/🟦️.ts";
 import type { ShellAppCommandV1, ShellAppFrameV1 } from "@semio-tech/framework/mcp/channel";
 import type { AgentGuestOperationV1 } from "../../../../🧱️elements/🏛️ShellHost/🌉️agent-artifact-route/📖️guest-calls/🟦️.ts";
 import { type Effect, GUEST_HOST_ANSWER_CEILING_BYTES, guestAnswerPages, type InvocationResponse, type PluginDispatchHintV1, type PluginManifest, SemioFaultError } from "@semio-tech/framework";
@@ -81,6 +83,49 @@ export function retireWgpuDownloads(instanceId: number): void {
   wgpuCompletedDownloads.delete(instanceId);
 }
 
+type WgpuSettlementPage = { readonly token: { readonly receiver: number; readonly operation: bigint; readonly generation: bigint; readonly sequence: number; readonly attempt: number }; readonly lane: number; readonly payload: Uint8Array };
+export type WgpuSettlement = { readonly operation: string; readonly generation: string; readonly sequence: number; readonly attempt: number; readonly status: "succeeded" | "cancelled" | "faulted" | "unconfirmed"; readonly code?: string; readonly message?: string };
+export type WgpuSettlementBatch = { readonly receipts: readonly WgpuSettlement[]; readonly overflow: boolean };
+const wgpuSettlements = new Map<number, { receipts: WgpuSettlement[]; overflow: boolean }>();
+
+/** 🧾️ Projects only terminal pages addressed to this globally allocated instance. */
+export async function observeWgpuSettlements(instance: number, pages: readonly WgpuSettlementPage[]): Promise<void> {
+  for (const page of pages) {
+    if (page.token.receiver !== instance || (page.lane !== 10 && page.lane !== 11)) continue;
+    let status: WgpuSettlement["status"] = "unconfirmed", code: string | undefined, message: string | undefined;
+    try {
+      const body = new TextDecoder("utf-8", { fatal: true }).decode(page.payload);
+      if (page.lane === 10 && body === "typed-operation-complete") status = "succeeded";
+      else if (page.lane === 10 && body === "") status = "cancelled";
+      else {
+        await decodeJsonSyntax(body, JsonMemberPolicy.Reject, { maximumBytes: 65536, maximumNodes: 4096, maximumDepth: 64, chunk: 4096, cancelled: () => false, progress: () => {}, yield: async () => {} });
+        const value: unknown = JSON.parse(body);
+        if (value !== null && typeof value === "object" && !Array.isArray(value)) {
+          const object = value as Record<string, unknown>;
+          if (page.lane === 10 && object.version === 1 && object.kind === "terminal" && typeof object.operationId === "string" && typeof object.generation === "string" && /^\d+$/.test(object.operationId) && /^\d+$/.test(object.generation) && BigInt(object.operationId) === page.token.operation && BigInt(object.generation) === page.token.generation) {
+            if (object.outcome === "complete") status = "succeeded";
+            else if (object.outcome === "cancelled") status = "cancelled";
+            else if (object.outcome === "fault") status = "faulted";
+          } else if (page.lane === 11 && typeof object.code === "string" && object.code.length > 0 && typeof object.message === "string" && typeof object.origin === "string" && typeof object.severity === "string" && typeof object.retryable === "boolean" && object.scope !== null && typeof object.scope === "object" && !Array.isArray(object.scope)) {
+            status = "faulted"; code = object.code; message = object.message;
+          }
+        }
+      }
+    } catch { status = "unconfirmed"; }
+    const queue = wgpuSettlements.get(instance) ?? { receipts: [], overflow: false };
+    if (queue.receipts.length === 64) { queue.receipts = []; queue.overflow = true; }
+    queue.receipts.push({ operation: String(page.token.operation), generation: String(page.token.generation), sequence: page.token.sequence, attempt: page.token.attempt, status, ...(code === undefined ? {} : { code }), ...(message === undefined ? {} : { message }) });
+    wgpuSettlements.set(instance, queue);
+  }
+}
+
+/** 📤️ Takes one instance’s confirmed and refused terminal pages in order. */
+export function takeWgpuSettlements(instance: number): WgpuSettlementBatch {
+  const queue = wgpuSettlements.get(instance) ?? { receipts: [], overflow: false };
+  wgpuSettlements.delete(instance);
+  return queue;
+}
+
 /** 📬️ The wgpu host's half of the typed-operation result exchange.
  *
  * ⚖️ `route_exchange_output` (`⚛️reactor/🔄️turn/🦀️.rs`) publishes a mounted operation's result pages as
@@ -111,6 +156,7 @@ export class WgpuTypedOperationDrive {
     for (const turn of turns) {
       if (this.#hostEffects.has(turn)) continue;
       const scan = scanTypedOperationPages(turn.effects, wgpuCancellationAdmissions);
+      await observeWgpuSettlements(this.instanceId, scan.pages);
       const downloads = turn.effects.filter(effect => { const page = typedOperationResult(effect); return page?.lane === 9 || page?.lane === 11; });
       if (downloads.some(effect => typedOperationResult(effect)?.token.receiver !== this.instanceId)) throw new Error("wgpu-download.receiver-mismatch");
       if (downloads.length) {
@@ -417,6 +463,7 @@ export interface WgpuPluginHandle extends MediaTransportPort {
    * frames and the standing drain's own fault: the wgpu twin of React's `subscribeOperationCompletions` and
    * `subscribeOperationProgress` ({@link takeOperationPublications}). */
   readonly takeOperationPublications: (instanceId: number) => readonly WgpuOperationPublication[];
+  readonly takeOperationSettlements: (instanceId: number) => WgpuSettlementBatch;
   readonly dispose: () => Promise<void>;
 }
 

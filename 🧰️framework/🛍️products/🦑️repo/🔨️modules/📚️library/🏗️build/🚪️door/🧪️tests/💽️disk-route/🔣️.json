@@ -1,0 +1,31 @@
+{
+  "cases": [
+    {
+      "args": [
+        "cache",
+        "disk",
+        "--deadline=8",
+        "--json",
+        "--lang=en"
+      ],
+      "route": "full"
+    },
+    {
+      "args": [
+        "cache",
+        "disk",
+        "--deadline",
+        "8",
+        "--inodes"
+      ],
+      "route": "full"
+    },
+    {
+      "args": [
+        "cache",
+        "unlisted"
+      ],
+      "route": "refused"
+    }
+  ]
+}

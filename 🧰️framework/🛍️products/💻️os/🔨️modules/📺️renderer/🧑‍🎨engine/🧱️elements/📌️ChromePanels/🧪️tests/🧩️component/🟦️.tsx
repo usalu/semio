@@ -163,6 +163,7 @@ describe("Display window taxonomy order", () => {
     const engineRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
     const fixture = JSON.parse(readFileSync(join(engineRoot, "🧪️tests/🧫️fixtures", "🪟️window-lifecycle-template-drag", "🔣️.json"), "utf8"));
     const host: DisplayHostApi = {
+      dragOwner: {},
       windowKinds: [{ id: fixture.displayResolvedOrder.windowKindId, label: "Puzzle 3D", iconId: "puzzle", surfaceKind: "world-3d" }],
       namedLayouts: [],
       userLayouts: [],

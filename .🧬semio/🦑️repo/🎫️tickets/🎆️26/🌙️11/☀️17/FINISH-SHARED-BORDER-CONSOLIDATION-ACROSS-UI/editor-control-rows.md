@@ -1,0 +1,13 @@
+# Editor control rows
+
+The [signature editor](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖋️InkCanvasHost/✒️signature/🖼️view/🟦️.tsx), [canvas text recovery](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔤️type-ahead/🟦️.tsx), [app chooser](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧭️open-with/🟦️.tsx) and [workspace actions](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔗️HubConnection/🏛️workspace/🟦️.tsx) now use shared rows. The signature keeps the drawing, status, edit actions and name form together. The chooser retains native radio labels, and workspace actions wrap together. [Shared wrapping styles](../../../../../../../🧰️framework/🔨️modules/🖱️ui/🎨️styling/🖌️ui/🎨️.css) let long button labels break inside their own cells.
+
+The canvas text buffer measures the available space when opened and when either the pane or the buffer changes size. A constrained buffer scrolls internally. Typing, Escape and expiry of the empty buffer leave focus in another pane.
+
+## Evidence
+
+- [Editor tests](vitest-editor-controls.config.ts) passed 83 cases in four files. Six new assertions initially failed across all four components. The final run includes an additional expiry test. Three.js warned about duplicate imports.
+- [Shared row tests](vitest-row-wrap.config.ts) passed 38 cases in three files. Two existing stylesheet assertions assumed the previous flex shorthand and a single declaration block. They now check wrapping behavior and the height declarations across the base and frame rules.
+- [TypeScript](editor-controls-types.cjs) reported zero diagnostics in eight selected files.
+- [Chromium](editor-controls-browser.cjs) loaded the actual component sources through direct module exports and compiled styles before interaction. [Layout cases](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🪢️editor-controls/controls.json) cover English and German at four sizes with mouse and emulated touch. The original 184 px German layout overflowed by two pixels. All eight final layouts had zero horizontal overflow and zero gaps in the three measured control pairs. At 162 × 66 the recovery frame scrolled vertically and its last button remained reachable. Browser geometry covered the signature and text buffer. The chooser and workspace were exercised with Testing Library.
+- Native linked navigation was compiling, headless routing was waiting for the shared build directory and mounted pane shortcuts were waiting for capacity. The complete cross-platform audit remains open.

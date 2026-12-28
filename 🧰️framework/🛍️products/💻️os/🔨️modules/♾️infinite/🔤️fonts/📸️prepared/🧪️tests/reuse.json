@@ -3,12 +3,12 @@
     {
       "name": "missing",
       "presence": "missing",
-      "expected": "build"
+      "expected": "reject"
     },
     {
       "name": "valid",
       "presence": "valid",
-      "expected": "reuse"
+      "expected": "accept"
     },
     {
       "name": "invalid receipt",

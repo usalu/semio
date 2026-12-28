@@ -10,7 +10,7 @@ import { createPortal } from "react-dom";
 import { cn } from "../../🔨️modules/🏷️class-name-composition/🟦️.ts";
 import { glassClass } from "../../🔨️modules/🌈️surface-presentation/🟦️.ts";
 import { useFlow } from "../../🔨️modules/🧭️flow-direction-context/🟦️.tsx";
-import { useControlAccessibleLabel, useControlTooltipText } from "../🏷️Label/🟦️.tsx";
+import { useControlLabels } from "../🏷️Label/🟦️.tsx";
 import { useShellFloatingSurfaceHost } from "../🐚️ShellScope/🟦️.tsx";
 import { SurfaceScope } from "../🌈️Surface/🟦️.tsx";
 import { resolvePopoverPlacement } from "../🗨️Popover/📍️placement/🟦️.ts";
@@ -27,8 +27,7 @@ const chromeControlTooltipSurfaceClass = cn(
 
 /** 🏷️ Glass menu-tier hover tooltip for chrome controls (outer wrapper avoids Radix-style ref merge loops). */
 export function ChromeControlHint({ id, text, always = false, children }: { readonly id?: string; readonly text?: string; readonly always?: boolean; readonly children: React.ReactElement }): React.ReactNode {
-  const accessibleLabel = useControlAccessibleLabel(id, text);
-  const tooltipText = useControlTooltipText(id, text, { always });
+  const { accessibleLabel, tooltipText } = useControlLabels(id, text, { always });
   const flow = useFlow();
   const floatingHost = useShellFloatingSurfaceHost();
   const tooltipId = React.useId().replace(/[^A-Za-z0-9_-]/g, "");

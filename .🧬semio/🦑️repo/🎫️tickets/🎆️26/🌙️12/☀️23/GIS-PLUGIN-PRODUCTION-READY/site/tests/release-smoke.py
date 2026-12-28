@@ -2,6 +2,7 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
+from gzip import BadGzipFile, GzipFile
 from html.parser import HTMLParser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -10,6 +11,7 @@ import re
 import threading
 from urllib.parse import quote, urljoin, urlsplit
 from urllib.request import Request, urlopen
+from zlib import error as DeflateError
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -27,6 +29,16 @@ class PageAssets(HTMLParser):
         key = {"img": "src", "link": "href", "script": "src"}.get(tag)
         if key and (url := attrs.get(key)) and not urlsplit(url).scheme and not url.startswith("//"):
             self.assets.add(url)
+
+
+def verify_wasm_core(response, path):
+    try:
+        with GzipFile(fileobj=response) as core:
+            assert core.read(8) == b"\x00asm\x01\x00\x00\x00", f"{path} lacks the WebAssembly core header"
+            while core.read(1024 * 1024):
+                pass
+    except (BadGzipFile, EOFError, DeflateError) as error:
+        raise AssertionError(f"{path} contains an invalid gzip stream") from error
 
 
 def check_site(root, require_stdio=False, expected_channel=None):
@@ -55,7 +67,7 @@ def check_site(root, require_stdio=False, expected_channel=None):
             modules = {"gis": "/🔌️plugin-modules/🌍️gis"}
             if require_stdio:
                 modules["stdio"] = "/🔌️plugin-modules/🗄️stdio"
-            channels, manifests = set(), {}
+            channels, manifests, cores = set(), {}, set()
             for plugin, directory in modules.items():
                 descriptor_path = directory + "/🔣️.json"
                 with request(descriptor_path) as response:
@@ -66,23 +78,27 @@ def check_site(root, require_stdio=False, expected_channel=None):
                 channels.add(descriptor["executionProtocol"]["appChannelVersion"])
                 engines = {name for name in offline_files if name.startswith(directory + "/") and name.endswith(".wasm.gz.bin")}
                 assert engines, f"Missing compressed Wasm for {plugin}"
+                cores.update(engines)
                 assets.update(engines | {descriptor_path, directory + "/🛂️.descriptor.semio", directory + "/🌉️bridge.js"})
             assert len(channels) == 1, f"Components use different browser channels: {sorted(channels)}"
             channel = channels.pop()
             if expected_channel is not None:
                 assert channel == expected_channel, f"Expected browser channel {expected_channel}, got {channel}"
             if require_stdio:
-                stdio = [row["version"] for row in manifests["gis"]["dependencies"] if row["pluginId"] == "stdio"]
-                assert stdio == ["=" + manifests["stdio"]["version"]], f"Stdio version does not match the GIS dependency: {stdio}"
+                stdio = [(row["version"], row.get("activation")) for row in manifests["gis"]["dependencies"] if row["pluginId"] == "stdio"]
+                assert stdio == [("=" + manifests["stdio"]["version"], "on-demand")], f"Stdio does not match the on-demand GIS dependency: {stdio}"
             assert assets.issubset(offline_files), sorted(assets - offline_files)
 
             def verify_asset(path):
                 with request(path, "HEAD") as reply:
                     assert reply.status == 200 and int(reply.headers["Content-Length"]) > 0, path
+                if path in cores:
+                    with request(path) as reply:
+                        verify_wasm_core(reply, path)
 
             with ThreadPoolExecutor(max_workers=4) as pool:
                 list(pool.map(verify_asset, sorted(assets)))
-            print(f"Verified three routes, {len(assets)} assets and browser channel {channel} for {", ".join(modules)} over HTTP")
+            print(f"Verified three routes, {len(assets)} assets, {len(cores)} gzip Wasm cores and browser channel {channel} for {", ".join(modules)} over HTTP")
         finally:
             server.shutdown()
             listener.join()

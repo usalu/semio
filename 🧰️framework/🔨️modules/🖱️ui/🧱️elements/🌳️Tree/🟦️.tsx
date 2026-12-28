@@ -25,6 +25,7 @@ import { beginNativeDragGhost } from "../../🔨️modules/🫳️pointer-drag/�
 import { cn } from "../../🔨️modules/🏷️class-name-composition/🟦️.ts";
 import { FlowProvider } from "../../🔨️modules/🧭️flow-direction-context/🟦️.tsx";
 import { TREE_SECTION_REORDER_MIME } from "../../🔨️modules/🧲️panel-dock/🟦️.tsx";
+import { useShellScopeOptional } from "../🐚️ShellScope/🟦️.tsx";
 import { usePanelGhost, interactionMergeFromModifiers } from "../👻️PanelGhost/🟦️.tsx";
 import { DocumentIcon, FolderIcon } from "../🔣️Icons/🟦️.tsx";
 // 🕹️wave-0: imported directly from the module's own source (see react/🟦️.tsx's header comment on
@@ -77,6 +78,7 @@ export const Tree = (({
     throw new Error("Tree only accepts section data through the sections prop.");
   }
   const panelGhost = usePanelGhost();
+  const dragOwner = useShellScopeOptional()?.rootRef;
   const [localQuery, setLocalQuery] = reactHostPort.useState("");
   const [renamingId, setRenamingId] = reactHostPort.useState<string | null>(null);
   const [sectionItemsById, setSectionItemsById] = reactHostPort.useState<Record<string, TreeDataItem[]>>({});
@@ -112,7 +114,8 @@ export const Tree = (({
     palettePointerWindowCleanupRef.current?.();
     palettePointerWindowCleanupRef.current = null;
   }, []);
-  reactHostPort.useEffect(() => () => clearPalettePointerWindowListeners(), [clearPalettePointerWindowListeners]);
+  const cancelPalettePointerRef = reactHostPort.useRef<(() => void) | null>(null);
+  reactHostPort.useEffect(() => () => cancelPalettePointerRef.current?.(), []);
   const anchorIdRef = reactHostPort.useRef<string | undefined>(normalizeTreeSelectedIds(defaultSelectedIds, selectionMode)[0]);
   const resolvedSelectedIds = reactHostPort.useMemo(() => normalizeTreeSelectedIds(controlledSelectedIds ?? uncontrolledSelectedIds, selectionMode), [controlledSelectedIds, uncontrolledSelectedIds, selectionMode]);
   const [selectionStore] = reactHostPort.useState(createTreeSelectionStore);
@@ -254,12 +257,13 @@ export const Tree = (({
 
   const { treeRootRef, handleTreePointerOver, handleTreePointerLeave, refreshTreeHoverPath } = useTreeHoverPathRootHandlers();
   const finishRename = reactHostPort.useCallback((item: TreeDataItem, name: string | null, refocus: boolean) => {
+    const root = treeRootRef.current;
+    const previous = root?.ownerDocument.activeElement;
     setRenamingId(null);
     if (name !== null) item.rename?.commit(name);
-    const root = treeRootRef.current;
     if (refocus && root) requestAnimationFrame(() => {
       const active = root.ownerDocument.activeElement;
-      if (root.isConnected && (!active || active === root.ownerDocument.body || treeOwns(root, active))) treeElementById(root, item.id)?.focus();
+      if (root.isConnected && (!active || active === root.ownerDocument.body || active === previous)) treeElementById(root, item.id)?.focus();
     });
   }, [treeRootRef]);
 
@@ -272,9 +276,18 @@ export const Tree = (({
     item.onDoubleClick?.(event, { path, selectedIds: selectionStoreRef.current.getSelectedIds(), sectionId: section.id });
   }, []);
 
+  const nativeDragEnd = reactHostPort.useRef<(() => void) | null>(null);
+  const finishNativeDrag = reactHostPort.useCallback(() => {
+    const finish = nativeDragEnd.current;
+    nativeDragEnd.current = null;
+    finish?.();
+  }, []);
+  reactHostPort.useEffect(() => finishNativeDrag, [finishNativeDrag]);
+
   const handleDragStart = reactHostPort.useCallback(
     (event: React.DragEvent<HTMLDivElement>, item: TreeDataItem, section: TreeDataSection) => {
       event.stopPropagation();
+      finishNativeDrag();
       const currentSelectedIds = selectionStoreRef.current.getSelectedIds();
       const reorderMime = dragAndDropController?.rowReorderMime;
       const nextDraggedIds = !reorderMime && currentSelectedIds.includes(item.id) ? [...currentSelectedIds] : [item.id];
@@ -291,21 +304,23 @@ export const Tree = (({
         event.dataTransfer.effectAllowed = "copy";
         panelGhost?.begin(event.currentTarget);
       }
-      dragAndDropController?.onDragStart?.({ items: sourceItems, sourceItem: item, section });
+      const source = { items: sourceItems, sourceItem: item, section };
+      nativeDragEnd.current = () => {
+        dragAndDropController?.onDragEnd?.(source);
+        panelGhost?.end();
+      };
+      dragAndDropController?.onDragStart?.({ ...source, owner: dragOwner });
     },
-    [dragAndDropController, itemMap, panelGhost],
+    [dragAndDropController, dragOwner, finishNativeDrag, itemMap, panelGhost],
   );
 
   const handleDragEnd = reactHostPort.useCallback(
-    (event: React.DragEvent<HTMLDivElement>, item: TreeDataItem, section: TreeDataSection) => {
-      const sourceIds = draggedIds.length > 0 ? draggedIds : [item.id];
-      const sourceItems = sourceIds.map((id) => itemMap[id]).filter((item):item is TreeDataItem=>item!==undefined);
-      dragAndDropController?.onDragEnd?.({ items: sourceItems, sourceItem: item, section });
+    (_event: React.DragEvent<HTMLDivElement>, _item: TreeDataItem, _section: TreeDataSection) => {
+      finishNativeDrag();
       setDraggedIds([]);
       setDropPreview(null);
-      panelGhost?.end();
     },
-    [dragAndDropController, draggedIds, itemMap, panelGhost],
+    [finishNativeDrag],
   );
 
   const handleDrop = reactHostPort.useCallback(
@@ -351,7 +366,7 @@ export const Tree = (({
       if (!palettePointer) {
         return {};
       }
-      const beginPalettePointerDrag = (): void => {
+      const beginPalettePointerDrag = (pointerId: number): void => {
         const gesture = palettePointerGestureRef.current;
         if (!gesture.pending || !gesture.encoded) {
           return;
@@ -359,11 +374,12 @@ export const Tree = (({
         gesture.pending = false;
         gesture.dragging = true;
         suppressPaletteClickRef.current = true;
-        palettePointer.begin(gesture.encoded, gesture.types);
+        palettePointer.begin(gesture.encoded, gesture.types, pointerId, dragOwner);
         panelGhost?.begin(gesture.target);
         dragAndDropController?.onDragStart?.({ items: [item], sourceItem: item, section });
       };
       const finishPalettePointerGesture = (): void => {
+        cancelPalettePointerRef.current = null;
         clearPalettePointerWindowListeners();
         if (palettePointerGestureRef.current.dragging) {
           suppressPaletteClickRef.current = true;
@@ -384,11 +400,13 @@ export const Tree = (({
           if (!encoded) {
             return;
           }
-          clearPalettePointerWindowListeners();
+          if (palettePointerGestureRef.current.pending || palettePointerGestureRef.current.dragging) return;
+          const pointerId = event.pointerId;
           palettePointerGestureRef.current = { pending: true, dragging: false, encoded, types: Object.keys(dragData), startX: event.clientX, startY: event.clientY, target: event.currentTarget };
           event.preventDefault();
           event.stopPropagation();
           const onWindowPointerMove = (moveEvent: PointerEvent): void => {
+            if (moveEvent.pointerId !== pointerId) return;
             const gesture = palettePointerGestureRef.current;
             if (!gesture.pending && !gesture.dragging) {
               return;
@@ -398,9 +416,10 @@ export const Tree = (({
             if (gesture.pending && deltaX * deltaX + deltaY * deltaY < 36) {
               return;
             }
-            beginPalettePointerDrag();
+            beginPalettePointerDrag(pointerId);
           };
           const onWindowPointerUp = (pointerRelease: PointerEvent): void => {
+            if (pointerRelease.pointerId !== pointerId) return;
             if (palettePointerGestureRef.current.pending) {
               finishPalettePointerGesture();
               return;
@@ -410,26 +429,29 @@ export const Tree = (({
             }
             finishPalettePointerGesture();
           };
-          const onWindowPointerCancel = (): void => {
+          const onWindowPointerCancel = (event?: Event): void => {
+            if (event && "pointerId" in event && event.pointerId !== pointerId) return;
             if (palettePointerGestureRef.current.dragging) {
               palettePointer.cancel();
               dragAndDropController?.onDragEnd?.({ items: [item], sourceItem: item, section });
-              panelGhost?.end();
             }
             finishPalettePointerGesture();
           };
+          cancelPalettePointerRef.current = onWindowPointerCancel;
           window.addEventListener("pointermove", onWindowPointerMove);
           window.addEventListener("pointerup", onWindowPointerUp, true);
           window.addEventListener("pointercancel", onWindowPointerCancel, true);
+          window.addEventListener("blur", onWindowPointerCancel);
           palettePointerWindowCleanupRef.current = () => {
             window.removeEventListener("pointermove", onWindowPointerMove);
             window.removeEventListener("pointerup", onWindowPointerUp, true);
             window.removeEventListener("pointercancel", onWindowPointerCancel, true);
+            window.removeEventListener("blur", onWindowPointerCancel);
           };
         },
       };
     },
-    [clearPalettePointerWindowListeners, dragAndDropController, panelGhost, resolveItemDragData],
+    [clearPalettePointerWindowListeners, dragAndDropController, dragOwner, panelGhost, resolveItemDragData],
   );
 
   const handleDropOnItem = reactHostPort.useCallback(

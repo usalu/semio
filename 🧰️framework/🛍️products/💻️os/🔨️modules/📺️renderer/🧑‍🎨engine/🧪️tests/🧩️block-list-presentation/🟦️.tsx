@@ -1,4 +1,9 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import viewport from "./viewport.json";
+import { useRef } from "react";
+import { BlockPalette } from "../../🧱️elements/🧩️BlockListHost/🗃️palette/🟦️.tsx";
+import { createInputBarrierV1 } from "../../🧱️elements/🚦️input-order/🟦️.ts";
+import { useShellHeldControlsV1 } from "../../🧱️elements/🏛️ShellHost/🚦️held-controls/🟦️.ts";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_UI_DRIVER, UiDriverProvider, detectShellLocale, uiI18n } from "@semio-tech/ui-react";
 import { isShellLocale } from "@semio-tech/framework";
@@ -76,6 +81,11 @@ describe("BlockList presentation parity", () => {
         expect(view.container.querySelector(".semio-palette")?.firstElementChild?.contains(palette)).toBe(true);
         for (const absent of fixture.absentVisualText) expect(view.container.textContent).not.toContain(absent);
 
+        for (const shortcut of viewport.shortcuts) {
+          expect.soft(fireEvent.keyDown(palette, shortcut)).toBe(true);
+          fireEvent.click(palette, { ...shortcut, detail: 0 });
+        }
+        expect(onAction).not.toHaveBeenCalled();
         fireEvent.keyDown(palette, { key: "Enter" });
         fireEvent.keyDown(palette, { key: " " });
         expect(onAction).toHaveBeenNthCalledWith(1, { controllerId: node.controllerId, action: "addBlock", args: fixture.actions[1].args });
@@ -118,7 +128,8 @@ describe("BlockList presentation parity", () => {
       );
       const palette = screen.getByRole("button", { name: fixture.palette[0].label });
       if (targetCase.expectedStepId) {
-        expect((palette as HTMLButtonElement).disabled).toBe(false);
+        expect(palette.getAttribute("aria-disabled")).toBeNull();
+        expect(palette.tabIndex).toBe(0);
         fireEvent.click(palette);
         expect(onAction).toHaveBeenCalledWith({
           controllerId: node.controllerId,
@@ -126,7 +137,10 @@ describe("BlockList presentation parity", () => {
           args: { stepId: targetCase.expectedStepId, kind: fixture.palette[0].blockKind },
         });
       } else {
-        expect((palette as HTMLButtonElement).disabled).toBe(true);
+        expect(palette.getAttribute("aria-disabled")).toBe("true");
+        expect(palette.tabIndex).toBe(-1);
+        fireEvent.click(palette);
+        fireEvent.keyDown(palette, { key: "Enter" });
         expect(palette.parentElement?.getAttribute("draggable")).toBe("false");
         const setData = vi.fn();
         fireEvent.dragStart(palette.parentElement!, { dataTransfer: { setData, effectAllowed: "none" } });
@@ -200,14 +214,43 @@ describe("BlockList presentation parity", () => {
     }
   });
 
+  it.each(viewport.delivery)("keeps $input on the selected step from $start through $end", async ({ input, start, end, delivered }) => {
+    const barrier = createInputBarrierV1();
+    const add = vi.fn();
+    const notice = vi.fn();
+    function Palette({ step }: { step: string }) {
+      const root = useRef<HTMLDivElement>(null);
+      useShellHeldControlsV1(root, "en", notice, barrier);
+      return <div ref={root}><BlockPalette palette={fixture.palette} targetStepId={step} onAdd={add} /></div>;
+    }
+    const view = render(<Palette step={start} />);
+    let settle!: () => void;
+    const pending = new Promise<{ kind: "applied" }>(resolve => { settle = () => resolve({ kind: "applied" }); });
+    barrier.track("startTool", "user", pending);
+    const choice = screen.getByRole("button", { name: fixture.palette[0].label });
+    if (input === "click") fireEvent.click(choice);
+    else fireEvent.keyDown(choice, { key: input });
+    expect(add).not.toHaveBeenCalled();
+    view.rerender(<Palette step={end} />);
+    await act(async () => { settle(); await pending; });
+    await waitFor(() => expect(add.mock.calls.length + notice.mock.calls.length).toBe(1));
+    expect(add.mock.calls).toEqual(delivered ? [[start, fixture.palette[0].blockKind]] : []);
+  });
+
   it("groups consecutive palette entries under one accessible heading", () => {
     const node = { surfaceId: "form-design", controllerId: "forms", blockList: { steps: fixture.steps, palette: fixture.groupedPalette.entries } };
     render(<UiDriverProvider driver={DEFAULT_UI_DRIVER}><BlockListHost node={node as never} onAction={vi.fn()} /></UiDriverProvider>);
     expect(screen.getAllByRole("group")).toHaveLength(fixture.groupedPalette.groups.length);
     for (const group of fixture.groupedPalette.groups) {
       expect(screen.getAllByRole("heading", { name: group.heading })).toHaveLength(1);
-      const owned = [...screen.getByRole("group", { name: group.heading }).querySelectorAll("button[data-block-kind]")];
+      const owned = [...screen.getByRole("group", { name: group.heading }).querySelectorAll('[role="button"][data-block-kind]')];
       expect(owned.map((button) => button.getAttribute("aria-label"))).toEqual(group.labels);
+      const trigger = screen.getByRole("button", { name: group.heading });
+      fireEvent.click(trigger);
+      expect(trigger.getAttribute("aria-expanded")).toBe("false");
+      expect(owned.every(button => button.closest("[hidden]") || !button.isConnected)).toBe(true);
+      fireEvent.click(trigger);
+      expect(trigger.getAttribute("aria-expanded")).toBe("true");
     }
   });
 });

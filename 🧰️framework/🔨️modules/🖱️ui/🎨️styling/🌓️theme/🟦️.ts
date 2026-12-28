@@ -76,12 +76,14 @@ export function serializeThemeIconOverridesJson(): string | undefined {
   return icons ? JSON.stringify(icons) : undefined;
 }
 
+const themesByRoot = new WeakMap<HTMLElement, UiTheme>();
+
 /** 🎨️ Serializes the active theme's board palette paints for DAG/flow canvas WASM (`CanvasPalette` JSON). Falls back to the baked semio palette before a theme is set. */
-export function serializeCanvasThemeJson(appearanceName: StylingAppearanceName = currentStylingAppearanceName()): string {
-  if (_activeUiTheme.current) {
-    return JSON.stringify(resolveThemeAppearancePalettes(_activeUiTheme.current, appearanceName).board);
-  }
-  return JSON.stringify(STYLING_BOARD_PALETTES[appearanceName]);
+export function serializeCanvasThemeJson(source?: StylingAppearanceName | HTMLElement): string {
+  const root = typeof source === "string" ? undefined : source;
+  const appearance = typeof source === "string" ? source : currentStylingAppearanceName(root);
+  const theme = (root && themesByRoot.get(root)) ?? _activeUiTheme.current;
+  return JSON.stringify(theme ? resolveThemeAppearancePalettes(theme, appearance).board : STYLING_BOARD_PALETTES[appearance]);
 }
 
 /** 🔌️ WASM session surface that accepts serialized canvas theme JSON. */
@@ -90,11 +92,11 @@ export interface CanvasThemeSession {
 }
 
 /** 🔄️ Pushes the active theme's canvas palette into a canvas WASM session. */
-export function syncSessionCanvasTheme(session: CanvasThemeSession | null | undefined): void {
+export function syncSessionCanvasTheme(session: CanvasThemeSession | null | undefined, root?: HTMLElement): void {
   if (!session) return;
   try {
-    clearColorResolveCache();
-    session.setCanvasThemeJson(serializeCanvasThemeJson());
+    if (!root) clearColorResolveCache();
+    session.setCanvasThemeJson(serializeCanvasThemeJson(root));
   } catch {}
 }
 
@@ -127,11 +129,7 @@ function setCssVar(root: HTMLElement, appliedNames: Set<string>, name: string, v
  * semio-based *draft* with edits — which still carries `id: "semio"` until saved — is never mistaken for
  * the untouched default.
  *
- * Bounded scope: only the DOM chrome tokens below are per-root. `activeUiTheme().icons` (render-time icon
- * defaults) and the `resolveColorHex`/`resolveBackgroundColorHex` canvas-paint caches stay page-level —
- * they key off `currentStylingAppearanceName()` with no root, so a co-mounted shell's own theme correctly
- * repaints its DOM chrome (CSS vars inherit from its own root) while any canvas/GPU paint that resolves a
- * hex value still follows whichever theme was applied last, page-wide. */
+ * Canvas sessions use the applied theme object so two drafts can share an id without sharing paints. */
 export function applyUiThemeToRoot(root: HTMLElement, theme: UiTheme): void {
   const geometry = resolveThemeGeometry(theme);
   let appliedNames = _appliedThemeCssPropsByRoot.get(root);
@@ -143,6 +141,7 @@ export function applyUiThemeToRoot(root: HTMLElement, theme: UiTheme): void {
     root.style.removeProperty(name);
   }
   appliedNames.clear();
+  themesByRoot.set(root, theme);
   root.dataset.uiTheme = theme.id;
   for (const [key, hex] of Object.entries(theme.colors)) {
     setCssVar(root, appliedNames, `--color-${key.replaceAll("_", "-")}`, hex);
@@ -186,6 +185,7 @@ export function clearUiThemeFromRoot(root: HTMLElement): void {
     root.style.removeProperty(name);
   }
   delete root.dataset.uiTheme;
+  themesByRoot.delete(root);
   _appliedThemeCssPropsByRoot.delete(root);
 }
 

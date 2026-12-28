@@ -6,7 +6,7 @@
  * - Bodies: Gagge-type two-node thermoregulation distributed over the regions, shivering, sweating, panting, skin blood flow, respiration (🫀️physiology).
  * - Leaves: Penman–Monteith balance with light and vapour-pressure-deficit controlled stomata, CAM at night (🍃️canopy).
  * - Machines and building elements: released heat `heatW × level`, interior-to-exterior conduction through layers.
- * - Water-bearing surfaces: a `hydronic` region (radiator plate) conducts from the circuit water at its place along the flow (supply falling to return at the operating level), never above the supply; a `coupled` region (jug or pot wall)
+ * - Water-bearing surfaces: a `hydronic` region (radiator plate, chilled coil) conducts from the circuit water at its place along the flow (supply towards return at the operating level), never beyond the supply, with negative heat when the water is colder than the surface; a `coupled` region (jug or pot wall)
  *   conducts from the water of its source region over the wetted share of its area, and the heat it draws is taken from that region's balance.
  * - Transient: first-order response with `C/G` per region, driven by the input history (⏳️transient); core temperature with the body's heat capacity.
  * - Phase change: a region whose material or own `phaseChange` declares a point (water: boiling at 100 °C, 2.257 MJ/kg) never exceeds it; the surplus power `inflow − outflow` there becomes converted mass (`phaseChangeKgS`, `evaporationKgS`) that vapour emitters follow.

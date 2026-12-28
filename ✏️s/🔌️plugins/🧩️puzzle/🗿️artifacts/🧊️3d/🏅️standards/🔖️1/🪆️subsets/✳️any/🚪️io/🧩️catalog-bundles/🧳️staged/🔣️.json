@@ -1,0 +1,30 @@
+{
+  "paddingBytes": 800000,
+  "vertexPositions": [
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0
+  ],
+  "slot": 1,
+  "maximumStepBytes": 65536,
+  "cases": [
+    "complete",
+    "cancel",
+    "sink-failure",
+    "checksum",
+    "invalid-glb",
+    "unbound",
+    "publication-failure",
+    "two-mesh-exact",
+    "drop-after-first",
+    "second-member-checksum",
+    "changed-backing",
+    "changed-backing-at-take"
+  ]
+}

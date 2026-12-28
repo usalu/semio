@@ -1,0 +1,7 @@
+# 5751 WASI fingerprint audit
+
+The terminal p2d9c73 output-fingerprint scan found one error-bearing crate, `semio-plugin-instance-app`, with exactly two substantive E0428 diagnostics: `archive_safe_transition_payload` and `archive_safe_transitions` duplicate in `📦️archive-member-byte-references.rs`, followed by the abort summary (`20261228T150217689Z-14227-pg68hy`). The wE5W3S3 report labels zero failed units but its release pass exited 101; the physical compiler error fingerprint is authoritative for the stated failure.
+
+The 5751 frozen files contain the expected five const Shooting helpers, `default_text = "glb"`, and glTF's explicit recursive owner/attribute (`20261228T150400864Z-17657-q4x52w`). Neither affected Rust unit has a success fingerprint or artifact: each p2d9c73 unit folder contains only a lock and empty output/fingerprint directories, and neither appears in the 790-unit report or timeline (`20261228T150302571Z-15653-pi99k9`, `20261228T150255088Z-15429-uvlpaf`). Their successful compilation is not established by this stopped pass.
+
+A scoped column-zero lexical scan of 5751 OS store and plugin Rust found only those two duplicated archive declarations, at helper lines 5/31 and 13/54 (`20261228T150347790Z-17089-rmiuc6`). The live helper no longer has duplicate column-zero archive declarations (`20261228T150330932Z-16592-89sxqm`); its consolidation belongs to the coordinating worker and still needs compilation. This is a lexical scan, not compiler proof. No source edits or builds were made here.

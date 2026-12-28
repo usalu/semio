@@ -42,7 +42,7 @@ def blockers(policy, ledger, waiters, evaluation, ident, now, limit=3):
         waiter = next((w for w in waiters if w["request"]["id"] == row["id"]), None) if row["verdict"] == "admit" and not any(g["id"] == row["id"] for g in ledger) else None
         if waiter is not None:
             r = waiter["request"]
-            admitted.append(({"label": name(r, r["id"]), "state": "running", "jobs": row["jobs"], "megabytes": row["reservedMegabytes"]}, r.get("rampSlot") is True))
+            admitted.append(({"label": name(r, r["id"]), "state": "projected", "jobs": row["jobs"], "megabytes": row["reservedMegabytes"]}, r.get("rampSlot") is True))
     if reason in ("memory", "starved"): rows = [of_grant(g) for g in grants] + [row for row, _ in admitted]
     elif reason == "load": rows = [of_grant(g) for g in grants if g["cpu"] > 0] + [row for row, _ in admitted]
     elif reason == "ramp": rows = [of_grant(g) for g in grants if g.get("rampSlot") is True and ramping(g)] + [row for row, slot in admitted if slot]

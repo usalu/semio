@@ -1,0 +1,4 @@
+[
+  { "finish": "unmount", "nativeAvailable": true },
+  { "finish": "rerender", "nativeAvailable": true }
+]

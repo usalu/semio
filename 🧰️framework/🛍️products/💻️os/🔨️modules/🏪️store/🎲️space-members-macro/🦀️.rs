@@ -191,6 +191,12 @@ macro_rules! space_member_delegation {
             fn owner_ref(&self) -> Option<$crate::os_store::OwnerRef> {
                 match self { $(Self::$variant(m) => $crate::os_store::SpaceMember::owner_ref(m.as_ref())),+ }
             }
+            fn archive_byte_reference_history_empty(&self) -> bool {
+                match self { $(Self::$variant(m) => $crate::os_store::SpaceMember::archive_byte_reference_history_empty(m.as_ref())),+ }
+            }
+            fn archive_byte_references_for_read(&self, read: &$crate::os_store::snapshot_read::ErasedSnapshotRead, output: &mut [$crate::os_spr::ByteReference], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> {
+                match self { $(Self::$variant(m) => $crate::os_store::SpaceMember::archive_byte_references_for_read(m.as_ref(), read, output, admit)),+ }
+            }
             fn child_restore_projection(&self) -> Result<$crate::semio_framework_composition_admission::ChildRestoreProjection<'_>, $crate::semio_framework_composition_admission::ChildRestoreProjectionError> {
                 match self { $(Self::$variant(m) => $crate::os_store::SpaceMember::child_restore_projection(m.as_ref())),+ }
             }

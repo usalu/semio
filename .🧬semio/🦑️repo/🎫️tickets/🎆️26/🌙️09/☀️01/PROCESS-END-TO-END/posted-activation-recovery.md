@@ -1,0 +1,13 @@
+# Browser startup recovery after posting an activation
+
+The generated bridge receives a one-shot acquisition function. It imports the host and component factories, instantiates the component and verifies its channel before calling the function. Worker startup failures before that boundary return the normal failure, then identify the exact unused admission with a typed receipt. If acquisition occurred or the worker was lost before proving non-acquisition, the host keeps custody and does not infer a close.
+
+The host matches the shard, actor, activation generation, failed request ID, operation and original generation. It returns stock and releases the failed actor's exact route and compiled-core holds only after the receipt settles. An unrelated or repeated message cannot release a different activation. The same role can retry a proven-unused startup without a stale activation blocking it.
+
+The integrated run `20261227T051640834Z-22354-m2uc40` passed 70 tests and 345 assertions across 18 files, including real generated-worker tests and a JCO-lowered WIT type check. The real worker rejects non-adopted failures before returning stock and permits retry, while post-acquisition failures remain held. The generated bridge rejects a mismatched channel before obtaining the admission. The current Process source suite `20261227T051536941Z-20493-sy1abw` passed 37 tests and 2,306 assertions across 16 files.
+
+The canonical Pages build `20261227T051431782Z-18106-tbtv4t` still stops at live capacity format validation and cannot use its fallback task kernel. A fresh compiled Process WASM, browser acceptance and the Pages checkout update remain pending.
+
+A shared worktree update restored the old loader call while the bridge and host retained the new contract. Integrated retry `20261227T052513261Z-38287-48j771` reproduced that mismatch. The current loader was repaired in `20261227T052754946Z-43354-wea4jg` without removing the streaming changes. The final integrated retry `20261227T052802811Z-43557-3sl1q7` passed 70 tests and 350 assertions, including revocation of a retained acquisition callback after failed startup.
+
+The latest integrated retry after the final successful-return guard was added was `20261227T053057935Z-49650-d8jkil`. All 70 tests and 354 assertions passed across 18 files, including the real worker's refusal when a bridge returns an API without acquiring its admission. The separate ticket-owned browser-staging Vitest target failed before its tests because its Node loader rejected a `blob:` import. The Process Pages acceptance suite still needs the generated release.

@@ -16,7 +16,10 @@ pub(super) fn emit_record(input: DeriveInput) -> proc_macro2::TokenStream {
     let encoding_stmts=encoding_record_codegen(&data.fields,false);
     let encoding_count=encoding_stmts.len();
     let retained_projection=retained_record_codegen(&data.fields,false);
-    let retained_keys=retained_record_key_codegen(&data.fields,false);
+    let retained_keys=retained_record_key_codegen(&data.fields,false,false);
+    let retained_key_views=retained_record_key_codegen(&data.fields,false,true);
+    let retained_work=retained_record_work_bound_codegen(&data.fields,false);
+    let retained_key_work=retained_record_work_bound_codegen(&data.fields,true);
     let controlled_fields=field_idents.iter().map(|ident|{let local=field_local(ident);quote!{#ident:#local.take()}});
     let retirement=record_retirement_codegen(&data.fields,container.retire_with.as_ref());
     let schema_keyword_expr=match &container.keyword{Some(keyword)=>quote!{Some(#keyword)},None=>quote!{None}};
@@ -67,6 +70,9 @@ pub(super) fn emit_record(input: DeriveInput) -> proc_macro2::TokenStream {
         impl ::semio_framework_dsl_record::DslField for #name {
             fn projection_view(&self,path:&[usize])->Result<::semio_framework_dsl_record::native_encoding::FieldProjectionView<'_>,::semio_framework_value::ValueError>{#retained_projection}
             fn projection_key(&self,path:&[usize],index:usize)->Result<&str,::semio_framework_value::ValueError>{#retained_keys}
+            fn projection_key_view(&self,path:&[usize],index:usize)->Result<::semio_framework_dsl_record::native_encoding::TextReadView<'_>,::semio_framework_value::ValueError>{#retained_key_views}
+            fn projection_work_bound(path:&[usize])->Result<u64,::semio_framework_value::ValueError>{#retained_work}
+            fn projection_key_work_bound(path:&[usize],index:usize)->Result<u64,::semio_framework_value::ValueError>{#retained_key_work}
             fn retire_decoded(self){#retirement}
             fn shape() -> ::semio_framework_dsl_record::Shape {
                 ::semio_framework_dsl_record::Shape::Record(Self::__dsl_spec_producer())
@@ -129,6 +135,12 @@ pub(super) fn emit_scalar(input: DeriveInput) -> proc_macro2::TokenStream {
                 ::semio_framework_dsl_record::FieldValue::Enum(match #receiver { #(#match_to_ordinal),* })
             }
             fn projection_view(&self,path:&[usize])->Result<::semio_framework_dsl_record::native_encoding::FieldProjectionView<'_>,::semio_framework_value::ValueError>{if !path.is_empty(){return Err(::semio_framework_dsl_record::native_encoding::projection_path_error())}Ok(::semio_framework_dsl_record::native_encoding::FieldProjectionView::Enum(match #receiver{#(#match_to_ordinal),*}))}
+            fn projection_work_bound(path:&[usize])->Result<u64,::semio_framework_value::ValueError>{
+                if path.is_empty(){Ok(1)}else{Err(::semio_framework_dsl_record::native_encoding::projection_path_error())}
+            }
+            fn projection_key_work_bound(_path:&[usize],_index:usize)->Result<u64,::semio_framework_value::ValueError>{
+                Err(::semio_framework_dsl_record::native_encoding::projection_path_error())
+            }
             fn from_value(value: &::semio_framework_dsl_record::FieldValue) -> Result<Self, String> {
                 match value {
                     ::semio_framework_dsl_record::FieldValue::Enum(ordinal) => match *ordinal {
@@ -161,6 +173,9 @@ fn dsl_variants_codegen(name: &syn::Ident, data: &syn::DataEnum, retire_with:Opt
     let mut controlled_arms=Vec::new();
     let mut retirement_arms=Vec::new();
     let mut variant_identity_arms=Vec::new();let mut variant_projection_arms=Vec::new();let mut variant_key_arms=Vec::new();
+    let mut variant_key_view_arms=Vec::new();
+    let mut variant_work=Vec::new();
+    let mut variant_key_work=Vec::new();
 
     for (variant_index,variant) in data.variants.iter().enumerate() {
         let attrs = parse_field_attrs(&variant.attrs);
@@ -185,6 +200,19 @@ fn dsl_variants_codegen(name: &syn::Ident, data: &syn::DataEnum, retire_with:Opt
                 variant_identity_arms.push(quote!{#name::#variant_ident(_)=>(#keyword,#variant_index,::semio_framework_dsl_record::__rt::newtype_variant_producer::<#inner_ty>())});
                 variant_projection_arms.push(quote!{#name::#variant_ident(inner)=>{if !matches!(<#inner_ty as ::semio_framework_dsl_record::DslField>::projection_view(inner,&[])?,::semio_framework_dsl_record::native_encoding::FieldProjectionView::Record(_)){return Err(::semio_framework_value::ValueError::new(::semio_framework_value::ValueRefusalKind::InvalidValue,"newtype variant requires an original Record source"));}<#inner_ty as ::semio_framework_dsl_record::DslField>::projection_view(inner,path)}});
                 variant_key_arms.push(quote!{#name::#variant_ident(inner)=>{if !matches!(<#inner_ty as ::semio_framework_dsl_record::DslField>::projection_view(inner,&[])?,::semio_framework_dsl_record::native_encoding::FieldProjectionView::Record(_)){return Err(::semio_framework_value::ValueError::new(::semio_framework_value::ValueRefusalKind::InvalidValue,"newtype variant requires an original Record source"));}<#inner_ty as ::semio_framework_dsl_record::DslField>::projection_key(inner,path,index)}});
+                variant_key_view_arms.push(quote!{#name::#variant_ident(inner)=>{if !matches!(<#inner_ty as ::semio_framework_dsl_record::DslField>::projection_view(inner,&[])?,::semio_framework_dsl_record::native_encoding::FieldProjectionView::Record(_)){return Err(::semio_framework_value::ValueError::new(::semio_framework_value::ValueRefusalKind::InvalidValue,"newtype variant requires an original Record source"));}<#inner_ty as ::semio_framework_dsl_record::DslField>::projection_key_view(inner,path,index)}});
+                variant_work.push(quote! {
+                    <#inner_ty as ::semio_framework_dsl_record::DslField>::projection_work_bound(&[]).and_then(|root| {
+                        ::semio_framework_dsl_record::native_encoding::add_projection_work_bound(root,
+                            <#inner_ty as ::semio_framework_dsl_record::DslField>::projection_work_bound(path))
+                    })
+                });
+                variant_key_work.push(quote! {
+                    <#inner_ty as ::semio_framework_dsl_record::DslField>::projection_work_bound(&[]).and_then(|root| {
+                        ::semio_framework_dsl_record::native_encoding::add_projection_work_bound(root,
+                            <#inner_ty as ::semio_framework_dsl_record::DslField>::projection_key_work_bound(path,index))
+                    })
+                });
 
                 continue;
             }
@@ -237,10 +265,15 @@ fn dsl_variants_codegen(name: &syn::Ident, data: &syn::DataEnum, retire_with:Opt
         controlled_arms.push(quote!{#keyword=>{#(#controlled_stmts)* Ok(#controlled_construct)}});
         let plans=plan_fields(fields);let retirements=plans.iter().map(|plan|{let ident=field_local(&plan.ident);retire_field_codegen(plan,quote!{#ident})});
         retirement_arms.push(quote!{#match_pattern=>{#(#retirements)*}});
-        let projected=retained_record_codegen(fields,true);let projected_key=retained_record_key_codegen(fields,true);
+        let projected=retained_record_codegen(fields,true);
+        let projected_key=retained_record_key_codegen(fields,true,false);
+        let projected_key_view=retained_record_key_codegen(fields,true,true);
         variant_identity_arms.push(quote!{#match_pattern=>(#keyword,#variant_index,Self::#producer_name())});
         variant_projection_arms.push(quote!{#match_pattern=>{#projected}});
         variant_key_arms.push(quote!{#match_pattern=>{#projected_key}});
+        variant_key_view_arms.push(quote!{#match_pattern=>{#projected_key_view}});
+        variant_work.push(retained_record_work_bound_codegen(fields,false));
+        variant_key_work.push(retained_record_work_bound_codegen(fields,true));
 
     }
 
@@ -254,6 +287,15 @@ fn dsl_variants_codegen(name: &syn::Ident, data: &syn::DataEnum, retire_with:Opt
             fn projected_variant_identity(&self)->(&'static str,usize,::semio_framework_dsl_record::RecordSpecProducer){match #receiver{#(#variant_identity_arms),*}}
             fn projected_variant_view(&self,path:&[usize])->Result<::semio_framework_dsl_record::native_encoding::FieldProjectionView<'_>,::semio_framework_value::ValueError>{match #receiver{#(#variant_projection_arms),*}}
             fn projected_variant_key(&self,path:&[usize],index:usize)->Result<&str,::semio_framework_value::ValueError>{match #receiver{#(#variant_key_arms),*}}
+            fn projected_variant_key_view(&self,path:&[usize],index:usize)->Result<::semio_framework_dsl_record::native_encoding::TextReadView<'_>,::semio_framework_value::ValueError>{match #receiver{#(#variant_key_view_arms),*}}
+            fn projected_variant_work_bound(path:&[usize])->Result<u64,::semio_framework_value::ValueError>{
+                use ::semio_framework_dsl_record::native_encoding::{add_projection_work_bound,maximum_projection_work_bound};
+                add_projection_work_bound(1,maximum_projection_work_bound([#(#variant_work),*]))
+            }
+            fn projected_variant_key_work_bound(path:&[usize],index:usize)->Result<u64,::semio_framework_value::ValueError>{
+                use ::semio_framework_dsl_record::native_encoding::{add_projection_work_bound,maximum_projection_work_bound};
+                add_projection_work_bound(1,maximum_projection_work_bound([#(#variant_key_work),*]))
+            }
             fn variants() -> Vec<(String, ::semio_framework_dsl_record::RecordSpecProducer)> {
                 vec![ #(#variants_exprs),* ]
             }
@@ -320,6 +362,31 @@ fn variant_field_codegen(name: &syn::Ident) -> proc_macro2::TokenStream {
                     Some((0, rest)) => <Self as ::semio_framework_dsl_record::DslVariants>::projected_variant_key(self, rest, index),
                     _ => Err(::semio_framework_dsl_record::native_encoding::projection_path_error()),
                 }
+            }
+            fn projection_key_view(&self,path:&[usize],index:usize)->Result<::semio_framework_dsl_record::native_encoding::TextReadView<'_>,::semio_framework_value::ValueError>{
+                use ::semio_framework_dsl_record::native_encoding::{TextReadView,projection_path_error};
+                match path {
+                    [] if index==0=>Ok(TextReadView::from_str(<Self as ::semio_framework_dsl_record::DslVariants>::projected_variant_identity(self).0)),
+                    [0, rest @ ..] => <Self as ::semio_framework_dsl_record::DslVariants>::projected_variant_key_view(self,rest,index),
+                    _ => Err(projection_path_error()),
+                }
+            }
+            fn projection_work_bound(path:&[usize])->Result<u64,::semio_framework_value::ValueError>{
+                use ::semio_framework_dsl_record::native_encoding::{add_projection_work_bound,projection_path_error};
+                match path {
+                    [] => Ok(1),
+                    [0, rest @ ..] => add_projection_work_bound(1,<Self as ::semio_framework_dsl_record::DslVariants>::projected_variant_work_bound(rest)),
+                    _ => Err(projection_path_error()),
+                }
+            }
+            fn projection_key_work_bound(path:&[usize],index:usize)->Result<u64,::semio_framework_value::ValueError>{
+                use ::semio_framework_dsl_record::native_encoding::{add_projection_work_bound,projection_path_error};
+                let nested = match path {
+                    [] if index==0 => <Self as ::semio_framework_dsl_record::DslVariants>::projected_variant_work_bound(&[]),
+                    [0, rest @ ..] => <Self as ::semio_framework_dsl_record::DslVariants>::projected_variant_key_work_bound(rest,index),
+                    _ => return Err(projection_path_error()),
+                };
+                add_projection_work_bound(1,nested)
             }
             fn to_value_controlled(&self, control: &mut ::semio_framework_value::NativeEncodeControl<'_>) -> Result<::semio_framework_dsl_record::FieldValue, ::semio_framework_value::ValueError> { ::semio_framework_dsl_record::native_encoding::project_statements::<Self, [Self]>(::std::slice::from_ref(self), control) }
             fn from_value_controlled(value: &::semio_framework_dsl_record::FieldValue, control: &mut ::semio_framework_value::NativeDecodeControl<'_>) -> Result<Self, ::semio_framework_value::ValueError> {

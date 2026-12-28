@@ -8,7 +8,7 @@ import { installPreparedStaticSiteV1, recoverStaticSite, withStaticSitePublicati
 const LIVE = process.env.BOOT_LIVE_ROOT!, STAGE = process.env.SITE_STAGE!, SESSION = process.env.SITE_SESSION!, TARGET = process.env.SITE_TARGET!;
 const PLUGIN = join(LIVE, "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin");
 const products = join(LIVE, ".cache/b/p/m"), INSTANCE = process.env.BOOT_INSTANCE ?? join(process.env.HOME!, ".sbc/i/cad");
-const MODULES = join(INSTANCE, "modules"), EXTENSIONS = join(INSTANCE, "extensions"), CATALOG = join(LIVE, "✏️s/🧑‍💻dev/🧩️catalog/🤖️generated");
+const MODULES = join(INSTANCE, "modules"), EXTENSIONS = join(INSTANCE, "extensions"), CATALOG = join(process.env.BOOT_CATALOG_CAPTURE ?? LIVE, "✏️s/🧑‍💻dev/🧩️catalog/🤖️generated");
 const KEPT = new Set([".git", "CNAME", "README.md", ".nojekyll"]);
 /** 📌️ What keeps its name from release to release: the start page and its icons, the licence text, and `cad-assets`, which saved documents name by URL (a changed file there needs a new name; publish refuses otherwise). Everything else is served from `r/<release>/`. */
 const FIXED = new Set([...KEPT, "index.html", "404.html", "favicon.ico", "favicon.svg", "🔖️favicon.ico", "🛡️favicon.svg", "font-licenses.txt", "cad-assets", "r"]);
@@ -16,12 +16,15 @@ const files = (root: string, prefix = ""): string[] => readdirSync(join(root, pr
   const relative = prefix ? `${prefix}/${entry.name}` : entry.name;
   return entry.isDirectory() ? files(root, relative) : [relative];
 });
-const built = () => readdirSync(MODULES).filter(name => existsSync(join(MODULES, name, "🌉️bridge.js")));
+type CatalogRow = { pluginId: string; directoryName: string; role: string; extends?: string; contributes: unknown; consumes: unknown; activationEvents: unknown; dependsOn: string[] };
+const catalogRows = (): CatalogRow[] => JSON.parse(readFileSync(join(CATALOG, "🔌️plugins.json"), "utf8"));
+const cadExtension = (row: CatalogRow) => row.role === "extension" && row.extends === "cad";
 
 /** 🎮️ Writes the playground session with only the components that have a built module, so the page never asks for a missing one. */
 function session(): void {
-  const rows = JSON.parse(readFileSync(join(CATALOG, "🔌️plugins.json"), "utf8")) as any[];
-  const present = rows.filter(row => built().includes(row.directoryName) && (row.pluginId === "cad" || row.extends === "cad"));
+  const rows = catalogRows();
+  const present = rows.filter(row => (row.pluginId === "cad" || cadExtension(row))
+    && existsSync(join(cadExtension(row) ? EXTENSIONS : MODULES, row.directoryName, "🌉️bridge.js")));
   if (!present.some(row => row.pluginId === "cad")) throw Error("The catalog or the module root has no cad component; run boot-live.sh modules cad and catalog");
   const plugins = present.map(row => ({ pluginId: row.pluginId, moduleUrl: `/${row.role === "extension" ? "🧩️extension-modules" : "🔌️plugin-modules"}/${row.directoryName}/🌉️bridge.js`, contributes: row.contributes, consumes: row.consumes, activationEvents: row.activationEvents, dependencies: row.dependsOn.map((pluginId: string) => ({ pluginId })) }));
   mkdirSync(SESSION, { recursive: true });
@@ -34,9 +37,12 @@ function session(): void {
 /** 📦️ Copies the component modules, the shard worker and the shims beside the bundle. */
 function modules(): void {
   for (const name of files(STAGE)) if (name === "🧾️packed.json" || /\.gz\.\d+$/u.test(name)) rmSync(join(STAGE, name));
+  const rows = catalogRows();
+  const extensionDirectories = new Set(rows.filter(row => row.role === "extension").map(row => row.directoryName));
+  const cadExtensionDirectories = new Set(rows.filter(cadExtension).map(row => row.directoryName));
   for (const [route, root] of [["🔌️plugin-modules", MODULES], ["🧩️extension-modules", EXTENSIONS]] as const) {
     if (!existsSync(root)) continue;
-    for (const name of readdirSync(root)) cpSync(join(root, name), join(STAGE, route, name), { recursive: true, filter: source => !/(\.d\.ts|\.semio-artifact\.json|\/interfaces)$/u.test(source.replaceAll("\\", "/")) });
+    for (const name of readdirSync(root).filter(name => root === MODULES ? !extensionDirectories.has(name) : cadExtensionDirectories.has(name))) cpSync(join(root, name), join(STAGE, route, name), { recursive: true, filter: source => !/(\.d\.ts|\.semio-artifact\.json|\/interfaces)$/u.test(source.replaceAll("\\", "/")) });
   }
   const fonts = join(process.env.HOME!, ".sbc/tools/fonts/🔤️guestslim-typst-fonts.bin");
   if (existsSync(fonts)) cpSync(fonts, join(STAGE, "🔌️plugin-modules/🪞️vendor/🔤️guestslim-typst-fonts.bin"));

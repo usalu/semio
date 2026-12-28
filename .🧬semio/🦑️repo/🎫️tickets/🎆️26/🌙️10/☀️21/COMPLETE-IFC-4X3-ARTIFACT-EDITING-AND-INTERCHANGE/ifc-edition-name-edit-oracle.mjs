@@ -7,6 +7,7 @@ import Decimal from "decimal.js";
 const vector = async path => JSON.parse(await readFile(new URL(path, import.meta.url), "utf8"));
 const expected = await vector("./ifc-edition-preview.json");
 const names = await vector("./ifc-edition-name-edit.json");
+const capture = process.argv[3];
 const { IfcAPI, REAL } = createRequire(resolve(process.argv[2], "package.json"))("web-ifc");
 const api = new IfcAPI();
 await api.Init();
@@ -27,7 +28,8 @@ function records(model) {
 try {
   for (const { schema, fixture, entityId, label } of expected) {
     const original = api.OpenModel(await readFile(fixture));
-    const download = new URL("./🗑️generated/ifc-edited-" + schema + ".ifc", import.meta.url);
+    const filename = "ifc-edited-" + schema + ".ifc";
+    const download = capture ? resolve(capture, filename) : new URL("./🗑️generated/" + filename, import.meta.url);
     const edited = api.OpenModel(await readFile(download));
     const id = Number(entityId);
     assert.equal(api.GetModelSchema(original), schema);

@@ -6,6 +6,13 @@
 
 // #region 🔌️Adapters
 import { act, cleanup, render, waitFor } from "@semio-tech/ui-react/test";
+import { createMemoryStoragePort } from "@semio-tech/framework";
+import { createShellScope, ShellScopeProvider } from "@semio-tech/ui-react";
+import { createVersionedRegisterV1 } from "../../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
+import { inputBarrierForRootV1 } from "../../../🚦️input-order/🟦️.ts";
+import { windowInputReadersV1 } from "../../../🏛️ShellHost/📋️panel-hosting/🖱️input-registers/🟦️.ts";
+import { beginActiveInput, WindowActiveUtilityContext, WindowInstanceIdContext } from "../../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
+import utilityCases from "../🧫️fixtures/window-utility.json";
 import Ajv from "ajv";
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -100,17 +107,26 @@ function stubLayout(container: HTMLElement): void {
   }
 }
 
+function utilityWindow(surfaceId: string, scene?: string) {
+  const scope = createShellScope({ storage: createMemoryStoragePort(), initialLocale: "en" });
+  const cell = createVersionedRegisterV1<string | null>(null);
+  const readers = windowInputReadersV1(cell, createVersionedRegisterV1<string | null>(null));
+  const value = { surfaceId, utilityId: undefined, read: readers.readWindowUtility, readTool: readers.readTool };
+  return { scope, cell, value, scene };
+}
+
 async function mountBoard(session: Board2dWasmSession, contextMenu?: {
   selection: readonly string[];
   request: ComponentSceneHostProps["requestContextMenu"];
-}) {
+}, owner?: ReturnType<typeof utilityWindow>) {
   const actions: { action: string; args?: unknown }[] = [];
   const factory = { pluginId: "test", appId: "test", instanceId: 1, create: async () => session, scope: createBoardPeerScope() };
   const onAction = (descriptor: ActionDescriptor) => void actions.push({ action: descriptor.action, args: descriptor.args });
-  const board = (node: UiComponentSceneNode) => createElement(BoardSessionFactoryContext.Provider, { value: factory }, createElement(Board2dHost, { node, onAction, requestContextMenu: contextMenu?.request }));
-  const initialNode = boardSceneNode();
+  const board = (node: UiComponentSceneNode) => createElement(WindowInstanceIdContext.Provider, { value: contextMenu ? "board-right" : null }, createElement(BoardSessionFactoryContext.Provider, { value: factory }, createElement(Board2dHost, { node, onAction, requestContextMenu: contextMenu?.request })));
+  const base = boardSceneNode();
+  const initialNode = owner?.scene ? { ...base, board2d: { ...base.board2d!, activeUtility: owner.scene } } : base;
   const node = contextMenu ? { ...initialNode, board2d: { ...initialNode.board2d!, selectionJson: JSON.stringify(contextMenu.selection) } } : initialNode;
-  const view = render(board(node));
+  const view = render(owner ? <ShellScopeProvider scope={owner.scope}><WindowActiveUtilityContext.Provider value={owner.value}>{board(node)}</WindowActiveUtilityContext.Provider></ShellScopeProvider> : board(node));
   const canvas = view.container.querySelector("canvas")!;
   stubLayout(view.container as HTMLElement);
   await new Promise<void>((resolve) => setTimeout(resolve, 0));
@@ -133,6 +149,48 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   vi.restoreAllMocks();
+});
+
+describe("board window utility", () => {
+  it.each(utilityCases)("reads $surface at press and Tab after $writes", async ({ surface, scene, writes, expected, cycle }) => {
+    const owner = utilityWindow(surface, scene);
+    const session = createStubSession();
+    const set = vi.fn();
+    const next = vi.fn(() => true);
+    session.setActiveUtility = set;
+    session.brushCycleCandidate = next;
+    const { canvas } = await mountBoard(session, undefined, owner);
+    await waitFor(() => expect(set).toHaveBeenLastCalledWith(scene ?? "select"));
+    act(() => { for (const value of writes) owner.cell.write(value, null); });
+    expect(canvas.closest("[data-board-active-utility]")?.getAttribute("data-board-active-utility")).toBe(expected);
+    if (surface === "surface") expect(set).toHaveBeenLastCalledWith(expected);
+    act(() => {
+      canvas.dispatchEvent(pointer("pointerdown", 11, 80, 90));
+      canvas.dispatchEvent(pointer("pointerup", 11, 80, 90));
+      canvas.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true }));
+    });
+    expect(set).toHaveBeenLastCalledWith(expected);
+    expect(next).toHaveBeenCalledTimes(Number(cycle));
+  });
+
+  it("replays a released press with the committed utility", async () => {
+    const owner = utilityWindow("surface");
+    const session = createStubSession();
+    session.setActiveUtility = value => { session.calls.push(value); };
+    const { canvas } = await mountBoard(session, undefined, owner);
+    const end = beginActiveInput(owner.cell);
+    let resolve!: (outcome: { kind: string }) => void;
+    const command = new Promise<{ kind: string }>(done => { resolve = done; });
+    inputBarrierForRootV1(owner.scope.rootRef).track("setActiveUtility", "user", command);
+    session.calls.length = 0;
+    act(() => {
+      canvas.dispatchEvent(pointer("pointerdown", 11, 80, 90));
+      canvas.dispatchEvent(pointer("pointerup", 11, 80, 90));
+    });
+    expect(session.calls).toEqual([]);
+    await act(async () => { owner.cell.write("brush", null); end(); resolve({ kind: "applied" }); await command; });
+    await waitFor(() => expect(session.calls.filter(call => call !== "setCameraSilent")).toEqual(["brush", "pointerDownScreen", "pointerUpScreen"]));
+  });
 });
 
 describe("board context menu during a pending selection echo", () => {
@@ -167,6 +225,7 @@ describe("board context menu during a pending selection echo", () => {
     setSelection.mockClear();
     await act(async () => { canvas.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 150, clientY: 150, button: 2 })); });
     expect(request).toHaveBeenCalledOnce();
+    expect(request.mock.calls[0]?.[0].windowInstanceId).toBe("board-right");
     expect(request.mock.calls[0]?.[0].surface?.hits).toEqual(row.hits.map(({ domain, id, label }) => ({ domain, id, label })));
     expect(request.mock.calls[0]?.[0].surface?.selection).toEqual([{ domain: "node", ids: row.selection }]);
     expect(board.getAttribute("data-board-selection-json")).toBe(JSON.stringify(row.selection));

@@ -104,7 +104,20 @@ export async function cleanRemoteRootsV1(input:Readonly<{base:string;checkout:st
    if(input.dryRun){if(existsSync(join(input.base,name+custody.leaseSuffix))){kept.push({name,reason:"protected"});continue;}if(!await refused())removed.push(name);continue;}
    const release=await remoteOverlayClaimV1(input.base,name);if(release===undefined){kept.push({name,reason:"protected"});continue;}
    try{if(!remoteOverlayMarkedV1(target)){kept.push({name,reason:"protected"});continue;}if(await refused())continue;files.remove(target);remoteOverlayUnmarkV1(target);removed.push(name);}finally{release();}
-  }else if(!await refused()){if(!input.dryRun)files.remove(target);removed.push(name);}
+  }else{
+   const {stageOverlayHolderV1,stageOverlayLockV1,stageOverlayPartsV1}=await import("../../../../🚉️land/🎭️stage-run/🧹️retention/🟦️.ts"),stage=stageOverlayPartsV1(name);
+   if(stage!==undefined&&stageOverlayHolderV1(target)!==undefined){kept.push({name,reason:"protected"});continue;}
+   let release:(()=>void)|undefined;
+   if(stage!==undefined&&!input.dryRun){
+    try{release=stageOverlayLockV1(join(input.base,stage.stem));}catch{kept.push({name,reason:"protected"});continue;}
+   }
+   try{
+    if(await refused())continue;
+    if(stage!==undefined&&input.dryRun&&stageOverlayHolderV1(target)!==undefined){kept.push({name,reason:"protected"});continue;}
+    if(!input.dryRun)files.remove(target);
+    removed.push(name);
+   }finally{release?.();}
+  }
  }
  return Object.freeze({removed,kept});
 }

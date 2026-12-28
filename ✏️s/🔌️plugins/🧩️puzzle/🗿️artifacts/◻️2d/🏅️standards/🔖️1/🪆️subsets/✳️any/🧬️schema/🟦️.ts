@@ -81,6 +81,8 @@ export interface Puzzle2dKindCompatibility {
   bidirectional: boolean;
   important: boolean;
   specificity: Puzzle2dCompatSpecificity;
+  id?: string;
+  catalogId?: string;
 }
 
 export interface Puzzle2dAttribute {
@@ -93,7 +95,7 @@ export interface Puzzle2dAttribute {
 export interface Puzzle2dAuthor {
   id: string;
   name: string;
-  email: string;
+  email?: string;
   role?: string;
   rank?: number;
 }
@@ -121,23 +123,35 @@ export interface Puzzle2dHandleTemplate {
   radius?: number;
 }
 
+export interface Puzzle2dNodeKindPresentation {
+  shape?: string;
+  radius?: number;
+  width?: number;
+  height?: number;
+  color?: string;
+  iconKind?: string;
+}
+
 export interface Puzzle2dCatalogNodeKind {
   id: string;
   name: string;
   label: string;
   description: string;
-  icon: string;
+  icon?: string;
   image: string;
-  unit: string;
+  unit?: string;
   abstract: boolean;
   baseKinds: string[];
   representations: Puzzle2dRepresentation[];
   handles: Puzzle2dHandleTemplate[];
   attributes: Puzzle2dAttribute[];
   authors: Puzzle2dAuthor[];
+  presentation?: Puzzle2dNodeKindPresentation;
+  variant?: string;
 }
 
 export interface Puzzle2dCatalogHandleKind {
+  catalogId?: string;
   id: string;
   code?: string;
   label?: string;
@@ -147,6 +161,7 @@ export interface Puzzle2dCatalogHandleKind {
   icon: string;
   color: string;
   defaultWireKind: string;
+  name?: string;
 }
 
 export interface Puzzle2dCatalogEdgeKind {
@@ -358,8 +373,11 @@ export function parsePuzzle2dCompatSpecificity(value: unknown, at = "$"): Puzzle
 }
 
 export function parsePuzzle2dKindCompatibility(value: unknown, at = "$"): Puzzle2dKindCompatibility {
-  const row = puzzlePuzzle2dArtifactGuardClosed(puzzlePuzzle2dArtifactGuardObject(value, at), at, ["source", "target", "bidirectional", "important", "specificity"]);
+  const row = puzzlePuzzle2dArtifactGuardClosed(puzzlePuzzle2dArtifactGuardObject(value, at), at, ["source", "target", "bidirectional", "important", "specificity", "id", "catalogId"]);
+  if (row["catalogId"] !== undefined && (typeof row["id"] !== "string" || !row["id"].trim())) throw new Error(`${at}.catalogId requires a nonblank id`);
   return {
+    id: row["id"] === undefined ? undefined : puzzlePuzzle2dArtifactGuardString(row["id"], `${at}.id`),
+    catalogId: row["catalogId"] === undefined ? undefined : puzzlePuzzle2dArtifactGuardString(row["catalogId"], `${at}.catalogId`),
     source: puzzlePuzzle2dArtifactGuardString(row["source"], `${at}.source`),
     target: puzzlePuzzle2dArtifactGuardString(row["target"], `${at}.target`),
     bidirectional: puzzlePuzzle2dArtifactGuardBoolean(row["bidirectional"], `${at}.bidirectional`),
@@ -383,7 +401,7 @@ export function parsePuzzle2dAuthor(value: unknown, at = "$"): Puzzle2dAuthor {
   return {
     id: puzzlePuzzle2dArtifactGuardString(row["id"], `${at}.id`),
     name: puzzlePuzzle2dArtifactGuardString(row["name"], `${at}.name`),
-    email: puzzlePuzzle2dArtifactGuardString(row["email"], `${at}.email`),
+    email: row["email"] === undefined ? undefined : puzzlePuzzle2dArtifactGuardString(row["email"], `${at}.email`),
     role: row["role"] === undefined ? undefined : puzzlePuzzle2dArtifactGuardString(row["role"], `${at}.role`),
     rank: row["rank"] === undefined ? undefined : puzzlePuzzle2dArtifactGuardInteger(row["rank"], `${at}.rank`),
   };
@@ -418,28 +436,52 @@ export function parsePuzzle2dHandleTemplate(value: unknown, at = "$"): Puzzle2dH
   };
 }
 
+export function parsePuzzle2dNodeKindPresentation(value: unknown, at = "$"): Puzzle2dNodeKindPresentation {
+  const row = puzzlePuzzle2dArtifactGuardClosed(puzzlePuzzle2dArtifactGuardObject(value, at), at, ["shape", "radius", "width", "height", "color", "iconKind"]);
+  const shape = row.shape;
+  if (shape !== undefined && shape !== "circle" && shape !== "rectangle") throw new Error(`${at}.shape must be circle or rectangle`);
+  const size = (key: string) => {
+    if (row[key] === undefined) return undefined;
+    const value = puzzlePuzzle2dArtifactGuardNumber(row[key], `${at}.${key}`);
+    if (value <= 0) throw new Error(`${at}.${key} must be positive`);
+    return value;
+  };
+  return {
+    shape,
+    radius: size("radius"),
+    width: size("width"),
+    height: size("height"),
+    color: row.color === undefined ? undefined : puzzlePuzzle2dArtifactGuardString(row.color, `${at}.color`),
+    iconKind: row.iconKind === undefined ? undefined : puzzlePuzzle2dArtifactGuardString(row.iconKind, `${at}.iconKind`),
+  };
+}
+
 export function parsePuzzle2dCatalogNodeKind(value: unknown, at = "$"): Puzzle2dCatalogNodeKind {
-  const row = puzzlePuzzle2dArtifactGuardClosed(puzzlePuzzle2dArtifactGuardObject(value, at), at, ["id", "name", "label", "description", "icon", "image", "unit", "abstract", "baseKinds", "representations", "handles", "attributes", "authors"]);
+  const row = puzzlePuzzle2dArtifactGuardClosed(puzzlePuzzle2dArtifactGuardObject(value, at), at, ["id", "name", "label", "description", "icon", "image", "unit", "abstract", "baseKinds", "representations", "handles", "attributes", "authors", "presentation", "variant"]);
   return {
     id: puzzlePuzzle2dArtifactGuardString(row["id"], `${at}.id`),
     name: puzzlePuzzle2dArtifactGuardString(row["name"], `${at}.name`),
     label: puzzlePuzzle2dArtifactGuardString(row["label"], `${at}.label`),
     description: puzzlePuzzle2dArtifactGuardString(row["description"], `${at}.description`),
-    icon: puzzlePuzzle2dArtifactGuardString(row["icon"], `${at}.icon`),
+    icon: row["icon"] === undefined ? undefined : puzzlePuzzle2dArtifactGuardString(row["icon"], `${at}.icon`),
     image: puzzlePuzzle2dArtifactGuardString(row["image"], `${at}.image`),
-    unit: puzzlePuzzle2dArtifactGuardString(row["unit"], `${at}.unit`),
+    unit: row["unit"] === undefined ? undefined : puzzlePuzzle2dArtifactGuardString(row["unit"], `${at}.unit`),
     abstract: puzzlePuzzle2dArtifactGuardBoolean(row["abstract"], `${at}.abstract`),
     baseKinds: puzzlePuzzle2dArtifactGuardArray(row["baseKinds"], `${at}.baseKinds`).map((item, index) => puzzlePuzzle2dArtifactGuardString(item, `${at}.baseKinds[${index}]`)),
     representations: puzzlePuzzle2dArtifactGuardArray(row["representations"], `${at}.representations`).map((item, index) => parsePuzzle2dRepresentation(item, `${at}.representations[${index}]`)),
     handles: puzzlePuzzle2dArtifactGuardArray(row["handles"], `${at}.handles`).map((item, index) => parsePuzzle2dHandleTemplate(item, `${at}.handles[${index}]`)),
     attributes: puzzlePuzzle2dArtifactGuardArray(row["attributes"], `${at}.attributes`).map((item, index) => parsePuzzle2dAttribute(item, `${at}.attributes[${index}]`)),
+    presentation: row.presentation === undefined ? undefined : parsePuzzle2dNodeKindPresentation(row.presentation, `${at}.presentation`),
     authors: puzzlePuzzle2dArtifactGuardArray(row["authors"], `${at}.authors`).map((item, index) => parsePuzzle2dAuthor(item, `${at}.authors[${index}]`)),
+    variant: row["variant"] === undefined ? undefined : puzzlePuzzle2dArtifactGuardString(row["variant"], `${at}.variant`),
   };
 }
 
 export function parsePuzzle2dCatalogHandleKind(value: unknown, at = "$"): Puzzle2dCatalogHandleKind {
-  const row = puzzlePuzzle2dArtifactGuardClosed(puzzlePuzzle2dArtifactGuardObject(value, at), at, ["id", "code", "label", "order", "compatibleWith", "description", "icon", "color", "defaultWireKind"]);
+  const row = puzzlePuzzle2dArtifactGuardClosed(puzzlePuzzle2dArtifactGuardObject(value, at), at, ["id", "code", "label", "order", "compatibleWith", "description", "icon", "color", "defaultWireKind", "name", "catalogId"]);
+  if (row.catalogId !== undefined && puzzlePuzzle2dArtifactGuardString(row.catalogId, `${at}.catalogId`).length === 0) throw new Error(`${at}.catalogId must not be empty`);
   return {
+    catalogId: row.catalogId === undefined ? undefined : puzzlePuzzle2dArtifactGuardString(row.catalogId, `${at}.catalogId`),
     id: puzzlePuzzle2dArtifactGuardString(row["id"], `${at}.id`),
     code: row["code"] === undefined ? undefined : puzzlePuzzle2dArtifactGuardString(row["code"], `${at}.code`),
     label: row["label"] === undefined ? undefined : puzzlePuzzle2dArtifactGuardString(row["label"], `${at}.label`),
@@ -449,6 +491,7 @@ export function parsePuzzle2dCatalogHandleKind(value: unknown, at = "$"): Puzzle
     icon: puzzlePuzzle2dArtifactGuardString(row["icon"], `${at}.icon`),
     color: puzzlePuzzle2dArtifactGuardString(row["color"], `${at}.color`),
     defaultWireKind: puzzlePuzzle2dArtifactGuardString(row["defaultWireKind"], `${at}.defaultWireKind`),
+    name: row["name"] === undefined ? undefined : puzzlePuzzle2dArtifactGuardString(row["name"], `${at}.name`),
   };
 }
 

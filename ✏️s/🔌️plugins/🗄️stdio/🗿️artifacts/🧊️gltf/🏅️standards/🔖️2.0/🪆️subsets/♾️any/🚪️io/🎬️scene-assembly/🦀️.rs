@@ -31,6 +31,8 @@ pub use validate::SUPPORTED_EXTENSIONS;
 #[path = "📦️package/🦀️.rs"]
 mod package;
 pub use package::import_package;
+#[cfg(feature = "testing")]
+pub use package::{SourceExclusive, SourcePreflight, StableSource, retirement_step};
 
 /// 🧱️ The most instances one assembly places; nodes times primitives would otherwise grow quadratically with the file.
 const MAX_INSTANCES: usize = 1 << 17;
@@ -41,7 +43,7 @@ const MAX_FINDINGS: usize = 1000;
 const MAX_VARIANT_MATERIALS: usize = 1 << 14;
 
 /// 🗂️ The `KHR_materials_variants` of the document and, per variant, the material records that differ.
-fn variants(snapshot: &GltfSnapshot, meshes: &[GltfRenderMesh], images: &[bool], findings: &mut Vec<GltfFinding>) -> Vec<GltfRigVariant> {
+fn variants(snapshot: &GltfSnapshot, meshes: &[GltfRenderMesh], images: &[material::ImageAvailability], findings: &mut Vec<GltfFinding>) -> Vec<GltfRigVariant> {
     let document = &snapshot.document;
     let Some(GltfJson::Array(names)) = json_member(json_member(document.extensions.as_ref(), "KHR_materials_variants"), "variants") else { return Vec::new() };
     let mut variants: Vec<GltfRigVariant> = names.iter().enumerate().take(MAX_VARIANT_MATERIALS).map(|(index, variant)| GltfRigVariant { name: json_text(json_member(Some(variant), "name")).map_or_else(|| index.to_string(), str::to_string), materials: Vec::new() }).collect();
@@ -78,11 +80,24 @@ pub fn rig_json(rig: &GltfRig) -> String {
 
 /// #️⃣ A fast non-cryptographic content key.
 fn hash(seed: u64, bytes: &[u8]) -> u64 {
-    let mix = |state: u64, word: u64| (state ^ word).wrapping_mul(0x9e37_79b9_7f4a_7c15).rotate_left(29);
     let mut words = bytes.chunks_exact(8);
-    let state = words.by_ref().fold(mix(seed, bytes.len() as u64), |state, word| mix(state, u64::from_le_bytes([word[0], word[1], word[2], word[3], word[4], word[5], word[6], word[7]])));
-    words.remainder().iter().fold(state, |state, byte| mix(state, u64::from(*byte)))
+    let state = words.by_ref().fold(mix_content_key(seed, bytes.len() as u64), |state, word| mix_content_key(state, u64::from_le_bytes([word[0], word[1], word[2], word[3], word[4], word[5], word[6], word[7]])));
+    words.remainder().iter().fold(state, |state, byte| mix_content_key(state, u64::from(*byte)))
 }
+
+fn mix_content_key(state: u64, word: u64) -> u64 {
+    (state ^ word).wrapping_mul(0x9e37_79b9_7f4a_7c15).rotate_left(29)
+}
+
+#[path = "inline-metadata.rs"]
+mod inline_metadata;
+
+/// 🖼️ Borrows or decodes the image selected by the same source policy as the scene.
+pub fn texture_image_data(snapshot: &GltfSnapshot, texture: usize) -> Option<(usize, ImageBytes<'_>, String)> {
+    material::choose_texture(&snapshot.document, texture, |index| body::image_bytes(snapshot, index).ok(), |(_, mime)| mime == "image/webp").map(|(index, (bytes, mime))| (index, bytes, mime))
+}
+
+pub use body::ImageBytes;
 
 struct Keys<'a> {
     snapshot: &'a GltfSnapshot,
@@ -161,7 +176,7 @@ fn readable(snapshot: &GltfSnapshot, index: usize) -> bool {
 type Bounds = ([f64; 3], [f64; 3]);
 
 /// 📦️ The local bounds of a POSITION accessor: from `min` and `max`, else from one decode.
-fn local_bounds(snapshot: &GltfSnapshot, index: usize) -> Option<Bounds> {
+pub fn local_bounds(snapshot: &GltfSnapshot, index: usize) -> Option<Bounds> {
     let accessor = snapshot.document.accessors.get(index)?;
     if let (Some(min), Some(max)) = (&accessor.min, &accessor.max) {
         if min.len() == 3 && max.len() == 3 {
@@ -222,15 +237,20 @@ pub fn assemble(snapshot: &GltfSnapshot, scene: Option<usize>) -> GltfAssembly {
         ..GltfAssembly::default()
     };
 
-    let mut present = vec![false; document.images.len()];
+    let mut images = vec![material::ImageAvailability::Missing; document.images.len()];
     for (index, image) in document.images.iter().enumerate() {
-        match body::image_bytes(snapshot, index) {
-            Ok((bytes, mime)) => {
-                present[index] = true;
+        let inline_png = image.uri.as_deref().filter(|_| image.buffer_view.is_none()).and_then(inline_metadata::png);
+        let metadata = match inline_png {
+            Some(metadata) => Ok((metadata.length, metadata.size, metadata.key, String::from("image/png"))),
+            None => body::image_bytes(snapshot, index).map(|(bytes, mime)| (bytes.len(), body::image_size(&bytes), hash(0, &bytes), mime)),
+        };
+        match metadata {
+            Ok((length, size, key, mime)) => {
+                images[index] = if mime == "image/webp" { material::ImageAvailability::Webp } else { material::ImageAvailability::Other };
                 if image.buffer_view.is_none() {
-                    out.statistics.bytes += bytes.len() as u64;
+                    out.statistics.bytes += length as u64;
                 }
-                out.images.push(GltfRenderImage { id: format!("image-{index}"), image: index, name: image.name.clone().unwrap_or_default(), mime, byte_length: bytes.len(), size: body::image_size(&bytes), key: format!("{:016x}", hash(0, &bytes)) });
+                out.images.push(GltfRenderImage { id: format!("image-{index}"), image: index, name: image.name.clone().unwrap_or_default(), mime, byte_length: length, size, key: format!("{:016x}", key) });
             }
             Err(error) => findings.push(GltfFinding::new(GltfSeverity::Error, "unreadable-image", format!("/images/{index}"), &format!("The image cannot be read: {error}"), &format!("Das Bild ist nicht lesbar: {error}"))),
         }
@@ -286,7 +306,7 @@ pub fn assemble(snapshot: &GltfSnapshot, scene: Option<usize>) -> GltfAssembly {
                     vertex_count,
                     element_count: body::element_count(mode, index_count),
                     key: keys.primitive(primitive),
-                    material: material::record(document, primitive.material, body::uv_sets(primitive), &present, &pointer, &mut findings),
+                    material: material::record(document, primitive.material, body::uv_sets(primitive), &images, &pointer, &mut findings),
                 });
                 let skinned = body::attribute(&primitive.attributes, "JOINTS_0").is_some() && body::attribute(&primitive.attributes, "WEIGHTS_0").is_some();
                 Some((out.meshes.len() - 1, local_bounds(snapshot, position), skinned))
@@ -312,7 +332,7 @@ pub fn assemble(snapshot: &GltfSnapshot, scene: Option<usize>) -> GltfAssembly {
 
     let (rig, skins) = rig::assemble(snapshot, &parents, &visible, &mut findings);
     out.rig = rig;
-    out.rig.variants = variants(snapshot, &out.meshes, &present, &mut findings);
+    out.rig.variants = variants(snapshot, &out.meshes, &images, &mut findings);
     out.rig.bindings = bindings.into_iter().filter_map(|binding| Some(GltfRigBinding { skin: skins.get(binding.skin).copied().flatten()?, ..binding })).collect();
     findings.sort_by_key(|finding| finding.severity);
     findings.truncate(MAX_FINDINGS);

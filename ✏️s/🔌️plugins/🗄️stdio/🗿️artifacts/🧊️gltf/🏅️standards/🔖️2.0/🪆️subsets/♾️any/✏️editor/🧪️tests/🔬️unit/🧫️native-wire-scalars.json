@@ -1,0 +1,12 @@
+{
+  "componentCodes": [5120, 5121, 5122, 5123, 5125, 5126],
+  "accessorKinds": ["SCALAR", "VEC2", "VEC3", "VEC4", "MAT2", "MAT3", "MAT4"],
+  "alphaModes": ["OPAQUE", "MASK", "BLEND"],
+  "animationPaths": ["translation", "rotation", "scale", "weights", "pointer"],
+  "interpolations": ["LINEAR", "STEP", "CUBICSPLINE"],
+  "invalidComponentCodes": [0, 5124, 5127],
+  "invalidAccessorKinds": ["vec3", "VEC5", "MAT1"],
+  "invalidAlphaModes": ["opaque", "MIX"],
+  "invalidAnimationPaths": ["Rotation", "color"],
+  "invalidInterpolations": ["linear", "CUBIC_SPLINE"]
+}

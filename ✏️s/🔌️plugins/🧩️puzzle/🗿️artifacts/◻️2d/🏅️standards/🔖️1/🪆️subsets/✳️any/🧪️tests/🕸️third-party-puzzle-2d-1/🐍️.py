@@ -342,42 +342,47 @@ def graph_cascade(ctx):
     return report("graph-cascade", rows, failures)
 
 
-def relation_graph(document):
-    """🤝 The kind-compatibility relation as a `networkx.DiGraph` over KIND LABELS.
+def compatibility_key(record, disconnect=False):
+    """🤝 Identify catalog-owned rules independently of their endpoints."""
+    rule_id = record.get("ruleId" if disconnect else "id")
+    if record.get("catalogId") is not None and rule_id is not None:
+        return ("catalog", record["catalogId"], rule_id)
+    return ("ambient", record["source"], record["target"])
 
-    A `DiGraph` admits one edge per ordered pair, so the relation's own uniqueness is enforced by the
-    library rather than asserted here: a duplicated record silently collapses and the edge count
-    stops matching the record count."""
-    graph = nx.DiGraph()
+
+def relation_graph(document):
+    """🤝 Model independently owned rules as parallel directed edges."""
+    graph = nx.MultiDiGraph()
     for record in document["meta"].get("kindCompatibility", []) or []:
-        graph.add_edge(record["source"], record["target"], **{key: record[key] for key in COMPATIBILITY_ATTRS if key in record})
+        graph.add_edge(record["source"], record["target"], key=compatibility_key(record), **{key: record[key] for key in COMPATIBILITY_ATTRS if key in record})
     return graph
 
 
 def kind_compatibility(ctx):
-    """🤝 networkx answers the compatibility relation: uniqueness, and the two relation verbs."""
+    """🤝 Check owned compatibility records with networkx's directed multigraph."""
     rows = []
     failures = []
     for vector in vectors(ctx):
         if vector["before"] is None:
             continue
-        checks = 0
         before = relation_graph(vector["before"])
         records = vector["before"]["meta"].get("kindCompatibility", []) or []
-        checks += 1
-        if before.number_of_edges() != len(records):
-            failures.append("%s: the before-snapshot declares %d compatibility records but only %d distinct ordered pairs" % (vector["id"], len(records), before.number_of_edges()))
+        checks = 1
+        keys = [compatibility_key(record) for record in records]
+        if len(set(keys)) != len(keys):
+            failures.append("%s: duplicate compatibility identities" % vector["id"])
         if vector["after"] is not None:
             after = relation_graph(vector["after"])
             checks += 1
             payload = payload_of(vector) if moves_document(vector) else {}
             if vector["kind"] == "connect-kind-compatibility" and payload:
-                before.add_edge(payload["source"], payload["target"], **{key: payload[key] for key in COMPATIBILITY_ATTRS if key in payload})
+                before.add_edge(payload["source"], payload["target"], key=compatibility_key(payload), **{key: payload[key] for key in COMPATIBILITY_ATTRS if key in payload})
             elif vector["kind"] == "disconnect-kind-compatibility" and payload:
-                if before.has_edge(payload["source"], payload["target"]):
-                    before.remove_edge(payload["source"], payload["target"])
-                # 🏷️A kind label exists in this relation only while some pair still names it, so the
-                # vertex set is derived from the edge set — by `networkx.isolates`, not by hand.
+                key = compatibility_key(payload, True)
+                for source, target, edge_key in list(before.edges(keys=True)):
+                    if edge_key == key:
+                        before.remove_edge(source, target, edge_key)
+                        break
                 before.remove_nodes_from(list(nx.isolates(before)))
             if not nx.utils.graphs_equal(before, after):
                 failures.append("%s: the compatibility relation networkx computed does not equal the committed after-snapshot's relation" % vector["id"])

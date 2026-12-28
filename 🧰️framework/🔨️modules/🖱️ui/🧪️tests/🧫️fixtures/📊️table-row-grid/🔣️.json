@@ -17,7 +17,7 @@
     "controlHeightSmallPx": 16.0,
     "sizeMediumPx": 22.4,
     "columnWidthPx": 192.0,
-    "actionPitchPx": 25.6
+    "actionPitchPx": 24.0
   },
   "viewport": {
     "width": 480.0,
@@ -218,8 +218,8 @@
     ]
   },
   "expected": {
-    "actionsWidth": 51.2,
-    "contentWidth": 435.2,
+    "actionsWidth": 48.0,
+    "contentWidth": 432.0,
     "narrowViewportWidth": 300.0,
     "columns": [
       {
@@ -272,18 +272,20 @@
     "actionSlots": [
       {
         "slot": 1,
-        "x": 454.4,
-        "y": 0.8,
-        "size": 22.4
+        "x": 456.0,
+        "y": 0.0,
+        "size": 24.0
       },
       {
         "slot": 2,
-        "x": 428.8,
-        "y": 0.8,
-        "size": 22.4
+        "x": 432.0,
+        "y": 0.0,
+        "size": 24.0
       }
     ],
     "clicks": [
+      { "x": 453.5, "y": 36.0, "count": 1, "fires": ["open-space-settings"], "why": "the former gap belongs to the first action up to the shared edge" },
+      { "x": 456.5, "y": 36.0, "count": 1, "fires": ["delete-space"], "why": "the adjacent action starts exactly at its shared edge" },
       {
         "x": 465.0,
         "y": 36.0,

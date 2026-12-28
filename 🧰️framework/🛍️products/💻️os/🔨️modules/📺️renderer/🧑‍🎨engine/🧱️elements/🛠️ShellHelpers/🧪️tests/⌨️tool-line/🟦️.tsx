@@ -14,11 +14,10 @@ const gestureRoot = {};
 type Locale = "en" | "de";
 type Sent = { readonly action: string; readonly value?: string };
 
-const log: string[] = [];
 let scopes = 0;
 const action = (name: string, value?: string) => ({ action: name, args: value === undefined ? {} : { value } });
 
-function Tool({ locale, echo, complaint }: { readonly locale: Locale; readonly echo: boolean; readonly complaint: boolean }) {
+function Tool({ locale, echo, complaint, log }: { readonly locale: Locale; readonly echo: boolean; readonly complaint: boolean; readonly log: string[] }) {
   const [line, setLine] = React.useState("");
   const [marked, setMarked] = React.useState(0);
   const [running, setRunning] = React.useState(true);
@@ -52,7 +51,7 @@ function Tool({ locale, echo, complaint }: { readonly locale: Locale; readonly e
 }
 
 function mount({ locale = "en", echo = true, complaint = false }: { readonly locale?: Locale; readonly echo?: boolean; readonly complaint?: boolean } = {}) {
-  log.length = 0;
+  const log: string[] = [];
   const root = document.createElement("div");
   document.body.append(root);
   const scope = createShellScope({ shellId: `tool-line-${scopes++}`, storage: createMemoryStoragePort(), initialLocale: locale });
@@ -60,13 +59,13 @@ function mount({ locale = "en", echo = true, complaint = false }: { readonly loc
   scope.portalLayerRef.current = root;
   const view = render(
     <ShellScopeProvider scope={scope}>
-      <Tool locale={locale} echo={echo} complaint={complaint} />
+      <Tool locale={locale} echo={echo} complaint={complaint} log={log} />
     </ShellScopeProvider>,
     { container: root },
   );
-  const line = () => view.queryByRole("textbox", { name: fixture.placeholder[locale] }) as HTMLInputElement | null;
+  const line = () => view.queryByRole("combobox", { name: fixture.placeholder[locale] }) as HTMLInputElement | null;
   const unfold = () => view.container.querySelector<HTMLElement>('[id="framework.window.toolWindow.search.toggle"]')!;
-  return { view, line, unfold, user: userEvent.setup() };
+  return { view, line, unfold, log, user: userEvent.setup() };
 }
 
 afterEach(() => {
@@ -78,7 +77,7 @@ describe("keys of a running tool", () => {
   for (const echo of [true, false])
     for (const row of fixture.keys)
       it(`${row.name}${echo ? "" : " before the program answers"}`, async () => {
-        const { view, line, unfold, user } = mount({ echo });
+        const { view, line, unfold, log, user } = mount({ echo });
         if (row.from === "line") {
           await user.click(unfold());
           await waitFor(() => expect(document.activeElement).toBe(line()));
@@ -109,7 +108,7 @@ describe("value rows", () => {
     });
 
     it(`are marked by a click or tap, which focuses the line (${locale})`, async () => {
-      const { view, line, user } = mount({ locale });
+      const { view, line, log, user } = mount({ locale });
       await user.pointer({ keys: "[TouchA]", target: view.getByRole("button", { name: names[1] }) });
       expect(log).toEqual(["mark:set.height"]);
       expect(view.getByRole("button", { name: names[1], pressed: true })).toBeTruthy();
@@ -125,12 +124,12 @@ describe("value rows", () => {
       const announced = view.getAllByRole("status").map((node) => node.textContent);
       expect(announced).toContain(fixture.prompt[locale]);
       expect(announced).toContain(fixture.complaint[locale]);
-      expect(view.container.querySelector('[data-slot="window-tool-result"]')?.textContent).toBe(fixture.complaint[locale]);
+      expect(view.container.querySelector('[data-slot="window-tool-step-result"]')?.textContent).toBe(fixture.complaint[locale]);
     });
   }
 
   it("keep the focus in the line after a commit that ends the tool", async () => {
-    const { line, unfold, user } = mount();
+    const { line, unfold, log, user } = mount();
     await user.click(unfold());
     await waitFor(() => expect(document.activeElement).toBe(line()));
     await user.keyboard("{Escape}");

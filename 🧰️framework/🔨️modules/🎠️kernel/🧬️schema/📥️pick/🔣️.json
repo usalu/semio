@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Owner-scoped import pick lifecycle",
+  "type": "object",
+  "required": [
+    "kind",
+    "sequence"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "kind": {
+      "enum": [
+        "begin",
+        "file",
+        "finish",
+        "abort"
+      ]
+    },
+    "sequence": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,18})$",
+      "description": "Canonical decimal sequence, at most 19 digits, allocated in increasing order for the owner before asynchronous pick or drop handling."
+    }
+  }
+}

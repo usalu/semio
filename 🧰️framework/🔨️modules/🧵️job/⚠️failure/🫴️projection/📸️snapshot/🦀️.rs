@@ -21,6 +21,18 @@ fn receiving_keys(r:&OriginalReceivingPrimary)->[Option<&'static str>;11]{[r.pri
 #[derive(Clone,Copy)]
 enum Node<'a>{Snapshot(&'a NativeSnapshotFailure),Cause(&'a NativeSnapshotCause),SnapshotRetirement(&'a OriginalRetirementFailure),SnapshotReceiving(&'a OriginalReceivingPrimary),Receiving(&'a OriginalReceivingPrimary),Encode(&'a NativeEncodeAllocationOutcome),Decode(&'a NativeDecodeAllocationOutcome),Effect(&'a NativeEncodeEffectFailure),Allocation(&'a NativeAllocationFailure),AllocationProgress(&'a NativeAllocationProgress),Request([usize;4]),Progress(RetainedCloneProgress),Value(&'a ValueError),Retirement(&'a OriginalRetirementFailure),Null,Text(&'a str),Bool(bool),UInt(usize)}
 impl<'a> Node<'a>{
+ fn validate(self)->Result<(),ValueError>{
+  fn resolved(refusal:Option<&NativeAllocationRefusal>)->Result<(),ValueError>{match refusal{Some(value) if value.owned().is_none()=>Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"original allocation refusal must be resolved by its owner before projection")),_=>Ok(())}}
+  match self{
+   Self::Receiving(r)|Self::SnapshotReceiving(r)|Self::Cause(NativeSnapshotCause::Receiving(r))=>if r.receipt_completion_pending(){return Err(invalid())},
+   Self::Retirement(r)|Self::SnapshotRetirement(r)=>resolved(r.allocation_refusal())?,
+   Self::Allocation(v)=>{if !v.progress.request_is_complete(){return Err(invalid())}for refusal in [&v.forwarded_admission,&v.scoped_admission,&v.forwarded_quote,&v.scoped_quote,&v.forwarded_post,&v.scoped_post,&v.forwarded_cancel,&v.scoped_cancel]{resolved(refusal.as_ref())?}},
+   Self::Decode(v)=>{resolved(v.quote_refusal.as_ref())?;resolved(v.settlement_refusal.as_ref())?},
+   Self::Encode(v)=>{for refusal in [&v.forwarded_quote,&v.scoped_quote,&v.forwarded_refusal,&v.scoped_refusal]{resolved(refusal.as_ref())?}},
+   _=>{}
+  }
+  Ok(())
+ }
  fn value(value:Option<&'a ValueError>)->Self{value.map_or(Self::Null,Self::Value)}
  fn refusal(value:Option<&'a NativeAllocationRefusal>)->Self{Self::value(value.and_then(NativeAllocationRefusal::owned))}
  fn uint(value:Option<usize>)->Self{value.map_or(Self::Null,Self::UInt)}
@@ -49,7 +61,7 @@ impl<'a> Node<'a>{
  })}
  fn view(self)->Result<V<'a>,ValueError>{Ok(match self{Self::Value(v)=>return super::project_original_value_error(v,&[]),Self::Retirement(v)=>return super::project_original_retirement_failure(v,&[]),Self::Receiving(r)=>V::IntrinsicObject(receiving_keys(r).into_iter().flatten().count()),Self::Null=>V::IntrinsicNull,Self::Text(v)=>V::IntrinsicText(v),Self::Bool(v)=>V::IntrinsicBool(v),Self::UInt(v)=>V::IntrinsicNumber(Number::UInt(v as u64)),_=>V::IntrinsicObject(self.keys()?.len())})}
 }
-fn locate<'a>(mut node:Node<'a>,path:&[usize])->Result<(Node<'a>,usize),ValueError>{for(position,&index)in path.iter().enumerate(){if matches!(node,Node::Value(_)|Node::Retirement(_)){return Ok((node,position))}node=node.child(index)?}Ok((node,path.len()))}
+fn locate<'a>(mut node:Node<'a>,path:&[usize])->Result<(Node<'a>,usize),ValueError>{for(position,&index)in path.iter().enumerate(){node.validate()?;if matches!(node,Node::Value(_)|Node::Retirement(_)){return Ok((node,position))}node=node.child(index)?}node.validate()?;Ok((node,path.len()))}
 fn view<'a>(node:Node<'a>,path:&[usize])->Result<V<'a>,ValueError>{let(node,position)=locate(node,path)?;match node{Node::Value(v)=>super::project_original_value_error(v,&path[position..]),Node::Retirement(v)=>super::project_original_retirement_failure(v,&path[position..]),node=>node.view()}}
 fn key<'a>(node:Node<'a>,path:&[usize],index:usize)->Result<&'a str,ValueError>{let(node,position)=locate(node,path)?;match node{Node::Value(v)=>super::key_original_value_error(v,&path[position..],index),Node::Retirement(v)=>super::key_original_retirement_failure(v,&path[position..],index),node=>node.key(index)}}
 /// 📸️ Owns the original native refusal through the domain interface without copying its cause tree.

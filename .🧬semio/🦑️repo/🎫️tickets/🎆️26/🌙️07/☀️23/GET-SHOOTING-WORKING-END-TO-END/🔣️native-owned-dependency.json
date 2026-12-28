@@ -1,0 +1,7 @@
+{
+  "manifest": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust/Cargo.toml",
+  "source": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🔗️sealed-shared-impl/🦀️.rs",
+  "dependency": "semio-framework-value-shared-utf8",
+  "library": "semio_framework_value_shared_utf8",
+  "path": "../../../../📝️shared-utf8/📦️packages/🦀️rust"
+}

@@ -52,6 +52,7 @@ pub struct TutorialState {
 
 /// 🪢️ Binds a pending effect batch to the session that emitted it.
 pub struct DeferredHostEffects {
+    pub operation: Option<u64>,
     pub session: Option<(String, u32)>,
     pub action_owner: Option<(String, u32)>,
     pub controller_id: String,

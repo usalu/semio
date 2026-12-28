@@ -6,6 +6,7 @@
     "de"
   ],
   "messages": {
+    "verdict.banned": {"en": "stage {command} not green after {seconds} s: a banned test file was not run; nothing failed.", "de": "stage {command} nach {seconds} s nicht grün: eine verbotene Testdatei wurde nicht ausgeführt; nichts ist fehlgeschlagen."},
     "usage": {
       "en": "Expected: repo stage quickcheck <stage> [--json] [--language en|de] | repo stage test <stage> [--resync] [--json] [--language en|de] [--] [<file>...] | repo stage typecheck <stage> [--resync] [--json] [--language en|de] [--] [<file>...] | repo stage lock <stage> [--stale] [--resync] [--json] [--language en|de] | repo stage cargo <stage> [--store=shared|isolated] [--configuration=prototype|release] [--json] [--language en|de] -- <cargo args>",
       "de": "Erwartet: repo stage quickcheck <Stage> [--json] [--language en|de] | repo stage test <Stage> [--resync] [--json] [--language en|de] [--] [<Datei>...] | repo stage typecheck <Stage> [--resync] [--json] [--language en|de] [--] [<Datei>...] | repo stage lock <Stage> [--stale] [--resync] [--json] [--language en|de] | repo stage cargo <Stage> [--store=shared|isolated] [--configuration=prototype|release] [--json] [--language en|de] -- <Cargo-Argumente>"

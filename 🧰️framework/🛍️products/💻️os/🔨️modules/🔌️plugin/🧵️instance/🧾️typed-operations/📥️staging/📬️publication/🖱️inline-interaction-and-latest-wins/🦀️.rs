@@ -165,7 +165,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 operation,
                 mounted_origin:pending.mounted_origin,
                 source_identity:pending.source_identity,
-                canonical_revision,
+                document_incarnation: Some(pending.document_incarnation), genesis_committed_incarnation: None, archive_committed_incarnation: None, canonical_revision,
                 artifact_generation: generations[0],
                 config_generation: generations[1],
                 draft_generation: generations[2],

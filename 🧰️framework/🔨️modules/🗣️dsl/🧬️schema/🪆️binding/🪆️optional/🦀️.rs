@@ -15,6 +15,9 @@ impl<T:BorrowedDslField> BorrowedDslField for Option<T>{const SHAPE:BorrowedShap
 
 /// 📦️ A braced optional-value record preserves exact inner metadata and nullable delta intent.
 impl<T:DslField> DslField for Option<T>{
+ fn projection_key_view(&self,path:&[usize],index:usize)->Result<native_encoding::TextReadView<'_>,ValueError>{if path.len()<2||path[0]!=0||path[1]!=0{return Err(projection_path_error())}DslField::projection_key_view(self.as_ref().ok_or_else(projection_path_error)?,&path[2..],index)}
+ fn projection_work_bound(path:&[usize])->Result<u64,ValueError>{match path{[]|[0]=>Ok(1),[0,0]=>native_encoding::add_projection_work_bound(1,native_encoding::maximum_projection_work_bound([Ok(1),T::projection_work_bound(&[])])),[0,0,rest @ ..]=>native_encoding::add_projection_work_bound(1,T::projection_work_bound(rest)),_=>Err(projection_path_error())}}
+ fn projection_key_work_bound(path:&[usize],index:usize)->Result<u64,ValueError>{match path{[0,0,rest @ ..]=>native_encoding::add_projection_work_bound(1,T::projection_key_work_bound(rest,index)),_=>Err(projection_path_error())}}
  fn shape()->Shape{Shape::Block(Box::new(Shape::Record(producer::<T>())))}
  fn shape_controlled<C:NativeSchemaControl>(control:&mut C)->Result<Shape,ValueError>{control.checkpoint()?;Ok(Shape::Block(producer::boxed(Shape::Record(producer::<T>()),control)?))}
  fn projection_view(&self,path:&[usize])->Result<View<'_>,ValueError>{

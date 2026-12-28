@@ -187,8 +187,8 @@ impl ArtifactEditor for FormsPlayApp {
         clipboard::cut_events(&doc.snapshot.definition.steps, &interaction.selection(FORMS_INTERACTION_FIELDS).ids)
     }
 
-    fn paste_placement(doc: &ArtifactView<'_, FormsSnapshot>, _cfg: &ConfigView<'_, FormsConfig>, interaction: &InteractionView<'_>, placement: semio_framework::kernel::PastePlacement) -> semio_framework::kernel::PastePlacement {
-        semio_framework::kernel::PastePlacement { position: clipboard::anchor(&doc.snapshot.definition.steps, &interaction.selection(FORMS_INTERACTION_FIELDS).ids), ..placement }
+    fn paste_placement(doc: &ArtifactView<'_, FormsSnapshot>, _cfg: &ConfigView<'_, FormsConfig>, interaction: &InteractionView<'_>, placement: semio_framework::kernel::PastePlacement) -> Result<semio_framework::kernel::PastePlacement, semio_framework::kernel::ClipboardError> {
+        Ok(semio_framework::kernel::PastePlacement { position: clipboard::anchor(&doc.snapshot.definition.steps, &interaction.selection(FORMS_INTERACTION_FIELDS).ids), ..placement })
     }
 
     fn paste_operations(doc: &ArtifactView<'_, FormsSnapshot>, fragment: &semio_framework::kernel::ClipboardFragment, placement: &semio_framework::kernel::PastePlacement) -> Result<Vec<FormMutation>, semio_framework::kernel::ClipboardError> {

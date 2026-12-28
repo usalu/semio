@@ -11,6 +11,7 @@ export function CanvasChartReadoutV1({ layersJson, camera, surface, viewportWidt
   const [keyed, setKeyed] = useState<ChartCursorV1 | null>(null);
   const [, setView] = useState(0);
   useEffect(() => {
+    setHovered(null);
     const element = surface.current;
     if (!element || !chart) return undefined;
     let frame = 0;

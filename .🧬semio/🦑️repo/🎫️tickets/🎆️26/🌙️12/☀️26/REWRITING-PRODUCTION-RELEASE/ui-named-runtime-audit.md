@@ -1,0 +1,7 @@
+# UI runtime named-binding audit
+
+The bounded live scan `20261228T164650719Z-55202-gpowcm` examined 567 production UI TS/TSX modules plus 29 directly imported production TS dependencies outside that selected set, and 4,252 relative named bindings. The only confirmed missing name was the already assigned `useOverflowTabStop` import used by `🧱️elements/📜️Scrollable/🟦️.tsx` and `🧱️elements/🪢️SharedBorderRow/🟦️.tsx`, absent from `🧱️elements/📜️Scrollable/focus.ts` at inspection. Another agent owns that repair. No missing relative files were reported.
+
+Seven additional flags were manually classified: three are JSON default re-exports, three are Vite `?raw` default exports, and the React build-tooling default is explicitly exported by `🎯️targets/⚛️react/🛠️build-tooling/🎨️styling/🟦️.ts:19`. These are parser artifacts, not established product gaps.
+
+The reusable inputs are `🔬️ui-named-import-audit.ts` (UI only) and `🔬️ui-and-dependencies-named-import-audit.ts` (UI plus one direct dependency layer). Invoke via `repo tools exec --light bun -- <ticket>/<script>`. They use independent TypeScript AST parsing rather than a full program, skip tests and declarations, handle aliases, destructured variable exports, common extensions and query-suffixed sources. Bare package semantics, complete transitively starred exports, arbitrary dynamic aliasing and runtime behavior remain outside the proof. Source is shared and may change after the scan. No build, product source edit, or tooling promotion was performed.

@@ -6,6 +6,10 @@ use semio_framework_value_native_owned::{OriginalRetirementFailure,OriginalEffec
 use std::mem::size_of;
 fn refusal(text:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,text)}
 impl NativeTreeValue for PropertyValue{
+ type ObjectMember=Self;
+ fn is_object_member(_: &Self)->bool{true}
+ fn into_object_member(value:Self)->Self{value}
+ fn object_member_message()->&'static str{"invalid graph property member"}
  fn null()->Self{Self::Null}
  fn boolean(value:bool)->Self{Self::Bool(value)}
  fn number(value:Number)->Result<Self,ValueError>{Ok(Self::Number(value.as_f64()))}

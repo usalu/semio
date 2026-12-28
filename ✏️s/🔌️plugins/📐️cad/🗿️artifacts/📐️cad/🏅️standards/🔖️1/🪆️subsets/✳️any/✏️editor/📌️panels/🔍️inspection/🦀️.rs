@@ -32,6 +32,9 @@ use semio_plugin::UiValue;
 use semio_plugin::FRAMEWORK_PANEL_TAB_INSPECTION_ID;
 use semio_plugin::FRAMEWORK_PANEL_TAB_INSPECTION_LABEL;
 
+#[path = "🏗️aec-stats/🦀️.rs"]
+mod aec_stats;
+
 //#region 🔖️Constants
 pub const CAD_PLAY_BODY_PROPERTIES: &str = "cad.play.properties";
 /// 🪟️ The windowed section the selected object ids are listed in — the node key the host reports its
@@ -407,7 +410,7 @@ fn selected_component_section(envelope: &CadPlayView, labels: &CadLabels) -> Opt
 /// 🔍️ The selected objects' fields in the order a person asks for them: name and type, dimensions, placement, layer and
 /// look, state, measures, and folded away the internal rows. Every field shows what the selection shares and edits all of
 /// it. `None` when the `"cad"` selection resolves to no object in this document.
-fn selected_object_section(envelope: &CadPlayView, labels: &CadLabels, windows: &TreeWindows<'_>) -> Option<UiAssemblyResult<BuiltNode>> {
+fn selected_object_section(envelope: &CadPlayView, labels: &CadLabels, windows: &TreeWindows<'_>, active_computers: &[(String, String)]) -> Option<UiAssemblyResult<BuiltNode>> {
     let selected = selected_objects(envelope);
     let (pane, object) = selected.first()?;
     let build = || -> UiAssemblyResult<BuiltNode> {
@@ -447,7 +450,7 @@ fn selected_object_section(envelope: &CadPlayView, labels: &CadLabels, windows: 
         if ids.len() > 1 {
             panel = panel.window_section(windows, IDS_SECTION, Some(ui_label(labels.id.as_str())?), false, &ids, |id| read_only_row(&format!("ids.{id}"), labels.id.as_str(), id))?;
         }
-        panel.build()
+        aec_stats::append_sections(panel, envelope, labels, active_computers, Some(&selected))?.build()
     };
     Some(build())
 }
@@ -616,7 +619,11 @@ fn push_geometry_census(fields: &mut UiFixedList<BuiltNode>, envelope: &CadPlayV
 }
 
 pub fn build_properties_panel(envelope: &CadPlayView, labels: &CadLabels, active_utility: Option<&str>, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
-    if let Some(section) = selected_object_section(envelope, labels, windows).or_else(|| selected_component_section(envelope, labels)).or_else(|| selected_reference_section(envelope, labels)).or_else(|| selected_annotation_section(envelope, labels)).or_else(|| selected_plane_section(envelope, labels)).or_else(|| selected_layer_section(envelope, labels)).or_else(|| selected_node_section(envelope, labels)) {
+    build_properties_panel_with_computers(envelope, labels, active_utility, windows, &[])
+}
+
+pub fn build_properties_panel_with_computers(envelope: &CadPlayView, labels: &CadLabels, active_utility: Option<&str>, windows: &TreeWindows<'_>, active_computers: &[(String, String)]) -> UiAssemblyResult<BuiltNode> {
+    if let Some(section) = selected_object_section(envelope, labels, windows, active_computers).or_else(|| selected_component_section(envelope, labels)).or_else(|| selected_reference_section(envelope, labels)).or_else(|| selected_annotation_section(envelope, labels)).or_else(|| selected_plane_section(envelope, labels)).or_else(|| selected_layer_section(envelope, labels)).or_else(|| selected_node_section(envelope, labels)) {
         return section;
     }
     let objects = CadPaneId::all().into_iter().map(|pane| envelope.panes.pane(pane).objects.len()).sum::<usize>();
@@ -626,10 +633,30 @@ pub fn build_properties_panel(envelope: &CadPlayView, labels: &CadLabels, active
     push(&mut rows, tree_item("cad-play-inspector.utility", ui_label(format!("{}: {}", labels.utility.as_str(), active_utility.unwrap_or(labels.none_placeholder.as_str())))?))?;
     push(&mut rows, tree_item("cad-play-inspector.objects", ui_label(format!("{}: {objects}", labels.objects.as_str()))?))?;
     push_geometry_census(&mut rows, envelope, labels)?;
+    if active_computers.iter().any(|(module_id, stat_id)| module_id == "spatial-shape" && stat_id == "spatial.shape.geometry") {
+        let shape_objects = envelope.panes.pane(CadPaneId::Shape).objects.len();
+        let locale = labels.locale();
+        read_only(&mut rows, "computer.spatial.shape.geometry.objectCount", &format!("{} {}", labels.pane_shape.as_str(), labels.objects.as_str()), entry_text(shape_objects as f64, 0, "", locale))?;
+        match aec_stats::measure_shape_geometry(envelope) {
+            Some([solid_count, volume, area, size_x, size_y, size_z]) => {
+                read_only(&mut rows, "computer.spatial.shape.geometry.solidCount", labels.solids.as_str(), entry_text(solid_count, 0, "", locale))?;
+                read_only(&mut rows, "computer.spatial.shape.geometry.totalVolume", labels.step_volume.as_str(), entry_text(volume, 3, "m³", locale))?;
+                read_only(&mut rows, "computer.spatial.shape.geometry.totalSurfaceArea", labels.surface_area.as_str(), entry_text(area, 3, "m²", locale))?;
+                for (id, value, axis) in [("sizeX", size_x, "X"), ("sizeY", size_y, "Y"), ("sizeZ", size_z, "Z")] {
+                    read_only(&mut rows, &format!("computer.spatial.shape.geometry.{id}"), &format!("{} {axis}", labels.bounds.as_str()), entry_text(value, 3, "m", locale))?;
+                }
+            }
+            None => {
+                let unavailable = if locale == Locale::De { "Geometrie nicht verfügbar" } else { "Geometry unavailable" };
+                read_only(&mut rows, "computer.spatial.shape.geometry.unavailable", labels.bounds.as_str(), unavailable)?;
+            }
+        }
+    }
     let mut layer_rows = UiFixedList::default();
     action_row(&mut layer_rows, "layers.add", labels.add_layer.as_str(), "addLayer", Vec::new())?;
-    PanelTreeBuilder::new("cad-play-inspector")?
-        .section("cad-play-inspector.summary", Some(ui_label(FRAMEWORK_PANEL_TAB_INSPECTION_LABEL)?), true, rows)?
+    let panel = PanelTreeBuilder::new("cad-play-inspector")?
+        .section("cad-play-inspector.summary", Some(ui_label(FRAMEWORK_PANEL_TAB_INSPECTION_LABEL)?), true, rows)?;
+    aec_stats::append_sections(panel, envelope, labels, active_computers, None)?
         .section("cad-play-inspector.layers", Some(ui_label(labels.layers.as_str())?), true, layer_rows)?
         .build()
 }

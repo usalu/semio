@@ -1,3 +1,4 @@
+import {createHash} from "node:crypto";
 import {constants,closeSync,fstatSync,lstatSync,openSync,readdirSync} from "node:fs";
 import {isAbsolute,join,resolve} from "node:path";
 import schema from "./🔣️schema.json" with {type:"json"};
@@ -12,15 +13,26 @@ export function requirePersistentFundedRetirementProjectedPathsV1(directory:stri
  for(const path of [directory,directory+protocol.recordSuffix,directory+protocol.pendingSuffix,directory+protocol.quarantineSuffix,...names.map(name=>name?join(directory+protocol.quarantineSuffix,name):directory+protocol.quarantineSuffix)])if(path.length>256)throw Error("Funded retirement path exceeds limit");
 }
 
+function persistentFundedRetirementFirstV1(directory:string):"record"|"pending"|"quarantine"|undefined{
+ requirePersistentFundedRetirementProjectedPathsV1(directory,[]);
+ for(const [kind,suffix] of [["record",protocol.recordSuffix],["pending",protocol.pendingSuffix],["quarantine",protocol.quarantineSuffix]] as const)if(lstatSync(directory+suffix,{throwIfNoEntry:false})!==undefined)return kind;
+ return undefined;
+}
+
 /** 🔎️ Routes only actual funded-retirement sidecars to their authoritative recovery owner. */
 export function persistentFundedRetirementPendingV1(directory:string):boolean{
- requirePersistentFundedRetirementProjectedPathsV1(directory,[]);
- return [protocol.recordSuffix,protocol.pendingSuffix,protocol.quarantineSuffix].some(suffix=>lstatSync(directory+suffix,{throwIfNoEntry:false})!==undefined);
+ return persistentFundedRetirementFirstV1(directory)!==undefined;
 }
 
 /** 🔒️ Refuses opening an image with an unfinished funded retirement. */
 export function requirePersistentFundedRetirementSettledV1(directory:string):void{
- if(persistentFundedRetirementPendingV1(directory))throw Error("Unsettled funded retirement retained");
+ const sidecar=persistentFundedRetirementFirstV1(directory);
+ if(sidecar===undefined)return;
+ const childIdentity=createHash("sha256").update("semio.native-retirement.child.v1\0"+directory).digest("hex");
+ const cause=Object.freeze({version:1,purpose:"native-funded-retirement-unsettled",childIdentity,sidecar});
+ const error=new Error("Unsettled funded retirement retained",{cause});
+ error.stack=error.name+": "+error.message;
+ throw error;
 }
 
 /** 📋️ Captures only the exact physical detached capsule and its empty mount. */

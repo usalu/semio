@@ -1,4 +1,5 @@
 /** 🎬️ InkCanvasHost gestures: the action dispatcher, the interaction selection and hover publishing and the begin, live, commit, abort and atomic gesture lifecycle of the ink events. */
+import { surfaceActionArgs } from "../../🗣️Interpreter/🌉️scene-host-contract/surface-action.ts";
 import { useCallback, useMemo, useRef } from "../../⚛️react-port/🟦️.ts";
 import { inkCanvasActions } from "@semio-tech/framework";
 import { useShellContextMenuFallback, useMapContextMenuSpecs } from "../../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
@@ -10,11 +11,11 @@ import type { InkCore1 } from "../🧰️ink-session-state/🟦️.ts";
 // #region InkCanvasHost
 /** 🎬️ Publishes the interaction lanes and runs the gesture lifecycle that sends ink events. */
 export function useInkGestures(core: InkCore1) {
-  const { doc, gestureActiveRef, interactionDomain, isNavigator, node, onAction, pendingLiveRef, rafRef, scene, windowUtility, sceneDoc, selectedIds, setDraftDoc } = core;
+  const { doc, gestureActiveRef, interactionDomain, isNavigator, node, onAction, pendingLiveRef, rafRef, readUtility, sceneDoc, selectedIds, setDraftDoc } = core;
   const dispatch = useCallback(
     (action: string, args?: Record<string, unknown>) => {
       if (!node.controllerId) return;
-      onAction({ controllerId: node.controllerId, action, args: { surfaceId: node.surfaceId, ...args } });
+      onAction({ controllerId: node.controllerId, action, args: surfaceActionArgs(node.surfaceId, args) });
     },
     [node.controllerId, node.surfaceId, onAction],
   );
@@ -124,9 +125,9 @@ export function useInkGestures(core: InkCore1) {
   );
 
   const selectionBounds = useMemo(() => (doc ? inkSelectionBounds(doc.blocks, selectedIds) : null), [doc, selectedIds]);
-  const utility = (windowUtility === undefined ? scene?.activeUtility : windowUtility) || "selectDirect";
+  const utility = readUtility();
   const showResizeHandles = !isNavigator && (utility === "selectDirect" || utility === "selectMarquee") && Boolean(selectionBounds) && selectedIds.length > 0;
-  return { abortGesture, atomicGesture, beginGesture, commitGesture, dispatch, liveGesture, mapContextMenu, publishInteractionHover, publishInteractionSelection, selectionBounds, shellContextMenuFallback, showResizeHandles, takePendingLive, utility };
+  return { abortGesture, atomicGesture, beginGesture, commitGesture, dispatch, liveGesture, mapContextMenu, publishInteractionHover, publishInteractionSelection, selectionBounds, shellContextMenuFallback, showResizeHandles, takePendingLive };
 }
 
 export type InkCore2 = InkCore1 & ReturnType<typeof useInkGestures>;

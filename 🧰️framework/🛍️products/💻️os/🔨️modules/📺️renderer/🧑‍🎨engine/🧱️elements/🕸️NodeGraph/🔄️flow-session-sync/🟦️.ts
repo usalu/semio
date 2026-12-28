@@ -292,8 +292,8 @@ export function cancelFlowTasks(session: FlowWasmSession): void {
   flowSessionSharedIssues.delete(session);
 }
 
-export function syncFlowCanvasTheme(session: FlowWasmSession): void {
-  observeFlowTask(session, "setCanvasThemeJson", session.setCanvasThemeJson(serializeCanvasThemeJson()));
+export function syncFlowCanvasTheme(session: FlowWasmSession, root?: HTMLElement): void {
+  observeFlowTask(session, "setCanvasThemeJson", session.setCanvasThemeJson(serializeCanvasThemeJson(root)));
 }
 
 export function setFlowSessionHover(session: FlowWasmSession, mark: NodeGraphHoverMark, onApplied?: () => void, portsJson?: string): void {

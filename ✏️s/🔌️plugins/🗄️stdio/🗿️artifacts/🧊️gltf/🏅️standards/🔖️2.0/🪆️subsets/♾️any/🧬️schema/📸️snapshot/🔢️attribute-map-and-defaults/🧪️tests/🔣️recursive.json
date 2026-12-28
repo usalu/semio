@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "maxTurns": 100000,
+  "cases": [
+    {
+      "name": "scalar",
+      "depth": 0,
+      "width": 1,
+      "cold": true
+    },
+    {
+      "name": "nested",
+      "depth": 3,
+      "width": 1,
+      "cold": true
+    },
+    {
+      "name": "deep",
+      "depth": 70,
+      "width": 1,
+      "cold": false
+    },
+    {
+      "name": "wide",
+      "depth": 0,
+      "width": 17,
+      "cold": false
+    }
+  ]
+}

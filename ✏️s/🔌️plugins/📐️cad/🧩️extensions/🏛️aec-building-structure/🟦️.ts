@@ -92,8 +92,8 @@ function applyBuildingToStructureTransformation(_spec: TransformationSpec, sourc
 // #endregion 🔄️TransformationApplier
 
 // #region 📦️Register
-function registerStructureImportProfile(modelDefinitionId: string): void {
-  registerImportProfile(modelDefinitionId, {
+function registerStructureImportProfile(modelDefinitionId: string): () => void {
+  return registerImportProfile(modelDefinitionId, {
     layerTypology: STRUCTURE_LAYER_TYPOLOGY,
     fallbackTypology: "structure.structure.onewayreinforcedconcreteslab" as TypologyRef,
     preferPresentationLayers: modelDefinitionId === AEC_BUILDING_STRUCTURE_CLASSIC_MODEL_DEFINITION_ID,
@@ -103,14 +103,17 @@ function registerStructureImportProfile(modelDefinitionId: string): void {
 }
 
 /** 📦️ Registers structure stat, transformation, and STEP import profiles on the core engine. */
-export function register(): void {
-  registerStatComputer(STRUCTURE_STABILITY_STAT_ID, computeStructureStabilityStat);
-  registerTransformationApplier(qualifiedTransformationId(AEC_BUILDING_STRUCTURE_MODEL_DEFINITION_ID, STRUCTURE_FROM_BUILDING_TRANSFORMATION_ID), applyBuildingToStructureTransformation);
-  registerStructureImportProfile(AEC_BUILDING_STRUCTURE_MODEL_DEFINITION_ID);
-  registerStructureImportProfile(AEC_BUILDING_STRUCTURE_CLASSIC_MODEL_DEFINITION_ID);
-  registerStructureImportProfile(AEC_BUILDING_STRUCTURE_FEM_LINE_MODEL_DEFINITION_ID);
-  registerStructureImportProfile(AEC_BUILDING_STRUCTURE_FEM_SOLID_MODEL_DEFINITION_ID);
-  registerStructureImportProfile(AEC_BUILDING_STRUCTURE_FEM_SURFACE_MODEL_DEFINITION_ID);
+export function register(): () => void {
+  const removers = [
+    registerStatComputer(STRUCTURE_STABILITY_STAT_ID, computeStructureStabilityStat),
+    registerTransformationApplier(qualifiedTransformationId(AEC_BUILDING_STRUCTURE_MODEL_DEFINITION_ID, STRUCTURE_FROM_BUILDING_TRANSFORMATION_ID), applyBuildingToStructureTransformation),
+    registerStructureImportProfile(AEC_BUILDING_STRUCTURE_MODEL_DEFINITION_ID),
+    registerStructureImportProfile(AEC_BUILDING_STRUCTURE_CLASSIC_MODEL_DEFINITION_ID),
+    registerStructureImportProfile(AEC_BUILDING_STRUCTURE_FEM_LINE_MODEL_DEFINITION_ID),
+    registerStructureImportProfile(AEC_BUILDING_STRUCTURE_FEM_SOLID_MODEL_DEFINITION_ID),
+    registerStructureImportProfile(AEC_BUILDING_STRUCTURE_FEM_SURFACE_MODEL_DEFINITION_ID),
+  ];
+  return () => { for (const remove of removers.reverse()) remove(); };
 }
 // #endregion 📦️Register
 

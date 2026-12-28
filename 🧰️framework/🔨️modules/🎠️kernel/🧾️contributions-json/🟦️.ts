@@ -5,6 +5,73 @@
 
 import type { PluginManifest, ProgramContributionEntry, NamedLayout, WindowLayout } from "@semio-tech/framework-manifest";
 
+
+export const CONTRIBUTIONS_COMMAND_RAW_WIRE_BYTES = 49_152;
+const commandFrameBytes = JSON.stringify(["setContributions", { json: "", unit: 99999, unitCount: 99999 }]).length;
+const contributionWireEncoder = new TextEncoder();
+export type ContributionRefusal = Readonly<{ pluginId: string; topic: string; bytes: number; capBytes: number }>;
+
+/** 🧩 Finds an app receiver that explicitly accepts contribution delivery units. */
+export function appCommandTakesUnitRun(
+  app: { readonly commands?: readonly { readonly id: string; readonly args?: readonly { readonly id: string }[] }[] },
+  commandId: string,
+): boolean {
+  return app.commands?.find(command => command.id === commandId)?.args?.some(arg => arg.id === "unitCount") ?? false;
+}
+
+/** ✂️ Keeps whole contribution entries in order and prices each unit as a UTF-8 command. */
+export function splitContributionsPack(json: string, capBytes = CONTRIBUTIONS_COMMAND_RAW_WIRE_BYTES) {
+  const values: unknown = JSON.parse(json);
+  if (!Array.isArray(values)) throw new TypeError("Contribution pack must be an array");
+  const unitEnvelope = commandFrameBytes + 2;
+  const units: string[] = [], refused: ContributionRefusal[] = [];
+  let entries: string[] = [], bytes = unitEnvelope;
+  const emit = () => {
+    units.push(`[${entries.join(",")}]`);
+    entries = [];
+    bytes = unitEnvelope;
+  };
+  for (const value of values) {
+    const entry = JSON.stringify(value);
+    const entryBytes = contributionWireEncoder.encode(JSON.stringify(entry)).byteLength - 2;
+    if (unitEnvelope + entryBytes > capBytes) {
+      refused.push({ pluginId: value?.pluginId ?? "", topic: value?.topicContribution?.topic ?? "", bytes: unitEnvelope + entryBytes, capBytes });
+      continue;
+    }
+    if (bytes + Number(entries.length > 0) + entryBytes > capBytes) emit();
+    bytes += Number(entries.length > 0) + entryBytes;
+    entries.push(entry);
+  }
+  if (entries.length > 0) emit();
+  if (units.length > 99999) throw new RangeError("Contribution pack exceeds the maximum number of delivery units");
+  return { units, refused };
+}
+
+/** 🗣️ Names the extension whose contribution exceeded the receiver's command budget. */
+export function contributionRefusalNotice(refusal: ContributionRefusal, locale: "en" | "de"): string {
+  const plugin = JSON.stringify(refusal.pluginId);
+  return locale === "de"
+    ? `Der Beitrag von ${plugin} benötigt ${refusal.bytes} Bytes. Das Limit beträgt ${refusal.capBytes} Bytes.`
+    : `The contribution from ${plugin} needs ${refusal.bytes} bytes. The limit is ${refusal.capBytes} bytes.`;
+}
+
+export const PROGRAM_CONTRIBUTIONS_INSTALLED_EVENT_V1 = "semio.program-contributions-installed-v1";
+
+export type ProgramContributionsInstalledV1 = {
+  readonly receiver: { readonly pluginId: string; readonly appId: string; readonly instanceId: number };
+  readonly json: string;
+};
+
+export function publishProgramContributionsInstalledV1(target: EventTarget, detail: ProgramContributionsInstalledV1): void {
+  target.dispatchEvent(new CustomEvent<ProgramContributionsInstalledV1>(PROGRAM_CONTRIBUTIONS_INSTALLED_EVENT_V1, { detail }));
+}
+
+export function subscribeProgramContributionsInstalledV1(target: EventTarget, listener: (detail: ProgramContributionsInstalledV1) => void): () => void {
+  const receive = (event: Event) => listener((event as CustomEvent<ProgramContributionsInstalledV1>).detail);
+  target.addEventListener(PROGRAM_CONTRIBUTIONS_INSTALLED_EVENT_V1, receive);
+  return () => target.removeEventListener(PROGRAM_CONTRIBUTIONS_INSTALLED_EVENT_V1, receive);
+}
+
 // #region 🎠️Kernel
 export function buildContributionsJson(loaded: ReadonlyArray<{ readonly pluginId: string; readonly manifest: PluginManifest }>): string {
   const entries: ProgramContributionEntry[] = [];

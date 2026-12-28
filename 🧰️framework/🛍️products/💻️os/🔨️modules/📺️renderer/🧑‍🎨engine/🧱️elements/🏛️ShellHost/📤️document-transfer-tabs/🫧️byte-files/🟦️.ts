@@ -1,7 +1,9 @@
-import { BYTE_FILE_URL_SCHEME, byteFileUrl, byteLink, parseByteFileUrl, visitByteFileBlobs, writeByteFile, type ByteReference } from "../../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
+import { BYTE_FILE_URL_SCHEME, BYTE_READ_WINDOW, byteFileUrl, byteLink, parseByteFileUrl, visitByteFileBlobs, writeByteFile, type ByteReference } from "../../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
 import { PORTABLE_DOCUMENT_ARCHIVE_MAXIMUM_BYTES, PORTABLE_DOCUMENT_FILE_MAXIMUM_BYTES, PORTABLE_DOCUMENT_MAXIMUM_FILES, type PortableDocumentFile } from "../../../../../../../../../🔨️modules/🗃️portable-document-archive/🟦️.ts";
+import type { BrowserArchiveBlobSourceV1 } from "../../../../../../🏪️store/🌐️browser-store/🫧️images/🟦️.ts";
 import { browserBlobStore, type BrowserBlobStore } from "../../../../../../🏪️store/👷️worker/🧱️blob-cache/🗄️store/🟦️.ts";
 
+type RestoredByteCustody = Readonly<{ holder: string; release: () => Promise<void> }>;
 type ArchiveByteFileControl = Readonly<{ signal: AbortSignal; progress: (completed: number, total: number) => void }>;
 
 let archiveBlobStore: BrowserBlobStore | undefined;
@@ -105,11 +107,56 @@ export function archiveByteFileRootsV1(references: readonly ByteReference[]) {
   return [...archiveByteFileRoster(references).values()].map(reference => { const link = byteLink(reference); if (!link) throw new Error("archive-byte-files.reference-invalid"); return link; });
 }
 
-/** 🫧️ Retains verified restored blobs until document publication takes ownership. */
-export async function restoreArchiveByteFilesV1<T>(store: Pick<BrowserBlobStore, "pin" | "acknowledge" | "get">, holder: string, restore: (store: { put(hash: string, bytes: Uint8Array, signal: AbortSignal): Promise<void>; get(hash: string, signal: AbortSignal): Promise<Uint8Array | undefined> }) => Promise<T>): Promise<{ value: T; release: () => Promise<void> }> {
+/** 🫧️ Pins verified archive blobs in bounded batches before publishing the document. */
+export async function restoreArchiveByteFilesV1<T>(
+  store: Pick<BrowserBlobStore, "pin" | "acknowledge" | "get">,
+  holder: string,
+  signal: AbortSignal,
+  restore: (store: { put(hash: string, bytes: Uint8Array, signal: AbortSignal): Promise<void>; get(hash: string, signal: AbortSignal): Promise<Uint8Array | undefined> }) => Promise<T>,
+): Promise<RestoredByteCustody & Readonly<{ value: T }>> {
+  const pending = new Map<string, Uint8Array>();
   const release = async () => { await store.acknowledge(holder); };
+  const flush = async () => {
+    signal.throwIfAborted();
+    if (pending.size === 0) return;
+    await store.pin(holder, [...pending].map(([hash, bytes]) => ({ hash, bytes, mediaType: "application/octet-stream" })), { signal });
+    pending.clear();
+    signal.throwIfAborted();
+  };
   try {
-    const value = await restore({ put: async (hash, bytes, signal) => { signal.throwIfAborted(); await store.pin(holder, [{ hash, bytes, mediaType: "application/octet-stream" }], { signal }); }, get: async (hash, signal) => { signal.throwIfAborted(); const found = await store.get(hash); signal.throwIfAborted(); return found?.bytes; } });
-    return { value, release };
+    signal.throwIfAborted();
+    const value = await restore({
+      async put(hash, bytes, requestSignal) {
+        signal.throwIfAborted();
+        requestSignal.throwIfAborted();
+        pending.set(hash, bytes);
+        if (pending.size === BYTE_READ_WINDOW) await flush();
+      },
+      async get(hash, requestSignal) {
+        signal.throwIfAborted();
+        requestSignal.throwIfAborted();
+        const staged = pending.get(hash);
+        if (staged !== undefined) return staged;
+        const found = await store.get(hash);
+        requestSignal.throwIfAborted();
+        signal.throwIfAborted();
+        return found?.bytes;
+      },
+    });
+    await flush();
+    return { value, holder, release };
   } catch (error) { await release(); throw error; }
+}
+
+/** 🫴️ Keep temporary custody until the document library accepts the exact restored roster. */
+export async function keepRestoredArchiveFilesV1(
+  source: RestoredByteCustody & Readonly<{ value: { readonly contentHashes: ReadonlySet<string> } }>,
+  signal: AbortSignal,
+  keep: (source: BrowserArchiveBlobSourceV1) => Promise<string | null>,
+): Promise<string | null> {
+  signal.throwIfAborted();
+  const key = await keep({ holder: source.holder, hashes: source.value.contentHashes });
+  signal.throwIfAborted();
+  if (key !== null) await source.release();
+  return key;
 }

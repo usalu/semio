@@ -1,0 +1,94 @@
+[
+  {
+    "id": "exact",
+    "port": "kit:in",
+    "class": "kit",
+    "form": "type",
+    "kind": "structured",
+    "schema": "block5d.catalog.geometry.v2",
+    "json": "{\n \"n\": \"8000000000000000\", \"name\": \"Müller 🧊️\"\n}",
+    "accepted": true
+  },
+  {
+    "port": "kit:in",
+    "class": "kit",
+    "form": "type",
+    "kind": "structured",
+    "schema": "block5d.catalog.geometry.v2",
+    "json": "x",
+    "accepted": true,
+    "id": "last-byte",
+    "repeat": 16384
+  },
+  {
+    "port": "kit:in",
+    "class": "kit",
+    "form": "type",
+    "kind": "structured",
+    "schema": "block5d.catalog.geometry.v2",
+    "json": "é",
+    "accepted": false,
+    "id": "oversized",
+    "repeat": 8193
+  },
+  {
+    "port": "kit:in",
+    "class": "kit",
+    "form": "type",
+    "kind": "structured",
+    "schema": "block5d.catalog.geometry.v2",
+    "json": "",
+    "accepted": false,
+    "id": "empty"
+  },
+  {
+    "port": "rewrite:in",
+    "class": "kit",
+    "form": "type",
+    "kind": "structured",
+    "schema": "block5d.catalog.geometry.v2",
+    "json": "{\n \"n\": \"8000000000000000\", \"name\": \"Müller 🧊️\"\n}",
+    "accepted": false,
+    "id": "wrong-port"
+  },
+  {
+    "port": "kit:in",
+    "class": "threeD",
+    "form": "type",
+    "kind": "structured",
+    "schema": "block5d.catalog.geometry.v2",
+    "json": "{\n \"n\": \"8000000000000000\", \"name\": \"Müller 🧊️\"\n}",
+    "accepted": false,
+    "id": "wrong-class"
+  },
+  {
+    "port": "kit:in",
+    "class": "kit",
+    "form": "kit",
+    "kind": "structured",
+    "schema": "block5d.catalog.geometry.v2",
+    "json": "{\n \"n\": \"8000000000000000\", \"name\": \"Müller 🧊️\"\n}",
+    "accepted": false,
+    "id": "wrong-form"
+  },
+  {
+    "port": "kit:in",
+    "class": "kit",
+    "form": "type",
+    "kind": "structured",
+    "schema": "kit.catalog",
+    "json": "{\n \"n\": \"8000000000000000\", \"name\": \"Müller 🧊️\"\n}",
+    "accepted": false,
+    "id": "wrong-schema"
+  },
+  {
+    "port": "kit:in",
+    "class": "kit",
+    "form": "type",
+    "kind": "intrinsic",
+    "schema": "block5d.catalog.geometry.v2",
+    "json": "{\n \"n\": \"8000000000000000\", \"name\": \"Müller 🧊️\"\n}",
+    "accepted": false,
+    "id": "wrong-kind"
+  }
+]

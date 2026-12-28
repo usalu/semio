@@ -1,0 +1,7 @@
+# PDF native path-default review
+
+At `20261228T110502364Z-17993-86hbde`, the current shared receive derive accepted a path default only for a syntactic bare primitive or a literal-length fixed array of at most 16 elements, and rejected flattened fields. The primitive set is `bool`, `f32`, `f64`, `u8`, `u16`, `u32`, `u64`, `usize`, `i8`, `i16`, `i32`, `i64`, and `isize`. The array element predicate also recursively accepts tuples of two to four accepted scalar leaves; the derive's syntactic check alone does not establish that all downstream receiver traits exist. Named aliases are not resolved by this check.
+
+The failing `PdfMatrix` is declared as `[f64; 6]`, but an alias named on a field appears to the macro as the nonprimitive path `PdfMatrix`. During this review the shared PDF files changed: at `20261228T110609863Z-20642-1dfed5`, the `PdfPattern` and `PdfFormXObject` matrix fields were already spelled `[f64; 6]`, which satisfies that syntactic predicate. This worker did not edit them.
+
+A text scan of all 1.7 base PDF Rust sources found ten `#[value(default = ...)]` field occurrences: the two matrix fields and eight fields typed as bare `f64`, `u32`, `bool`, or `i32`. The relevant functions were declared `const fn` in the preceding read (`20261228T110552969Z-20066-cfroq2`). No additional rejected path-default type was found in that scope. This is a read-only source review, not a Rust AST or complete build, and the shared tree can change concurrently. No compiler job was started.

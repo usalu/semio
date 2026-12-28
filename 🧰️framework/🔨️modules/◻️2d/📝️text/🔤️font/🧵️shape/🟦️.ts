@@ -5,6 +5,7 @@ import {RetainedWorkLedger,RetainedWorkBuffer} from "../../../../🌱️value/�
 import {FontReader,type FontFace,type FontProgress,type FontTable} from "../🟦️.ts";
 import {RetainedWorkRetirement,type RetainedWorkRetirementCursor,retireRetainedWorkBuffer,retireRetainedWorkBuffers,retireRetainedWorkArchive,retireRetainedWorkChildren,retainedWorkChildRetirement,retireRetainedWorkMatcher} from "../../../../🌱️value/📋️list/🔗️persistent/🎟️work/🟦️.ts";
 export type FontLookup={index:number;kind:number;flags:number;offset:number;subtables:number};
+export const supportsSubstitutionFlags=(flags:number):boolean=>(flags&~9)===0;
 export const fontTag=(tag:string):number=>{if(tag.length!==4)throw Error("Invalid font feature tag");for(let at=0;at<4;at++)if(tag.charCodeAt(at)>127)throw Error("Invalid font feature tag");return tag.charCodeAt(0)*16777216+tag.charCodeAt(1)*65536+tag.charCodeAt(2)*256+tag.charCodeAt(3);};
 export class FontLookupPlanJob{
  private producer=new RetainedWorkProducerRuntime();private pendingIndex=0;private searchAt=0;private pendingTag=0;private tagAt=0;private pendingLeft=0;private pendingRight=0;private pendingLookup:FontLookup|null=null;

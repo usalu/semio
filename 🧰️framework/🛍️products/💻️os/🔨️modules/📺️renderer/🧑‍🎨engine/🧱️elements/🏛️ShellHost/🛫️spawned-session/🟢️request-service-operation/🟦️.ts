@@ -1,3 +1,5 @@
+import { browserMediaInvocationV1 } from "../../📨️program-invocation/download-negotiation.ts";
+import { publishAcknowledgedInputV1 } from "./publication.ts";
 import { parsePanelState } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
 /** 🟢️ The request service operation phase of useSpawnedSession. */
 import { DOCUMENT_SERVICE_TOPIC_V1 } from "@semio-tech/framework/inference/service";
@@ -9,6 +11,7 @@ import { CLAIMED_DOWNLOAD_MARKER_PREFIX } from "@semio-tech/framework/actor/wire
 import { decodePackWire } from "@semio-tech/framework/packs";
 import { encodeBackboneWorkerRequest } from "@semio-tech/framework/backbone";
 import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
+import { CURRENT_BYTE_REFERENCE_CAPABILITY } from "../../../🔌️PluginRuntime/🛰️runtime-singletons/current-byte-files.ts";
 import type { ViewModel } from "../../../🔌️PluginRuntime/🧷️handle-contract/🟦️.ts";
 import { browserActorWindowConfigDispatchUiScopeV1 } from "../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
 import { BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION } from "@semio-tech/framework/browser-bundle/action-handoff";
@@ -102,6 +105,17 @@ export function useRequestServiceOperationState({ documentServices, loadedPlugin
       ...captured,
       browserActor: {
         current,
+        queryCurrentByteReference: async (payload: string, signal: AbortSignal) => {
+          const store = retained.windows.get(identity.windowKindId);
+          if (!current() || !store || signal.aborted) return undefined;
+          const result = await retained.queries.query({
+            spaceId: retained.scope.spaceId, documentId: retained.scope.documentId,
+            clientInstanceId: retained.clientInstanceId, verifiedSurfaceId: retained.verifiedSurfaceId,
+            activationGeneration: retained.activationGeneration, surfaceKey: identity.windowKindId,
+            surfaceRevision: store.getRevisionSnapshot(),
+          }, CURRENT_BYTE_REFERENCE_CAPABILITY, payload, signal);
+          return current() && !signal.aborted && result?.outcome === "answered" ? result.answer : undefined;
+        },
         takeSegmentedDownloadChunk: async (operationId: bigint) => {
           const store = retained.windows.get(identity.windowKindId);
           if (!current() || store === undefined) throw new Error("segmented-download-owner-retired");
@@ -144,11 +158,8 @@ export function useRequestServiceOperationState({ documentServices, loadedPlugin
           if (!current()) throw new Error("signed-original-media.stale-owner");
           return result;
         },
-        refresh: (session: ActiveSession) => {
-          if (current() && browserActorProgramIsFocusedV1(shellStateRef.current.pluginRuntime.session, session)) {
-            core.postBrowserActorViewState(ensureBackboneWorker(), entry, session);
-          }
-        },
+        refresh: (session: ActiveSession) => current() && browserActorProgramIsFocusedV1(shellStateRef.current.pluginRuntime.session, session)
+          && core.postBrowserActorViewState(ensureBackboneWorker(), entry, session),
       },
     };
   }, [core.captureEffectOwner, core.captureDialogOrigin, core.postBrowserActorViewState, ensureBackboneWorker]);
@@ -205,11 +216,15 @@ export function useRequestServiceOperationState({ documentServices, loadedPlugin
         appChannelVersion: BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION,
         instanceId: identity.instanceId,
         surfaceRevision: store.getRevisionSnapshot(),
-      }, invocation, viewState, observeOperation);
+      }, browserMediaInvocationV1(invocation, entry.session, {
+          zip: typeof effectOwner.browserActor.queryCurrentByteReference === "function",
+          mesh: typeof effectOwner.browserActor.crossOriginalMedia === "function" && typeof globalThis.indexedDB !== "undefined",
+        }), viewState, observeOperation, true);
     } finally {
       release();
     }
-    await publishBrowserActorResult(actor, result, effectOwner, "actionId" in invocation.address ? invocation.address.actionId : undefined);
+    await publishAcknowledgedInputV1(retained.actions, result, () =>
+      publishBrowserActorResult(actor, result, effectOwner, "actionId" in invocation.address ? invocation.address.actionId : undefined));
     return result;
   }, [captureBrowserActorEffectOwner, publishBrowserActorResult]);
   return { requestServiceOperation, directBrowserActorForSession, dispatchDirectBrowserActorCommand, captureBrowserActorEffectOwner, publishBrowserActorResult };

@@ -62,6 +62,9 @@ pub mod standards {
         }
     }
 }
+#[path = "🏗️aec-geometry/🦀️.rs"]
+pub mod aec_geometry;
+pub use aec_geometry::{measure_aec_geometry, measure_shape_geometry, AecGeometryMeasures, AecMeasure};
 //#endregion 🧩️Modules
 
 use crate::{bounds::object_count, bounds::scene_bounds, bounds::vertex_count};
@@ -201,7 +204,11 @@ pub use construct_query::*;
 #[path = "🖥️scene-compute/🦀️.rs"]
 mod scene_compute;
 pub use scene_compute::*;
+
 //#endregion 🖥️SceneCompute
+
+#[path = "📊️aec-stat-definition/🦀️.rs"]
+pub mod aec_stat_definition;
 
 //#region 🔁️Re-exports
 /// 🔁️ Entities this module's schema exports and its crate declares elsewhere.

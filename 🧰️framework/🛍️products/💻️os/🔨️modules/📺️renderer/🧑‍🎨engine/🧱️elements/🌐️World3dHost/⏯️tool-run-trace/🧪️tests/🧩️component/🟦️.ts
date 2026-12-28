@@ -24,7 +24,8 @@ import {
   type ToolRunVerdict
 } from "@semio-tech/framework/tool-run";
 import { resolveMeshStyle } from "../../../🎨️mesh-render/🖌️mesh-style-palette/🟦️.ts";
-import { createToolRunTraceInstancedMesh, publishToolRunTraceCursor, syncToolRunTraceInstancedMesh, toolRunTraceCapacity, toolRunTraceCursorViewState, toolRunTraceDataAttributes, toolRunTraceFade, ToolRunTraceRecordStore, TOOL_RUN_TRACE_METRICS } from "../../🟦️.tsx";
+import { createToolRunTraceInstancedMesh, syncToolRunTraceInstancedMesh, toolRunTraceCapacity } from "../../🟦️.tsx";
+import { claimTraceCursor, toolRunTraceCursorViewState, toolRunTraceDataAttributes, toolRunTraceFade, ToolRunTraceRecordStore, TOOL_RUN_TRACE_METRICS } from "../../../../⏯️tool-run-trace/🟦️.tsx";
 
 type Resident = Map<bigint, { readonly verdict: ToolRunVerdict; readonly subject: ToolRunTraceSubject }>;
 
@@ -219,10 +220,14 @@ describe("tool run trace record store", () => {
     const store = new ToolRunTraceRecordStore();
     for (const page of row.pages) ledger.applyOps(page.map((op) => toolRunTraceOpFromJson(op as never)));
     deliver(ledger, store, 1);
-    publishToolRunTraceCursor("world-left", store.cursor);
-    publishToolRunTraceCursor("closed-window", store.cursor);
-    publishToolRunTraceCursor("world-right", { run: BigInt(Number.MAX_SAFE_INTEGER) + 1n, generation: 0, page: 1 });
-    const echoed = toolRunTraceCursorViewState(["world-left", "world-right", "main"]);
+    const root = {};
+    const left = claimTraceCursor(root, "world-left");
+    const cursor = store.cursor;
+    if (!cursor) throw new Error("The delivered trace must publish a cursor");
+    left.publish(cursor);
+    claimTraceCursor(root, "closed-window").publish(cursor);
+    claimTraceCursor(root, "world-right").publish({ run: BigInt(Number.MAX_SAFE_INTEGER) + 1n, generation: 0, page: 1 });
+    const echoed = toolRunTraceCursorViewState(root, ["world-left", "world-right", "main"]);
     expect(echoed).toEqual({ "world-left": { run: Number(ledger.identity.id.run), generation: ledger.identity.generation, page: ledger.nextPage } });
     const view = { locale: "en", terminology: "native", windowInstances: [{ id: "world-left", windowKindId: "world" }], toolRunTraceCursorByWindowId: echoed };
     const validate = new Ajv({ strict: true, allErrors: true }).compile(viewContextSchema);
@@ -230,8 +235,26 @@ describe("tool run trace record store", () => {
     expect(parseResolvedPluginViewState(view).toolRunTraceCursorByWindowId).toEqual(echoed);
     const caughtUp = ledger.deltaAfter({ run: BigInt(echoed["world-left"]!.run), generation: echoed["world-left"]!.generation, page: echoed["world-left"]!.page }, Number.MAX_SAFE_INTEGER);
     expect([caughtUp.clear, caughtUp.pages.length]).toEqual([false, 0]);
-    publishToolRunTraceCursor("world-left", null);
-    expect(toolRunTraceCursorViewState(["world-left"])).toEqual({});
+    left.release();
+    expect(toolRunTraceCursorViewState(root, ["world-left"])).toEqual({});
+  });
+
+  it("isolates trace cursor custody by shell and preserves replacement claims", () => {
+    const a = {}, b = {};
+    const old = claimTraceCursor(a, "same");
+    const other = claimTraceCursor(b, "same");
+    old.publish({ run: 1n, generation: 0, page: 1 });
+    other.publish({ run: 2n, generation: 0, page: 2 });
+    const replacement = claimTraceCursor(a, "same");
+    replacement.publish({ run: 3n, generation: 0, page: 3 });
+    old.publish({ run: 4n, generation: 0, page: 4 });
+    old.release();
+    expect(toolRunTraceCursorViewState(a, ["same"])).toEqual({ same: { run: 3, generation: 0, page: 3 } });
+    expect(toolRunTraceCursorViewState(b, ["same"])).toEqual({ same: { run: 2, generation: 0, page: 2 } });
+    replacement.release();
+    expect(toolRunTraceCursorViewState(a, ["same"])).toEqual({});
+    expect(toolRunTraceCursorViewState(b, ["same"])).toEqual({ same: { run: 2, generation: 0, page: 2 } });
+    other.release();
   });
 
   it("ranks the provisional mesh style below lock but above every interaction state", () => {

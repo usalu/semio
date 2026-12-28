@@ -59,7 +59,7 @@ pub use artifact_view::{ArtifactPendingView, ArtifactView};
 mod operation_contexts;
 pub use operation_contexts::{
     artifact_render_publication_revision, render_operation_publication_revision,
-    AppOperationContext, AppRenderOperationContext, MountedSnapshotReadPreparation,
+    AppOperationContext, AppRenderOperationContext, CapturedDocumentIncarnation, MountedSnapshotReadPreparation,
 };
 
 #[path = "🔍️lane-views/🦀️.rs"]

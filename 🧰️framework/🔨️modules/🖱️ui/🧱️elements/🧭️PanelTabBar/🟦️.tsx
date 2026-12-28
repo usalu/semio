@@ -11,6 +11,7 @@ import { focusTabByKey } from "../📑️Tabs/navigation.ts";
 import { type IconName } from "@semio-tech/assets";
 import { type DockSkeleton, type DockTabSkeleton } from "../../🔨️modules/🐳️dock-skeleton/🟦️.ts";
 import { reactHostPort } from "../🔌️Ports/⚛️react/🟦️.ts";
+import { revealScrollFocus } from "../📜️Scrollable/focus.ts";
 import { cn } from "../../🔨️modules/🏷️class-name-composition/🟦️.ts";
 import { type UiLabel } from "../🎗️UiLabel/🟦️.tsx";
 import { Icon, type ControlIcon, renderControlIcon } from "../🔣️Icons/🟦️.tsx";
@@ -26,7 +27,7 @@ import { useNativeDragArm, useUiDriverDragSurface } from "../🚗️UiDriver/�
 import { chromeControlTabItemClass, modeDockTabClassName } from "../../🔨️modules/🎛️chrome-control-presentation/🟦️.ts";
 import { type UiStatus } from "@semio-tech/ui-styling";
 import { type TreePanelSource } from "../🖼️Panel/🌲️tree-source/🟦️.ts";
-import { usePanelDockContext, PANEL_TREE_UNIT_MIME, beginPanelTreeUnitDrag, endPanelTreeUnitDrag, readActivePanelTreeUnitDrag, usePanelTreeUnitDragActive, type PanelDockContextValue } from "../../🔨️modules/🧲️panel-dock/🟦️.tsx";
+import { usePanelDragOwner, usePanelDockContext, PANEL_TREE_UNIT_MIME, endPanelTreeUnitDrag, readActivePanelTreeUnitDrag, usePanelTreeUnitDragActive, type PanelDockContextValue } from "../../🔨️modules/🧲️panel-dock/🟦️.tsx";
 import { type Anchor, anchorHorizontal, flowFromAnchor, ANCHORS } from "../../🔨️modules/⚓️panel-anchor/🟦️.ts";
 import { type DropPlaceState, dragSourceAttributes, dropPlaceAttributes, insertSlot, useNativeDropOver } from "../../🔨️modules/🫳️pointer-drag/🟦️.tsx";
 import { panelTabIconSlotClass, panelTabLabelClass, panelTabButtonClass, panelTabBarClass, panelTabBarScrollRowClass, panelTabBarEdge, panelTabButtonDividerClass, panelWindowInactiveTabClass, modeDockInactiveTabBeforeGapClass, modeDockInactiveTabClass, modeDockActiveTabClass, modeDockActiveTabFillClass, modeDockTabLabelClassName, panelAnchorTabBarClass, mobilePanelTabBarClass, mobilePanelTabButtonClass, panelAnchorTabButtonClass, panelWrappedTabBarClass, panelWrappedTabRowClass, panelWrappedTabButtonClass } from "../../🔨️modules/🎨️chrome-class-names/🟦️.ts";
@@ -104,12 +105,20 @@ export function findPanelTabNode(tabs: readonly PanelTabNode[], path: readonly s
   return found;
 }
 
+function tabOrder(left: PanelTabNode, right: PanelTabNode): number {
+  return (left.order ?? 0) - (right.order ?? 0);
+}
+
+function firstPanelTab(tabs: readonly PanelTabNode[]) {
+  return tabs.reduce<PanelTabNode | undefined>((first, tab) => !first || tabOrder(tab, first) < 0 ? tab : first, undefined);
+}
+
 /** 📱️ `path` carried down to a leaf: at each level the tab `memory` names for the branch, else the first. */
 export function openPanelTabLeafPath(tabs: readonly PanelTabNode[], path: readonly string[], memory: Readonly<Record<string, string>>): string[] {
   const open = reconcileActivePath(tabs, path, panelTabChildren);
   for (;;) {
     const children = open.length === 0 ? tabs : panelTabChildren(findPanelTabNode(tabs, open)!);
-    const next = children?.find((node) => node.id === memory[open[open.length - 1] ?? ""]) ?? children?.[0];
+    const next = children?.find((node) => node.id === memory[open[open.length - 1] ?? ""]) ?? (children && firstPanelTab(children));
     if (!next) return open;
     open.push(next.id);
   }
@@ -175,7 +184,7 @@ export function progressPanelTabSelection(tabs: readonly PanelTabNode[], current
       const { [tailNode.id]: _stale, ...rest } = nextMemory;
       nextMemory = rest;
     }
-    child ??= tailNode.children[0];
+    child ??= firstPanelTab(tailNode.children);
     if (!child) break;
     path = [...path, child.id];
     tailNode = child;
@@ -195,6 +204,7 @@ export interface PanelTabSelectionOptions {
   /** 🐘️ Per-branch drill-down memory (see {@link progressPanelTabSelection}) — which child was last active under each branch, so returning to it restores the drill-down. */
   readonly pathMemory?: Readonly<Record<string, string>>;
   readonly onPathMemoryChange?: (memory: Readonly<Record<string, string>>) => void;
+  readonly openToLeaf?: boolean;
   /** 🛠️ Extra drill-down applied only when a closed host opens — Tool category lands on Fill in one press. */
   readonly drillOnOpen?: (path: readonly string[], memory: Readonly<Record<string, string>>) => readonly string[];
 }
@@ -204,11 +214,11 @@ export interface PanelTabSelectionOptions {
  * against `tabs`, and interprets a raw tab press via {@link progressPanelTabSelection} — opening a closed host
  * on first press from an empty current path so remembered drill-down (Fill under Tool) lands in that same
  * press, folding it on an active-root re-press while already open, and otherwise advancing the path/memory
- * (controlled when the matching `on*Change` is given, else internal state). One instance of this state must
+ * (controlled when the matching value is supplied, else internal state). One instance of this state must
  * back a single anchor's tabs, however many hosts (panel chrome, navbar/footer chrome bar, mobile) render it
  * — hosting is presentation-only.
  **/
-export function usePanelTabSelection({ tabs, visible, onVisibleChange, activeTabPath, onActiveTabPathChange, pathMemory, onPathMemoryChange, drillOnOpen }: PanelTabSelectionOptions): {
+export function usePanelTabSelection({ tabs, visible, onVisibleChange, activeTabPath, onActiveTabPathChange, pathMemory, onPathMemoryChange, drillOnOpen, openToLeaf }: PanelTabSelectionOptions): {
   readonly resolvedPath: readonly string[];
   readonly memory: Readonly<Record<string, string>>;
   readonly handlePathChange: (raw: readonly string[]) => void;
@@ -216,19 +226,19 @@ export function usePanelTabSelection({ tabs, visible, onVisibleChange, activeTab
   const [internalActivePath, setInternalActivePath] = reactHostPort.useState<readonly string[]>(() => reconcileActivePath(tabs, [], panelTabChildren));
   const [internalMemory, setInternalMemory] = reactHostPort.useState<Readonly<Record<string, string>>>({});
   const memory = pathMemory ?? internalMemory;
-  const resolvedPath = reactHostPort.useMemo(() => reconcileActivePath(tabs, activeTabPath ?? internalActivePath, panelTabChildren), [tabs, activeTabPath, internalActivePath]);
+  const [collapsed, setCollapsed] = reactHostPort.useState<readonly string[] | null>(null);
+  const requested = activeTabPath ?? internalActivePath;
+  const resolvedPath = reactHostPort.useMemo(() => {
+    const folded = collapsed && collapsed.length === requested.length && collapsed.every((id, i) => requested[i] === id);
+    return openToLeaf && !folded ? openPanelTabLeafPath(tabs, requested, memory) : reconcileActivePath(tabs, requested, panelTabChildren);
+  }, [tabs, requested, memory, openToLeaf, collapsed]);
 
   const applyPath = (path: readonly string[], nextMemory: Readonly<Record<string, string>>) => {
-    if (onActiveTabPathChange) {
-      onActiveTabPathChange(path);
-    } else {
-      setInternalActivePath(path);
-    }
-    if (onPathMemoryChange) {
-      onPathMemoryChange(nextMemory);
-    } else {
-      setInternalMemory(nextMemory);
-    }
+    if (openToLeaf) setCollapsed(findPanelTabNode(tabs, path)?.kind === "branch" ? path : null);
+    if (activeTabPath === undefined) setInternalActivePath(path);
+    if (pathMemory === undefined) setInternalMemory(nextMemory);
+    onActiveTabPathChange?.(path);
+    onPathMemoryChange?.(nextMemory);
   };
 
   const handlePathChange = (raw: readonly string[]) => {
@@ -425,6 +435,7 @@ const PanelTabButton: React.FC<{
   const surfaceDrag = useUiDriverDragSurface();
   const level = useLevel();
   const draggable = Boolean(anchor && dock);
+  const dragOwner = usePanelDragOwner();
   const unitOver = useNativeDropOver();
   const placeState: DropPlaceState | undefined = isChildDropTarget ? "active" : isNestReady ? "available" : isUnitDropReady ? (unitOver.over ? "active" : "available") : undefined;
   const windowTabChrome = variant === "panel" || variant === "chrome";
@@ -438,6 +449,7 @@ const PanelTabButton: React.FC<{
         data-hover-scope
         data-tab-id={tab.id}
         data-tab-kind={tab.kind}
+        style={wrap ? undefined : { maxInlineSize: `max(2.75rem, calc(100% - 2 * ${TAB_ARROW_ROOM}))` }}
         {...dragSourceAttributes(isDragSource)}
         {...dropPlaceAttributes(placeState)}
         data-shared-border-state={isChildDropTarget ? "active" : undefined}
@@ -457,7 +469,7 @@ const PanelTabButton: React.FC<{
         onDragOver={
           anchor && dock && tab.kind === "leaf"
             ? (event) => {
-                if (event.dataTransfer.types.includes(PANEL_TREE_UNIT_MIME)) event.preventDefault();
+                if (dragOwner && readActivePanelTreeUnitDrag(dragOwner) && event.dataTransfer.types.includes(PANEL_TREE_UNIT_MIME)) event.preventDefault();
               }
             : undefined
         }
@@ -466,11 +478,12 @@ const PanelTabButton: React.FC<{
             ? (event) => {
                 unitOver.reset();
                 if (!event.dataTransfer.types.includes(PANEL_TREE_UNIT_MIME)) return;
+                if (!dragOwner) return;
+                const session = readActivePanelTreeUnitDrag(dragOwner);
+                if (!session || event.dataTransfer.getData(PANEL_TREE_UNIT_MIME) !== session.unitId) return;
                 event.preventDefault();
-                const session = readActivePanelTreeUnitDrag();
-                if (!session) return;
+                endPanelTreeUnitDrag(dragOwner);
                 dock.onTreeUnitDockDrop({ unitId: session.unitId, fromTabId: session.tabId, target: { anchor, tabId: tab.id, index: Number.MAX_SAFE_INTEGER } });
-                endPanelTreeUnitDrag();
               }
             : undefined
         }
@@ -537,7 +550,7 @@ interface PanelTabRowProps {
 }
 
 /** ↔️ Room an overflow arrow takes at an edge of a tab row: the fade ends there and a focused tab scrolls clear of it. */
-const TAB_ARROW_ROOM = "2rem";
+const TAB_ARROW_ROOM = "var(--tab-arrow-room, 2rem)";
 
 /** ↔️ Whether a horizontally scrolling tab row hides tabs before or after what it shows, and the one step its arrows move. When the focused arrow is about to go, focus moves to the tab at that edge. */
 function useTabRowOverflow(rowRef: React.RefObject<HTMLDivElement | null>, contentKey: string, wrap: boolean) {
@@ -546,19 +559,30 @@ function useTabRowOverflow(rowRef: React.RefObject<HTMLDivElement | null>, conte
   reactHostPort.useLayoutEffect(() => {
     const row = rowRef.current;
     if (!row) return;
+    let returningFocus = false;
     const measure = (): void => {
       const next = { back: row.scrollLeft > 1, forward: row.scrollLeft + row.clientWidth < row.scrollWidth - 1 };
       for (const side of ["back", "forward"] as const) {
-        if (next[side] || arrows.current[side] === null || document.activeElement !== arrows.current[side]) continue;
+        if (next[side] || arrows.current[side] === null || row.ownerDocument.activeElement !== arrows.current[side]) continue;
         const tabs = row.querySelectorAll<HTMLElement>("button[data-tab-id]");
-        tabs[side === "back" ? 0 : tabs.length - 1]?.focus();
+        returningFocus = true;
+        tabs[side === "back" ? 0 : tabs.length - 1]?.focus({ preventScroll: true });
+        returningFocus = false;
       }
       setHidden((current) => (current.back === next.back && current.forward === next.forward ? current : next));
     };
     measure();
     row.addEventListener("scroll", measure, { passive: true });
     const cap = wrap ? row.closest<HTMLElement>("[data-window-frame-chip]") : null;
+    const revealFocusedTab = () => {
+      if (!returningFocus && row.querySelector("button[data-tab-id]:focus-visible")) revealScrollFocus(cap ?? row);
+    };
+    row.addEventListener("focusin", revealFocusedTab);
     const observer = typeof ResizeObserver === "function" ? new ResizeObserver(() => {
+      if (!wrap) {
+        const tab = row.querySelector("button[data-tab-id]:focus") ?? row.querySelector('button[data-tab-id][data-active="true"]');
+        if (tab) revealScrollFocus(row, tab);
+      }
       measure();
       if (!cap || cap.scrollHeight <= cap.clientHeight) return;
       const button = cap.querySelector<HTMLElement>("button[data-tab-id]:focus") ?? Array.from(cap.querySelectorAll<HTMLElement>('button[data-tab-id][data-active="true"]')).at(-1);
@@ -571,11 +595,21 @@ function useTabRowOverflow(rowRef: React.RefObject<HTMLDivElement | null>, conte
     if (cap) observer?.observe(cap);
     for (const element of [row, ...row.children]) observer?.observe(element);
     return () => {
+      row.removeEventListener("focusin", revealFocusedTab);
       row.removeEventListener("scroll", measure);
       observer?.disconnect();
     };
   }, [rowRef, contentKey, wrap]);
-  const scroll = (direction: 1 | -1): void => rowRef.current?.scrollBy({ left: direction * rowRef.current.clientWidth * 0.8, behavior: "smooth" });
+  const scroll = (direction: 1 | -1): void => {
+    const row = rowRef.current;
+    const view = row?.ownerDocument.defaultView;
+    if (!row || !view) return;
+    const style = view.getComputedStyle(row);
+    const room = (parseFloat(style.scrollPaddingLeft) || 0) + (parseFloat(style.scrollPaddingRight) || 0);
+    const step = Math.max(1, Math.min(row.clientWidth * 0.8, row.clientWidth - room));
+    const behavior = view.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
+    row.scrollBy({ left: direction * step, behavior });
+  };
   const fade = hidden.back || hidden.forward ? `linear-gradient(to right, ${hidden.back ? `transparent, black ${TAB_ARROW_ROOM}` : "black"}, ${hidden.forward ? `black calc(100% - ${TAB_ARROW_ROOM}), transparent` : "black"})` : undefined;
   return { hidden, arrows, scroll, style: fade === undefined ? undefined : { maskImage: fade, scrollPaddingInline: TAB_ARROW_ROOM } };
 }
@@ -587,17 +621,17 @@ const PanelTabRow: React.FC<PanelTabRowProps> = ({ variant, anchor, parentPath =
   const frameRef = useSharedBorderFrameRef<HTMLDivElement>();
   const dock = usePanelDockContext();
   const tabSlot = variant === "mobile" ? "mobile-panel" : "panel";
-  const sortedTabs = reactHostPort.useMemo(() => [...tabs].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)), [tabs]);
   const resolvedActiveId = panelOpen ? activeId : undefined;
 
-  const tabIdsKey = sortedTabs.map((tab) => tab.id).join("\u0000");
+  const tabIdsKey = tabs.map((tab) => tab.id).join("\u0000");
   reactHostPort.useLayoutEffect(() => {
     const bar = barRef.current;
     if (!bar) return;
-    bar.scrollLeft = 0;
     const activeButton = bar.querySelector<HTMLElement>(`[data-slot="${tabSlot}-tab-button"][data-active="true"]`);
-    activeButton?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [resolvedActiveId, tabIdsKey, tabSlot]);
+    const viewport = wrap ? bar.closest<HTMLElement>("[data-window-frame-chip]") : bar;
+    if (viewport && activeButton) revealScrollFocus(viewport, activeButton);
+    else bar.scrollLeft = 0;
+  }, [resolvedActiveId, tabIdsKey, tabSlot, wrap]);
 
   const overflow = useTabRowOverflow(barRef, `${tabIdsKey}\u0000${compactLabels}`, wrap);
   const earlierLabel = useLabel("ui.tree.tabsEarlier");
@@ -613,7 +647,7 @@ const PanelTabRow: React.FC<PanelTabRowProps> = ({ variant, anchor, parentPath =
     [anchor, dock, parentPathKey],
   );
 
-  if (sortedTabs.length === 0) return null;
+  if (tabs.length === 0) return null;
 
   const resolvedVariant = variant === "chrome" ? "panel" : variant;
   const frameClass = resolvedVariant !== "panel" ? mobilePanelTabBarClass : wrap ? panelWrappedTabBarClass : panelAnchorTabBarClass;
@@ -628,9 +662,9 @@ const PanelTabRow: React.FC<PanelTabRowProps> = ({ variant, anchor, parentPath =
   const ghostDim = true;
 
   return (
-    <div ref={frameRef} data-slot={`${tabSlot}-tab-frame`} {...(edge ? { "data-shared-border-frame": "", "data-shared-border-edges": edge } : {})} className={cn(frameClass, variant === "panel" && anchor && anchorHorizontal(anchor) === "middle" && "mx-auto max-w-full", fullWidth && "w-full")}>
+    <div ref={frameRef} style={variant === "mobile" ? { "--tab-arrow-room": "var(--layout-touch-min)" } as React.CSSProperties : undefined} data-slot={`${tabSlot}-tab-frame`} {...(edge ? { "data-shared-border-frame": "", "data-shared-border-edges": edge } : {})} className={cn(frameClass, variant === "panel" && anchor && anchorHorizontal(anchor) === "middle" && "mx-auto max-w-full", fullWidth && "w-full")}>
     <div ref={setRowRef} {...(ghostDim ? { "data-dim": true } : {})} dir="ltr" data-slot={`${tabSlot}-tabs`} {...(parentName === undefined ? {} : { role: "tablist", "aria-label": groupLabel })} data-shared-border-group="" data-orientation="horizontal" {...dropPlaceAttributes(rowDropReady ? "available" : undefined)} className={wrap ? panelWrappedTabRowClass : panelTabBarScrollRowClass} style={overflow.style}>
-      {sortedTabs.map((tab, index) => {
+      {tabs.map((tab, index) => {
         const isActive = tab.id === resolvedActiveId;
         const isDragSource = Boolean(anchor && dock?.dragTabId === tab.id);
         const isChildDropTarget = Boolean(anchor && dropTarget?.kind === "child" && dropTarget.anchor === anchor && dropTarget.parentId === tab.id);
@@ -646,7 +680,7 @@ const PanelTabRow: React.FC<PanelTabRowProps> = ({ variant, anchor, parentPath =
               isActive={isActive}
               showActiveColor={showActiveColor}
               stackIndex={index}
-              stackSize={sortedTabs.length}
+              stackSize={tabs.length}
               isDragSource={isDragSource}
               isChildDropTarget={isChildDropTarget}
               isNestReady={isNestReady}
@@ -673,6 +707,7 @@ const PanelTabRow: React.FC<PanelTabRowProps> = ({ variant, anchor, parentPath =
           }}
           type="button"
           data-slot="tab-row-arrow"
+          style={variant === "mobile" ? { width: "var(--layout-touch-min)" } : undefined}
           data-side={side}
           aria-label={side === "back" ? earlierLabel : laterLabel}
           title={side === "back" ? earlierLabel : laterLabel}
@@ -720,7 +755,7 @@ export const PanelTabBar: React.FC<PanelTabBarProps> = ({ variant, anchor, tabs,
   let depth = 0;
   let parentName: string | undefined;
   while (level.length > 0) {
-    const sorted = [...level].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    const sorted = [...level].sort(tabOrder);
     const activeId = sorted.some((tab) => tab.id === activePath[depth]) ? activePath[depth] : undefined;
     const rowDepth = depth;
     const parentPath = activePath.slice(0, rowDepth);

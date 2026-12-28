@@ -1,0 +1,105 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Owner-qualified archive byte references v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "references",
+    "members"
+  ],
+  "properties": {
+    "version": {
+      "const": 2
+    },
+    "references": {
+      "$ref": "#/definitions/references"
+    },
+    "members": {
+      "type": "array",
+      "maxItems": 1024,
+      "items": {
+        "$ref": "#/definitions/member"
+      }
+    }
+  },
+  "definitions": {
+    "references": {
+      "type": "array",
+      "maxItems": 1024,
+      "items": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}:[1-9][0-9]*b$"
+      }
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "artifact_id",
+        "artifact_kind",
+        "standard",
+        "subset"
+      ],
+      "properties": {
+        "artifact_id": {
+          "type": "string"
+        },
+        "artifact_kind": {
+          "type": "string"
+        },
+        "standard": {
+          "type": "string"
+        },
+        "subset": {
+          "type": "string"
+        }
+      }
+    },
+    "owner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "parent",
+        "slot",
+        "child_id"
+      ],
+      "properties": {
+        "parent": {
+          "$ref": "#/definitions/artifact"
+        },
+        "slot": {
+          "type": "string"
+        },
+        "child_id": {
+          "type": "string"
+        }
+      }
+    },
+    "member": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ordinal",
+        "reference",
+        "owner",
+        "references"
+      ],
+      "properties": {
+        "ordinal": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reference": {
+          "$ref": "#/definitions/artifact"
+        },
+        "owner": {
+          "$ref": "#/definitions/owner"
+        },
+        "references": {
+          "$ref": "#/definitions/references"
+        }
+      }
+    }
+  }
+}

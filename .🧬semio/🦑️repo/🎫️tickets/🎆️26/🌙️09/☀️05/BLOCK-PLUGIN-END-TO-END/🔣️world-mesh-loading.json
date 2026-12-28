@@ -1,0 +1,190 @@
+[
+  {
+    "step": "enter",
+    "world": "first",
+    "owner": "a",
+    "url": "forest",
+    "counts": [
+      1,
+      0
+    ]
+  },
+  {
+    "step": "enter",
+    "world": "first",
+    "owner": "b",
+    "url": "forest",
+    "counts": [
+      1,
+      0
+    ]
+  },
+  {
+    "step": "enter",
+    "world": "second",
+    "owner": "c",
+    "url": "forest",
+    "counts": [
+      1,
+      1
+    ]
+  },
+  {
+    "step": "enter",
+    "world": "first",
+    "owner": "d",
+    "url": "stone",
+    "counts": [
+      2,
+      1
+    ]
+  },
+  {
+    "step": "leave",
+    "owner": "a",
+    "counts": [
+      2,
+      1
+    ]
+  },
+  {
+    "step": "leave",
+    "owner": "a",
+    "counts": [
+      2,
+      1
+    ]
+  },
+  {
+    "step": "leave",
+    "owner": "b",
+    "counts": [
+      1,
+      1
+    ]
+  },
+  {
+    "step": "leave",
+    "owner": "d",
+    "counts": [
+      0,
+      1
+    ]
+  },
+  {
+    "step": "leave",
+    "owner": "c",
+    "counts": [
+      0,
+      0
+    ]
+  },
+  {
+    "step": "enter",
+    "outcome": "failed",
+    "world": "first",
+    "owner": "error-a",
+    "url": "forest",
+    "counts": [
+      0,
+      0
+    ],
+    "failed": [
+      1,
+      0
+    ]
+  },
+  {
+    "step": "enter",
+    "outcome": "failed",
+    "world": "first",
+    "owner": "error-b",
+    "url": "forest",
+    "counts": [
+      0,
+      0
+    ],
+    "failed": [
+      1,
+      0
+    ]
+  },
+  {
+    "step": "leave",
+    "owner": "error-a",
+    "counts": [
+      0,
+      0
+    ],
+    "failed": [
+      1,
+      0
+    ]
+  },
+  {
+    "step": "leave",
+    "owner": "error-b",
+    "counts": [
+      0,
+      0
+    ],
+    "failed": [
+      0,
+      0
+    ]
+  },
+  {
+    "step": "enter",
+    "outcome": "cancelled",
+    "world": "second",
+    "owner": "paused-a",
+    "url": "forest",
+    "counts": [
+      0,
+      0
+    ],
+    "cancelled": [
+      0,
+      1
+    ]
+  },
+  {
+    "step": "enter",
+    "outcome": "cancelled",
+    "world": "second",
+    "owner": "paused-b",
+    "url": "forest",
+    "counts": [
+      0,
+      0
+    ],
+    "cancelled": [
+      0,
+      1
+    ]
+  },
+  {
+    "step": "leave",
+    "owner": "paused-a",
+    "counts": [
+      0,
+      0
+    ],
+    "cancelled": [
+      0,
+      1
+    ]
+  },
+  {
+    "step": "leave",
+    "owner": "paused-b",
+    "counts": [
+      0,
+      0
+    ],
+    "cancelled": [
+      0,
+      0
+    ]
+  }
+]

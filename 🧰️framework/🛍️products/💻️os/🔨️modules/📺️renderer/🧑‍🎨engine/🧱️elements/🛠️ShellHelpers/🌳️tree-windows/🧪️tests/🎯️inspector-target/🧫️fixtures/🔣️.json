@@ -1,0 +1,7 @@
+[
+  { "name": "a field of one layer", "bindings": [{ "trigger": "commit", "args": { "field": "opacity", "layerIds": ["upper"] } }], "target": "upper" },
+  { "name": "an action of one layer", "bindings": [{ "trigger": "activate", "args": { "layerId": "upper" } }], "target": "upper" },
+  { "name": "a field of two layers", "bindings": [{ "trigger": "commit", "args": { "field": "opacity", "layerIds": ["upper", "lower"] } }], "target": null },
+  { "name": "two different layers", "bindings": [{ "trigger": "commit", "args": { "layerIds": ["upper"] } }, { "trigger": "activate", "args": { "layerId": "lower" } }], "target": null },
+  { "name": "no layer at all", "bindings": [{ "trigger": "commit", "args": { "field": "zoom" } }], "target": null }
+]

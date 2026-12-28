@@ -1,3 +1,4 @@
+import { surfaceActionArgs } from "../../🗣️Interpreter/🌉️scene-host-contract/surface-action.ts";
 import type { InteractionTarget } from "@semio-tech/framework";
 /** 🏗️ World3dHost brush meshes and menus: the brush mesh queue and registration, the mesh re-upload, the frame and zoom handlers, the context menu dispatch and the suggestion rows and submenu search. */
 import { useCallback, useEffect, useMemo, useRef, useState } from "../../⚛️react-port/🟦️.ts";
@@ -36,7 +37,7 @@ export function useWorldBrushMeshAndMenus(core: WorldCore2) {
         onAction({
           controllerId: node.controllerId,
           action: "registerBrushMesh",
-          args: { surfaceId: node.surfaceId, windowId: windowInstanceId ?? node.surfaceId, ...args },
+          args: surfaceActionArgs(node.surfaceId, args, windowInstanceId ?? node.surfaceId),
         }),
       ),
     [node.controllerId, node.surfaceId, onAction, windowInstanceId],

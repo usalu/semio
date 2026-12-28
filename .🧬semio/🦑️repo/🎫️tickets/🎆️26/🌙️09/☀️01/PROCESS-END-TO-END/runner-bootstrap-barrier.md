@@ -1,0 +1,3 @@
+# Runner bootstrap barrier
+
+Read-only inspection of ~/.local/share/semio/repo/reinstall-run.log shows six background attempts ending exit 75. Each captured child reports capacity ledger row format 11 while the installed repo executable reads 10; the wrapper labels this no memory, but the child diagnostic identifies a version incompatibility rather than a quantified memory threshold. It recommends repo run repo-mcp:install, which was itself the attempted recovery route. No independently verified low-memory v11 binary or supported alternative entrypoint was identified. No cache or installed runner was changed, and no data was established safely reclaimable by this audit.

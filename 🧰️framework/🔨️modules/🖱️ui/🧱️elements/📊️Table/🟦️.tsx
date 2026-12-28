@@ -9,6 +9,7 @@
 import * as React from "react";
 import { closestCenter, DndContext, PointerSensor, useDraggable, useDroppable, useSensor, useSensors } from "@dnd-kit/core";
 import { type UiLabel } from "../🎗️UiLabel/🟦️.tsx";
+import { startsControlActivation } from "../../🔨️modules/👂️dom-event-binding/🟦️.ts";
 import { reactHostPort } from "../🔌️Ports/⚛️react/🟦️.ts";
 import { cn } from "../../🔨️modules/🏷️class-name-composition/🟦️.ts";
 import { Scrollable } from "../📜️Scrollable/🟦️.tsx";
@@ -46,11 +47,6 @@ export type SortDirection = "asc" | "desc";
 /** 🔀️ The direction a header click requests: an unsorted or descending column sorts ascending, an ascending one flips to descending. */
 export function tableSortNextDirectionV1(columnId: string, sortColumn: string | undefined, sortDirection: SortDirection | undefined): SortDirection {
   return sortColumn === columnId && sortDirection === "asc" ? "desc" : "asc";
-}
-
-/** ⌨️ Whether a key press activates a focused row: Enter or Space pressed on the row itself, never on a control inside one of its cells (those keep their own keys). A row is a table row, not a button, so the row's own menu trigger is never a nested interactive control. */
-export function rowActivationKeyV1(key: string, onRow: boolean): boolean {
-  return onRow && (key === "Enter" || key === " ");
 }
 
 /** ♿️ The `aria-sort` a header announces for the table's active sort. */
@@ -267,7 +263,7 @@ function TableHtml5DragRow<T>({
       onMouseEnter={() => onRowMouseEnter?.(row, index)}
       onMouseLeave={() => onRowMouseLeave?.(row, index)}
       tabIndex={onRowClick ? 0 : undefined}
-      onKeyDown={onRowClick ? (event) => { if (rowActivationKeyV1(event.key, event.target === event.currentTarget)) { event.preventDefault(); onRowClick(row, index, event as unknown as React.MouseEvent<HTMLTableRowElement>); } } : undefined}
+      onKeyDown={onRowClick ? (event) => { if (event.target === event.currentTarget && startsControlActivation(event.nativeEvent)) { event.preventDefault(); onRowClick(row, index, event as unknown as React.MouseEvent<HTMLTableRowElement>); } } : undefined}
       data-row-id={rowId}
     >
       {visibleColumns.map((column, columnIndex) => (
@@ -334,7 +330,7 @@ function TableDraggableRow<T>({ peerMarks, row, rowId, index, isSelected, custom
       onMouseEnter={() => onRowMouseEnter?.(row, index)}
       onMouseLeave={() => onRowMouseLeave?.(row, index)}
       tabIndex={onRowClick ? 0 : undefined}
-      onKeyDown={onRowClick ? (event) => { if (rowActivationKeyV1(event.key, event.target === event.currentTarget)) { event.preventDefault(); onRowClick(row, index, event as unknown as React.MouseEvent<HTMLTableRowElement>); } } : undefined}
+      onKeyDown={onRowClick ? (event) => { if (event.target === event.currentTarget && startsControlActivation(event.nativeEvent)) { event.preventDefault(); onRowClick(row, index, event as unknown as React.MouseEvent<HTMLTableRowElement>); } } : undefined}
       data-row-id={rowId}
     >
       {visibleColumns.map((column, columnIndex) => (

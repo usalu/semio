@@ -1,7 +1,7 @@
 /** 🟠️ The scopes suggestion menu ownership tests of the framework renderer hosts suite. */
 import { expect, it } from "vitest";
 import { worldInstanceHighlighted } from "../../../🧱️elements/🌐️World3dHost/🎨️mesh-render/🖌️mesh-style-palette/🟦️.ts";
-import { surfaceContextMenuTitleKey, worldGhostMeshUrl, resolveMeshStyle, resolveMeshSelectionPreviewStyle, semanticColorsFromPalette, celebrateWorldInstances, isWorldInstanceCelebrating, isCurveOnlyWorldMesh, meshBoundsCorners, worldMeshMaterialRevision, worldVortexMaterialRevision, resolveWorldMergeMode, resolveWorldContextMenuTarget, world3dContextMenuSurfaceV1 } from "../../../🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx";
+import { surfaceContextMenuTitleKey, worldGhostMeshUrl, resolveMeshStyle, resolveMeshSelectionPreviewStyle, semanticColorsFromPalette, createWorldInstanceCelebrations, isCurveOnlyWorldMesh, meshBoundsCorners, worldMeshMaterialRevision, worldVortexMaterialRevision, resolveWorldMergeMode, resolveWorldContextMenuTarget, world3dContextMenuSurfaceV1 } from "../../../🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx";
 import { suggestionMenuOwnsWindow } from "../../../🧱️elements/🎣️suggestion-submenu/🟦️.ts";
 
 /** 🟡 Registers the scopes suggestion menu ownership tests of the framework renderer hosts suite. */
@@ -45,13 +45,14 @@ export function registerScopesSuggestionMenuOwnershipTests(): void {
     expect(worldInstanceHighlighted(false, {})).toBe(false);
     expect(resolveMeshSelectionPreviewStyle({ hovered: true, highlighted: worldInstanceHighlighted(false, { highlighted: true }) })).toBe("highlighted");
   });
-  it("celebrateWorldInstances stamps ids and cancel clears them so paint prefers celebrated over selected", () => {
-    const cancel = celebrateWorldInstances(["drop-1"], 60_000);
-    expect(isWorldInstanceCelebrating("drop-1")).toBe(true);
-    expect(resolveMeshStyle({ selected: true, celebrating: isWorldInstanceCelebrating("drop-1") })).toBe("celebrated");
+  it("a window stamps ids and cancel clears them so paint prefers celebrated over selected", () => {
+    const celebrations = createWorldInstanceCelebrations();
+    const cancel = celebrations.stamp(["drop-1"], 60_000);
+    expect(celebrations.snapshot().has("drop-1")).toBe(true);
+    expect(resolveMeshStyle({ selected: true, celebrating: celebrations.snapshot().has("drop-1") })).toBe("celebrated");
     cancel();
-    expect(isWorldInstanceCelebrating("drop-1")).toBe(false);
-    expect(resolveMeshStyle({ selected: true, celebrating: isWorldInstanceCelebrating("drop-1") })).toBe("selected");
+    expect(celebrations.snapshot().has("drop-1")).toBe(false);
+    expect(resolveMeshStyle({ selected: true, celebrating: celebrations.snapshot().has("drop-1") })).toBe("selected");
   });
   it("maps edge hover to line paint so coplanar edges stay distinct from face hover fill", () => {
     const palette = {

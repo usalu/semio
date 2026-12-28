@@ -1,0 +1,32 @@
+[
+  {
+    "markup": "",
+    "ticks": 1,
+    "offlineRequests": 0
+  },
+  {
+    "markup": "<div aria-busy=\"true\"></div>",
+    "ticks": 1,
+    "offlineRequests": 0
+  },
+  {
+    "markup": "<div data-surface-role=\"editor\"><canvas></canvas></div>",
+    "ticks": 1,
+    "offlineRequests": 0
+  },
+  {
+    "markup": "<div aria-busy=\"true\"></div>",
+    "ticks": 1,
+    "offlineRequests": 0
+  },
+  {
+    "markup": "<div data-surface-role=\"editor\"><canvas></canvas></div>",
+    "ticks": 1,
+    "offlineRequests": 0
+  },
+  {
+    "markup": "<div data-surface-role=\"editor\"><canvas></canvas></div>",
+    "ticks": 2,
+    "offlineRequests": 1
+  }
+]

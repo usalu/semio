@@ -256,6 +256,13 @@ function checkReferences(page: string, html: string, files: ReadonlySet<string>)
 const manifestText = ({ files, assetReleases, deployedRelease }: SiteReceipt): string =>
   JSON.stringify({ version: 1, assetReleases, deployedRelease, files: [...files].sort((left, right) => (left.path < right.path ? -1 : 1)).map(({ path, bytes, sha256 }) => ({ path, bytes, sha256 })) }, null, 1) + "\n";
 
+/** 🧾️ Serializes the install receipt of a packaged site without taking ownership of checkout metadata. */
+export function sitePromotionReceiptTextV1(files: readonly Readonly<ManifestEntry>[]): string {
+  const receipt = manifestText({ files: files.filter(({ path }) => !isProtected(path)) });
+  parseManifest(Buffer.from(receipt));
+  return receipt;
+}
+
 const releasePath = (release: string): string => `r/${release}/`;
 
 type SiteRequestV1 = Readonly<{ buildOutput: string; siteRoot: string; site: PlaygroundSiteV1; destination: string; assetRoot?: string; deployedRelease?: string; dryRun?: boolean; pack?: SitePackingV1; limits?: SiteLimitsV1; signal?: AbortSignal; packingProgress?: (path: string, completed: number, total: number) => void; progress?: (path: string, completed: number, total: number) => void }>;
@@ -401,23 +408,23 @@ export async function promoteSiteV1(request: SitePromotionRequestV1): Promise<Si
   const limits = request.limits ?? schema["x-semio-host-limits"];
   const totalBytes = view.files.reduce((sum, file) => sum + file.bytes, 0);
   if (totalBytes > limits.maxTotalBytes || view.files.some(file => file.bytes > limits.maxFileBytes)) throw new Error("The candidate site exceeds the host budget");
-  const stage = await mkdtemp(join(dirname(candidate), ".semio-promote-"));
+  const stage = await mkdtemp(join(dirname(candidate), ".p"));
   try {
-    const planned = new Map<string, Planned>();
+    const planned = new Map<string, ManifestEntry & { source: string }>();
     for (const file of view.files) {
       signal?.throwIfAborted();
       const source = await existingFile(candidate, file.path);
       if (!source) throw new Error(`Candidate file is missing: ${file.path}`);
-      const privateFile = join(stage, file.path);
-      assertStaticSitePathsV1(stage, [file.path]);
-      await mkdir(dirname(privateFile), { recursive: true });
+      const slot = String(planned.size);
+      assertStaticSitePathsV1(stage, [slot]);
+      const privateFile = join(stage, slot);
       await copyFile(source, privateFile, constants.COPYFILE_FICLONE);
       const actual = await fingerprint(privateFile, signal);
       if (actual.bytes !== file.bytes || actual.sha256 !== file.sha256) throw new Error(`Candidate file digest changed: ${file.path}`);
       planned.set(file.path, { ...file, source: privateFile });
     }
     const paths = new Set(planned.keys());
-    for (const file of planned.values()) if (file.path.endsWith(".html")) checkReferences(file.path, await readFile(join(stage, file.path), "utf8"), paths);
+    for (const file of planned.values()) if (file.path.endsWith(".html")) checkReferences(file.path, await readFile(file.source, "utf8"), paths);
     const files = [...planned.values()];
     const install = (target: string) => installSite(request, target, planned, files, totalBytes, limits, view.release);
     return await withStaticSitePublicationLockV1(destination, install);

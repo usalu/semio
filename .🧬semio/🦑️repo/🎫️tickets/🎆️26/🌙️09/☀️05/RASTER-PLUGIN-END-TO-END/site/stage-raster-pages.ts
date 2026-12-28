@@ -13,8 +13,9 @@ import { assertPublishableSiteV1 } from "./release/optimization.ts";
 import sourceOffer from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/📇️source-offer/🔣️.json" with { type: "json" };
 import { provenanceTextV1 } from "./release/provenance.ts";
 import { releasePrivacyPolicyV1, scanSiteV1 } from "./release/privacy.ts";
-import { verifyRasterRelease, verifyRasterSmoke } from "./raster-release-browser.ts";
-import { retainRasterProof } from "./raster-proof-retention.ts";
+import { verifyRasterClipboardRelease, verifyRasterRelease, verifyRasterSettledTools, verifyRasterSmoke } from "./raster-release-browser.ts";
+import { verifyRasterDevices } from "./raster-device-smoke.ts";
+import { retainRasterProof, verifyRasterProofFiles } from "./raster-proof-retention.ts";
 import { completeRasterStage, parseRasterStageArgs } from "./raster-stage-flow.ts";
 
 const { distribution, checkout, proofOnly, baseline: baselinePath } = parseRasterStageArgs(process.argv.slice(2));
@@ -25,7 +26,8 @@ const workspace = fileURLToPath(new URL("../../../../../../../../", import.meta.
 const generated = fileURLToPath(new URL("../🗑️generated/", import.meta.url));
 const materials: Pick<NoticeSources, "inventory" | "sysroot" | "typst"> & { componentSha256: string; unlocked?: boolean } = proofOnly ? { inventory: { source: sourceOffer, crates: [], embedded: [] }, sysroot: "", typst: "", componentSha256: "" } : JSON.parse(await readFile(join(generated, "raster-release-inventory.json"), "utf8"));
 const site = sites.raster;
-assert.equal((await readFile(join(resolve(checkout), "CNAME"), "utf8")).trim(), site.host);
+const cname = await readFile(join(resolve(checkout), "CNAME"));
+assert.equal(cname.toString("utf8").trim(), site.host);
 const readmePath = join(resolve(checkout), "README.md");
 const readme = await readFile(readmePath, "utf8");
 const { url, licence } = materials.inventory.source;
@@ -63,7 +65,7 @@ try {
     await appendFile(join(packed, "NOTICE.txt"), "\n" + provenanceTextV1(JSON.parse(await readFile(join(generated, "raster-provenance.json"), "utf8"))));
   }
   await mkdir(join(candidate, ".git"), { recursive: true });
-  await writeFile(join(candidate, "CNAME"), `${site.host}\n`);
+  await writeFile(join(candidate, "CNAME"), cname);
   const publication = { source: packed, site, image, signal, forbiddenWords: [userInfo().username] };
   const verified = await publishStaticSite({ ...publication, target: candidate, progress: ({ phase, done, total }) => report(phase, done, total) });
   await writeFile(join(candidate, "README.md"), releaseReadme);
@@ -74,16 +76,23 @@ try {
   assert.deepEqual(scanSiteV1(candidate, releasePrivacyPolicyV1()), [], "Local paths, user names, e-mail addresses or source maps in the packed site");
   assertPublishableSiteV1(candidate, proofOnly);
   assert.ok(proofOnly || !materials.unlocked, "A publication needs a license inventory read from locked dependencies");
+  await verifyRasterProofFiles(candidate, verified, signal);
   await verifyRasterSmoke(candidate, signal).catch(async (error: unknown) => {
-    console.log("Failed Raster candidate retained at " + await retainRasterProof(candidate, generatedReal));
+    console.log("Failed Raster candidate retained at " + await retainRasterProof(candidate, generatedReal, "failed"));
     throw error;
   });
-  const proof = await retainRasterProof(candidate, generatedReal);
+  const proof = await retainRasterProof(candidate, generatedReal, "passed");
   console.log("Runnable Raster proof retained at " + proof + (proofOnly ? "; full release acceptance and Pages staging were not run." : "; full release acceptance continues."));
   await completeRasterStage(proofOnly, {
-    release: () => verifyRasterRelease(proof, signal),
+    clipboard: () => verifyRasterClipboardRelease(proof, signal),
+    release: async () => {
+      await verifyRasterRelease(proof, signal);
+      await verifyRasterSettledTools(proof, signal);
+      await verifyRasterDevices(proof, signal);
+    },
+    evidence: () => verifyRasterProofFiles(proof, verified, signal),
     publish: async () => {
-      const staged = await publishStaticSite({ ...publication, target: resolve(checkout), baseline, verifiedPreview: verified, progress: ({ phase, done, total }) => report(phase, done, total) });
+      const staged = await publishStaticSite({ ...publication, target: resolve(checkout), baseline, verifiedPreview: { scope: "distribution", receipt: verified }, progress: ({ phase, done, total }) => report(phase, done, total) });
       assert.deepEqual(staged, verified);
       const liveReadme = await readFile(readmePath, "utf8");
       if (!liveReadme.includes(sourceLink)) await appendFile(readmePath, `\n${liveReadme.endsWith("\n") ? "" : "\n"}${sourceLink}\n`);

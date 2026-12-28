@@ -63,7 +63,7 @@ test("closing a session releases its free stages with their files and keeps a he
 
 test("the host root is the directory under ~/.l",()=>{
  const ledger=readCacheLedgerV1(policy);
- expect(cacheRootDirectoryV1("/workspace",ledger,"host")).toBe(join(require("node:os").homedir(),".l"));
+ expect(cacheRootDirectoryV1("/workspace",ledger,"host",{})).toBe(join(require("node:os").homedir(),".l"));
  const area=ledger.areas.find(row=>row.id==="source-snapshots")!;
  expect([area.collect?.stages,"3f08".match(new RegExp(area.pattern!,"u"))!==null,"3f08.checkout".match(new RegExp(area.pattern!,"u"))!==null]).toEqual([true,true,true]);
 });

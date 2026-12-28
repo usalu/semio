@@ -1,0 +1,5 @@
+# Tool-choice test sequencing repair
+
+The colocated test imported removed `noteCanvasReleaseV1`; focused run `20261228T162932614Z-98271-nfauji` failed before execution. Current `toolChoiceForShellV1(shell).delivers(inputSeq, mark)` is used by production program-dispatch and by the existing authored language-neutral sequence fixture. It records the same physical release mark against the input sequence used by `utilityAnswerIsOvertakenV1` through `releasePrecedes`. The test now uses that owner method at both original call sites and retains all four original assertions; no production alias or behavior was added.
+
+The live provider SHA `da51cfb0f82f0018a3400b04486b659f095104fd08a6e8d417718248ab43feda` matches authenticated g1-m15/m18/m21. Their colocated test was absent. The corrected test passed (one test, four assertions, `20261228T162945790Z-98930-tjaygq`). The existing `🧪️tests/orders.json` and `orders.schema.json` fixture passed the real implementation with Ajv validation and an independent SQLite ordering oracle (one test, 21 assertions, `20261228T163004334Z-134-fzrr0j`). No build or production edit was performed.

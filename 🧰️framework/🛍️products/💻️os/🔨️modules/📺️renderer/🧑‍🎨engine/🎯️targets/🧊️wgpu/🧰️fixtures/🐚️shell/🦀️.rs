@@ -298,7 +298,8 @@ pub fn retained_world_sequence_probe_closing(scenario: &str, close_world: fn(She
         rows.push((window, surface, host_id, bounds, before));
     }
     let mut interaction = pointer_interaction(shell, input);
-    let case = fixture["cases"].as_array().unwrap().iter().find(|case| case["name"] == scenario).unwrap();
+    let initial_window = interaction.shell.windows.active_window_id.clone();
+    let case = fixture["cases"].as_array().unwrap().iter().chain(fixture["catalogueDrops"].as_array().unwrap()).find(|case| case["name"] == scenario).unwrap();
     let point = |name: &str| (fixture[name][0].as_f64().unwrap() as f32, fixture[name][1].as_f64().unwrap() as f32);
     for step in case["steps"].as_array().unwrap() {
         match step.as_str().unwrap() {
@@ -311,6 +312,26 @@ pub fn retained_world_sequence_probe_closing(scenario: &str, close_world: fn(She
             "move" => {
                 let (x, y) = point("release");
                 semio_framework_async::block_on(interaction.handle_pointer_move(mouse_pointer(77), x, y, true, 0, PointerModifiers::default()));
+            }
+            "drop" => {
+                let (x, y) = point("press");
+                let target = interaction.shell.input.scene_pointer_target_at(x, y, &interaction.input, &interaction.theme);
+                let payload = std::collections::HashMap::from([("application/x-semio-catalogue-item".to_owned(), fixture["cataloguePayload"].to_string())]);
+                let surfaces = &mut interaction.shell.surfaces;
+                surfaces.sync_world3d_catalogue_drop_preview(target.as_ref(), x, y, &payload);
+                let preview = surfaces.world3d_states.values().filter(|state| state.gumball.catalogue_drop_preview.is_some()).map(|state| state.session.surface_id.as_str()).collect::<Vec<_>>();
+                assert_eq!(preview, case["owner"].as_str().into_iter().collect::<Vec<_>>());
+                let action = surfaces.world3d_catalogue_drop_action(target.as_ref(), x, y, &payload);
+                assert_eq!(action.is_some(), case["owner"].is_string());
+                if let Some(action) = action {
+                    assert_eq!(action.action, "addObjectKind");
+                    let args = serde_json::to_value(action.args).unwrap();
+                    assert_eq!(args["windowId"], case["owner"]);
+                    assert_eq!(args["surfaceId"], case["owner"]);
+                    assert_eq!(args["objectKind"], fixture["cataloguePayload"]["objectKind"]);
+                }
+                surfaces.sync_world3d_catalogue_drop_preview(None, x, y, &payload);
+                assert!(surfaces.world3d_states.values().all(|state| state.gumball.catalogue_drop_preview.is_none()));
             }
             "wheel" => {
                 let (x, y) = point("press");
@@ -353,7 +374,7 @@ pub fn retained_world_sequence_probe_closing(scenario: &str, close_world: fn(She
     let mut observed = Vec::new();
     for (_, surface, host_id, _, before) in &rows {
         let state = interaction.shell.surfaces.world3d_states.get_mut(host_id).expect("the exact pre-replacement runtime host remains available through captured release");
-        let after = infinite_world::world::enqueue_world3d_event(&mut state.selection, &mut state.authority, WorldInteractionIntent::pointer_leave(-1.0, -1.0)).unwrap();
+        let after = state.authority.interaction_authority.as_ref().expect("world authority").next_generation;
         observed.push((surface.clone(), after - before - 1));
     }
     let fault = interaction.input.take_action_step().err();
@@ -373,7 +394,7 @@ pub fn retained_world_sequence_probe_closing(scenario: &str, close_world: fn(She
         assert_eq!(count, expected, "{surface}: exact retained owner receives the actual press and captured release");
     }
     assert_eq!(menu_open, case["menuOpen"].as_bool().unwrap(), "{scenario} context menu state");
-    let expected_window = if case["steps"].as_array().unwrap().iter().any(|step| step == "modal") { None } else { fixture["expectedOwner"].as_str() };
+    let expected_window = if case.get("owner").is_some() { initial_window.as_deref() } else if case["steps"].as_array().unwrap().iter().any(|step| step == "modal") { None } else { fixture["expectedOwner"].as_str() };
     assert_eq!(active_window.as_deref(), expected_window, "{scenario} activates the exact receiving window");
     assert!(semio_renderer_wgpu_ui_engine::retained_ui_engine::captured_scene_pointer(ui_render::PointerId(77)).is_none(), "{scenario} released its captured owner");
 }
@@ -481,7 +502,7 @@ impl PointerFixtureTurns {
             if shell.surfaces.retired_world3d_states.is_empty() {
                 break;
             }
-            turn.turn_funded(POINTER_DOCUMENT_TURN_WORK, |cx| shell.surfaces.advance_world3d_retirement_step_in(cx).expect("funded world retirement"));
+            turn.turn_funded(POINTER_DOCUMENT_TURN_WORK, |cx| shell.surfaces.advance_world3d_retirement_step_in(cx, |scene, grant| infinite_world::world::world3d_return_native_mesh_gpu_step(scene, grant, |_, _| panic!("fixture has no GPU-owned native mesh"))).expect("funded world retirement"));
         }
     }
 

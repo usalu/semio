@@ -1,0 +1,5 @@
+# Playground optional metadata and session publication
+
+The real Shooting projection failed the unchanged bounded plain JSON gate because two omitted playground fields were own properties with `undefined` values: `brand` and `distDir`. The real no-publication reproduction `20261228T164749392Z-8473-rano1d` measured 44 nodes, depth 6, and 1,239 bytes, so this is not a size/depth cap refusal.
+
+The author parser now conditionally emits the four optional metadata properties (`brand`, `devContribution`, `compositionConfigPath`, `distDir`) only when declared. The independent language-neutral fixture exercises absent and present values through the actual parser, catalog admission, original JSON gate, and `playgroundSessionPublicationV1`. Ajv checks the fixture shape and SQLite separately checks the actual published JSON. The prior undefined-key shape is explicitly refused. Green: `20261228T165052391Z-15048-50n46b`, 1 test / 34 assertions. No authority limit was changed, and the real pinned release remains the owner's responsibility.

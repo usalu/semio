@@ -1,0 +1,9 @@
+# Shooting JCO and channel launch audit
+
+Read-only comparison on the current live source and held cc3a072b143e source cut found identical bytes for the native transpiler argument owner, component bridge generator, shard worker bootstrap and TypeScript channel admission. The native producer requests `transpile … --instantiation async` with the framework pure and host-async import mappings. The generated bridge instantiates the factory with the actor host, resolves the declared actor interfaces, then compares `reactor.channelVersion()` to the host before acquiring the first Original or dispatching frames.
+
+The host channel is 28 in both cut and live. The existing managed a0c41352b78e Shooting model's descriptor says channel 28, and its materialized bridge embeds `HOST_CHANNEL = 28`; the emitted component factory contains `channelVersion()` and `WebAssembly.Suspending`. These are observations of that earlier managed model, not proof of the component now being built. Earlier managed-model descriptor/Pack/receipt/core byte verification is recorded in `📝️browser-descriptor-projection.md`.
+
+The worker bootstrap requires both `WebAssembly.Suspending` and `WebAssembly.promising`, and deliberately posts a trap then refuses startup if either is absent. Prior loopback browser capability checks reported WebGL2 and WebGPU; they do not prove JSPI or the fresh Shooting actor. The managed Firefox launch previously failed before navigation. Actual fresh-package browser startup and cross-browser capability remain unverified, not established failures.
+
+No concrete App Channel or source mismatch was found in the inspected launch path. Comparison evidence: `20261228T160332240Z-99237-f8cl3e`, `20261228T160402067Z-833-pwxfuw`, `20261228T160409278Z-1095-ih7beb`, `20261228T160428537Z-1871-qmxuyw`. No browser or Cargo task was started.

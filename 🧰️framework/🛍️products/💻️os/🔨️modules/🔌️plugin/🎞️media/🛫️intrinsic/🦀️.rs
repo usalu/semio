@@ -20,6 +20,8 @@ impl IntrinsicMediaSource<'_> {
 }
 impl semio_framework_dsl_record::native_encoding::FieldProjectionSource for IntrinsicMediaSource<'_> {
     fn projection_identity(&self) -> usize { self.0 as *const DslValue as usize }
+    fn projection_work_demand(&self, path: &[usize]) -> Result<u64, MediaValueError> { semio_framework_dsl_record::native_encoding::add_projection_work_bound(1, semio_framework_dsl_record::native_encoding::ordinal_projection_work_bound(path.len(), 1)) }
+    fn projection_key_work_demand(&self, path: &[usize], _index: usize) -> Result<u64, MediaValueError> { self.projection_work_demand(path) }
     fn projection_view(&self, path: &[usize]) -> Result<semio_framework_dsl_record::native_encoding::FieldProjectionView<'_>, MediaValueError> {
         use semio_framework_dsl_record::native_encoding::FieldProjectionView as View;
         Ok(match self.at(path)? { DslValue::Null => View::IntrinsicNull, DslValue::Bool(value) => View::IntrinsicBool(*value), DslValue::Number(value) => View::IntrinsicNumber(*value), DslValue::String(text) => View::IntrinsicText(text), DslValue::Bytes(bytes) => View::IntrinsicBytes(bytes), DslValue::Array(items) => View::IntrinsicArray(items.len()), DslValue::Object(items) => View::IntrinsicObject(items.len()) })
@@ -177,3 +179,19 @@ pub fn copy_media_text_parts(port: &str, schema: &str, text: &str, owner: &mut M
 }
 
 pub use semio_plugin_decl_app::media_intrinsic::*;
+
+#[cfg(test)]
+mod projection_work_tests {
+    use super::*;
+    use semio_framework_dsl_record::native_encoding::FieldProjectionSource;
+
+    #[test]
+    fn intrinsic_projection_quotes_direct_path_work_without_reading_value() {
+        let value = DslValue::Null;
+        let source = IntrinsicMediaSource(&value);
+        assert_eq!(source.projection_work_demand(&[]).unwrap(), 2);
+        assert_eq!(source.projection_work_demand(&[0, 9]).unwrap(), 4);
+        assert_eq!(source.projection_key_work_demand(&[0, 9], usize::MAX).unwrap(), 4);
+        assert!(source.projection_view(&[0, 9]).is_err());
+    }
+}

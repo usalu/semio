@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { blake3 } from "@noble/hashes/blake3.js";
 import Ajv from "ajv";
-import { BYTE_CHUNK_BYTES, BYTE_NODE_CHILDREN, byteFileUrl, byteLink, byteLinks, parseByteFileUrl, isBlobReference, parseStoredReferenceLine, readByteFile, storedReferenceLine, visitByteFileBlobs, writeByteFile, type ByteTreeLink } from "../🟦️.ts";
+import { BYTE_CHUNK_BYTES, BYTE_NODE_CHILDREN, byteFileUrl, byteLink, byteLinks, parseByteFileUrl, isBlobReference, parseStoredReferenceLine, readByteFile, readByteFileRange, storedReferenceLine, visitByteFileBlobs, writeByteFile, type ByteTreeLink } from "../🟦️.ts";
 
 const read = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
 const fixture = read("./🧫️fixtures/🔣️.json");
@@ -159,4 +159,50 @@ test("a file written window by window has the root and the blobs of its tree", a
     assert.equal(stored, row.blobs, row.name);
     assert.equal(reported, row.byteSize, row.name);
   }
+});
+
+test("ranges read only their verified leaves", async () => {
+  for (const range of fixture.ranges) {
+    const row = fixture.files.find((file: { name: string }) => file.name === range.file);
+    const { bytes, blobs, root } = tree(row.byteSize, row.seed);
+    const seen: string[] = [];
+    const result = await readByteFileRange({ root, byteSize: row.byteSize }, range.from, range.to, async (hash) => {
+      seen.push(hash);
+      return blobs.get(hash);
+    });
+    assert.deepEqual(Buffer.from(result), bytes.subarray(range.from, range.to), range.name);
+    assert.equal(seen.length, range.leaves + range.nodes, range.name);
+  }
+  const { root, blobs } = tree(BYTE_CHUNK_BYTES + 1, 1);
+  const file = { root, byteSize: BYTE_CHUNK_BYTES + 1 };
+  await assert.rejects(readByteFileRange(file, -1, 1, async (hash) => blobs.get(hash)), { code: "blob.reference-invalid" });
+  await assert.rejects(readByteFileRange(file, 0, file.byteSize + 1, async (hash) => blobs.get(hash)), { code: "blob.reference-invalid" });
+  await assert.rejects(readByteFileRange(file, 1, 0, async (hash) => blobs.get(hash)), { code: "blob.reference-invalid" });
+  await assert.rejects(readByteFileRange(file, 0, 1, async (hash) => hash === root ? blobs.get(hash) : new Uint8Array(BYTE_CHUNK_BYTES)), { code: "blob.hash-mismatch" });
+  const cancel = new AbortController();
+  await assert.rejects(readByteFileRange(file, 0, 1, async (hash) => { cancel.abort(); return blobs.get(hash); }, { signal: cancel.signal }), { name: "AbortError" });
+});
+
+test("a narrow range only constructs intersecting links in a full node", async () => {
+  const { leaves, fill, leafIndex, localOffset, length, links } = fixture.sparseRead;
+  const leaf = new Uint8Array(BYTE_CHUNK_BYTES).fill(fill);
+  const digest = blake3(leaf);
+  const node = new Uint8Array(leaves * digest.length);
+  for (let at = 0; at < node.length; at += digest.length) node.set(digest, at);
+  const root = hex(blake3(node));
+  const child = hex(digest);
+  const accesses: number[] = [];
+  const original = node.subarray.bind(node);
+  node.subarray = (from, to) => {
+    if (from !== undefined && to === from + digest.length) accesses.push(from / digest.length);
+    return original(from, to);
+  };
+  const from = leafIndex * BYTE_CHUNK_BYTES + localOffset;
+  const result = await readByteFileRange({ root, byteSize: leaves * BYTE_CHUNK_BYTES }, from, from + length, async (hash) => {
+    assert.ok(hash === root || hash === child, hash);
+    return hash === root ? node : leaf;
+  });
+  assert.deepEqual(result, leaf.subarray(localOffset, localOffset + length));
+  assert.equal(accesses.length, links);
+  assert.deepEqual(accesses, [leafIndex]);
 });

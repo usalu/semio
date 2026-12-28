@@ -6,5 +6,6 @@
   "completionKinds": [
     "gateway",
     "document-original"
-  ]
+  ],
+  "receiptFrameOverhead": 19
 }

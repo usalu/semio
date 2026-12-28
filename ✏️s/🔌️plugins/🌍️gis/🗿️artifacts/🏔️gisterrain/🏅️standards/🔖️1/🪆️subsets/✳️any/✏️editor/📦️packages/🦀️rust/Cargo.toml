@@ -31,6 +31,10 @@ path = "../../🎭️modes/👁️view/🧪️tests/🧩️mounted/🦀️.rs"
 name = "history"
 path = "../../🧪️tests/🧬️history/🦀️.rs"
 
+[[test]]
+name = "command-contracts"
+path = "../../🧪️tests/🧩️command-contracts/🦀️.rs"
+
 [dependencies]
 semio-s-artifact-gis-gisterrain-editor-presentation = { path = "../../📌️panels/📦️packages/🦀️rust" }
 semio-framework-geometry-primitives = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/📐️geometry/⚙️engine/📦️packages/🦀️rust" }
@@ -62,6 +66,8 @@ semio-ui-scene = { workspace = true }
 semio-framework-value = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
 semio-framework-value-derive = { workspace = true }
 semio-s-artifact-gis-gismap = { workspace = true }
+semio-s-artifact-gis-gisterrain-contour-commands = { path = "../../🎮️commands/📉️contours/📦️packages/🦀️rust" }
+semio-s-artifact-gis-gisterrain-overlay-commands = { path = "../../🎮️commands/🗺️overlays/📦️packages/🦀️rust" }
 semio-s-artifact-gis-gisterrain-inferences = { path = "../../../🧬️schema/💡️inferences/📦️packages/🦀️rust" }
 semio-s-artifact-gis-gisterrain-operations = { path = "../../../🧬️schema/⚙️operations/📦️packages/🦀️rust" }
 semio-s-artifact-gis-gisterrain-relocated-engine-tests = { package = "semio-s-artifact-gis-gisterrain-relocated-engine-tests", path = "../../../🧬️schema/🧪️tests/🔬️relocated-engine/📦️packages/🦀️rust" }

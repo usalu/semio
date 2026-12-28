@@ -1131,6 +1131,362 @@
       "expectAbsent": [
         "section-label-language"
       ]
+    },
+    {
+      "name": "a cooling circuit flows colder than its return",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/thermal/operating",
+          "value": [
+            {
+              "id": "cooling",
+              "title": {
+                "en": "Chilled water",
+                "de": "Kaltwasser"
+              },
+              "levels": [
+                {
+                  "v": 0,
+                  "title": {
+                    "en": "off",
+                    "de": "aus"
+                  }
+                },
+                {
+                  "v": 1,
+                  "title": {
+                    "en": "rated",
+                    "de": "Nennlast"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "op": "replace",
+          "path": "/thermal/regions/id=torso/model",
+          "value": "hydronic"
+        },
+        {
+          "op": "add",
+          "path": "/thermal/regions/id=torso/hydronic",
+          "value": {
+            "key": "cooling",
+            "rows": [
+              {
+                "v": 0.5,
+                "supplyTempC": 10,
+                "returnTempC": 14
+              },
+              {
+                "v": 1,
+                "supplyTempC": 7,
+                "returnTempC": 12
+              }
+            ],
+            "flowPosition": 0.5,
+            "filmM2KW": 0.02
+          }
+        }
+      ],
+      "expectCodes": [],
+      "expectAbsent": [
+        "circuit-rows",
+        "unresolved-reference",
+        "circuit-position"
+      ]
+    },
+    {
+      "name": "circuit rows mix heating and cooling",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/thermal/operating",
+          "value": [
+            {
+              "id": "cooling",
+              "title": {
+                "en": "Chilled water",
+                "de": "Kaltwasser"
+              },
+              "levels": [
+                {
+                  "v": 0,
+                  "title": {
+                    "en": "off",
+                    "de": "aus"
+                  }
+                },
+                {
+                  "v": 1,
+                  "title": {
+                    "en": "rated",
+                    "de": "Nennlast"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "op": "replace",
+          "path": "/thermal/regions/id=torso/model",
+          "value": "hydronic"
+        },
+        {
+          "op": "add",
+          "path": "/thermal/regions/id=torso/hydronic",
+          "value": {
+            "key": "cooling",
+            "rows": [
+              {
+                "v": 0.5,
+                "supplyTempC": 45,
+                "returnTempC": 35
+              },
+              {
+                "v": 1,
+                "supplyTempC": 7,
+                "returnTempC": 12
+              }
+            ],
+            "flowPosition": 0.5,
+            "filmM2KW": 0.02
+          }
+        }
+      ],
+      "expectCodes": [
+        "circuit-rows"
+      ]
+    },
+    {
+      "name": "two regions of one circuit run in opposite directions",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/thermal/operating",
+          "value": [
+            {
+              "id": "cooling",
+              "title": {
+                "en": "Chilled water",
+                "de": "Kaltwasser"
+              },
+              "levels": [
+                {
+                  "v": 0,
+                  "title": {
+                    "en": "off",
+                    "de": "aus"
+                  }
+                },
+                {
+                  "v": 1,
+                  "title": {
+                    "en": "rated",
+                    "de": "Nennlast"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "op": "replace",
+          "path": "/thermal/regions/id=torso/model",
+          "value": "hydronic"
+        },
+        {
+          "op": "add",
+          "path": "/thermal/regions/id=torso/hydronic",
+          "value": {
+            "key": "cooling",
+            "rows": [
+              {
+                "v": 1,
+                "supplyTempC": 7,
+                "returnTempC": 12
+              }
+            ],
+            "flowPosition": 0.5,
+            "filmM2KW": 0.02
+          }
+        },
+        {
+          "op": "replace",
+          "path": "/thermal/regions/id=legs/model",
+          "value": "hydronic"
+        },
+        {
+          "op": "add",
+          "path": "/thermal/regions/id=legs/hydronic",
+          "value": {
+            "key": "cooling",
+            "rows": [
+              {
+                "v": 1,
+                "supplyTempC": 45,
+                "returnTempC": 35
+              }
+            ],
+            "flowPosition": 0.5,
+            "filmM2KW": 0.02
+          }
+        }
+      ],
+      "expectCodes": [
+        "circuit-rows"
+      ]
+    },
+    {
+      "name": "an isothermal row belongs to a cooling circuit",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/thermal/operating",
+          "value": [
+            {
+              "id": "cooling",
+              "title": {
+                "en": "Chilled water",
+                "de": "Kaltwasser"
+              },
+              "levels": [
+                {
+                  "v": 0,
+                  "title": {
+                    "en": "off",
+                    "de": "aus"
+                  }
+                },
+                {
+                  "v": 1,
+                  "title": {
+                    "en": "rated",
+                    "de": "Nennlast"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "op": "replace",
+          "path": "/thermal/regions/id=torso/model",
+          "value": "hydronic"
+        },
+        {
+          "op": "add",
+          "path": "/thermal/regions/id=torso/hydronic",
+          "value": {
+            "key": "cooling",
+            "rows": [
+              {
+                "v": 0.5,
+                "supplyTempC": 12,
+                "returnTempC": 12
+              },
+              {
+                "v": 1,
+                "supplyTempC": 7,
+                "returnTempC": 12
+              }
+            ],
+            "flowPosition": 0.5,
+            "filmM2KW": 0.02
+          }
+        },
+        {
+          "op": "replace",
+          "path": "/thermal/regions/id=legs/model",
+          "value": "hydronic"
+        },
+        {
+          "op": "add",
+          "path": "/thermal/regions/id=legs/hydronic",
+          "value": {
+            "key": "cooling",
+            "rows": [
+              {
+                "v": 1,
+                "supplyTempC": 9,
+                "returnTempC": 9
+              }
+            ],
+            "flowPosition": 0.5,
+            "filmM2KW": 0.02
+          }
+        }
+      ],
+      "expectCodes": [],
+      "expectAbsent": [
+        "circuit-rows"
+      ]
+    },
+    {
+      "name": "circuit rows do not ascend in level",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/thermal/operating",
+          "value": [
+            {
+              "id": "cooling",
+              "title": {
+                "en": "Chilled water",
+                "de": "Kaltwasser"
+              },
+              "levels": [
+                {
+                  "v": 0,
+                  "title": {
+                    "en": "off",
+                    "de": "aus"
+                  }
+                },
+                {
+                  "v": 1,
+                  "title": {
+                    "en": "rated",
+                    "de": "Nennlast"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "op": "replace",
+          "path": "/thermal/regions/id=torso/model",
+          "value": "hydronic"
+        },
+        {
+          "op": "add",
+          "path": "/thermal/regions/id=torso/hydronic",
+          "value": {
+            "key": "cooling",
+            "rows": [
+              {
+                "v": 1,
+                "supplyTempC": 7,
+                "returnTempC": 12
+              },
+              {
+                "v": 0.5,
+                "supplyTempC": 10,
+                "returnTempC": 14
+              }
+            ],
+            "flowPosition": 0.5,
+            "filmM2KW": 0.02
+          }
+        }
+      ],
+      "expectCodes": [
+        "circuit-rows"
+      ]
     }
   ],
   "manifest": {

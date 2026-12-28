@@ -145,9 +145,26 @@ export function splitJsonArrayElements(json: string): readonly string[] | null {
 /** 🧾️ One consumer's retained mesh set and the element texts it was decoded from — the texts are the
  * identity key, so a refresh that republishes an unchanged mesh hands back the SAME record object. */
 export type WorldMeshResidencyV1 = {
+  readonly sourceText: string;
   readonly sources: readonly string[];
   readonly records: readonly WorldMeshRecord[];
 };
+
+const worldMeshDeclarationByRecord = new WeakMap<WorldMeshRecord, string>();
+
+/** 🪪️ An exact authored source that sibling panes may use without serialising vertex buffers. */
+export function worldMeshPreviewSourceV1(record: WorldMeshRecord): string | undefined {
+  return record.content ?? worldMeshDeclarationByRecord.get(record);
+}
+
+function resolveArrivedMeshRecord(record: WorldMeshRecord, contents?: ReadonlyMap<string, unknown>): WorldMeshRecord {
+  if (!record.content || record.data || record.image || contents?.get(record.content) === undefined) return record;
+  try {
+    return resolveMeshRecord(record, contents);
+  } catch {
+    return record;
+  }
+}
 
 /** 🧊️ Advances a retained mesh set to `meshesJson`, keeping the object IDENTITY of every mesh
  * whose wire text is unchanged. That identity is what lets the instanced-mesh layer rebuild the
@@ -159,8 +176,18 @@ export type WorldMeshResidencyV1 = {
  * is always correct and merely rebuilds everything, exactly as the instance-delta lane's own
  * `advanceWorldInstanceResidency` fallback does. */
 export function advanceWorldMeshResidency(previous: WorldMeshResidencyV1 | null, meshesJson: string, contents?: ReadonlyMap<string, unknown>): WorldMeshResidencyV1 {
+  if (previous?.sourceText === meshesJson) {
+    let records: WorldMeshRecord[] | undefined;
+    for (const [index, record] of previous.records.entries()) {
+      const resolved = resolveArrivedMeshRecord(record, contents);
+      if (resolved === record) continue;
+      records ??= previous.records.slice();
+      records[index] = resolved;
+    }
+    return records ? { ...previous, records } : previous;
+  }
   const sources = splitJsonArrayElements(meshesJson);
-  if (sources === null) return { sources: [], records: parseMeshes(meshesJson, contents) };
+  if (sources === null) return { sourceText: meshesJson, sources: [], records: parseMeshes(meshesJson, contents) };
   const retained = new Map<string, WorldMeshRecord>();
   const previousSources = previous?.sources ?? [];
   for (let index = 0; index < previousSources.length; index += 1) {
@@ -169,9 +196,15 @@ export function advanceWorldMeshResidency(previous: WorldMeshResidencyV1 | null,
     if (record && !retained.has(source)) retained.set(source, record);
   }
   try {
-    return { sources, records: sources.map((source) => retained.get(source) ?? resolveMeshRecord(JSON.parse(source) as WorldMeshRecord, contents)) };
+    return { sourceText: meshesJson, sources, records: sources.map((source) => {
+      const record = retained.get(source);
+      if (record) return resolveArrivedMeshRecord(record, contents);
+      const decoded = resolveMeshRecord(JSON.parse(source) as WorldMeshRecord, contents);
+      worldMeshDeclarationByRecord.set(decoded, source);
+      return decoded;
+    }) };
   } catch {
-    return { sources: [], records: parseMeshes(meshesJson, contents) };
+    return { sourceText: meshesJson, sources: [], records: parseMeshes(meshesJson, contents) };
   }
 }
 

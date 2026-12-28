@@ -11,6 +11,7 @@ import { cleanup, render } from "@semio-tech/ui-react/test";
 import { EventFeedHost } from "../../🟦️.tsx";
 
 type Fixture = {
+  readonly touch: { readonly width: number; readonly height: number; readonly minimumRowHeight: number };
   readonly viewport: { readonly width: number; readonly height: number };
   readonly surfaceId: string;
   readonly controllerId: string;
@@ -71,7 +72,7 @@ describe("EventFeed styled layout", () => {
       await page.evaluate(() => document.fonts.ready);
       const observed = await page.evaluate(() => {
         const host = document.querySelector<HTMLElement>(".semio-event-feed-host");
-        const cards = [...(host?.querySelectorAll<HTMLElement>(":scope > [role='button']") ?? [])];
+        const cards = [...(host?.querySelectorAll<HTMLElement>("button[data-shared-border-cell]") ?? [])];
         if (!host || cards.length !== 5) throw new Error("EventFeed card layout nodes missing");
         const contents = cards.map((card) => card.children.item(1) as HTMLElement | null);
         const titleRows = contents.map((content) => content?.children.item(0) as HTMLElement | null);
@@ -132,6 +133,27 @@ describe("EventFeed styled layout", () => {
       expect(observed.titleColors[0]).toBe(observed.foregroundColor);
       expect(new Set(observed.titleColors.slice(0, 4)).size).toBe(4);
       expect(observed.titleColors[3]).toBe(observed.titleColors[4]);
+
+      const touch = await browser.newPage({ viewport: { width: fixture.touch.width, height: fixture.touch.height }, hasTouch: true });
+      await touch.setContent(`<div class="semio-scope" style="width:100vw;height:100vh">${view.container.innerHTML}</div>`);
+      await touch.addStyleTag({ content: css });
+      await touch.evaluate(() => document.fonts.ready);
+      const mobile = await touch.evaluate(() => {
+        const feed = document.querySelector<HTMLElement>(".semio-event-feed-host")!;
+        const rows = [...feed.querySelectorAll("button")].map(button => button.getBoundingClientRect());
+        const labels = [...feed.querySelectorAll<HTMLElement>("[title]")];
+        feed.scrollTop = feed.scrollHeight;
+        return {
+          scrolls: feed.scrollTop > 0 && document.documentElement.scrollHeight === innerHeight,
+          wraps: labels.length > 0 && labels.every(label => label.scrollWidth <= label.clientWidth && label.scrollHeight <= label.clientHeight),
+          minimum: Math.min(...rows.map(row => row.height)),
+          joined: rows.every((row, i) => row.width === feed.clientWidth && (!i || row.top === rows[i - 1]!.bottom)),
+        };
+      });
+      expect(mobile.scrolls).toBe(true);
+      expect(mobile.wraps).toBe(true);
+      expect(mobile.minimum).toBeGreaterThanOrEqual(fixture.touch.minimumRowHeight);
+      expect(mobile.joined).toBe(true);
     } finally {
       await browser.close();
       view.unmount();

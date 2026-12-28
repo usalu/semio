@@ -6,5 +6,6 @@
   "closedTag": 4,
   "replacementOpenedTag": 1,
   "pageTag": 2,
-  "reconciledOpen41": [6, 41, 0, 0, 0, 0, 0, 0, 0]
+  "reconciledOpen41": [6, 41, 0, 0, 0, 0, 0, 0, 0],
+  "terminalBeforeClose": [{"code": "Unavailable", "receipt": [5, 2]}, {"code": "Corrupt", "receipt": [5, 3]}]
 }

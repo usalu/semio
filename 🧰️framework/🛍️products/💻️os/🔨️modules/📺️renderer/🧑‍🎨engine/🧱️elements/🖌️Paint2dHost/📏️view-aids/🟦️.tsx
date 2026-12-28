@@ -1,5 +1,6 @@
 /** 📏️ Rulers, guides and grid over the paint canvas, the React twin of the wgpu host's `🧭️view-aids`: a drag out of a ruler
  * makes a guide, a drag back onto it removes one, and both also work from the keyboard. */
+import { startsControlActivation } from "@semio-tech/ui/modules/dom-event-binding";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject, type WheelEvent } from "../../⚛️react-port/🟦️.ts";
 import { useTranslation } from "@semio-tech/ui-react";
 import { followGuide, gridStep, linePositions, releaseGuide, rulerMinorCount, rulerStep, RULER_SIZE, type GuideDrag, type GuideEdit } from "../../../../../../../../🔨️modules/🗺️surface/🎨️paint/📏️rulers/🟦️.ts";
@@ -115,6 +116,10 @@ export function ViewAidsOverlay({ documentJson, assetExtentsJson, aids = DEFAULT
     return () => observer.disconnect();
   }, [container]);
   useEffect(() => { held.current = null; setDrag(null); }, [documentJson]);
+  useEffect(() => {
+    const active = held.current;
+    if (active && (!aids.guides || (active.drag.index === null ? !aids.rulers : !grabGuides))) { held.current = null; setDrag(null); }
+  }, [aids.guides, aids.rulers, grabGuides]);
 
   const view = camera.current;
   const toScreen = (value: number, coordinate: 0 | 1) => (value - (coordinate === 0 ? view.x : view.y)) * view.zoom + (coordinate === 0 ? size.width : size.height) / 2;
@@ -134,7 +139,7 @@ export function ViewAidsOverlay({ documentJson, assetExtentsJson, aids = DEFAULT
   };
 
   const press = (event: PointerEvent<Element>, start: GuideDrag) => {
-    if (event.button !== 0) return;
+    if (event.button !== 0 || held.current) return;
     event.preventDefault();
     event.stopPropagation();
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -164,17 +169,28 @@ export function ViewAidsOverlay({ documentJson, assetExtentsJson, aids = DEFAULT
     setDrag(null);
     setAnnouncement(text?.cancelled ?? "");
   };
-  const gesture = { onPointerMove: move, onPointerUp: lift, onPointerCancel: abort };
+  const abortPointer = (event: PointerEvent<Element>) => { if (held.current?.pointerId === event.pointerId) abort(); };
+  const gesture = { onPointerMove: move, onPointerUp: lift, onPointerCancel: abortPointer, onLostPointerCapture: abortPointer };
+  const heldKey = (event: KeyboardEvent<Element>): boolean => {
+    if (!held.current) return false;
+    if (event.key === "Escape") abort();
+    else if (!["Delete", "Backspace", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key) && !startsControlActivation(event.nativeEvent)) return false;
+    event.preventDefault();
+    event.stopPropagation();
+    return true;
+  };
 
   const rulerKey = (event: KeyboardEvent<HTMLDivElement>, axis: GuideAxis) => {
+    if (heldKey(event)) return;
     if (event.key === "Escape") { abort(); return; }
-    if (event.key !== "Enter" && event.key !== " ") return;
+    if (!startsControlActivation(event.nativeEvent)) return;
     event.preventDefault();
     event.stopPropagation();
     const coordinate = guideCoordinate(axis);
     publish({ action: "addGuide", axis, position: Math.round(coordinate === 0 ? view.x : view.y) });
   };
   const guideKey = (event: KeyboardEvent<SVGGElement>, guide: Guide, index: number) => {
+    if (heldKey(event)) return;
     if (event.key === "Escape") { abort(); return; }
     if (event.key === "Delete" || event.key === "Backspace") {
       event.preventDefault();

@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { Database } from "bun:sqlite";
 import Ajv from "ajv";
 import { parseBrowserActorActionRequestV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
 import { BrowserActorActionMailboxV1 } from "@semio-tech/framework/browser-bundle/action-handoff/requests";
@@ -10,6 +11,7 @@ import { ReservationActionDispatch } from "../🟦️.ts";
 import { ReservationPollLanes } from "../../🛤️poll-lanes/🟦️.ts";
 import { ReservationSession } from "../../🗃️state/🟦️.ts";
 import fixture from "./🔣️.json" with { type: "json" };
+import fractional from "./hosted-clock.json" with { type: "json" };
 import schema from "../../../../../🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧬️schema/🔣️.json" with { type: "json" };
 
 const owner = fixture.owner;
@@ -106,7 +108,7 @@ function hostedDocument(options: { readonly write?: boolean; readonly refusal?: 
   return { hub, guest, session, mailbox, invalid, redraw, owes: () => owed !== undefined, retired: () => retired };
 }
 
-async function importFile(document: ReturnType<typeof hostedDocument>, options: { readonly size?: number; readonly abortAfterPages?: AbortController; readonly between?: () => Promise<void> } = {}) {
+async function importFile(document: ReturnType<typeof hostedDocument>, options: { readonly size?: number; readonly abortAfterPages?: AbortController; readonly between?: () => Promise<void>; readonly clockStep?: number } = {}) {
   const notices: { notice: string; detail?: string }[] = [];
   const published: number[] = [];
   const shown: string[] = [];
@@ -119,7 +121,7 @@ async function importFile(document: ReturnType<typeof hostedDocument>, options: 
     spec: { accept: [".bcf"], mediaType: "application/octet-stream", maximumBytes: 8 * MIB }, actionId: "importIssues", args: encodePackValue({}), instanceId: 7, files: [file],
     word: (told) => ({ text: `${told.code} ${told.params?.name ?? ""}`.trim(), kind: "info", code: told.code }), show: (words) => shown.push(words.text),
     send: createHostedNaturalSourceSenderV1({
-      cross: (step) => document.mailbox.crossNaturalSource(owner, step), publish: async (result) => void published.push(result.mutationCount), yieldTurn: async () => await options.between?.(), now: () => clock += 1_000,
+      cross: (step) => document.mailbox.crossNaturalSource(owner, step), publish: async (result) => void published.push(result.mutationCount), yieldTurn: async () => await options.between?.(), now: () => clock += options.clockStep ?? 1_000,
     }),
     track: () => ({ signal: abort.signal, progress: () => {}, finish: () => {} }),
     notify: (notice, _name, options) => notices.push(options?.detail === undefined ? { notice } : { notice, detail: options.detail }),
@@ -138,6 +140,43 @@ test("a file for a server-hosted document reaches the verified actor and its mut
   expect(outcome.published).toEqual([1]);
   expect(document.invalid).toEqual([]);
   expect(document.retired()).toBe(0);
+});
+
+test("a hosted file import completes on the renderer's fractional clock", async () => {
+  const document = hostedDocument();
+  const outcome = await importFile(document, { size: fractional.size, clockStep: fractional.clockStep });
+  expect(outcome.notices).toEqual([]);
+  expect(document.guest.events).toEqual(fractional.events);
+  expect(document.hub.commits).toEqual([fractional.size]);
+  expect(document.invalid).toEqual([]);
+});
+
+test("hosted transfer sequences stay unique through clock ties and regression", async () => {
+  const started = new Error("prepare reached"), sequences: bigint[] = [];
+  const file = new Blob(["x"]), signal = new AbortController().signal;
+  const declaration = { formatKind: "importIssues", extension: ".bcf", mediaType: "application/octet-stream", binary: true };
+  for (const { nowMs, attempts } of fractional.sequenceSamples) {
+    for (let attempt = 0; attempt < attempts; attempt++) {
+      const sender = createHostedNaturalSourceSenderV1({
+        cross: async step => {
+          expect(step.events[0]?.kind).toBe("natural-source-prepare");
+          const seq = BigInt(step.seq);
+          expect(seq).toBeGreaterThan(sequences.at(-1) ?? 0n);
+          sequences.push(seq);
+          throw started;
+        },
+        publish: async () => {}, yieldTurn: async () => {}, now: () => nowMs,
+      });
+      await expect(sender(7, declaration, { id: "importIssues", args: new Uint8Array() }, file, { signal, progress: () => {} })).rejects.toBe(started);
+    }
+  }
+  const database = new Database(":memory:");
+  try {
+    const order = database.query("SELECT COUNT(*) AS count, COUNT(DISTINCT value) AS distinct_count FROM json_each(?)").get(JSON.stringify(sequences.map(String)));
+    expect(order).toEqual({ count: sequences.length, distinct_count: sequences.length });
+    const inversions = database.query("SELECT COUNT(*) AS count FROM (SELECT CAST(value AS INTEGER) AS seq, LAG(CAST(value AS INTEGER)) OVER (ORDER BY CAST(key AS INTEGER)) AS prior FROM json_each(?)) WHERE seq <= prior").get(JSON.stringify(sequences.map(String)));
+    expect(inversions).toEqual({ count: 0 });
+  } finally { database.close(); }
 });
 
 test("a notice on a taken file is shown", async () => {

@@ -167,7 +167,7 @@ pub struct PdfPageLabelRange {
 }
 
 impl PdfPageLabelRange {
-    pub(super) fn one() -> u32 {
+    pub(super) const fn one() -> u32 {
         1
     }
 }

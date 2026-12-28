@@ -1,0 +1,53 @@
+{
+  "outer": [
+    "before",
+    "after"
+  ],
+  "nested": [
+    "before",
+    "nested-only"
+  ],
+  "moves": [
+    {
+      "key": "ArrowDown",
+      "start": "before",
+      "target": "after"
+    },
+    {
+      "key": "ArrowUp",
+      "start": "after",
+      "target": "before"
+    },
+    {
+      "key": "Home",
+      "start": "after",
+      "target": "before"
+    },
+    {
+      "key": "End",
+      "start": "before",
+      "target": "after"
+    }
+  ],
+  "selection": [
+    "before"
+  ],
+  "sweep": [
+    "before",
+    "after"
+  ],
+  "interruptions": [
+    "none",
+    "child",
+    "after"
+  ],
+  "window": {
+    "path": "[\"file-list\"]",
+    "target": 4
+  },
+  "disclosure": {
+    "initial": false,
+    "requested": true,
+    "clicks": 1
+  }
+}

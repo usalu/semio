@@ -73,8 +73,8 @@ export function spawnedWindowReducer(state: SpawnedWindowState, action: ShellAct
   switch (action.type) {
     case "SET_SPAWNED_WINDOW_ACTIVITY": {
       const spawnedWindowActivityByWindowId = resolveUpdatable(action.value, state.spawnedWindowActivityByWindowId);
-      const spawnedWindowFault = action.fault ?? null;
-      return Object.is(spawnedWindowActivityByWindowId, state.spawnedWindowActivityByWindowId) && Object.is(spawnedWindowFault, state.spawnedWindowFault) ? state : { ...state, spawnedWindowActivityByWindowId, spawnedWindowFault };
+      const spawnedWindowFaults = action.faults === undefined ? state.spawnedWindowFaults : resolveUpdatable(action.faults, state.spawnedWindowFaults);
+      return withFieldsV1(state, { spawnedWindowActivityByWindowId, spawnedWindowFaults });
     }
     case "SET_SPAWNED_WINDOW_ENGAGEMENTS":
       return withField(state, "spawnedWindowEngagements", resolveUpdatable(action.value, state.spawnedWindowEngagements));
@@ -86,6 +86,7 @@ export function spawnedWindowReducer(state: SpawnedWindowState, action: ShellAct
         spawnedWindowActivityByWindowId: withoutRetiredKeysV1(state.spawnedWindowActivityByWindowId, doomed),
         spawnedWindowEngagements: withoutRetiredKeysV1(state.spawnedWindowEngagements, doomed),
         spawnedWindowMeasures: withoutRetiredKeysV1(state.spawnedWindowMeasures, doomed),
+        spawnedWindowFaults: withoutRetiredKeysV1(state.spawnedWindowFaults, doomed),
       });
     }
     case "PROGRAM_INSTANCE_REPLACED": {
@@ -94,6 +95,7 @@ export function spawnedWindowReducer(state: SpawnedWindowState, action: ShellAct
         spawnedWindowActivityByWindowId: withoutRetiredKeysV1(state.spawnedWindowActivityByWindowId, stale),
         spawnedWindowEngagements: withoutRetiredKeysV1(state.spawnedWindowEngagements, stale),
         spawnedWindowMeasures: withoutRetiredKeysV1(state.spawnedWindowMeasures, stale),
+        spawnedWindowFaults: withoutRetiredKeysV1(state.spawnedWindowFaults, stale),
       });
     }
     default:

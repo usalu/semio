@@ -37,7 +37,7 @@ pub fn append_handle_marker(
     let c = scene_state.draw_space_point(center, world_space);
     let r = scene_state.draw_space_len(radius_world, world_space);
     let (fill, stroke_c, stroke_px) =
-        if let Some((f, s, sw)) = paint_override { (f, s, sw) } else { (style.resolve_handle_fill_color(h, &style.canvas_theme, style_kind), resolve_handle_stroke_color(h, &style.canvas_theme, style_kind), 2.0_f64) };
+        if let Some((f, s, sw)) = paint_override { (f, s, sw) } else { (style.resolve_handle_fill_color(scene_state.nodes.get(h.node_id.as_str()).map_or("", |n| n.node_kind.as_str()), h, &style.canvas_theme, style_kind), resolve_handle_stroke_color(h, &style.canvas_theme, style_kind), 2.0_f64) };
     let paint_fill = matches!(layer, NodeHandlePaintLayer::Full | NodeHandlePaintLayer::Fill);
     let paint_stroke = matches!(layer, NodeHandlePaintLayer::Full | NodeHandlePaintLayer::Stroke);
     let paint_icons = draw_icon && matches!(layer, NodeHandlePaintLayer::Full | NodeHandlePaintLayer::Icons);

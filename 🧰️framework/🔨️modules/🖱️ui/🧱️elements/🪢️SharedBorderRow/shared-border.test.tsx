@@ -85,7 +85,7 @@ describe("controls placed directly in a shared-border row are cells of the row",
 
   it("styles frame cells in the stylesheet: no frame, no inner border, one divider, stretched across the owner", () => {
     const css = readFileSync(resolve(import.meta.dirname, "../../🎨️styling/🖌️ui/🎨️.css"), "utf8");
-    const own = css.match(/\[data-shared-border-cells\] > \[data-shared-border-frame\] \{([^}]*)\}/)![1]!;
+    const own = [...css.matchAll(/\[data-shared-border-cells\] > \[data-shared-border-frame\] \{([^}]*)\}/g)].map(match => match[1]).join("\n");
     for (const declaration of ["border-width: 0;", "border-radius: 0;", "align-self: stretch;", "height: auto;", "max-height: none;"]) expect(own).toContain(declaration);
     expect(css).toMatch(/\[data-shared-border-cells\] > \[data-shared-border-frame\] > :is\(\[data-slot="input"\], \[data-slot="textarea"\]\) \{\s*border-width: 0;/);
     expect(css).not.toContain("border-inline-end: var(--stroke-hairline) solid var(--border-normal-color);\n}\n:is(.shared-border-cell");

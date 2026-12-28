@@ -21,16 +21,16 @@ export const OPERATION_SETTLE_RING_SLOTS = 64;
  * able to recover from a lost frame, never wedge on one. */
 export const OPERATION_SETTLE_WATCHDOG_MS = 30_000;
 
-const operationStallWatchers = new Map<string, Set<Readonly<{ operation: bigint; rearm: () => void }>>>();
+const operationStallWatchers = new Map<string | object, Set<Readonly<{ operation: bigint; rearm: () => void }>>>();
 
 /** 🚶️ Restarts the wait of every operation admitted after `operation` in the same lane: the queue ahead of them moved. */
-export function operationProgressedV1(lane: string, operation: bigint): void {
+export function operationProgressedV1(lane: string | object, operation: bigint): void {
   for (const watcher of operationStallWatchers.get(lane) ?? []) if (watcher.operation > operation) watcher.rearm();
 }
 
 /** ⏳️ Calls `stalled` once [`OPERATION_SETTLE_WATCHDOG_MS`] passed in which nothing admitted before `operation` completed, so
  * input queued behind slower work waits for its turn instead of being reported unconfirmed. Answers the stop. */
-export function watchOperationStallV1(lane: string, operation: bigint, stalled: () => void): () => void {
+export function watchOperationStallV1(lane: string | object, operation: bigint, stalled: () => void): () => void {
   const watchers = operationStallWatchers.get(lane) ?? new Set();
   operationStallWatchers.set(lane, watchers);
   let timer: ReturnType<typeof setTimeout> | undefined;

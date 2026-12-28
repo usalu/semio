@@ -1,8 +1,6 @@
 //! 📥️ Bounded borrowed SBRP carrier. Its source ID is a producer claim, not authenticated origin.
 use super::{Frame, Unit, INLINE_SOURCE_MAX_DECODED_BYTES};
 use super::carrier::{BrepSourceCarrier, MAX_SOURCE_ID_BYTES, MAX_SOURCE_ID_CHARACTERS, SOURCE_CARRIER_HEADER_BYTES, parse_header};
-semio_framework_value::artifact_retire_leaf!(Unit);
-semio_framework_value::artifact_retire_leaf!(Frame);
 
 /// 📏️ Largest carrier accepted by the inline representation receiver.
 pub const INLINE_CARRIER_MAX_BYTES: usize = SOURCE_CARRIER_HEADER_BYTES + MAX_SOURCE_ID_BYTES + INLINE_SOURCE_MAX_DECODED_BYTES;

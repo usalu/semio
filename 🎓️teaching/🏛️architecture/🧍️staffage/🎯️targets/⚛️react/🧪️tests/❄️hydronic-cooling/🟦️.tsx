@@ -1,0 +1,21 @@
+import { expect, it } from "vitest";
+import { MathUtils } from "three";
+import assetDocument from "../../../../🗂️catalog/🧱️components/used-ceiling-cassette-fan-coil/🔣️.json";
+import type { Asset } from "../../../../🧬️schema/🟦️.ts";
+import { validateAsset } from "../../../../🔨️modules/🗂️catalog/🟦️.ts";
+import { circuitWaterC } from "../../../../🔨️modules/🌡️thermal/🧱️balance/🟦️.ts";
+it("validates cooling and heating rows while rejecting non-increasing levels", () => {
+  const asset = assetDocument.asset as unknown as Asset;
+  const circuit = asset.thermal.regions.find((region) => region.id === "coil")!.hydronic!;
+  const findings = (input: Asset) => validateAsset(input).filter((issue) => issue.code === "circuit-rows");
+  expect(findings(asset)).toEqual([]);
+  expect(circuitWaterC(circuit, 1, 26)).toBeCloseTo(MathUtils.lerp(7, 12, 0.5));
+  const unordered = structuredClone(asset) as any;
+  unordered.thermal.regions.find((item: any) => item.id === "coil").hydronic.rows[1].v = 0.4;
+  expect(findings(unordered)).toHaveLength(1);
+  const heating = structuredClone(asset) as any;
+  for (const region of heating.thermal.regions.filter((item: any) => item.hydronic)) for (const row of region.hydronic.rows) [row.supplyTempC, row.returnTempC] = [row.returnTempC, row.supplyTempC];
+  expect(findings(heating)).toEqual([]);
+  heating.thermal.regions.find((item: any) => item.id === "coil").hydronic.rows[1].v = 0.5;
+  expect(findings(heating)).toHaveLength(1);
+});

@@ -1,0 +1,87 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "producer",
+    "graph",
+    "outputs"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "producer": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "graph": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "outputs": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 7,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "owner",
+          "receipt"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "owner": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "receipt": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "version",
+              "holder",
+              "directory",
+              "file"
+            ],
+            "properties": {
+              "version": {
+                "const": 1
+              },
+              "holder": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{32}$"
+              },
+              "directory": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[0-9]{1,20}$"
+                }
+              },
+              "file": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[0-9]{1,20}$"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

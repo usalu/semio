@@ -5,10 +5,10 @@ import { inkCanvasActions } from "@semio-tech/framework";
 import { findInkItem, inkItemsAtPoint, inkMaybeSnapWorldPoint, inkTableCellAtPoint, screenToWorld } from "../../📐️ink-geometry/🟦️.ts";
 import { createInkItemByKind } from "../../🌳️ink-document-ops/🟦️.ts";
 import { INK_CAMERA_ZOOM_BOUNDS } from "../../🧲️ink-host-state/🟦️.ts";
-import type { useAbortGestureState } from "../🔶️abort-gesture/🟦️.ts";
+import type { InkCore2 } from "../../🎬️ink-gestures/🟦️.ts";
 
 /** 🟡 Builds handleWheel, handleDoubleClick of useInkPointer. */
-export function useHandleWheelState({ rootRef, doc, isNavigator, setDraftDoc, dispatch, interactive, setTableEdit, setTextEdit, publishInteractionSelection, atomicGesture }: Pick<ReturnType<typeof useAbortGestureState>, "rootRef" | "doc" | "isNavigator" | "setDraftDoc" | "dispatch" | "interactive" | "setTableEdit" | "setTextEdit" | "publishInteractionSelection" | "atomicGesture">) {
+export function useHandleWheelState({ rootRef, doc, isNavigator, setDraftDoc, dispatch, interactive, setTableEdit, setTextEdit, publishInteractionSelection, atomicGesture }: InkCore2) {
   const handleWheel = useCallback(
     (event: WheelEvent) => {
       if (!rootRef.current || !doc || isNavigator) return;

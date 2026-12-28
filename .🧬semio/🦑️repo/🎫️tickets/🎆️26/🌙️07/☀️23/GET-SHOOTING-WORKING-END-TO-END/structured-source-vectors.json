@@ -1,0 +1,66 @@
+{
+  "sourceSha256": "2f0822972d586fdf4895b19fb7e41dd1da36a2550cc06b7139844f521d4b3f00",
+  "addressedSha256": "5c402a2d10041622372ce80e2e7014df6a56e4a54b836eab6fb3764fd490416a",
+  "cases": [
+    {
+      "items": 0,
+      "depth": 0,
+      "container": true,
+      "keys": 0,
+      "octets": 0,
+      "maxDepth": 3,
+      "maxItems": 5,
+      "expected": 1
+    },
+    {
+      "items": 1,
+      "depth": 1,
+      "container": true,
+      "keys": 2,
+      "octets": 0,
+      "maxDepth": 3,
+      "maxItems": 5,
+      "expected": 4
+    },
+    {
+      "items": 4,
+      "depth": 2,
+      "container": false,
+      "keys": 0,
+      "octets": 0,
+      "maxDepth": 3,
+      "maxItems": 5,
+      "expected": 5
+    },
+    {
+      "items": 0,
+      "depth": 3,
+      "container": true,
+      "keys": 0,
+      "octets": 0,
+      "maxDepth": 3,
+      "maxItems": 5,
+      "expected": null
+    },
+    {
+      "items": 5,
+      "depth": 0,
+      "container": false,
+      "keys": 0,
+      "octets": 0,
+      "maxDepth": 3,
+      "maxItems": 5,
+      "expected": null
+    },
+    {
+      "items": 0,
+      "depth": 1,
+      "container": false,
+      "keys": 0,
+      "octets": 4,
+      "maxDepth": 3,
+      "maxItems": 5,
+      "expected": 5
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import Ajv from "ajv";
-import {Vector3} from "three";
+import {ShapeUtils, Vector2, Vector3} from "three";
 import {Document,NodeIO,Accessor} from "@gltf-transform/core";
 import {validateBytes} from "gltf-validator";
 import {readFileSync} from "node:fs";
@@ -90,3 +90,90 @@ const undone=after.filter(representation=>representation.id!==row.id);
 assert.deepEqual(undone,before);
 assert.deepEqual([...undone,row],after);
 console.log("The attached original survives a data-URL representation and a JSON create/undo/redo reference");
+
+const exportLaw=JSON.parse(readFileSync("✏️s/🔌️plugins/🧱️block/🌉️hubs/🧊️brep/🧪️tests/🔣️source-export.json","utf8"));
+function checkedSource(bytes) {
+    if (bytes.length<20||bytes.toString("ascii",0,4)!=="glTF"||bytes.readUInt32LE(4)!==2||bytes.readUInt32LE(8)!==bytes.length) return "invalid";
+    let at=12, properties=null, binary=null;
+    while(at<bytes.length) {
+        if(at+8>bytes.length) return "invalid";
+        const length=bytes.readUInt32LE(at),kind=bytes.toString("ascii",at+4,at+8);
+        const end=at+8+length;
+        if(end>bytes.length) return "invalid";
+        if(kind==="JSON") {
+            if(properties||at!==12) return "invalid";
+            properties=JSON.parse(bytes.toString("utf8",at+8,end));
+        } else if (kind==="BIN\0") {
+            if(binary) return "invalid";
+            binary=bytes.subarray(at+8,end);
+        }
+        at=end;
+    }
+    const attachment=properties?.extensions?.SEMIO_brep;
+    if(!attachment) return "absent";
+    const view=properties.bufferViews?.[attachment.bufferView], buffer=properties.buffers?.[0];
+    const start=view?.byteOffset??0,end=start+view?.byteLength;
+    if(!properties.extensionsUsed?.includes("SEMIO_brep")||view?.buffer!==0||view.byteStride!==undefined||buffer?.uri!==undefined||
+       !binary||!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||end>buffer?.byteLength) return "invalid";
+    const source=binary.subarray(start,end);
+    return source.equals(carrier)?"exact":"invalid";
+}
+function repack(metadata) {
+    const jsonBytes=Buffer.from(JSON.stringify(metadata)), jsonLength=align4(jsonBytes.length);
+    const bytes=Buffer.alloc(28+jsonLength+outputBin.length,0x20);
+    output.copy(bytes,0,0,8);
+    bytes.writeUInt32LE(bytes.length,8);
+    bytes.writeUInt32LE(jsonLength,12);
+    bytes.writeUInt32LE(0x4e4f534a,16);
+    jsonBytes.copy(bytes,20);
+    const offset=20+jsonLength;
+    bytes.writeUInt32LE(outputBin.length,offset);
+    bytes.writeUInt32LE(0x004e4942,offset+4);
+    outputBin.copy(bytes,offset+8);
+    return bytes;
+}
+for(const {label,expected} of exportLaw.cases) {
+    const metadata=JSON.parse(JSON.stringify(reopened)), view=metadata.bufferViews[metadata.extensions.SEMIO_brep.bufferView];
+    let input=output;
+    if(label==="noExtension") delete metadata.extensions.SEMIO_brep;
+    if(label==="undeclared") metadata.extensionsUsed=[];
+    if(label==="foreignBuffer") view.buffer=1;
+    if(label==="externalBuffer") metadata.buffers[0].uri="attachment.bin";
+    if(label==="pastExtent") view.byteLength=metadata.buffers[0].byteLength+1;
+    if(label==="truncated") input=output.subarray(0,-1);
+    else if(label==="repeatedDataChunk") {
+        input=Buffer.concat([output,output.subarray(binStart)]);
+        input.writeUInt32LE(input.length,8);
+    } else input=repack(metadata);
+    assert.equal(checkedSource(input),expected,label);
+}
+console.log("Eight exact-source export cases passed, including missing and malformed attachment ranges");
+
+const planarFixture = JSON.parse(readFileSync("✏️s/🔌️plugins/🧱️block/🧪️tests/🧫️fixtures/🧊️brep-admission/🔣️.json", "utf8"));
+const testPlanes = [
+    { outer: planarFixture.concavePositions, inner: [], vertices: 5, triangles: 3, area: 1.5 },
+    ...planarFixture.openingFaces.filter(row => row.area !== null),
+];
+for (const plane of testPlanes) {
+    const contour = plane.outer.map(([x, y]) => new Vector2(x, y));
+    const holes = plane.inner.length ? [plane.inner.map(([x, y]) => new Vector2(x, y))] : [];
+    const faces = ShapeUtils.triangulateShape(contour, holes);
+    const planarDoc = new Document();
+    const planarBuffer = planarDoc.createBuffer();
+    const nodeAccessor = (name, data, type) => planarDoc.createAccessor(name).setType(type).setArray(data).setBuffer(planarBuffer);
+    const outline = [...plane.outer, ...plane.inner];
+    const indexed = planarDoc.createPrimitive()
+        .setAttribute("POSITION", nodeAccessor("vertices", new Float32Array(outline.flatMap(([x,y,z]) => [x,z,-y])), Accessor.Type.VEC3))
+        .setAttribute("NORMAL", nodeAccessor("normals", new Float32Array(outline.flatMap(() => [0,1,0])), Accessor.Type.VEC3))
+        .setIndices(nodeAccessor("triangles", new Uint16Array(faces.flat()), Accessor.Type.SCALAR));
+    planarDoc.createScene().addChild(planarDoc.createNode().setMesh(planarDoc.createMesh().addPrimitive(indexed)));
+    const planarBytes = await io.writeBinary(planarDoc);
+    assert.equal((await validateBytes(planarBytes, { uri: "planar.glb" })).issues.numErrors, 0);
+    const restoredPlane = (await io.readBinary(planarBytes)).getRoot().listMeshes()[0].listPrimitives()[0];
+    const points = [...contour, ...holes.flat()];
+    const area = faces.reduce((sum, triangle) => sum + ShapeUtils.area(triangle.map(index => points[index])), 0);
+    assert.ok(Math.abs(area - plane.area) < 1e-12);
+    assert.equal(restoredPlane.getAttribute("POSITION").getCount(), plane.vertices);
+    assert.equal(restoredPlane.getIndices().getCount(), plane.triangles * 3);
+}
+console.log("Indexed concave and perforated GLB references preserved corner and triangle counts, with 0 Khronos errors");

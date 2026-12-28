@@ -20,6 +20,9 @@ pub use semio_s_artifact_stdio_xlsx_base_rectangle_overlap as rectangle_overlap;
 mod worksheet_title;
 pub use worksheet_title::{WorksheetTitleCursor, WorksheetTitleStep};
 
+#[path = "📅️iso-date/🦀️.rs"]
+pub mod iso_date;
+
 #[path = "sheet-id.rs"]
 pub mod sheet_id;
 
@@ -225,6 +228,27 @@ pub fn attribute_index(node: &semio_s_artifact_stdio_xml::schema::snapshot::XmlN
 pub fn attribute_value<'a>(node: &'a semio_s_artifact_stdio_xml::schema::snapshot::XmlNode, scope: &[(String, String)], namespaces: &[&str], local: &str) -> Result<Option<&'a str>, String> {
     let semio_s_artifact_stdio_xml::schema::snapshot::XmlNode::Element { attrs, .. } = node else { return Ok(None) };
     Ok(attribute_index(node, scope, namespaces, local)?.map(|index| attrs[index].value.as_str()))
+}
+
+/// 🔒️ Reads workbook structural protection using the workbook namespace and XML boolean lexical forms.
+pub fn workbook_structure_locked(root: &semio_s_artifact_stdio_xml::schema::snapshot::XmlNode) -> Result<bool, String> {
+    use semio_s_artifact_stdio_xml::schema::snapshot::XmlNode;
+    let XmlNode::Element { name, children, .. } = root else { return Err("workbook root is not an element".into()) };
+    let scope = namespace_scope(&[], root);
+    let (namespace, local) = expanded_element_name(name, &scope)?;
+    if local != "workbook" || ![SML_NS, SML_NS_STRICT].contains(&namespace.as_str()) { return Err("invalid workbook root".into()); }
+    let mut locked = None;
+    for child in children {
+        let child_scope = namespace_scope_for(&scope, child);
+        if !element_matches(child, &child_scope, &[namespace.as_str()], "workbookProtection")? { continue; }
+        if locked.is_some() { return Err("duplicate workbook protection".into()); }
+        locked = Some(match attribute_value(child, &child_scope, &[""], "lockStructure")?.map(|value| value.trim_matches([' ', '\t', '\r', '\n'])) {
+            None | Some("false" | "0") => false,
+            Some("true" | "1") => true,
+            Some(_) => return Err("invalid workbook structural protection boolean".into()),
+        });
+    }
+    Ok(locked.unwrap_or(false))
 }
 
 /// 🔗️ The namespaces a workbook part binds where it uses them: the namespace of its root element, the distinct namespace URIs of every prefixed `id` attribute (the relationship ids such as `<sheet r:id>`), and its unprefixed `conformance` attribute.

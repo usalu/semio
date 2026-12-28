@@ -1,0 +1,9 @@
+# Static demand progress and cancellation recovery
+
+The full static suite `20261228T075744755Z-7554-2t7hn0` failed five demand progress and cancellation cases. The live split-file route preserved verified part caching, but no longer created the scoped packed-load channel, emitted demand progress or listened for cancellation. Four inspected peer copies had the same regressed route, so they did not provide the earlier implementation. Existing schema, neutral fixture and tests were the contract. Focused red run `20261228T080058786Z-16656-7dsl7u` reproduced all five failures and two additional coverage cases.
+
+The existing split route now sends schema-shaped scoped loading, unpacking, ready, failed and cancelled events for on-demand files, counting both validated cache hits and network reads. A page-scoped cancel aborts active demand transfers. Request identities are unique across workers, and unavailable notification channels do not block file delivery. Terminal events are emitted after decompression finishes or fails. The current content-addressed cache validation, release paths and same-origin routing remain in place.
+
+A never-settling optional Cache Storage write also blocked delivery after verified bytes arrived. The new focused case failed by timeout in `20261228T080502443Z-27272-q4uyci`. Writes now start only after validation, are skipped if already aborted, and do not hold the verified response; rejection is contained.
+
+Final run `20261228T080528643Z-28409-f62929` passed 87 tests with 534 assertions across the same ten static, publication and receipt test files. Coverage includes Ajv validation against the existing packed-load event schema, jsdom notice and actual cancel flow, SHA validation with the independent noble implementation, corrupt gzip, pending cache write, separate worker identities, cache failures, and the original five cases. No compiler, Chrome or deployment was run.

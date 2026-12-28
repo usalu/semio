@@ -1,9 +1,26 @@
 {
   "status": "proposed-not-enabled",
+  "compatibilityExample": {
+    "rules": [
+      {
+        "id": "compatibility-0",
+        "source": "gk-a",
+        "target": "gk-b",
+        "bidirectional": false
+      },
+      {
+        "id": "symmetric-join",
+        "source": "gk-b",
+        "target": "gk-a",
+        "bidirectional": true
+      }
+    ],
+    "generatedRuleId": "compatibility-1"
+  },
   "authoredSource": {
     "path": "✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🧫️fixtures/⬅️hexagonal-cut-concrete-forest-left.json",
     "sha256": "f8e171c90c2a409abf73b752d9a17ac44e8c0a161e1ffc8e49b3cec7e11b7dcf",
-    "expectedRefusal": "source-view-unsupported"
+    "defaultRopeKind": "rope.link"
   },
   "source": {
     "schema": "block.5d",
@@ -12,7 +29,8 @@
       "name": "Bracket",
       "label": "Bracket A",
       "description": "Fixture part",
-      "unit": "mm"
+      "unit": "mm",
+      "variant": "édition 🧊"
     },
     "part2d": {
       "shape": "rectangle",
@@ -43,7 +61,12 @@
           "metadata"
         ],
         "description": "Pending geometry",
-        "attributes": []
+        "attributes": [
+          {
+            "key": "finish",
+            "value": "reference only"
+          }
+        ]
       },
       {
         "id": "capsule-shell",
@@ -55,7 +78,18 @@
         ],
         "lod": "high",
         "description": "Exterior geometry",
-        "attributes": []
+        "attributes": [
+          {
+            "key": "finish",
+            "value": "émaillé",
+            "definition": "Surface finish"
+          },
+          {
+            "key": "scalePolicy",
+            "value": "Rendu 🧊",
+            "definition": ""
+          }
+        ]
       }
     ],
     "gripKinds": [
@@ -110,29 +144,67 @@
         "radius3d": 0.4
       }
     ],
-    "compatibility": [],
-    "attributes": [],
-    "authors": [],
+    "compatibility": [
+      {
+        "id": "compatibility-0",
+        "source": "gk-a",
+        "target": "gk-b",
+        "bidirectional": false
+      },
+      {
+        "id": "symmetric-join",
+        "source": "gk-b",
+        "target": "gk-a",
+        "bidirectional": true
+      }
+    ],
+    "attributes": [
+      {
+        "key": "material",
+        "value": "béton",
+        "definition": "Matériau 🧊"
+      },
+      {
+        "key": "material",
+        "value": "secondary"
+      }
+    ],
+    "authors": [
+      {
+        "id": "author-a",
+        "name": "Zoë"
+      },
+      {
+        "id": "author-b",
+        "name": "René",
+        "email": ""
+      },
+      {
+        "id": "author-c",
+        "name": "Chen",
+        "email": "example@example.com"
+      }
+    ],
     "camera2d": {
-      "x": 0,
-      "y": 0,
-      "zoom": 1
+      "x": -0.0,
+      "y": 93.5,
+      "zoom": 2.0
     },
     "camera3d": {
       "position": [
-        0,
-        0,
-        0
+        30.0,
+        -30.0,
+        20.0
       ],
       "target": [
-        0,
-        0,
-        0
+        7.0,
+        0.0,
+        3.0
       ],
-      "zoom": 1
+      "zoom": 3.0
     },
     "meta": {
-      "description": ""
+      "description": "Preview étagère"
     }
   },
   "wire": {
@@ -283,7 +355,14 @@
           "metadata"
         ],
         "lod": null,
-        "description": "Pending geometry"
+        "description": "Pending geometry",
+        "attributes": [
+          {
+            "definition": null,
+            "key": "finish",
+            "value": "reference only"
+          }
+        ]
       },
       {
         "id": "capsule-shell",
@@ -294,7 +373,100 @@
           "müller"
         ],
         "lod": "high",
-        "description": "Exterior geometry"
+        "description": "Exterior geometry",
+        "attributes": [
+          {
+            "definition": "Surface finish",
+            "key": "finish",
+            "value": "émaillé"
+          },
+          {
+            "definition": "",
+            "key": "scalePolicy",
+            "value": "Rendu 🧊"
+          }
+        ]
+      }
+    ],
+    "blockSource": {
+      "camera2d": [
+        {
+          "bits": "8000000000000000"
+        },
+        {
+          "bits": "4057600000000000"
+        },
+        {
+          "bits": "4000000000000000"
+        }
+      ],
+      "camera3d": [
+        {
+          "bits": "403e000000000000"
+        },
+        {
+          "bits": "c03e000000000000"
+        },
+        {
+          "bits": "4034000000000000"
+        },
+        {
+          "bits": "401c000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "4008000000000000"
+        },
+        {
+          "bits": "4008000000000000"
+        }
+      ],
+      "description": "Preview étagère",
+      "variant": "édition 🧊",
+      "compatibility": [
+        {
+          "id": "compatibility-0",
+          "source": "gk-a",
+          "target": "gk-b",
+          "bidirectional": false
+        },
+        {
+          "id": "symmetric-join",
+          "source": "gk-b",
+          "target": "gk-a",
+          "bidirectional": true
+        }
+      ]
+    },
+    "attributes": [
+      {
+        "definition": "Matériau 🧊",
+        "key": "material",
+        "value": "béton"
+      },
+      {
+        "definition": null,
+        "key": "material",
+        "value": "secondary"
+      }
+    ],
+    "authors": [
+      {
+        "email": null,
+        "id": "author-a",
+        "name": "Zoë"
+      },
+      {
+        "email": "",
+        "id": "author-b",
+        "name": "René"
+      },
+      {
+        "email": "example@example.com",
+        "id": "author-c",
+        "name": "Chen"
       }
     ]
   },
@@ -323,11 +495,113 @@
     "nonfinite-binary64",
     "unknown-field",
     "rope-kind-unresolved",
-    "compatibility-identity-unsupported",
-    "source-variant-unsupported",
-    "source-view-unsupported",
     "encoded-budget-exceeded",
-    "duplicate-representation-id",
-    "representation-attribution-unsupported"
-  ]
+    "duplicate-representation-id"
+  ],
+  "download": {
+    "actionId": "exportPuzzleCatalog",
+    "actionLabel": "Export Puzzle Catalog",
+    "filename": "Bracket.puzzle-catalog.json",
+    "mimeType": "application/json",
+    "encoding": "utf-8",
+    "maximumBytes": 16384
+  },
+  "placement": {
+    "shape": "rectangle",
+    "height": 14,
+    "icon": "crown",
+    "meshUrl": "/mesh/🧊️capsule_J.glb",
+    "gripId": "g-asym",
+    "scale": [
+      2,
+      3,
+      4
+    ],
+    "meshPoint": [
+      1,
+      1,
+      1
+    ],
+    "transformedMeshPoint": [
+      -3,
+      2,
+      4
+    ],
+    "plannerFootprint": {
+      "host": [
+        30,
+        20
+      ],
+      "gap": 16,
+      "center": [
+        55,
+        0
+      ],
+      "previewSlots": [
+        0,
+        0,
+        1,
+        0
+      ],
+      "sharedMeshSlots": [
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "bundle": {
+    "filename": "bracket.puzzle-catalog.zip",
+    "manifestMember": "catalog.json",
+    "representations": [
+      {
+        "index": 1,
+        "member": "meshes/1.glb",
+        "reference": "semio-catalog:meshes/1.glb"
+      }
+    ],
+    "additionalRepresentations": [
+      {
+        "source": {"id": "documentation", "name": "Drawing pending", "tags": [], "description": "Unattached drawing", "attributes": []},
+        "wire": {"id": "documentation", "name": "Drawing pending", "url": null, "tags": [], "lod": null, "description": "Unattached drawing", "attributes": []}
+      },
+      {
+        "source": {"id": "capsule-inside", "name": "Capsule intérieure", "tags": ["detail"], "lod": "low", "description": "Interior geometry", "attributes": []},
+        "wire": {"id": "capsule-inside", "name": "Capsule intérieure", "url": "semio-catalog:meshes/3.glb", "tags": ["detail"], "lod": "low", "description": "Interior geometry", "attributes": []},
+        "attachment": {"index": 3, "member": "meshes/3.glb", "reference": "semio-catalog:meshes/3.glb"},
+        "mesh": {"vertices": [0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 3.0], "paddingBytes": 512}
+      }
+    ],
+    "attachmentBindings": [
+      {"reference": 1, "members": [1], "error": null},
+      {"reference": 1, "members": [0], "error": "missing-catalog-asset"},
+      {"reference": 0, "members": [0], "error": "misplaced-catalog-asset-reference"},
+      {"reference": 1, "members": [0, 1], "error": "unreferenced-catalog-asset"}
+    ],
+    "glbFraming": [
+      {"case": "original", "accepted": true},
+      {"case": "extension-chunk", "accepted": true},
+      {"case": "partial-header", "accepted": false},
+      {"case": "partial-bin", "accepted": false},
+      {"case": "unaligned-bin", "accepted": false},
+      {"case": "duplicate-json", "accepted": false},
+      {"case": "duplicate-bin", "accepted": false},
+      {"case": "late-bin", "accepted": false}
+    ],
+    "mesh": {
+      "vertices": [
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0
+      ],
+      "paddingBytes": 24576
+    }
+  }
 }

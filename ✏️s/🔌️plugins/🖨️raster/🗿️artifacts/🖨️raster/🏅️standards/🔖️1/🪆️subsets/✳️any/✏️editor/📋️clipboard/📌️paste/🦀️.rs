@@ -143,18 +143,21 @@ impl<A: RasterClipboardApp, const TURN_RELEASE: usize> PasteWork<A, TURN_RELEASE
 
     /// 📥️ Moves the fragment's image bytes, however the host carried them (bytes, base64 text or integers), into the ingress.
     fn receive(&mut self, request: &mut ArtifactReservedToolJobRequest<A>, cx: &mut StepContext<'_>) -> Result<(), OriginalTurnFailure> {
-        if self.ingress.started() { self.ingress.step(cx)?; return Ok(()); }
+        if self.ingress.started() { self.ingress.step(cx, semio_s_artifact_raster_raster_import_ingress::MAXIMUM_ENCODED_BYTES, semio_s_artifact_raster_raster_import_ingress::base64_refusal)?; return Ok(()); }
         let copy = size_of::<Vec<u8>>();
         let demand = OriginalConstructionDemand { items: 1, copy_bytes: copy, capacity_bytes: 0, release_bytes: 0, depth: 1 };
         let receipt = RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() };
         match pack_bytes(request)? {
             DslValue::Bytes(source) => {
-                admit_original_construction_settled(cx, &mut self.construction, &mut self.ingress.bytes, demand, 1, |_, _| {
-                    RetainedWorkOutcome { result: Ok((std::mem::take(source), receipt)), work: 1 }
-                })?;
+                self.ingress.begin_bytes(source, cx)?;
             }
             DslValue::String(text) => { self.ingress.begin(text, cx)?; }
             DslValue::Array(source) => {
+                if self.ingress.bytes_pending() {
+                    let collected = self.collected.as_mut().ok_or_else(lost)?;
+                    if self.ingress.begin_bytes(collected, cx)? { self.collected = None; }
+                    return Ok(());
+                }
                 let length = source.len();
                 let Some(done) = self.collected.as_ref().map(Vec::len) else {
                     admit_original_construction_settled(cx, &mut self.construction, &mut self.collected, OriginalConstructionDemand { capacity_bytes: length, ..demand }, 1, |_, _| {
@@ -184,10 +187,8 @@ impl<A: RasterClipboardApp, const TURN_RELEASE: usize> PasteWork<A, TURN_RELEASE
                         RetainedWorkOutcome { result, work: 1 }
                     })?;
                 } else {
-                    let collected = &mut self.collected;
-                    admit_original_construction_settled(cx, &mut self.construction, &mut self.ingress.bytes, demand, 1, |_, _| {
-                        RetainedWorkOutcome { result: collected.take().ok_or_else(lost).map(|bytes| (bytes, receipt)), work: 1 }
-                    })?;
+                    let collected = self.collected.as_mut().ok_or_else(lost)?;
+                    if self.ingress.begin_bytes(collected, cx)? { self.collected = None; }
                 }
             }
             _ => return Err(invalid("raster.clipboard.item-invalid").into()),
@@ -197,8 +198,8 @@ impl<A: RasterClipboardApp, const TURN_RELEASE: usize> PasteWork<A, TURN_RELEASE
 
     fn decode(&mut self, request: &mut ArtifactReservedToolJobRequest<A>, cx: &mut StepContext<'_>) -> Result<(), OriginalTurnFailure> {
         cx.set_stage("raster-paste-decode");
-        if !self.png.started() && self.ingress.bytes.is_none() { return self.receive(request, cx); }
-        if let Err(failure) = self.png.step(&mut self.ingress.bytes, cx) {
+        if !self.png.started() && self.ingress.output().is_none() { return self.receive(request, cx); }
+        if let Err(failure) = self.png.step(self.ingress.output_mut().ok_or_else(lost)?, cx) {
             if self.png.failure.is_some() {
                 return Err(OriginalTurnFailure { primary: invalid("raster.clipboard.item-invalid").into(), ..failure });
             }

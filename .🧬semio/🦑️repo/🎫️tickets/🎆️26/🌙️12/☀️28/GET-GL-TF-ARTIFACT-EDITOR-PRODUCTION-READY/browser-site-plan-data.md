@@ -1,0 +1,5 @@
+# Browser site plan schema and fixture
+
+Added the two missing plan data files: `🎛️commands/🛠️dev/🌐️browser-site/📋️plan/🧬️schema/🔣️.json` and `🎛️commands/🛠️dev/🌐️browser-site/📋️plan/🧪️tests/🔣️.json`, relative to the repo library. The schema follows the consumer’s closed version, input/tool/canvas/font shapes, and the adjacent browser-site generation contract’s output size limits; the consumer continues checking exact path/owner matching, uniqueness, complete canvas/font, and at least one selected tool. The neutral corpus selects two ordered tools from three, despite reversed input order, and includes canvas and font rows.
+
+Focused verification: `repo tools exec --light bun -- test ./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌐️browser-site/📋️plan/🧪️tests/🟦️.test.ts` passed four tests and 22 assertions. The existing suite cross-checks the schema with Ajv, selection with SQLite, rejection cases, stage sequencing, and the actual release renderer roster. No heavy build was run.

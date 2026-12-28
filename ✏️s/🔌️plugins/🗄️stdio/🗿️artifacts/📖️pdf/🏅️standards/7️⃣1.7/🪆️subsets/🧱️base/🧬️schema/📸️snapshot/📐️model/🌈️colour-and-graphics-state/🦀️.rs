@@ -130,14 +130,14 @@ pub enum PdfPatternKind {
 pub struct PdfPattern {
     pub id: String,
     #[value(default = "PdfPattern::identity")]
-    pub matrix: PdfMatrix,
+    pub matrix: [f64; 6],
     pub kind: PdfPatternKind,
     #[value(default, skip_serializing_if = "Vec::is_empty")]
     pub extra: Vec<PdfDictEntry>,
 }
 
 impl PdfPattern {
-    pub(super) fn identity() -> PdfMatrix {
+    pub(super) const fn identity() -> PdfMatrix {
         PDF_IDENTITY_MATRIX
     }
 }

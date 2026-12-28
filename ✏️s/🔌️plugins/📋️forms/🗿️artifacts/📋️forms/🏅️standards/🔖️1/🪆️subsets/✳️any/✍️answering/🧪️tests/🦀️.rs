@@ -420,3 +420,52 @@ fn resource_choice_pages_match_the_carrier_budget() {
     for value in ["amber", "blue", "green"] { assert!(output.contains(&format!("test.gallery.{value}.toggle"))); }
     assert!(output.contains("Image is too large to display."));
 }
+
+#[test]
+fn long_choice_references_render_in_try_and_view_without_key_collisions() {
+    let fixture = semio_framework_pack_json::parse(include_str!("../🔣️references.json"), JsonMemberPolicy::Reject).unwrap();
+    let cases = list(&fixture, "cases");
+    let options = cases.iter().map(|case| format!("{{\"value\":{},\"label\":{}}}", semio_framework_pack_json::to_string(member(case, "value").unwrap()), semio_framework_pack_json::to_string(member(case, "label").unwrap()))).collect::<Vec<_>>().join(",");
+    let bind = |command: &str, _: Vec<(&'static str, semio_ui_contract::UiValue)>| semio_plugin::ActionFactory::new("forms-test").action(command, None);
+    for kind in ["single", "multi", "ranking", "matrix"] {
+        let source = format!("{{\"id\":\"q\",\"label\":\"Question\",\"kind\":\"{kind}\",\"options\":[{options}],\"rows\":[{options}]}}");
+        let question: FormQuestion = typed(&semio_framework_pack_json::parse(&source, JsonMemberPolicy::Reject).unwrap());
+        for interactive in [false, true] {
+            let form = render::Form { prefix: "test", german: false, bind: if interactive { Some(&bind) } else { None }, text_route: None, resources: None, contributions: &[], extension: crate::question_extensions::ExtensionSurface::View, controller_id: "test" };
+            let value = Value::Null;
+            let answer = render::Answer { value: &value, error: None, filter: "", offset: 0, column_offset: 0 };
+            let node = render::render_question(&form, &question, &answer).unwrap();
+            let output = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).unwrap();
+            for case in cases { assert!(output.contains(text(case, "reference").unwrap()), "{kind}: {output}"); }
+        }
+    }
+}
+
+#[test]
+fn option_references_preserve_full_values_and_reject_stale_indices() {
+    let fixture = semio_framework_pack_json::parse(include_str!("../🔣️references.json"), JsonMemberPolicy::Reject).unwrap();
+    let cases = list(&fixture, "cases");
+    let mut options: Vec<crate::playbook::PlaybookBlockOption> = cases.iter().map(|case| crate::playbook::PlaybookBlockOption { value: text(case, "value").unwrap().into(), label: text(case, "label").unwrap().into(), src: None }).collect();
+    for case in cases {
+        let index = number(case, "index") as usize;
+        let expected = text(case, "reference").unwrap();
+        assert_eq!(super::option_reference(index, &options[index].value), expected);
+        assert_eq!(super::resolve_option_reference(&options, expected), Some(options[index].value.as_str()));
+    }
+    let stale = text(&cases[1], "reference").unwrap();
+    options.swap(1, 2);
+    assert_eq!(super::resolve_option_reference(&options, stale), None);
+    assert_eq!(super::resolve_option_reference(&options, "999.invalid"), None);
+}
+
+#[test]
+fn oversized_and_authored_reference_keys_are_disjoint() {
+    let long = "a".repeat(513);
+    let reference = super::option_reference(0, &long);
+    let key = render::option_key("forms-try.q", &long, &reference);
+    let authored_reference = super::option_reference(1, &key);
+    let authored_key = render::option_key("forms-try.q", &key, &authored_reference);
+    assert_ne!(key, authored_key);
+    assert_eq!(render::option_key("forms-try.q", "plain", &reference), "plain");
+    assert_ne!(render::option_key("forms-try.q", super::OTHER, &reference), super::OTHER);
+}

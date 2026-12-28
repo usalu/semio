@@ -1,7 +1,7 @@
 /** 🔶️ The active utility phase of useWorldHoverAndPlacement. */
 import { editorOwnsEscape, editorWindowOwnsEvent } from "../../../⌨️editor-input/🟦️.ts";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "../../../⚛️react-port/🟦️.ts";
-import { isContextMenuPointerTarget } from "@semio-tech/ui-react";
+import { isContextMenuPointerTarget, useShellScopeOptional } from "@semio-tech/ui-react";
 import { createCoalescingActionDispatcher } from "../../../🛠️ShellHelpers/🛑️extension-io/🟦️.ts";
 import { leftoverBrushRetainGuestHoverV1, leftoverWorldWindowOverlayV1, WORLD3D_DEFAULT_MARKER_GRANULARITY, world3dComponentInteractionTarget, world3dInstanceHoverTargetsJson, world3dInstanceInteractionTarget, world3dMarkerInteractionTarget, world3dSuggestionsAltHeld, world3dSuggestionsGestureArmed, type World3dSuggestionsRightDownRoute, registerWorld3dSuggestionsRoute } from "../../🔗️instance-selection/🟦️.ts";
 import { world3dGumballSelectionArgsV1 } from "../../🧮️gumball-math/🟦️.ts";
@@ -101,7 +101,8 @@ export function useActiveUtilityState({ core }: { readonly core: WorldCore3 }) {
     [dispatch, instances, interactionDomainId, interactionGranularity, persistentSelectionMode, selection.selectionMergeMode, selectionMode, selection],
   );
 
-  const retainGuestHover = useCallback(() => Boolean(interactionDomainId) && leftoverBrushRetainGuestHoverV1(activeUtility, leftoverWorldWindowOverlayV1(windowInstanceId)), [activeUtility, interactionDomainId, windowInstanceId]);
+  const overlayRoot = useShellScopeOptional()?.rootRef;
+  const retainGuestHover = useCallback(() => Boolean(interactionDomainId) && leftoverBrushRetainGuestHoverV1(activeUtility, leftoverWorldWindowOverlayV1(windowInstanceId, overlayRoot)), [activeUtility, interactionDomainId, windowInstanceId, overlayRoot]);
   const publishHover = useMemo(() => createCoalescingActionDispatcher<WorldHoverPublication>((mark) => {
     if (mark.protectClear && mark.id === null && retainGuestHover()) return undefined;
     if (mark.action === "interactionHover") {

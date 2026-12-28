@@ -1,0 +1,25 @@
+{
+  "title": "Block 5D Puzzle Catalog ZIP",
+  "mediaType": "application/zip",
+  "intrinsicMediaSchema": "block5d.catalog.geometry.bundle.v1",
+  "filenameSuffix": ".puzzle-catalog.zip",
+  "manifest": {
+    "member": "catalog.json",
+    "schema": "../🧬️schema/🔣️.json",
+    "maximumUtf8Bytes": 16384
+  },
+  "asset": {
+    "mediaType": "model/gltf-binary",
+    "memberPattern": "^meshes/(0|[1-9]|[12][0-9]|3[01])\\.glb$",
+    "referencePrefix": "semio-catalog:",
+    "binding": "representation ordinal",
+    "maximumBytes": 750000,
+    "containerVersion": 2,
+    "chunkAlignmentBytes": 4,
+    "chunkOrder": ["JSON", "BIN?"],
+    "preserveUnknownChunks": true,
+    "maximumMembers": 32
+  },
+  "compressionMethod": "stored",
+  "maximumArchiveBytes": 3145728
+}

@@ -1,0 +1,18 @@
+{
+  "ring": "seam",
+  "missing_outer": "missing",
+  "ranges": [
+    [
+      0,
+      1
+    ],
+    [
+      2,
+      3
+    ]
+  ],
+  "faces": [
+    "first",
+    "second"
+  ]
+}

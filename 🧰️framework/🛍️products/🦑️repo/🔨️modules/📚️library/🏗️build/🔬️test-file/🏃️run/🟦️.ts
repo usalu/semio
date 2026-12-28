@@ -4,6 +4,7 @@ import {randomBytes} from "node:crypto";
 import {homedir,tmpdir} from "node:os";
 import {dirname,relative,resolve,sep} from "node:path";
 import policy from "../🔣️.json" with {type:"json"};
+import reinstall from "../../⌨️command/🛂️admission/🧬️schema/🔁️reinstall.json" with {type:"json"};
 import {MACHINE_STATE_PROTOCOL_V1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {createScriptProcessEnvelope,withScriptProcessEnvelope,withScriptInvocationSignalV1,advanceScriptInvocation} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {processTestCheckoutV1,runProcessTestSuiteV1,withProcessTestOutputV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🗂️suites/🏃️run/🟦️.ts";
@@ -69,10 +70,10 @@ function teeOutputV1(json:boolean,keep:number):{text:()=>string;cargoCounts:Retu
   nativeCargoVerdict:result=>{verdict=result;},stop:()=>{process.stdout.write=out;process.stderr.write=err;}};
 }
 
-async function withCleanEnvironmentV1<T>(rules:TestFilePolicyV1,work:(environment:NodeJS.ProcessEnv)=>Promise<T>):Promise<T>{
+export async function withCleanEnvironmentV1<T>(rules:TestFilePolicyV1,work:(environment:NodeJS.ProcessEnv)=>Promise<T>):Promise<T>{
  const names=[...rules.strip,...rules.scrub],saved=names.map(name=>[name,process.env[name]] as const);
  for(const name of names)delete process.env[name];
- try{return await work({...process.env,...rules.environment,SEMIO_BUILD_MODE:process.env.SEMIO_BUILD_MODE??rules.defaultBuildMode});}
+ try{return await work({[reinstall.optOut]:reinstall.optOutValue,...process.env,...rules.environment,SEMIO_BUILD_MODE:process.env.SEMIO_BUILD_MODE??rules.defaultBuildMode});}
  finally{for(const [name,value] of saved)if(value!==undefined)process.env[name]=value;}
 }
 

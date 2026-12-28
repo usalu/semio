@@ -1,0 +1,53 @@
+{
+  "documents": {
+    "axis": "vertical",
+    "actions": 2,
+    "rename": "a"
+  },
+  "notice": {
+    "anchor": "top-[var(--navbar-band-height)]",
+    "axis": "vertical"
+  },
+  "opening": {
+    "anchor": "top-0",
+    "axis": "vertical",
+    "scrollKeys": [
+      "ArrowDown",
+      "ArrowUp",
+      "PageUp",
+      "PageDown",
+      "Home",
+      "End",
+      " "
+    ],
+    "longWord": 300
+  },
+  "layouts": [
+    {
+      "width": 1100,
+      "height": 700,
+      "locale": "en",
+      "touch": false
+    },
+    {
+      "width": 320,
+      "height": 480,
+      "locale": "de",
+      "touch": true
+    },
+    {
+      "width": 800,
+      "height": 350,
+      "locale": "de",
+      "touch": true
+    }
+  ],
+  "outline": {
+    "axis": "vertical",
+    "pages": [
+      "Earlier",
+      "Later"
+    ],
+    "offset": 50
+  }
+}

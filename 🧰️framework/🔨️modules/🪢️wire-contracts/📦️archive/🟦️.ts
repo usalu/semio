@@ -84,12 +84,33 @@ export function documentArchiveEncodedLength(archive: DocumentArchivePack): numb
   return prepareDocumentArchiveEncoding(archive).length;
 }
 
-/** 🗃️ Canonical persisted recursive-document archive bytes: version byte plus the channel archive body, written once into one exactly sized `Uint8Array`. */
-export function encodeDocumentArchiveBytes(archive: DocumentArchivePack): Uint8Array {
+/** ⚖️ Compares the exact canonical archive bytes without materializing either archive. */
+export function equalDocumentArchives(left: DocumentArchivePack, right: DocumentArchivePack): boolean {
+  const a = prepareDocumentArchiveEncoding(left), b = prepareDocumentArchiveEncoding(right);
+  if (a.length > DOCUMENT_ARCHIVE_MAXIMUM_BYTES || b.length > DOCUMENT_ARCHIVE_MAXIMUM_BYTES) throw new Error("document archive exceeds its fixed byte authority");
+  const bytesEqual = (x: ArchiveBytes, y: ArchiveBytes) => {
+    if (x.length !== y.length) return false;
+    for (let index = 0; index < x.length; index++) if ((x[index]! & 255) !== (y[index]! & 255)) return false;
+    return true;
+  };
+  const varintEqual = (x: number, y: number) => {
+    for (;;) {
+      const a = x & 127, b = y & 127;
+      x = Math.floor(x / 128); y = Math.floor(y / 128);
+      if (a !== b || (x === 0) !== (y === 0)) return false;
+      if (x === 0) return true;
+    }
+  };
+  if (a.length !== b.length || !bytesEqual(left.parent_pack, right.parent_pack) || !bytesEqual(left.parent_spr, right.parent_spr) || left.members.length !== right.members.length) return false;
+  return left.members.every((entry, index) => varintEqual(entry.ordinal, right.members[index]!.ordinal) && a.fields[index]!.every((field, at) => bytesEqual(field, b.fields[index]![at]!)));
+}
+
+function encodeWithPrefix(archive: DocumentArchivePack, prefix: Uint8Array, bounded: boolean): Uint8Array {
   const { fields, length } = prepareDocumentArchiveEncoding(archive);
-  if (length > DOCUMENT_ARCHIVE_MAXIMUM_BYTES) throw new Error("document archive exceeds its fixed byte authority");
-  const out = new Uint8Array(length);
-  let at = 0;
+  if (bounded && length > DOCUMENT_ARCHIVE_MAXIMUM_BYTES) throw new Error("document archive exceeds its fixed byte authority");
+  const out = new Uint8Array(length - 1 + prefix.length);
+  out.set(prefix);
+  let at = prefix.length;
   const varint = (value: number) => {
     let remaining = value;
     for (;;) {
@@ -100,7 +121,6 @@ export function encodeDocumentArchiveBytes(archive: DocumentArchivePack): Uint8A
     }
   };
   const bytes = (field: ArchiveBytes) => { varint(field.length); out.set(field, at); at += field.length; };
-  out[at++] = 1;
   bytes(archive.parent_pack);
   bytes(archive.parent_spr);
   varint(archive.members.length);
@@ -110,6 +130,12 @@ export function encodeDocumentArchiveBytes(archive: DocumentArchivePack): Uint8A
   });
   return out;
 }
+
+/** 📤️ Writes a channel archive body after a bounded caller-owned prefix. */
+export function encodeDocumentArchiveWithPrefix(archive: DocumentArchivePack, prefix: Uint8Array): Uint8Array { return encodeWithPrefix(archive, prefix, false); }
+
+/** 🗃️ Canonical persisted recursive-document archive bytes. */
+export function encodeDocumentArchiveBytes(archive: DocumentArchivePack): Uint8Array { return encodeWithPrefix(archive, Uint8Array.of(1), true); }
 
 /** 🗃️ Decodes one exact persisted recursive-document archive and rejects trailing ownership; every field is a zero-copy view of `bytes`. */
 export function decodeDocumentArchiveBytes(bytes: Uint8Array): DocumentArchivePack {

@@ -1,0 +1,32 @@
+[
+  {
+    "transport": null,
+    "source": "stored",
+    "result": "ordinary"
+  },
+  {
+    "transport": "retained-zip-v1",
+    "source": "stored",
+    "result": "retained"
+  },
+  {
+    "transport": "retained-zip-v1",
+    "source": "none",
+    "result": "ordinary"
+  },
+  {
+    "transport": "retained-zip-v1",
+    "source": "oversize",
+    "result": "refused"
+  },
+  {
+    "transport": "bogus",
+    "source": "stored",
+    "result": "refused"
+  },
+  {
+    "transport": "retained-zip-v1",
+    "source": "boundary",
+    "result": "retained"
+  }
+]

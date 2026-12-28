@@ -20,6 +20,9 @@ name = "retirement_law"
 path = "../../🧪️tests/⚖️retirement-law/🦀️.rs"
 
 [dependencies]
+semio-framework-hash = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🔏️hash/📦️packages/🦀️rust" }
+semio-framework-replication = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-gltf-model = { path = "../../../../../../../../../../🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/📦️packages/🦀️rust" }
 semio-s-artifact-block-3d-mut-representations = { workspace = true }
 semio-s-plugin-block-hubs = { path = "../../../../../../../../../🌉️hubs/📦️packages/🦀️rust", features = ["brep"] }
 semio-s-artifact-stdio-semio-kit-member = { workspace = true }

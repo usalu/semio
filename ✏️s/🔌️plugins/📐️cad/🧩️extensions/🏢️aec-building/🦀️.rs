@@ -11,7 +11,6 @@ use semio_plugin::app::ArtifactContribution;
 use semio_plugin::{ArtifactInferencePayloadContract, ArtifactInferenceExecution, ArtifactInferenceExecutionStep, ArtifactInferenceExecutionError, ArtifactInferenceExecutionRequest, ArtifactInferenceService, ArtifactInferenceServiceMetadata, ExecutionMode, ExtensionBundle};
 use semio_s_artifact_cad_cad_mutations::CadMutation;
 use semio_s_artifact_cad_cad_model::{snapshot::CadSnapshot, snapshot::CAD_DOCUMENT_SCHEMA};
-use std::collections::BTreeMap;
 
 //#region 🔖️Manifest
 const EXTENSION_ID: &str = "cad-extension-aec-building";
@@ -30,58 +29,14 @@ const CAD_ARTIFACT_KIND: &str = "s.cad.cad";
 /// inference's `inference_schema` MUST start with `s.<contributor-plugin-id>.`.
 const AEC_BUILDING_INFERENCE_SCHEMA: &str = "s.cad-extension-aec-building.building-structure-summary";
 
-// 🌱️ `computers_manifest`/`building_import_profile` below build a `pack::json::Value` directly
-// (first-party `serde_json::Value` replacement) instead of a `#[derive(ToValue)]` DTO;
-// `contributes_topic` now also speaks `DslValue` end to end, so `serde`/`serde_json` are fully
-// gone from this crate.
-/// 🗂️ `pack::json` analog of the former `CadImportProfileManifest`.
-fn building_import_profile(model_definition_id: &'static str, prefer_presentation_layers: bool, presentation_geometry: Option<&'static str>) -> JsonValue {
-    let mut entries: Vec<(String, JsonValue)> = vec![
-        ("modelDefinitionId".to_string(), JsonValue::from(model_definition_id)),
-        ("layerTypology".to_string(), json::object(building_layer_typology().into_iter().map(|(key, value)| (key.to_string(), JsonValue::from(value))))),
-        ("fallbackTypology".to_string(), JsonValue::from("building.building.slab")),
-    ];
-    if prefer_presentation_layers {
-        entries.push(("preferPresentationLayers".to_string(), JsonValue::from(true)));
-    }
-    if let Some(geometry) = presentation_geometry {
-        entries.push(("presentationGeometry".to_string(), JsonValue::from(geometry)));
-    }
-    json::object(entries)
-}
-
-// 🚫️async: E1 pure — `BTreeMap::from` literal, zero suspension points — see R9.
-fn building_layer_typology() -> BTreeMap<&'static str, &'static str> {
-    BTreeMap::from([
-        ("slab", "building.building.slab"),
-        ("slabs", "building.building.slab"),
-        ("beam", "building.building.beam"),
-        ("beams", "building.building.beam"),
-        ("column", "building.building.column"),
-        ("columns", "building.building.column"),
-        ("wall", "building.building.wall"),
-        ("walls", "building.building.wall"),
-        ("roof", "building.building.roof"),
-        ("roofs", "building.building.roof"),
-        ("foundation", "building.building.foundation"),
-        ("foundations", "building.building.foundation"),
-        ("stair", "building.building.stair"),
-        ("stairs", "building.building.stair"),
-        ("ceiling", "building.building.ceiling"),
-        ("ceilings", "building.building.ceiling"),
-        ("railing", "building.building.railing"),
-        ("railings", "building.building.railing"),
-        ("door", "building.building.door"),
-        ("doors", "building.building.door"),
-        ("window", "building.building.window"),
-        ("windows", "building.building.window"),
-    ])
-}
-
-// 🚫️async: E1 pure — struct literal over `building_layer_typology` (sync), zero suspension points —
-// see R9.
+/// 🗂️ The Building profile shared by the browser registry and extension contribution.
 fn computers_manifest() -> JsonValue {
-    json::object([("modelDefinitionIds".to_string(), json::array([JsonValue::from("aec.building")])), ("importProfiles".to_string(), json::array([building_import_profile("aec.building", false, None)]))])
+    let profile = json::parse(include_str!("🧬️schema/step-import-profile.json"), json::JsonMemberPolicy::Reject)
+        .expect("authored Building STEP import profile");
+    json::object([
+        ("modelDefinitionIds".to_string(), json::array([JsonValue::from("aec.building")])),
+        ("importProfiles".to_string(), json::array([profile])),
+    ])
 }
 
 // 🚫️async: E1 pure — `extension_exports!` calls `bundle` outside an async context (macro requires a

@@ -56,7 +56,7 @@ reconnectDelayMs: HUB_RECONNECT_MIN_MS,
     pendingMutations: [],
     follows: () => false,
     followedPeer: false,
-    peerEdits: [],
+    peerEdits: new Set(),
     exactLocalEnvelopes: new WeakMap(),
     pendingDocumentBackboneBytes: 0,
     pendingDocumentBackboneMessages: 0,
@@ -239,7 +239,7 @@ const folder = archiveBinding(state.config);
       setPayloadTransferPaused(state, message.paused);
       break;
     case "externalChanged": {
-      if (archiveBinding(state.config)) void state.revalidateFolder();
+      if (archiveBinding(state.config)) await state.revalidateFolder();
       break;
     }
     case "detach":

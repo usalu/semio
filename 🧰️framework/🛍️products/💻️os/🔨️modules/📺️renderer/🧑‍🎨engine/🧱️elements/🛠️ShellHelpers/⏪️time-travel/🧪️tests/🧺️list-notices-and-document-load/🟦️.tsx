@@ -1,6 +1,6 @@
 /** 🧺️ List inputs add and remove items through the outputs, history-lane refusals reach the person, a cancelled import frees the import the guest started and a whole-document load shows its progress. */
 import { join } from "node:path";
-import { afterAll, afterEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent } from "@semio-tech/ui-react/test";
 import { type ActionDescriptor, type BuiltNode } from "@semio-tech/framework";
 import { EMPTY_SHELL_HISTORY_PROJECTION_V1, shellHistoryProjectionAfterPatchV1 } from "../../../🔩️plumbing/🟦️.ts";
@@ -19,7 +19,7 @@ import { syncShellLabelLocale } from "../../../🏷️labels/🟦️.tsx";
 import { TREE_ROW_TONE_CLASSES } from "../../../../🗣️Interpreter/🌳️tree-walk/🟦️.ts";
 import { HISTORY_NOTICE_LABELS } from "@semio-tech/framework";
 import { documentLoadCancelledV1 } from "../../../🧾️transfer-checkin-tutorial/🟦️.ts";
-import { IMPORT_ABORT_ACTION_ID, importOpenedFilesV1 } from "../../../🎞️media-import/🟦️.ts";
+import { IMPORT_ABORT_ACTION_ID, importOpenedFilesV1, reserveImportPickV1, beginReservedImportPickV1, awaitImportPickTerminalV1, importChunkCompletesFileV1 } from "../../../🎞️media-import/🟦️.ts";
 import { GENERATION, LOCALES, ariaFindings, bind, button, computeAccessibleName, controller, corpus, framework, mountHistoryBody, node, readJson, section, treeItem } from "../🧰️history-test-support/🟦️.tsx";
 
 //#region 🧺️ListInputs
@@ -129,6 +129,97 @@ describe("⛔️ a cancelled import frees the import the guest still holds", () 
     expect(await run(true, "before")).toEqual(["cancelled", []]);
     expect(await run(true, null)).toEqual(["done", ["importFramePayload a.png", "importFramePayload b.png", "importFramePayload c.png"]]);
     await expect(importOpenedFilesV1(app(true), opened, "importFramePayload", true, async () => { throw new Error("guest refused"); }, new AbortController().signal)).rejects.toThrow("guest refused");
+  });
+  it("invalidates an older owner pick before asynchronous work", () => {
+    const old = reserveImportPickV1("owner-a");
+    const other = reserveImportPickV1("owner-b");
+    const newer = reserveImportPickV1("owner-a");
+    expect(old.signal.aborted).toBe(true);
+    expect(old.current()).toBe(false);
+    expect(newer.current()).toBe(true);
+    expect(other.current()).toBe(true);
+    old.release();
+    expect(newer.current()).toBe(true);
+    newer.release();
+    other.release();
+  });
+  it("waits for begin and refuses a superseded owner before reading", async () => {
+    const first = reserveImportPickV1("begin-owner");
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    const started = beginReservedImportPickV1(first, async () => { await held; });
+    const second = reserveImportPickV1("begin-owner");
+    release();
+    await expect(started).rejects.toThrow("import-pick.superseded");
+    const calls: unknown[] = [];
+    await beginReservedImportPickV1(second, async (action, args) => { calls.push([action, args]); });
+    expect(calls).toEqual([["importPickBegin", { pickSequence: second.sequence }]]);
+    second.release();
+  });
+  it("requires a successful terminal acknowledgement before the barrier passes", async () => {
+    let deliver!: (completion: { fault?: unknown }) => void;
+    const pending = awaitImportPickTerminalV1((receive) => { deliver = receive; return () => {}; }, () => true);
+    let done = false;
+    void pending.then(() => { done = true; });
+    await Promise.resolve();
+    expect(done).toBe(false);
+    deliver({});
+    await pending;
+    await expect(awaitImportPickTerminalV1((receive) => { receive({ fault: "refused" }); return () => {}; }, () => true)).rejects.toThrow("import-pick.control-refused");
+  });
+  it("requests cancellation but retains the barrier until terminal", async () => {
+    const controller = new AbortController();
+    let deliver!: (completion: { fault?: unknown }) => void;
+    let cancelled = 0;
+    const pending = awaitImportPickTerminalV1((receive) => { deliver = receive; return () => {}; }, () => true, () => { cancelled += 1; }, controller.signal);
+    let done = false;
+    void pending.catch(() => { done = true; });
+    controller.abort();
+    await Promise.resolve();
+    expect(cancelled).toBe(1);
+    expect(done).toBe(false);
+    deliver({ fault: "cancelled" });
+    await expect(pending).rejects.toThrow("import-pick.control-refused");
+  });
+  it("holds an unconfirmed barrier until owner retirement", async () => {
+    vi.useFakeTimers();
+    let current = true;
+    let notices = 0;
+    const pending = awaitImportPickTerminalV1(() => () => {}, () => current, undefined, undefined, () => { notices += 1; });
+    let done = false;
+    void pending.catch(() => { done = true; });
+    await vi.advanceTimersByTimeAsync(30000);
+    expect(notices).toBe(1);
+    expect(done).toBe(false);
+    current = false;
+    await vi.advanceTimersByTimeAsync(250);
+    await expect(pending).rejects.toThrow("import-pick.owner-retired");
+    vi.useRealTimers();
+  });
+  it("aborts a scoped pick cancelled as its last file is admitted", async () => {
+    const scoped = { actions: [{ id: "importPickBegin" }, { id: "importAbort" }] } as unknown as Parameters<typeof importOpenedFilesV1>[0];
+    const controller = new AbortController();
+    const controls: string[] = [];
+    const result = await importOpenedFilesV1(scoped, [{ name: "a", contents: "x" }], "importFramePayload", true, async () => { controller.abort(); }, controller.signal, undefined, { pickSequence: "7" }, async (action) => { controls.push(action); });
+    expect(result).toBe("cancelled");
+    expect(controls).toEqual(["importAbort"]);
+  });
+  it("requires file terminal only after the final staged chunk", () => {
+    expect(importChunkCompletesFileV1({ chunk: 0, chunkCount: 2 })).toBe(false);
+    expect(importChunkCompletesFileV1({ chunk: 1, chunkCount: 2 })).toBe(true);
+    expect(importChunkCompletesFileV1({ chunk: 0, chunkCount: 1 })).toBe(true);
+    expect(importChunkCompletesFileV1({ chunk: -1, chunkCount: 2 })).toBe(true);
+  });
+  it("scopes completion and failure cleanup to the admitted pick", async () => {
+    const scoped = { actions: [{ id: "importPickBegin" }, { id: "importAbort" }] } as unknown as Parameters<typeof importOpenedFilesV1>[0];
+    const controls: unknown[] = [];
+    const delivered: unknown[] = [];
+    await importOpenedFilesV1(scoped, [{ name: "a.png", contents: "x", args: { pickSequence: "forged" } }], "importFramePayload", true, async (_action, args) => { delivered.push(args); }, new AbortController().signal, undefined, { pickSequence: "7" }, async (action, args) => { controls.push([action, args]); });
+    expect(delivered).toEqual([expect.objectContaining({ pickSequence: "7" })]);
+    expect(controls).toEqual([["importPickFinish", { pickSequence: "7" }]]);
+    controls.length = 0;
+    await expect(importOpenedFilesV1(scoped, opened, "importFramePayload", true, async () => { throw new Error("refused"); }, new AbortController().signal, undefined, { pickSequence: "7" }, async (action, args) => { controls.push([action, args]); })).rejects.toThrow("refused");
+    expect(controls).toEqual([["importAbort", { pickSequence: "7" }]]);
   });
 });
 //#endregion ⛔️ImportAbort

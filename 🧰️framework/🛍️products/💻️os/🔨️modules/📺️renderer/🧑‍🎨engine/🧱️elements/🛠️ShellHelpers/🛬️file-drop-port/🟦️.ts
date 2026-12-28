@@ -49,23 +49,31 @@ export function fileDropPortV1(app: AppDefinition | undefined, file: Pick<File, 
   return undefined;
 }
 
-const heldPicks = new Map<number, File[]>();
+type DroppedPickOwner = Readonly<{ pluginId: string; instanceId: number; inputSeq: number | null }>;
+const heldPicks = new Map<string, { file: File | null }>();
+const pickKey = (owner: DroppedPickOwner) => JSON.stringify([owner.pluginId, owner.instanceId, owner.inputSeq]);
 
-/** 🤲️ Holds a dropped file for the chooser an app instance is about to ask for; a command of the person without a dropped file lets go of what is held, so a later chooser never takes an old drop. */
-export function holdDroppedPickV1(instanceId: number, file: File | undefined): void {
-  if (file === undefined) heldPicks.delete(instanceId);
-  else heldPicks.set(instanceId, [...(heldPicks.get(instanceId) ?? []), file]);
+/** 🤲️ Lends one drop to the exact program action until its picker receives it or the action settles. */
+export async function withDroppedPickV1<T>(owner: DroppedPickOwner, file: File, run: () => Promise<T>): Promise<T> {
+  const key = pickKey(owner);
+  if (owner.inputSeq === null || heldPicks.has(key)) throw new Error("file-drop.pick-owner");
+  heldPicks.set(key, { file });
+  try { return await run(); }
+  finally { heldPicks.delete(key); }
 }
 
-/** 🤝️ The oldest dropped file held for an instance, once; undefined lets the chooser open. */
-export function takeDroppedPickV1(instanceId: number): File | undefined {
-  return heldPicks.get(instanceId)?.shift();
+/** 🪪️ Whether this request belongs to a dropped-file action. */
+export function hasDroppedPickV1(owner: DroppedPickOwner): boolean {
+  return heldPicks.has(pickKey(owner));
 }
 
-/** 🔎️ Whether a command of an app takes a dropped file over the route of the file chooser. */
-export function picksDroppedFileV1(app: AppDefinition | undefined, action: string): boolean {
-  const declared = app as Readonly<{ commands?: readonly DeclaredCommand[]; modes?: readonly Readonly<{ commands?: readonly DeclaredCommand[] }>[] }> | undefined;
-  return [...(declared?.commands ?? []), ...(declared?.modes ?? []).flatMap((mode) => mode.commands ?? [])].some((command) => command.id === action && command.args?.some((arg) => arg.id === FILE_DROP_PICK_ARG) === true);
+/** 🤝️ Takes the file once. A repeated request for the same drop does not open a chooser. */
+export function takeDroppedPickV1(owner: DroppedPickOwner): File | null | undefined {
+  const slot = heldPicks.get(pickKey(owner));
+  if (slot === undefined) return undefined;
+  const file = slot.file;
+  slot.file = null;
+  return file;
 }
 
 /** 🌳️ Whether an app has a port that takes a set, so that a folder dropped on it is worth reading. */

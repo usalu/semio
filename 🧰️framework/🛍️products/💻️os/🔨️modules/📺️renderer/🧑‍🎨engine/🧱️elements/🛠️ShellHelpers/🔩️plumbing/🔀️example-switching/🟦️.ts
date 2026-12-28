@@ -128,11 +128,6 @@ export function offeredVisibleExampleIdV1(exampleId: string, offered: readonly {
   return offered.some((option) => option.id === exampleId) ? exampleId : EMPTY_EXAMPLE_ID;
 }
 
-/** 🚦️ Routes example selection, mutation and clipboard commands through the input funnel: it settles their operations and attaches the retained clipboard fragment to a paste. */
-export function commandRoutesThroughInputFunnelV1(commandId: string, kind?: string): boolean {
-  return commandId === SET_ACTIVE_EXAMPLE_ACTION_ID || kind === "mutation" || kind === "clipboard";
-}
-
 /** 🎨️ Restores the picker from the applied state of example edits. Whole-document load commands
  * record a history row without an edit, so their settled input supplies the example label. */
 export function navbarExampleIdFromHistoryUpserts(

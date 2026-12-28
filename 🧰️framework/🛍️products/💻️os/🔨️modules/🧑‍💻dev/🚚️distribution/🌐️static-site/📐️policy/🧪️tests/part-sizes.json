@@ -1,0 +1,53 @@
+{
+  "maximum": 20971520,
+  "cases": [
+    {
+      "bytes": 1,
+      "valid": true
+    },
+    {
+      "bytes": 32,
+      "valid": true
+    },
+    {
+      "bytes": 20971519,
+      "valid": true
+    },
+    {
+      "bytes": 20971520,
+      "valid": true
+    },
+    {
+      "bytes": 20971521,
+      "valid": false
+    },
+    {
+      "bytes": 0,
+      "valid": false
+    },
+    {
+      "bytes": -1,
+      "valid": false
+    },
+    {
+      "bytes": 1.5,
+      "valid": false
+    },
+    {
+      "bytes": 9007199254740992,
+      "valid": false
+    },
+    {
+      "bytes": "32",
+      "valid": false
+    },
+    {
+      "bytes": null,
+      "valid": false
+    },
+    {
+      "bytes": true,
+      "valid": false
+    }
+  ]
+}

@@ -26,7 +26,7 @@ const panelButton = async (s, name) => {
 const add = {
   layer: async s => { await s.settle(); await s.click(20, 250); await tab(s, "Inspection"); await s.page.getByText("Add layer", { exact: true }).first().click(); await sleep(2000); await tab(s, "Inspection"); },
   plane: async s => { await panelButton(s, "Plane from Three Points"); for (const at of [[150, 340], [260, 380], [240, 290]]) await s.click(...at); await sleep(2000); await s.settle(); },
-  note: async s => { await s.search("note"); await s.click(150, 340); await s.click(230, 300); await s.page.keyboard.type("Hello", { delay: 60 }); await s.page.keyboard.press("Enter"); await sleep(2000); await s.settle(); },
+  note: async s => { await s.interaction("note"); await s.click(150, 340); await s.click(230, 300); await s.page.keyboard.type("Hello", { delay: 60 }); await s.page.keyboard.press("Enter"); await sleep(2000); await s.settle(); },
 };
 const box = async s => { await s.settle(); await s.box(95, 320); await s.settle(); };
 const changed = (from, to) => Object.keys(from).filter(k => from[k] !== to[k]).map(k => `${k} ${to[k] > from[k] ? "came" : "went"}`).join(" and ") || "nothing";

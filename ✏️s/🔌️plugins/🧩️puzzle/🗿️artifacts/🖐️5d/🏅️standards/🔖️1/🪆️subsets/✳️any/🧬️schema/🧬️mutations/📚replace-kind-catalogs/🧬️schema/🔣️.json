@@ -182,6 +182,31 @@
                 "type": ["object", "null"], "additionalProperties": false,
                 "properties": { "shape": {"type":"string"}, "radius": {"type":"number"}, "width": {"type":"number"}, "height": {"type":"number"}, "color": {"type":"string"}, "iconKind": {"type":"string"} }
               },
+              "blockSource": {
+                "type": ["object", "null"],
+                "additionalProperties": false,
+                "required": ["camera2d", "camera3d", "description", "variant"],
+                "properties": {
+                  "compatibility": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["id", "source", "target", "bidirectional"],
+                      "properties": {
+                        "id": { "type": "string" },
+                        "source": { "type": "string" },
+                        "target": { "type": "string" },
+                        "bidirectional": { "type": "boolean" }
+                      }
+                    }
+                  },
+                  "camera2d": {"type":"array","minItems":3,"maxItems":3,"items":{"type":"number"}},
+                  "camera3d": {"type":"array","minItems":7,"maxItems":7,"items":{"type":"number"}},
+                  "description": {"type":"string","maxLength":512},
+                  "variant": {"type":["string","null"],"maxLength":512}
+                }
+              },
               "presentation3d": {
                 "type": ["object", "null"], "additionalProperties": false,
                 "properties": { "orientation": {"type":"array","minItems":4,"maxItems":4,"items":{"type":"number"}}, "scale": {"type":"array","minItems":3,"maxItems":3,"items":{"type":"number"}} }
@@ -201,6 +226,19 @@
                     "url"
                   ],
                   "properties": {
+                    "attributes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": { "type": "string" },
+                          "key": { "type": "string" },
+                          "value": { "type": "string" },
+                          "definition": { "type": ["string", "null"] }
+                        }
+                      }
+                    },
                     "id": {
                       "type": "string",
                       "x-semio-ui": {
@@ -645,7 +683,7 @@
                       }
                     },
                     "email": {
-                      "type": "string",
+                      "type": ["string", "null"],
                       "x-semio-ui": {
                         "widget": "text",
                         "role": "value",

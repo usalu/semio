@@ -1,6 +1,10 @@
 //! 🌐️ Fenestration validation inspects each original point and host edge before the shared owned-field producer runs.
 use super::*;
 use crate::snapshot::state::{StateFenestration,StateSurface};
+#[path = "🏠️candidate/🦀️.rs"] mod candidate;
+pub use candidate::CandidateHostPlane;
+#[path = "🪟️compound/🦀️.rs"] mod compound;
+pub use compound::{CompoundGeometryInput, CompoundGeometryValidation};
 /// 📐️ The authored geometry engine supplies its defining edge sum, normalization and plane tolerance.
 pub trait OriginalFenestrationPlane:Send+Sync+'static{const TOLERANCE:f64;fn accumulate(sum:&mut[f64;3],a:[f64;3],b:[f64;3]);fn normal(sum:[f64;3])->[f64;3];}
 /// 📏️ Tests one authored point against the candidate host plane.

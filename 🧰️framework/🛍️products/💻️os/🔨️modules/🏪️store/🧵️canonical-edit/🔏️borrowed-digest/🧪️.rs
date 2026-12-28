@@ -26,3 +26,14 @@ fn batched_record_digest_matches_portable_oracle_over_the_size_grid(){
   }
  }
 }
+
+#[test]
+fn borrowed_record_bulk_and_fragmented_frame_match_python_oracle(){
+ let fixture:serde_json::Value=serde_json::from_str(include_str!("🔣️bulk.json")).unwrap();let domain=fixture["domain"].as_str().unwrap().as_bytes();let prefix:Vec<u8>=fixture["prefix"].as_array().unwrap().iter().map(|x|x.as_u64().unwrap()as u8).collect();
+ for row in fixture["rows"].as_array().unwrap(){let source=row["fragment"].as_str().unwrap().repeat(row["repeat"].as_u64().unwrap()as usize);assert_eq!(serde_json::to_string(&source).unwrap().len(),row["canonicalBytes"].as_u64().unwrap()as usize);let expected:Vec<u8>=row["digest"].as_array().unwrap().iter().map(|x|x.as_u64().unwrap()as u8).collect();
+  for frame_grant in [1,3,7]{let mut digest=ArtifactCanonicalRecordDigest::default();let(mut turns,mut bulk,mut fragments)=(0,false,0);
+   while digest.digest().is_none(){let phase=digest.phase;let before=digest.length;let grant=RetainedCloneGrant{maximum_items:64,maximum_copy_bytes:if phase==2{frame_grant}else{1<<20},maximum_capacity_bytes:0,maximum_release_bytes:0,maximum_depth:64};let turn=digest.advance(ArtifactCanonicalTreeSource::view(&source),domain,&prefix,grant);let progress=turn.result.unwrap().progress();assert!(progress.fits(grant),"phase {phase} exceeded {grant:?}: {progress:?}");if phase==0{let bytes=digest.length-before;assert!(bytes<=ARTIFACT_CANONICAL_JSON_BULK_BYTES as u64);bulk|=bytes>=128}if phase==2{fragments+=1}turns+=1;assert!(turns<100000)}
+   if row["fragment"]=="a"{assert!(bulk);assert!(turns<500)}assert!(fragments>1);assert_eq!(digest.digest().unwrap().as_slice(),expected);
+  }
+ }
+}

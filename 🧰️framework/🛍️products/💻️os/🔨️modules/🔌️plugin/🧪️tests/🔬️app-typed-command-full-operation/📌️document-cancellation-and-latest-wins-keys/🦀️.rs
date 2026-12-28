@@ -32,7 +32,7 @@ pub(super) async fn retained_document_cancellation<A: ArtifactApp + Default>(fac
                     verb: "setGraphParameter".into(),
                     meta: ActionMeta { expected_document_revision:None, actor: "fixture".into(), instance_id: 7, view_state: None },
                     operation,
-                    canonical_revision: revision,
+                    document_incarnation: None, genesis_committed_incarnation: None, archive_committed_incarnation: None, canonical_revision: revision,
                     artifact_generation: generation,
                     config_generation: 0,
                     draft_generation: 0,

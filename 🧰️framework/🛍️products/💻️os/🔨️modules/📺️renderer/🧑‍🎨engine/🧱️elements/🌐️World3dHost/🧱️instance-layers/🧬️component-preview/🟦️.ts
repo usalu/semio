@@ -14,6 +14,7 @@ type GeometryPreview = {
   readonly preview: BufferGeometry;
   readonly source: BufferGeometry;
   readonly sourceCurrent: () => boolean;
+  readonly world: Object3D["matrixWorld"];
   readonly bounds: Box3;
   readonly slots: readonly number[];
   readonly wide: boolean;
@@ -268,7 +269,7 @@ export function createWorldComponentPreview(vertexIds: readonly number[]) {
       const determinant = world.determinant();
       if (!Number.isFinite(determinant) || determinant === 0 || !world.elements.every(Number.isFinite) || !pivot.every(Number.isFinite)) return false;
     }
-    const local = world.clone().invert();
+    const local = world.clone();
     const point = new Vector3(), pivotPoint = new Vector3().fromArray(pivot);
     const factors = new Vector3(), translation = new Vector3(), rotation = new Quaternion();
     const orientation = new Quaternion(), inverseOrientation = new Quaternion();
@@ -332,11 +333,18 @@ export function createWorldComponentPreview(vertexIds: readonly number[]) {
         preview.boundingSphere = bounds.getBoundingSphere(new ThreeSphere());
         try {
           const uploads = yield* worldComponentUploads(preview, slots, wide, normalFaces);
-          copy = { original, preview, source, sourceCurrent, bounds, slots, wide, normalFaces, uploads };
+          copy = { original, preview, source, sourceCurrent, world: node.matrixWorld.clone(), bounds, slots, wide, normalFaces, uploads };
           targets.set(node, copy);
         } finally {
           if (!copy) preview.dispose();
         }
+      }
+      node.updateWorldMatrix(true, false);
+      const drawWorld = copy.world.copy(node.matrixWorld);
+      if (delta) {
+        const determinant = drawWorld.determinant();
+        if (!Number.isFinite(determinant) || determinant === 0 || !drawWorld.elements.every(Number.isFinite)) return false;
+        local.copy(drawWorld).invert();
       }
       const source = copy.source.getAttribute("position");
       const target = copy.preview.getAttribute("position");
@@ -348,7 +356,7 @@ export function createWorldComponentPreview(vertexIds: readonly number[]) {
         const index = copy.slots[slot]!;
         point.fromBufferAttribute(source, index);
         if (delta) {
-          point.applyMatrix4(world);
+          point.applyMatrix4(drawWorld);
           if (delta.kind === "translate") point.add(translation);
           if (delta.kind === "rotate") point.sub(pivotPoint).applyQuaternion(rotation).add(pivotPoint);
           if (delta.kind === "scale") point.sub(pivotPoint).applyQuaternion(inverseOrientation).multiply(factors).applyQuaternion(orientation).add(pivotPoint);
@@ -423,6 +431,8 @@ export function createWorldComponentPreview(vertexIds: readonly number[]) {
       while (parent && parent !== ready.root) parent = parent.parent;
       const source = node.userData.worldComponentLineSource ?? copy.original;
       if (!parent || source !== copy.source || node.geometry !== (live.get(node)?.preview ?? copy.original) || !copy.sourceCurrent()) return false;
+      node.updateWorldMatrix(true, false);
+      if (!copy.world.equals(node.matrixWorld)) return false;
     }
     for (const node of live.keys()) if (!spare.has(node)) return false;
     return true;

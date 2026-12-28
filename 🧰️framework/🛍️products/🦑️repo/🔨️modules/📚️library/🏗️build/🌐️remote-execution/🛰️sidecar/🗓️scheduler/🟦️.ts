@@ -11,6 +11,7 @@ import {httpRemoteExecutionContentV1} from "../../🗄️content/🟦️.ts";
 import {startRemoteExecutionServerV1,type RemoteExecutionServerV1} from "../../🖥️server/🟦️.ts";
 import {readRemoteExecutionPolicyV1} from "../../🟦️.ts";
 import {readSchedulerJournalV1,readSchedulerJournalWriterV1,schedulerHandoffPathV1,schedulerJournalSupersededV1,takeSchedulerHandoffV1,writeSchedulerHandoffV1,writeSchedulerJournalV1} from "../../🗓️scheduler/📓️journal/🟦️.ts";
+import {schedulerDrainPathV1,schedulerDrainReaderV1} from "../../🗓️scheduler/🚰️drain/🟦️.ts";
 import {openCounterLedgerV1} from "../../../📈️counter-ledger/🟦️.ts";
 import {schedulerMetricsSourcesV1,startFleetScopeMetricsV1} from "../📈️metrics/🟦️.ts";
 import {type RemoteExecutionSidecarContextV1,sleep,remoteExecutionPortsV1,settleSidecarSuccessorV1} from "../🧰️shared/🟦️.ts";
@@ -41,7 +42,7 @@ export async function runScheduler(context:RemoteExecutionSidecarContextV1):Prom
  const running:RemoteExecutionServerV1=await startRemoteExecutionServerV1({
   host:address,grpcPort:ports.grpc,workerPort:ports.worker,reusePort:true,content:httpRemoteExecutionContentV1({endpoint:cacheUrl,retries:OFFLOAD_POLICY_V1.limits.contentRetries,retryAfterCapMilliseconds:OFFLOAD_POLICY_V1.limits.contentRetryAfterCapMilliseconds,retryWindowMilliseconds:OFFLOAD_POLICY_V1.limits.contentRetryWindowMilliseconds,fetch:remoteCacheFetchV1(environment,{root:context.root})}),cacheUrl,tokens:{},gate,maximumWorkers:server.maximumWorkers,maximumRequestBytes:server.maximumRequestBytes,advertise:shown,
   maximumMessageBytes:server.maximumMessageBytes,maximumBatchBytes:server.maximumBatchBytes,
-  scheduler:{unmatchedSeconds:server.unmatchedSeconds,lingerSeconds:server.lingerSeconds,leaseSeconds:server.leaseSeconds,maximumAttempts:server.maximumAttempts,defaultActionSeconds:server.defaultActionSeconds,maximumActionSeconds:server.maximumActionSeconds,maximumQueued:server.maximumQueued,heartbeatSeconds:policy.worker.heartbeatSeconds,pollSeconds:policy.worker.pollSeconds,loadExpireSeconds:server.loadExpireSeconds,refusalCooldownSeconds:server.refusalCooldownSeconds,resumeGraceSeconds:server.resumeGraceSeconds,restore,ledger,onChange:changed,language:"none"},
+  scheduler:{unmatchedSeconds:server.unmatchedSeconds,lingerSeconds:server.lingerSeconds,leaseSeconds:server.leaseSeconds,maximumAttempts:server.maximumAttempts,defaultActionSeconds:server.defaultActionSeconds,maximumActionSeconds:server.maximumActionSeconds,maximumQueued:server.maximumQueued,heartbeatSeconds:policy.worker.heartbeatSeconds,pollSeconds:policy.worker.pollSeconds,loadExpireSeconds:server.loadExpireSeconds,refusalCooldownSeconds:server.refusalCooldownSeconds,resumeGraceSeconds:server.resumeGraceSeconds,restore,ledger,onChange:changed,language:"none",drains:schedulerDrainReaderV1({path:schedulerDrainPathV1(context.root),say:line=>say(`scheduler drain: ${line}`)})},
   onEvent:event=>{if(event.stage!=="submitted"&&event.stage!=="completed"&&event.stage!=="assigned")say(`scheduler ${event.stage}: ${event.detail}`);},
  });
  service=running;changed();

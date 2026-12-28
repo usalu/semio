@@ -17,7 +17,7 @@ import graphlib from "graphlib";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PlaygroundBootPlanner, expandPluginRegistry, orderPluginRegistryEntries, createMemoryStoragePort, type PluginCatalog } from "@semio-tech/framework";
-import { admitWgpuPluginModules, prepareWgpuPluginModules, assertWgpuPluginPlan } from "@semio-tech/framework-renderer-wgpu/plugin-modules";
+import { admitWgpuPluginModules, prepareWgpuPluginModules, assertWgpuPluginPlan, createWgpuOnDemandActivator } from "@semio-tech/framework-renderer-wgpu/plugin-modules";
 import pluginModulesFixture from "../🧫️fixtures/🧩️plugin-modules/🔣️.json";
 import pluginModulesSchema from "../../🧬️schema/🧩️plugin-modules/🔣️.json";
 import fixture from "../🧫️fixtures/🪆️embedded-mount/🔣️.json";
@@ -474,6 +474,31 @@ describe("explicit embedded plugin registry admission", () => {
         expect(graphlib.alg.topsort(graph)).toEqual(row.expected);
         expect(orderPluginRegistryEntries(react).order.map(module => module.pluginId)).toEqual(row.expected);
       }
+    }
+  });
+
+  it("defers pre-read modules until demand and starts required edges first", async () => {
+    for (const scenario of pluginModulesFixture.deferredBoot) {
+      const modules = [{ pluginId: "gis", moduleUrl: "https://example.test/gis.js" }, { pluginId: "stdio", moduleUrl: "https://example.test/stdio.js" }];
+      const catalog: PluginCatalog = { ...emptyPluginCatalog, plugins: [
+        { pluginId: "gis", wasmOut: modules[0]!.moduleUrl, role: "plugin", contributes: [], consumes: [], dependsOn: ["stdio"] },
+        { pluginId: "stdio", wasmOut: modules[1]!.moduleUrl, role: "plugin", contributes: [], consumes: [], dependsOn: [], activationEvents: ["on-artifact:markdown"] },
+      ] };
+      const descriptor = async (id: string) => describedModule(id, id === "gis" ? [{ pluginId: "stdio", version: "=1.0.0", ...(scenario.activation === "on-demand" ? { activation: "on-demand" as const } : {}) }] : []);
+      const prepared = await prepareWgpuPluginModules(catalog, modules, authoredReceiptSource, { ...(scenario.selection === "all" ? {} : { bootVariant: "gis" }), readDescriptor: descriptor });
+      const plan = new PlaygroundBootPlanner(prepared.catalog, "gis", undefined, scenario.selection === "all" ? "all" : "variant").finish();
+      assertWgpuPluginPlan(plan, prepared, scenario.selection === "all" ? "all" : "variant");
+      expect(plan.plugins.map(row => row.pluginId)).toEqual(scenario.boot);
+      const graph = new graphlib.Graph({ directed: true });
+      for (const id of scenario.boot) graph.setNode(id);
+      if (scenario.activation === "required") graph.setEdge("stdio", "gis");
+      expect(graphlib.alg.topsort(graph)).toEqual(scenario.boot);
+      const mounted: string[] = [];
+      const activator = createWgpuOnDemandActivator(prepared, authoredReceiptSource, { mounted: plan.plugins, readDescriptor: descriptor, mount: async id => { mounted.push(id); } });
+      const first = await activator.request({ kind: "event", event: "on-artifact:markdown" });
+      await activator.request({ kind: "event", event: "on-artifact:markdown" });
+      expect(first.active).toEqual(scenario.demand);
+      expect(mounted).toEqual(scenario.demand);
     }
   });
 

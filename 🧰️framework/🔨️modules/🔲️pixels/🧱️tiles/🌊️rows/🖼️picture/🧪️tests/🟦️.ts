@@ -5,6 +5,38 @@ import sharp from "sharp";
 import { ReadJob } from "../../../🟦️.ts";
 import { PictureTilesJob, pictureLayout } from "../🟦️.ts";
 import fixture from "./🧫️fixtures/🔣️.json";
+import large from "../../../🧪️tests/🧫️fixtures/🌅large.json";
+
+test("streams PNG rows above the editor pixel cap", async () => {
+  const image = sharp({ create: { width: large.width, height: large.height, channels: 4, background: { r: large.red, g: large.green, b: large.blue, alpha: large.alpha / 255 } } });
+  const patches = await Promise.all(large.patches.map(async patch => ({ input: await sharp({ create: { width: patch.width, height: patch.height, channels: 4, background: { r: patch.red, g: patch.green, b: patch.blue, alpha: 1 } } }).png().toBuffer(), left: patch.left, top: patch.top })));
+  const data = await image.composite(patches).png().toBuffer();
+  const expected = await sharp(data).ensureAlpha().raw().toBuffer();
+  const blobs = new Map<string, Uint8Array>();
+  const job = new PictureTilesJob(data, 32);
+  while (!job.result) job.step(blobs, 64);
+  expect(job.progress.pixels).toBe(large.width * large.height);
+  const output = new Uint8Array(expected.length);
+  const read = new ReadJob(job.result, { x: 0, y: 0, width: large.width, height: large.height });
+  while (!read.progress.done) read.step(output, blobs, 64);
+  expect(Buffer.from(output).equals(expected)).toBe(true);
+}, 120_000);
+
+test("streams baseline JPEG rows above the editor pixel cap", async () => {
+  const image = sharp({ create: { width: large.width, height: large.height, channels: 3, background: { r: large.red, g: large.green, b: large.blue } } });
+  const data = await image.jpeg({ quality: 90, chromaSubsampling: "4:4:4" }).toBuffer();
+  const expected = await sharp(data).ensureAlpha().raw().toBuffer();
+  const blobs = new Map<string, Uint8Array>();
+  const job = new PictureTilesJob(data, 32);
+  while (!job.result) job.step(blobs, 64);
+  expect(job.progress.pixels).toBe(large.width * large.height);
+  const output = new Uint8Array(expected.length);
+  const read = new ReadJob(job.result, { x: 0, y: 0, width: large.width, height: large.height });
+  while (!read.progress.done) read.step(output, blobs, 64);
+  let maximum = 0;
+  for (let at = 0; at < output.length; at++) maximum = Math.max(maximum, Math.abs(output[at]! - expected[at]!));
+  expect(maximum).toBeLessThanOrEqual(6);
+}, 120_000);
 
 const bytes = (base64: string) => Uint8Array.from(Buffer.from(base64, "base64"));
 
@@ -36,3 +68,4 @@ test("a truncated file never yields a result", () => {
 test("anything else is refused before decoding", () => {
   expect(() => new PictureTilesJob(new Uint8Array(64), 32)).toThrow(/Unreadable/);
 });
+

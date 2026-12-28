@@ -10,7 +10,7 @@ type Puzzle2dDiff {
   meta: Puzzle2dMetaPatch @state(class: ARTIFACT)
 }
 
-type Puzzle2dKindCompatibilityKey { source: String! target: String! }
+type Puzzle2dKindCompatibilityKey { source: String! target: String! catalogId: String ruleId: String }
 type Puzzle2dHandlePatch { handleKind: String angle: Float radius: Float color: String iconKind: String scale: Float visible: Boolean locked: Boolean }
 type Puzzle2dNodePatch { nodeKind: String shape: String x: Float y: Float radius: Float width: Float height: Float text: String iconKind: String root: Boolean scale: Float visible: Boolean locked: Boolean anchor: Puzzle2dNodeAnchor handles: Puzzle2dHandlesDelta }
 type Puzzle2dEdgePatch { source: String target: String edgeKind: String gap: Float shift: Float rise: Float rotation: Float turn: Float tilt: Float x: Float y: Float sourceTip: String targetTip: String visible: Boolean locked: Boolean }

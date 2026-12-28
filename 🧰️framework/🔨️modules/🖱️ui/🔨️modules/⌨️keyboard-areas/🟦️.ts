@@ -1,3 +1,4 @@
+import { shellOwnsInputV1 } from "../🐚️shell-input/🟦️.ts";
 import table from "./🔣️.json";
 
 /** ⌨️ One stop of the shell's Tab order: a chrome control, a window's own stop or a surface with Tab stops of its own. */
@@ -41,15 +42,24 @@ export function keyboardBackTargetV1(target: Element, canvas: () => HTMLElement 
   const header = target.closest('[data-slot="tree-section-wrapper"]')?.querySelector<HTMLElement>('[role="button"][aria-expanded]');
   if (header && !header.contains(target)) return header;
   const panel = target.closest('[data-slot="panel"]');
+  if (panel === target) return null;
   if (panel) return (target.matches('[role="tab"]') ? null : panel.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')) ?? canvas();
   const host = target.closest<HTMLElement>("[data-dock-window-host]");
   return host ? (host.querySelector<HTMLElement>('[role="application"]') ?? host) : null;
 }
 
 /** ⎋️ Performs {@link keyboardBackTargetV1} inside `shell`, preferring the canvas that last had focus; `true` when focus moved. */
-export function keyboardStepBackV1(shell: Element, target: EventTarget | null, lastCanvas: HTMLElement | null): boolean {
-  if (!target || !("closest" in target)) return false;
-  const back = keyboardBackTargetV1(target as Element, () => (lastCanvas?.isConnected ? lastCanvas : (shell.querySelector<HTMLElement>('[data-dock-window-host] [role="application"]') ?? shell.querySelector<HTMLElement>("[data-dock-window-host]"))));
-  back?.focus();
-  return back !== null;
+export function keyboardStepBackV1(shell: HTMLElement, target: EventTarget | null, lastCanvas: HTMLElement | null): boolean {
+  if (!(target instanceof Element) || !shellOwnsInputV1(shell, target)) return false;
+  const local = (element: HTMLElement) => shellOwnsInputV1(shell, element);
+  const back = keyboardBackTargetV1(target, () => {
+    if (lastCanvas?.isConnected && local(lastCanvas)) return lastCanvas;
+    for (const selector of ['[data-dock-window-host] [role="application"]', "[data-dock-window-host]"]) {
+      for (const candidate of shell.querySelectorAll<HTMLElement>(selector)) if (local(candidate)) return candidate;
+    }
+    return null;
+  });
+  if (!back || !local(back) || back === shell.ownerDocument.activeElement) return false;
+  back.focus();
+  return shell.ownerDocument.activeElement === back;
 }

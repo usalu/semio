@@ -16,6 +16,7 @@ workspace = true
 path = "🦀️.rs"
 
 [dependencies]
+semio-s-artifact-gis-gisterrain-snapshot = { path = "../../../📸️snapshot/📦️packages/🦀️rust" }
 pack = { workspace = true }
 semio-framework = { workspace = true }
 semio-framework-2d = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/📦️packages/🦀️rust" }
@@ -64,9 +65,10 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 
 [features]
-test-support = []
+test-support = ["semio-s-artifact-gis-gisterrain-snapshot/test-support"]
 
 [dev-dependencies]
+semio-s-artifact-gis-gisterrain-snapshot = { path = "../../../📸️snapshot/📦️packages/🦀️rust", features = ["test-support"] }
 semio-os-store-test-support = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
 semio-framework-test-fixtures = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
 gltf = { version = "1.4.1", default-features = false, features = ["import", "utils"] }

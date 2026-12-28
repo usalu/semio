@@ -1,0 +1,34 @@
+{
+  "valid": [
+    {
+      "version": 1,
+      "mode": "release",
+      "graph": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  ],
+  "invalid": [
+    {
+      "version": 1,
+      "mode": "prototype",
+      "graph": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "version": 1,
+      "mode": "release",
+      "graph": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "version": 1,
+      "mode": "release",
+      "graph": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "extra": true
+    }
+  ],
+  "outputCounts": [
+    1,
+    1,
+    1,
+    1,
+    7
+  ]
+}

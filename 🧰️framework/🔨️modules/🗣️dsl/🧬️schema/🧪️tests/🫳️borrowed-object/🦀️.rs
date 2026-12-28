@@ -124,7 +124,20 @@ fn sqlite_snapshot_native_borrowed_tagged_cursor_uses_actual_four_family_views_a
  let source=TaggedCursorRecord{many:vec![variant("document"),variant("blob")],nested:vec![variant("blob"),variant("document")],maybe:Some(variant("document")),required:Box::new(variant("blob"))};
  let output=std::process::Command::new("bun").args(["-e",r#"import{Database}from"bun:sqlite";const f=JSON.parse(process.argv[1]);if(Buffer.byteLength(f.text,"utf8")!==f.textBytes)throw Error("closed tagged corpus");const db=new Database(":memory:");try{db.run("CREATE TABLE projection(slot INTEGER,ordinal INTEGER,tag TEXT,value TEXT)");for(const[slot,item]of f.slots.entries())for(const[ordinal,tag]of item.variants.entries())db.run("INSERT INTO projection VALUES(?,?,?,?)",[slot,ordinal,tag,f.text]);console.log(JSON.stringify(db.query("SELECT slot,ordinal,tag,value,length(CAST(value AS BLOB)) AS bytes FROM projection ORDER BY slot,ordinal").all()));}finally{db.close();}"#]).arg(fixture.to_string()).output().unwrap();assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));let rows:serde_json::Value=serde_json::from_slice(&output.stdout).unwrap();
  for row in rows.as_array().unwrap(){let slot=row["slot"].as_u64().unwrap()as usize;let ordinal=row["ordinal"].as_u64().unwrap()as usize;let block=fixture["slots"][slot]["block"].as_bool().unwrap();let mut path=vec![slot];if block{assert!(matches!(DslField::projection_view(&source,&path).unwrap(),V::Block));path.push(0);}assert!(matches!(DslField::projection_view(&source,&path).unwrap(),V::Statements(n)if n==fixture["slots"][slot]["variants"].as_array().unwrap().len()));assert_eq!(DslField::projection_key(&source,&path,ordinal).unwrap(),row["tag"].as_str().unwrap());path.push(ordinal);assert!(matches!(DslField::projection_view(&source,&path).unwrap(),V::Record(ids)if ids==[0]));path.push(0);let V::Text(projected)=DslField::projection_view(&source,&path).unwrap()else{panic!("actual variant text")};assert_eq!(projected,row["value"].as_str().unwrap());assert_eq!(projected.len(),row["bytes"].as_u64().unwrap()as usize);
-  let original=match slot{0=>&source.many[ordinal],1=>&source.nested[ordinal],2=>source.maybe.as_ref().unwrap(),3=>source.required.as_ref(),_=>unreachable!()};let original=match original{TaggedCursorVariant::Document{text}|TaggedCursorVariant::Blob{text}=>text};assert_eq!(projected.as_ptr(),original.as_ptr(),"tagged projection borrows the original backing");
+  use crate::native_encoding::{FieldProjectionSource,VariantProjection};
+  let tag=row["tag"].as_str().unwrap();
+  let tag_path=&path[..path.len()-2];
+  let view=DslField::projection_key_view(&source,tag_path,ordinal).unwrap();
+  assert_eq!(view.len(),tag.len());
+  assert!(tag.bytes().enumerate().all(|(offset,byte)|view.byte_at(offset)==Some(byte)));
+  assert!(source.projection_key_work_demand(tag_path,ordinal).unwrap()>0);
+  assert!(source.projection_work_demand(&path).unwrap()>0);
+  let variant=match slot{0=>&source.many[ordinal],1=>&source.nested[ordinal],2=>source.maybe.as_ref().unwrap(),3=>source.required.as_ref(),_=>unreachable!()};
+  let borrowed=VariantProjection::new(variant);
+  assert!(borrowed.projection_work_demand(&[0]).unwrap()>0);
+  assert!(matches!(borrowed.projection_view(&[0]).unwrap(),V::Text(value) if value==projected));
+  let original=match variant{TaggedCursorVariant::Document{text}|TaggedCursorVariant::Blob{text}=>text};
+  assert_eq!(projected.as_ptr(),original.as_ptr(),"tagged projection borrows the original backing");
  }
  const FIELDS:&[F]=&[F::new(0,"many",H::Statements(&[("document",tagged_cursor_document),("blob",tagged_cursor_blob)])),F::new(1,"nested",H::Block(tagged_cursor_statements)),F{optional:true,..F::new(2,"maybe",H::Block(tagged_cursor_statements))},F::new(3,"required",H::Block(tagged_cursor_statements))];let spec=crate::BorrowedRecordSpec{keyword:None,layout:RecordLayout::Inline,fields:FIELDS};let ordinary=print(&source.__dsl_to_record(),&TaggedCursorRecord::__dsl_spec(),JoinMode::Document);
  let mut accept=|_|true;let mut control=NativeEncodeControl::new(0,&mut accept);let(result,requests)=observe_requests(||crate::measure_print_borrowed(&source,&spec,ordinary.len(),&mut control));assert_eq!(result.unwrap(),ordinary.len());assert_eq!(requests.bytes,0);assert_eq!(control.owned_bytes(),0);

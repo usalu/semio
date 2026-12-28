@@ -63,7 +63,7 @@ test("a blank IFC4.3 document authors a contained wall in one reversible edit", 
     await page.locator("#redo").click();
     expect(await download()).toEqual(resized);
     expect(await captureIfcViewport(view)).toEqual(resizedPixels);
-    await writeFile(join(import.meta.dirname, "🗑️generated/prototype-authored-wall.ifc"), authored);
+    await writeFile(join(process.env.IFC_CAPTURE_DIR ?? join(import.meta.dirname, "🗑️generated"), "prototype-authored-wall.ifc"), authored);
     await page.locator("#file").setInputFiles({ name: "authored-wall.ifc", mimeType: "application/x-ifc", buffer: authored });
     await entity.locator("option").filter({ hasText: "IFCWALL" }).waitFor({ state: "attached" });
     await entity.selectOption({ label: (await entity.locator("option").filter({ hasText: "IFCWALL" }).textContent())! });

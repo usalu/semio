@@ -1,0 +1,35 @@
+[
+  {
+    "tasks": []
+  },
+  {
+    "tasks": [
+      "@semio-tech/framework-os-dev:static-assets:release"
+    ]
+  },
+  {
+    "tasks": [
+      "semio-framework-os-flow-browser-package:wasm:release"
+    ]
+  },
+  {
+    "tasks": [
+      "@semio-tech/framework-os-dev:static-assets:release",
+      "semio-framework-os-flow-browser-package:wasm:release",
+      "unrelated:build:dev"
+    ]
+  },
+  {
+    "tasks": [
+      "semio-framework-os-flow-browser-package:wasm:release",
+      "@semio-tech/framework-os-dev:static-assets:release",
+      "semio-framework-os-flow-browser-package:wasm:release"
+    ]
+  },
+  {
+    "tasks": [
+      "semio-framework-os-flow-browser-package:wasm:dev",
+      "@semio-tech/framework-os-dev:static-assets:release"
+    ]
+  }
+]

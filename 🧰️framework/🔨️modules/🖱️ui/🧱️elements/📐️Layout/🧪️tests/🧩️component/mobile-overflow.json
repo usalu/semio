@@ -1,0 +1,10 @@
+{
+  "sizes": [680, 320, 224, 390],
+  "height": 420,
+  "touchMinimum": 44,
+  "seam": 0,
+  "labels": {
+    "en": ["Drawing", "Properties", "Import and export", "Project configuration", "History", "Document settings and collaboration preferences"],
+    "de": ["Zeichnung", "Eigenschaften", "Import und Export", "Projektkonfiguration", "Verlauf", "Dokumenteinstellungen und Zusammenarbeit"]
+  }
+}

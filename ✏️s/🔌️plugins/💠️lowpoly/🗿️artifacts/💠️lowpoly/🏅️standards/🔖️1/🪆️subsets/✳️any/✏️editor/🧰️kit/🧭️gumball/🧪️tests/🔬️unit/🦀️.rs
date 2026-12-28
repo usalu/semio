@@ -42,7 +42,35 @@ fn component_bounds_pivot_matches_the_document_space_fixture() {
     for row in fixture["boundsPivots"].as_array().unwrap() {
         let object = LowpolyTransform { position: triple(&row["position"]).map(|value| value as f32), rotation: triple(&row["rotation"]).map(|value| value as f32), scale: triple(&row["scale"]).map(|value| value as f32) };
         let points: Vec<_> = row["points"].as_array().unwrap().iter().map(triple).collect();
-        let actual = LowpolyPivot::Bounds.component_pivot_in_mesh(&object, &points, None);
+        let mut reads = 0;
+        let actual = LowpolyPivot::Bounds.component_pivot_in_mesh_iter(&object, points.iter().copied().inspect(|_| reads += 1), None);
+        assert_eq!(reads, points.len());
+        assert_eq!(actual, LowpolyPivot::Bounds.component_pivot_in_mesh(&object, &points, None));
         assert!(actual.into_iter().zip(triple(&row["local"])).all(|(value, expected)| (value - expected).abs() < 1e-8), "{actual:?}");
+    }
+}
+
+#[test]
+fn pivot_streams_large_selections_only_when_the_mode_needs_positions() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("../🔣️.json")).unwrap();
+    let data = &law["pivotStreams"];
+    let triple = |value: &serde_json::Value| std::array::from_fn(|axis| value[axis].as_f64().unwrap());
+    for row in data["samples"].as_array().unwrap() {
+        let pivot = match row["kind"].as_str().unwrap() {
+            "median" => LowpolyPivot::Median,
+            "bounds" => LowpolyPivot::Bounds,
+            "origin" => LowpolyPivot::Origin,
+            "last" => LowpolyPivot::Last,
+            "world" => LowpolyPivot::World,
+            invalid => panic!("{invalid}"),
+        };
+        let mut reads = 0;
+        let points = (0..data["points"].as_u64().unwrap()).map(|index| {
+            reads += 1;
+            let x = index as f64;
+            [x, 3.0 * x + 1.0, -x]
+        });
+        assert_eq!(pivot.of_iter(points, triple(&data["origin"]), Some(triple(&data["last"])), [0.0; 3]), triple(&row["expected"]));
+        assert_eq!(reads, row["reads"].as_u64().unwrap());
     }
 }

@@ -3,6 +3,7 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | World3dHost}, which re-exports every public name below so import specifiers stay unchanged.
  */
 
+import type { PreviewChannel } from "../../🛠️ShellHelpers/👻️preview-peers/🟦️.ts";
 import { useEffect, useState } from "../../⚛️react-port/🟦️.ts";
 // #region 🔌️Adapters
 import {
@@ -508,7 +509,7 @@ export type WorldGumballTransformPreview = {
 };
 
 /** 🧲️ Live gumball transform previews keyed by controller so every sibling World3d pane paints the same in-progress move/rotate before the plugin round-trip commits it. */
-const worldGumballTransformPreviewByController = new Map<string, WorldGumballTransformPreview>();
+const worldGumballTransformPreviewByController = new Map<PreviewChannel, WorldGumballTransformPreview>();
 const worldGumballTransformPreviewListeners = new Set<() => void>();
 
 function gumballPosesEqual(a: GumballPose, b: GumballPose): boolean {
@@ -540,17 +541,17 @@ export function subscribeWorldGumballTransformPreview(listener: () => void): () 
 }
 
 /** 🧲️ Returns the live gumball preview for `controllerId`, or `null` outside an in-progress gesture. */
-export function getWorldGumballTransformPreview(controllerId: string): WorldGumballTransformPreview | null {
+export function getWorldGumballTransformPreview(controllerId: PreviewChannel): WorldGumballTransformPreview | null {
   return worldGumballTransformPreviewByController.get(controllerId) ?? null;
 }
 
 /** 🧲️ SSR snapshot for {@link useSyncExternalStore}; gumball gestures never hydrate in progress. */
-export function getWorldGumballTransformPreviewServerSnapshot(_controllerId: string): WorldGumballTransformPreview | null {
+export function getWorldGumballTransformPreviewServerSnapshot(_controllerId: PreviewChannel): WorldGumballTransformPreview | null {
   return null;
 }
 
 /** 🧲️ Publishes an in-progress gumball transform to every World3d pane using the same controller. */
-export function setWorldGumballTransformPreview(controllerId: string, preview: WorldGumballTransformPreview | null): void {
+export function setWorldGumballTransformPreview(controllerId: PreviewChannel, preview: WorldGumballTransformPreview | null): void {
   const previous = worldGumballTransformPreviewByController.get(controllerId) ?? null;
   if (worldGumballTransformPreviewsEqual(previous, preview)) return;
   if (preview) worldGumballTransformPreviewByController.set(controllerId, preview);
@@ -559,7 +560,7 @@ export function setWorldGumballTransformPreview(controllerId: string, preview: W
 }
 
 /** 🧲️ Clears a preview only when `sourceId` still owns it, preventing an idle sibling pane from cancelling the active pane's gesture. */
-export function clearWorldGumballTransformPreview(controllerId: string, sourceId?: string): void {
+export function clearWorldGumballTransformPreview(controllerId: PreviewChannel, sourceId?: string): void {
   const current = worldGumballTransformPreviewByController.get(controllerId);
   if (!current || (sourceId && current.sourceId !== sourceId)) return;
   setWorldGumballTransformPreview(controllerId, null);

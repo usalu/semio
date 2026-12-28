@@ -11,6 +11,10 @@ import json
 import math
 from pathlib import Path
 
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import engine
+
 HERE = Path(__file__).resolve().parent
 TICKET = HERE.parent
 ROOT = TICKET.parents[6]
@@ -160,7 +164,8 @@ class Fig:
 
     def __init__(self, slug, folder, scale, pen=None):
         self.slug, self.folder, self.scale, self.pen = slug, folder, scale, pen
-        study = json.loads((STUDY / f"study-{slug}.json").read_text())
+        cache = STUDY / f"study-{slug}.json"
+        study = json.loads(engine.cached(cache, folder, HERE / "retro-c-study.ts", folder, str(cache)).read_text(encoding="utf-8"))
         self.rest = study["rest"]
         self.materials = set(study["materials"])
         self.views = {v: [] for v in VIEWS}
@@ -360,10 +365,10 @@ class Fig:
     # ── file ──
 
     def write(self, drawn, modelled, notes=None):
-        target = CATALOG / self.folder / "🎭️styles" / "retro" / "🔣️.json"
+        published, target = engine.rendition(self.folder, "retro")
         key = str(self.scale)
-        if target.exists():
-            document = json.loads(target.read_text())
+        if published.exists():
+            document = json.loads(published.read_text(encoding="utf-8"))
         else:
             if notes is None:
                 raise SystemExit(f"{self.slug}: the first scale written states the provenance notes")

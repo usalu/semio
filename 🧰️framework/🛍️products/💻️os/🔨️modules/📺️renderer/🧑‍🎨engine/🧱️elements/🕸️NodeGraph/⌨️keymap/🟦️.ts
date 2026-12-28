@@ -1,3 +1,4 @@
+import { editorMenuKey } from "../../⌨️editor-input/menu.ts";
 /** ⌨️ What one key press means on a node-graph surface beyond the arrow, Enter and Escape navigation of the diagram keyboard law. Undo, redo and the clipboard are not listed: they belong to the shell's history chords and the browser's clipboard events.
  *
  * 🧱️ Child module of {@link ../🟦️.tsx | NodeGraph}.
@@ -67,7 +68,7 @@ export function graphKeyIntent(press: GraphKeyPress): GraphKeyIntent | null {
     if (press.shiftKey) return null;
     return key === "a" ? { kind: "selectAll" } : key === "d" ? { kind: "duplicate" } : key === "e" ? { kind: "disable" } : null;
   }
-  if (press.key === "ContextMenu" || (press.key === "F10" && press.shiftKey)) return { kind: "menu" };
+  if (editorMenuKey(press)) return { kind: "menu" };
   if (press.key === "?") return { kind: "help" };
   if (press.shiftKey && (press.code === "Digit0" || press.key === ")")) return { kind: "fit", scope: "selection" };
   if (press.key === "+" || press.key === "=") return { kind: "zoom", direction: 1 };

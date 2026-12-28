@@ -1,0 +1,5 @@
+# Host identity fixture recovery
+
+The missing neutral `🔣️partition-identity.json` was recovered from g1-m08, m14, m15, m16, m17 and m20, all with the same 835-byte SHA-256 `a2f1798744f72d2841e73b27dc2b9c6b02ec88fa3658a3b87e70d47575947bb9`. Those peers have an older consumer; the live consumer differs. Its SQLite oracle and the live `validateHostPartitionIdentityV1` owner both require the implementation digest to equal the door digest. The recovered first and last cases contradicted that current contract.
+
+Run 20261228T045258314Z-55307-h19xvy failed the first vector (9 pass, 1 fail). The first and last implementation fields were exchanged so the valid and invalid examples each match the current owner and independent SQLite oracle; the resulting fixture SHA-256 is `d48040ae72957e84faff813583613a70a31a15732b40936e7d2b1ef80295cd2d`. Run 20261228T045342601Z-56658-lycuz2 passed the complete focused host identity suite via `repo tools exec --light bun -- test` (10 tests, 61 assertions). No source owner or full build was changed.

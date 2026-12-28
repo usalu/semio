@@ -1,0 +1,32 @@
+[
+  {
+    "window": "a::b::view",
+    "ids": [
+      "a",
+      "a::b"
+    ],
+    "expected": "a::b"
+  },
+  {
+    "window": "a::view",
+    "ids": [
+      "a",
+      "aa"
+    ],
+    "expected": "a"
+  },
+  {
+    "window": "abc",
+    "ids": [
+      "a"
+    ],
+    "expected": null
+  },
+  {
+    "window": "a::b",
+    "ids": [
+      "a::b"
+    ],
+    "expected": null
+  }
+]

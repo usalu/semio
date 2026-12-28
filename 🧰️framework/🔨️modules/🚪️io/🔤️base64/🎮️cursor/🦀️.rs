@@ -197,6 +197,11 @@ impl<'input> Base64DecodeCursor<'input> {
     pub fn output_capacity(&self) -> usize { self.output.as_ref().map_or(0, Vec::capacity) }
 
     /// 📤️ Moves the original result exactly once, only after complete reconstruction.
+    /// 🧾️ Borrows complete output for a parser while the original allocation remains owned by this read.
+    pub fn completed_output(&self) -> Option<&[u8]> {
+        self.complete.then(|| self.output.as_deref()).flatten()
+    }
+
     pub fn take_output(&mut self) -> Option<Vec<u8>> { if self.complete { self.output.take() } else { None } }
 
     /// 〽️ Transfers original custody to the caller's retirement mechanism without allocating or releasing.

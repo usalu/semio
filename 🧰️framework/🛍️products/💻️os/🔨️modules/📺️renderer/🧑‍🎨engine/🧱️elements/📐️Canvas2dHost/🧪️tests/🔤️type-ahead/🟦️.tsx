@@ -1,6 +1,7 @@
 /** ⌨️ Text typed after the release of a text press and before the editor arrives lands in the editor, never in a shortcut. */
 import { act, cleanup, fireEvent, render } from "@semio-tech/ui-react/test";
 import { afterEach, expect, it, vi } from "vitest";
+import cases from "../../../../🧪️tests/🪢️editor-controls/controls.json";
 import corpus from "../../../../../../../../../🔨️modules/🖱️ui/🎬️scene/🔤️text-overlay/🧪️tests/🧫️fixtures/🔣️.json" with { type: "json" };
 import { useRef } from "../../../⚛️react-port/🟦️.ts";
 import { observedCameraRefV1 } from "../../📷️camera-math/🟦️.ts";
@@ -69,6 +70,7 @@ it("keeps typed text when no editor arrives, offers to copy it and discards on E
     fireEvent.blur(buffer);
     expect(buffer.value).toBe("kept text");
     const [retry, copy] = [...view.container.querySelectorAll("button")];
+    expect(copy?.parentElement?.hasAttribute("data-shared-border-wrap")).toBe(true);
     fireEvent.click(copy!);
     expect(writeText).toHaveBeenCalledWith("kept text");
     fireEvent.click(retry!);
@@ -106,5 +108,29 @@ it("takes the focus back for a character, keeps it from every shortcut, and drop
     expect([document.activeElement === surface, heard]).toEqual([true, ["z", "v", "o"]]);
   } finally {
     document.removeEventListener("keydown", shortcuts);
+  }
+});
+
+it.each(cases.keys)("leaves %s in another pane while waiting for an editor", key => {
+  const view = render(<><Host layersJson={layers()} onDispatch={vi.fn()} /><input /></>);
+  const other = view.container.querySelector("input")!;
+  fireEvent.pointerUp(view.container.querySelector("canvas")!, { button: 0 });
+  other.focus();
+  expect(fireEvent.keyDown(other, { key })).toBe(true);
+  expect(document.activeElement).toBe(other);
+});
+
+it("leaves keyboard focus in another pane after the empty buffer expires", () => {
+  vi.useFakeTimers();
+  try {
+    const view = render(<><Host layersJson={layers()} onDispatch={vi.fn()} /><input /></>);
+    const other = view.container.querySelector("input")!;
+    fireEvent.pointerUp(view.container.querySelector("canvas")!, { button: 0 });
+    other.focus();
+    act(() => void vi.advanceTimersByTime(4 * CANVAS_TYPE_AHEAD_MILLISECONDS));
+    expect(document.activeElement).toBe(other);
+    expect(view.container.querySelector<HTMLElement>("[data-text-ahead-frame]")!.style.visibility).toBe("hidden");
+  } finally {
+    vi.useRealTimers();
   }
 });

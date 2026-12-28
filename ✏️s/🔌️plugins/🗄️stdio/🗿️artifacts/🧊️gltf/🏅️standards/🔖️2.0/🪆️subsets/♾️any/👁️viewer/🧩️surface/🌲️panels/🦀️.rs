@@ -51,13 +51,28 @@ pub fn input_row(id: &str, caption: &str, kind: InputKind, value: &str, controll
         None => input.try_on(Trigger::Change, action),
     }
     .map_err(|_| full())?;
-    ui::tree_item(label(caption)?).try_id(id).map_err(|_| full())?.try_child(input.try_build().map_err(|_| full())?).map_err(|_| full())?.try_build().map_err(|_| full())
+    let caption = label(caption)?;
+    let mut input = input.try_build().map_err(|_| full())?;
+    input.accessibility.label = Some(caption.clone());
+    ui::tree_item(caption).try_id(id).map_err(|_| full())?.try_child(input).map_err(|_| full())?.try_build().map_err(|_| full())
+}
+
+#[cfg(test)]
+#[test]
+fn input_accessible_name_matches_its_visible_caption() {
+    let labels: Vec<serde_json::Value> = serde_json::from_str(include_str!("🧪️tests/🔣️labels.json")).unwrap();
+    for row in labels {
+        let caption = row["caption"].as_str().unwrap();
+        let input = input_row("fixture", caption, InputKind::Text, "", "gltf", "gltfAppendRotationTrack", None).unwrap();
+        assert_eq!(input.children.iter().next().unwrap().accessibility.label, Some(label(caption).unwrap()), "{}", row["locale"]);
+    }
 }
 
 /// 🌳️ The outliner: search and folding, the scene and node tree, then the document's resources. Rows select in the shared domain; only the visible window of rows is built.
-pub fn outliner(snapshot: &GltfSnapshot, config: &GltfViewConfig, selected: &[String], windows: &TreeWindows<'_>, locale: Locale, controller: &'static str, editable: bool) -> UiAssemblyResult<BuiltNode> {
-    let folded = if config.query.trim().is_empty() { folded_of(config, snapshot.document.nodes.len()) } else { Vec::new() };
-    let rows = outline::search(outline::node_rows(&snapshot.document, &hidden_of(config, snapshot.document.nodes.len()), &folded, locale), &config.query);
+#[expect(clippy::too_many_arguments, reason = "the document, its view, and the window it is drawn in")]
+pub fn outliner(snapshot: &GltfSnapshot, document_id: &str, config: &GltfViewConfig, selected: &[String], windows: &TreeWindows<'_>, locale: Locale, controller: &'static str, editable: bool) -> UiAssemblyResult<BuiltNode> {
+    let folded = if config.query.trim().is_empty() { folded_of(config, document_id, snapshot.document.nodes.len()) } else { Vec::new() };
+    let rows = outline::search(outline::node_rows(&snapshot.document, &hidden_of(config, document_id, snapshot.document.nodes.len()), &folded, locale), &config.query);
     let resources = outline::search(outline::resource_rows(&snapshot.document, locale), &config.query);
     let row = |row: &outline::OutlineRow| {
         let indent = "\u{2003}".repeat(row.depth.min(24));

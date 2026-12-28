@@ -3,6 +3,22 @@ use std::io::Cursor;
 
 const TRIANGLE: &[u8] = include_bytes!("../🧫️fixtures/🔺️triangle.gltf");
 const CASES: &str = include_str!("../🧫️fixtures/🔣️assembly.json");
+const FILE_SET: &str = include_str!("../../../../../🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/📥️import/🧪️tests/file-set.json");
+
+#[test]
+fn gltf_companions_normalize_to_an_independently_readable_glb() {
+    let fixture: serde_json::Value = serde_json::from_str(FILE_SET).unwrap();
+    let document = fixture["document"].to_string();
+    let data: Vec<u8> = fixture["resources"][0]["bytes"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u8).collect();
+    let files = [("model.gltf", document.as_bytes()), ("mesh data.bin", data.as_slice())];
+    let bytes = normalize_gltf_file_set(&files).unwrap();
+    let (document, buffers, _) = gltf::import_slice(&bytes).unwrap();
+    let positions: Vec<f32> = document.meshes().next().unwrap().primitives().next().unwrap().reader(|buffer| Some(&buffers[buffer.index()])).read_positions().unwrap().flatten().collect();
+    let expected: Vec<f32> = fixture["positions"].as_array().unwrap().iter().map(|value| value.as_f64().unwrap() as f32).collect();
+    assert_eq!(positions, expected);
+    assert!(normalize_gltf_file_set(&files[..1]).is_err());
+    assert!(normalize_gltf_file_set(&[files[0], files[0], files[1]]).is_err());
+}
 
 fn array<const N: usize>(value: &serde_json::Value) -> [f64; N] {
     std::array::from_fn(|i| value[i].as_f64().unwrap())

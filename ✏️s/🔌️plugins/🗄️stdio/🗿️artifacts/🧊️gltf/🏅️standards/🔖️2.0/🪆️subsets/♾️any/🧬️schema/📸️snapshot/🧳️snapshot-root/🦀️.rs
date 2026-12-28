@@ -40,3 +40,7 @@ impl Default for GltfSnapshot {
     }
 }
 //#endregion 🔖️Snapshot
+
+#[cfg(test)]
+#[path = "🌐️retained-uri/🦀️.rs"]
+mod retained_uri;

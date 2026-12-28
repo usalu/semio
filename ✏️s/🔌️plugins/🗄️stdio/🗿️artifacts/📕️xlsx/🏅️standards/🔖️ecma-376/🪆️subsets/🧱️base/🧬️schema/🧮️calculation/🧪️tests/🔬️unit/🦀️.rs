@@ -1356,3 +1356,22 @@ fn subtotal_recalculates_sparse_ranges_against_authored_row_visibility() {
 fn sparse_lookup_uses_workbook_order_and_spreadsheet_patterns() {
     assert_formula_fixture(include_str!("../../../../🧪️tests/🧫️fixtures/🧮️formula-recalculation/sparse-lookups.json"));
 }
+
+#[test]
+fn iso_date_inputs_recalculate_using_workbook_epoch() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🔬️unit/iso-date.json")).unwrap();
+    for (date_1904, key) in [(false, "serial1900"), (true, "serial1904")] {
+        let cached = XlsxCellValue::Formula { expr: "A1+1".into(), cached: Some(Box::new(number(1.0))) };
+        let mut before = workbook_of(&[("S", &[("A1", number(0.0)), ("B1", cached)])]);
+        before.date_1904 = date_1904;
+        let mut after = before.clone();
+        after.sheets[0].cells.iter_mut().find(|cell| cell.row == 1 && cell.col == 0).unwrap().value = XlsxCellValue::IsoDate(law["date"].as_str().unwrap().into());
+        let (updates, incomplete) = recalculate_after_edit(&before, &after, &[], &[]);
+        assert!(!incomplete);
+        assert!(updates.iter().any(|cell| cell.row == 1 && cell.col == 1 && cell.cached == Some(number(law[key].as_f64().unwrap() + 1.0))));
+        after.sheets[0].cells.iter_mut().find(|cell| cell.row == 1 && cell.col == 0).unwrap().value = XlsxCellValue::IsoDate(law["offset"].as_str().unwrap().into());
+        let (updates, incomplete) = recalculate_after_edit(&before, &after, &[], &[]);
+        assert!(incomplete);
+        assert!(updates.iter().all(|cell| cell.cached != Some(number(law[key].as_f64().unwrap() + 1.0))));
+    }
+}

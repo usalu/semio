@@ -2,6 +2,44 @@
 
 use super::*;
 
+/// 🎯 Resolve the addressed instance before focus. Without either, only a unique owner may receive the action.
+#[cfg(not(target_arch = "wasm32"))]
+fn action_pane<'a>(kinds: &[&'a str], windows: &[(&'a str, &'a str)], requested: Option<&str>, focused: Option<&str>) -> Option<(&'a str, &'a str)> {
+    if windows.is_empty() {
+        let mut eligible = kinds.iter().copied().filter(|kind| requested.is_none_or(|id| id == *kind));
+        let kind = eligible.next()?;
+        return eligible.next().is_none().then_some((kind, kind));
+    }
+    let mut eligible = windows.iter().copied().filter(|(id, kind)| kinds.contains(kind) && requested.is_none_or(|target| target == *id));
+    if requested.is_none() {
+        if let Some(window) = eligible.clone().find(|(id, _)| Some(*id) == focused) {
+            return Some(window);
+        }
+    }
+    let window = eligible.next()?;
+    eligible.next().is_none().then_some(window)
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[test]
+fn actions_follow_the_addressed_pane_before_focus() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../../../../📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🌉️agent-artifact-route/🧪️fixtures/window-actions.json")).unwrap();
+    let mut kinds: Vec<_> = cases["declarations"].as_array().unwrap().iter().map(|d| d["kind"].as_str().unwrap()).collect();
+    let windows: Vec<_> = cases["windows"].as_array().unwrap().iter().map(|w| (w["id"].as_str().unwrap(), w["kind"].as_str().unwrap())).collect();
+    for _ in 0..2 {
+        for &(id, kind) in &windows {
+            assert_eq!(action_pane(&kinds, &windows, Some(id), Some("editor")), Some((id, kind)));
+        }
+        assert_eq!(action_pane(&kinds, &windows, None, Some("properties-2")), Some(("properties-2", "details")));
+        assert_eq!(action_pane(&kinds, &windows, Some("closed"), Some("editor")), None);
+        assert_eq!(action_pane(&kinds, &windows, None, None), None);
+        assert_eq!(action_pane(&["details"], &windows, Some("editor"), None), None);
+        assert_eq!(action_pane(&["details"], &[], None, None), Some(("details", "details")));
+        kinds.reverse();
+    }
+}
+
+
 #[cfg(not(target_arch = "wasm32"))]
 fn inference_refusal(error: semio_plugin_guest_contract::PluginHostError) -> Fault {
     use semio_framework_value::ValueRefusalKind;
@@ -132,7 +170,7 @@ impl PluginArtifactChannel {
     }
 
     /// 🎯️ Resolves an action from its declared owner; PureCommandRequest binds the actual caller surface.
-    pub(crate) fn addressed_action_invocation(&self, capability_id: &str, arguments: impl FnOnce() -> Result<std::collections::BTreeMap<String, semio_framework_value::DslValue>, String>) -> Result<semio_framework::manifest::ActionInvocation, Fault> {
+    pub(crate) fn addressed_action_invocation(&self, capability_id: &str, view: Option<&semio_framework::ViewModel>, arguments: impl FnOnce() -> Result<std::collections::BTreeMap<String, semio_framework_value::DslValue>, String>) -> Result<semio_framework::manifest::ActionInvocation, Fault> {
         let plugin_id = self.plugin_id.as_str();
         if let Some(action_id) = capability_id.strip_prefix("framework.") {
             let app = self.descriptor.manifest.apps.iter().find(|app| app.id == self.app_ref.app_id).ok_or_else(|| Fault { code: "capability.not-found".to_string(), message: format!("plugin `{plugin_id}` declares no app `{}` to run framework capability `{capability_id}` on", self.app_ref.app_id) })?;
@@ -143,25 +181,35 @@ impl PluginArtifactChannel {
         }
         let mut address: Option<semio_framework::manifest::ActionAddress> = None;
         'apps: for app in self.descriptor.manifest.apps.iter() {
-            let base_window = app.window_kinds.iter().next().map(|kind| kind.id.clone());
-            for window_kind in app.window_kinds.iter() {
-                for action in window_kind.actions.iter() {
-                    if capability_id == format!("{plugin_id}.{}.{}", app.id, action.id) {
-                        address = Some(semio_framework::manifest::ActionAddress {
-                            plugin_id: plugin_id.to_string(),
-                            app_id: app.id.clone(),
-                            mode_id: app.default_mode_id.clone(),
-                            window_kind_id: window_kind.id.clone(),
-                            window_instance_id: window_kind.id.clone(),
-                            action_id: action.id.clone(),
-                        });
-                        break 'apps;
+            let Some(verb) = capability_id.strip_prefix(&format!("{plugin_id}.{}.", app.id)) else { continue };
+            let kinds: Vec<_> = app.window_kinds.iter()
+                .filter(|kind| kind.actions.iter().any(|action| action.id == verb))
+                .map(|kind| kind.id.as_str()).collect();
+            if !kinds.is_empty() {
+                let mut windows: Vec<_> = view.into_iter().flat_map(|v| v.window_instances.iter())
+                    .map(|window| (window.id.as_str(), window.window_kind_id.as_str())).collect();
+                let requested = view.and_then(|v| v.window_id.as_deref());
+                let focused = view.and_then(|v| v.focused_window_id.as_deref());
+                if windows.is_empty() {
+                    if let Some(window) = requested.or(focused).zip(view.and_then(|v| v.active_window_kind_id.as_deref())) {
+                        windows.push(window);
                     }
                 }
+                let (instance, kind) = action_pane(&kinds, &windows, requested, focused)
+                    .ok_or_else(|| Self::not_wired("PureCommand", format!("no unique window owns action `{capability_id}`")))?;
+                address = Some(semio_framework::manifest::ActionAddress {
+                    plugin_id: plugin_id.to_string(),
+                    app_id: app.id.clone(),
+                    mode_id: view.and_then(|v| v.active_mode_id.clone()).unwrap_or_else(|| app.default_mode_id.clone()),
+                    window_kind_id: kind.to_string(),
+                    window_instance_id: instance.to_string(),
+                    action_id: verb.to_string(),
+                });
+                break 'apps;
             }
             for action in app.actions.iter() {
-                if capability_id == format!("{plugin_id}.{}.{}", app.id, action.id) {
-                    let Some(window_instance_id) = base_window.clone() else {
+                if action.id == verb {
+                    let Some(window_instance_id) = app.window_kinds.iter().next().map(|kind| kind.id.clone()) else {
                         return Err(Self::not_wired("PureCommand", format!("app `{}` declares action `{}` but no window kind at all, so there is no pane an agent could address it in", app.id, action.id)));
                     };
                     address = Some(semio_framework::manifest::ActionAddress {

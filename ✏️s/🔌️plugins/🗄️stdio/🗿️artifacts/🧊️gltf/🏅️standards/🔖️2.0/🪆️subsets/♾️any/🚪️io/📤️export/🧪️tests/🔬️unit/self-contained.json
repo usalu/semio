@@ -1,0 +1,122 @@
+{
+  "document": {
+    "asset": {
+      "version": "2.0"
+    },
+    "buffers": [
+      {
+        "uri": "positions.bin",
+        "byteLength": 12
+      },
+      {
+        "uri": "indices.bin",
+        "byteLength": 4
+      }
+    ],
+    "bufferViews": [
+      {
+        "buffer": 0,
+        "byteLength": 12
+      },
+      {
+        "buffer": 1,
+        "byteLength": 4
+      }
+    ],
+    "accessors": [
+      {
+        "bufferView": 0,
+        "componentType": 5126,
+        "count": 1,
+        "type": "VEC3",
+        "min": [
+          0,
+          1,
+          0
+        ],
+        "max": [
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "bufferView": 1,
+        "componentType": 5121,
+        "normalized": true,
+        "count": 1,
+        "type": "VEC4"
+      }
+    ],
+    "meshes": [
+      {
+        "primitives": [
+          {
+            "attributes": {
+              "POSITION": 0,
+              "COLOR_0": 1
+            },
+            "mode": 0
+          }
+        ]
+      }
+    ],
+    "nodes": [
+      {
+        "mesh": 0
+      }
+    ],
+    "scenes": [
+      {
+        "nodes": [
+          0
+        ]
+      }
+    ],
+    "scene": 0
+  },
+  "buffers": [
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      128,
+      63,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      2,
+      3
+    ]
+  ],
+  "images": [
+    {
+      "uri": "data:image/png;base64,AAECAw==",
+      "valid": true
+    },
+    {
+      "uri": "data:image/gif,%47%49%46",
+      "valid": true
+    },
+    {
+      "uri": "data:image/png;base64,AA@Z",
+      "valid": false
+    },
+    {
+      "uri": "data:image/gif,%4Z",
+      "valid": false
+    },
+    {
+      "uri": "texture.png",
+      "valid": false
+    }
+  ]
+}

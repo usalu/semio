@@ -349,3 +349,17 @@ test("playground bootstrap reports its catalog and session boundaries", async ()
   visit(serve);
   expect(calls.filter(value => fixture.includes(value))).toEqual(fixture);
 });
+
+test("selected descriptor inspection leaves unrelated identity failures isolated",()=>{
+ const output=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!output)throw Error("Test artifact directory required");
+ mkdirSync(output,{recursive:true});const root=mkdtempSync(join(output,"selected-inspection-"));
+ try{
+  const packages=staleFixtureOwners(root);
+  writeFileSync(join(root,"stale","🔣️.json"),JSON.stringify({...corpus.source.descriptor,packageId:"semio:wrong",manifest:{...corpus.source.descriptor.manifest,pluginId:"stale"},executionProtocol:{appChannelVersion:REGISTRY_HOST_APP_CHANNEL_VERSION}}));
+  const report=generatePluginRegistryReport(root,{packages,staleChannel:"exclude",selectedPluginIds:["fresh"]});
+  expect(report.entries.map(row=>row.pluginId)).toEqual(["fresh"]);
+  expect(report.diagnostics).toEqual([]);
+  expect(()=>generatePluginRegistryReport(root,{packages,staleChannel:"exclude",selectedPluginIds:["absent"]})).toThrow("Every selected catalog owner must exist");
+  expect(()=>generatePluginRegistryReport(root,{packages,staleChannel:"exclude",selectedPluginIds:["fresh","fresh"]})).toThrow("Unique selected catalog owners required");
+ }finally{rmSync(root,{recursive:true,force:true});}
+});

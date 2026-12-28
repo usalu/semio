@@ -1,0 +1,34 @@
+{
+  "contents": "0123456789abcdefgh",
+  "pageItems": 5,
+  "cases": [
+    {
+      "offset": 0,
+      "suffix": "01234"
+    },
+    {
+      "offset": 4,
+      "suffix": "4"
+    },
+    {
+      "offset": 5,
+      "suffix": "56789"
+    },
+    {
+      "offset": 12,
+      "suffix": "cde"
+    },
+    {
+      "offset": 15,
+      "suffix": "fgh"
+    },
+    {
+      "offset": 18,
+      "suffix": null
+    },
+    {
+      "offset": 19,
+      "suffix": null
+    }
+  ]
+}

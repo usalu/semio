@@ -1,4 +1,6 @@
 /** 🔶️ The window instance id phase of WasmGraphSurface. */
+import { surfaceActionArgs } from "../../../🗣️Interpreter/🌉️scene-host-contract/surface-action.ts";
+import { resolveCanvasLabelPalette, type CanvasLabelPalette } from "../../🔤️canvas-labels/🟦️.ts";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "../../../⚛️react-port/🟦️.ts";
 import { type WasmCanvasSession } from "@semio-tech/framework/canvas/react-renderer";
 import { registerIntroductionSurfaceResolver, useCanvasAppearanceSync, useLabel, useShellScopeOptional } from "@semio-tech/ui-react";
@@ -40,7 +42,7 @@ export function useWindowInstanceIdState({ scene, onAction, controllerId, surfac
     if (opening && shown && sameGraphCameraV1(opening, shown)) framedRef.current = opening;
   }, [scenePack, selectionReplies]);
 
-  const dispatch = useCallback((action: string, args?: Record<string, unknown>) => onAction({ controllerId, action, args: { surfaceId, ...args } }), [controllerId, onAction, surfaceId]);
+  const dispatch = useCallback((action: string, args?: Record<string, unknown>) => onAction({ controllerId, action, args: surfaceActionArgs(surfaceId, args) }), [controllerId, onAction, surfaceId]);
   const dispatchRef = useRef(dispatch);
   dispatchRef.current = dispatch;
   const { sliderLane } = useGraphSliderLanes(surfaceId, dispatchRef);
@@ -50,6 +52,8 @@ export function useWindowInstanceIdState({ scene, onAction, controllerId, surfac
   const mapContextMenu = useMapContextMenuSpecs(dispatch);
   const shellContextMenuFallback = useShellContextMenuFallback();
 
+  const wasmGraphSurfaceShellScope = useShellScopeOptional();
+  const labelPalette = useRef<CanvasLabelPalette | null>(null);
   const paintOverlays = useCallback(() => {
     const session = sessionRef.current;
     const labelCanvas = labelCanvasRef.current;
@@ -58,7 +62,7 @@ export function useWindowInstanceIdState({ scene, onAction, controllerId, surfac
     const rect = container.getBoundingClientRect();
     const dpr = globalThis.devicePixelRatio || 1;
     try {
-      paintDagLabelOverlays(session.labelOverlayPaintStateJson(), labelCanvas, rect.width, rect.height, dpr);
+      paintDagLabelOverlays(session.labelOverlayPaintStateJson(), labelCanvas, rect.width, rect.height, dpr, labelPalette.current ??= resolveCanvasLabelPalette(wasmGraphSurfaceShellScope?.rootRef.current ?? labelCanvas));
     } catch {}
     setSelectionBounds(parseDagSelectionUnionBoundsScreen(session.selectionUnionBoundsScreenJson()));
     setMarquee(computeDagMarqueeOverlay(session.selectionPreviewPointsJson(), session.selectionPreviewCrossing(), session.selectionPreviewMethod?.() ?? "rectangle"));
@@ -71,7 +75,7 @@ export function useWindowInstanceIdState({ scene, onAction, controllerId, surfac
       container.setAttribute("data-viewport-camera-json", JSON.stringify(session.viewport()));
       container.setAttribute("data-session-selection-json", JSON.stringify(session.selectedNodeIds()));
     } catch {}
-  }, []);
+  }, [wasmGraphSurfaceShellScope]);
 
   const replyTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(replyTimerRef.current), []);
@@ -96,7 +100,7 @@ export function useWindowInstanceIdState({ scene, onAction, controllerId, surfac
     (session: WasmCanvasSession) => {
       sessionRef.current = session as FrameworkGraphSession;
       framedRef.current = DEFAULT_NODE_GRAPH_VIEWPORT;
-      syncOptionalGraphCanvasTheme(sessionRef.current);
+      syncOptionalGraphCanvasTheme(sessionRef.current, wasmGraphSurfaceShellScope?.rootRef.current ?? undefined);
       try {
         syncSceneRef.current();
         paintOverlays();
@@ -104,13 +108,13 @@ export function useWindowInstanceIdState({ scene, onAction, controllerId, surfac
         console.error("[os-shell] the node graph engine refused a scene", error);
       }
     },
-    [paintOverlays],
+    [paintOverlays, wasmGraphSurfaceShellScope],
   );
 
-  const wasmGraphSurfaceShellScope = useShellScopeOptional();
   useCanvasAppearanceSync(
     () => {
-      syncOptionalGraphCanvasTheme(sessionRef.current);
+      labelPalette.current = null;
+      syncOptionalGraphCanvasTheme(sessionRef.current, wasmGraphSurfaceShellScope?.rootRef.current ?? undefined);
       try {
         sessionRef.current?.renderFrame();
       } catch {}

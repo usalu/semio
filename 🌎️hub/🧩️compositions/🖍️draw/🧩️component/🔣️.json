@@ -104,9 +104,8 @@
             },
             "actions": [],
             "utilities": [
-              "selectMarquee",
-              "selectLasso",
               "selectDirect",
+              "selectLasso",
               "editNodes",
               "pen",
               "pencil",
@@ -123,7 +122,6 @@
               "shapeArc",
               "shapeSpiral",
               "eyedropper",
-              "booleanCombine",
               "trace",
               "transformMove"
             ],
@@ -153,6 +151,7 @@
             "iconId": "sparkles",
             "args": [],
             "inPalette": false,
+            "repeatMerges": true,
             "semantics": {
               "effects": {
                 "writes": [
@@ -198,6 +197,7 @@
             "iconId": "sparkles",
             "args": [],
             "inPalette": false,
+            "repeatMerges": true,
             "semantics": {
               "effects": {
                 "writes": [
@@ -243,6 +243,7 @@
             "iconId": "sparkles",
             "args": [],
             "inPalette": false,
+            "repeatMerges": true,
             "semantics": {
               "effects": {
                 "writes": [
@@ -288,6 +289,7 @@
             "iconId": "sparkles",
             "args": [],
             "inPalette": false,
+            "repeatMerges": true,
             "semantics": {
               "effects": {
                 "writes": [
@@ -333,6 +335,7 @@
             "iconId": "sparkles",
             "args": [],
             "inPalette": false,
+            "repeatMerges": true,
             "semantics": {
               "effects": {
                 "writes": [
@@ -378,6 +381,7 @@
             "iconId": "sparkles",
             "args": [],
             "inPalette": false,
+            "repeatMerges": true,
             "semantics": {
               "effects": {
                 "writes": [
@@ -423,6 +427,7 @@
             "iconId": "sparkles",
             "args": [],
             "inPalette": false,
+            "repeatMerges": true,
             "semantics": {
               "effects": {
                 "writes": [
@@ -468,6 +473,7 @@
             "iconId": "sparkles",
             "args": [],
             "inPalette": false,
+            "repeatMerges": true,
             "semantics": {
               "effects": {
                 "writes": [
@@ -3919,22 +3925,23 @@
             }
           },
           {
-            "id": "clearSelection",
+            "id": "selectAll",
             "label": {
               "native": {
-                "en": "Clear Selection",
-                "de": "Auswahl aufheben"
+                "en": "Select All",
+                "de": "Alles auswählen"
               },
               "reuse": {
-                "en": "Clear Selection",
-                "de": "Auswahl aufheben"
+                "en": "Select All",
+                "de": "Alles auswählen"
               }
             },
             "kind": "interaction",
-            "iconId": "mouse-pointer-2",
+            "iconId": "maximize-2",
             "args": [],
-            "keys": "escape",
+            "keys": "mod+a",
             "inPalette": true,
+            "category": "selection",
             "semantics": {
               "effects": {
                 "reads": [
@@ -3965,22 +3972,23 @@
             }
           },
           {
-            "id": "selectAll",
+            "id": "clearSelection",
             "label": {
               "native": {
-                "en": "Select All",
-                "de": "Alles auswählen"
+                "en": "Clear Selection",
+                "de": "Auswahl aufheben"
               },
               "reuse": {
-                "en": "Select All",
-                "de": "Alles auswählen"
+                "en": "Clear Selection",
+                "de": "Auswahl aufheben"
               }
             },
             "kind": "interaction",
-            "iconId": "maximize-2",
+            "iconId": "mouse-pointer-2",
             "args": [],
-            "keys": "mod+a",
+            "keys": "escape",
             "inPalette": true,
+            "category": "selection",
             "semantics": {
               "effects": {
                 "reads": [
@@ -4373,6 +4381,96 @@
                 }
               }
             }
+          },
+          {
+            "id": "beginFileImportStaging",
+            "label": {
+              "native": {
+                "en": "Begin File Import Staging",
+                "de": "Dateiimport beginnen"
+              },
+              "reuse": {
+                "en": "Begin File Import Staging",
+                "de": "Dateiimport beginnen"
+              }
+            },
+            "kind": "view",
+            "iconId": "file",
+            "args": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
+          },
+          {
+            "id": "cancelFileImportStaging",
+            "label": {
+              "native": {
+                "en": "Cancel File Import Staging",
+                "de": "Dateiimport abbrechen"
+              },
+              "reuse": {
+                "en": "Cancel File Import Staging",
+                "de": "Dateiimport abbrechen"
+              }
+            },
+            "kind": "view",
+            "iconId": "square",
+            "args": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
           }
         ],
         "panelTabs": [
@@ -4661,6 +4759,46 @@
             }
           },
           {
+            "keys": "mod+alt+arrowup",
+            "action": {
+              "controllerId": "s.draw.drawing@1/*#editor",
+              "action": "editSelection",
+              "args": {
+                "operation": "bringForward"
+              }
+            }
+          },
+          {
+            "keys": "mod+alt+arrowdown",
+            "action": {
+              "controllerId": "s.draw.drawing@1/*#editor",
+              "action": "editSelection",
+              "args": {
+                "operation": "sendBackward"
+              }
+            }
+          },
+          {
+            "keys": "mod+alt+shift+arrowup",
+            "action": {
+              "controllerId": "s.draw.drawing@1/*#editor",
+              "action": "editSelection",
+              "args": {
+                "operation": "bringToFront"
+              }
+            }
+          },
+          {
+            "keys": "mod+alt+shift+arrowdown",
+            "action": {
+              "controllerId": "s.draw.drawing@1/*#editor",
+              "action": "editSelection",
+              "args": {
+                "operation": "sendToBack"
+              }
+            }
+          },
+          {
             "keys": "shift+h",
             "action": {
               "controllerId": "s.draw.drawing@1/*#editor",
@@ -4910,6 +5048,26 @@
             }
           },
           {
+            "keys": "mod+b",
+            "action": {
+              "controllerId": "s.draw.drawing@1/*#editor",
+              "action": "editSelection",
+              "args": {
+                "operation": "toggleBold"
+              }
+            }
+          },
+          {
+            "keys": "mod+i",
+            "action": {
+              "controllerId": "s.draw.drawing@1/*#editor",
+              "action": "editSelection",
+              "args": {
+                "operation": "toggleItalic"
+              }
+            }
+          },
+          {
             "keys": "mod+y",
             "action": {
               "controllerId": "s.draw.drawing@1/*#editor",
@@ -4917,17 +5075,17 @@
             }
           },
           {
-            "keys": "mod+c",
-            "action": {
-              "controllerId": "s.draw.drawing@1/*#editor",
-              "action": "copy"
-            }
-          },
-          {
             "keys": "mod+x",
             "action": {
               "controllerId": "s.draw.drawing@1/*#editor",
               "action": "cut"
+            }
+          },
+          {
+            "keys": "mod+c",
+            "action": {
+              "controllerId": "s.draw.drawing@1/*#editor",
+              "action": "copy"
             }
           },
           {
@@ -4943,22 +5101,12 @@
               "controllerId": "s.draw.drawing@1/*#editor",
               "action": "setActiveUtility",
               "args": {
-                "utilityId": "selectMarquee"
-              }
-            }
-          },
-          {
-            "keys": "a",
-            "action": {
-              "controllerId": "s.draw.drawing@1/*#editor",
-              "action": "setActiveUtility",
-              "args": {
                 "utilityId": "selectDirect"
               }
             }
           },
           {
-            "keys": "n",
+            "keys": "a",
             "action": {
               "controllerId": "s.draw.drawing@1/*#editor",
               "action": "setActiveUtility",
@@ -5067,24 +5215,6 @@
         ],
         "utilities": [
           {
-            "id": "selectMarquee",
-            "label": {
-              "native": {
-                "en": "Marquee Select",
-                "de": "Rahmenauswahl"
-              },
-              "reuse": {
-                "en": "Marquee Select",
-                "de": "Rahmenauswahl"
-              }
-            },
-            "iconId": "square-dashed",
-            "group": "Select",
-            "keys": "v",
-            "category": "selection",
-            "allowsActionsWhileActive": true
-          },
-          {
             "id": "selectLasso",
             "label": {
               "native": {
@@ -5105,17 +5235,17 @@
             "id": "selectDirect",
             "label": {
               "native": {
-                "en": "Direct Select",
-                "de": "Direktauswahl"
+                "en": "Select",
+                "de": "Auswählen"
               },
               "reuse": {
-                "en": "Direct Select",
-                "de": "Direktauswahl"
+                "en": "Select",
+                "de": "Auswählen"
               }
             },
             "iconId": "mouse-pointer-2",
             "group": "Select",
-            "keys": "a",
+            "keys": "v",
             "category": "selection",
             "allowsActionsWhileActive": true
           },
@@ -5133,7 +5263,7 @@
             },
             "iconId": "spline",
             "group": "Select",
-            "keys": "n",
+            "keys": "a",
             "category": "selection",
             "allowsActionsWhileActive": true
           },
@@ -5150,7 +5280,6 @@
               }
             },
             "iconId": "pen-tool",
-            "group": "Drawing",
             "keys": "p",
             "category": "utilities",
             "allowsActionsWhileActive": true
@@ -5168,7 +5297,6 @@
               }
             },
             "iconId": "pencil",
-            "group": "Drawing",
             "keys": "b",
             "category": "utilities",
             "allowsActionsWhileActive": true
@@ -5186,7 +5314,6 @@
               }
             },
             "iconId": "paintbrush",
-            "group": "Drawing",
             "keys": "k",
             "category": "utilities",
             "allowsActionsWhileActive": true
@@ -5204,7 +5331,6 @@
               }
             },
             "iconId": "eraser",
-            "group": "Drawing",
             "keys": "e",
             "category": "utilities",
             "allowsActionsWhileActive": true
@@ -5222,7 +5348,6 @@
               }
             },
             "iconId": "type",
-            "group": "Drawing",
             "keys": "t",
             "category": "utilities",
             "allowsActionsWhileActive": true
@@ -5240,7 +5365,6 @@
               }
             },
             "iconId": "rectangle-tool",
-            "group": "Drawing",
             "keys": "r",
             "category": "utilities",
             "allowsActionsWhileActive": true
@@ -5258,7 +5382,6 @@
               }
             },
             "iconId": "square",
-            "group": "Drawing",
             "category": "utilities",
             "allowsActionsWhileActive": true
           },
@@ -5275,7 +5398,6 @@
               }
             },
             "iconId": "circle",
-            "group": "Drawing",
             "keys": "o",
             "category": "utilities",
             "allowsActionsWhileActive": true
@@ -5293,7 +5415,6 @@
               }
             },
             "iconId": "minus",
-            "group": "Drawing",
             "keys": "l",
             "category": "utilities",
             "allowsActionsWhileActive": true
@@ -5311,7 +5432,6 @@
               }
             },
             "iconId": "hexagon",
-            "group": "Drawing",
             "category": "utilities",
             "allowsActionsWhileActive": true
           },
@@ -5328,7 +5448,6 @@
               }
             },
             "iconId": "hexagon",
-            "group": "Drawing",
             "category": "utilities",
             "allowsActionsWhileActive": true
           },
@@ -5345,7 +5464,6 @@
               }
             },
             "iconId": "star",
-            "group": "Drawing",
             "category": "utilities",
             "allowsActionsWhileActive": true
           },
@@ -5362,7 +5480,6 @@
               }
             },
             "iconId": "arc",
-            "group": "Drawing",
             "category": "utilities",
             "allowsActionsWhileActive": true
           },
@@ -5379,7 +5496,6 @@
               }
             },
             "iconId": "spiral",
-            "group": "Drawing",
             "category": "utilities",
             "allowsActionsWhileActive": true
           },
@@ -5396,25 +5512,7 @@
               }
             },
             "iconId": "pipette",
-            "group": "Drawing",
             "keys": "i",
-            "category": "utilities",
-            "allowsActionsWhileActive": true
-          },
-          {
-            "id": "booleanCombine",
-            "label": {
-              "native": {
-                "en": "Boolean",
-                "de": "Boolean"
-              },
-              "reuse": {
-                "en": "Boolean",
-                "de": "Boolean"
-              }
-            },
-            "iconId": "combine",
-            "group": "Combine",
             "category": "utilities",
             "allowsActionsWhileActive": true
           },
@@ -5808,6 +5906,111 @@
                   "kind": "hidden"
                 },
                 "required": false
+              },
+              {
+                "id": "fileAccept",
+                "label": {
+                  "native": {
+                    "en": "fileAccept",
+                    "de": "fileAccept"
+                  },
+                  "reuse": {
+                    "en": "fileAccept",
+                    "de": "fileAccept"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false,
+                "default": ".svg,.dxf,.dwg,.pdf,.txt,.json"
+              },
+              {
+                "id": "fileMediaType",
+                "label": {
+                  "native": {
+                    "en": "fileMediaType",
+                    "de": "fileMediaType"
+                  },
+                  "reuse": {
+                    "en": "fileMediaType",
+                    "de": "fileMediaType"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false,
+                "default": "application/octet-stream"
+              },
+              {
+                "id": "fileMaximumBytes",
+                "label": {
+                  "native": {
+                    "en": "fileMaximumBytes",
+                    "de": "fileMaximumBytes"
+                  },
+                  "reuse": {
+                    "en": "fileMaximumBytes",
+                    "de": "fileMaximumBytes"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false,
+                "default": 33554432
+              },
+              {
+                "id": "fileName",
+                "label": {
+                  "native": {
+                    "en": "fileName",
+                    "de": "fileName"
+                  },
+                  "reuse": {
+                    "en": "fileName",
+                    "de": "fileName"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false,
+                "default": ""
+              },
+              {
+                "id": "language",
+                "label": {
+                  "native": {
+                    "en": "language",
+                    "de": "language"
+                  },
+                  "reuse": {
+                    "en": "language",
+                    "de": "language"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false,
+                "default": ""
               }
             ],
             "keybindings": [],
@@ -5947,13 +6150,118 @@
                 },
                 "schema": {
                   "kind": "number",
-                  "max": 67108864.0,
+                  "max": 33554432.0,
                   "integer": true
                 },
                 "presentation": {
                   "kind": "hidden"
                 },
                 "required": false
+              },
+              {
+                "id": "fileAccept",
+                "label": {
+                  "native": {
+                    "en": "fileAccept",
+                    "de": "fileAccept"
+                  },
+                  "reuse": {
+                    "en": "fileAccept",
+                    "de": "fileAccept"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false,
+                "default": ".png,.jpg,.jpeg,.svg"
+              },
+              {
+                "id": "fileMediaType",
+                "label": {
+                  "native": {
+                    "en": "fileMediaType",
+                    "de": "fileMediaType"
+                  },
+                  "reuse": {
+                    "en": "fileMediaType",
+                    "de": "fileMediaType"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false,
+                "default": "application/octet-stream"
+              },
+              {
+                "id": "fileMaximumBytes",
+                "label": {
+                  "native": {
+                    "en": "fileMaximumBytes",
+                    "de": "fileMaximumBytes"
+                  },
+                  "reuse": {
+                    "en": "fileMaximumBytes",
+                    "de": "fileMaximumBytes"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false,
+                "default": 33554432
+              },
+              {
+                "id": "fileName",
+                "label": {
+                  "native": {
+                    "en": "fileName",
+                    "de": "fileName"
+                  },
+                  "reuse": {
+                    "en": "fileName",
+                    "de": "fileName"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false,
+                "default": ""
+              },
+              {
+                "id": "language",
+                "label": {
+                  "native": {
+                    "en": "language",
+                    "de": "language"
+                  },
+                  "reuse": {
+                    "en": "language",
+                    "de": "language"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false,
+                "default": ""
               }
             ],
             "keybindings": [],
@@ -5986,12 +6294,12 @@
               },
               "description": {
                 "native": {
-                  "en": "Adds a PNG, JPEG or SVG file as a new image layer of the drawing; the file comes from the clipboard, a drop or a picker.",
-                  "de": "Fügt eine PNG-, JPEG- oder SVG-Datei als neue Bildebene in die Zeichnung ein; die Datei kommt aus der Zwischenablage, per Ablegen oder aus einer Dateiauswahl."
+                  "en": "Adds a PNG, JPEG or SVG file as a new image layer of the drawing; the file comes from the clipboard, a drop or a picker. A photo is stored as its original file without location and camera data.",
+                  "de": "Fügt eine PNG-, JPEG- oder SVG-Datei als neue Bildebene in die Zeichnung ein; die Datei kommt aus der Zwischenablage, per Ablegen oder aus einer Dateiauswahl. Ein Foto wird als seine Originaldatei ohne Orts- und Kameradaten gespeichert."
                 },
                 "reuse": {
-                  "en": "Adds a PNG, JPEG or SVG file as a new image layer of the drawing; the file comes from the clipboard, a drop or a picker.",
-                  "de": "Fügt eine PNG-, JPEG- oder SVG-Datei als neue Bildebene in die Zeichnung ein; die Datei kommt aus der Zwischenablage, per Ablegen oder aus einer Dateiauswahl."
+                  "en": "Adds a PNG, JPEG or SVG file as a new image layer of the drawing; the file comes from the clipboard, a drop or a picker. A photo is stored as its original file without location and camera data.",
+                  "de": "Fügt eine PNG-, JPEG- oder SVG-Datei als neue Bildebene in die Zeichnung ein; die Datei kommt aus der Zwischenablage, per Ablegen oder aus einer Dateiauswahl. Ein Foto wird als seine Originaldatei ohne Orts- und Kameradaten gespeichert."
                 }
               }
             }
@@ -6622,6 +6930,32 @@
                       }
                     },
                     {
+                      "value": "toggleBold",
+                      "label": {
+                        "native": {
+                          "en": "Bold",
+                          "de": "Fett"
+                        },
+                        "reuse": {
+                          "en": "Bold",
+                          "de": "Fett"
+                        }
+                      }
+                    },
+                    {
+                      "value": "toggleItalic",
+                      "label": {
+                        "native": {
+                          "en": "Italic",
+                          "de": "Kursiv"
+                        },
+                        "reuse": {
+                          "en": "Italic",
+                          "de": "Kursiv"
+                        }
+                      }
+                    },
+                    {
                       "value": "cutPath",
                       "label": {
                         "native": {
@@ -7131,7 +7465,8 @@
                 "lock or hide the selection",
                 "unlock or show all layers",
                 "invert the selection",
-                "convert shapes to paths"
+                "convert shapes to paths",
+                "make the selected text bold or italic"
               ]
             }
           },
@@ -7565,11 +7900,11 @@
               "description": {
                 "native": {
                   "en": "Adds a path offset outward (positive distance) or inward (negative distance) from each given or selected path or shape, in one undoable step; open paths only offset outward.",
-                  "de": "Fügt zu jedem angegebenen oder ausgewählten Pfad in einem rückgängig machbaren Schritt einen nach aussen (positiver Abstand) oder nach innen (negativer Abstand) versetzten Pfad hinzu; offene Pfade lassen sich nur nach aussen versetzen."
+                  "de": "Fügt zu jedem angegebenen oder ausgewählten Pfad in einem rückgängig machbaren Schritt einen nach außen (positiver Abstand) oder nach innen (negativer Abstand) versetzten Pfad hinzu; offene Pfade lassen sich nur nach außen versetzen."
                 },
                 "reuse": {
                   "en": "Adds a path offset outward (positive distance) or inward (negative distance) from each given or selected path or shape, in one undoable step; open paths only offset outward.",
-                  "de": "Fügt zu jedem angegebenen oder ausgewählten Pfad in einem rückgängig machbaren Schritt einen nach aussen (positiver Abstand) oder nach innen (negativer Abstand) versetzten Pfad hinzu; offene Pfade lassen sich nur nach aussen versetzen."
+                  "de": "Fügt zu jedem angegebenen oder ausgewählten Pfad in einem rückgängig machbaren Schritt einen nach außen (positiver Abstand) oder nach innen (negativer Abstand) versetzten Pfad hinzu; offene Pfade lassen sich nur nach außen versetzen."
                 }
               },
               "useWhen": [
@@ -8467,7 +8802,8 @@
                   "max": 64.0,
                   "integer": false
                 },
-                "required": false
+                "required": false,
+                "default": 1.0
               },
               {
                 "id": "transparent",
@@ -9633,19 +9969,22 @@
             "kind": "mutation",
             "args": [
               {
-                "id": "layerId",
+                "id": "ids",
                 "label": {
                   "native": {
-                    "en": "Layer",
-                    "de": "Ebene"
+                    "en": "Layer Ids",
+                    "de": "Ebenen-Ids"
                   },
                   "reuse": {
-                    "en": "Layer",
-                    "de": "Ebene"
+                    "en": "Layer Ids",
+                    "de": "Ebenen-Ids"
                   }
                 },
                 "schema": {
-                  "kind": "string"
+                  "kind": "array",
+                  "items": {
+                    "kind": "string"
+                  }
                 },
                 "required": true
               }
@@ -9680,17 +10019,98 @@
               },
               "description": {
                 "native": {
-                  "en": "Flips one layer between visible and hidden.",
-                  "de": "Schaltet eine Ebene zwischen sichtbar und ausgeblendet um."
+                  "en": "Hides or shows the given layers, as the first one is shown or hidden.",
+                  "de": "Blendet die angegebenen Ebenen aus oder ein, je nachdem, ob die erste sichtbar oder ausgeblendet ist."
                 },
                 "reuse": {
-                  "en": "Flips one layer between visible and hidden.",
-                  "de": "Schaltet eine Ebene zwischen sichtbar und ausgeblendet um."
+                  "en": "Hides or shows the given layers, as the first one is shown or hidden.",
+                  "de": "Blendet die angegebenen Ebenen aus oder ein, je nachdem, ob die erste sichtbar oder ausgeblendet ist."
                 }
               },
               "useWhen": [
                 "hide this layer",
                 "show the layer again"
+              ]
+            }
+          },
+          {
+            "id": "toggleLayerLocked",
+            "label": {
+              "native": {
+                "en": "Toggle Layer Lock",
+                "de": "Ebenensperre umschalten"
+              },
+              "reuse": {
+                "en": "Toggle Layer Lock",
+                "de": "Ebenensperre umschalten"
+              }
+            },
+            "category": "document",
+            "iconId": "sparkles",
+            "kind": "mutation",
+            "args": [
+              {
+                "id": "ids",
+                "label": {
+                  "native": {
+                    "en": "Layer Ids",
+                    "de": "Ebenen-Ids"
+                  },
+                  "reuse": {
+                    "en": "Layer Ids",
+                    "de": "Ebenen-Ids"
+                  }
+                },
+                "schema": {
+                  "kind": "array",
+                  "items": {
+                    "kind": "string"
+                  }
+                },
+                "required": true
+              }
+            ],
+            "keybindings": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "writes": [
+                  "artifact:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": true
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                },
+                "idempotency": "none",
+                "expectedRevision": true,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Locks or unlocks the given layers, as the first one is unlocked or locked.",
+                  "de": "Sperrt oder entsperrt die angegebenen Ebenen, je nachdem, ob die erste offen oder gesperrt ist."
+                },
+                "reuse": {
+                  "en": "Locks or unlocks the given layers, as the first one is unlocked or locked.",
+                  "de": "Sperrt oder entsperrt die angegebenen Ebenen, je nachdem, ob die erste offen oder gesperrt ist."
+                }
+              },
+              "useWhen": [
+                "lock this layer",
+                "unlock the layer again"
               ]
             }
           },
@@ -9843,6 +10263,19 @@
                         "reuse": {
                           "en": "Italic",
                           "de": "Kursiv"
+                        }
+                      }
+                    },
+                    {
+                      "value": "textWeight",
+                      "label": {
+                        "native": {
+                          "en": "Weight",
+                          "de": "Schriftstärke"
+                        },
+                        "reuse": {
+                          "en": "Weight",
+                          "de": "Schriftstärke"
                         }
                       }
                     },
@@ -10951,6 +11384,19 @@
                         "reuse": {
                           "en": "Italic",
                           "de": "Kursiv"
+                        }
+                      }
+                    },
+                    {
+                      "value": "textWeight",
+                      "label": {
+                        "native": {
+                          "en": "Weight",
+                          "de": "Schriftstärke"
+                        },
+                        "reuse": {
+                          "en": "Weight",
+                          "de": "Schriftstärke"
                         }
                       }
                     },
@@ -12964,63 +13410,6 @@
             }
           },
           {
-            "id": "copy",
-            "label": {
-              "native": {
-                "en": "Copy",
-                "de": "Kopieren"
-              },
-              "reuse": {
-                "en": "Copy",
-                "de": "Kopieren"
-              }
-            },
-            "category": "edit",
-            "iconId": "copy",
-            "kind": "clipboard",
-            "args": [],
-            "keybindings": [
-              {
-                "chord": "mod+c"
-              }
-            ],
-            "inPalette": true,
-            "semantics": {
-              "effects": {
-                "external": false,
-                "destructive": false,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "shell.clipboard"
-                ],
-                "approval": "never"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": false,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Copies the current selection of the focused window onto the workspace clipboard.",
-                  "de": "Kopiert die aktuelle Auswahl des fokussierten Fensters in die Zwischenablage."
-                },
-                "reuse": {
-                  "en": "Copies the current selection of the focused window onto the workspace clipboard.",
-                  "de": "Kopiert die aktuelle Auswahl des fokussierten Fensters in die Zwischenablage."
-                }
-              }
-            }
-          },
-          {
             "id": "cut",
             "label": {
               "native": {
@@ -13073,6 +13462,63 @@
                 "reuse": {
                   "en": "Removes the current selection from the artifact and puts it on the workspace clipboard.",
                   "de": "Entfernt die aktuelle Auswahl aus dem Artefakt und legt sie in der Zwischenablage ab."
+                }
+              }
+            }
+          },
+          {
+            "id": "copy",
+            "label": {
+              "native": {
+                "en": "Copy",
+                "de": "Kopieren"
+              },
+              "reuse": {
+                "en": "Copy",
+                "de": "Kopieren"
+              }
+            },
+            "category": "edit",
+            "iconId": "copy",
+            "kind": "clipboard",
+            "args": [],
+            "keybindings": [
+              {
+                "chord": "mod+c"
+              }
+            ],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "shell.clipboard"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Copies the current selection of the focused window onto the workspace clipboard.",
+                  "de": "Kopiert die aktuelle Auswahl des fokussierten Fensters in die Zwischenablage."
+                },
+                "reuse": {
+                  "en": "Copies the current selection of the focused window onto the workspace clipboard.",
+                  "de": "Kopiert die aktuelle Auswahl des fokussierten Fensters in die Zwischenablage."
                 }
               }
             }
@@ -13538,6 +13984,38 @@
         },
         "terminologies": [],
         "terminologyBreadcrumbs": {},
+        "utilityGroups": {
+          "Combine": {
+            "native": {
+              "en": "Combine",
+              "de": "Kombinieren"
+            },
+            "reuse": {
+              "en": "Combine",
+              "de": "Kombinieren"
+            }
+          },
+          "Select": {
+            "native": {
+              "en": "Select",
+              "de": "Auswählen"
+            },
+            "reuse": {
+              "en": "Select",
+              "de": "Auswählen"
+            }
+          },
+          "View": {
+            "native": {
+              "en": "View",
+              "de": "Ansicht"
+            },
+            "reuse": {
+              "en": "View",
+              "de": "Ansicht"
+            }
+          }
+        },
         "tutorials": [],
         "dialogs": [
           {
@@ -14024,11 +14502,24 @@
             "label": {
               "native": {
                 "en": "Another drawing gesture owns this query. Finish it first, then try again.",
-                "de": "Eine andere Zeichengeste besitzt diese Abfrage. Schliesse sie zuerst ab und versuche es erneut."
+                "de": "Eine andere Zeichengeste besitzt diese Abfrage. Schließe sie zuerst ab und versuche es erneut."
               },
               "reuse": {
                 "en": "Another drawing gesture owns this query. Finish it first, then try again.",
-                "de": "Eine andere Zeichengeste besitzt diese Abfrage. Schliesse sie zuerst ab und versuche es erneut."
+                "de": "Eine andere Zeichengeste besitzt diese Abfrage. Schließe sie zuerst ab und versuche es erneut."
+              }
+            }
+          },
+          {
+            "code": "drawing.gesture.press-unanswered",
+            "label": {
+              "native": {
+                "en": "That click could not be answered because the drawing was still being prepared. Click again.",
+                "de": "Der Klick konnte nicht beantwortet werden, weil die Zeichnung noch aufbereitet wurde. Klicke noch einmal."
+              },
+              "reuse": {
+                "en": "That click could not be answered because the drawing was still being prepared. Click again.",
+                "de": "Der Klick konnte nicht beantwortet werden, weil die Zeichnung noch aufbereitet wurde. Klicke noch einmal."
               }
             }
           },
@@ -14063,11 +14554,11 @@
             "label": {
               "native": {
                 "en": "The selection is too large to move with the keyboard (at most 4096 items or path segments). Select less and move again.",
-                "de": "Die Auswahl ist zu gross, um sie mit der Tastatur zu verschieben (höchstens 4096 Elemente oder Pfadsegmente). Wähle weniger aus und verschiebe erneut."
+                "de": "Die Auswahl ist zu groß, um sie mit der Tastatur zu verschieben (höchstens 4096 Elemente oder Pfadsegmente). Wähle weniger aus und verschiebe erneut."
               },
               "reuse": {
                 "en": "The selection is too large to move with the keyboard (at most 4096 items or path segments). Select less and move again.",
-                "de": "Die Auswahl ist zu gross, um sie mit der Tastatur zu verschieben (höchstens 4096 Elemente oder Pfadsegmente). Wähle weniger aus und verschiebe erneut."
+                "de": "Die Auswahl ist zu groß, um sie mit der Tastatur zu verschieben (höchstens 4096 Elemente oder Pfadsegmente). Wähle weniger aus und verschiebe erneut."
               }
             }
           },
@@ -14076,11 +14567,24 @@
             "label": {
               "native": {
                 "en": "The selection is too large to delete at once (at most 4096 items or path segments). Delete it in several steps.",
-                "de": "Die Auswahl ist zu gross, um sie auf einmal zu löschen (höchstens 4096 Elemente oder Pfadsegmente). Lösche in mehreren Schritten."
+                "de": "Die Auswahl ist zu groß, um sie auf einmal zu löschen (höchstens 4096 Elemente oder Pfadsegmente). Lösche in mehreren Schritten."
               },
               "reuse": {
                 "en": "The selection is too large to delete at once (at most 4096 items or path segments). Delete it in several steps.",
-                "de": "Die Auswahl ist zu gross, um sie auf einmal zu löschen (höchstens 4096 Elemente oder Pfadsegmente). Lösche in mehreren Schritten."
+                "de": "Die Auswahl ist zu groß, um sie auf einmal zu löschen (höchstens 4096 Elemente oder Pfadsegmente). Lösche in mehreren Schritten."
+              }
+            }
+          },
+          {
+            "code": "drawing.export.stroke-too-long",
+            "label": {
+              "native": {
+                "en": "A stroke is too long to export as a picture. Split it, or export as SVG or PDF. The drawing is unchanged.",
+                "de": "Ein Strich ist zu lang, um als Bild exportiert zu werden. Teile ihn, oder exportiere als SVG oder PDF. Die Zeichnung bleibt unverändert."
+              },
+              "reuse": {
+                "en": "A stroke is too long to export as a picture. Split it, or export as SVG or PDF. The drawing is unchanged.",
+                "de": "Ein Strich ist zu lang, um als Bild exportiert zu werden. Teile ihn, oder exportiere als SVG oder PDF. Die Zeichnung bleibt unverändert."
               }
             }
           },
@@ -14094,6 +14598,97 @@
               "reuse": {
                 "en": "This action cannot run during a drawing gesture. Finish the gesture or press Escape first.",
                 "de": "Diese Aktion kann während einer Zeichengeste nicht ausgeführt werden. Beende zuerst die Geste oder drücke Escape."
+              }
+            }
+          },
+          {
+            "code": "drawing.layer.too-many",
+            "label": {
+              "native": {
+                "en": "This would give the drawing {count} layers, groups and their contents included. At most {limit} can be shown, so nothing was changed. Remove layers first, or use another drawing.",
+                "de": "Damit hätte die Zeichnung {count} Ebenen, Gruppen und ihr Inhalt mitgezählt. Höchstens {limit} können angezeigt werden, deshalb wurde nichts geändert. Entferne zuerst Ebenen oder nimm eine andere Zeichnung."
+              },
+              "reuse": {
+                "en": "This would give the drawing {count} layers, groups and their contents included. At most {limit} can be shown, so nothing was changed. Remove layers first, or use another drawing.",
+                "de": "Damit hätte die Zeichnung {count} Ebenen, Gruppen und ihr Inhalt mitgezählt. Höchstens {limit} können angezeigt werden, deshalb wurde nichts geändert. Entferne zuerst Ebenen oder nimm eine andere Zeichnung."
+              }
+            }
+          },
+          {
+            "code": "drawing.asset.too-many",
+            "label": {
+              "native": {
+                "en": "This would give the drawing {count} pictures. At most {limit} can be shown, so nothing was changed. Remove pictures first, or use another drawing.",
+                "de": "Damit hätte die Zeichnung {count} Bilder. Höchstens {limit} können angezeigt werden, deshalb wurde nichts geändert. Entferne zuerst Bilder oder nimm eine andere Zeichnung."
+              },
+              "reuse": {
+                "en": "This would give the drawing {count} pictures. At most {limit} can be shown, so nothing was changed. Remove pictures first, or use another drawing.",
+                "de": "Damit hätte die Zeichnung {count} Bilder. Höchstens {limit} können angezeigt werden, deshalb wurde nichts geändert. Entferne zuerst Bilder oder nimm eine andere Zeichnung."
+              }
+            }
+          },
+          {
+            "code": "drawing.path.too-many-segments",
+            "label": {
+              "native": {
+                "en": "This would give the drawing {count} path segments. At most {limit} can be shown, so nothing was changed. Simplify or remove paths first.",
+                "de": "Damit hätte die Zeichnung {count} Pfadsegmente. Höchstens {limit} können angezeigt werden, deshalb wurde nichts geändert. Vereinfache oder entferne zuerst Pfade."
+              },
+              "reuse": {
+                "en": "This would give the drawing {count} path segments. At most {limit} can be shown, so nothing was changed. Simplify or remove paths first.",
+                "de": "Damit hätte die Zeichnung {count} Pfadsegmente. Höchstens {limit} können angezeigt werden, deshalb wurde nichts geändert. Vereinfache oder entferne zuerst Pfade."
+              }
+            }
+          },
+          {
+            "code": "drawing.layer.too-many-items",
+            "label": {
+              "native": {
+                "en": "This would give the drawing {count} top-level layers and pictures. At most {limit} can be edited, so nothing was changed. Group or remove layers first.",
+                "de": "Damit hätte die Zeichnung {count} Ebenen der obersten Stufe und Bilder. Höchstens {limit} können bearbeitet werden, deshalb wurde nichts geändert. Gruppiere oder entferne zuerst Ebenen."
+              },
+              "reuse": {
+                "en": "This would give the drawing {count} top-level layers and pictures. At most {limit} can be edited, so nothing was changed. Group or remove layers first.",
+                "de": "Damit hätte die Zeichnung {count} Ebenen der obersten Stufe und Bilder. Höchstens {limit} können bearbeitet werden, deshalb wurde nichts geändert. Gruppiere oder entferne zuerst Ebenen."
+              }
+            }
+          },
+          {
+            "code": "drawing.export.too-many-layers",
+            "label": {
+              "native": {
+                "en": "This drawing has {count} layers; this format can be written with at most {limit}. Nothing was changed. Export it as JSON, or remove layers.",
+                "de": "Diese Zeichnung hat {count} Ebenen; dieses Format lässt sich mit höchstens {limit} schreiben. Nichts wurde geändert. Exportiere sie als JSON oder entferne Ebenen."
+              },
+              "reuse": {
+                "en": "This drawing has {count} layers; this format can be written with at most {limit}. Nothing was changed. Export it as JSON, or remove layers.",
+                "de": "Diese Zeichnung hat {count} Ebenen; dieses Format lässt sich mit höchstens {limit} schreiben. Nichts wurde geändert. Exportiere sie als JSON oder entferne Ebenen."
+              }
+            }
+          },
+          {
+            "code": "drawing.export.too-many-assets",
+            "label": {
+              "native": {
+                "en": "This drawing has {count} pictures; this format can be written with at most {limit}. Nothing was changed. Export it as JSON, or remove pictures.",
+                "de": "Diese Zeichnung hat {count} Bilder; dieses Format lässt sich mit höchstens {limit} schreiben. Nichts wurde geändert. Exportiere sie als JSON oder entferne Bilder."
+              },
+              "reuse": {
+                "en": "This drawing has {count} pictures; this format can be written with at most {limit}. Nothing was changed. Export it as JSON, or remove pictures.",
+                "de": "Diese Zeichnung hat {count} Bilder; dieses Format lässt sich mit höchstens {limit} schreiben. Nichts wurde geändert. Exportiere sie als JSON oder entferne Bilder."
+              }
+            }
+          },
+          {
+            "code": "drawing.export.too-many-segments",
+            "label": {
+              "native": {
+                "en": "This drawing has {count} path segments; this format can be written with at most {limit}. Nothing was changed. Export it as JSON, or simplify paths.",
+                "de": "Diese Zeichnung hat {count} Pfadsegmente; dieses Format lässt sich mit höchstens {limit} schreiben. Nichts wurde geändert. Exportiere sie als JSON oder vereinfache Pfade."
+              },
+              "reuse": {
+                "en": "This drawing has {count} path segments; this format can be written with at most {limit}. Nothing was changed. Export it as JSON, or simplify paths.",
+                "de": "Diese Zeichnung hat {count} Pfadsegmente; dieses Format lässt sich mit höchstens {limit} schreiben. Nichts wurde geändert. Exportiere sie als JSON oder vereinfache Pfade."
               }
             }
           },
@@ -14414,11 +15009,11 @@
             "label": {
               "native": {
                 "en": "Enter a finite position and a size that is not negative.",
-                "de": "Gib eine endliche Position und eine nicht negative Grösse ein."
+                "de": "Gib eine endliche Position und eine nicht negative Größe ein."
               },
               "reuse": {
                 "en": "Enter a finite position and a size that is not negative.",
-                "de": "Gib eine endliche Position und eine nicht negative Grösse ein."
+                "de": "Gib eine endliche Position und eine nicht negative Größe ein."
               }
             }
           },
@@ -14505,11 +15100,11 @@
             "label": {
               "native": {
                 "en": "There is no artboard to align to. Set an artboard size first.",
-                "de": "Es gibt keine Zeichenfläche zum Ausrichten. Lege zuerst eine Grösse der Zeichenfläche fest."
+                "de": "Es gibt keine Zeichenfläche zum Ausrichten. Lege zuerst eine Größe der Zeichenfläche fest."
               },
               "reuse": {
                 "en": "There is no artboard to align to. Set an artboard size first.",
-                "de": "Es gibt keine Zeichenfläche zum Ausrichten. Lege zuerst eine Grösse der Zeichenfläche fest."
+                "de": "Es gibt keine Zeichenfläche zum Ausrichten. Lege zuerst eine Größe der Zeichenfläche fest."
               }
             }
           },
@@ -14774,6 +15369,201 @@
             }
           },
           {
+            "code": "drawing.import.dropped-image",
+            "label": {
+              "native": {
+                "en": "The pictures of the file were not imported.",
+                "de": "Die Bilder der Datei wurden nicht übernommen."
+              },
+              "reuse": {
+                "en": "The pictures of the file were not imported.",
+                "de": "Die Bilder der Datei wurden nicht übernommen."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.dropped-block",
+            "label": {
+              "native": {
+                "en": "The block references of the file were not imported.",
+                "de": "Die Blockreferenzen der Datei wurden nicht übernommen."
+              },
+              "reuse": {
+                "en": "The block references of the file were not imported.",
+                "de": "Die Blockreferenzen der Datei wurden nicht übernommen."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.dropped-entity",
+            "label": {
+              "native": {
+                "en": "Unsupported elements of the file were not imported.",
+                "de": "Nicht unterstützte Elemente der Datei wurden nicht übernommen."
+              },
+              "reuse": {
+                "en": "Unsupported elements of the file were not imported.",
+                "de": "Nicht unterstützte Elemente der Datei wurden nicht übernommen."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.dropped-line-type",
+            "label": {
+              "native": {
+                "en": "The line types of the file were not imported.",
+                "de": "Die Linientypen der Datei wurden nicht übernommen."
+              },
+              "reuse": {
+                "en": "The line types of the file were not imported.",
+                "de": "Die Linientypen der Datei wurden nicht übernommen."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.dropped-gradient",
+            "label": {
+              "native": {
+                "en": "The gradients of the file were not imported.",
+                "de": "Die Verläufe der Datei wurden nicht übernommen."
+              },
+              "reuse": {
+                "en": "The gradients of the file were not imported.",
+                "de": "Die Verläufe der Datei wurden nicht übernommen."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.dropped-pattern",
+            "label": {
+              "native": {
+                "en": "The pattern fills of the file were not imported.",
+                "de": "Die Musterfüllungen der Datei wurden nicht übernommen."
+              },
+              "reuse": {
+                "en": "The pattern fills of the file were not imported.",
+                "de": "Die Musterfüllungen der Datei wurden nicht übernommen."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.dropped-clip",
+            "label": {
+              "native": {
+                "en": "The clipping paths of the file were not imported.",
+                "de": "Die Beschneidungspfade der Datei wurden nicht übernommen."
+              },
+              "reuse": {
+                "en": "The clipping paths of the file were not imported.",
+                "de": "Die Beschneidungspfade der Datei wurden nicht übernommen."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.dropped-mask",
+            "label": {
+              "native": {
+                "en": "The masks of the file were not imported.",
+                "de": "Die Masken der Datei wurden nicht übernommen."
+              },
+              "reuse": {
+                "en": "The masks of the file were not imported.",
+                "de": "Die Masken der Datei wurden nicht übernommen."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.dropped-annotation",
+            "label": {
+              "native": {
+                "en": "The annotations of the file were not imported.",
+                "de": "Die Anmerkungen der Datei wurden nicht übernommen."
+              },
+              "reuse": {
+                "en": "The annotations of the file were not imported.",
+                "de": "Die Anmerkungen der Datei wurden nicht übernommen."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.dropped-font",
+            "label": {
+              "native": {
+                "en": "Fonts of the file were replaced by Anta.",
+                "de": "Schriften der Datei wurden durch Anta ersetzt."
+              },
+              "reuse": {
+                "en": "Fonts of the file were replaced by Anta.",
+                "de": "Schriften der Datei wurden durch Anta ersetzt."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.dropped-color-space",
+            "label": {
+              "native": {
+                "en": "Colours from an unsupported colour space are shown in black.",
+                "de": "Farben aus einem nicht unterstützten Farbraum werden schwarz gezeigt."
+              },
+              "reuse": {
+                "en": "Colours from an unsupported colour space are shown in black.",
+                "de": "Farben aus einem nicht unterstützten Farbraum werden schwarz gezeigt."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.dropped-hidden-text",
+            "label": {
+              "native": {
+                "en": "The invisible text of the file was not imported.",
+                "de": "Der unsichtbare Text der Datei wurde nicht übernommen."
+              },
+              "reuse": {
+                "en": "The invisible text of the file was not imported.",
+                "de": "Der unsichtbare Text der Datei wurde nicht übernommen."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.dropped-tilted-geometry",
+            "label": {
+              "native": {
+                "en": "Tilted or three-dimensional objects were not imported.",
+                "de": "Geneigte oder räumliche Objekte wurden nicht übernommen."
+              },
+              "reuse": {
+                "en": "Tilted or three-dimensional objects were not imported.",
+                "de": "Geneigte oder räumliche Objekte wurden nicht übernommen."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.dropped-too-many-objects",
+            "label": {
+              "native": {
+                "en": "Objects beyond the import limit were not imported.",
+                "de": "Objekte über der Importgrenze wurden nicht übernommen."
+              },
+              "reuse": {
+                "en": "Objects beyond the import limit were not imported.",
+                "de": "Objekte über der Importgrenze wurden nicht übernommen."
+              }
+            }
+          },
+          {
+            "code": "drawing.path.offset-empty",
+            "label": {
+              "native": {
+                "en": "The outward offset came out empty, so nothing was changed. Try another distance.",
+                "de": "Der Versatz nach außen ergab nichts, daher wurde nichts geändert. Versuche einen anderen Abstand."
+              },
+              "reuse": {
+                "en": "The outward offset came out empty, so nothing was changed. Try another distance.",
+                "de": "Der Versatz nach außen ergab nichts, daher wurde nichts geändert. Versuche einen anderen Abstand."
+              }
+            }
+          },
+          {
             "code": "drawing.path.offset-mixed",
             "label": {
               "native": {
@@ -14791,11 +15581,11 @@
             "label": {
               "native": {
                 "en": "An open path only offsets outward. Enter a positive distance.",
-                "de": "Ein offener Pfad lässt sich nur nach aussen versetzen. Gib einen positiven Abstand ein."
+                "de": "Ein offener Pfad lässt sich nur nach außen versetzen. Gib einen positiven Abstand ein."
               },
               "reuse": {
                 "en": "An open path only offsets outward. Enter a positive distance.",
-                "de": "Ein offener Pfad lässt sich nur nach aussen versetzen. Gib einen positiven Abstand ein."
+                "de": "Ein offener Pfad lässt sich nur nach außen versetzen. Gib einen positiven Abstand ein."
               }
             }
           },
@@ -15051,11 +15841,11 @@
             "label": {
               "native": {
                 "en": "A pattern needs an image and a positive tile size. Choose an image and a size above zero.",
-                "de": "Ein Muster braucht ein Bild und eine positive Kachelgrösse. Wähle ein Bild und eine Grösse über null."
+                "de": "Ein Muster braucht ein Bild und eine positive Kachelgröße. Wähle ein Bild und eine Größe über null."
               },
               "reuse": {
                 "en": "A pattern needs an image and a positive tile size. Choose an image and a size above zero.",
-                "de": "Ein Muster braucht ein Bild und eine positive Kachelgrösse. Wähle ein Bild und eine Grösse über null."
+                "de": "Ein Muster braucht ein Bild und eine positive Kachelgröße. Wähle ein Bild und eine Größe über null."
               }
             }
           },
@@ -15229,6 +16019,19 @@
             }
           },
           {
+            "code": "drawing.export.picture-size",
+            "label": {
+              "native": {
+                "en": "The picture \"{name}\" is too large for this format. Save the drawing as .semio or export it as PDF.",
+                "de": "Das Bild „{name}“ ist für dieses Format zu groß. Speichere die Zeichnung als .semio oder exportiere sie als PDF."
+              },
+              "reuse": {
+                "en": "The picture \"{name}\" is too large for this format. Save the drawing as .semio or export it as PDF.",
+                "de": "Das Bild „{name}“ ist für dieses Format zu groß. Speichere die Zeichnung als .semio oder exportiere sie als PDF."
+              }
+            }
+          },
+          {
             "code": "drawing.export.nothing-selected",
             "label": {
               "native": {
@@ -15385,6 +16188,19 @@
             }
           },
           {
+            "code": "drawing.import.image-type",
+            "label": {
+              "native": {
+                "en": "This picture type cannot be imported. GIF, WebP, HEIC and BMP files cannot; PNG, JPEG and SVG can.",
+                "de": "Dieser Bildtyp kann nicht importiert werden. GIF-, WebP-, HEIC- und BMP-Dateien gehen nicht; PNG, JPEG und SVG schon."
+              },
+              "reuse": {
+                "en": "This picture type cannot be imported. GIF, WebP, HEIC and BMP files cannot; PNG, JPEG and SVG can.",
+                "de": "Dieser Bildtyp kann nicht importiert werden. GIF-, WebP-, HEIC- und BMP-Dateien gehen nicht; PNG, JPEG und SVG schon."
+              }
+            }
+          },
+          {
             "code": "drawing.import.cancelled",
             "label": {
               "native": {
@@ -15394,6 +16210,45 @@
               "reuse": {
                 "en": "The import was cancelled. Import again when you are ready.",
                 "de": "Der Import wurde abgebrochen. Importiere erneut, wenn du bereit bist."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.image-file-limit",
+            "label": {
+              "native": {
+                "en": "A picture file may have at most 25 MiB. Save a smaller copy and import that.",
+                "de": "Eine Bilddatei darf höchstens 25 MiB haben. Speichere eine kleinere Kopie und importiere diese."
+              },
+              "reuse": {
+                "en": "A picture file may have at most 25 MiB. Save a smaller copy and import that.",
+                "de": "Eine Bilddatei darf höchstens 25 MiB haben. Speichere eine kleinere Kopie und importiere diese."
+              }
+            }
+          },
+          {
+            "code": "drawing.picture.memory",
+            "label": {
+              "native": {
+                "en": "There is not enough memory for this picture. Close other drawings or import a smaller copy.",
+                "de": "Für dieses Bild reicht der Speicher nicht. Schließe andere Zeichnungen oder importiere eine kleinere Kopie."
+              },
+              "reuse": {
+                "en": "There is not enough memory for this picture. Close other drawings or import a smaller copy.",
+                "de": "Für dieses Bild reicht der Speicher nicht. Schließe andere Zeichnungen oder importiere eine kleinere Kopie."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.left-out",
+            "label": {
+              "native": {
+                "en": "{sentence}",
+                "de": "{sentence}"
+              },
+              "reuse": {
+                "en": "{sentence}",
+                "de": "{sentence}"
               }
             }
           },
@@ -15415,11 +16270,11 @@
             "label": {
               "native": {
                 "en": "The file is larger than announced. Choose the file again.",
-                "de": "Die Datei ist grösser als angekündigt. Wähle die Datei erneut."
+                "de": "Die Datei ist größer als angekündigt. Wähle die Datei erneut."
               },
               "reuse": {
                 "en": "The file is larger than announced. Choose the file again.",
-                "de": "Die Datei ist grösser als angekündigt. Wähle die Datei erneut."
+                "de": "Die Datei ist größer als angekündigt. Wähle die Datei erneut."
               }
             }
           },
@@ -15610,11 +16465,11 @@
             "label": {
               "native": {
                 "en": "A Boolean outside the selection still uses these layers. Cut the Boolean with them or copy instead.",
-                "de": "Eine boolesche Ebene ausserhalb der Auswahl verwendet diese Ebenen. Schneide die boolesche Ebene mit aus oder kopiere stattdessen."
+                "de": "Eine boolesche Ebene außerhalb der Auswahl verwendet diese Ebenen. Schneide die boolesche Ebene mit aus oder kopiere stattdessen."
               },
               "reuse": {
                 "en": "A Boolean outside the selection still uses these layers. Cut the Boolean with them or copy instead.",
-                "de": "Eine boolesche Ebene ausserhalb der Auswahl verwendet diese Ebenen. Schneide die boolesche Ebene mit aus oder kopiere stattdessen."
+                "de": "Eine boolesche Ebene außerhalb der Auswahl verwendet diese Ebenen. Schneide die boolesche Ebene mit aus oder kopiere stattdessen."
               }
             }
           },
@@ -15636,11 +16491,11 @@
             "label": {
               "native": {
                 "en": "The clipboard content is too large. Copy less at a time.",
-                "de": "Der Inhalt der Zwischenablage ist zu gross. Kopiere weniger auf einmal."
+                "de": "Der Inhalt der Zwischenablage ist zu groß. Kopiere weniger auf einmal."
               },
               "reuse": {
                 "en": "The clipboard content is too large. Copy less at a time.",
-                "de": "Der Inhalt der Zwischenablage ist zu gross. Kopiere weniger auf einmal."
+                "de": "Der Inhalt der Zwischenablage ist zu groß. Kopiere weniger auf einmal."
               }
             }
           },
@@ -15727,11 +16582,11 @@
             "label": {
               "native": {
                 "en": "Another drawing gesture owns this preview. Finish it first, then try again.",
-                "de": "Eine andere Zeichengeste besitzt diese Vorschau. Schliesse sie zuerst ab und versuche es erneut."
+                "de": "Eine andere Zeichengeste besitzt diese Vorschau. Schließe sie zuerst ab und versuche es erneut."
               },
               "reuse": {
                 "en": "Another drawing gesture owns this preview. Finish it first, then try again.",
-                "de": "Eine andere Zeichengeste besitzt diese Vorschau. Schliesse sie zuerst ab und versuche es erneut."
+                "de": "Eine andere Zeichengeste besitzt diese Vorschau. Schließe sie zuerst ab und versuche es erneut."
               }
             }
           },
@@ -15935,11 +16790,11 @@
             "label": {
               "native": {
                 "en": "The drawing is too large for this action. Select fewer layers or split the drawing.",
-                "de": "Die Zeichnung ist für diese Aktion zu gross. Wähle weniger Ebenen aus oder teile die Zeichnung."
+                "de": "Die Zeichnung ist für diese Aktion zu groß. Wähle weniger Ebenen aus oder teile die Zeichnung."
               },
               "reuse": {
                 "en": "The drawing is too large for this action. Select fewer layers or split the drawing.",
-                "de": "Die Zeichnung ist für diese Aktion zu gross. Wähle weniger Ebenen aus oder teile die Zeichnung."
+                "de": "Die Zeichnung ist für diese Aktion zu groß. Wähle weniger Ebenen aus oder teile die Zeichnung."
               }
             }
           },
@@ -15948,11 +16803,11 @@
             "label": {
               "native": {
                 "en": "The drawing is too large for this action. Select fewer layers or split the drawing.",
-                "de": "Die Zeichnung ist für diese Aktion zu gross. Wähle weniger Ebenen aus oder teile die Zeichnung."
+                "de": "Die Zeichnung ist für diese Aktion zu groß. Wähle weniger Ebenen aus oder teile die Zeichnung."
               },
               "reuse": {
                 "en": "The drawing is too large for this action. Select fewer layers or split the drawing.",
-                "de": "Die Zeichnung ist für diese Aktion zu gross. Wähle weniger Ebenen aus oder teile die Zeichnung."
+                "de": "Die Zeichnung ist für diese Aktion zu groß. Wähle weniger Ebenen aus oder teile die Zeichnung."
               }
             }
           },
@@ -16152,19 +17007,6 @@
             }
           },
           {
-            "code": "drawing.document.asset-dimensions-and-intrinsic-rgba-sample-count-must-agree",
-            "label": {
-              "native": {
-                "en": "This image or crop is not allowed. Choose an existing image and a crop inside it.",
-                "de": "Dieses Bild oder dieser Zuschnitt ist nicht zulässig. Wähle ein vorhandenes Bild und einen Zuschnitt darin."
-              },
-              "reuse": {
-                "en": "This image or crop is not allowed. Choose an existing image and a crop inside it.",
-                "de": "Dieses Bild oder dieser Zuschnitt ist nicht zulässig. Wähle ein vorhandenes Bild und einen Zuschnitt darin."
-              }
-            }
-          },
-          {
             "code": "drawing.document.booleans-must-use-an-authored-operation",
             "label": {
               "native": {
@@ -16182,11 +17024,11 @@
             "label": {
               "native": {
                 "en": "These measures are not allowed. Enter finite values with sizes of zero or more.",
-                "de": "Diese Masse sind nicht zulässig. Gib endliche Werte mit Grössen ab null ein."
+                "de": "Diese Maße sind nicht zulässig. Gib endliche Werte mit Größen ab null ein."
               },
               "reuse": {
                 "en": "These measures are not allowed. Enter finite values with sizes of zero or more.",
-                "de": "Diese Masse sind nicht zulässig. Gib endliche Werte mit Grössen ab null ein."
+                "de": "Diese Maße sind nicht zulässig. Gib endliche Werte mit Größen ab null ein."
               }
             }
           },
@@ -16247,11 +17089,11 @@
             "label": {
               "native": {
                 "en": "These measures are not allowed. Enter finite values with sizes of zero or more.",
-                "de": "Diese Masse sind nicht zulässig. Gib endliche Werte mit Grössen ab null ein."
+                "de": "Diese Maße sind nicht zulässig. Gib endliche Werte mit Größen ab null ein."
               },
               "reuse": {
                 "en": "These measures are not allowed. Enter finite values with sizes of zero or more.",
-                "de": "Diese Masse sind nicht zulässig. Gib endliche Werte mit Grössen ab null ein."
+                "de": "Diese Maße sind nicht zulässig. Gib endliche Werte mit Größen ab null ein."
               }
             }
           },
@@ -16338,11 +17180,11 @@
             "label": {
               "native": {
                 "en": "These measures are not allowed. Enter finite values with sizes of zero or more.",
-                "de": "Diese Masse sind nicht zulässig. Gib endliche Werte mit Grössen ab null ein."
+                "de": "Diese Maße sind nicht zulässig. Gib endliche Werte mit Größen ab null ein."
               },
               "reuse": {
                 "en": "These measures are not allowed. Enter finite values with sizes of zero or more.",
-                "de": "Diese Masse sind nicht zulässig. Gib endliche Werte mit Grössen ab null ein."
+                "de": "Diese Maße sind nicht zulässig. Gib endliche Werte mit Größen ab null ein."
               }
             }
           },
@@ -16351,11 +17193,11 @@
             "label": {
               "native": {
                 "en": "These measures are not allowed. Enter finite values with sizes of zero or more.",
-                "de": "Diese Masse sind nicht zulässig. Gib endliche Werte mit Grössen ab null ein."
+                "de": "Diese Maße sind nicht zulässig. Gib endliche Werte mit Größen ab null ein."
               },
               "reuse": {
                 "en": "These measures are not allowed. Enter finite values with sizes of zero or more.",
-                "de": "Diese Masse sind nicht zulässig. Gib endliche Werte mit Grössen ab null ein."
+                "de": "Diese Maße sind nicht zulässig. Gib endliche Werte mit Größen ab null ein."
               }
             }
           },
@@ -16403,11 +17245,11 @@
             "label": {
               "native": {
                 "en": "These measures are not allowed. Enter finite values with sizes of zero or more.",
-                "de": "Diese Masse sind nicht zulässig. Gib endliche Werte mit Grössen ab null ein."
+                "de": "Diese Maße sind nicht zulässig. Gib endliche Werte mit Größen ab null ein."
               },
               "reuse": {
                 "en": "These measures are not allowed. Enter finite values with sizes of zero or more.",
-                "de": "Diese Masse sind nicht zulässig. Gib endliche Werte mit Grössen ab null ein."
+                "de": "Diese Maße sind nicht zulässig. Gib endliche Werte mit Größen ab null ein."
               }
             }
           },
@@ -16442,11 +17284,11 @@
             "label": {
               "native": {
                 "en": "These measures are not allowed. Enter finite values with sizes of zero or more.",
-                "de": "Diese Masse sind nicht zulässig. Gib endliche Werte mit Grössen ab null ein."
+                "de": "Diese Maße sind nicht zulässig. Gib endliche Werte mit Größen ab null ein."
               },
               "reuse": {
                 "en": "These measures are not allowed. Enter finite values with sizes of zero or more.",
-                "de": "Diese Masse sind nicht zulässig. Gib endliche Werte mit Grössen ab null ein."
+                "de": "Diese Maße sind nicht zulässig. Gib endliche Werte mit Größen ab null ein."
               }
             }
           },
@@ -16468,11 +17310,11 @@
             "label": {
               "native": {
                 "en": "These measures are not allowed. Enter finite values with sizes of zero or more.",
-                "de": "Diese Masse sind nicht zulässig. Gib endliche Werte mit Grössen ab null ein."
+                "de": "Diese Maße sind nicht zulässig. Gib endliche Werte mit Größen ab null ein."
               },
               "reuse": {
                 "en": "These measures are not allowed. Enter finite values with sizes of zero or more.",
-                "de": "Diese Masse sind nicht zulässig. Gib endliche Werte mit Grössen ab null ein."
+                "de": "Diese Maße sind nicht zulässig. Gib endliche Werte mit Größen ab null ein."
               }
             }
           },
@@ -16481,11 +17323,11 @@
             "label": {
               "native": {
                 "en": "These measures are not allowed. Enter finite values with sizes of zero or more.",
-                "de": "Diese Masse sind nicht zulässig. Gib endliche Werte mit Grössen ab null ein."
+                "de": "Diese Maße sind nicht zulässig. Gib endliche Werte mit Größen ab null ein."
               },
               "reuse": {
                 "en": "These measures are not allowed. Enter finite values with sizes of zero or more.",
-                "de": "Diese Masse sind nicht zulässig. Gib endliche Werte mit Grössen ab null ein."
+                "de": "Diese Maße sind nicht zulässig. Gib endliche Werte mit Größen ab null ein."
               }
             }
           },
@@ -16494,11 +17336,11 @@
             "label": {
               "native": {
                 "en": "These measures are not allowed. Enter finite values with sizes of zero or more.",
-                "de": "Diese Masse sind nicht zulässig. Gib endliche Werte mit Grössen ab null ein."
+                "de": "Diese Maße sind nicht zulässig. Gib endliche Werte mit Größen ab null ein."
               },
               "reuse": {
                 "en": "These measures are not allowed. Enter finite values with sizes of zero or more.",
-                "de": "Diese Masse sind nicht zulässig. Gib endliche Werte mit Grössen ab null ein."
+                "de": "Diese Maße sind nicht zulässig. Gib endliche Werte mit Größen ab null ein."
               }
             }
           },
@@ -16529,15 +17371,54 @@
             }
           },
           {
+            "code": "drawing.text.style-needs-text",
+            "label": {
+              "native": {
+                "en": "Select a text layer to make it bold or italic.",
+                "de": "Wähle eine Textebene aus, um sie fett oder kursiv zu setzen."
+              },
+              "reuse": {
+                "en": "Select a text layer to make it bold or italic.",
+                "de": "Wähle eine Textebene aus, um sie fett oder kursiv zu setzen."
+              }
+            }
+          },
+          {
+            "code": "drawing.text.no-bold-face",
+            "label": {
+              "native": {
+                "en": "This font has no bold face, so the text was not changed.",
+                "de": "Diese Schrift hat keinen fetten Schnitt, deshalb wurde der Text nicht geändert."
+              },
+              "reuse": {
+                "en": "This font has no bold face, so the text was not changed.",
+                "de": "Diese Schrift hat keinen fetten Schnitt, deshalb wurde der Text nicht geändert."
+              }
+            }
+          },
+          {
+            "code": "drawing.text.no-italic-face",
+            "label": {
+              "native": {
+                "en": "This font has no italic face, so the text was not changed. Libertinus Serif has one.",
+                "de": "Diese Schrift hat keinen kursiven Schnitt, deshalb wurde der Text nicht geändert. Libertinus Serif hat einen."
+              },
+              "reuse": {
+                "en": "This font has no italic face, so the text was not changed. Libertinus Serif has one.",
+                "de": "Diese Schrift hat keinen kursiven Schnitt, deshalb wurde der Text nicht geändert. Libertinus Serif hat einen."
+              }
+            }
+          },
+          {
             "code": "drawing.document.text-can-only-follow-a-path-or-shape-layer",
             "label": {
               "native": {
-                "en": "These text settings are not allowed. Use a size above zero, a font with italics for italic text and a path or shape to follow.",
-                "de": "Diese Texteinstellungen sind nicht zulässig. Verwende eine Grösse über null, für Kursiv eine Schrift mit Kursivschnitt und zum Folgen einen Pfad oder eine Form."
+                "en": "These text settings are not allowed. Use a size above zero, a font that has the chosen bold or italic face and a path or shape to follow.",
+                "de": "Diese Texteinstellungen sind nicht zulässig. Verwende eine Größe über null, für Fett oder Kursiv eine Schrift mit diesem Schnitt und zum Folgen einen Pfad oder eine Form."
               },
               "reuse": {
-                "en": "These text settings are not allowed. Use a size above zero, a font with italics for italic text and a path or shape to follow.",
-                "de": "Diese Texteinstellungen sind nicht zulässig. Verwende eine Grösse über null, für Kursiv eine Schrift mit Kursivschnitt und zum Folgen einen Pfad oder eine Form."
+                "en": "These text settings are not allowed. Use a size above zero, a font that has the chosen bold or italic face and a path or shape to follow.",
+                "de": "Diese Texteinstellungen sind nicht zulässig. Verwende eine Größe über null, für Fett oder Kursiv eine Schrift mit diesem Schnitt und zum Folgen einen Pfad oder eine Form."
               }
             }
           },
@@ -16545,12 +17426,12 @@
             "code": "drawing.document.text-needs-finite-coordinates-positive-size-and-italic-only-in-a-family-with-an-italic-face",
             "label": {
               "native": {
-                "en": "These text settings are not allowed. Use a size above zero, a font with italics for italic text and a path or shape to follow.",
-                "de": "Diese Texteinstellungen sind nicht zulässig. Verwende eine Grösse über null, für Kursiv eine Schrift mit Kursivschnitt und zum Folgen einen Pfad oder eine Form."
+                "en": "These text settings are not allowed. Use a size above zero, a font that has the chosen bold or italic face and a path or shape to follow.",
+                "de": "Diese Texteinstellungen sind nicht zulässig. Verwende eine Größe über null, für Fett oder Kursiv eine Schrift mit diesem Schnitt und zum Folgen einen Pfad oder eine Form."
               },
               "reuse": {
-                "en": "These text settings are not allowed. Use a size above zero, a font with italics for italic text and a path or shape to follow.",
-                "de": "Diese Texteinstellungen sind nicht zulässig. Verwende eine Grösse über null, für Kursiv eine Schrift mit Kursivschnitt und zum Folgen einen Pfad oder eine Form."
+                "en": "These text settings are not allowed. Use a size above zero, a font that has the chosen bold or italic face and a path or shape to follow.",
+                "de": "Diese Texteinstellungen sind nicht zulässig. Verwende eine Größe über null, für Fett oder Kursiv eine Schrift mit diesem Schnitt und zum Folgen einen Pfad oder eine Form."
               }
             }
           },
@@ -16558,12 +17439,12 @@
             "code": "drawing.document.text-paths-need-a-target-layer-and-an-admitted-start-offset",
             "label": {
               "native": {
-                "en": "These text settings are not allowed. Use a size above zero, a font with italics for italic text and a path or shape to follow.",
-                "de": "Diese Texteinstellungen sind nicht zulässig. Verwende eine Grösse über null, für Kursiv eine Schrift mit Kursivschnitt und zum Folgen einen Pfad oder eine Form."
+                "en": "These text settings are not allowed. Use a size above zero, a font that has the chosen bold or italic face and a path or shape to follow.",
+                "de": "Diese Texteinstellungen sind nicht zulässig. Verwende eine Größe über null, für Fett oder Kursiv eine Schrift mit diesem Schnitt und zum Folgen einen Pfad oder eine Form."
               },
               "reuse": {
-                "en": "These text settings are not allowed. Use a size above zero, a font with italics for italic text and a path or shape to follow.",
-                "de": "Diese Texteinstellungen sind nicht zulässig. Verwende eine Grösse über null, für Kursiv eine Schrift mit Kursivschnitt und zum Folgen einen Pfad oder eine Form."
+                "en": "These text settings are not allowed. Use a size above zero, a font that has the chosen bold or italic face and a path or shape to follow.",
+                "de": "Diese Texteinstellungen sind nicht zulässig. Verwende eine Größe über null, für Fett oder Kursiv eine Schrift mit diesem Schnitt und zum Folgen einen Pfad oder eine Form."
               }
             }
           },
@@ -16585,11 +17466,11 @@
             "label": {
               "native": {
                 "en": "These measures are not allowed. Enter finite values with sizes of zero or more.",
-                "de": "Diese Masse sind nicht zulässig. Gib endliche Werte mit Grössen ab null ein."
+                "de": "Diese Maße sind nicht zulässig. Gib endliche Werte mit Größen ab null ein."
               },
               "reuse": {
                 "en": "These measures are not allowed. Enter finite values with sizes of zero or more.",
-                "de": "Diese Masse sind nicht zulässig. Gib endliche Werte mit Grössen ab null ein."
+                "de": "Diese Maße sind nicht zulässig. Gib endliche Werte mit Größen ab null ein."
               }
             }
           },
@@ -16623,12 +17504,12 @@
             "code": "drawing.export.json-export-exceeds-the-output-limit",
             "label": {
               "native": {
-                "en": "The exported file would be too large. Export a selection or choose a smaller scale.",
-                "de": "Die exportierte Datei wäre zu gross. Exportiere eine Auswahl oder wähle eine kleinere Skalierung."
+                "en": "The drawing is too large for a JSON export, usually because of its pictures. Export it as a drawing archive, or remove a picture.",
+                "de": "Die Zeichnung ist für einen JSON-Export zu groß, meist wegen ihrer Bilder. Exportiere sie als Zeichnungsarchiv oder entferne ein Bild."
               },
               "reuse": {
-                "en": "The exported file would be too large. Export a selection or choose a smaller scale.",
-                "de": "Die exportierte Datei wäre zu gross. Exportiere eine Auswahl oder wähle eine kleinere Skalierung."
+                "en": "The drawing is too large for a JSON export, usually because of its pictures. Export it as a drawing archive, or remove a picture.",
+                "de": "Die Zeichnung ist für einen JSON-Export zu groß, meist wegen ihrer Bilder. Exportiere sie als Zeichnungsarchiv oder entferne ein Bild."
               }
             }
           },
@@ -16650,11 +17531,11 @@
             "label": {
               "native": {
                 "en": "The exported file would be too large. Export a selection or choose a smaller scale.",
-                "de": "Die exportierte Datei wäre zu gross. Exportiere eine Auswahl oder wähle eine kleinere Skalierung."
+                "de": "Die exportierte Datei wäre zu groß. Exportiere eine Auswahl oder wähle eine kleinere Skalierung."
               },
               "reuse": {
                 "en": "The exported file would be too large. Export a selection or choose a smaller scale.",
-                "de": "Die exportierte Datei wäre zu gross. Exportiere eine Auswahl oder wähle eine kleinere Skalierung."
+                "de": "Die exportierte Datei wäre zu groß. Exportiere eine Auswahl oder wähle eine kleinere Skalierung."
               }
             }
           },
@@ -16686,19 +17567,6 @@
           },
           {
             "code": "drawing.export.missing-authoritative-svg-image",
-            "label": {
-              "native": {
-                "en": "An image of the drawing has no data. Replace or remove that image and export again.",
-                "de": "Einem Bild der Zeichnung fehlen die Daten. Ersetze oder entferne es und exportiere erneut."
-              },
-              "reuse": {
-                "en": "An image of the drawing has no data. Replace or remove that image and export again.",
-                "de": "Einem Bild der Zeichnung fehlen die Daten. Ersetze oder entferne es und exportiere erneut."
-              }
-            }
-          },
-          {
-            "code": "drawing.export.missing-semantic-image-projection",
             "label": {
               "native": {
                 "en": "An image of the drawing has no data. Replace or remove that image and export again.",
@@ -16932,58 +17800,6 @@
             }
           },
           {
-            "code": "drawing.import.image-emission-byte-limit-exceeded",
-            "label": {
-              "native": {
-                "en": "This image is too large. Make it smaller and import it again.",
-                "de": "Dieses Bild ist zu gross. Verkleinere es und importiere es erneut."
-              },
-              "reuse": {
-                "en": "This image is too large. Make it smaller and import it again.",
-                "de": "Dieses Bild ist zu gross. Verkleinere es und importiere es erneut."
-              }
-            }
-          },
-          {
-            "code": "drawing.import.image-emission-candidate-byte-limit-exceeded",
-            "label": {
-              "native": {
-                "en": "This image is too large. Make it smaller and import it again.",
-                "de": "Dieses Bild ist zu gross. Verkleinere es und importiere es erneut."
-              },
-              "reuse": {
-                "en": "This image is too large. Make it smaller and import it again.",
-                "de": "Dieses Bild ist zu gross. Verkleinere es und importiere es erneut."
-              }
-            }
-          },
-          {
-            "code": "drawing.import.image-emission-capacity-overflow",
-            "label": {
-              "native": {
-                "en": "This image is too large. Make it smaller and import it again.",
-                "de": "Dieses Bild ist zu gross. Verkleinere es und importiere es erneut."
-              },
-              "reuse": {
-                "en": "This image is too large. Make it smaller and import it again.",
-                "de": "Dieses Bild ist zu gross. Verkleinere es und importiere es erneut."
-              }
-            }
-          },
-          {
-            "code": "drawing.import.sample-extent-overflow",
-            "label": {
-              "native": {
-                "en": "This image is too large. Make it smaller and import it again.",
-                "de": "Dieses Bild ist zu gross. Verkleinere es und importiere es erneut."
-              },
-              "reuse": {
-                "en": "This image is too large. Make it smaller and import it again.",
-                "de": "Dieses Bild ist zu gross. Verkleinere es und importiere es erneut."
-              }
-            }
-          },
-          {
             "code": "drawing.import.invalid-svg-aspect-ratio",
             "label": {
               "native": {
@@ -17144,11 +17960,11 @@
             "label": {
               "native": {
                 "en": "This SVG is too large or too deeply nested. Simplify it or import it in parts.",
-                "de": "Dieses SVG ist zu gross oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
+                "de": "Dieses SVG ist zu groß oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
               },
               "reuse": {
                 "en": "This SVG is too large or too deeply nested. Simplify it or import it in parts.",
-                "de": "Dieses SVG ist zu gross oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
+                "de": "Dieses SVG ist zu groß oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
               }
             }
           },
@@ -17157,11 +17973,11 @@
             "label": {
               "native": {
                 "en": "This SVG is too large or too deeply nested. Simplify it or import it in parts.",
-                "de": "Dieses SVG ist zu gross oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
+                "de": "Dieses SVG ist zu groß oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
               },
               "reuse": {
                 "en": "This SVG is too large or too deeply nested. Simplify it or import it in parts.",
-                "de": "Dieses SVG ist zu gross oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
+                "de": "Dieses SVG ist zu groß oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
               }
             }
           },
@@ -17170,11 +17986,11 @@
             "label": {
               "native": {
                 "en": "This SVG is too large or too deeply nested. Simplify it or import it in parts.",
-                "de": "Dieses SVG ist zu gross oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
+                "de": "Dieses SVG ist zu groß oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
               },
               "reuse": {
                 "en": "This SVG is too large or too deeply nested. Simplify it or import it in parts.",
-                "de": "Dieses SVG ist zu gross oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
+                "de": "Dieses SVG ist zu groß oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
               }
             }
           },
@@ -17183,11 +17999,11 @@
             "label": {
               "native": {
                 "en": "This SVG is too large or too deeply nested. Simplify it or import it in parts.",
-                "de": "Dieses SVG ist zu gross oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
+                "de": "Dieses SVG ist zu groß oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
               },
               "reuse": {
                 "en": "This SVG is too large or too deeply nested. Simplify it or import it in parts.",
-                "de": "Dieses SVG ist zu gross oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
+                "de": "Dieses SVG ist zu groß oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
               }
             }
           },
@@ -17209,11 +18025,11 @@
             "label": {
               "native": {
                 "en": "This SVG is too large or too deeply nested. Simplify it or import it in parts.",
-                "de": "Dieses SVG ist zu gross oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
+                "de": "Dieses SVG ist zu groß oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
               },
               "reuse": {
                 "en": "This SVG is too large or too deeply nested. Simplify it or import it in parts.",
-                "de": "Dieses SVG ist zu gross oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
+                "de": "Dieses SVG ist zu groß oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
               }
             }
           },
@@ -17222,11 +18038,11 @@
             "label": {
               "native": {
                 "en": "This SVG is too large or too deeply nested. Simplify it or import it in parts.",
-                "de": "Dieses SVG ist zu gross oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
+                "de": "Dieses SVG ist zu groß oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
               },
               "reuse": {
                 "en": "This SVG is too large or too deeply nested. Simplify it or import it in parts.",
-                "de": "Dieses SVG ist zu gross oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
+                "de": "Dieses SVG ist zu groß oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
               }
             }
           },
@@ -17235,11 +18051,11 @@
             "label": {
               "native": {
                 "en": "This SVG is too large or too deeply nested. Simplify it or import it in parts.",
-                "de": "Dieses SVG ist zu gross oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
+                "de": "Dieses SVG ist zu groß oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
               },
               "reuse": {
                 "en": "This SVG is too large or too deeply nested. Simplify it or import it in parts.",
-                "de": "Dieses SVG ist zu gross oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
+                "de": "Dieses SVG ist zu groß oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
               }
             }
           },
@@ -17248,11 +18064,11 @@
             "label": {
               "native": {
                 "en": "This SVG is too large or too deeply nested. Simplify it or import it in parts.",
-                "de": "Dieses SVG ist zu gross oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
+                "de": "Dieses SVG ist zu groß oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
               },
               "reuse": {
                 "en": "This SVG is too large or too deeply nested. Simplify it or import it in parts.",
-                "de": "Dieses SVG ist zu gross oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
+                "de": "Dieses SVG ist zu groß oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
               }
             }
           },
@@ -17300,11 +18116,11 @@
             "label": {
               "native": {
                 "en": "This SVG is too large or too deeply nested. Simplify it or import it in parts.",
-                "de": "Dieses SVG ist zu gross oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
+                "de": "Dieses SVG ist zu groß oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
               },
               "reuse": {
                 "en": "This SVG is too large or too deeply nested. Simplify it or import it in parts.",
-                "de": "Dieses SVG ist zu gross oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
+                "de": "Dieses SVG ist zu groß oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
               }
             }
           },
@@ -18444,11 +19260,24 @@
             "label": {
               "native": {
                 "en": "The selection is too large for this action. Select fewer layers and repeat.",
-                "de": "Die Auswahl ist für diese Aktion zu gross. Wähle weniger Ebenen aus und wiederhole die Aktion."
+                "de": "Die Auswahl ist für diese Aktion zu groß. Wähle weniger Ebenen aus und wiederhole die Aktion."
               },
               "reuse": {
                 "en": "The selection is too large for this action. Select fewer layers and repeat.",
-                "de": "Die Auswahl ist für diese Aktion zu gross. Wähle weniger Ebenen aus und wiederhole die Aktion."
+                "de": "Die Auswahl ist für diese Aktion zu groß. Wähle weniger Ebenen aus und wiederhole die Aktion."
+              }
+            }
+          },
+          {
+            "code": "drawing.boolean.two-shapes-needed",
+            "label": {
+              "native": {
+                "en": "A Boolean needs two shapes with an outline. An empty path is left out: select one more shape.",
+                "de": "Eine boolesche Operation braucht zwei Formen mit Kontur. Ein leerer Pfad wird ausgelassen: Wähle eine weitere Form aus."
+              },
+              "reuse": {
+                "en": "A Boolean needs two shapes with an outline. An empty path is left out: select one more shape.",
+                "de": "Eine boolesche Operation braucht zwei Formen mit Kontur. Ein leerer Pfad wird ausgelassen: Wähle eine weitere Form aus."
               }
             }
           },
@@ -18496,11 +19325,11 @@
             "label": {
               "native": {
                 "en": "The selection is too large for this action. Select fewer layers and repeat.",
-                "de": "Die Auswahl ist für diese Aktion zu gross. Wähle weniger Ebenen aus und wiederhole die Aktion."
+                "de": "Die Auswahl ist für diese Aktion zu groß. Wähle weniger Ebenen aus und wiederhole die Aktion."
               },
               "reuse": {
                 "en": "The selection is too large for this action. Select fewer layers and repeat.",
-                "de": "Die Auswahl ist für diese Aktion zu gross. Wähle weniger Ebenen aus und wiederhole die Aktion."
+                "de": "Die Auswahl ist für diese Aktion zu groß. Wähle weniger Ebenen aus und wiederhole die Aktion."
               }
             }
           },
@@ -18509,11 +19338,11 @@
             "label": {
               "native": {
                 "en": "The selection is too large for this action. Select fewer layers and repeat.",
-                "de": "Die Auswahl ist für diese Aktion zu gross. Wähle weniger Ebenen aus und wiederhole die Aktion."
+                "de": "Die Auswahl ist für diese Aktion zu groß. Wähle weniger Ebenen aus und wiederhole die Aktion."
               },
               "reuse": {
                 "en": "The selection is too large for this action. Select fewer layers and repeat.",
-                "de": "Die Auswahl ist für diese Aktion zu gross. Wähle weniger Ebenen aus und wiederhole die Aktion."
+                "de": "Die Auswahl ist für diese Aktion zu groß. Wähle weniger Ebenen aus und wiederhole die Aktion."
               }
             }
           },
@@ -19863,6 +20692,96 @@
                 }
               }
             }
+          },
+          {
+            "id": "beginFileImportStaging",
+            "label": {
+              "native": {
+                "en": "Begin File Import Staging",
+                "de": "Dateiimport beginnen"
+              },
+              "reuse": {
+                "en": "Begin File Import Staging",
+                "de": "Dateiimport beginnen"
+              }
+            },
+            "kind": "view",
+            "iconId": "file",
+            "args": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
+          },
+          {
+            "id": "cancelFileImportStaging",
+            "label": {
+              "native": {
+                "en": "Cancel File Import Staging",
+                "de": "Dateiimport abbrechen"
+              },
+              "reuse": {
+                "en": "Cancel File Import Staging",
+                "de": "Dateiimport abbrechen"
+              }
+            },
+            "kind": "view",
+            "iconId": "square",
+            "args": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
           }
         ],
         "panelTabs": [
@@ -20081,6 +21000,7 @@
         },
         "terminologies": [],
         "terminologyBreadcrumbs": {},
+        "utilityGroups": {},
         "tutorials": [],
         "dialogs": [],
         "mediaInputs": [],
@@ -20179,11 +21099,24 @@
             "label": {
               "native": {
                 "en": "Another drawing gesture owns this query. Finish it first, then try again.",
-                "de": "Eine andere Zeichengeste besitzt diese Abfrage. Schliesse sie zuerst ab und versuche es erneut."
+                "de": "Eine andere Zeichengeste besitzt diese Abfrage. Schließe sie zuerst ab und versuche es erneut."
               },
               "reuse": {
                 "en": "Another drawing gesture owns this query. Finish it first, then try again.",
-                "de": "Eine andere Zeichengeste besitzt diese Abfrage. Schliesse sie zuerst ab und versuche es erneut."
+                "de": "Eine andere Zeichengeste besitzt diese Abfrage. Schließe sie zuerst ab und versuche es erneut."
+              }
+            }
+          },
+          {
+            "code": "drawing.gesture.press-unanswered",
+            "label": {
+              "native": {
+                "en": "That click could not be answered because the drawing was still being prepared. Click again.",
+                "de": "Der Klick konnte nicht beantwortet werden, weil die Zeichnung noch aufbereitet wurde. Klicke noch einmal."
+              },
+              "reuse": {
+                "en": "That click could not be answered because the drawing was still being prepared. Click again.",
+                "de": "Der Klick konnte nicht beantwortet werden, weil die Zeichnung noch aufbereitet wurde. Klicke noch einmal."
               }
             }
           },
@@ -20218,11 +21151,11 @@
             "label": {
               "native": {
                 "en": "The selection is too large to move with the keyboard (at most 4096 items or path segments). Select less and move again.",
-                "de": "Die Auswahl ist zu gross, um sie mit der Tastatur zu verschieben (höchstens 4096 Elemente oder Pfadsegmente). Wähle weniger aus und verschiebe erneut."
+                "de": "Die Auswahl ist zu groß, um sie mit der Tastatur zu verschieben (höchstens 4096 Elemente oder Pfadsegmente). Wähle weniger aus und verschiebe erneut."
               },
               "reuse": {
                 "en": "The selection is too large to move with the keyboard (at most 4096 items or path segments). Select less and move again.",
-                "de": "Die Auswahl ist zu gross, um sie mit der Tastatur zu verschieben (höchstens 4096 Elemente oder Pfadsegmente). Wähle weniger aus und verschiebe erneut."
+                "de": "Die Auswahl ist zu groß, um sie mit der Tastatur zu verschieben (höchstens 4096 Elemente oder Pfadsegmente). Wähle weniger aus und verschiebe erneut."
               }
             }
           },
@@ -20231,11 +21164,24 @@
             "label": {
               "native": {
                 "en": "The selection is too large to delete at once (at most 4096 items or path segments). Delete it in several steps.",
-                "de": "Die Auswahl ist zu gross, um sie auf einmal zu löschen (höchstens 4096 Elemente oder Pfadsegmente). Lösche in mehreren Schritten."
+                "de": "Die Auswahl ist zu groß, um sie auf einmal zu löschen (höchstens 4096 Elemente oder Pfadsegmente). Lösche in mehreren Schritten."
               },
               "reuse": {
                 "en": "The selection is too large to delete at once (at most 4096 items or path segments). Delete it in several steps.",
-                "de": "Die Auswahl ist zu gross, um sie auf einmal zu löschen (höchstens 4096 Elemente oder Pfadsegmente). Lösche in mehreren Schritten."
+                "de": "Die Auswahl ist zu groß, um sie auf einmal zu löschen (höchstens 4096 Elemente oder Pfadsegmente). Lösche in mehreren Schritten."
+              }
+            }
+          },
+          {
+            "code": "drawing.export.stroke-too-long",
+            "label": {
+              "native": {
+                "en": "A stroke is too long to export as a picture. Split it, or export as SVG or PDF. The drawing is unchanged.",
+                "de": "Ein Strich ist zu lang, um als Bild exportiert zu werden. Teile ihn, oder exportiere als SVG oder PDF. Die Zeichnung bleibt unverändert."
+              },
+              "reuse": {
+                "en": "A stroke is too long to export as a picture. Split it, or export as SVG or PDF. The drawing is unchanged.",
+                "de": "Ein Strich ist zu lang, um als Bild exportiert zu werden. Teile ihn, oder exportiere als SVG oder PDF. Die Zeichnung bleibt unverändert."
               }
             }
           },
@@ -20249,6 +21195,97 @@
               "reuse": {
                 "en": "This action cannot run during a drawing gesture. Finish the gesture or press Escape first.",
                 "de": "Diese Aktion kann während einer Zeichengeste nicht ausgeführt werden. Beende zuerst die Geste oder drücke Escape."
+              }
+            }
+          },
+          {
+            "code": "drawing.layer.too-many",
+            "label": {
+              "native": {
+                "en": "This would give the drawing {count} layers, groups and their contents included. At most {limit} can be shown, so nothing was changed. Remove layers first, or use another drawing.",
+                "de": "Damit hätte die Zeichnung {count} Ebenen, Gruppen und ihr Inhalt mitgezählt. Höchstens {limit} können angezeigt werden, deshalb wurde nichts geändert. Entferne zuerst Ebenen oder nimm eine andere Zeichnung."
+              },
+              "reuse": {
+                "en": "This would give the drawing {count} layers, groups and their contents included. At most {limit} can be shown, so nothing was changed. Remove layers first, or use another drawing.",
+                "de": "Damit hätte die Zeichnung {count} Ebenen, Gruppen und ihr Inhalt mitgezählt. Höchstens {limit} können angezeigt werden, deshalb wurde nichts geändert. Entferne zuerst Ebenen oder nimm eine andere Zeichnung."
+              }
+            }
+          },
+          {
+            "code": "drawing.asset.too-many",
+            "label": {
+              "native": {
+                "en": "This would give the drawing {count} pictures. At most {limit} can be shown, so nothing was changed. Remove pictures first, or use another drawing.",
+                "de": "Damit hätte die Zeichnung {count} Bilder. Höchstens {limit} können angezeigt werden, deshalb wurde nichts geändert. Entferne zuerst Bilder oder nimm eine andere Zeichnung."
+              },
+              "reuse": {
+                "en": "This would give the drawing {count} pictures. At most {limit} can be shown, so nothing was changed. Remove pictures first, or use another drawing.",
+                "de": "Damit hätte die Zeichnung {count} Bilder. Höchstens {limit} können angezeigt werden, deshalb wurde nichts geändert. Entferne zuerst Bilder oder nimm eine andere Zeichnung."
+              }
+            }
+          },
+          {
+            "code": "drawing.path.too-many-segments",
+            "label": {
+              "native": {
+                "en": "This would give the drawing {count} path segments. At most {limit} can be shown, so nothing was changed. Simplify or remove paths first.",
+                "de": "Damit hätte die Zeichnung {count} Pfadsegmente. Höchstens {limit} können angezeigt werden, deshalb wurde nichts geändert. Vereinfache oder entferne zuerst Pfade."
+              },
+              "reuse": {
+                "en": "This would give the drawing {count} path segments. At most {limit} can be shown, so nothing was changed. Simplify or remove paths first.",
+                "de": "Damit hätte die Zeichnung {count} Pfadsegmente. Höchstens {limit} können angezeigt werden, deshalb wurde nichts geändert. Vereinfache oder entferne zuerst Pfade."
+              }
+            }
+          },
+          {
+            "code": "drawing.layer.too-many-items",
+            "label": {
+              "native": {
+                "en": "This would give the drawing {count} top-level layers and pictures. At most {limit} can be edited, so nothing was changed. Group or remove layers first.",
+                "de": "Damit hätte die Zeichnung {count} Ebenen der obersten Stufe und Bilder. Höchstens {limit} können bearbeitet werden, deshalb wurde nichts geändert. Gruppiere oder entferne zuerst Ebenen."
+              },
+              "reuse": {
+                "en": "This would give the drawing {count} top-level layers and pictures. At most {limit} can be edited, so nothing was changed. Group or remove layers first.",
+                "de": "Damit hätte die Zeichnung {count} Ebenen der obersten Stufe und Bilder. Höchstens {limit} können bearbeitet werden, deshalb wurde nichts geändert. Gruppiere oder entferne zuerst Ebenen."
+              }
+            }
+          },
+          {
+            "code": "drawing.export.too-many-layers",
+            "label": {
+              "native": {
+                "en": "This drawing has {count} layers; this format can be written with at most {limit}. Nothing was changed. Export it as JSON, or remove layers.",
+                "de": "Diese Zeichnung hat {count} Ebenen; dieses Format lässt sich mit höchstens {limit} schreiben. Nichts wurde geändert. Exportiere sie als JSON oder entferne Ebenen."
+              },
+              "reuse": {
+                "en": "This drawing has {count} layers; this format can be written with at most {limit}. Nothing was changed. Export it as JSON, or remove layers.",
+                "de": "Diese Zeichnung hat {count} Ebenen; dieses Format lässt sich mit höchstens {limit} schreiben. Nichts wurde geändert. Exportiere sie als JSON oder entferne Ebenen."
+              }
+            }
+          },
+          {
+            "code": "drawing.export.too-many-assets",
+            "label": {
+              "native": {
+                "en": "This drawing has {count} pictures; this format can be written with at most {limit}. Nothing was changed. Export it as JSON, or remove pictures.",
+                "de": "Diese Zeichnung hat {count} Bilder; dieses Format lässt sich mit höchstens {limit} schreiben. Nichts wurde geändert. Exportiere sie als JSON oder entferne Bilder."
+              },
+              "reuse": {
+                "en": "This drawing has {count} pictures; this format can be written with at most {limit}. Nothing was changed. Export it as JSON, or remove pictures.",
+                "de": "Diese Zeichnung hat {count} Bilder; dieses Format lässt sich mit höchstens {limit} schreiben. Nichts wurde geändert. Exportiere sie als JSON oder entferne Bilder."
+              }
+            }
+          },
+          {
+            "code": "drawing.export.too-many-segments",
+            "label": {
+              "native": {
+                "en": "This drawing has {count} path segments; this format can be written with at most {limit}. Nothing was changed. Export it as JSON, or simplify paths.",
+                "de": "Diese Zeichnung hat {count} Pfadsegmente; dieses Format lässt sich mit höchstens {limit} schreiben. Nichts wurde geändert. Exportiere sie als JSON oder vereinfache Pfade."
+              },
+              "reuse": {
+                "en": "This drawing has {count} path segments; this format can be written with at most {limit}. Nothing was changed. Export it as JSON, or simplify paths.",
+                "de": "Diese Zeichnung hat {count} Pfadsegmente; dieses Format lässt sich mit höchstens {limit} schreiben. Nichts wurde geändert. Exportiere sie als JSON oder vereinfache Pfade."
               }
             }
           },
@@ -20569,11 +21606,11 @@
             "label": {
               "native": {
                 "en": "Enter a finite position and a size that is not negative.",
-                "de": "Gib eine endliche Position und eine nicht negative Grösse ein."
+                "de": "Gib eine endliche Position und eine nicht negative Größe ein."
               },
               "reuse": {
                 "en": "Enter a finite position and a size that is not negative.",
-                "de": "Gib eine endliche Position und eine nicht negative Grösse ein."
+                "de": "Gib eine endliche Position und eine nicht negative Größe ein."
               }
             }
           },
@@ -20660,11 +21697,11 @@
             "label": {
               "native": {
                 "en": "There is no artboard to align to. Set an artboard size first.",
-                "de": "Es gibt keine Zeichenfläche zum Ausrichten. Lege zuerst eine Grösse der Zeichenfläche fest."
+                "de": "Es gibt keine Zeichenfläche zum Ausrichten. Lege zuerst eine Größe der Zeichenfläche fest."
               },
               "reuse": {
                 "en": "There is no artboard to align to. Set an artboard size first.",
-                "de": "Es gibt keine Zeichenfläche zum Ausrichten. Lege zuerst eine Grösse der Zeichenfläche fest."
+                "de": "Es gibt keine Zeichenfläche zum Ausrichten. Lege zuerst eine Größe der Zeichenfläche fest."
               }
             }
           },
@@ -20929,6 +21966,201 @@
             }
           },
           {
+            "code": "drawing.import.dropped-image",
+            "label": {
+              "native": {
+                "en": "The pictures of the file were not imported.",
+                "de": "Die Bilder der Datei wurden nicht übernommen."
+              },
+              "reuse": {
+                "en": "The pictures of the file were not imported.",
+                "de": "Die Bilder der Datei wurden nicht übernommen."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.dropped-block",
+            "label": {
+              "native": {
+                "en": "The block references of the file were not imported.",
+                "de": "Die Blockreferenzen der Datei wurden nicht übernommen."
+              },
+              "reuse": {
+                "en": "The block references of the file were not imported.",
+                "de": "Die Blockreferenzen der Datei wurden nicht übernommen."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.dropped-entity",
+            "label": {
+              "native": {
+                "en": "Unsupported elements of the file were not imported.",
+                "de": "Nicht unterstützte Elemente der Datei wurden nicht übernommen."
+              },
+              "reuse": {
+                "en": "Unsupported elements of the file were not imported.",
+                "de": "Nicht unterstützte Elemente der Datei wurden nicht übernommen."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.dropped-line-type",
+            "label": {
+              "native": {
+                "en": "The line types of the file were not imported.",
+                "de": "Die Linientypen der Datei wurden nicht übernommen."
+              },
+              "reuse": {
+                "en": "The line types of the file were not imported.",
+                "de": "Die Linientypen der Datei wurden nicht übernommen."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.dropped-gradient",
+            "label": {
+              "native": {
+                "en": "The gradients of the file were not imported.",
+                "de": "Die Verläufe der Datei wurden nicht übernommen."
+              },
+              "reuse": {
+                "en": "The gradients of the file were not imported.",
+                "de": "Die Verläufe der Datei wurden nicht übernommen."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.dropped-pattern",
+            "label": {
+              "native": {
+                "en": "The pattern fills of the file were not imported.",
+                "de": "Die Musterfüllungen der Datei wurden nicht übernommen."
+              },
+              "reuse": {
+                "en": "The pattern fills of the file were not imported.",
+                "de": "Die Musterfüllungen der Datei wurden nicht übernommen."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.dropped-clip",
+            "label": {
+              "native": {
+                "en": "The clipping paths of the file were not imported.",
+                "de": "Die Beschneidungspfade der Datei wurden nicht übernommen."
+              },
+              "reuse": {
+                "en": "The clipping paths of the file were not imported.",
+                "de": "Die Beschneidungspfade der Datei wurden nicht übernommen."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.dropped-mask",
+            "label": {
+              "native": {
+                "en": "The masks of the file were not imported.",
+                "de": "Die Masken der Datei wurden nicht übernommen."
+              },
+              "reuse": {
+                "en": "The masks of the file were not imported.",
+                "de": "Die Masken der Datei wurden nicht übernommen."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.dropped-annotation",
+            "label": {
+              "native": {
+                "en": "The annotations of the file were not imported.",
+                "de": "Die Anmerkungen der Datei wurden nicht übernommen."
+              },
+              "reuse": {
+                "en": "The annotations of the file were not imported.",
+                "de": "Die Anmerkungen der Datei wurden nicht übernommen."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.dropped-font",
+            "label": {
+              "native": {
+                "en": "Fonts of the file were replaced by Anta.",
+                "de": "Schriften der Datei wurden durch Anta ersetzt."
+              },
+              "reuse": {
+                "en": "Fonts of the file were replaced by Anta.",
+                "de": "Schriften der Datei wurden durch Anta ersetzt."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.dropped-color-space",
+            "label": {
+              "native": {
+                "en": "Colours from an unsupported colour space are shown in black.",
+                "de": "Farben aus einem nicht unterstützten Farbraum werden schwarz gezeigt."
+              },
+              "reuse": {
+                "en": "Colours from an unsupported colour space are shown in black.",
+                "de": "Farben aus einem nicht unterstützten Farbraum werden schwarz gezeigt."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.dropped-hidden-text",
+            "label": {
+              "native": {
+                "en": "The invisible text of the file was not imported.",
+                "de": "Der unsichtbare Text der Datei wurde nicht übernommen."
+              },
+              "reuse": {
+                "en": "The invisible text of the file was not imported.",
+                "de": "Der unsichtbare Text der Datei wurde nicht übernommen."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.dropped-tilted-geometry",
+            "label": {
+              "native": {
+                "en": "Tilted or three-dimensional objects were not imported.",
+                "de": "Geneigte oder räumliche Objekte wurden nicht übernommen."
+              },
+              "reuse": {
+                "en": "Tilted or three-dimensional objects were not imported.",
+                "de": "Geneigte oder räumliche Objekte wurden nicht übernommen."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.dropped-too-many-objects",
+            "label": {
+              "native": {
+                "en": "Objects beyond the import limit were not imported.",
+                "de": "Objekte über der Importgrenze wurden nicht übernommen."
+              },
+              "reuse": {
+                "en": "Objects beyond the import limit were not imported.",
+                "de": "Objekte über der Importgrenze wurden nicht übernommen."
+              }
+            }
+          },
+          {
+            "code": "drawing.path.offset-empty",
+            "label": {
+              "native": {
+                "en": "The outward offset came out empty, so nothing was changed. Try another distance.",
+                "de": "Der Versatz nach außen ergab nichts, daher wurde nichts geändert. Versuche einen anderen Abstand."
+              },
+              "reuse": {
+                "en": "The outward offset came out empty, so nothing was changed. Try another distance.",
+                "de": "Der Versatz nach außen ergab nichts, daher wurde nichts geändert. Versuche einen anderen Abstand."
+              }
+            }
+          },
+          {
             "code": "drawing.path.offset-mixed",
             "label": {
               "native": {
@@ -20946,11 +22178,11 @@
             "label": {
               "native": {
                 "en": "An open path only offsets outward. Enter a positive distance.",
-                "de": "Ein offener Pfad lässt sich nur nach aussen versetzen. Gib einen positiven Abstand ein."
+                "de": "Ein offener Pfad lässt sich nur nach außen versetzen. Gib einen positiven Abstand ein."
               },
               "reuse": {
                 "en": "An open path only offsets outward. Enter a positive distance.",
-                "de": "Ein offener Pfad lässt sich nur nach aussen versetzen. Gib einen positiven Abstand ein."
+                "de": "Ein offener Pfad lässt sich nur nach außen versetzen. Gib einen positiven Abstand ein."
               }
             }
           },
@@ -21206,11 +22438,11 @@
             "label": {
               "native": {
                 "en": "A pattern needs an image and a positive tile size. Choose an image and a size above zero.",
-                "de": "Ein Muster braucht ein Bild und eine positive Kachelgrösse. Wähle ein Bild und eine Grösse über null."
+                "de": "Ein Muster braucht ein Bild und eine positive Kachelgröße. Wähle ein Bild und eine Größe über null."
               },
               "reuse": {
                 "en": "A pattern needs an image and a positive tile size. Choose an image and a size above zero.",
-                "de": "Ein Muster braucht ein Bild und eine positive Kachelgrösse. Wähle ein Bild und eine Grösse über null."
+                "de": "Ein Muster braucht ein Bild und eine positive Kachelgröße. Wähle ein Bild und eine Größe über null."
               }
             }
           },
@@ -21384,6 +22616,19 @@
             }
           },
           {
+            "code": "drawing.export.picture-size",
+            "label": {
+              "native": {
+                "en": "The picture \"{name}\" is too large for this format. Save the drawing as .semio or export it as PDF.",
+                "de": "Das Bild „{name}“ ist für dieses Format zu groß. Speichere die Zeichnung als .semio oder exportiere sie als PDF."
+              },
+              "reuse": {
+                "en": "The picture \"{name}\" is too large for this format. Save the drawing as .semio or export it as PDF.",
+                "de": "Das Bild „{name}“ ist für dieses Format zu groß. Speichere die Zeichnung als .semio oder exportiere sie als PDF."
+              }
+            }
+          },
+          {
             "code": "drawing.export.nothing-selected",
             "label": {
               "native": {
@@ -21540,6 +22785,19 @@
             }
           },
           {
+            "code": "drawing.import.image-type",
+            "label": {
+              "native": {
+                "en": "This picture type cannot be imported. GIF, WebP, HEIC and BMP files cannot; PNG, JPEG and SVG can.",
+                "de": "Dieser Bildtyp kann nicht importiert werden. GIF-, WebP-, HEIC- und BMP-Dateien gehen nicht; PNG, JPEG und SVG schon."
+              },
+              "reuse": {
+                "en": "This picture type cannot be imported. GIF, WebP, HEIC and BMP files cannot; PNG, JPEG and SVG can.",
+                "de": "Dieser Bildtyp kann nicht importiert werden. GIF-, WebP-, HEIC- und BMP-Dateien gehen nicht; PNG, JPEG und SVG schon."
+              }
+            }
+          },
+          {
             "code": "drawing.import.cancelled",
             "label": {
               "native": {
@@ -21549,6 +22807,45 @@
               "reuse": {
                 "en": "The import was cancelled. Import again when you are ready.",
                 "de": "Der Import wurde abgebrochen. Importiere erneut, wenn du bereit bist."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.image-file-limit",
+            "label": {
+              "native": {
+                "en": "A picture file may have at most 25 MiB. Save a smaller copy and import that.",
+                "de": "Eine Bilddatei darf höchstens 25 MiB haben. Speichere eine kleinere Kopie und importiere diese."
+              },
+              "reuse": {
+                "en": "A picture file may have at most 25 MiB. Save a smaller copy and import that.",
+                "de": "Eine Bilddatei darf höchstens 25 MiB haben. Speichere eine kleinere Kopie und importiere diese."
+              }
+            }
+          },
+          {
+            "code": "drawing.picture.memory",
+            "label": {
+              "native": {
+                "en": "There is not enough memory for this picture. Close other drawings or import a smaller copy.",
+                "de": "Für dieses Bild reicht der Speicher nicht. Schließe andere Zeichnungen oder importiere eine kleinere Kopie."
+              },
+              "reuse": {
+                "en": "There is not enough memory for this picture. Close other drawings or import a smaller copy.",
+                "de": "Für dieses Bild reicht der Speicher nicht. Schließe andere Zeichnungen oder importiere eine kleinere Kopie."
+              }
+            }
+          },
+          {
+            "code": "drawing.import.left-out",
+            "label": {
+              "native": {
+                "en": "{sentence}",
+                "de": "{sentence}"
+              },
+              "reuse": {
+                "en": "{sentence}",
+                "de": "{sentence}"
               }
             }
           },
@@ -21570,11 +22867,11 @@
             "label": {
               "native": {
                 "en": "The file is larger than announced. Choose the file again.",
-                "de": "Die Datei ist grösser als angekündigt. Wähle die Datei erneut."
+                "de": "Die Datei ist größer als angekündigt. Wähle die Datei erneut."
               },
               "reuse": {
                 "en": "The file is larger than announced. Choose the file again.",
-                "de": "Die Datei ist grösser als angekündigt. Wähle die Datei erneut."
+                "de": "Die Datei ist größer als angekündigt. Wähle die Datei erneut."
               }
             }
           },
@@ -21765,11 +23062,11 @@
             "label": {
               "native": {
                 "en": "A Boolean outside the selection still uses these layers. Cut the Boolean with them or copy instead.",
-                "de": "Eine boolesche Ebene ausserhalb der Auswahl verwendet diese Ebenen. Schneide die boolesche Ebene mit aus oder kopiere stattdessen."
+                "de": "Eine boolesche Ebene außerhalb der Auswahl verwendet diese Ebenen. Schneide die boolesche Ebene mit aus oder kopiere stattdessen."
               },
               "reuse": {
                 "en": "A Boolean outside the selection still uses these layers. Cut the Boolean with them or copy instead.",
-                "de": "Eine boolesche Ebene ausserhalb der Auswahl verwendet diese Ebenen. Schneide die boolesche Ebene mit aus oder kopiere stattdessen."
+                "de": "Eine boolesche Ebene außerhalb der Auswahl verwendet diese Ebenen. Schneide die boolesche Ebene mit aus oder kopiere stattdessen."
               }
             }
           },
@@ -21791,11 +23088,11 @@
             "label": {
               "native": {
                 "en": "The clipboard content is too large. Copy less at a time.",
-                "de": "Der Inhalt der Zwischenablage ist zu gross. Kopiere weniger auf einmal."
+                "de": "Der Inhalt der Zwischenablage ist zu groß. Kopiere weniger auf einmal."
               },
               "reuse": {
                 "en": "The clipboard content is too large. Copy less at a time.",
-                "de": "Der Inhalt der Zwischenablage ist zu gross. Kopiere weniger auf einmal."
+                "de": "Der Inhalt der Zwischenablage ist zu groß. Kopiere weniger auf einmal."
               }
             }
           },
@@ -21882,11 +23179,11 @@
             "label": {
               "native": {
                 "en": "Another drawing gesture owns this preview. Finish it first, then try again.",
-                "de": "Eine andere Zeichengeste besitzt diese Vorschau. Schliesse sie zuerst ab und versuche es erneut."
+                "de": "Eine andere Zeichengeste besitzt diese Vorschau. Schließe sie zuerst ab und versuche es erneut."
               },
               "reuse": {
                 "en": "Another drawing gesture owns this preview. Finish it first, then try again.",
-                "de": "Eine andere Zeichengeste besitzt diese Vorschau. Schliesse sie zuerst ab und versuche es erneut."
+                "de": "Eine andere Zeichengeste besitzt diese Vorschau. Schließe sie zuerst ab und versuche es erneut."
               }
             }
           },
@@ -22090,11 +23387,11 @@
             "label": {
               "native": {
                 "en": "The drawing is too large for this action. Select fewer layers or split the drawing.",
-                "de": "Die Zeichnung ist für diese Aktion zu gross. Wähle weniger Ebenen aus oder teile die Zeichnung."
+                "de": "Die Zeichnung ist für diese Aktion zu groß. Wähle weniger Ebenen aus oder teile die Zeichnung."
               },
               "reuse": {
                 "en": "The drawing is too large for this action. Select fewer layers or split the drawing.",
-                "de": "Die Zeichnung ist für diese Aktion zu gross. Wähle weniger Ebenen aus oder teile die Zeichnung."
+                "de": "Die Zeichnung ist für diese Aktion zu groß. Wähle weniger Ebenen aus oder teile die Zeichnung."
               }
             }
           },
@@ -22103,11 +23400,11 @@
             "label": {
               "native": {
                 "en": "The drawing is too large for this action. Select fewer layers or split the drawing.",
-                "de": "Die Zeichnung ist für diese Aktion zu gross. Wähle weniger Ebenen aus oder teile die Zeichnung."
+                "de": "Die Zeichnung ist für diese Aktion zu groß. Wähle weniger Ebenen aus oder teile die Zeichnung."
               },
               "reuse": {
                 "en": "The drawing is too large for this action. Select fewer layers or split the drawing.",
-                "de": "Die Zeichnung ist für diese Aktion zu gross. Wähle weniger Ebenen aus oder teile die Zeichnung."
+                "de": "Die Zeichnung ist für diese Aktion zu groß. Wähle weniger Ebenen aus oder teile die Zeichnung."
               }
             }
           },
@@ -22307,19 +23604,6 @@
             }
           },
           {
-            "code": "drawing.document.asset-dimensions-and-intrinsic-rgba-sample-count-must-agree",
-            "label": {
-              "native": {
-                "en": "This image or crop is not allowed. Choose an existing image and a crop inside it.",
-                "de": "Dieses Bild oder dieser Zuschnitt ist nicht zulässig. Wähle ein vorhandenes Bild und einen Zuschnitt darin."
-              },
-              "reuse": {
-                "en": "This image or crop is not allowed. Choose an existing image and a crop inside it.",
-                "de": "Dieses Bild oder dieser Zuschnitt ist nicht zulässig. Wähle ein vorhandenes Bild und einen Zuschnitt darin."
-              }
-            }
-          },
-          {
             "code": "drawing.document.booleans-must-use-an-authored-operation",
             "label": {
               "native": {
@@ -22337,11 +23621,11 @@
             "label": {
               "native": {
                 "en": "These measures are not allowed. Enter finite values with sizes of zero or more.",
-                "de": "Diese Masse sind nicht zulässig. Gib endliche Werte mit Grössen ab null ein."
+                "de": "Diese Maße sind nicht zulässig. Gib endliche Werte mit Größen ab null ein."
               },
               "reuse": {
                 "en": "These measures are not allowed. Enter finite values with sizes of zero or more.",
-                "de": "Diese Masse sind nicht zulässig. Gib endliche Werte mit Grössen ab null ein."
+                "de": "Diese Maße sind nicht zulässig. Gib endliche Werte mit Größen ab null ein."
               }
             }
           },
@@ -22402,11 +23686,11 @@
             "label": {
               "native": {
                 "en": "These measures are not allowed. Enter finite values with sizes of zero or more.",
-                "de": "Diese Masse sind nicht zulässig. Gib endliche Werte mit Grössen ab null ein."
+                "de": "Diese Maße sind nicht zulässig. Gib endliche Werte mit Größen ab null ein."
               },
               "reuse": {
                 "en": "These measures are not allowed. Enter finite values with sizes of zero or more.",
-                "de": "Diese Masse sind nicht zulässig. Gib endliche Werte mit Grössen ab null ein."
+                "de": "Diese Maße sind nicht zulässig. Gib endliche Werte mit Größen ab null ein."
               }
             }
           },
@@ -22493,11 +23777,11 @@
             "label": {
               "native": {
                 "en": "These measures are not allowed. Enter finite values with sizes of zero or more.",
-                "de": "Diese Masse sind nicht zulässig. Gib endliche Werte mit Grössen ab null ein."
+                "de": "Diese Maße sind nicht zulässig. Gib endliche Werte mit Größen ab null ein."
               },
               "reuse": {
                 "en": "These measures are not allowed. Enter finite values with sizes of zero or more.",
-                "de": "Diese Masse sind nicht zulässig. Gib endliche Werte mit Grössen ab null ein."
+                "de": "Diese Maße sind nicht zulässig. Gib endliche Werte mit Größen ab null ein."
               }
             }
           },
@@ -22506,11 +23790,11 @@
             "label": {
               "native": {
                 "en": "These measures are not allowed. Enter finite values with sizes of zero or more.",
-                "de": "Diese Masse sind nicht zulässig. Gib endliche Werte mit Grössen ab null ein."
+                "de": "Diese Maße sind nicht zulässig. Gib endliche Werte mit Größen ab null ein."
               },
               "reuse": {
                 "en": "These measures are not allowed. Enter finite values with sizes of zero or more.",
-                "de": "Diese Masse sind nicht zulässig. Gib endliche Werte mit Grössen ab null ein."
+                "de": "Diese Maße sind nicht zulässig. Gib endliche Werte mit Größen ab null ein."
               }
             }
           },
@@ -22558,11 +23842,11 @@
             "label": {
               "native": {
                 "en": "These measures are not allowed. Enter finite values with sizes of zero or more.",
-                "de": "Diese Masse sind nicht zulässig. Gib endliche Werte mit Grössen ab null ein."
+                "de": "Diese Maße sind nicht zulässig. Gib endliche Werte mit Größen ab null ein."
               },
               "reuse": {
                 "en": "These measures are not allowed. Enter finite values with sizes of zero or more.",
-                "de": "Diese Masse sind nicht zulässig. Gib endliche Werte mit Grössen ab null ein."
+                "de": "Diese Maße sind nicht zulässig. Gib endliche Werte mit Größen ab null ein."
               }
             }
           },
@@ -22597,11 +23881,11 @@
             "label": {
               "native": {
                 "en": "These measures are not allowed. Enter finite values with sizes of zero or more.",
-                "de": "Diese Masse sind nicht zulässig. Gib endliche Werte mit Grössen ab null ein."
+                "de": "Diese Maße sind nicht zulässig. Gib endliche Werte mit Größen ab null ein."
               },
               "reuse": {
                 "en": "These measures are not allowed. Enter finite values with sizes of zero or more.",
-                "de": "Diese Masse sind nicht zulässig. Gib endliche Werte mit Grössen ab null ein."
+                "de": "Diese Maße sind nicht zulässig. Gib endliche Werte mit Größen ab null ein."
               }
             }
           },
@@ -22623,11 +23907,11 @@
             "label": {
               "native": {
                 "en": "These measures are not allowed. Enter finite values with sizes of zero or more.",
-                "de": "Diese Masse sind nicht zulässig. Gib endliche Werte mit Grössen ab null ein."
+                "de": "Diese Maße sind nicht zulässig. Gib endliche Werte mit Größen ab null ein."
               },
               "reuse": {
                 "en": "These measures are not allowed. Enter finite values with sizes of zero or more.",
-                "de": "Diese Masse sind nicht zulässig. Gib endliche Werte mit Grössen ab null ein."
+                "de": "Diese Maße sind nicht zulässig. Gib endliche Werte mit Größen ab null ein."
               }
             }
           },
@@ -22636,11 +23920,11 @@
             "label": {
               "native": {
                 "en": "These measures are not allowed. Enter finite values with sizes of zero or more.",
-                "de": "Diese Masse sind nicht zulässig. Gib endliche Werte mit Grössen ab null ein."
+                "de": "Diese Maße sind nicht zulässig. Gib endliche Werte mit Größen ab null ein."
               },
               "reuse": {
                 "en": "These measures are not allowed. Enter finite values with sizes of zero or more.",
-                "de": "Diese Masse sind nicht zulässig. Gib endliche Werte mit Grössen ab null ein."
+                "de": "Diese Maße sind nicht zulässig. Gib endliche Werte mit Größen ab null ein."
               }
             }
           },
@@ -22649,11 +23933,11 @@
             "label": {
               "native": {
                 "en": "These measures are not allowed. Enter finite values with sizes of zero or more.",
-                "de": "Diese Masse sind nicht zulässig. Gib endliche Werte mit Grössen ab null ein."
+                "de": "Diese Maße sind nicht zulässig. Gib endliche Werte mit Größen ab null ein."
               },
               "reuse": {
                 "en": "These measures are not allowed. Enter finite values with sizes of zero or more.",
-                "de": "Diese Masse sind nicht zulässig. Gib endliche Werte mit Grössen ab null ein."
+                "de": "Diese Maße sind nicht zulässig. Gib endliche Werte mit Größen ab null ein."
               }
             }
           },
@@ -22684,15 +23968,54 @@
             }
           },
           {
+            "code": "drawing.text.style-needs-text",
+            "label": {
+              "native": {
+                "en": "Select a text layer to make it bold or italic.",
+                "de": "Wähle eine Textebene aus, um sie fett oder kursiv zu setzen."
+              },
+              "reuse": {
+                "en": "Select a text layer to make it bold or italic.",
+                "de": "Wähle eine Textebene aus, um sie fett oder kursiv zu setzen."
+              }
+            }
+          },
+          {
+            "code": "drawing.text.no-bold-face",
+            "label": {
+              "native": {
+                "en": "This font has no bold face, so the text was not changed.",
+                "de": "Diese Schrift hat keinen fetten Schnitt, deshalb wurde der Text nicht geändert."
+              },
+              "reuse": {
+                "en": "This font has no bold face, so the text was not changed.",
+                "de": "Diese Schrift hat keinen fetten Schnitt, deshalb wurde der Text nicht geändert."
+              }
+            }
+          },
+          {
+            "code": "drawing.text.no-italic-face",
+            "label": {
+              "native": {
+                "en": "This font has no italic face, so the text was not changed. Libertinus Serif has one.",
+                "de": "Diese Schrift hat keinen kursiven Schnitt, deshalb wurde der Text nicht geändert. Libertinus Serif hat einen."
+              },
+              "reuse": {
+                "en": "This font has no italic face, so the text was not changed. Libertinus Serif has one.",
+                "de": "Diese Schrift hat keinen kursiven Schnitt, deshalb wurde der Text nicht geändert. Libertinus Serif hat einen."
+              }
+            }
+          },
+          {
             "code": "drawing.document.text-can-only-follow-a-path-or-shape-layer",
             "label": {
               "native": {
-                "en": "These text settings are not allowed. Use a size above zero, a font with italics for italic text and a path or shape to follow.",
-                "de": "Diese Texteinstellungen sind nicht zulässig. Verwende eine Grösse über null, für Kursiv eine Schrift mit Kursivschnitt und zum Folgen einen Pfad oder eine Form."
+                "en": "These text settings are not allowed. Use a size above zero, a font that has the chosen bold or italic face and a path or shape to follow.",
+                "de": "Diese Texteinstellungen sind nicht zulässig. Verwende eine Größe über null, für Fett oder Kursiv eine Schrift mit diesem Schnitt und zum Folgen einen Pfad oder eine Form."
               },
               "reuse": {
-                "en": "These text settings are not allowed. Use a size above zero, a font with italics for italic text and a path or shape to follow.",
-                "de": "Diese Texteinstellungen sind nicht zulässig. Verwende eine Grösse über null, für Kursiv eine Schrift mit Kursivschnitt und zum Folgen einen Pfad oder eine Form."
+                "en": "These text settings are not allowed. Use a size above zero, a font that has the chosen bold or italic face and a path or shape to follow.",
+                "de": "Diese Texteinstellungen sind nicht zulässig. Verwende eine Größe über null, für Fett oder Kursiv eine Schrift mit diesem Schnitt und zum Folgen einen Pfad oder eine Form."
               }
             }
           },
@@ -22700,12 +24023,12 @@
             "code": "drawing.document.text-needs-finite-coordinates-positive-size-and-italic-only-in-a-family-with-an-italic-face",
             "label": {
               "native": {
-                "en": "These text settings are not allowed. Use a size above zero, a font with italics for italic text and a path or shape to follow.",
-                "de": "Diese Texteinstellungen sind nicht zulässig. Verwende eine Grösse über null, für Kursiv eine Schrift mit Kursivschnitt und zum Folgen einen Pfad oder eine Form."
+                "en": "These text settings are not allowed. Use a size above zero, a font that has the chosen bold or italic face and a path or shape to follow.",
+                "de": "Diese Texteinstellungen sind nicht zulässig. Verwende eine Größe über null, für Fett oder Kursiv eine Schrift mit diesem Schnitt und zum Folgen einen Pfad oder eine Form."
               },
               "reuse": {
-                "en": "These text settings are not allowed. Use a size above zero, a font with italics for italic text and a path or shape to follow.",
-                "de": "Diese Texteinstellungen sind nicht zulässig. Verwende eine Grösse über null, für Kursiv eine Schrift mit Kursivschnitt und zum Folgen einen Pfad oder eine Form."
+                "en": "These text settings are not allowed. Use a size above zero, a font that has the chosen bold or italic face and a path or shape to follow.",
+                "de": "Diese Texteinstellungen sind nicht zulässig. Verwende eine Größe über null, für Fett oder Kursiv eine Schrift mit diesem Schnitt und zum Folgen einen Pfad oder eine Form."
               }
             }
           },
@@ -22713,12 +24036,12 @@
             "code": "drawing.document.text-paths-need-a-target-layer-and-an-admitted-start-offset",
             "label": {
               "native": {
-                "en": "These text settings are not allowed. Use a size above zero, a font with italics for italic text and a path or shape to follow.",
-                "de": "Diese Texteinstellungen sind nicht zulässig. Verwende eine Grösse über null, für Kursiv eine Schrift mit Kursivschnitt und zum Folgen einen Pfad oder eine Form."
+                "en": "These text settings are not allowed. Use a size above zero, a font that has the chosen bold or italic face and a path or shape to follow.",
+                "de": "Diese Texteinstellungen sind nicht zulässig. Verwende eine Größe über null, für Fett oder Kursiv eine Schrift mit diesem Schnitt und zum Folgen einen Pfad oder eine Form."
               },
               "reuse": {
-                "en": "These text settings are not allowed. Use a size above zero, a font with italics for italic text and a path or shape to follow.",
-                "de": "Diese Texteinstellungen sind nicht zulässig. Verwende eine Grösse über null, für Kursiv eine Schrift mit Kursivschnitt und zum Folgen einen Pfad oder eine Form."
+                "en": "These text settings are not allowed. Use a size above zero, a font that has the chosen bold or italic face and a path or shape to follow.",
+                "de": "Diese Texteinstellungen sind nicht zulässig. Verwende eine Größe über null, für Fett oder Kursiv eine Schrift mit diesem Schnitt und zum Folgen einen Pfad oder eine Form."
               }
             }
           },
@@ -22740,11 +24063,11 @@
             "label": {
               "native": {
                 "en": "These measures are not allowed. Enter finite values with sizes of zero or more.",
-                "de": "Diese Masse sind nicht zulässig. Gib endliche Werte mit Grössen ab null ein."
+                "de": "Diese Maße sind nicht zulässig. Gib endliche Werte mit Größen ab null ein."
               },
               "reuse": {
                 "en": "These measures are not allowed. Enter finite values with sizes of zero or more.",
-                "de": "Diese Masse sind nicht zulässig. Gib endliche Werte mit Grössen ab null ein."
+                "de": "Diese Maße sind nicht zulässig. Gib endliche Werte mit Größen ab null ein."
               }
             }
           },
@@ -22778,12 +24101,12 @@
             "code": "drawing.export.json-export-exceeds-the-output-limit",
             "label": {
               "native": {
-                "en": "The exported file would be too large. Export a selection or choose a smaller scale.",
-                "de": "Die exportierte Datei wäre zu gross. Exportiere eine Auswahl oder wähle eine kleinere Skalierung."
+                "en": "The drawing is too large for a JSON export, usually because of its pictures. Export it as a drawing archive, or remove a picture.",
+                "de": "Die Zeichnung ist für einen JSON-Export zu groß, meist wegen ihrer Bilder. Exportiere sie als Zeichnungsarchiv oder entferne ein Bild."
               },
               "reuse": {
-                "en": "The exported file would be too large. Export a selection or choose a smaller scale.",
-                "de": "Die exportierte Datei wäre zu gross. Exportiere eine Auswahl oder wähle eine kleinere Skalierung."
+                "en": "The drawing is too large for a JSON export, usually because of its pictures. Export it as a drawing archive, or remove a picture.",
+                "de": "Die Zeichnung ist für einen JSON-Export zu groß, meist wegen ihrer Bilder. Exportiere sie als Zeichnungsarchiv oder entferne ein Bild."
               }
             }
           },
@@ -22805,11 +24128,11 @@
             "label": {
               "native": {
                 "en": "The exported file would be too large. Export a selection or choose a smaller scale.",
-                "de": "Die exportierte Datei wäre zu gross. Exportiere eine Auswahl oder wähle eine kleinere Skalierung."
+                "de": "Die exportierte Datei wäre zu groß. Exportiere eine Auswahl oder wähle eine kleinere Skalierung."
               },
               "reuse": {
                 "en": "The exported file would be too large. Export a selection or choose a smaller scale.",
-                "de": "Die exportierte Datei wäre zu gross. Exportiere eine Auswahl oder wähle eine kleinere Skalierung."
+                "de": "Die exportierte Datei wäre zu groß. Exportiere eine Auswahl oder wähle eine kleinere Skalierung."
               }
             }
           },
@@ -22841,19 +24164,6 @@
           },
           {
             "code": "drawing.export.missing-authoritative-svg-image",
-            "label": {
-              "native": {
-                "en": "An image of the drawing has no data. Replace or remove that image and export again.",
-                "de": "Einem Bild der Zeichnung fehlen die Daten. Ersetze oder entferne es und exportiere erneut."
-              },
-              "reuse": {
-                "en": "An image of the drawing has no data. Replace or remove that image and export again.",
-                "de": "Einem Bild der Zeichnung fehlen die Daten. Ersetze oder entferne es und exportiere erneut."
-              }
-            }
-          },
-          {
-            "code": "drawing.export.missing-semantic-image-projection",
             "label": {
               "native": {
                 "en": "An image of the drawing has no data. Replace or remove that image and export again.",
@@ -23087,58 +24397,6 @@
             }
           },
           {
-            "code": "drawing.import.image-emission-byte-limit-exceeded",
-            "label": {
-              "native": {
-                "en": "This image is too large. Make it smaller and import it again.",
-                "de": "Dieses Bild ist zu gross. Verkleinere es und importiere es erneut."
-              },
-              "reuse": {
-                "en": "This image is too large. Make it smaller and import it again.",
-                "de": "Dieses Bild ist zu gross. Verkleinere es und importiere es erneut."
-              }
-            }
-          },
-          {
-            "code": "drawing.import.image-emission-candidate-byte-limit-exceeded",
-            "label": {
-              "native": {
-                "en": "This image is too large. Make it smaller and import it again.",
-                "de": "Dieses Bild ist zu gross. Verkleinere es und importiere es erneut."
-              },
-              "reuse": {
-                "en": "This image is too large. Make it smaller and import it again.",
-                "de": "Dieses Bild ist zu gross. Verkleinere es und importiere es erneut."
-              }
-            }
-          },
-          {
-            "code": "drawing.import.image-emission-capacity-overflow",
-            "label": {
-              "native": {
-                "en": "This image is too large. Make it smaller and import it again.",
-                "de": "Dieses Bild ist zu gross. Verkleinere es und importiere es erneut."
-              },
-              "reuse": {
-                "en": "This image is too large. Make it smaller and import it again.",
-                "de": "Dieses Bild ist zu gross. Verkleinere es und importiere es erneut."
-              }
-            }
-          },
-          {
-            "code": "drawing.import.sample-extent-overflow",
-            "label": {
-              "native": {
-                "en": "This image is too large. Make it smaller and import it again.",
-                "de": "Dieses Bild ist zu gross. Verkleinere es und importiere es erneut."
-              },
-              "reuse": {
-                "en": "This image is too large. Make it smaller and import it again.",
-                "de": "Dieses Bild ist zu gross. Verkleinere es und importiere es erneut."
-              }
-            }
-          },
-          {
             "code": "drawing.import.invalid-svg-aspect-ratio",
             "label": {
               "native": {
@@ -23299,11 +24557,11 @@
             "label": {
               "native": {
                 "en": "This SVG is too large or too deeply nested. Simplify it or import it in parts.",
-                "de": "Dieses SVG ist zu gross oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
+                "de": "Dieses SVG ist zu groß oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
               },
               "reuse": {
                 "en": "This SVG is too large or too deeply nested. Simplify it or import it in parts.",
-                "de": "Dieses SVG ist zu gross oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
+                "de": "Dieses SVG ist zu groß oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
               }
             }
           },
@@ -23312,11 +24570,11 @@
             "label": {
               "native": {
                 "en": "This SVG is too large or too deeply nested. Simplify it or import it in parts.",
-                "de": "Dieses SVG ist zu gross oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
+                "de": "Dieses SVG ist zu groß oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
               },
               "reuse": {
                 "en": "This SVG is too large or too deeply nested. Simplify it or import it in parts.",
-                "de": "Dieses SVG ist zu gross oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
+                "de": "Dieses SVG ist zu groß oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
               }
             }
           },
@@ -23325,11 +24583,11 @@
             "label": {
               "native": {
                 "en": "This SVG is too large or too deeply nested. Simplify it or import it in parts.",
-                "de": "Dieses SVG ist zu gross oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
+                "de": "Dieses SVG ist zu groß oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
               },
               "reuse": {
                 "en": "This SVG is too large or too deeply nested. Simplify it or import it in parts.",
-                "de": "Dieses SVG ist zu gross oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
+                "de": "Dieses SVG ist zu groß oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
               }
             }
           },
@@ -23338,11 +24596,11 @@
             "label": {
               "native": {
                 "en": "This SVG is too large or too deeply nested. Simplify it or import it in parts.",
-                "de": "Dieses SVG ist zu gross oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
+                "de": "Dieses SVG ist zu groß oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
               },
               "reuse": {
                 "en": "This SVG is too large or too deeply nested. Simplify it or import it in parts.",
-                "de": "Dieses SVG ist zu gross oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
+                "de": "Dieses SVG ist zu groß oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
               }
             }
           },
@@ -23364,11 +24622,11 @@
             "label": {
               "native": {
                 "en": "This SVG is too large or too deeply nested. Simplify it or import it in parts.",
-                "de": "Dieses SVG ist zu gross oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
+                "de": "Dieses SVG ist zu groß oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
               },
               "reuse": {
                 "en": "This SVG is too large or too deeply nested. Simplify it or import it in parts.",
-                "de": "Dieses SVG ist zu gross oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
+                "de": "Dieses SVG ist zu groß oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
               }
             }
           },
@@ -23377,11 +24635,11 @@
             "label": {
               "native": {
                 "en": "This SVG is too large or too deeply nested. Simplify it or import it in parts.",
-                "de": "Dieses SVG ist zu gross oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
+                "de": "Dieses SVG ist zu groß oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
               },
               "reuse": {
                 "en": "This SVG is too large or too deeply nested. Simplify it or import it in parts.",
-                "de": "Dieses SVG ist zu gross oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
+                "de": "Dieses SVG ist zu groß oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
               }
             }
           },
@@ -23390,11 +24648,11 @@
             "label": {
               "native": {
                 "en": "This SVG is too large or too deeply nested. Simplify it or import it in parts.",
-                "de": "Dieses SVG ist zu gross oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
+                "de": "Dieses SVG ist zu groß oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
               },
               "reuse": {
                 "en": "This SVG is too large or too deeply nested. Simplify it or import it in parts.",
-                "de": "Dieses SVG ist zu gross oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
+                "de": "Dieses SVG ist zu groß oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
               }
             }
           },
@@ -23403,11 +24661,11 @@
             "label": {
               "native": {
                 "en": "This SVG is too large or too deeply nested. Simplify it or import it in parts.",
-                "de": "Dieses SVG ist zu gross oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
+                "de": "Dieses SVG ist zu groß oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
               },
               "reuse": {
                 "en": "This SVG is too large or too deeply nested. Simplify it or import it in parts.",
-                "de": "Dieses SVG ist zu gross oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
+                "de": "Dieses SVG ist zu groß oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
               }
             }
           },
@@ -23455,11 +24713,11 @@
             "label": {
               "native": {
                 "en": "This SVG is too large or too deeply nested. Simplify it or import it in parts.",
-                "de": "Dieses SVG ist zu gross oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
+                "de": "Dieses SVG ist zu groß oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
               },
               "reuse": {
                 "en": "This SVG is too large or too deeply nested. Simplify it or import it in parts.",
-                "de": "Dieses SVG ist zu gross oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
+                "de": "Dieses SVG ist zu groß oder zu tief verschachtelt. Vereinfache es oder importiere es in Teilen."
               }
             }
           },
@@ -24599,11 +25857,24 @@
             "label": {
               "native": {
                 "en": "The selection is too large for this action. Select fewer layers and repeat.",
-                "de": "Die Auswahl ist für diese Aktion zu gross. Wähle weniger Ebenen aus und wiederhole die Aktion."
+                "de": "Die Auswahl ist für diese Aktion zu groß. Wähle weniger Ebenen aus und wiederhole die Aktion."
               },
               "reuse": {
                 "en": "The selection is too large for this action. Select fewer layers and repeat.",
-                "de": "Die Auswahl ist für diese Aktion zu gross. Wähle weniger Ebenen aus und wiederhole die Aktion."
+                "de": "Die Auswahl ist für diese Aktion zu groß. Wähle weniger Ebenen aus und wiederhole die Aktion."
+              }
+            }
+          },
+          {
+            "code": "drawing.boolean.two-shapes-needed",
+            "label": {
+              "native": {
+                "en": "A Boolean needs two shapes with an outline. An empty path is left out: select one more shape.",
+                "de": "Eine boolesche Operation braucht zwei Formen mit Kontur. Ein leerer Pfad wird ausgelassen: Wähle eine weitere Form aus."
+              },
+              "reuse": {
+                "en": "A Boolean needs two shapes with an outline. An empty path is left out: select one more shape.",
+                "de": "Eine boolesche Operation braucht zwei Formen mit Kontur. Ein leerer Pfad wird ausgelassen: Wähle eine weitere Form aus."
               }
             }
           },
@@ -24651,11 +25922,11 @@
             "label": {
               "native": {
                 "en": "The selection is too large for this action. Select fewer layers and repeat.",
-                "de": "Die Auswahl ist für diese Aktion zu gross. Wähle weniger Ebenen aus und wiederhole die Aktion."
+                "de": "Die Auswahl ist für diese Aktion zu groß. Wähle weniger Ebenen aus und wiederhole die Aktion."
               },
               "reuse": {
                 "en": "The selection is too large for this action. Select fewer layers and repeat.",
-                "de": "Die Auswahl ist für diese Aktion zu gross. Wähle weniger Ebenen aus und wiederhole die Aktion."
+                "de": "Die Auswahl ist für diese Aktion zu groß. Wähle weniger Ebenen aus und wiederhole die Aktion."
               }
             }
           },
@@ -24664,11 +25935,11 @@
             "label": {
               "native": {
                 "en": "The selection is too large for this action. Select fewer layers and repeat.",
-                "de": "Die Auswahl ist für diese Aktion zu gross. Wähle weniger Ebenen aus und wiederhole die Aktion."
+                "de": "Die Auswahl ist für diese Aktion zu groß. Wähle weniger Ebenen aus und wiederhole die Aktion."
               },
               "reuse": {
                 "en": "The selection is too large for this action. Select fewer layers and repeat.",
-                "de": "Die Auswahl ist für diese Aktion zu gross. Wähle weniger Ebenen aus und wiederhole die Aktion."
+                "de": "Die Auswahl ist für diese Aktion zu groß. Wähle weniger Ebenen aus und wiederhole die Aktion."
               }
             }
           },
@@ -25055,7 +26326,7 @@
   ],
   "execution": "isolated",
   "executionProtocol": {
-    "appChannelVersion": 27
+    "appChannelVersion": 28
   },
   "quotas": {},
   "contributions": {

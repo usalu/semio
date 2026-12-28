@@ -29,7 +29,10 @@
     "patchRepresentation",
     "exportSnapshot",
     "openImportSnapshot",
-    "importSnapshot"
+    "importSnapshot",
+    "openImportBrep",
+    "exportBrepSource",
+    "exportPuzzleCatalog"
   ],
   "leaveSurface": {
     "text": "leaveSurface",

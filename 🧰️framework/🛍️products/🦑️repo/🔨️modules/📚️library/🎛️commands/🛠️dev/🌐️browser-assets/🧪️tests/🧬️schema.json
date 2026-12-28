@@ -4,7 +4,8 @@
   "additionalProperties": false,
   "required": [
     "cases",
-    "order"
+    "order",
+    "forwarded"
   ],
   "properties": {
     "cases": {
@@ -33,6 +34,10 @@
           }
         }
       }
+    },
+    "forwarded": {
+      "type": "array",
+      "items": {"type": "string"}
     },
     "order": {
       "type": "array",

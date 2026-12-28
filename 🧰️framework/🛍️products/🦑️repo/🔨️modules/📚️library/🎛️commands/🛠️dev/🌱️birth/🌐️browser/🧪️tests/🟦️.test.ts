@@ -57,3 +57,11 @@ test("descriptor Original accepts precisely declared release options", async () 
   }
  } finally {db.close();}
 });
+
+test("browser pack issues release authority only for its exact arguments", async () => {
+ const argv = ["dev", "browser-pack", "draw", "input", "candidate"];
+ const issued = await rootDevBrowserFreshCapabilitiesV1(process.cwd(), argv, {});
+ expect(issued?.buildMode).toBe("release"); expect(issued?.arguments).toEqual(["repo", ...argv]);
+ expect(() => rootDevBrowserModeV1([...argv, "extra"], {})).toThrow();
+ expect(() => rootDevBrowserModeV1(["dev", "browser-pack", "../draw", "input", "candidate"], {})).toThrow();
+});

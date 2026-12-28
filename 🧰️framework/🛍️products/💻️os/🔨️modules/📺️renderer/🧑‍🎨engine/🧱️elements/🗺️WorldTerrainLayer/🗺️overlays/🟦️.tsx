@@ -64,7 +64,8 @@ export type TerrainRegionSource = {
   readonly regions: readonly { readonly id: string; readonly rings?: readonly (readonly (readonly [number, number])[])[] }[];
 };
 
-export function TerrainMapFeatures({ tile, tileWidth, geometry, regionSource, selectedIds, onFeatureHover, onFeatureSelect, onPositionDown, onPositionMove, onPositionUp }: {
+export function TerrainMapFeatures({ locale, tile, tileWidth, geometry, regionSource, selectedIds, onFeatureHover, onFeatureSelect, onPositionDown, onPositionMove, onPositionUp }: {
+  readonly locale: string;
   readonly tile: TerrainOverlayTile;
   readonly tileWidth: number;
   readonly geometry: BufferGeometry;
@@ -98,7 +99,7 @@ export function TerrainMapFeatures({ tile, tileWidth, geometry, regionSource, se
       {tile.regions.map((feature) => <TerrainRegionArea key={feature.id} geometry={geometry} source={regionSource} id={feature.id} lift={lift / 2} lit={lit(feature.id)} />)}
       {tile.regions.map((feature) => <TerrainPathLine key={feature.id} path={feature} color={lit(feature.id) ? COLORS.accent : COLORS.region} width={lit(feature.id) ? 5 : 3} lift={lift} order={3} onEnter={show(feature)} onLeave={hide} onPick={pick(feature)} />)}
       {tile.routes.map((feature) => <TerrainPathLine key={feature.id} path={feature} color={lit(feature.id) ? COLORS.accent : COLORS.route} width={lit(feature.id) ? 6 : 4} lift={lift} order={5} onEnter={show(feature)} onLeave={hide} onPick={pick(feature)} />)}
-      {tile.routes.map((feature) => feature.label && <TerrainContourSprite key={feature.id} id={feature.id} segments={feature.segments} elevation={feature.label.elevation} point={feature.label.point} lift={lift} />)}
+      {tile.routes.map((feature) => feature.label && <TerrainContourSprite key={feature.id} id={feature.id} segments={feature.segments} text={terrainContourLabelText(feature.label.elevation, locale)} point={feature.label.point} lift={lift} />)}
       {positions.map((feature) => {
         const [x, y, z] = feature.point;
         const active = lit(feature.id);
@@ -169,9 +170,8 @@ export function TerrainContourDeclutter({ revision, pick }: { readonly revision:
   return <group ref={group} />;
 }
 
-function TerrainContourSprite({ id, segments, elevation, point: [x, y, z], lift }: { readonly id: string; readonly segments: readonly Segment[]; readonly elevation: number; readonly point: Point; readonly lift: number }) {
+function TerrainContourSprite({ id, segments, text, point: [x, y, z], lift }: { readonly id: string; readonly segments: readonly Segment[]; readonly text: string; readonly point: Point; readonly lift: number }) {
   const data = useMemo((): ContourLabelData => ({ id, length: segments.reduce((total, [a, b]) => total + Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), 0), anchor: [x, y, z] }), [id, segments, x, y, z]);
-  const text = terrainContourLabelText(elevation, document.documentElement.lang);
   return <TerrainBadge name={text} look={{ kind: "label", text }} userData={{ contourLabel: data }} position={[x, y, z + lift * 2]} screenHeight={CONTOUR_LABEL_SCREEN_HEIGHT} order={31} />;
 }
 

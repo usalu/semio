@@ -1,0 +1,31 @@
+[
+  {
+    "value": {
+      "version": 1,
+      "holder": "0123456789abcdef0123456789abcdef"
+    },
+    "expected": true
+  },
+  {
+    "value": {
+      "version": 1,
+      "holder": "x"
+    },
+    "expected": false
+  },
+  {
+    "value": {
+      "version": 1,
+      "holder": "0123456789abcdef0123456789abcdef",
+      "path": "/tmp"
+    },
+    "expected": false
+  },
+  {
+    "value": {
+      "version": 2,
+      "holder": "0123456789abcdef0123456789abcdef"
+    },
+    "expected": false
+  }
+]

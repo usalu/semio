@@ -72,7 +72,7 @@ use std::collections::HashMap;
 use pack::snapshot::ArtifactPack;
 use semio_framework_2d_compute::EngineHandles;
 use camera::{camera_view, frame_camera, set_camera};
-use semio_s_artifact_lowpoly_lowpoly_commands::operation::{adjust_operation, canvas_escape, world_pointer_down, world_pointer_move, world_pointer_up, cancel_operation, confirm_operation, repeat_operation, start_operation, toggle_snapping, update_operation};
+use semio_s_artifact_lowpoly_lowpoly_commands::operation::{adjust_operation, canvas_escape, world_pointer_down, world_pointer_move, world_pointer_up, world_pointer_cancel, cancel_operation, confirm_operation, repeat_operation, start_operation, toggle_snapping, update_operation};
 use chrome::toggle_show_edges;
 use engagement::{engagement_input, engagement_submit};
 use document::{replace_snapshot_json, set_snapshot_json};

@@ -1,0 +1,7 @@
+# Test-file ban module provenance
+
+Managed fleet mesh `read` queried the test-file `🚫️banned/🟦️.ts` and the remote-operation worker under the repo library build root. g1-m02, g1-m06 and g1-m14 returned the same banned module: 9,516 bytes SHA-256 `bb59a548b61c64ac8025a972d067cf26f01cbb13741f832c09fa2fb480e46b3b`. Their worker was 29,223 bytes SHA-256 `13f00ee4d0448d8102d4027f706ca5b2eb5b4dbfe9f718ebe3a87d5351cc0e4a`, matching live. g1-m21 returned the module missing and a different worker. After the peer reads the local module remained ENOENT, so natural replication recovery was not observed. No module or ban policy was changed.
+
+## Exact restoration
+
+After the coordinator authorized recovery, the live worker digest was rechecked immediately before exclusive creation of the three-peer matching module. Its directory was absent. Three peers also agreed on the policy closure: built-in and live list each 7,778 bytes SHA-256 `5378e0f4ed4482ece3e4b6ef69cf83785134d10a72d24b42dd530230f60d2fc1`; schema 3,246 bytes SHA-256 `2d4458a8c9f1a19742b7d3f32fc018552223d49ed2bc8863ad65b297e7da2cbb`. Each was exclusively created after the coordinator authorized transitive recovery, then rehashed. All four direct relative imports now resolve to regular files. Source inspection confirms both live and built-in ban rows are combined; when neither list is usable, all test files are refused. No ban ranges or restrictions were edited, and no test was launched.

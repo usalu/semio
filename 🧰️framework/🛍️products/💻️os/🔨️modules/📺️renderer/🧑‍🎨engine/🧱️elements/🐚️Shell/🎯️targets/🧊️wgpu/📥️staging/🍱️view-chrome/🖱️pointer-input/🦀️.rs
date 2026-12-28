@@ -126,7 +126,7 @@ impl<'ctx> ChromeViewCtx<'ctx> {
                 }
             }
             if self.input.tree_drag.is_some() {
-                self.as_pointer().finish_tree_drag(x, y, input).await?;
+                self.as_pointer().finish_tree_drag(x, y, input, theme).await?;
             } else if let Some((item_id, _)) = self.input.pending_tree_drag.take() {
                 if let Some(hit) = input.hit_at(x, y) {
                     if hit.control_id.as_deref().and_then(|id| id.strip_prefix("tree.label.")) == Some(item_id.as_str()) {

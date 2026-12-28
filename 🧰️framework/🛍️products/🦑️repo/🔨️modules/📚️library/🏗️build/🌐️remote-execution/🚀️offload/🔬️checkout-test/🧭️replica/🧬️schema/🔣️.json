@@ -43,7 +43,7 @@
     }
   },
   "responsive": {"stepMilliseconds": 50, "wallFactor": 4},
-  "divergence": {"milliseconds": 5000, "staleMilliseconds": 120000},
+  "divergence": {"milliseconds": 7500, "staleMilliseconds": 120000},
   "retry": {"attempts": 3, "pauseMilliseconds": 400},
   "messages": {
     "en": {

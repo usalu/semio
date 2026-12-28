@@ -33,6 +33,8 @@ pub(super) const BLOCK3D_RETAINED_TOOL_IDS: &[&str] = &[
     "setCamera",
     "patchRepresentation",
     "exportSnapshot",
+    "exportBrepSource",
+    "exportPuzzleCatalog",
     "openImportSnapshot",
     "importSnapshot",
 ];
@@ -71,12 +73,14 @@ pub(super) const BLOCK3D_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContrac
     ArtifactToolPublicationContract { tool_id: "setCamera", lanes: &[ArtifactToolPublicationLane::Config] },
     ArtifactToolPublicationContract { tool_id: "patchRepresentation", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ArtifactToolPublicationContract { tool_id: "exportSnapshot", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "exportBrepSource", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "exportPuzzleCatalog", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ArtifactToolPublicationContract { tool_id: "openImportSnapshot", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ArtifactToolPublicationContract { tool_id: "importSnapshot", lanes: &[ArtifactToolPublicationLane::Artifact] },
 ];
 
 pub(super) fn block3d_retained_contract() -> ToolExecutionContract {
-    ToolExecutionContract::resumable(semio_s_plugin_block_exchange::IMPORT_RAW_BYTES, 4_096, 1, semio_s_plugin_block_exchange::EXPORT_BYTES, 7_500, 1, 1)
+    ToolExecutionContract::resumable(semio_s_plugin_block_exchange::IMPORT_RAW_BYTES, 4_096, archive_upload::READ_WORK as u64, semio_s_plugin_block_exchange::EXPORT_BYTES, 7_500, 1, 1)
 }
 
 pub(super) fn block3d_retained_extent(command: &Block3dCommand, snapshot: &Block3dSnapshot, _interaction: &crate::protocol::InteractionState) -> Option<usize> {
@@ -179,22 +183,65 @@ impl ArtifactCommandWork<EditorApp<Block3dPlayApp>> for Block3dWindowPreviewWork
     }
 }
 
+#[path = "📦️archive-upload/🦀️.rs"]
+mod archive_upload;
+
 /// 📁️ The file commands: the export needs the view's locale for its notice and may stream, the import needs it for a refusal.
 pub(super) struct Block3dFileWork {
     tool_id: &'static str,
     consumed: bool,
+    brep: crate::export_brep_source::BrepExport,
+    archive: archive_upload::ArchiveUpload,
 }
 
 impl Block3dFileWork {
     pub(super) fn new(tool_id: &'static str) -> Self {
-        Self { tool_id, consumed: false }
+        Self { tool_id, consumed: false, brep: Default::default(), archive: Default::default() }
+    }
+
+    fn step_brep_export(
+        &mut self, input: &ArtifactCommandInputs<'_, EditorApp<Block3dPlayApp>>,
+        cx: &mut semio_framework_job::StepContext<'_>,
+    ) -> Result<ArtifactCommandWorkStep<EditorApp<Block3dPlayApp>>, semio_framework_job::OriginalTurnFailure> {
+        const PENDING: ArtifactCommandWorkStep<EditorApp<Block3dPlayApp>> = ArtifactCommandWorkStep::Pending { stage: "brep-export", preview: b"" };
+        if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining() == 0 { return Ok(PENDING); }
+        let locale = input.context.and_then(|context| context.view_state.as_deref()).map_or("", |view| view.locale.as_str());
+        if !cx.charge_retained_item(size_of::<crate::export_brep_source::BrepExport>(), 0, 0)? || !cx.charge_work_unit() { return Ok(PENDING); }
+        let Some(publication) = self.brep.step(
+            input.snapshot, input.config.active_representation_id.as_deref(),
+            crate::brep_surface_selection(input.interaction), locale,
+        )? else { return Ok(PENDING); };
+        self.consumed = true;
+        Ok(match publication {
+            Publication::Inline(effects) => ArtifactCommandWorkStep::Complete(Emit { effects, ..Default::default() }),
+            Publication::Segmented(download) => ArtifactCommandWorkStep::CompleteDownload { download, ephemeral: Default::default() },
+            Publication::Refused(message) => ArtifactCommandWorkStep::Complete(Emit::effect(semio_framework::kernel::Effect::Notify { message })),
+        })
     }
 }
 
 impl ArtifactCommandWork<EditorApp<Block3dPlayApp>> for Block3dFileWork {
     fn terminal_frame_release_bytes(&self) -> Option<usize> {
-        Some(::core::mem::size_of::<Self>())
+        self.archive.terminal_is_empty().then_some(::core::mem::size_of::<Self>())
     }
+
+    fn work_demands(&self, _input: &ArtifactCommandInputs<'_, EditorApp<Block3dPlayApp>>, _body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+        Ok(self.archive.work_demand())
+    }
+
+    fn receive_original_command(&mut self, command: &mut Block3dCommand, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        self.archive.receive(command, cx)
+    }
+
+    fn close_step(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<semio_framework_job::InteractiveJobCloseStep, semio_framework_job::OriginalTurnFailure> {
+        self.archive.close_step(cx)
+    }
+
+    fn next_close_copy_byte_demand(&self) -> Result<usize, semio_framework_value::ValueError> { Ok(self.archive.close_demand(0)?.copy_bytes) }
+    fn next_close_capacity_byte_demand(&self, body: usize) -> Result<usize, semio_framework_value::ValueError> { Ok(self.archive.close_demand(body)?.capacity_bytes) }
+    fn next_close_release_byte_demand(&self) -> Result<usize, semio_framework_value::ValueError> { Ok(self.archive.close_demand(0)?.release_bytes) }
+    fn next_close_depth_demand(&self) -> Result<usize, semio_framework_value::ValueError> { Ok(self.archive.close_demand(0)?.depth) }
+    fn terminal_is_empty(&self) -> bool { self.archive.terminal_is_empty() }
 
     fn tool_id(&self) -> &'static str {
         self.tool_id
@@ -204,19 +251,47 @@ impl ArtifactCommandWork<EditorApp<Block3dPlayApp>> for Block3dFileWork {
         (command.command_id() == self.tool_id).then_some(1)
     }
 
-    fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<Block3dPlayApp>>, _cx: &mut semio_framework_job::StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<Block3dPlayApp>>, semio_framework_job::OriginalTurnFailure> {
+    fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<Block3dPlayApp>>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<Block3dPlayApp>>, semio_framework_job::OriginalTurnFailure> {
+        if !self.consumed && self.archive.is_active() {
+            let step = self.archive.step(input, cx)?;
+            self.consumed = matches!(step, ArtifactCommandWorkStep::Complete(_));
+            return Ok(step);
+        }
+        if !self.consumed && (matches!(input.command, Block3dCommand::ExportBrepSource(_))
+            || matches!(input.command, Block3dCommand::ExportSnapshot(payload) if payload.format.eq_ignore_ascii_case("sbrep")))
+        {
+            return self.step_brep_export(input, cx);
+        }
         let original: Result<_, Fault> = (|| {
             if self.consumed {
                 return Err(Fault::from("block3d-file-work-repeated"));
             }
             self.consumed = true;
+            if let Block3dCommand::ExportPuzzleCatalog(payload) = input.command {
+                match payload.retained_zip_transport.as_deref() {
+                    Some("retained-zip-v1") => {
+                        if let Some(effect) = export_puzzle_catalog::retained_effect(input.snapshot, input.operation.canonical_base_revision)? {
+                            return Ok(ArtifactCommandWorkStep::Complete(Emit::effect(effect)));
+                        }
+                    }
+                    Some(_) => return Err(Fault::from("invalid-catalog-transport")),
+                    None => {}
+                }
+            }
             let locale = input.context.and_then(|context| context.view_state.as_deref()).map_or("", |view| view.locale.as_str());
-            Ok(match input.command {
-                Block3dCommand::ExportSnapshot(payload) => match export_snapshot::export_publication(input.snapshot, &payload.format, locale)? {
+            let export_format = match input.command {
+                Block3dCommand::ExportSnapshot(payload) => Some(payload.format.as_str()),
+                Block3dCommand::ExportPuzzleCatalog(_) => Some("puzzle-catalog"),
+                _ => None,
+            };
+            if let Some(format) = export_format {
+                return Ok(match export_snapshot::export_publication(input.snapshot, format, locale)? {
                     Publication::Inline(effects) => ArtifactCommandWorkStep::Complete(Emit { effects, ..Default::default() }),
                     Publication::Segmented(download) => ArtifactCommandWorkStep::CompleteDownload { download, ephemeral: Default::default() },
                     Publication::Refused(message) => ArtifactCommandWorkStep::Complete(Emit::effect(semio_framework::kernel::Effect::Notify { message })),
-                },
+                });
+            }
+            Ok(match input.command {
                 Block3dCommand::OpenImportSnapshot(_) => ArtifactCommandWorkStep::Complete(Emit::effect(semio_s_plugin_block_exchange::open_effect(open_import_snapshot::BLOCK3D_IMPORT_REQUEST, &semio_s_plugin_block_exchange::IMPORT_EXTENSIONS))),
                 Block3dCommand::ImportSnapshot(payload) => ArtifactCommandWorkStep::Complete(import_snapshot::import_answer(payload, input.snapshot, locale)?),
                 _ => return Err(Fault::from("block3d-file-route-mismatch")),
@@ -246,17 +321,21 @@ impl ArtifactCommandWork<EditorApp<Block3dPlayApp>> for Block3dBrepPickerWork {
         let charge = semio_framework_value::RetainedCloneProgress { copied_items: 4, copied_bytes: 8192, retained_capacity_bytes: 4096, ..Default::default() };
         if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining() < RawMediaIntent::ISSUE_WORK + 5 || cx.retained_grant().maximum_depth < 2 || !charge.fits(cx.retained_grant()) { return Ok(ArtifactCommandWorkStep::Pending { stage: "brep-picker-admission", preview: b"" }); }
         let mut original = None;
-        if !RawMediaIntent::issue(loan, [0; 8], ORIGINAL_MEDIA_COMMAND_KIND, 5_133, &mut original, cx)? { return Ok(ArtifactCommandWorkStep::Pending { stage: "brep-picker-admission", preview: b"" }); }
+        if !RawMediaIntent::issue(loan, [0; 8], ORIGINAL_MEDIA_COMMAND_KIND, semio_s_plugin_block_hubs::brep::INLINE_CARRIER_MAX_BYTES, &mut original, cx)? { return Ok(ArtifactCommandWorkStep::Pending { stage: "brep-picker-admission", preview: b"" }); }
         let Some(args) = issue_args(original.as_ref().expect("admitted BRep picker has a typed intent"), cx)? else { return Ok(ArtifactCommandWorkStep::Pending { stage: "brep-picker-admission", preview: b"" }); };
         let accept = ".sbrep".to_owned();
         let import_action = "import-media".to_owned();
         let lexical = accept.capacity() + import_action.capacity();
-        let emit = Emit::effect(semio_framework::kernel::Effect::RequestFileOpen { req: semio_plugin::RequestId(1311), accept, read_as: None, import_action, multiple: false, args: Some(args), max_file_bytes: Some(5_133) });
+        let emit = Emit::effect(semio_framework::kernel::Effect::RequestFileOpen { req: semio_plugin::RequestId(1311), accept, read_as: None, import_action, multiple: false, args: Some(args), max_file_bytes: Some(semio_s_plugin_block_hubs::brep::INLINE_CARRIER_MAX_BYTES as _) });
         let bytes = lexical + emit.effects.capacity() * std::mem::size_of::<semio_framework::kernel::Effect>();
         cx.consume_retained(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, retained_capacity_bytes: bytes, ..Default::default() })?;
         cx.consume_fuel(1);
         Ok(ArtifactCommandWorkStep::Complete(emit))
     }
+}
+
+pub(super) fn block3d_brep_picker_contract() -> ToolExecutionContract {
+    ToolExecutionContract::resumable(4096, 1, semio_plugin::original_media::RawMediaIntent::ISSUE_WORK + 5, 4096, 7_500, 1, 1)
 }
 
 /// \u{1f9f5}\uFE0F Separate picker factory: original-media issuance needs more than the default one-unit turn.
@@ -270,9 +349,7 @@ impl semio_framework::ToolJobFactory for Block3dBrepPickerJobFactory {
     fn keys(&self) -> &[ToolFactoryKey] { &self.keys }
     fn payload_schema_id(&self) -> &str { BLOCK3D_RETAINED_PAYLOAD_SCHEMA }
     fn classification(&self) -> InteractiveJobClassification { InteractiveJobClassification::Migrated }
-    fn execution_contract(&self) -> ToolExecutionContract {
-        ToolExecutionContract::resumable(4096, 1, semio_plugin::original_media::RawMediaIntent::ISSUE_WORK + 5, 4096, 7_500, 1, 1)
-    }
+    fn execution_contract(&self) -> ToolExecutionContract { block3d_brep_picker_contract() }
     semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: 4096, checkpoint_resume: false);
 }
 impl ArtifactOwnedToolJobFactory for Block3dBrepPickerJobFactory {
@@ -323,7 +400,7 @@ impl Block3dBrepPageReceiver {
         if self.extent.is_none() {
             let Some(received) = input.current_input(current, cx)? else { return Ok(false) };
             let len = received.bytes.original().ok_or_else(|| ValueError::invariant("BRep original pages are closing"))?.len();
-            if !(13..=5_133).contains(&len) { return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "BRep source extent is outside the bounded profile").into()); }
+            if !(semio_s_plugin_block_hubs::brep::SOURCE_CARRIER_HEADER_BYTES..=semio_s_plugin_block_hubs::brep::INLINE_CARRIER_MAX_BYTES).contains(&len) { return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "BRep source extent is outside the bounded profile").into()); }
             if !cx.charge_retained_item(std::mem::size_of::<Option<usize>>(), 0, 0)? || !cx.charge_work_unit() { return Ok(false); }
             self.extent = Some(len);
             return Ok(false);

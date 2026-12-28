@@ -299,7 +299,7 @@ impl<A: Puzzle3dEditor> semio_plugin::retained_command::ArtifactCommandWork<Edit
                 if !range.is_empty() {
                     for row in items[range].iter().cloned() {
                         let row: semio_s_artifact_puzzle_3d_model::Puzzle3dKindCompatibility = FromValue::from_value(row).map_err(|_| Fault::from("puzzle3d-set-active-example-compatibility-malformed"))?;
-                        self.push(semio_s_artifact_puzzle_3d_mutations_catalog::connect_kind_compatibility::mutation::connect_kind_compatibility(row.source, row.target, row.bidirectional, row.important, row.specificity, None))?;
+                        self.push(semio_s_artifact_puzzle_3d_mutations_catalog::connect_kind_compatibility::mutation::connect_kind_compatibility(row, None))?;
                     }
                     return Ok(semio_s_plugin_puzzle_retained::puzzle_progress_step!("puzzle3d-example-create-compatibility", "Adding example compatibility", "Beispielkompatibilität wird hinzugefügt"));
                 }

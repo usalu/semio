@@ -21,6 +21,11 @@ export type OriginalMediaSource = Readonly<{
 
 type OriginalMediaSink = (frame: OriginalMediaFrame, bytes?: Uint8Array) => Promise<void>;
 
+/** 📄️ A selected file that cannot be read within the admitted extent. */
+export class OriginalMediaReadRefusal extends Error {
+  constructor(readonly reason: "empty" | "limit" | "changed", message: string) { super(message); }
+}
+
 export const ORIGINAL_MEDIA_PAGE_BYTES = 4096;
 
 function hasBoundedText(value: string, maximum: number): boolean {
@@ -63,8 +68,10 @@ export async function sendOriginalMedia(
   };
   check();
   const {size, name} = source;
-  if (!Number.isSafeInteger(size) || !Number.isSafeInteger(maximumFileBytes) || size <= 0 || size > Math.min(maximumFileBytes, 512 * 1024 * 1024)) {
-    throw Error("The selected media exceeds its admitted source extent");
+  if (size === 0) throw new OriginalMediaReadRefusal("empty", "The selected file is empty");
+  if (!Number.isSafeInteger(size) || size < 0 || !Number.isSafeInteger(maximumFileBytes)) throw Error("The selected media extent is invalid");
+  if (size > Math.min(maximumFileBytes, 512 * 1024 * 1024)) {
+    throw new OriginalMediaReadRefusal("limit", "The selected media exceeds its admitted source extent");
   }
   const mediaType = source.type || "application/octet-stream";
   const {operationId, generation, instanceId, documentId, baseRevision} = loan;
@@ -81,7 +88,7 @@ export async function sendOriginalMedia(
       const end = Math.min(size, offset + ORIGINAL_MEDIA_PAGE_BYTES);
       const bytes = new Uint8Array(await readMediaBody(source.slice(offset, end), control.signal));
       check();
-      if (bytes.length !== end - offset) throw Error("The selected media changed during the read");
+      if (bytes.length !== end - offset) throw new OriginalMediaReadRefusal("changed", "The selected media changed during the read");
       await sink({kind: "page", loan: captured, index, byteLength: bytes.length}, bytes);
       offset = end;
       control.progress(offset, size);

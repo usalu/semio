@@ -287,3 +287,11 @@ fn replaced_scene_pointer_slots_release_the_fixed_capture_grant() {
     assert!(old_live.iter().all(|value| !value), "a replaced key retires every old receiver");
     assert!(fresh, "stale targets must release their fixed grant before a successor claims it");
 }
+
+#[test]
+fn catalogue_drop_follows_the_unobstructed_world_without_activating_it() {
+    let _camera_owner = semio_renderer_wgpu_scene_state::camera_fixture_lease(semio_renderer_wgpu_scene_state::camera_fixture_grant());
+    for scenario in ["catalogue-drop", "catalogue-chrome", "catalogue-modal"] {
+        retained_world_sequence_probe_closing(scenario, semio_renderer_wgpu_host_winit::os_host::finish_world_fixture_component_close);
+    }
+}

@@ -1,6 +1,7 @@
 /** 📋️ Window panes, clipboard activation: the clipboard fragment of an effect, the paste action with its retained fragment and the utility activation. */
 import { keyboardEventMatchesChord, type KeyboardEventLike } from "../⌨️keyboard-chords/🟦️.ts";
 import { fragmentPngBytesV1, pastedFilesV1, SYSTEM_MEDIA_ARG, writeClipboardImageV1, type CapturedPasteV1, type MediaClipboardNoticeV1 } from "../../🖼️media-clipboard/🟦️.ts";
+import { htmlClipboardItemTextV1, htmlClipboardTableTextV1 } from "./📊️table-paste/🟦️.ts";
 //#region ShellHelpers
 //#region 🧰️WindowActionPane
 /** 📋 Fragment carried by a guest `clipboardWrite` host effect, or undefined when the effect is not that variant. */
@@ -102,7 +103,7 @@ export function pasteActionWithRetainedFragment<T extends ClipboardActionDescrip
   if (action.action !== "paste" || address?.commandId !== "paste" || typeof address.owner?.app?.pluginId !== "string" || typeof address.owner.app.appId !== "string") return action;
   const { [SYSTEM_TEXT_ARG]: carried, [SYSTEM_MEDIA_ARG]: _media, ...base } = argsRecord(action);
   const hadCarried = SYSTEM_TEXT_ARG in argsRecord(action) || SYSTEM_MEDIA_ARG in argsRecord(action);
-  if (pasteArgsFragment(action) !== undefined) return hadCarried ? { ...action, args: base } : action;
+  if (pasteArgsFragment(action) !== undefined || carried === null) return hadCarried ? { ...action, args: base } : action;
   const routed = routePasteFragment(fragment, typeof carried === "string" ? carried : systemText);
   if (routed === undefined) return hadCarried ? { ...action, args: base } : action;
   return { ...action, args: { ...base, fragment: routed } };
@@ -113,14 +114,19 @@ let latestSystemWriteSucceeded = true;
 let systemWriteGeneration = 0;
 let settledSystemWriteGeneration = 0;
 
-/** 🔐️ Plain text of the system clipboard once every pending publication settled, when reading it needs no prompt (permission already granted) and the latest publication reached it, otherwise undefined. */
+/** 🔐️ Portable text of the system clipboard once every pending publication settled, when reading it needs no prompt (permission already granted) and the latest publication reached it, otherwise undefined. */
 export async function readSystemClipboardText(): Promise<string | undefined> {
   try {
     await pendingSystemWrites;
     if (!latestSystemWriteSucceeded) return undefined;
-    if (typeof navigator === "undefined" || navigator.clipboard?.readText === undefined) return undefined;
+    const clipboard = typeof navigator === "undefined" ? undefined : navigator.clipboard;
+    if (!clipboard) return undefined;
     const state = await navigator.permissions?.query({ name: "clipboard-read" as PermissionName });
-    return state?.state === "granted" ? await navigator.clipboard.readText() : undefined;
+    if (state?.state !== "granted") return undefined;
+    const text = await clipboard.readText?.().catch(() => undefined);
+    if (text || !clipboard.read || typeof document === "undefined") return text;
+    const table = await htmlClipboardItemTextV1(clipboard, document);
+    return table === undefined ? text : table;
   } catch {
     return undefined;
   }
@@ -174,11 +180,11 @@ export async function settledSystemClipboardPublication(): Promise<boolean> {
 type ArmedPaste = { readonly cancel: () => void };
 let armedPaste: ArmedPaste | undefined;
 
-/** 📥️ Lets the browser raise its `paste` event for a paste shortcut and runs once with its plain text (no permission prompt), or with undefined when no event arrives in time. */
-export function armSystemPaste(target: EventTarget, run: (systemText: string | undefined) => void, waitMs: number = SYSTEM_PASTE_WAIT_MS, media?: (files: readonly File[]) => void): void {
+/** 📥️ Lets the browser raise its `paste` event for a paste shortcut and runs once with its portable text (no permission prompt), or with undefined when no event arrives in time. */
+export function armSystemPaste(target: EventTarget, run: (systemText: CapturedPasteV1["text"]) => void, waitMs: number = SYSTEM_PASTE_WAIT_MS, media?: (files: readonly File[]) => void): void {
   armedPaste?.cancel();
   let done = false;
-  const finish = (text: string | undefined) => {
+  const finish = (text: CapturedPasteV1["text"]) => {
     if (done) return;
     done = true;
     clearTimeout(timer);
@@ -189,9 +195,12 @@ export function armSystemPaste(target: EventTarget, run: (systemText: string | u
   const onPaste = (event: Event) => {
     event.preventDefault();
     const data = (event as ClipboardEvent).clipboardData;
-    media?.(pastedFilesV1(data));
+    const files = pastedFilesV1(data);
+    media?.(files);
     const text = data?.getData("text/plain");
-    finish(text === undefined || text === "" ? undefined : text);
+    if (text) { finish(text); return; }
+    const html = files.length === 0 ? data?.getData("text/html") : undefined;
+    finish(html && typeof document !== "undefined" ? htmlClipboardTableTextV1(html, document) ?? null : undefined);
   };
   const timer = setTimeout(() => finish(undefined), waitMs);
   const self: ArmedPaste = { cancel: () => finish(undefined) };
@@ -206,18 +215,20 @@ export function captureSystemMediaPaste(target: EventTarget): () => Promise<Capt
   const settledAtCapture = settledSystemWriteGeneration === generation;
   let files: readonly File[] = [];
   let captured = false;
-  const text = new Promise<string | undefined>(resolve => armSystemPaste(target, resolve, SYSTEM_PASTE_WAIT_MS, (carried) => { files = carried; captured = true; }));
+  const text = new Promise<CapturedPasteV1["text"]>(resolve => armSystemPaste(target, resolve, SYSTEM_PASTE_WAIT_MS, (carried) => { files = carried; captured = true; }));
   return async () => {
     const read = await text;
+    await pendingSystemWrites;
     const current = settledAtCapture && systemWriteGeneration === generation;
-    return { text: current ? read : undefined, files: current ? files : [], captured };
+    const usable = current && latestSystemWriteSucceeded;
+    return { text: usable ? read : undefined, files: usable ? files : [], captured: latestSystemWriteSucceeded && captured };
   };
 }
 
 /** 📝️ The plain text of a native paste, captured like {@link captureSystemMediaPaste}. */
 export function captureSystemPaste(target: EventTarget): () => Promise<string | undefined> {
   const read = captureSystemMediaPaste(target);
-  return async () => (await read()).text;
+  return async () => (await read()).text ?? undefined;
 }
 
 /** 🧰️ Pure P5 activation decision: an empty request, or re-requesting the already-active utility, deactivates (null); otherwise the requested utility becomes active. */

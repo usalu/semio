@@ -1,0 +1,14 @@
+{
+  "program": ["pane", 1, "pane.controller"],
+  "tools": ["paintBrush", "paintEraser"],
+  "windows": {"pane-top": ["pane.brush", "pane.transform"], "pane-perspective": ["pane.brush", "pane.transform"]},
+  "cases": [
+    ["pane", 2, "pane.controller", "paintBrush", "pane-top", "pane.brush", null, null],
+    ["foreign", 1, "pane.controller", "paintBrush", "pane-top", "pane.brush", null, null],
+    ["pane", 1, "other.controller", "paintBrush", "pane-top", "pane.brush", null, null],
+    ["pane", 1, "pane.controller", "foreign", "pane-top", "foreign", null, null],
+    ["pane", 1, "pane.controller", "paintBrush", "retired", "pane.brush", "paintBrush", null],
+    ["pane", 1, "pane.controller", "foreign", "pane-perspective", "pane.transform", null, "pane.transform"],
+    ["pane", 1, "pane.controller", "paintBrush", "pane-top", "pane.brush", "paintBrush", "pane.brush"]
+  ]
+}

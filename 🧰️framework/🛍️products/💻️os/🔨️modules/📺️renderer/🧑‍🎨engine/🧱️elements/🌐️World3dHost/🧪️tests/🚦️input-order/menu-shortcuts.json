@@ -1,0 +1,7 @@
+[
+  { "key": "Enter", "modifier": "ctrlKey" },
+  { "key": " ", "modifier": "altKey" },
+  { "key": "Enter", "modifier": "metaKey" },
+  { "key": "Enter", "modifier": "shiftKey" },
+  { "key": "s", "modifier": "ctrlKey" }
+]

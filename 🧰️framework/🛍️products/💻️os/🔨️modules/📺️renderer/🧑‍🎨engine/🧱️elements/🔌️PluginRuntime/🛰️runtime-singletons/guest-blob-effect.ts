@@ -29,7 +29,11 @@ export async function answerGuestBlob(store: GuestBlobStore, holder: string, eff
     if (effect.tag === "blob-load") {
       if (typeof hash !== "string" || !/^[0-9a-f]{64}$/.test(hash)) return refusal(`blob ${String(hash)} is nowhere`);
       const bytes = (await store.get(hash))?.bytes ?? (await missing(hash, async () => (await store.get(hash))?.bytes));
-      return bytes ? { ok: bytes } : refusal(`blob ${hash} is nowhere`);
+      if (!bytes) return refusal(`blob ${hash} is nowhere`);
+      if (bytes.byteLength > GUEST_BLOB_MAXIMUM_BYTES || blake3Hex(bytes) !== hash) {
+        return refusal(`blob ${hash} failed the guest blob extent or address check`);
+      }
+      return { ok: bytes };
     }
     const content = bytes instanceof Uint8Array ? bytes : Array.isArray(bytes) ? Uint8Array.from(bytes as number[]) : undefined;
     if (!content || content.length > GUEST_BLOB_MAXIMUM_BYTES) return refusal(`a guest blob holds at most ${GUEST_BLOB_MAXIMUM_BYTES} bytes`);

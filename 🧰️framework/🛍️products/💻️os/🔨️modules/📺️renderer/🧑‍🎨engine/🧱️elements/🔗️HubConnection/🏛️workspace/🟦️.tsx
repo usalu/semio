@@ -10,7 +10,7 @@
 
 // #region 🔌️Adapters
 import { useEffect, useState, type ReactElement } from "../../⚛️react-port/🟦️.ts";
-import { Button, useLabel } from "@semio-tech/ui-react";
+import { Button, SharedBorderRow, useLabel } from "@semio-tech/ui-react";
 import { useHubConnection } from "../🟦️.tsx";
 import { hubUiLabel } from "../🌐️ui-labels/🟦️.ts";
 import { type HubConnectionPortV1 } from "../🔌️connection-contract/🟦️.ts";
@@ -54,14 +54,14 @@ export function HubWorkspace({ port, locale, activeSpaceId, onlineUserIds, onOpe
   return (
     <section aria-label={title} data-semio-hub-workspace={hub.connection.id} className="flex w-full min-w-0 flex-col">
       {tour === null ? null : <HubFirstRun locale={locale} state={firstRunState} onDismiss={dismissTour} inviteReady={hub.invite !== null} {...(tour === "replay" ? { initialStepIndex: 0 } : {})} />}
-      <div className="flex flex-wrap justify-end gap-2 p-2">
+      <SharedBorderRow wrap className="w-full shrink-0">
         <Button id="os.hub.firstRun.replay" icon="graduation-cap" type="button" variant="ghost" aria-label={replayLabel} onClick={() => setTour("replay")}>
           {replayLabel}
         </Button>
         <Button id="os.hub.signIn.cancel" icon="x" type="button" variant="outline" aria-label={closeLabel} onClick={onClose}>
           {closeLabel}
         </Button>
-      </div>
+      </SharedBorderRow>
       <HubSignInPane
         book={hub.book}
         session={hub.session}
